@@ -500,16 +500,16 @@ button {
   display: none;
 }
 
-.qcms-button-link--secondary {
+.qcms-button-link.qcms-button-link--secondary {
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-surface);
   color: var(--color-text);
 }
-.qcms-button-link--secondary:hover,
-.qcms-button-link--secondary:active {
+.qcms-button-link.qcms-button-link--secondary:hover,
+.qcms-button-link.qcms-button-link--secondary:active {
   background-color: var(--color-ghost-hover);
 }
-:root.hc .qcms-button-link--secondary {
+:root.hc .qcms-button-link.qcms-button-link--secondary {
   border-width: 2px;
 }
 

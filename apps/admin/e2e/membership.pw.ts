@@ -114,6 +114,12 @@ test("a workspace's old address lands on its first section, and each section is 
   const head = page.getByTestId("qcms-grant-form").locator(".qcms-heading-row");
   await expect(head.getByRole("heading", { level: 1, name: "Grant" })).toBeVisible();
   await expect(head.locator(".qcms-heading-row__actions > *")).toHaveText(["Cancel", "Grant"]);
+  // One primary per region: Cancel is drawn unfilled beside the filled Grant.
+  const fill = (name: string) =>
+    head
+      .getByRole(name === "Cancel" ? "link" : "button", { name, exact: true })
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await fill("Cancel")).not.toBe(await fill("Grant"));
   // The access group chooser is named by its label; React Aria's native select stays hidden.
   const grantForm = page.getByTestId("qcms-grant-form");
   await expect(
