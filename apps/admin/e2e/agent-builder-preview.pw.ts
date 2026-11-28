@@ -102,12 +102,8 @@ const CLASSIC_SCROLLBARS = `
 .qcms-builder-preview__stage::-webkit-scrollbar-track { background: #c0c0c0; }
 `;
 
-/**
- * What the stage reports over a run of animation frames: the overflow that would put a
- * scrollbar there, the sizes it passed through, and the sizes over the second half alone.
- * A frame that overflows starts the loop, since the scrollbar shrinks the next measurement;
- * a second half that holds one size says the stage settled rather than kept chasing.
- */
+/* A frame that overflows is what puts a scrollbar there, and the scrollbar is what shrinks
+   the next measurement; the second half's sizes say whether the stage settled. */
 async function stageFrames(
   page: Page,
   frames: number,
