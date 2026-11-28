@@ -22,6 +22,6 @@ export function pageMetadata(page: string): Metadata {
 }
 
 /** Use the same section catalog key as heading, breadcrumb and rail so one destination cannot acquire multiple names. */
-export function formSectionName(section: FormSection, subject: string): string {
-  return t("title.formSection", { section: t(`forms.tab.${section}`), subject });
+export function formSectionName(section: FormSection, formId: string): string {
+  return t("title.formSection", { section: t(`forms.tab.${section}`), formId });
 }

@@ -28,7 +28,7 @@ export const messages = {
   /** Put the page name first because tab strips truncate the right; keep the product name for bookmarks and history. */
   "app.pageTitle": "{page} - QCMS",
   /** Use route identity for tab titles to avoid a second upstream read solely for metadata. */
-  "title.formSection": "{section}: {subject}",
+  "title.formSection": "{section}: {formId}",
   "title.workspaceSection": "{section}: {workspace}",
   "title.builder": "Agent builder: {subject}",
 

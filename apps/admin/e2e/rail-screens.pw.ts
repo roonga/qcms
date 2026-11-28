@@ -12,8 +12,6 @@ test.describe.configure({ mode: "serial" });
 const EMAIL = uniqueAdminEmail("rail561");
 
 const FORM_ID = "frm_auto_quote";
-/* The seeded draft's own title, which the Preview tab names in place of the id. */
-const FORM_NAME = "Vehicle insurance quote";
 const STEP_ID = "stp_history";
 const STEP_TITLE = "Driving history";
 
@@ -55,7 +53,7 @@ function screens(): readonly Screen[] {
       path: `/forms/${FORM_ID}/preview`,
       current: "section:preview",
       children: true,
-      title: `Preview: ${FORM_NAME} - QCMS`,
+      title: `Preview: ${FORM_ID} - QCMS`,
     },
     {
       path: `/forms/${FORM_ID}/versions`,

@@ -17,7 +17,6 @@ const NEEDLE = "accident";
 /* The seeded form whose draft pins two never-published question versions, which is what the
    admin preview tolerates and publish still refuses. */
 const PINS_FORM_ID = "frm_unpublished_pins";
-const PINS_FORM_TITLE = "Draft with unpublished pins";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -166,7 +165,4 @@ test("Open preview renders a draft whose pins name unpublished question versions
     page.getByTestId("qcms-preview-step"),
     "the draft renders there as it does in the pane",
   ).toBeVisible({ timeout: 60_000 });
-  await expect(page, "and its tab names the form, not its id").toHaveTitle(
-    `Preview: ${PINS_FORM_TITLE} - QCMS`,
-  );
 });

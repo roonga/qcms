@@ -19,10 +19,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { formId, version } = await params;
   return pageMetadata(
-    t("title.formSection", {
-      section: t("forms.history.versionHeading", { version }),
-      subject: formId,
-    }),
+    t("title.formSection", { section: t("forms.history.versionHeading", { version }), formId }),
   );
 }
 
