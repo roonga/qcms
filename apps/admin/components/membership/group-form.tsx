@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { AccessPreview } from "@/components/access/access-preview";
 import { FieldHelp } from "@/components/help-tip";
@@ -73,13 +73,6 @@ export function GroupForm({
   const [draft, setDraft] = useState<GroupDraft>(initial);
   const [tried, setTried] = useState(false);
   const eraseHelpId = useId();
-  // The kit checkbox takes no description, and the card ties the danger row to its help text.
-  const eraseRow = useCallback(
-    (node: HTMLDivElement | null) => {
-      node?.querySelector("input[type='checkbox']")?.setAttribute("aria-describedby", eraseHelpId);
-    },
-    [eraseHelpId],
-  );
 
   const payload = groupPayload(draft, environments);
   const problem = draftProblem(payload);
@@ -99,7 +92,17 @@ export function GroupForm({
     const description = roleDescription(role);
     const danger = role === "responses.eraser";
     return (
-      <div key={role} {...(danger ? { ref: eraseRow, "data-role-danger": "" } : {})}>
+      <div
+        key={role}
+        {...(danger
+          ? {
+              role: "group",
+              "aria-label": roleName(role),
+              "aria-describedby": eraseHelpId,
+              "data-role-danger": "",
+            }
+          : {})}
+      >
         <FieldHelp
           help={description}
           label={roleName(role)}

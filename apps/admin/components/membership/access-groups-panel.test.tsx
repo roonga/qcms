@@ -207,9 +207,10 @@ describe("changing a group", () => {
     const user = userEvent.setup();
     renderPanel(STARTERS, { initialGroup: "tm_e" });
     await user.click(screen.getByRole("button", { name: "Change" }));
-    const erase = screen.getByRole("checkbox", { name: "Erase responses" });
-    const describedBy = erase.getAttribute("aria-describedby") ?? "";
+    const row = screen.getByRole("group", { name: "Erase responses" });
+    const describedBy = row.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(describedBy)?.textContent).toContain("Erases responses");
+    const erase = screen.getByRole("checkbox", { name: "Erase responses" });
     expect(erase.closest(".qcms-role--danger")).not.toBeNull();
     expect(
       screen.getByRole("checkbox", { name: "View responses" }).closest(".qcms-role--danger"),

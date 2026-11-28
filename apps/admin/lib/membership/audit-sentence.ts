@@ -55,10 +55,10 @@ export function readDetail(detail: string | null): ReadonlyMap<string, string> {
   let quoted = false;
   for (const token of (detail ?? "").split(" ")) {
     if (token === "") continue;
-    const match = quoted ? null : /^([A-Za-z][\w.-]*)=(.*)$/u.exec(token);
+    const match: RegExpExecArray | null = quoted ? null : /^([A-Za-z][\w.-]*)=(.*)$/u.exec(token);
     if (match !== null) {
       const key = match[1] ?? "";
-      const value = match[2] ?? "";
+      const value: string = match[2] ?? "";
       fields.set(key, value);
       quoted = value.startsWith('"') && !closesQuote(value.slice(1));
       open = quoted || !SINGLE_TOKEN.has(key) ? key : undefined;
