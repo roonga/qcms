@@ -44,7 +44,7 @@ export interface HeldState {
   readonly formId: string;
   readonly proposal: HeldProposalWire;
   readonly targets: readonly HeldTarget[];
-  /** Set once a request was refused for this hold: it can only be discarded now. */
+  /** Set once the API refused this hold, which leaves Discard as the only way on. */
   readonly refused?: string;
 }
 

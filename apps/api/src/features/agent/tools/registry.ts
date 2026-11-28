@@ -787,7 +787,10 @@ async function propose(
   const steps = stepsOf(input);
   const holds = ctx.builder?.hold !== undefined && steps.some((step) => isHeldKind(step.kind));
   if (!holds && steps.some((step) => step.placement !== undefined)) {
-    return { proposed: false, reason: "A placement exists only for a library step in the builder." };
+    return {
+      proposed: false,
+      reason: "A placement exists only for a library step in the builder.",
+    };
   }
   if (holds && !steps.every((step) => isHeldKind(step.kind))) {
     return {
@@ -839,7 +842,10 @@ async function hold(
     if (refusal !== undefined) return { proposed: false, reason: refusal };
   }
   const builder = port(ctx.builder, "propose_plan");
-  const outcome = await port(builder.hold, "propose_plan")({
+  const outcome = await port(
+    builder.hold,
+    "propose_plan",
+  )({
     steps: proposal.steps.map((planned, index) => {
       const placement = steps[index]?.placement;
       return {

@@ -642,8 +642,7 @@ async function* finishTurn(args: {
   // Only a turn that ended cleanly yields its edits or opens the wizard, so a refused, failed
   // or cut-off turn leaves the draft exactly as it was.
   const cutOff = cutOffError(outcome, ctx.maxSteps);
-  const builderWork =
-    state.edits.length > 0 || state.wizardRequested || state.held !== undefined;
+  const builderWork = state.edits.length > 0 || state.wizardRequested || state.held !== undefined;
   if (cutOff !== undefined && builderWork) {
     yield cutOff;
     return;

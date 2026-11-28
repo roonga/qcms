@@ -1555,7 +1555,10 @@ function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] 
       ...oneCall("propose_plan", input),
     ];
   }
-  return [...textParts("It is on the form to look at until you save it.", "t1"), finishPart("stop")];
+  return [
+    ...textParts("It is on the form to look at until you save it.", "t1"),
+    finishPart("stop"),
+  ];
 }
 
 /**

@@ -1113,7 +1113,12 @@ export function makeHeldCardHandler(deps: Deps): RouteHandler<typeof heldCardRou
     if (!placed.ok) {
       throw fail.heldRefused(`${stepLabel(placed.n)}'s placement: ${placed.reason}`);
     }
-    const blocking = await placedIssues(deps, draftRow.definition, placed.definition, resolved.pending);
+    const blocking = await placedIssues(
+      deps,
+      draftRow.definition,
+      placed.definition,
+      resolved.pending,
+    );
     if (blocking.length > 0) {
       throw fail.heldRefused(blocking.map((issue) => issue.message).join(" "));
     }

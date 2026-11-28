@@ -3,7 +3,6 @@ import {
   toBuilderEdit,
   type AgentProposal,
   type BuilderEdit,
-  type BuilderEdits,
 } from "../forms/assist-stream.ts";
 
 /** One placement, saved as an ordinary draft edit once its card step has run. */
@@ -68,7 +67,12 @@ export function parseHeldCard(raw: unknown): HeldCard | undefined {
 export function placementsToSave(
   card: HeldCard,
   ran: ReadonlyMap<number, { readonly version?: number }>,
-): BuilderEdits & { readonly skipped: readonly HeldPlacementEdit[] } {
+): {
+  readonly formId: string;
+  readonly turnId: string;
+  readonly edits: readonly HeldPlacementEdit[];
+  readonly skipped: readonly HeldPlacementEdit[];
+} {
   const saved: HeldPlacementEdit[] = [];
   const skipped: HeldPlacementEdit[] = [];
   for (const edit of card.placements.edits) {

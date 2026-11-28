@@ -172,21 +172,22 @@ export function HeldProvider({
     setSaving(true);
     setMessage(undefined);
     setNotPlaced(0);
-    void card(held.proposal)
-      .catch((): HeldCardState => ({ status: "error", code: "UNREACHABLE", message: unexpected() }))
-      .then((result) => {
-        setSaving(false);
-        if (result.status === "card") {
-          present(result.card);
-          return;
-        }
-        if (HOLD_REFUSAL.test(result.code)) {
-          const now = currentHeld();
-          if (now !== undefined) publishHeld({ ...now, refused: result.message });
-          return;
-        }
-        setMessage(result.message);
-      });
+    const settle = (result: HeldCardState): void => {
+      setSaving(false);
+      if (result.status === "card") {
+        present(result.card);
+        return;
+      }
+      if (HOLD_REFUSAL.test(result.code)) {
+        const now = currentHeld();
+        if (now !== undefined) publishHeld({ ...now, refused: result.message });
+        return;
+      }
+      setMessage(result.message);
+    };
+    card(held.proposal).then(settle, () => {
+      settle({ status: "error", code: "UNREACHABLE", message: unexpected() });
+    });
   }, [card, held, present, saving]);
 
   const discard = useCallback((n: number) => {

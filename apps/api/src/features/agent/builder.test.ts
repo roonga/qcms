@@ -298,7 +298,9 @@ describe("a library write from the builder (Q22, Q23)", () => {
     );
     expect(events.some((event) => event.type === "plan")).toBe(false);
     const held = events.flatMap((event) => (event.type === "held-proposal" ? [event.held] : []));
-    expect(held.map((entry) => entry.steps.map((step) => step.kind))).toEqual([["question.create"]]);
+    expect(held.map((entry) => entry.steps.map((step) => step.kind))).toEqual([
+      ["question.create"],
+    ]);
     expect(editsOf(events)).toEqual([]);
   });
 });

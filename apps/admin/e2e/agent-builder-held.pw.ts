@@ -103,7 +103,9 @@ test("proposes three questions with no card, previews them and saves nothing", a
   await say(page, `#qcms-fake:builder-held three questions #qcms-fake-new:${word}`);
   await expect(rows(page)).toHaveCount(3, { timeout: 60_000 });
   await expect(card(page)).toHaveCount(0);
-  await expect(bar(page)).toContainText("3 proposed questions are not in the question library yet.");
+  await expect(bar(page)).toContainText(
+    "3 proposed questions are not in the question library yet.",
+  );
   await expect(markers(page)).toHaveCount(3, { timeout: 30_000 });
   await expect(markers(page).first()).toContainText(t("builder.held.badge"));
   expect(await libraryHas(page, `q_fake_new_${word}_1`), "nothing is in the library").toBe(false);
@@ -138,7 +140,9 @@ test("asks before Publish and before leaving, and keeps the hold for later", asy
   await page.getByTestId("qcms-builder-publish").click();
   await expect(heldDialog(page)).toContainText(t("builder.held.publish.body"));
   await axeInEveryMode(page, "the publish question");
-  await heldDialog(page).getByRole("button", { name: t("builder.held.cancel") }).click();
+  await heldDialog(page)
+    .getByRole("button", { name: t("builder.held.cancel") })
+    .click();
   await expect(heldDialog(page)).toHaveCount(0);
   expect(page.url()).toContain(build);
 
@@ -147,7 +151,9 @@ test("asks before Publish and before leaving, and keeps the hold for later", asy
   await axeInEveryMode(page, "the leave question");
   await Promise.all([
     page.waitForURL(/\/forms\/[^/]+$/u),
-    heldDialog(page).getByRole("button", { name: t("builder.held.keep") }).click(),
+    heldDialog(page)
+      .getByRole("button", { name: t("builder.held.keep") })
+      .click(),
   ]);
   await page.goto(build);
   await waitForHydration(page);
@@ -208,7 +214,9 @@ test("Discard all takes a fresh hold away and leaves nothing behind", async ({ p
   const other = `gone${RUN}`;
   await say(page, `#qcms-fake:builder-held two more #qcms-fake-new:${other}`);
   await expect(rows(page)).toHaveCount(2, { timeout: 60_000 });
-  await bar(page).getByRole("button", { name: t("builder.held.discardAll") }).click();
+  await bar(page)
+    .getByRole("button", { name: t("builder.held.discardAll") })
+    .click();
   await expect(rows(page)).toHaveCount(0);
   await expect(bar(page)).toHaveCount(0);
   await expect(markers(page)).toHaveCount(0);
