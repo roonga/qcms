@@ -1,7 +1,7 @@
 # 122 - Builder preview of proposed questions
 
-**Status:** draft, not executable. Awaits the Code Owner's ruling on `plan/builder-proposed-question-preview.md` (Q23). It has no ledger row until then.
-**Stage:** 9 (Phase 4) · **Apps/packages:** `apps/api`, `apps/admin`, `apps/site` (glossary), `create-qcms-app` (templates) · **Depends on:** 111, 112, 114, 115; PR #1417 ("Preview drafts", `allowUnpublishedPins`) merged; the Q23 ruling; the proposed-question states on the Agent Builder design canvas seen by the Code Owner
+**Status:** executable. The Code Owner ruled on `plan/builder-proposed-question-preview.md` on 2026-11-29 (Q23): option A and every recommended answer in its section 5, with the pre-dispatch design gate waived.
+**Stage:** 9 (Phase 4) · **Apps/packages:** `apps/api`, `apps/admin`, `apps/site` (glossary), `create-qcms-app` (templates) · **Depends on:** 111, 112, 114, 115; PR #1417 ("Preview drafts", `allowUnpublishedPins`) merged; the Q23 ruling
 **References:** `plan/builder-proposed-question-preview.md` (option A) · `plan/agent-builder-decisions.md` (Q14, Q17, Q22, Q23) · ADR-25 · ADR-02 and its preview Note · SEC-17 · `docs/agent-principle.md` · R1 · R6
 
 ## Context
@@ -11,9 +11,9 @@ In the agent builder a new or changed library question is a Confirm card, and th
 ## Deliverables
 
 - **Decision records, in this PR:** the Q23 row, the ADR-25 bullet, the ADR-02 Note sentence, the `docs/agent-principle.md` point, and the SEC-17, §4 and draft-preview text, as worded in section 4.5 of the plan. The glossary entry "Proposed question". `docs/agent-authoring.md` section 4.
-- **Hold token:** `apps/api/src/features/agent/hold-token.ts`, purpose `agent-hold` under `qcms/agent-hold/v1`, binding the user, the form, a hold id, each step's kind and argument digest and the placements' digest; lifetime the admin session's absolute lifetime. Read on the builder's assist route and the save-card route only, and refused with the flag off.
+- **Hold token:** `apps/api/src/features/agent/hold-token.ts`, purpose `agent-hold` under `qcms/agent-hold/v1`, binding the user, the form, a hold id and, per step, its kind, argument digest and placement digest, so a discarded step leaves the rest verifiable; lifetime the admin session's absolute lifetime. Read on the builder's assist route and the save-card route only, and refused with the flag off.
 - **Builder turn:** `propose_plan` in the builder takes a placement on each library step and yields a `held-proposal` event, not a card. Propose-time checks unchanged, plus the open draft validated with the placements applied and the steps as `pending`. At most 25 steps; one held proposal per form.
-- **Preview:** `PreviewDraftBody.proposed`, at most 25 entries, each through `checkQuestionDefinition`, a create entry refused when its id exists, passed to `validateDraft` as `pending` by `makePreviewDraftHandler` alone. Nothing stored, nothing logged.
+- **Preview:** `PreviewDraftBody.proposed`, the held steps with their hold token (checked against the caller, the form and every byte of every step), at most 25, each definition through `checkQuestionDefinition`, a create refused when its id exists, passed to `validateDraft` as `pending` by `makePreviewDraftHandler` alone. Nothing stored, nothing logged.
 - **Save card:** `POST /admin/forms/{id}/draft/proposed/card` (`form: write`): verifies the hold token, repeats the propose-time checks, returns the ordinary plan card with a proposal token and one edit token per placement. Writes nothing. Rate limited with the turn limiter.
 - **Next turn:** the held proposal travels back as a builder fact, verified against its hold token before the model reads it. The edit tools refuse a reference to a proposed id with a reason.
 - **Admin:**
@@ -70,7 +70,7 @@ Fable first round (SEC-17 and ADR-adjacent); Sonnet delta.
 
 ## Human gates
 
-- **Design gate:** the Proposed badge, the proposed list, the save bar, the save card and both leave dialogs on the Agent Builder canvas, seen by the Code Owner before dispatch.
+- **Design gate:** waived by the Code Owner on 2026-11-29; the design system row "Proposed questions (agent builder Q23)" is the reference.
 - **Walkthrough:** a hands-on browser walkthrough on the PR head before it enters the merge queue.
 
 ## Out of scope

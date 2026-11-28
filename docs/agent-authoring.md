@@ -187,6 +187,19 @@ it; and the two theme acts, reading a website and keeping a look as a workspace 
 website read is offered only where `QCMS_FLAG_THEME_DERIVE=on`: with the flag off the assistant is
 offered no card for it, because the drawer that would finish one has no such row.
 
+### Proposed questions before their card
+
+A new question, or new wording for a library question, is first a **proposed question**
+(agent-builder Q23). The turn puts up no card: the preview shows each one on its step, marked
+**Proposed**, and the conversation lists them with a Discard each. A save bar stays above the
+message box while any are proposed. Asking for different wording replaces the whole set, and
+nothing reaches the library or the draft until **Save to library**, which opens one card listing
+every proposed question in full. Confirm on it writes them through the same `question.*` routes,
+one audit row each, then places each on its step as an ordinary edit with its own Undo. Publish,
+Edit by hand, Open preview and Exit ask first while questions are proposed. The proposal lives in
+the browser tab only; a rule cannot name a proposed question until it is saved, and Open preview
+shows the stored draft.
+
 Appearance is an edit like the other four: a brand colour, the face, the corners, the density, the
 progress style, the base text size, the page tint. The assistant names only what changes, never a
 colour one by one, and the engine derives every mode's palette from the brand colour. The logo is

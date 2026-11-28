@@ -819,6 +819,78 @@ button {
 .qcms-builder-device__outline--hover {
   outline-style: dashed;
 }
+/* The tag straddles the field's top edge at the inline end, clear of a label that starts at the inline start. */
+.qcms-builder-device__proposed {
+  position: absolute;
+  pointer-events: none;
+  outline: 1px dashed var(--color-info);
+  outline-offset: 4px;
+}
+.qcms-builder-device__proposed-tag {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-4) - 4px);
+  inset-inline-end: calc(-1 * 4px);
+  background-color: var(--color-info-subtle);
+}
+.qcms-builder-held {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: 100%;
+}
+.qcms-builder-held__heading {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.qcms-builder-held__list {
+  display: flex;
+  flex-direction: column;
+}
+.qcms-builder-held__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+.qcms-builder-held__row + .qcms-builder-held__row {
+  border-block-start: 1px solid var(--color-border);
+}
+.qcms-builder-held__label {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.qcms-builder-held__type {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+.qcms-builder-savebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background-color: var(--color-info-subtle);
+  color: var(--color-text);
+}
+.qcms-builder-savebar__text {
+  font-size: 0.875rem;
+}
+.qcms-builder-savebar__note {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+.qcms-builder-savebar__error {
+  font-size: 0.8125rem;
+  color: var(--color-danger-fg);
+}
+.qcms-builder-savebar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
 
 /* The viewport's own min-width rule reaches the island at any admin width, so the frame restates the
    narrow spacing and lets its container width decide, as the respondent's viewport would. */

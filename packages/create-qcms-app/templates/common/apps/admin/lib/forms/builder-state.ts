@@ -1,3 +1,5 @@
+import type { HeldCard } from "../agent/held-card.ts";
+
 import type { DerivedTheme } from "./appearance-edit.ts";
 import type { ContrastFailureView } from "./appearance-report.ts";
 import type { DraftPreview, FormIssue, FormSettings, MintedLink } from "./types.ts";
@@ -135,8 +137,15 @@ export interface DraftPreviewState {
   readonly status: "idle" | "loading" | "ok" | "rejected" | "error";
   readonly preview?: DraftPreview;
   readonly issues?: readonly FormIssue[];
+  /** The API's code where it refused the request itself, such as a held proposal it would not take. */
+  readonly code?: string;
   readonly message?: string;
 }
+
+/** Save to library: the card for the held proposal, or why none was minted. Nothing has run. */
+export type HeldCardState =
+  | { readonly status: "card"; readonly card: HeldCard }
+  | { readonly status: "error"; readonly code: string; readonly message: string };
 
 export const IDLE_DRAFT_PREVIEW: DraftPreviewState = { status: "idle" };
 

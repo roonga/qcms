@@ -47,6 +47,7 @@ the answer ledger or a webhook payload.
 2. **Creating a form is a Confirm card** showing the workspace and the slug, because the slug is permanent. It needs Edit forms in that workspace.
 3. **Publishing is the wizard's.** The agent may open the standard publish wizard with no card, since the wizard is the confirmation, and never executes a publish. The builder has no publish, release, link or webhook action kind, and the open-wizard tool is offered only to a Publish forms holder.
 4. **The builder's conversation is the tab's.** It is its own `sessionStorage` entry, bound to the user and keyed by workspace and form, cleared at sign-out with the dock's, and never stored on the server.
+5. **A proposed library question can be previewed before it is confirmed (Q23, Code Owner, 2026-11-29; task 122).** The preview shows it and nothing stores it. Saving it to the question library is still a Confirm card, opened when the person is ready.
 
 Point 1 and point 4 do not move: a draft edit is authorised as the user, exactly as the user's own save is, and nothing in the builder reads an answer value.
 

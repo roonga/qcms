@@ -36,6 +36,8 @@ import type {
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
 import { useHeldHandOff } from "@/lib/agent/waiting";
+import { overlayDraft, proposedIds, type HeldState } from "@/lib/agent/held-proposal";
+import { publishHeld, useHeldSnapshot } from "@/lib/agent/held-store";
 import {
   derivedThemeFact,
   layoutFindings,
@@ -95,6 +97,11 @@ interface Outline {
   readonly top: number;
   readonly width: number;
   readonly height: number;
+}
+
+interface ProposedBadge extends Outline {
+  readonly key: string;
+  readonly label: string;
 }
 
 function outlineOf(wrapper: Element, frame: HTMLElement, scale: number): Outline | undefined {
@@ -229,6 +236,51 @@ export interface BuilderPreviewSource {
   readonly createTheme: (theme: NewWorkspaceTheme) => Promise<CreateThemeState>;
 }
 
+/** A hold the API refused itself, which no later preview can take either. */
+const HOLD_REFUSAL = /^AGENT_HOLD_/u;
+
+/**
+ * The stored draft with the held proposal placed on it, previewed with the proposal's own
+ * definitions. A preview the proposal cannot pass falls back to the stored draft and says why.
+ */
+function useHeldOverlay(
+  draft: DraftForm,
+  held: HeldState | undefined,
+  preview: DraftPreviewAction,
+) {
+  const key =
+    held === undefined
+      ? ""
+      : `${held.proposal.holdId}:${held.proposal.steps.map((step) => String(step.n)).join(",")}`;
+  const [failed, setFailed] = useState<{ readonly key: string; readonly message: string }>();
+  const usable =
+    held !== undefined && held.refused === undefined && failed?.key !== key ? held : undefined;
+  const shown = useMemo(
+    () => (usable === undefined ? draft : overlayDraft(draft, usable)),
+    [draft, usable],
+  );
+  const previewAction = useCallback<DraftPreviewAction>(
+    async (input) => {
+      if (usable === undefined) return preview(input);
+      const result = await preview({ ...input, proposed: usable.proposal });
+      if (result.status === "ok") return result;
+      if (HOLD_REFUSAL.test(result.code ?? "")) {
+        publishHeld({ ...usable, refused: result.message ?? "" });
+      }
+      setFailed({ key, message: result.message ?? "" });
+      return result;
+    },
+    [key, preview, usable],
+  );
+  const proposed = useMemo(() => proposedIds(usable), [usable]);
+  return {
+    shown,
+    previewAction,
+    proposed,
+    heldProblem: held !== undefined && failed?.key === key ? failed.message : undefined,
+  };
+}
+
 /** The builder's preview: the draft as a respondent sees it, in a device frame the toolbar drives. */
 export function BuilderPreview({
   formId,
@@ -242,7 +294,9 @@ export function BuilderPreview({
   const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
   const { createTheme } = source;
   const previewLocale = usePreviewLocale();
-  const { answers, state, handleChange, clearAnswers } = useDraftPreview(draft, preview);
+  const held = useHeldSnapshot();
+  const { shown, previewAction, heldProblem, proposed } = useHeldOverlay(draft, held, preview);
+  const { answers, state, handleChange, clearAnswers } = useDraftPreview(shown, previewAction);
   /* The drawer's changes render here before they are saved, which is what makes the preview
      live, and the stored draft re-seeds it when a turn's own edit or its Undo changes it. */
   const stored = useSeededAppearance(source.appearance);
@@ -255,6 +309,7 @@ export function BuilderPreview({
   const [stepIndex, setStepIndex] = useState(0);
   const [hovered, setHovered] = useState<Outline>();
   const [selectedOutline, setSelectedOutline] = useState<Outline>();
+  const [badges, setBadges] = useState<readonly ProposedBadge[]>([]);
   const [announcement, setAnnouncement] = useState("");
   const stage = useStageSize();
   const frameRef = useRef<HTMLDivElement>(null);
@@ -321,9 +376,9 @@ export function BuilderPreview({
   const index = views.length === 0 ? 0 : Math.min(stepIndex, views.length - 1);
   const step = views[index]?.step;
   const served = useMemo(() => rosterRecord(state.preview?.flow.rosters ?? []), [state.preview]);
-  const view = previewViewNarrowing(draft, views[index], served);
-  const instanceLabel = previewInstanceLabel(draft, served, view);
-  const rail = useMemo(() => previewRail(draft, views, index), [draft, views, index]);
+  const view = previewViewNarrowing(shown, views[index], served);
+  const instanceLabel = previewInstanceLabel(shown, served, view);
+  const rail = useMemo(() => previewRail(shown, views, index), [shown, views, index]);
   const mode: PreviewProgressMode = appearance?.progress ?? "top-indicator";
   const progress =
     step === undefined ? undefined : progressText(index + 1, views.length, instanceLabel);
@@ -358,6 +413,26 @@ export function BuilderPreview({
     );
     setSelectedOutline(wrapper === undefined ? undefined : outlineOf(wrapper, frameNode, scale));
   }, [selected, scale, size.width, size.height, state.preview, index, look, scrolled]);
+
+  /* Drawn over the field's own wrapper rather than into the compiled document, so the preview
+     renders exactly what publish would and the marker is the admin's alone. */
+  useLayoutEffect(() => {
+    const frameNode = frameRef.current;
+    if (frameNode === null || proposed.size === 0) {
+      setBadges([]);
+      return;
+    }
+    const next: ProposedBadge[] = [];
+    for (const wrapper of frameNode.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`)) {
+      const questionId = wrapper.getAttribute(QUESTION_ATTRIBUTE) ?? "";
+      if (!proposed.has(questionId)) continue;
+      const outline = outlineOf(wrapper, frameNode, scale);
+      if (outline === undefined) continue;
+      const key = wrapper.getAttribute("data-qcms-field") ?? questionId;
+      next.push({ ...outline, key, label: labelOf(wrapper) });
+    }
+    setBadges(next);
+  }, [proposed, scale, size.width, size.height, state.preview, index, look, scrolled, answers]);
 
   useEffect(() => {
     const surface = surfaceRef.current;
@@ -608,12 +683,22 @@ export function BuilderPreview({
         {inspecting && <p>{t("builder.preview.inspectHint")}</p>}
         {announcement !== "" && <p className="sr-only">{announcement}</p>}
         {state.status === "loading" && <p>{t("builder.preview.loading")}</p>}
+        {heldProblem !== undefined && (
+          <p data-testid="qcms-builder-held-preview-failed">
+            {t("builder.held.previewFailed", { message: heldProblem })}
+          </p>
+        )}
+        {badges.length > 0 && (
+          <p className="sr-only">
+            {t("builder.held.onStep", { labels: badges.map((badge) => badge.label).join(", ") })}
+          </p>
+        )}
         {state.status === "rejected" && (
           <>
             <p>{t("builder.preview.unavailable")}</p>
             <ul className="qcms-builder-preview__issues" data-testid="qcms-builder-preview-issues">
               {(state.issues ?? []).map((issue, at) => (
-                <li key={`${issue.code}:${String(at)}`}>{messageForIssue(issue, draft)}</li>
+                <li key={`${issue.code}:${String(at)}`}>{messageForIssue(issue, shown)}</li>
               ))}
             </ul>
           </>
@@ -689,7 +774,7 @@ export function BuilderPreview({
                         headingLevelOffset={1}
                       />
                       {!hasVisibleQuestion(
-                        draft,
+                        shown,
                         step.stepId,
                         state.preview.flow.visibleQuestions,
                         view === undefined
@@ -712,6 +797,24 @@ export function BuilderPreview({
                   }}
                 />
               )}
+              {badges.map((badge) => (
+                <div
+                  key={badge.key}
+                  aria-hidden="true"
+                  className="qcms-builder-device__proposed"
+                  data-testid="qcms-builder-proposed-marker"
+                  style={{
+                    left: badge.left,
+                    top: badge.top,
+                    width: badge.width,
+                    height: badge.height,
+                  }}
+                >
+                  <span className="qcms-tag qcms-tag--info qcms-builder-device__proposed-tag">
+                    {t("builder.held.badge")}
+                  </span>
+                </div>
+              ))}
               {selectedOutline !== undefined && (
                 <div
                   aria-hidden="true"

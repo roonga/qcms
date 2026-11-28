@@ -10,6 +10,7 @@ import {
   DerivedThemeFact,
   stepResultRefusal,
 } from "./schema.js";
+import { checkHeldProposal, mintHeldProposal, Placement } from "./held-proposal.js";
 import { AGENT_BUILDER_TOOL_NAMES, AGENT_TOOL_NAMES, TOOLS } from "./tools/registry.js";
 
 /**
@@ -269,5 +270,51 @@ describe("the builder action kinds", () => {
       expect(kind.startsWith("link."), kind).toBe(false);
       expect(kind.startsWith("webhook."), kind).toBe(false);
     }
+  });
+});
+
+describe("the held proposal a builder turn reads back (Q23)", () => {
+  const KEY = "builder-sentinel-hold-key-builder-sentinel";
+  const AT = new Date("2026-11-29T09:00:00.000Z");
+  const expected = { sub: "usr_a", formId: "frm_contact", now: AT } as const;
+
+  async function held() {
+    return mintHeldProposal(KEY, {
+      sub: "usr_a",
+      formId: "frm_contact",
+      steps: [
+        {
+          kind: "question.create",
+          args: {
+            slug: "nickname",
+            definition: { questionId: "q_nickname", type: "shortText", label: { en: "Nickname" } },
+          },
+          placement: Placement.parse({ stepId: "stp_one", position: 0 }),
+        },
+      ],
+      issuedAt: AT,
+      ttlMs: 60_000,
+    });
+  }
+
+  it("refuses the sentinel in every string slot a step carries, so the model reads only what a turn proposed", async () => {
+    const proposal = await held();
+    const paths = stringPaths(proposal.steps);
+    expect(paths.length).toBeGreaterThan(3);
+    for (const path of paths) {
+      const attacked = { ...proposal, steps: withValue(proposal.steps, path, SENTINEL) };
+      const checked = await checkHeldProposal(KEY, attacked as typeof proposal, expected);
+      expect(checked.ok, `steps.${path.join(".")}`).toBe(false);
+    }
+  });
+
+  it("refuses a step added beside the turn's own", async () => {
+    const proposal = await held();
+    const [step] = proposal.steps;
+    if (step === undefined) throw new Error("no step");
+    const added = { ...step, n: 1, args: { ...step.args, slug: SENTINEL } };
+    expect((await checkHeldProposal(KEY, { ...proposal, steps: [step, added] }, expected)).ok).toBe(
+      false,
+    );
   });
 });

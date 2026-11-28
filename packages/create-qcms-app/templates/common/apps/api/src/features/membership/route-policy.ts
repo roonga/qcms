@@ -629,6 +629,13 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
   },
   {
     method: "POST",
+    path: "/admin/forms/{id}/draft/proposed/card",
+    resource: "form",
+    action: "write",
+    workspace: "form",
+  },
+  {
+    method: "POST",
     path: "/admin/forms/{id}/draft/validate",
     resource: "form",
     action: "write",

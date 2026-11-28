@@ -1282,6 +1282,10 @@ export const messages = {
   "forms.error.unknownEnvironment":
     "This deployment serves no such environment. Pick one from the environment switcher.",
   "forms.error.unknown": "The request failed ({code}).",
+  "forms.error.proposedRefused":
+    "A proposed question no longer fits the question library, so the preview shows the saved draft. Ask the assistant to propose it again.",
+  "forms.error.heldRefused":
+    "The proposed questions no longer fit the question library or the draft, so nothing was saved. Ask the assistant to propose them again.",
 
   "forms.error.approverIsAuthor":
     "You froze this version, so another person with Publish forms in production publishes it.",
