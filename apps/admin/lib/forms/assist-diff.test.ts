@@ -400,32 +400,6 @@ describe("every change since the last publish", () => {
     ]);
   });
 
-  it("names each question when the library's labels are given", () => {
-    const labels = new Map([
-      ["q_new", "How would you rate the workshop overall?"],
-      ["q_name", "Your name"],
-    ]);
-    const draft: DraftForm = {
-      ...BASE,
-      steps: [
-        { stepId: "stp_new", title: { en: "New" }, items: [{ questionId: "q_new", version: 2 }] },
-      ],
-      rules: [],
-    };
-    const questions = changesSincePublish(BASE, draft, labels).filter(
-      (change) => change.kind === "question",
-    );
-    expect(questions).toEqual([
-      {
-        kind: "question",
-        change: "added",
-        id: "q_new",
-        label: "How would you rate the workshop overall?",
-      },
-      { kind: "question", change: "removed", id: "q_name", label: "Your name" },
-    ]);
-  });
-
   it("is empty when the draft matches the publish", () => {
     expect(changesSincePublish(BASE, BASE)).toEqual([]);
   });

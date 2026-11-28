@@ -270,7 +270,6 @@ function removed<T>(
 export function changesSincePublish(
   base: DraftForm | null,
   draft: DraftForm,
-  questionLabels: ReadonlyMap<string, string> = new Map(),
 ): readonly PublishChange[] {
   const before: DraftForm = base ?? { ...draft, title: {}, steps: [], rules: [] };
   const locale = draft.defaultLocale;
@@ -283,12 +282,9 @@ export function changesSincePublish(
       label: textOf(draft.title, locale),
     });
   }
-  const named = new Map(
-    [...questionLabels].map(([questionId, label]) => [questionId, { type: undefined, label }]),
-  );
   for (const entry of [
     ...stepDiff(before.steps, draft.steps, locale),
-    ...questionDiff(before.steps, draft.steps, named),
+    ...questionDiff(before.steps, draft.steps, new Map()),
     ...ruleDiff(before.rules, draft.rules),
   ]) {
     changes.push({ kind: entry.kind, change: entry.change, id: entry.id, label: entry.label });
@@ -310,7 +306,7 @@ export function changesSincePublish(
       kind: "question",
       change: "removed",
       id: pin.questionId,
-      label: questionLabels.get(pin.questionId) ?? pin.questionId,
+      label: pin.questionId,
     });
   }
   for (const rule of removed(before.rules, draft.rules, (item) => item.ruleId)) {

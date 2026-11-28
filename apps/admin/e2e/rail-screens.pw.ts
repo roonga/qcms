@@ -12,7 +12,7 @@ test.describe.configure({ mode: "serial" });
 const EMAIL = uniqueAdminEmail("rail561");
 
 const FORM_ID = "frm_auto_quote";
-/* The seeded draft's own title, which the screens reached from the builder name in the tab. */
+/* The seeded draft's own title, which the Preview tab names in place of the id. */
 const FORM_NAME = "Vehicle insurance quote";
 const STEP_ID = "stp_history";
 const STEP_TITLE = "Driving history";
@@ -67,7 +67,7 @@ function screens(): readonly Screen[] {
       path: `/forms/${FORM_ID}/publish`,
       current: "section:publish",
       children: true,
-      title: `Publish: ${FORM_NAME} - QCMS`,
+      title: `Publish: ${FORM_ID} - QCMS`,
     },
     {
       path: `/forms/${FORM_ID}/versions/1`,

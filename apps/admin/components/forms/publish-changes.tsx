@@ -10,8 +10,6 @@ export type PublishChangesRead =
       readonly base: DraftForm | null;
       readonly draft: DraftForm | null;
       readonly steps: readonly { readonly kind: string; readonly revision: number | null }[];
-      /** What each pinned question is called, so no row has to fall back to its id. */
-      readonly labels: ReadonlyMap<string, string>;
     }
   | { readonly status: "unread" };
 
@@ -22,7 +20,6 @@ export type PublishChangesRead =
 export function publishChangesFor(
   read: { readonly ok: true; readonly data: AgentChanges } | { readonly ok: false },
   toBuilder: boolean,
-  labels: ReadonlyMap<string, string> = new Map(),
 ): PublishChangesRead | undefined {
   if (!read.ok) return { status: "unread" };
   if (!toBuilder && !read.data.agentAssisted) return undefined;
@@ -31,7 +28,6 @@ export function publishChangesFor(
     base: read.data.base,
     draft: read.data.draft,
     steps: read.data.changes,
-    labels,
   };
 }
 
@@ -76,8 +72,7 @@ export function PublishChanges({ read }: { readonly read: PublishChangesRead }) 
       </p>
     );
   }
-  const changes =
-    read.draft === null ? [] : changesSincePublish(read.base, read.draft, read.labels);
+  const changes = read.draft === null ? [] : changesSincePublish(read.base, read.draft);
   return (
     <section
       className="flex flex-col gap-2"
