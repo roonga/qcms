@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { ReleasePanel } from "./release-panel.tsx";
 import type { ReleaseRecord } from "../../lib/forms/releases.ts";
+import { environmentLabel } from "../../lib/environment.ts";
 import { t } from "../../lib/i18n/en.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 
@@ -144,5 +145,38 @@ describe("the release history", () => {
     expect(testRow?.textContent).toContain(t("forms.releases.none"));
     const prodRow = released.querySelector('tr[data-environment="prod"]');
     expect(prodRow?.textContent).toContain(t("forms.version.value", { version: 2 }));
+  });
+});
+
+describe("the source environment the panel offers", () => {
+  it("reads production by the name the admin writes, and keeps the configured name as the key", async () => {
+    const user = userEvent.setup();
+    render(
+      <ReleasePanel
+        releases={HISTORY}
+        versions={[2, 1]}
+        environments={["test", "prod"]}
+        selectedEnvironment="test"
+        release={transportFailure}
+        twoPerson={RULE_OFF}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: t("forms.releases.action") }));
+    const dialog = await screen.findByRole("alertdialog");
+    // The source select's trigger reads as whatever it has selected, which starts at Nowhere.
+    const trigger = within(dialog)
+      .getAllByRole("button")
+      .find((button) => button.textContent === t("forms.releases.fromNone"));
+    if (trigger === undefined) throw new Error("no source select trigger");
+    await user.click(trigger);
+
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      t("forms.releases.fromNone"),
+      environmentLabel("prod"),
+    ]);
+    // The option a person reads carries the configured name as its key, which is what is sent.
+    expect(options.map((option) => option.getAttribute("data-key"))).toEqual(["none", "prod"]);
   });
 });

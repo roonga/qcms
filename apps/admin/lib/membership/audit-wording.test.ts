@@ -10,6 +10,7 @@ import {
   groupTitlesById,
   type AgentAuditNames,
 } from "./audit-wording.ts";
+import { environmentLabel } from "../environment.ts";
 import type { AgentAuditRow } from "./types.ts";
 
 const NAMES: AgentAuditNames = {
@@ -68,6 +69,14 @@ describe("audit wording", () => {
       label: "How many",
       value: "4",
     });
+  });
+
+  it("reads an environment detail by the name the admin shows, not the configured one", () => {
+    expect(agentStepDetail("form.close", "prod", NAMES)).toEqual({
+      label: "Environment",
+      value: environmentLabel("prod"),
+    });
+    expect(agentStepDetail("response.unflag", "test", NAMES)?.value).toBe("test");
   });
 
   it("marks a group or person taken down since as removed rather than hiding the act", () => {

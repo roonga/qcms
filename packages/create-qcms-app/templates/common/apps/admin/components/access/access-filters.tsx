@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Select, TextField } from "@/components/kit";
 import { t } from "@/lib/i18n/en";
 import { roleName } from "@/lib/membership/access-group-form";
+import { environmentLabel } from "@/lib/environment";
 import {
   ACCESS_SEARCH_MAX_LENGTH,
   resultRange,
@@ -50,7 +51,10 @@ export function AccessFilterFields({
           placeholder={any.label}
           items={[
             any,
-            ...environments.map((environment) => ({ label: environment, value: environment })),
+            ...environments.map((environment) => ({
+              label: environmentLabel(environment),
+              value: environment,
+            })),
           ]}
         />
       )}
