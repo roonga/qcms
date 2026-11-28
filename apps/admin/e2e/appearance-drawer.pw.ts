@@ -144,13 +144,20 @@ test("a theme and a text size render at once and are kept by Done", async ({ pag
   await expect(surface(page)).toHaveClass(/\bdensity-spacious\b/u);
 
   await page.getByTestId("qcms-appearance-done").click();
-  await expect(page.getByText("Appearance saved to the draft.")).toBeVisible();
+  await expect(drawer(page), "Done saves and then closes the drawer").toHaveCount(0);
+  await expect(page.getByTestId("qcms-builder-preview-pane")).toContainText(
+    "Appearance saved to the draft.",
+  );
 
   await page.reload();
   await waitForHydration(page);
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(plum.light.primary);
   await openDrawer(page);
   await expect(page.getByTestId("qcms-appearance-text-size")).toHaveValue("20");
+  await expect(
+    drawer(page).getByLabel("Theme", { exact: true }),
+    "the Theme row still names the preset the save kept",
+  ).toHaveValue("shipped:plum");
 });
 
 test("a locked workspace disables the drawer and attempts no save", async ({ page }) => {

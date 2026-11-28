@@ -170,6 +170,14 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
     "href",
     `/forms/${formId}/preview`,
   );
+  const fill = (name: string) =>
+    page
+      .getByRole("link", { name, exact: true })
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+  const primary = await fill("Publish");
+  expect(await fill("Edit by hand"), "Edit by hand is secondary").not.toBe(primary);
+  expect(await fill("Open preview"), "Open preview is secondary").not.toBe(primary);
+  expect(await fill("Edit by hand")).toBe(await fill("Open preview"));
   await axeClean(page, `/forms/${formId}/build`);
 
   const mark = page.locator("#qcms-builder-assistant-heading > svg");
@@ -196,9 +204,28 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   await edge.press("ArrowLeft");
   expect(await paneWidth(), "the clamp holds at the minimum").toBe(320);
 
+  const paneTop = () =>
+    page
+      .getByTestId("qcms-builder-assistant")
+      .evaluate((node) => Math.round(node.getBoundingClientRect().top));
+  const before = await paneTop();
   await page.getByRole("button", { name: t("agent.help") }).click();
-  await page.getByRole("button", { name: "Default" }).click();
+  const rows = page.getByRole("menuitemradio");
+  await expect(rows, "the Help control opens a menu of width rows").toHaveCount(3);
+  await expect(page.getByRole("menuitemradio", { name: "Narrow" })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  expect(await paneTop(), "the menu is a popover, so the pane body stays put").toBe(before);
+  await page.getByRole("menuitemradio", { name: "Default" }).click();
   expect(await paneWidth(), "the Help menu reaches the same widths without dragging").toBe(400);
+  await page.getByRole("button", { name: t("agent.help") }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Default" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menuitemradio")).toHaveCount(0);
 
   await Promise.all([page.waitForURL(/\/forms\?q=/u), exit(page).click()]);
 
@@ -254,6 +281,19 @@ test("keeps the assistant composer at the bottom of the pane, empty and full", a
     await expectPinned(page, `a long conversation at ${at}`);
     const full = await composerPin(page);
     expect(full.transcriptScrolls, `the transcript is what scrolls at ${at}`).toBe(true);
+    const document_ = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+      scrolled: ((): number => {
+        window.scrollTo(0, 500);
+        return window.scrollY;
+      })(),
+    }));
+    expect(
+      document_.scrollHeight,
+      `the document does not grow past the viewport at ${at}`,
+    ).toBeLessThanOrEqual(document_.innerHeight);
+    expect(document_.scrolled, `and the window does not scroll at ${at}`).toBe(0);
   }
 });
 

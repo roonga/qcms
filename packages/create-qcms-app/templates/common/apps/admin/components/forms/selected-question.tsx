@@ -25,12 +25,7 @@ export function SelectedQuestion({
       <h3 id="qcms-builder-selection-heading" className="qcms-builder-selection__heading">
         {t("builder.selection.heading")}
       </h3>
-      <p>
-        {t("builder.selection.question", {
-          label: selectionLabel,
-          questionId: selection.questionId,
-        })}
-      </p>
+      <p>{selectionLabel}</p>
       <div>
         <Button
           variant="ghost"

@@ -70,6 +70,7 @@ import {
   type Size,
 } from "@/lib/forms/preview-devices";
 import { messageForIssue } from "@/lib/forms/issues";
+import { questionLabelInStep } from "@/lib/forms/preview-labels";
 import { previewRail } from "@/lib/forms/preview-rail";
 import {
   previewInstanceLabel,
@@ -401,7 +402,8 @@ export function BuilderPreview({
         viewport: size,
       });
       if (fact === undefined) return;
-      const label = labelOf(wrapper) || questionId;
+      const named = questionLabelInStep(step.root, questionId) ?? labelOf(wrapper);
+      const label = named === "" ? questionId : named;
       publishSelection(fact, label);
       setAnnouncement(t("builder.selection.announce", { label }));
     },
@@ -460,8 +462,8 @@ export function BuilderPreview({
     transform: scale === 1 ? undefined : `scale(${String(scale)})`,
   };
   const boxStyle: CSSProperties = {
-    inlineSize: `${String(Math.round(size.width * scale))}px`,
-    blockSize: `${String(Math.round(size.height * scale))}px`,
+    inlineSize: `${String(Math.floor(size.width * scale))}px`,
+    blockSize: `${String(Math.floor(size.height * scale))}px`,
   };
 
   return (
@@ -739,7 +741,10 @@ export function BuilderPreview({
             onPreview={stored.preview}
             onSave={async (next) => {
               const saved = await saveAppearance(next);
-              if (saved.status === "saved") stored.settle();
+              if (saved.status === "saved") {
+                stored.settle();
+                setAnnouncement(t("appearance.saved"));
+              }
               return saved;
             }}
             onClose={() => {

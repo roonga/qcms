@@ -326,7 +326,6 @@ export function AppearanceDrawer({
           </p>
         )}
 
-        {state?.status === "saved" && <Alert variant="success">{t("appearance.saved")}</Alert>}
         {state?.status === "error" && (
           <div data-testid="qcms-appearance-save-error">
             <Alert variant="error">{state.message}</Alert>
@@ -598,7 +597,9 @@ export function AppearanceDrawer({
           {...(reason === undefined ? {} : { "aria-describedby": reason })}
           onClick={() => {
             startTransition(async () => {
-              setState(await onSave(appearance));
+              const settled = await onSave(appearance);
+              setState(settled);
+              if (settled.status === "saved") onClose();
             });
           }}
         >

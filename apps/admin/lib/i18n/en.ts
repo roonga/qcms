@@ -28,7 +28,7 @@ export const messages = {
   /** Put the page name first because tab strips truncate the right; keep the product name for bookmarks and history. */
   "app.pageTitle": "{page} - QCMS",
   /** Use route identity for tab titles to avoid a second upstream read solely for metadata. */
-  "title.formSection": "{section}: {formId}",
+  "title.formSection": "{section}: {subject}",
   "title.workspaceSection": "{section}: {workspace}",
   "title.builder": "Agent builder: {subject}",
 
@@ -612,7 +612,6 @@ export const messages = {
   "builder.preview.portal.toggle": "All steps",
   "builder.selection.heading": "Selected in preview",
   "builder.selection.clear": "Clear the selection",
-  "builder.selection.question": "{label} ({questionId})",
   "builder.selection.announce": "Selected {label}.",
   "builder.newDraft.heading": "This form has no open draft",
   "builder.newDraft.body":

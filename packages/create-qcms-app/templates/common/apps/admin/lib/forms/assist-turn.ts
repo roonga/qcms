@@ -183,10 +183,12 @@ export function finishTurn(turn: AssistantTurnView, now: number = Date.now()): A
   );
 }
 
+/** The turn's prose for the stored history: each text segment is its own block, as it was shown. */
 export function turnText(turn: AssistantTurnView): string {
   return turn.segments
-    .flatMap((segment) => (segment.kind === "text" ? [segment.text] : []))
-    .join("");
+    .flatMap((segment) => (segment.kind === "text" ? [segment.text.trim()] : []))
+    .filter((text) => text !== "")
+    .join("\n\n");
 }
 
 export function lastTextSegment(turn: AssistantTurnView): string {

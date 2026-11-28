@@ -111,6 +111,20 @@ test("creates through the card, edits with no card, undoes twice and reviews the
   await expect(page.getByTestId("qcms-builder-preview-issues")).toHaveCount(0);
   await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible();
 
+  await Promise.all([
+    page.waitForURL(new RegExp(`/forms/${formId}/preview$`, "u")),
+    page.getByRole("link", { name: "Open preview" }).click(),
+  ]);
+  await waitForHydration(page);
+  await expect(page.getByTestId("qcms-preview-rejected")).toHaveCount(0);
+  await expect(
+    page.getByTestId("qcms-preview-step"),
+    "Open preview renders the same draft the pane does",
+  ).toBeVisible({ timeout: 60_000 });
+  expect(await page.title(), "and its tab names the form, not its id").not.toContain(formId);
+  await page.goto(build);
+  await waitForHydration(page);
+
   await edits(page).nth(2).getByRole("button", { name: /^Undo/u }).click();
   await expect(edits(page).nth(2)).toHaveAttribute("data-state", "undone", { timeout: 30_000 });
   await expect(edits(page).nth(1).getByRole("button", { name: /^Undo/u })).toBeEnabled();
@@ -128,7 +142,11 @@ test("creates through the card, edits with no card, undoes twice and reviews the
   await expect(
     changes.getByRole("heading", { name: "Every change since the last publish" }),
   ).toBeVisible();
-  await expect(changes.getByTestId("qcms-publish-change-list")).toContainText("First step");
+  const list = changes.getByTestId("qcms-publish-change-list");
+  await expect(list).toContainText("First step");
+  await expect(list, "the change list names questions rather than their ids").not.toContainText(
+    "Question q_",
+  );
   const steps = changes.getByTestId("qcms-publish-assistant-steps").getByRole("listitem");
   await expect(steps).toHaveCount(5);
   await expect(steps.filter({ hasText: "Undid an edit" })).toHaveCount(2);

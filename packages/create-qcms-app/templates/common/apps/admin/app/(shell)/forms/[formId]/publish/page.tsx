@@ -16,9 +16,10 @@ import { t, tPlural } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
 import { secureCookies } from "@/lib/server/config";
-import { getAgentChanges, getForm } from "@/lib/server/forms";
+import { getAgentChanges, getForm, loadPinnableQuestions } from "@/lib/server/forms";
 import { listHeldPublishes } from "@/lib/server/releases";
 import { requireAdminSession } from "@/lib/server/session";
+import { textOf } from "@/lib/questions/definition";
 import { builderPath } from "@/lib/shell/modes";
 
 import {
@@ -60,7 +61,11 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("publish", formId));
+  const session = await requireAdminSession();
+  const detail = await getForm(session, formId);
+  return pageMetadata(
+    formSectionName("publish", detail.ok ? builderFormName(detail.data) : formId),
+  );
 }
 
 /* Release destinations come from the wizard's review, independently of the environment switcher; the API
@@ -87,11 +92,17 @@ export default async function FormPublishPage({
     : undefined;
   const toBuilder = back !== undefined && back === builderPath(form.formId);
   // The audit rows, never the draft's own mark, say whether the assistant changed it.
-  const [read, held] = await Promise.all([
+  const [read, held, library] = await Promise.all([
     getAgentChanges(session, form.formId),
     listHeldPublishes(session, form.formId),
+    loadPinnableQuestions(session, form.workspaceId),
   ]);
-  const changes = publishChangesFor(read, toBuilder);
+  const labels = new Map(
+    (library.ok ? library.data : [])
+      .map((question) => [question.questionId, textOf(question.label ?? undefined)] as const)
+      .filter(([, label]) => label !== ""),
+  );
+  const changes = publishChangesFor(read, toBuilder, labels);
   const views = held.ok
     ? heldPublishViews(held.data, {
         viewerId: session.userId,

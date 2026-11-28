@@ -500,19 +500,6 @@ button {
   display: none;
 }
 
-.qcms-button-link--secondary {
-  border: 1px solid var(--color-border-strong);
-  background-color: var(--color-surface);
-  color: var(--color-text);
-}
-.qcms-button-link--secondary:hover,
-.qcms-button-link--secondary:active {
-  background-color: var(--color-ghost-hover);
-}
-:root.hc .qcms-button-link--secondary {
-  border-width: 2px;
-}
-
 /* The builder is a mode screen under the top bar alone, and it takes that height so its panes
    scroll inside themselves and the assistant composer stays on screen. Grid rows, rather than flex
    items sized from their content, are what make that height definite for the panes inside it. */
@@ -520,6 +507,7 @@ button {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   block-size: calc(100dvh - var(--admin-topbar-layout-h, var(--admin-topbar-h)));
+  overflow: clip;
 }
 .qcms-builder__heading {
   display: flex;
@@ -1317,6 +1305,19 @@ button {
 }
 .qcms-button-link:active {
   background-color: var(--color-primary-active);
+}
+
+.qcms-button-link--secondary {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+.qcms-button-link--secondary:hover,
+.qcms-button-link--secondary:active {
+  background-color: var(--color-ghost-hover);
+}
+:root.hc .qcms-button-link--secondary {
+  border-width: 2px;
 }
 
 /* Position the scroll box so absolutely positioned hidden headers cannot escape its clip and widen the
@@ -3939,7 +3940,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   margin-inline-start: auto;
   gap: var(--space-1);
 }
-.qcms-assistant__help,
 .qcms-assistant__body {
   padding: var(--space-3);
 }
@@ -3951,18 +3951,15 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   min-block-size: 0;
   overflow: hidden;
 }
-.qcms-assistant__widths {
-  display: flex;
-  gap: var(--space-1);
-  border: 0;
-  padding: 0;
-}
 .qcms-assistant__note {
   margin: 0 0 var(--space-3);
   color: var(--color-text-muted);
   font-size: 13px;
 }
+/* Positioned so a visually hidden child inside the transcript is clipped by this scroller
+   rather than escaping to the pane and widening the document. */
 .qcms-assistant__turns {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Alert } from "@/components/kit";
 import { DraftPreview } from "@/components/forms/draft-preview";
 import { FormPageHeader } from "@/components/forms/form-page-header";
+import { builderFormName } from "@/lib/forms/build-access";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { previewPortalTheme } from "@/lib/server/config";
@@ -18,7 +19,11 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("preview", formId));
+  const session = await requireAdminSession();
+  const detail = await getForm(session, formId);
+  return pageMetadata(
+    formSectionName("preview", detail.ok ? builderFormName(detail.data) : formId),
+  );
 }
 
 /* Preview the stored draft: it is the same definition publishing would freeze. */

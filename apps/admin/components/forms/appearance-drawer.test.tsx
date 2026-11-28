@@ -311,6 +311,32 @@ describe("saving", () => {
     );
   });
 
+  it("closes once the save lands, and stays open on a refusal", async () => {
+    const onClose = vi.fn();
+    render(drawer(APPLIED, { onClose }));
+    await userEvent.click(screen.getByTestId("qcms-appearance-done"));
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    const refused = vi.fn();
+    render(
+      drawer(APPLIED, {
+        onClose: refused,
+        onSave: () =>
+          Promise.resolve<SaveAppearanceState>({
+            status: "error",
+            code: "APPEARANCE_CONTRAST",
+            message: "Some colour pairs do not reach their minimum contrast.",
+            failures: [],
+          }),
+      }),
+    );
+    await userEvent.click(screen.getAllByTestId("qcms-appearance-done")[1] as HTMLElement);
+    await screen.findAllByTestId("qcms-appearance-save-error");
+    expect(refused).not.toHaveBeenCalled();
+  });
+
   it("closes on Escape", async () => {
     const onClose = vi.fn();
     render(drawer(APPLIED, { onClose }));

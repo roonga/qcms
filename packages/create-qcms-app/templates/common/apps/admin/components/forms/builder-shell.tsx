@@ -17,6 +17,7 @@ import {
 import { Alert, Button, Tab, TabList, TabPanel, Tabs } from "@/components/kit";
 import { AssistIconButton } from "@/components/forms/assist-icon-button";
 import { AssistMark } from "@/components/forms/assist-mark";
+import { PaneWidthMenu } from "@/components/agent/pane-width-menu";
 import { BuilderPreview, type BuilderPreviewSource } from "@/components/forms/builder-preview";
 import { SelectedQuestion } from "@/components/forms/selected-question";
 import { ConversationProvider, useConversation } from "@/lib/agent/conversation";
@@ -27,7 +28,6 @@ import {
   PANEL_DEFAULT_WIDTH,
   PANEL_MAX_WIDTH,
   PANEL_MIN_WIDTH,
-  PANEL_WIDTH_CHOICES,
   PANEL_WIDTH_STEP,
   clampPanelWidth,
 } from "@/lib/agent/panel";
@@ -35,7 +35,7 @@ import { builderPublishHref, editByHandHref, openPreviewHref } from "@/lib/forms
 import type { StartDraftState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
 import { useIsHydrated } from "@/lib/hydrated";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n/en";
 import { setBuilderSubjectName } from "@/lib/shell/builder-subject";
 import { NEW_FORM_BUILD_PATH, builderPath } from "@/lib/shell/modes";
 
@@ -103,15 +103,14 @@ function AssistantPane({
 function AssistantPaneHead({
   subject,
   chipRef,
-  helpOpen,
-  onHelpToggle,
+  paneWidth,
   onRestart,
 }: {
   readonly subject: AssistantSubject;
   readonly chipRef: RefObject<HTMLSpanElement | null>;
-  readonly helpOpen: boolean;
   /** Absent in the tabbed layout, where the pane has no width of its own to choose. */
-  readonly onHelpToggle: (() => void) | undefined;
+  readonly paneWidth:
+    { readonly width: number; readonly onResize: (next: number) => void } | undefined;
   readonly onRestart: () => void;
 }) {
   return (
@@ -137,50 +136,15 @@ function AssistantPaneHead({
             <path d="M12 5v14M5 12h14" strokeLinecap="round" />
           </svg>
         </AssistIconButton>
-        {onHelpToggle !== undefined && (
-          <AssistIconButton
-            label={t("agent.help")}
+        {paneWidth !== undefined && (
+          <PaneWidthMenu
+            menuLabel={t("builder.pane.width")}
+            width={paneWidth.width}
             testId="qcms-builder-assistant-help"
-            expanded={helpOpen}
-            onPress={onHelpToggle}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3V13" strokeLinecap="round" />
-              <circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none" />
-            </svg>
-          </AssistIconButton>
+            onResize={paneWidth.onResize}
+          />
         )}
       </div>
-    </div>
-  );
-}
-
-function PaneWidths({
-  width,
-  onResize,
-}: {
-  readonly width: number;
-  readonly onResize: (next: number) => void;
-}) {
-  return (
-    <div className="qcms-assistant__help" data-testid="qcms-builder-assistant-help-panel">
-      <fieldset className="qcms-assistant__widths">
-        <legend>{t("builder.pane.width")}</legend>
-        {PANEL_WIDTH_CHOICES.map((choice) => (
-          <button
-            key={choice}
-            type="button"
-            className="qcms-railtoggle"
-            aria-pressed={width === choice}
-            data-testid={`qcms-builder-pane-width-${String(choice)}`}
-            onClick={() => {
-              onResize(choice);
-            }}
-          >
-            {t(`agent.width.${String(choice)}` as MessageKey)}
-          </button>
-        ))}
-      </fieldset>
     </div>
   );
 }
@@ -224,7 +188,6 @@ function Panes({
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, notNarrowOnServer);
   const [selected, setSelected] = useState<PaneKey>("assistant");
   const [width, setWidth] = useState(PANEL_DEFAULT_WIDTH);
-  const [helpOpen, setHelpOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const style: CSSProperties & Record<"--qcms-builder-pane-w", string> = {
     "--qcms-builder-pane-w": `${String(width)}px`,
@@ -257,14 +220,7 @@ function Panes({
     <AssistantPaneHead
       subject={subject}
       chipRef={chip}
-      helpOpen={helpOpen}
-      onHelpToggle={
-        withHelp
-          ? () => {
-              setHelpOpen((was) => !was);
-            }
-          : undefined
-      }
+      paneWidth={withHelp ? { width, onResize: resize } : undefined}
       onRestart={restart}
     />
   );
@@ -310,7 +266,6 @@ function Panes({
         aria-labelledby="qcms-builder-assistant-heading"
       >
         {head(true)}
-        {helpOpen && <PaneWidths width={width} onResize={resize} />}
         <AssistantPane subject={subject} returnFocusTo={chip} />
         {live}
         <div

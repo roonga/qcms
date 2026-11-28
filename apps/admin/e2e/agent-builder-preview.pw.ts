@@ -22,6 +22,7 @@ const CHOICE_SLUG = `e2e-preview-choice-${RUN}`;
 const TEXT_ID = `q_${TEXT_SLUG.replaceAll("-", "_")}`;
 const CHOICE_ID = `q_${CHOICE_SLUG.replaceAll("-", "_")}`;
 const TEXT_LABEL = draftLabel("longText");
+const CHOICE_LABEL = draftLabel("singleChoice");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -213,7 +214,11 @@ test("inspect selects a question, and the fact carries only its id", async ({ pa
 
   const selection = page.getByTestId("qcms-builder-selection");
   await expect(selection).toBeVisible();
-  await expect(selection).toContainText(CHOICE_ID);
+  await expect(selection, "the chip names the question").toContainText(CHOICE_LABEL);
+  await expect(selection, "and shows neither its id nor the option clicked").not.toContainText(
+    CHOICE_ID,
+  );
+  await expect(selection).not.toContainText("Yes, always");
   await expect(page.getByTestId("qcms-builder-selected-outline")).toBeVisible();
   const fact = JSON.parse((await selection.getAttribute("data-qcms-fact")) ?? "{}") as Record<
     string,
@@ -233,7 +238,8 @@ test("inspect selects a question, and the fact carries only its id", async ({ pa
 
   await surface(page).getByRole("textbox", { name: TEXT_LABEL }).focus();
   await page.keyboard.press("Enter");
-  await expect(selection).toContainText(TEXT_ID);
+  await expect(selection).toContainText(TEXT_LABEL);
+  await expect(selection).not.toContainText(TEXT_ID);
 
   await page.getByRole("button", { name: "Clear the selection" }).focus();
   await page.keyboard.press("Enter");
