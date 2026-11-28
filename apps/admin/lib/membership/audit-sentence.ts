@@ -42,33 +42,45 @@ export function sentenceText(parts: Sentence): string {
   return parts.map((part) => part.text).join("");
 }
 
-const strong = (text: string): { readonly strong: string } => ({ strong: text });
+const strong = (text: string): Sentence => [{ text, strong: true }];
+
+const plain = (text: string): Sentence => [{ text }];
 
 /**
  * `detail` as fields. A value runs on across spaces until the next `key=` token, so a group
  * named "Response viewers" reads whole; an id key takes one token, and words that follow
  * one belong to no field.
  */
+interface DetailCursor {
+  open: string | undefined;
+  quoted: boolean;
+}
+
+function startField(fields: Map<string, string>, cursor: DetailCursor, key: string, value: string) {
+  fields.set(key, value);
+  cursor.quoted = value.startsWith('"') && !closesQuote(value.slice(1));
+  cursor.open = cursor.quoted || !SINGLE_TOKEN.has(key) ? key : undefined;
+}
+
+function continueField(fields: Map<string, string>, cursor: DetailCursor, token: string) {
+  const open = cursor.open;
+  if (open === undefined) return;
+  fields.set(open, `${fields.get(open) ?? ""} ${token}`);
+  if (!cursor.quoted || !closesQuote(token)) return;
+  cursor.quoted = false;
+  if (SINGLE_TOKEN.has(open)) cursor.open = undefined;
+}
+
+const FIELD = /^([A-Za-z][\w.-]*)=(.*)$/u;
+
 export function readDetail(detail: string | null): ReadonlyMap<string, string> {
   const fields = new Map<string, string>();
-  let open: string | undefined;
-  let quoted = false;
+  const cursor: DetailCursor = { open: undefined, quoted: false };
   for (const token of (detail ?? "").split(" ")) {
     if (token === "") continue;
-    const match: RegExpExecArray | null = quoted ? null : /^([A-Za-z][\w.-]*)=(.*)$/u.exec(token);
-    if (match !== null) {
-      const key = match[1] ?? "";
-      const value: string = match[2] ?? "";
-      fields.set(key, value);
-      quoted = value.startsWith('"') && !closesQuote(value.slice(1));
-      open = quoted || !SINGLE_TOKEN.has(key) ? key : undefined;
-    } else if (open !== undefined) {
-      fields.set(open, `${fields.get(open) ?? ""} ${token}`);
-      if (quoted && closesQuote(token)) {
-        quoted = false;
-        if (SINGLE_TOKEN.has(open)) open = undefined;
-      }
-    }
+    const match = cursor.quoted ? null : FIELD.exec(token);
+    if (match === null) continueField(fields, cursor, token);
+    else startField(fields, cursor, match[1] ?? "", match[2] ?? "");
   }
   for (const [key, value] of fields) fields.set(key, unquote(value.replace(/;$/u, "")));
   return fields;
@@ -121,10 +133,9 @@ export interface AuditNames {
   readonly locale: string;
 }
 
-function person(id: string | undefined, names: AuditNames): Value {
-  if (id === undefined || id === "") return t("audit.sentence.someone");
-  const name = names.people.get(id);
-  if (name === undefined) return t("audit.sentence.someone");
+function person(id: string | undefined, names: AuditNames): Sentence {
+  const name = id === undefined ? undefined : names.people.get(id);
+  if (id === undefined || name === undefined) return plain(t("audit.sentence.someone"));
   if (names.members !== undefined && !names.members.has(id)) {
     return [{ text: name, strong: true }, { text: t("audit.sentence.removed") }];
   }
@@ -134,20 +145,20 @@ function person(id: string | undefined, names: AuditNames): Value {
 function actor(
   row: { readonly actor: string; readonly actorEmail: string | null },
   names: AuditNames,
-): Value {
-  if (row.actor === SYSTEM_ACTOR) return t("site.audit.system");
+): Sentence {
+  if (row.actor === SYSTEM_ACTOR) return plain(t("site.audit.system"));
   const name = names.people.get(row.actor) ?? row.actorEmail;
-  return name === null ? t("audit.sentence.someone") : strong(name);
+  return name === null ? plain(t("audit.sentence.someone")) : strong(name);
 }
 
-function workspace(id: string | undefined, names: AuditNames): Value {
+function workspace(id: string | undefined, names: AuditNames): Sentence {
   const name = id === undefined ? undefined : names.workspaces.get(id);
-  return name === undefined ? t("audit.sentence.anotherWorkspace") : strong(name);
+  return name === undefined ? plain(t("audit.sentence.anotherWorkspace")) : strong(name);
 }
 
-function form(id: string | null, names: AuditNames): Value {
+function form(id: string | null, names: AuditNames): Sentence {
   const name = id === null ? undefined : names.forms?.get(id);
-  return name === undefined ? t("audit.sentence.aForm") : strong(name);
+  return name === undefined ? plain(t("audit.sentence.aForm")) : strong(name);
 }
 
 function roles(raw: string | undefined, names: AuditNames): Sentence {
@@ -326,9 +337,13 @@ function settingLine(
   }
 }
 
-function requestWhat(f: ReadonlyMap<string, string>, row: AccessAuditLine, n: AuditNames): Value {
+function requestWhat(
+  f: ReadonlyMap<string, string>,
+  row: AccessAuditLine,
+  n: AuditNames,
+): Sentence {
   const key = WORKSPACE_REQUESTS[f.get("kind") ?? ""];
-  if (key === undefined) return t("audit.sentence.request.other");
+  if (key === undefined) return plain(t("audit.sentence.request.other"));
   return sentence(key, { form: form(row.formId, n) });
 }
 
@@ -388,6 +403,47 @@ function responseLine(key: MessageKey, row: AccessAuditLine, n: AuditNames): Sen
   );
 }
 
+function revokeLine(who: Sentence, f: ReadonlyMap<string, string>, n: AuditNames): Sentence {
+  const subject = person(f.get("subject"), n);
+  if (f.get("member") === "removed") {
+    return sentence("audit.sentence.removedFromWorkspace", { actor: who, person: subject });
+  }
+  return sentence("audit.sentence.revoked", {
+    actor: who,
+    person: subject,
+    group: strong(f.get("group") ?? t("audit.sentence.aGroup")),
+  });
+}
+
+function administratorLine(who: Sentence, f: ReadonlyMap<string, string>, n: AuditNames): Sentence {
+  const key =
+    f.get("administrator") === "appointed"
+      ? "audit.sentence.appointed"
+      : "audit.sentence.administratorRemoved";
+  return sentence(key, {
+    actor: who,
+    person: person(f.get("subject"), n),
+    role: strong(roleName("forms.owner")),
+  });
+}
+
+function linkLine(
+  who: Sentence,
+  row: AccessAuditLine,
+  f: ReadonlyMap<string, string>,
+  n: AuditNames,
+): Sentence {
+  const head =
+    f.get("link") === "revoked"
+      ? sentence("audit.sentence.linkRevoked", { actor: who, form: form(row.formId, n) })
+      : sentence("audit.sentence.linkMinted", {
+          actor: who,
+          count: f.get("count") ?? "",
+          form: form(row.formId, n),
+        });
+  return join(head, row.environment === null ? [] : environments(row.environment, n));
+}
+
 /** A workspace audit row as one sentence. */
 export function accessAuditSentence(row: AccessAuditLine, names: AuditNames): Sentence {
   const f = readDetail(row.detail);
@@ -402,27 +458,9 @@ export function accessAuditSentence(row: AccessAuditLine, names: AuditNames): Se
     case "grant":
       return grantLine(row, f, names);
     case "revoke":
-      return f.get("member") === "removed"
-        ? sentence("audit.sentence.removedFromWorkspace", {
-            actor: who,
-            person: person(f.get("subject"), names),
-          })
-        : sentence("audit.sentence.revoked", {
-            actor: who,
-            person: person(f.get("subject"), names),
-            group: strong(f.get("group") ?? t("audit.sentence.aGroup")),
-          });
+      return revokeLine(who, f, names);
     case "administrator":
-      return sentence(
-        f.get("administrator") === "appointed"
-          ? "audit.sentence.appointed"
-          : "audit.sentence.administratorRemoved",
-        {
-          actor: who,
-          person: person(f.get("subject"), names),
-          role: strong(roleName("forms.owner")),
-        },
-      );
+      return administratorLine(who, f, names);
     case "group":
       return groupLine(row, f, names);
     case "setting":
@@ -438,18 +476,9 @@ export function accessAuditSentence(row: AccessAuditLine, names: AuditNames): Se
       });
     }
     case "account":
-      return accountLine(row, f, f.get("subject"), names, t("audit.sentence.thisWorkspace"));
+      return accountLine(row, f, f.get("subject"), names, plain(t("audit.sentence.thisWorkspace")));
     case "link":
-      return join(
-        f.get("link") === "revoked"
-          ? sentence("audit.sentence.linkRevoked", { actor: who, form: form(row.formId, names) })
-          : sentence("audit.sentence.linkMinted", {
-              actor: who,
-              count: f.get("count") ?? "",
-              form: form(row.formId, names),
-            }),
-        row.environment === null ? [] : environments(row.environment, names),
-      );
+      return linkLine(who, row, f, names);
     default:
       return sentence("audit.sentence.other", { actor: who });
   }
@@ -504,7 +533,7 @@ export function siteAuditSentence(row: SiteAuditLine, names: AuditNames): Senten
         requester: person(f.get("requester"), names),
         request:
           what === undefined
-            ? t("audit.sentence.request.other")
+            ? plain(t("audit.sentence.request.other"))
             : sentence(what, { person: person(f.get("target"), names) }),
       });
     }
@@ -525,22 +554,23 @@ export function siteAuditSentence(row: SiteAuditLine, names: AuditNames): Senten
   }
 }
 
+function accountsOf(row: SiteAuditLine): readonly string[] {
+  const ids = [row.actor];
+  if ((row.kind === "account" || row.kind === "administrator") && row.subject !== null) {
+    ids.push(row.subject);
+  }
+  if (row.kind === "approval") {
+    const fields = readDetail(row.detail);
+    ids.push(fields.get("target") ?? "", fields.get("requester") ?? "");
+  }
+  return ids;
+}
+
 /** Every account id a site audit page names, for its name lookup. */
 export function siteAuditAccounts(rows: readonly SiteAuditLine[]): readonly string[] {
-  const ids = new Set<string>();
-  for (const row of rows) {
-    if (row.actor !== SYSTEM_ACTOR) ids.add(row.actor);
-    if ((row.kind === "account" || row.kind === "administrator") && row.subject !== null) {
-      ids.add(row.subject);
-    }
-    if (row.kind === "approval") {
-      const fields = readDetail(row.detail);
-      for (const key of ["target", "requester"]) {
-        const id = fields.get(key);
-        if (id !== undefined && id !== "") ids.add(id);
-      }
-    }
-  }
+  const ids = new Set<string>(rows.flatMap(accountsOf));
+  ids.delete(SYSTEM_ACTOR);
+  ids.delete("");
   return [...ids];
 }
 

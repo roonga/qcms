@@ -1,13 +1,13 @@
 "use client";
 
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode, SubmitEvent } from "react";
 
 import { SheetDialog, SheetHeading, SheetModal, SheetOverlay } from "@/components/kit";
 import { t } from "@/lib/i18n/en";
 
 /** A sheet whose heading row holds the form's own submit, so the whole sheet is the form. */
 export interface SheetForm {
-  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   readonly testId?: string;
 }
 
@@ -85,7 +85,7 @@ export function SideSheet({
                 className="qcms-sheet__form"
                 noValidate
                 onSubmit={form.onSubmit}
-                {...(form.testId === undefined ? {} : { "data-testid": form.testId })}
+                data-testid={form.testId}
               >
                 {head(close)}
                 <div className="qcms-sheet__body">{children}</div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode, type SubmitEvent } from "react";
 
 import { AccessPreview } from "@/components/access/access-preview";
 import { FieldHelp } from "@/components/help-tip";
@@ -37,7 +37,7 @@ const PROBLEMS: Readonly<Record<DraftProblem, MessageKey>> = {
 export interface GroupFormParts {
   readonly fields: ReactNode;
   readonly actions: ReactNode;
-  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
 }
 
 /**

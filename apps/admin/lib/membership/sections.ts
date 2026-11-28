@@ -54,7 +54,8 @@ export function auditTabOf(
   params: Readonly<Record<string, string | string[] | undefined>>,
 ): AuditTab {
   const raw = params["tab"];
-  return (Array.isArray(raw) ? raw[0] : raw) === "assistant" ? "assistant" : "access";
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value === "assistant" ? "assistant" : "access";
 }
 
 export function auditTabHref(workspaceId: string, tab: AuditTab): string {
