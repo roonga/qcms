@@ -188,6 +188,8 @@ export interface ProposeInput {
   readonly issuedAt: Date;
 
   readonly proposalsThisTurn: number;
+  /** False where a builder turn holds the plan: every check runs and nothing is signed. */
+  readonly mintToken?: boolean | undefined;
   /**
    * The draft this turn proposed, if it proposed one, with the questions it invents. The
    * kind that applies it is refused until it is here, so a card can never offer to apply a
@@ -987,7 +989,7 @@ export async function buildProposal(input: ProposeInput): Promise<ProposeOutcome
   // proposed from anywhere and the bound revision has to be that form's own.
   const boundFormId = resolved.formId ?? input.formId;
   const token =
-    tokenSteps.length === 0
+    tokenSteps.length === 0 || input.mintToken === false
       ? undefined
       : await signProposalToken(input.appKey, {
           sub: input.subject,
@@ -1003,7 +1005,10 @@ export async function buildProposal(input: ProposeInput): Promise<ProposeOutcome
     proposal: {
       proposalId,
       token,
-      steps: await withAcceptTokens(input, proposalId, enriched.steps),
+      steps:
+        input.mintToken === false
+          ? enriched.steps
+          : await withAcceptTokens(input, proposalId, enriched.steps),
       proposedAt: input.issuedAt.toISOString(),
       expiresAt: new Date(input.issuedAt.getTime() + 10 * 60 * 1000).toISOString(),
       formId: boundFormId,

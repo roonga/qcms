@@ -82,9 +82,26 @@ import type {
   acceptProposalRoute,
   agentChangesRoute,
   assistRoute,
+  heldCardRoute,
   screenAssistRoute,
 } from "./route.js";
-import type { AgentContext, AssistEvent, AssistTurn, BuilderPort, LibraryEntry } from "./types.js";
+import {
+  applyHeldPlacements,
+  heldBlockingIssues,
+  mintHeldProposal,
+  requireHeldProposal,
+  resolveHeldSteps,
+  type HeldStep,
+  type LibraryLookup,
+} from "./held-proposal.js";
+import type {
+  AgentContext,
+  AssistEvent,
+  AssistTurn,
+  BuilderPort,
+  HoldOutcome,
+  LibraryEntry,
+} from "./types.js";
 
 const fail = {
   noDraft: (): ApiError => new ApiError("NOT_FOUND", 404, "This form has no draft to work on yet"),
@@ -110,6 +127,8 @@ const fail = {
     ),
   resultNotAllowlisted: (reason: string): ApiError =>
     new ApiError("ACTION_RESULT_NOT_ALLOWED", 400, reason),
+  /** The library or the draft moved since the turn held these steps; nothing was minted. */
+  heldRefused: (reason: string): ApiError => new ApiError("AGENT_HOLD_REFUSED", 409, reason),
   /** Names which question, since a proposal card can list several. */
   proposedQuestionRefused: (questionId: string, issues: readonly DefinitionRefusal[]): ApiError =>
     new ApiError(
@@ -612,6 +631,11 @@ export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, 
     // builder, and a named screen has to be one of this form's subtree.
     const screen = requireScreen(body.screen ?? "/forms/[formId]");
     if (!isFormSubtreeScreen(screen)) throw fail.screenOutsideForm();
+    // The model reads a held proposal only once its token has vouched for every byte of it.
+    const held =
+      body.proposed === undefined || screen !== BUILDER_SCREEN
+        ? undefined
+        : await requireHeldProposal(deps, body.proposed, { sub: callerOf(c).userId, formId });
 
     const controller = new AbortController();
 
@@ -652,6 +676,7 @@ export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, 
                     : (draftRow.appearance ?? null),
                 startRevision: draftRow?.revision ?? 0,
                 baseVersion: published?.version ?? 0,
+                held,
               }),
           }
         : {}),
@@ -684,6 +709,8 @@ async function builderPort(args: {
   readonly appearance: unknown;
   readonly startRevision: number;
   readonly baseVersion: number;
+  /** The held proposal the browser sent, already checked against its hold token. */
+  readonly held?: readonly HeldStep[] | undefined;
 }): Promise<BuilderPort> {
   const { workspaceId } = await requireForm(args.build);
   const membership = await membershipIn(args.build, workspaceId);
@@ -705,8 +732,17 @@ async function builderPort(args: {
   };
   return {
     ...port,
+    ...(args.held === undefined ? {} : { held: args.held }),
     ...(allows("write")
       ? {
+          hold: (input) =>
+            holdLibrarySteps({
+              deps: args.deps,
+              sub: subject,
+              formId: args.formId,
+              steps: input.steps,
+              draft: input.draft,
+            }),
           mintEdits: async (edits) =>
             mintTurnEditTokens(args.deps.config.keys.app, {
               sub: subject,
@@ -730,6 +766,57 @@ async function builderPort(args: {
       ? { wizardReturnTo: `/forms/${args.formId}/build` }
       : {}),
   };
+}
+
+/** The stored versions of one question, oldest first, as the held steps are resolved against them. */
+export function libraryLookup(deps: Deps): LibraryLookup {
+  return async (questionId) =>
+    (await listQuestionVersions(deps.databases.control, questionId))
+      .map((row) => ({ version: row.version, status: row.status, definition: row.definition }))
+      .sort((a, b) => a.version - b.version);
+}
+
+function stepLabel(n: number): string {
+  return `Step ${String(n + 1)}`;
+}
+
+/**
+ * The held proposal's own check, over the draft as the turn left it: each placement fits, and
+ * the placed draft validates with the held versions pending, unsaved pins aside. Then the hold
+ * is signed for the admin session's absolute lifetime.
+ */
+async function holdLibrarySteps(args: {
+  readonly deps: Deps;
+  readonly sub: string;
+  readonly formId: FormId;
+  readonly steps: readonly Omit<HeldStep, "n">[];
+  readonly draft: FormDefinition;
+}): Promise<HoldOutcome> {
+  const steps = args.steps.map((step, n) => ({ ...step, n }));
+  const resolved = await resolveHeldSteps(steps, libraryLookup(args.deps));
+  if (!resolved.ok) return { ok: false, reason: `${stepLabel(resolved.n)}: ${resolved.reason}` };
+  const placed = applyHeldPlacements(args.draft, steps, resolved.targets);
+  if (!placed.ok) {
+    return { ok: false, reason: `${stepLabel(placed.n)}'s placement: ${placed.reason}` };
+  }
+  const { issues } = await validateDraft(args.deps, placed.definition, resolved.pending);
+  const blocking = heldBlockingIssues(issues);
+  if (blocking.length > 0) {
+    return {
+      ok: false,
+      reason:
+        "With these questions placed, the draft has a problem: " +
+        `${blocking.map((issue) => issue.message).join(" ")} Fix the plan and propose it again.`,
+    };
+  }
+  const held = await mintHeldProposal(args.deps.config.keys.app, {
+    sub: args.sub,
+    formId: args.formId,
+    steps: args.steps,
+    issuedAt: args.deps.clock.now(),
+    ttlMs: args.deps.config.adminSession.maxAgeMs,
+  });
+  return { ok: true, held, targets: resolved.targets };
 }
 
 function sseHeaders(): Record<string, string> {
@@ -965,6 +1052,97 @@ export function makeAcceptProposalHandler(
       },
       200,
     );
+  };
+}
+
+/**
+ * The card for a held proposal, minted outside any model turn from the hold token alone. It
+ * repeats every propose-time check against the library and the draft as they stand now, and
+ * returns an ordinary plan card and one edit token per placement. It writes nothing.
+ */
+export function makeHeldCardHandler(deps: Deps): RouteHandler<typeof heldCardRoute, ApiEnv> {
+  return async (c) => {
+    const parsedId = parseFormId(c.req.valid("param").id);
+    if (!parsedId.ok) throw fail.invalidId();
+    const formId: FormId = parsedId.value;
+    const principal = callerOf(c);
+    const steps = await requireHeldProposal(deps, c.req.valid("json").proposed, {
+      sub: principal.userId,
+      formId,
+    });
+
+    const draftRow = await getDraft(deps.databases.control, formId);
+    if (draftRow === undefined) throw fail.noDraft();
+    const build = screenBuildInput({
+      deps,
+      principal,
+      environment: deps.databases.forRequest(c.get("requestEnvironment")).environment,
+      params: { formId },
+      conversationId: undefined,
+      visitId: undefined,
+    });
+    const held = await callerWorkspaces(build);
+    const propose = actionPorts({ deps, build, screen: BUILDER_SCREEN, held }).ports.propose;
+    if (propose === undefined) throw forbidden("This user may not save questions to the library.");
+    const outcome = await propose({
+      steps: steps.map(({ kind, args }) => ({ kind, args })),
+      proposalsThisTurn: 0,
+    });
+    if (!outcome.ok) throw fail.heldRefused(outcome.reason);
+
+    const resolved = await resolveHeldSteps(steps, libraryLookup(deps));
+    if (!resolved.ok) throw fail.heldRefused(`${stepLabel(resolved.n)}: ${resolved.reason}`);
+    const placed = applyHeldPlacements(draftRow.definition, steps, resolved.targets);
+    if (!placed.ok) {
+      throw fail.heldRefused(`${stepLabel(placed.n)}'s placement: ${placed.reason}`);
+    }
+    const { issues } = await validateDraft(deps, placed.definition, resolved.pending);
+    const blocking = heldBlockingIssues(issues);
+    if (blocking.length > 0) {
+      throw fail.heldRefused(blocking.map((issue) => issue.message).join(" "));
+    }
+
+    const published = await getLatestPublishedVersion(deps.databases.control, formId);
+    const appearance = draftRow.appearance ?? null;
+    const minted = await mintTurnEditTokens(deps.config.keys.app, {
+      sub: principal.userId,
+      formId,
+      baseVersion: published?.version ?? 0,
+      startRevision: draftRow.revision,
+      edits: await Promise.all(
+        placed.edits.map(async (edit) => ({
+          op: "question" as const,
+          post: await draftStateDigest({ definition: edit.definition, appearance }),
+        })),
+      ),
+      issuedAt: deps.clock.now(),
+    });
+
+    const body = {
+      proposal: outcome.proposal,
+      steps: steps.map((step) => step.n),
+      placements: {
+        formId,
+        turnId: minted.turnId,
+        edits: placed.edits.map((edit, index) => {
+          const target = resolved.targets.find((entry) => entry.n === edit.n);
+          return {
+            index,
+            op: "question" as const,
+            token: minted.tokens[index] ?? "",
+            definition: edit.definition,
+            step: edit.n,
+            questionId: target?.questionId ?? "",
+            version: target?.version ?? 0,
+          };
+        }),
+      },
+    };
+    // Serialised as the `plan` event is, which drops the members a card leaves unset.
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json", "cache-control": "no-store" },
+    });
   };
 }
 
