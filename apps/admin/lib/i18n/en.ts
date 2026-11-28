@@ -3063,7 +3063,6 @@ export const messages = {
   "membership.error.workspaceArchived":
     "That workspace is archived, so it takes no further change.",
 
-  "membership.agentAudit.heading": "Assistant actions",
   "membership.agentAudit.intro":
     "Every step the assistant proposed and a person confirmed, newest first. Each step ran as the person who confirmed it, through the screen's own control, and each row records the act and not its subject matter.",
   "membership.agentAudit.loadFailed": "The assistant actions could not be read: {message}",

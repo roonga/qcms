@@ -11,6 +11,19 @@ export const GROUP_ROLES = [
 
 export type GroupRole = (typeof GROUP_ROLES)[number];
 
+/** The names every new workspace's four starter groups are created with. */
+export const STARTER_GROUP_NAMES: readonly string[] = [
+  "Authors",
+  "Publishers",
+  "Response viewers",
+  "Response erasers",
+];
+
+/** Whether a group still carries a starter name, which the Starter tag marks. */
+export function isStarterName(name: string): boolean {
+  return STARTER_GROUP_NAMES.includes(name);
+}
+
 /** The roles whose acts apply only in the group's environments. */
 export const ENVIRONMENT_ROLES: readonly string[] = [
   "forms.publisher",

@@ -4,7 +4,8 @@ import Link from "next/link";
 
 import { AccessExplanation } from "@/components/access/access-explanation";
 import { AdministratorRemoval } from "@/components/access/last-administrator";
-import { Button, Dialog } from "@/components/kit";
+import { Button } from "@/components/kit";
+import { SideSheet } from "@/components/side-sheet";
 import { t } from "@/lib/i18n/en";
 import { groupScope, roleDescription } from "@/lib/membership/access-group-form";
 import type { AccessCapabilities } from "@/lib/membership/access-patterns";
@@ -55,14 +56,7 @@ export function PersonSheet({
 }) {
   const label = person.name === "" ? person.email : person.name;
   return (
-    <Dialog
-      isOpen
-      title={label}
-      isDismissable={!pending}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
-      }}
-    >
+    <SideSheet title={label} isDismissable={!pending} onClose={onClose}>
       <div className="flex min-w-0 flex-col gap-4" data-testid="qcms-person-sheet">
         <p className="text-sm break-all text-(--color-text-muted)">{person.email}</p>
 
@@ -196,6 +190,6 @@ export function PersonSheet({
           </Button>
         </div>
       </div>
-    </Dialog>
+    </SideSheet>
   );
 }

@@ -1297,8 +1297,9 @@ export function makeAuditHandler(deps: Deps): RouteHandler<typeof auditRoute, Ap
       listAccessAuditActors(exec, workspaceId, { limit: AUDIT_ACTORS_LIMIT }),
     ]);
 
+    const mentioned = rows.flatMap((row) => accountsNamedIn(row.detail));
     const accounts = await findUsersByIds(exec, [
-      ...new Set([...rows.map((row) => row.actor), ...named]),
+      ...new Set([...rows.map((row) => row.actor), ...named, ...mentioned]),
     ]);
     const addresses = new Map(accounts.map((account) => [account.userId, account.email]));
 
@@ -1319,6 +1320,10 @@ export function makeAuditHandler(deps: Deps): RouteHandler<typeof auditRoute, Ap
         pageSize,
         total,
         actors: named.map((actor) => ({ actor, actorEmail: addresses.get(actor) ?? null })),
+        people: [...new Set(mentioned)].flatMap((userId) => {
+          const email = addresses.get(userId);
+          return email === undefined ? [] : [{ userId, email }];
+        }),
       },
       200,
     );
@@ -1326,6 +1331,21 @@ export function makeAuditHandler(deps: Deps): RouteHandler<typeof auditRoute, Ap
 }
 
 const AUDIT_ACTORS_LIMIT = 100;
+
+/** The `detail` keys whose value is an account id. */
+const ACCOUNT_DETAIL_KEYS = new Set(["subject", "requester", "approver", "proposer", "target"]);
+
+export function accountsNamedIn(detail: string | null): readonly string[] {
+  if (detail === null) return [];
+  const ids: string[] = [];
+  for (const token of detail.split(" ")) {
+    const at = token.indexOf("=");
+    if (at > 0 && ACCOUNT_DETAIL_KEYS.has(token.slice(0, at)) && at < token.length - 1) {
+      ids.push(token.slice(at + 1));
+    }
+  }
+  return ids;
+}
 
 /**
  * The site audit, which names no workspace: the route row is `installationOnly`, so the

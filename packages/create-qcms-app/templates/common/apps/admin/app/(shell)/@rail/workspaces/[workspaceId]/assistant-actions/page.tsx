@@ -6,5 +6,5 @@ export default async function WorkspaceSectionRailPage({
   readonly params: Promise<{ workspaceId: string }>;
 }) {
   const { workspaceId } = await params;
-  return <WorkspacesRailSlot selected={{ workspaceId, section: "assistant-actions" }} />;
+  return <WorkspacesRailSlot selected={{ workspaceId, section: "audit" }} />;
 }

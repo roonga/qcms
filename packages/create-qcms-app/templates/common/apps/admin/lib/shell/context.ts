@@ -31,6 +31,20 @@ export function shellWorkspaceCookie(workspaceId: string, secure: boolean): stri
   return cookie(SHELL_WORKSPACE_COOKIE, workspaceId, secure);
 }
 
+/** The remembered workspace as `document.cookie` carries it. */
+export function workspaceFromCookies(header: string): string | undefined {
+  for (const part of header.split(";")) {
+    const [name, ...value] = part.trim().split("=");
+    if (name !== SHELL_WORKSPACE_COOKIE) continue;
+    try {
+      return parseWorkspaceContext(decodeURIComponent(value.join("=")));
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
 /** Discard oversized or path-bearing values rather than repairing untrusted cookie input. */
 export function parseWorkspaceContext(raw: string | undefined): string | undefined {
   if (raw === undefined || raw === "") return undefined;

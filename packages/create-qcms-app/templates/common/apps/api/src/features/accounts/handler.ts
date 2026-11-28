@@ -122,7 +122,16 @@ export function makeListAccountsHandler(
       limit: pageSize,
       offset: (page - 1) * pageSize,
     });
-    return c.json({ accounts: rows.map(accountView), page, pageSize, total }, 200);
+    return c.json(
+      {
+        accounts: rows.map(accountView),
+        page,
+        pageSize,
+        total,
+        mailConfigured: deps.mailer.configured,
+      },
+      200,
+    );
   };
 }
 

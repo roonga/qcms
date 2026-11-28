@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 import { Alert } from "@/components/kit";
 import { DeniedRecovery } from "@/components/shell/denied-recovery";
 import { RememberWorkspace } from "@/components/shell/shell-chrome";
-import { t } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n/en";
 import { WORKSPACE_SECTION_LABELS, type WorkspaceSection } from "@/lib/membership/sections";
 import type { WorkspaceListItem } from "@/lib/membership/types";
+import type { WorkspaceSubView } from "@/lib/membership/workspace-views";
 import { secureCookies } from "@/lib/server/config";
 import { listWorkspaces } from "@/lib/server/membership";
 import { navigableCapabilities, shellAccess } from "@/lib/server/shell";
@@ -36,9 +37,15 @@ export async function loadWorkspaceScreen(workspaceId: string): Promise<Workspac
   return { kind: "ready", session, workspaceId, workspace };
 }
 
+const SUB_VIEW_TITLES: Readonly<Record<WorkspaceSubView, MessageKey>> = {
+  grant: "membership.grant.heading",
+  new: "membership.groups.new",
+};
+
 export async function workspaceSectionTitle(
   section: WorkspaceSection,
   workspaceId: string,
+  sub?: WorkspaceSubView,
 ): Promise<string> {
   const session = await requireAdminSession();
   const workspaces = await listWorkspaces(session);
@@ -46,7 +53,7 @@ export async function workspaceSectionTitle(
     ? workspaces.data.find((entry) => entry.workspaceId === workspaceId)
     : undefined;
   return t("title.workspaceSection", {
-    section: t(WORKSPACE_SECTION_LABELS[section]),
+    section: t(sub === undefined ? WORKSPACE_SECTION_LABELS[section] : SUB_VIEW_TITLES[sub]),
     workspace: workspace?.name ?? workspaceId,
   });
 }

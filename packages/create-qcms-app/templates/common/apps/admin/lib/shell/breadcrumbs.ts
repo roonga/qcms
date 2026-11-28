@@ -6,6 +6,7 @@ import {
   WORKSPACE_SECTIONS,
   workspaceAreaLabel,
   workspaceHref,
+  workspaceSectionHref,
   type WorkspaceSection,
 } from "../membership/sections.ts";
 
@@ -24,6 +25,8 @@ export interface CrumbNames {
   /** The Workspaces area's own name, which follows from how many workspaces the caller may open. */
   readonly workspaceArea?: string;
   readonly account?: string;
+  /** A section's level-2 screen, such as Grant, which the address carries in its query. */
+  readonly sub?: string;
 }
 
 const FORM_SECTIONS: Readonly<Record<string, MessageKey>> = {
@@ -117,7 +120,16 @@ function workspaces(rest: readonly string[], names: CrumbNames): Crumb[] {
   const id = decode(workspaceId);
   const workspace: Crumb = { label: names.workspace ?? id, href: workspaceHref(id) };
   if (section === undefined || !isWorkspaceSection(section)) return [area, workspace];
-  return [area, workspace, { label: t(WORKSPACE_SECTION_LABELS[section]) }];
+  const label = t(WORKSPACE_SECTION_LABELS[section]);
+  if (names.sub !== undefined) {
+    return [
+      area,
+      workspace,
+      { label, href: workspaceSectionHref(id, section) },
+      { label: names.sub },
+    ];
+  }
+  return [area, workspace, { label }];
 }
 
 const SITE_SECTIONS: Readonly<Record<string, MessageKey>> = {
