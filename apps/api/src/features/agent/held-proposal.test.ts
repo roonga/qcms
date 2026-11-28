@@ -153,12 +153,16 @@ describe("placing held questions", () => {
 });
 
 describe("what a held draft may carry", () => {
-  it("is an unpublished pin and nothing else", () => {
+  it("is an unpublished pin, or a defect the draft already had", () => {
     expect(
-      heldBlockingIssues([
-        { code: "UNPUBLISHED_QUESTION_PIN", message: "unpublished" },
-        { code: "DANGLING_QUESTION_REF", message: "dangling" },
-      ] as never),
+      heldBlockingIssues(
+        [
+          { code: "UNPUBLISHED_QUESTION_PIN", message: "unpublished" },
+          { code: "RULE_ORDER", message: "old" },
+          { code: "DANGLING_QUESTION_REF", message: "dangling" },
+        ] as never,
+        [{ code: "RULE_ORDER", message: "old" }] as never,
+      ),
     ).toEqual([{ code: "DANGLING_QUESTION_REF", message: "dangling" }]);
   });
 

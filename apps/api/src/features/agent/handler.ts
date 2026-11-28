@@ -28,7 +28,13 @@ import {
   requireUnusedQuestionId,
   type DefinitionRefusal,
 } from "../questions/create.js";
-import { requireFormDefinition, storeDraftDefinition, validateDraft } from "../forms/handler.js";
+import {
+  requireFormDefinition,
+  storeDraftDefinition,
+  validateDraft,
+  type PendingQuestionVersion,
+  type PublishIssue,
+} from "../forms/handler.js";
 import { decideAccess, type Resource } from "../membership/policy.js";
 import { PRODUCTION_ENVIRONMENT } from "../membership/policy.js";
 import { holdsInstallationClaim, type ResolvedMembership } from "../membership/resolver.js";
@@ -776,6 +782,18 @@ export function libraryLookup(deps: Deps): LibraryLookup {
       .sort((a, b) => a.version - b.version);
 }
 
+/** The issues placing the held questions adds to the draft, which the hold is refused for. */
+async function placedIssues(
+  deps: Deps,
+  draft: FormDefinition,
+  placed: FormDefinition,
+  pending: readonly PendingQuestionVersion[],
+): Promise<readonly PublishIssue[]> {
+  const before = await validateDraft(deps, draft);
+  const after = await validateDraft(deps, placed, pending);
+  return heldBlockingIssues(after.issues, before.issues);
+}
+
 function stepLabel(n: number): string {
   return `Step ${String(n + 1)}`;
 }
@@ -799,8 +817,7 @@ async function holdLibrarySteps(args: {
   if (!placed.ok) {
     return { ok: false, reason: `${stepLabel(placed.n)}'s placement: ${placed.reason}` };
   }
-  const { issues } = await validateDraft(args.deps, placed.definition, resolved.pending);
-  const blocking = heldBlockingIssues(issues);
+  const blocking = await placedIssues(args.deps, args.draft, placed.definition, resolved.pending);
   if (blocking.length > 0) {
     return {
       ok: false,
@@ -1096,8 +1113,7 @@ export function makeHeldCardHandler(deps: Deps): RouteHandler<typeof heldCardRou
     if (!placed.ok) {
       throw fail.heldRefused(`${stepLabel(placed.n)}'s placement: ${placed.reason}`);
     }
-    const { issues } = await validateDraft(deps, placed.definition, resolved.pending);
-    const blocking = heldBlockingIssues(issues);
+    const blocking = await placedIssues(deps, draftRow.definition, placed.definition, resolved.pending);
     if (blocking.length > 0) {
       throw fail.heldRefused(blocking.map((issue) => issue.message).join(" "));
     }

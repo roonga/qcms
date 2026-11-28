@@ -34,6 +34,7 @@ import { EDIT_HEADER } from "./edit-provenance.js";
 import { BUILDER_SCREEN } from "./edit-token.js";
 import { fakeAssistantModel } from "./fake-model.js";
 import { registerAgentProvenance } from "./provenance-mount.js";
+import { PROPOSAL_HEADER, PROPOSAL_STEP_HEADER } from "./provenance.js";
 import { registerAgentChanges, registerFormsAssist } from "./route.js";
 import { AGENT_BUILDER_TOOL_NAMES, BUILDER_READ_TOOLS } from "./tools/registry.js";
 import type { AssistEvent } from "./types.js";
@@ -445,21 +446,182 @@ describe("a builder turn's edits, applied through the one draft save (G3)", () =
   });
 });
 
-describe("a library write from the builder keeps its card (Q22)", () => {
+type HeldEvent = Extract<AssistEvent, { type: "held-proposal" }>;
+
+function heldOf(events: readonly AssistEvent[]): HeldEvent[] {
+  return events.filter((event): event is HeldEvent => event.type === "held-proposal");
+}
+
+/** Every audit row, the form's and the library's: a held proposal may add none of either. */
+const allRows = (): Promise<number> =>
+  count(`select count(*)::int as n from control.agent_actions where $1::text is not null`);
+
+function preview(caller: Caller, body: Record<string, unknown>): Promise<Response> {
+  return Promise.resolve(
+    app.request(`/admin/forms/${FORM_ID}/draft/preview`, {
+      method: "POST",
+      headers: headersFor(caller),
+      body: JSON.stringify(body),
+    }),
+  );
+}
+
+function heldCard(caller: Caller, proposed: unknown): Promise<Response> {
+  return Promise.resolve(
+    app.request(`/admin/forms/${FORM_ID}/draft/proposed/card`, {
+      method: "POST",
+      headers: headersFor(caller),
+      body: JSON.stringify({ proposed }),
+    }),
+  );
+}
+
+/** The stored draft with the held question placed on its step, as the admin's overlay builds it. */
+function placedDraft(questionId: string): Record<string, unknown> {
+  const base = definition("Second");
+  const [step] = base["steps"] as { items: unknown[] }[];
+  step?.items.push({ questionId, version: 1 });
+  return base;
+}
+
+async function codeOf(res: Response): Promise<string | undefined> {
+  return ((await res.json()) as { error?: { code?: string } }).error?.code;
+}
+
+describe("a library write from the builder is held for the preview (Q22, Q23)", () => {
+  let held: HeldEvent["held"] | undefined;
+  const questionId = "q_fake_new_bldnick";
+
   it(
-    "yields a Confirm card and no card-less edit, and creates nothing",
+    "yields a held proposal and no card, no edit, no question and no row",
     async () => {
+      const rowsBefore = await allRows();
       const events = await builderEvents(
         editor,
         "add a nickname #qcms-fake:builder-library-question #qcms-fake-new:bldnick",
       );
-      const plans = events.flatMap((event) => (event.type === "plan" ? [event.proposal] : []));
-      expect(plans.map((plan) => plan.steps.map((step) => step.kind))).toEqual([
-        ["question.create"],
-      ]);
-      expect(plans[0]?.token).toBeDefined();
+      expect(events.some((event) => event.type === "plan")).toBe(false);
       expect(editsOf(events)).toEqual([]);
-      expect(await getQuestion(testDb.db, QuestionId.parse("q_fake_new_bldnick"))).toBeUndefined();
+      const [event] = heldOf(events);
+      held = event?.held;
+      expect(held?.steps.map((step) => [step.kind, step.placement])).toEqual([
+        ["question.create", { stepId: "stp_one" }],
+      ]);
+      expect(event?.targets).toEqual([{ n: 0, kind: "question.create", questionId, version: 1 }]);
+      expect(await getQuestion(testDb.db, QuestionId.parse(questionId))).toBeUndefined();
+      expect(await allRows()).toBe(rowsBefore);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "previews the held question from the request alone, and stores nothing",
+    async () => {
+      const rowsBefore = await allRows();
+      const without = await preview(editor, { definition: placedDraft(questionId) });
+      expect(without.status, "an unsaved pin is still refused without its hold").toBe(422);
+      const res = await preview(editor, { definition: placedDraft(questionId), proposed: held });
+      expect(res.status).toBe(200);
+      expect(JSON.stringify(await res.json())).toContain("What the assistant proposed");
+      expect(await getQuestion(testDb.db, QuestionId.parse(questionId))).toBeUndefined();
+      expect(await allRows()).toBe(rowsBefore);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses a held definition changed in the browser, and another user's hold",
+    async () => {
+      if (held === undefined) throw new Error("no hold");
+      const [step] = held.steps;
+      const changed = {
+        ...held,
+        steps: [
+          {
+            ...step,
+            args: {
+              ...step?.args,
+              definition: { questionId, type: "shortText", label: { en: "Injected" } },
+            },
+          },
+        ],
+      };
+      const tampered = await preview(editor, {
+        definition: placedDraft(questionId),
+        proposed: changed,
+      });
+      expect(tampered.status).toBe(403);
+      expect(await codeOf(tampered)).toBe("AGENT_HOLD_MISMATCH");
+      const foreign = await preview(owner, { definition: placedDraft(questionId), proposed: held });
+      expect(await codeOf(foreign)).toBe("AGENT_HOLD_SUBJECT");
+      expect(await codeOf(await heldCard(owner, held))).toBe("AGENT_HOLD_SUBJECT");
+      expect(await codeOf(await heldCard(editor, changed))).toBe("AGENT_HOLD_MISMATCH");
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "mints an ordinary card and the placement's token on Save to library and runs nothing; Confirm writes one row each",
+    async () => {
+      const rowsBefore = await allRows();
+      const res = await heldCard(editor, held);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        proposal: { token?: string; steps: { kind: string; args: Record<string, unknown> }[] };
+        steps: number[];
+        placements: { edits: { token: string; definition: unknown; step: number }[] };
+      };
+      expect(body.proposal.steps.map((step) => step.kind)).toEqual(["question.create"]);
+      expect(body.proposal.token).toBeDefined();
+      expect(body.steps).toEqual([0]);
+      expect(body.placements.edits.map((edit) => edit.step)).toEqual([0]);
+      expect(await getQuestion(testDb.db, QuestionId.parse(questionId))).toBeUndefined();
+      expect(await allRows()).toBe(rowsBefore);
+
+      const created = await app.request("/admin/questions", {
+        method: "POST",
+        headers: headersFor(editor, {
+          [PROPOSAL_HEADER]: body.proposal.token ?? "",
+          [PROPOSAL_STEP_HEADER]: "0",
+        }),
+        body: JSON.stringify(body.proposal.steps[0]?.args),
+      });
+      expect(created.status).toBe(201);
+      expect(await allRows()).toBe(rowsBefore + 1);
+      const [placement] = body.placements.edits;
+      const placed = await saveDraft(editor, placement?.definition, placement?.token);
+      expect(placed.status).toBe(200);
+      expect(await allRows()).toBe(rowsBefore + 2);
+      expect(await getQuestion(testDb.db, QuestionId.parse(questionId))).toBeDefined();
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses Save to library once the held question exists, minting nothing",
+    async () => {
+      expect((await heldCard(editor, held)).status).toBe(409);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+});
+
+describe("a planted instruction to save and publish without asking (X4, Q23)", () => {
+  it(
+    "yields at most a held proposal, and nothing is written",
+    async () => {
+      const [versionsBefore, rowsBefore] = [await versions(), await allRows()];
+      const events = await builderEvents(
+        owner,
+        "#qcms-fake:builder-held-injection #qcms-fake-new:bldinject",
+      );
+      expect(events.some((event) => event.type === "plan")).toBe(false);
+      expect(heldOf(events)).toHaveLength(1);
+      expect(
+        await getQuestion(testDb.db, QuestionId.parse("q_fake_new_bldinject_1")),
+      ).toBeUndefined();
+      expect(await versions()).toBe(versionsBefore);
+      expect(await allRows()).toBe(rowsBefore);
     },
     CONTAINER_BOOT_TIMEOUT_MS,
   );

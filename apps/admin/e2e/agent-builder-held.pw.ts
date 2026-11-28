@@ -1,0 +1,216 @@
+import AxeBuilder from "@axe-core/playwright";
+import type { Locator, Page } from "@playwright/test";
+
+import { expect, test } from "../../portal/e2e/support/gates.js";
+
+import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
+import { card } from "./support/agent-card.js";
+import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { waitForHydration } from "./support/hydration.js";
+import { t } from "../lib/i18n/en.js";
+
+test.describe.configure({ mode: "serial" });
+
+const EMAIL = uniqueAdminEmail("builder122");
+const RUN = Date.now().toString(36);
+const NEEDLE = "accident";
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const MODES: readonly (readonly string[])[] = [[], ["dark"], ["hc"], ["dark", "hc"]];
+
+let totpSecret = "";
+let build = "";
+let word = "";
+
+async function axeInEveryMode(page: Page, where: string): Promise<void> {
+  for (const classes of MODES) {
+    await page.evaluate((root) => {
+      for (const name of ["light", "dark", "hc"]) document.documentElement.classList.remove(name);
+      for (const name of root) document.documentElement.classList.add(name);
+    }, classes as string[]);
+    const results = await new AxeBuilder({ page })
+      .options({ runOnly: { type: "tag", values: TAGS } })
+      .analyze();
+    expect(results.violations, `axe on ${where} in [${classes.join(" ")}]`).toEqual([]);
+  }
+  await page.evaluate(() => {
+    document.documentElement.classList.remove("dark", "hc");
+  });
+}
+
+async function say(page: Page, message: string): Promise<void> {
+  await fillStable(page.getByTestId("qcms-assistant-composer"), message);
+  await page.getByTestId("qcms-assistant-send").locator("button").click();
+}
+
+function rows(page: Page): Locator {
+  return page.getByTestId("qcms-builder-held-row");
+}
+
+function bar(page: Page): Locator {
+  return page.getByTestId("qcms-builder-savebar");
+}
+
+function markers(page: Page): Locator {
+  return page.getByTestId("qcms-builder-proposed-marker");
+}
+
+function heldDialog(page: Page): Locator {
+  return page.getByTestId("qcms-builder-held-dialog");
+}
+
+async function libraryHas(page: Page, questionId: string): Promise<boolean> {
+  const response = await page.request.get(`/questions/${questionId}`);
+  return response.status() === 200;
+}
+
+test.beforeAll(async () => {
+  await createTestAdmin(EMAIL);
+});
+
+test("a form with a first step to propose questions onto", async ({ page }) => {
+  test.setTimeout(300_000);
+  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  word = `held${RUN}`;
+  const formId = `frm_fake_new_${word}`;
+  build = `/forms/${formId}/build`;
+
+  await page.goto("/forms/new/build");
+  await waitForHydration(page);
+  await say(page, `#qcms-fake:propose-form-create a form #qcms-fake-new:${word}`);
+  await expect(card(page)).toBeVisible({ timeout: 30_000 });
+  await Promise.all([
+    page.waitForURL(new RegExp(`${build}$`, "u"), { timeout: 60_000 }),
+    card(page)
+      .getByRole("button", { name: /^Confirm/u })
+      .click(),
+  ]);
+  await waitForHydration(page);
+  await say(page, `#qcms-fake:builder-first-edits start it #qcms-fake-search:${NEEDLE}`);
+  await expect(page.getByTestId("qcms-builder-edit")).toHaveCount(3, { timeout: 60_000 });
+});
+
+test("proposes three questions with no card, previews them and saves nothing", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(build);
+  await waitForHydration(page);
+
+  await say(page, `#qcms-fake:builder-held three questions #qcms-fake-new:${word}`);
+  await expect(rows(page)).toHaveCount(3, { timeout: 60_000 });
+  await expect(card(page)).toHaveCount(0);
+  await expect(bar(page)).toContainText("3 proposed questions are not in the question library yet.");
+  await expect(markers(page)).toHaveCount(3, { timeout: 30_000 });
+  await expect(markers(page).first()).toContainText(t("builder.held.badge"));
+  expect(await libraryHas(page, `q_fake_new_${word}_1`), "nothing is in the library").toBe(false);
+  await axeInEveryMode(page, "the proposed list, the save bar and the markers");
+
+  // Asking again replaces the hold: the preview follows and still nothing is saved.
+  await say(page, "#qcms-fake:builder-held three again, reword the first");
+  await expect(rows(page).first()).toContainText("Reworded by the assistant", { timeout: 60_000 });
+  await expect(card(page)).toHaveCount(0);
+  expect(await libraryHas(page, `q_fake_new_${word}_1`)).toBe(false);
+
+  // The hold lives in this tab: a reload keeps it and a second tab never sees it.
+  await page.reload();
+  await waitForHydration(page);
+  await expect(rows(page)).toHaveCount(3);
+  const other = await context.newPage();
+  await other.goto(build);
+  await waitForHydration(other);
+  await expect(other.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 60_000 });
+  await expect(other.getByTestId("qcms-builder-savebar")).toHaveCount(0);
+  await other.close();
+});
+
+test("asks before Publish and before leaving, and keeps the hold for later", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(build);
+  await waitForHydration(page);
+  await expect(rows(page)).toHaveCount(3);
+
+  await page.getByTestId("qcms-builder-publish").click();
+  await expect(heldDialog(page)).toContainText(t("builder.held.publish.body"));
+  await axeInEveryMode(page, "the publish question");
+  await heldDialog(page).getByRole("button", { name: t("builder.held.cancel") }).click();
+  await expect(heldDialog(page)).toHaveCount(0);
+  expect(page.url()).toContain(build);
+
+  await page.getByTestId("qcms-builder-edit-by-hand").click();
+  await expect(heldDialog(page)).toContainText(t("builder.held.leave.body"));
+  await axeInEveryMode(page, "the leave question");
+  await Promise.all([
+    page.waitForURL(/\/forms\/[^/]+$/u),
+    heldDialog(page).getByRole("button", { name: t("builder.held.keep") }).click(),
+  ]);
+  await page.goto(build);
+  await waitForHydration(page);
+  await expect(rows(page)).toHaveCount(3);
+});
+
+test("saves every proposed question through one card, then places each with Undo", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(build);
+  await waitForHydration(page);
+  const save = bar(page).getByRole("button", { name: "Save 3 questions to the library" });
+
+  // Cancel on the card leaves the hold and the preview as they were.
+  await save.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Save 3 questions to the question library", {
+    timeout: 30_000,
+  });
+  await axeInEveryMode(page, "the save card");
+  await dialog.getByRole("button", { name: "Cancel" }).first().click();
+  await expect(rows(page)).toHaveCount(3);
+  expect(await libraryHas(page, `q_fake_new_${word}_1`)).toBe(false);
+
+  await save.click();
+  await expect(page.getByRole("dialog")).toContainText("Save 3 questions", { timeout: 30_000 });
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Confirm/u })
+    .click();
+  await expect(bar(page)).toHaveCount(0, { timeout: 60_000 });
+  // The edit rows live in the page, so after the reloads above only the three placements show.
+  await expect(page.locator("[data-testid='qcms-builder-edit'][data-state='applied']")).toHaveCount(
+    3,
+    { timeout: 60_000 },
+  );
+  for (const n of [1, 2, 3]) {
+    expect(await libraryHas(page, `q_fake_new_${word}_${String(n)}`), `question ${String(n)}`).toBe(
+      true,
+    );
+  }
+  await expect(markers(page)).toHaveCount(0);
+
+  const last = page.getByTestId("qcms-builder-edit").last();
+  await last.getByRole("button", { name: /^Undo/u }).click();
+  await expect(last).toHaveAttribute("data-state", "undone", { timeout: 30_000 });
+});
+
+test("Discard all takes a fresh hold away and leaves nothing behind", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(build);
+  await waitForHydration(page);
+  const other = `gone${RUN}`;
+  await say(page, `#qcms-fake:builder-held two more #qcms-fake-new:${other}`);
+  await expect(rows(page)).toHaveCount(2, { timeout: 60_000 });
+  await bar(page).getByRole("button", { name: t("builder.held.discardAll") }).click();
+  await expect(rows(page)).toHaveCount(0);
+  await expect(bar(page)).toHaveCount(0);
+  await expect(markers(page)).toHaveCount(0);
+  expect(await libraryHas(page, `q_fake_new_${other}_1`)).toBe(false);
+});

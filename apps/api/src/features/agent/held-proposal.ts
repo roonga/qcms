@@ -207,15 +207,6 @@ function namedId(step: HeldStep): QuestionId | undefined {
   return parsed.ok ? parsed.value : undefined;
 }
 
-function checkedDefinition(step: HeldStep, questionId: QuestionId): string | undefined {
-  const checked = checkQuestionDefinition(step.args["definition"]);
-  if (!checked.ok) return checked.issues[0]?.message ?? "The question definition is invalid.";
-  if (checked.definition.questionId !== questionId) {
-    return "The definition's questionId is not the question this step names.";
-  }
-  return undefined;
-}
-
 /** What one held step writes, or why it cannot be held. */
 type Written =
   | { readonly ok: true; readonly version: number; readonly definition: unknown }
@@ -234,11 +225,16 @@ function refusedWith(reason: string): Written {
   return { ok: false, reason };
 }
 
+/** The definition as the `question.*` routes would store it, defaults filled in. */
 function writesDefinition(step: HeldStep, questionId: QuestionId, version: number): Written {
-  const invalid = checkedDefinition(step, questionId);
-  return invalid === undefined
-    ? { ok: true, version, definition: step.args["definition"] }
-    : refusedWith(invalid);
+  const checked = checkQuestionDefinition(step.args["definition"]);
+  if (!checked.ok) {
+    return refusedWith(checked.issues[0]?.message ?? "The question definition is invalid.");
+  }
+  if (checked.definition.questionId !== questionId) {
+    return refusedWith("The definition's questionId is not the question this step names.");
+  }
+  return { ok: true, version, definition: checked.definition };
 }
 
 const WRITES: Readonly<Record<HeldKind, (input: Resolving) => Written>> = {
@@ -331,11 +327,17 @@ export function applyHeldPlacements(
 }
 
 /**
- * A held draft is entitled to one kind of issue: its proposed questions are unsaved, so their
- * pins are unpublished. Anything else is a defect the model can still fix.
+ * What placing the held questions breaks: an unsaved pin is expected, and a defect the draft
+ * already had is not this proposal's to fix, so only an issue the placements add is refused.
  */
-export function heldBlockingIssues(issues: readonly PublishIssue[]): readonly PublishIssue[] {
-  return issues.filter((issue) => issue.code !== "UNPUBLISHED_QUESTION_PIN");
+export function heldBlockingIssues(
+  issues: readonly PublishIssue[],
+  before: readonly PublishIssue[],
+): readonly PublishIssue[] {
+  const known = new Set(before.map((issue) => issue.message));
+  return issues.filter(
+    (issue) => issue.code !== "UNPUBLISHED_QUESTION_PIN" && !known.has(issue.message),
+  );
 }
 
 /** The question ids a draft references, through a pin or a rule. */

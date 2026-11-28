@@ -1535,7 +1535,7 @@ function planBuilderWizardStep(prompt: readonly PromptMessage[]): StreamPart[] {
   return [...textParts("The publish screen is open for you.", "t1"), finishPart("stop")];
 }
 
-/** `builder-library-question`: a new library question is a card, never an edit (Q22). */
+/** `builder-library-question`: a new library question is held for its card, never an edit (Q22, Q23). */
 function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] {
   if (toolCallCount(prompt, "propose_plan") === 0) {
     const input = {
@@ -1546,6 +1546,7 @@ function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] 
             slug: newSlug(prompt),
             definition: fakeQuestionDefinition(newQuestionId(prompt)),
           },
+          placement: { stepId: firstStepId(prompt) },
         },
       ],
     };
@@ -1554,7 +1555,7 @@ function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] 
       ...oneCall("propose_plan", input),
     ];
   }
-  return [...textParts("Once it exists I will place it on the form.", "t1"), finishPart("stop")];
+  return [...textParts("It is on the form to look at until you save it.", "t1"), finishPart("stop")];
 }
 
 /**
