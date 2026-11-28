@@ -72,7 +72,9 @@ export function NewGroupPanel({
                   >
                     {t("membership.groups.new")}
                   </h1>
-                  <HelpTip label={t("membership.groups.new")}>{t("membership.groups.intro")}</HelpTip>
+                  <HelpTip label={t("membership.groups.new")}>
+                    {t("membership.groups.intro")}
+                  </HelpTip>
                 </div>
                 <div className="qcms-heading-row__actions">{actions}</div>
               </div>

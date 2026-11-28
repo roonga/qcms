@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { AccessPreview } from "@/components/access/access-preview";
 import { FieldHelp } from "@/components/help-tip";
@@ -73,14 +73,13 @@ export function GroupForm({
   const [draft, setDraft] = useState<GroupDraft>(initial);
   const [tried, setTried] = useState(false);
   const eraseHelpId = useId();
-  const eraseRow = useRef<HTMLDivElement>(null);
-
   // The kit checkbox takes no description, and the card ties the danger row to its help text.
-  useEffect(() => {
-    eraseRow.current
-      ?.querySelector("input[type='checkbox']")
-      ?.setAttribute("aria-describedby", eraseHelpId);
-  }, [eraseHelpId]);
+  const eraseRow = useCallback(
+    (node: HTMLDivElement | null) => {
+      node?.querySelector("input[type='checkbox']")?.setAttribute("aria-describedby", eraseHelpId);
+    },
+    [eraseHelpId],
+  );
 
   const payload = groupPayload(draft, environments);
   const problem = draftProblem(payload);
@@ -106,14 +105,14 @@ export function GroupForm({
           label={roleName(role)}
           {...(danger ? { helpId: eraseHelpId, className: "qcms-role--danger" } : {})}
         >
-        <Checkbox
-          label={roleName(role)}
-          isSelected={draft.roles.includes(role)}
-          isDisabled={pending}
-          onChange={(on: boolean) => {
-            setDraft((current) => ({ ...current, roles: toggleOne(current.roles, role, on) }));
-          }}
-        />
+          <Checkbox
+            label={roleName(role)}
+            isSelected={draft.roles.includes(role)}
+            isDisabled={pending}
+            onChange={(on: boolean) => {
+              setDraft((current) => ({ ...current, roles: toggleOne(current.roles, role, on) }));
+            }}
+          />
         </FieldHelp>
       </div>
     );
@@ -141,7 +140,7 @@ export function GroupForm({
     },
     fields: (
       <div className="flex min-w-0 flex-col gap-4" data-testid="qcms-group-fields">
-      <TextField
+        <TextField
           label={t("membership.groups.createName")}
           value={draft.name}
           isDisabled={pending}
@@ -158,7 +157,9 @@ export function GroupForm({
           {FORM_ROLES.map(roleBox)}
         </fieldset>
         <fieldset className="flex min-w-0 flex-col gap-1 rounded-(--radius-card) border border-(--color-border) px-3 py-2">
-          <legend className="px-1 text-sm font-medium">{t("membership.groups.formResponses")}</legend>
+          <legend className="px-1 text-sm font-medium">
+            {t("membership.groups.formResponses")}
+          </legend>
           {RESPONSE_ROLES.map(roleBox)}
         </fieldset>
 

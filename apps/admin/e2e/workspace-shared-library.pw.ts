@@ -161,7 +161,8 @@ test("marking a workspace makes it the holder and records it in both audits", as
   await expect(
     page
       .getByTestId("qcms-site-audit-table")
-      .getByRole("row", { name: new RegExp(first.name, "u") })
+      .getByRole("listitem")
+      .filter({ hasText: `marked ${first.name} as the shared question library.` })
       .first(),
   ).toBeVisible();
 });

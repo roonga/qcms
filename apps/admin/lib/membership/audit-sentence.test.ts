@@ -64,8 +64,9 @@ describe("reading a stored detail", () => {
   it("reads quoted names and leaves free words after an id out of it", () => {
     expect(readDetail('setting=name from="Old name" to="New name"').get("from")).toBe("Old name");
     expect(
-      readDetail("memberRole=forms.owner subject=usr_priya workspace created with starter groups")
-        .get("subject"),
+      readDetail(
+        "memberRole=forms.owner subject=usr_priya workspace created with starter groups",
+      ).get("subject"),
     ).toBe("usr_priya");
   });
 });
@@ -88,15 +89,17 @@ describe("a workspace audit row as one sentence", () => {
   it("uses the glossary's role names, never Owner", () => {
     const row = { kind: "administrator", detail: "administrator=appointed subject=usr_priya" };
     expect(said(row)).toBe("sam@qcms.test appointed priya@qcms.test as Workspace administrator");
-    expect(said({ detail: "memberRole=forms.owner subject=usr_priya workspace created" })).toContain(
-      "appointed priya@qcms.test as Workspace administrator",
-    );
+    expect(
+      said({ detail: "memberRole=forms.owner subject=usr_priya workspace created" }),
+    ).toContain("appointed priya@qcms.test as Workspace administrator");
     expect(
       said({
         kind: "group",
         detail: "group=created name=Readers roles=forms.viewer,responses.viewer environments=prod",
       }),
-    ).toBe("sam@qcms.test created the access group Readers with View forms and View responses in prod");
+    ).toBe(
+      "sam@qcms.test created the access group Readers with View forms and View responses in prod",
+    );
   });
 
   it("names the workspace a form moved to, and the form", () => {
@@ -119,7 +122,9 @@ describe("a workspace audit row as one sentence", () => {
     expect(said({ kind: "setting", detail: "subject=org_clinical library=marked" })).toBe(
       "sam@qcms.test marked this workspace as the shared question library",
     );
-    expect(said({ kind: "account", detail: "subject=usr_priya act=reset reset=factor suspended=2" })).toBe(
+    expect(
+      said({ kind: "account", detail: "subject=usr_priya act=reset reset=factor suspended=2" }),
+    ).toBe(
       "sam@qcms.test reset the second factor of priya@qcms.test; 2 memberships are Suspended until re-confirmed",
     );
     expect(said({ kind: "derive", detail: "host=example.com" })).toBe(
@@ -135,7 +140,9 @@ describe("a workspace audit row as one sentence", () => {
 
   it("tags a site act mirrored here, and nothing else", () => {
     expect(isMirroredSiteRow({ kind: "account", detail: null })).toBe(true);
-    expect(isMirroredSiteRow({ kind: "setting", detail: "subject=org_1 library=marked" })).toBe(true);
+    expect(isMirroredSiteRow({ kind: "setting", detail: "subject=org_1 library=marked" })).toBe(
+      true,
+    );
     expect(isMirroredSiteRow({ kind: "setting", detail: "setting=archived" })).toBe(false);
   });
 });
@@ -153,7 +160,7 @@ describe("a site audit row as one sentence", () => {
           detail: "act=create",
           ...overrides,
         },
-        { ...NAMES, members: undefined },
+        { people: NAMES.people, workspaces: NAMES.workspaces, locale: NAMES.locale },
       ),
     );
   }
@@ -166,13 +173,20 @@ describe("a site audit row as one sentence", () => {
         subject: "apr_1",
         detail: "act=approve kind=promote target=usr_priya requester=usr_grace",
       }),
-    ).toBe("sam@qcms.test approved grace@qcms.test's request to make priya@qcms.test a Site administrator");
+    ).toBe(
+      "sam@qcms.test approved grace@qcms.test's request to make priya@qcms.test a Site administrator",
+    );
     expect(site({ kind: "library", subject: "org_clinical", detail: "library=marked" })).toBe(
       "sam@qcms.test marked Clinical as the shared question library",
     );
-    expect(site({ actor: "system", actorEmail: null, kind: "approval", detail: "act=expire kind=demote target=usr_priya requester=usr_grace" })).toBe(
-      "grace@qcms.test's request to demote priya@qcms.test expired",
-    );
+    expect(
+      site({
+        actor: "system",
+        actorEmail: null,
+        kind: "approval",
+        detail: "act=expire kind=demote target=usr_priya requester=usr_grace",
+      }),
+    ).toBe("grace@qcms.test's request to demote priya@qcms.test expired");
   });
 
   it("asks for every account a page names", () => {
@@ -187,7 +201,7 @@ describe("a site audit row as one sentence", () => {
           detail: "act=request kind=reset target=usr_priya requester=usr_grace",
         },
       ]),
-    ).toEqual(["usr_priya", "usr_grace"]);
+    ).toEqual(["usr_sam", "usr_priya", "usr_grace"]);
   });
 });
 

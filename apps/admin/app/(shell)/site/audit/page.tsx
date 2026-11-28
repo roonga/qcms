@@ -11,7 +11,11 @@ import { appLocale } from "@/lib/server/config";
 import { listWorkspaces } from "@/lib/server/membership";
 import { readSiteAudit } from "@/lib/server/site-admin";
 import { accountNames } from "@/lib/server/site-names";
-import { siteAuditAccounts, siteAuditSentence, type AuditNames } from "@/lib/membership/audit-sentence";
+import {
+  siteAuditAccounts,
+  siteAuditSentence,
+  type AuditNames,
+} from "@/lib/membership/audit-sentence";
 import { readSiteAuditFilters, siteAuditHref, SYSTEM_ACTOR } from "@/lib/site/audit";
 
 export function generateMetadata(): Metadata {
@@ -33,10 +37,7 @@ export default async function SiteAuditPage({
     listWorkspaces(session),
   ]);
   const rows = audit.ok ? audit.data.rows : [];
-  const people = new Map(await accountNames(session, siteAuditAccounts(rows)));
-  for (const row of rows) {
-    if (row.actorEmail !== null) people.set(row.actor, row.actorEmail);
-  }
+  const people = await accountNames(session, siteAuditAccounts(rows));
   const workspaceNames = new Map(
     (workspaces.ok ? workspaces.data : []).map((entry) => [entry.workspaceId, entry.name]),
   );

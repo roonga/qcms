@@ -104,7 +104,9 @@ describe("Access groups", () => {
     const buttons = within(sheet).getAllByRole("button");
     expect(buttons[0]?.getAttribute("aria-label")).toBe("Close");
     expect(within(sheet).queryByRole("button", { name: "Delete group" })).toBeNull();
-    await user.click(within(sheet).getByRole("button", { name: "More actions for Response erasers" }));
+    await user.click(
+      within(sheet).getByRole("button", { name: "More actions for Response erasers" }),
+    );
     expect(screen.getByRole("menuitem", { name: "Delete group" })).toBeTruthy();
   });
 

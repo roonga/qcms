@@ -185,7 +185,10 @@ export function FieldHelp({
   return (
     <div className={className === undefined ? "qcms-field-help" : `qcms-field-help ${className}`}>
       {children}
-      <HelpTip {...(label === undefined ? {} : { label })} {...(helpId === undefined ? {} : { id: helpId })}>
+      <HelpTip
+        {...(label === undefined ? {} : { label })}
+        {...(helpId === undefined ? {} : { id: helpId })}
+      >
         {help}
       </HelpTip>
     </div>

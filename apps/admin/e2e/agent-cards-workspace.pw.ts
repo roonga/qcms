@@ -214,7 +214,8 @@ test("Assistant actions reads that plan back in words, grouped and in order", as
   await expect(table).toContainText("Access groups");
   // A group this workspace no longer holds still reads as the group it was.
   await expect(table).toContainText("Access group:");
-  await expect(table).toContainText("(removed)");
+  await expect(table).toContainText("Removed since");
+  await expect(table).not.toContainText(/\b(tm|frm|q)_[a-z0-9]/u);
   await expect(table).not.toContainText("access.groupCreate");
   await expect(table).not.toContainText("/workspaces/[workspaceId]/access-groups");
 });

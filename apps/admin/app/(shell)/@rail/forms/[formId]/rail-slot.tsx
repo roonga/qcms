@@ -30,17 +30,17 @@ export async function FormRailSlot({
     <>
       <RememberWorkspace workspaceId={rail.workspaceId} secureCookies={secureCookies()} />
       <FormSubtreeRail
-      formId={rail.formId}
-      slug={rail.slug}
-      title={rail.title}
-      status={rail.status}
-      steps={rail.steps}
-      issueCounts={rail.issueCounts}
-      current={current}
-      offersMove={offersMove}
-      renderSteps={(item: RailItem, steps: readonly RailItem[]) => (
-        <RailSteps item={item} serverItems={steps} />
-      )}
+        formId={rail.formId}
+        slug={rail.slug}
+        title={rail.title}
+        status={rail.status}
+        steps={rail.steps}
+        issueCounts={rail.issueCounts}
+        current={current}
+        offersMove={offersMove}
+        renderSteps={(item: RailItem, steps: readonly RailItem[]) => (
+          <RailSteps item={item} serverItems={steps} />
+        )}
         actions={<RailAddStep builderHref={`/forms/${encodeURIComponent(rail.formId)}`} />}
       />
     </>

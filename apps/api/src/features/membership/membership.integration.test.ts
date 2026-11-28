@@ -2145,7 +2145,10 @@ describe("the Person filter narrows the whole workspace audit", () => {
   });
 
   it("names the accounts a page's details carry, and nothing it cannot resolve", async () => {
-    const subject = await seedAdminSession(testDb.db, { label: "audit-subject", membership: false });
+    const subject = await seedAdminSession(testDb.db, {
+      label: "audit-subject",
+      membership: false,
+    });
     await writeAccessAuditRow(testDb.db, {
       actor: ALICE,
       workspaceId,

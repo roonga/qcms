@@ -52,15 +52,22 @@ const strong = (text: string): { readonly strong: string } => ({ strong: text })
 export function readDetail(detail: string | null): ReadonlyMap<string, string> {
   const fields = new Map<string, string>();
   let open: string | undefined;
+  let quoted = false;
   for (const token of (detail ?? "").split(" ")) {
     if (token === "") continue;
-    const match = /^([A-Za-z][\w.-]*)=(.*)$/u.exec(token);
+    const match = quoted ? null : /^([A-Za-z][\w.-]*)=(.*)$/u.exec(token);
     if (match !== null) {
       const key = match[1] ?? "";
-      fields.set(key, match[2] ?? "");
-      open = SINGLE_TOKEN.has(key) ? undefined : key;
+      const value = match[2] ?? "";
+      fields.set(key, value);
+      quoted = value.startsWith('"') && !closesQuote(value.slice(1));
+      open = quoted || !SINGLE_TOKEN.has(key) ? key : undefined;
     } else if (open !== undefined) {
       fields.set(open, `${fields.get(open) ?? ""} ${token}`);
+      if (quoted && closesQuote(token)) {
+        quoted = false;
+        if (SINGLE_TOKEN.has(open)) open = undefined;
+      }
     }
   }
   for (const [key, value] of fields) fields.set(key, unquote(value.replace(/;$/u, "")));
@@ -85,6 +92,10 @@ const SINGLE_TOKEN = new Set([
   "kind",
   "value",
 ]);
+
+function closesQuote(text: string): boolean {
+  return /(?:^|[^\\])"$/u.test(text);
+}
 
 function unquote(value: string): string {
   if (!value.startsWith('"')) return value;
@@ -120,9 +131,13 @@ function person(id: string | undefined, names: AuditNames): Value {
   return strong(name);
 }
 
-function actor(row: { readonly actor: string; readonly actorEmail: string | null }): Value {
+function actor(
+  row: { readonly actor: string; readonly actorEmail: string | null },
+  names: AuditNames,
+): Value {
   if (row.actor === SYSTEM_ACTOR) return t("site.audit.system");
-  return row.actorEmail === null ? t("audit.sentence.someone") : strong(row.actorEmail);
+  const name = names.people.get(row.actor) ?? row.actorEmail;
+  return name === null ? t("audit.sentence.someone") : strong(name);
 }
 
 function workspace(id: string | undefined, names: AuditNames): Value {
@@ -184,7 +199,7 @@ function approvedBy(fields: ReadonlyMap<string, string>, names: AuditNames): Sen
 }
 
 function grantLine(row: AccessAuditLine, f: ReadonlyMap<string, string>, n: AuditNames): Sentence {
-  const who = actor(row);
+  const who = actor(row, n);
   const subject = person(f.get("subject"), n);
   if (f.get("memberRole") === "forms.owner") {
     return sentence("audit.sentence.workspaceCreated", {
@@ -211,7 +226,7 @@ function grantLine(row: AccessAuditLine, f: ReadonlyMap<string, string>, n: Audi
 }
 
 function groupLine(row: AccessAuditLine, f: ReadonlyMap<string, string>, n: AuditNames): Sentence {
-  const who = actor(row);
+  const who = actor(row, n);
   const name = strong(f.get("name") ?? t("audit.sentence.aGroup"));
   const scope = join(roles(f.get("roles"), n), environments(f.get("environments"), n));
   switch (f.get("group")) {
@@ -255,7 +270,7 @@ function settingLine(
   f: ReadonlyMap<string, string>,
   n: AuditNames,
 ): Sentence {
-  const who = actor(row);
+  const who = actor(row, n);
   if (f.has("library")) {
     return sentence(
       f.get("library") === "marked"
@@ -337,7 +352,7 @@ function accountLine(
   n: AuditNames,
   where: Value,
 ): Sentence {
-  const values = { actor: actor(row), person: person(subject, n) };
+  const values = { actor: actor(row, n), person: person(subject, n) };
   const act = f.get("act") ?? "";
   let head: Sentence;
   if (act === "reset") {
@@ -357,7 +372,8 @@ function accountLine(
           });
   } else {
     const key = ACCOUNT_ACTS[act];
-    head = key === undefined ? sentence("audit.sentence.account.other", values) : sentence(key, values);
+    head =
+      key === undefined ? sentence("audit.sentence.account.other", values) : sentence(key, values);
   }
   const suspended = Number(f.get("suspended") ?? "0");
   return suspended > 0
@@ -367,7 +383,7 @@ function accountLine(
 
 function responseLine(key: MessageKey, row: AccessAuditLine, n: AuditNames): Sentence {
   return join(
-    sentence(key, { actor: actor(row), form: form(row.formId, n) }),
+    sentence(key, { actor: actor(row, n), form: form(row.formId, n) }),
     row.environment === null ? [] : environments(row.environment, n),
   );
 }
@@ -375,7 +391,7 @@ function responseLine(key: MessageKey, row: AccessAuditLine, n: AuditNames): Sen
 /** A workspace audit row as one sentence. */
 export function accessAuditSentence(row: AccessAuditLine, names: AuditNames): Sentence {
   const f = readDetail(row.detail);
-  const who = actor(row);
+  const who = actor(row, names);
   switch (row.kind) {
     case "read":
       return responseLine("audit.sentence.read", row, names);
@@ -470,17 +486,11 @@ const SITE_REQUESTS: Readonly<Record<string, MessageKey>> = {
 /** A site audit row as one sentence. */
 export function siteAuditSentence(row: SiteAuditLine, names: AuditNames): Sentence {
   const f = readDetail(row.detail);
-  const who = actor(row);
+  const who = actor(row, names);
   const subject = row.subject ?? undefined;
   switch (row.kind) {
     case "account":
-      return accountLine(
-        row,
-        f,
-        subject,
-        names,
-        workspace(row.workspaceId ?? undefined, names),
-      );
+      return accountLine(row, f, subject, names, workspace(row.workspaceId ?? undefined, names));
     case "administrator":
       return sentence(
         f.get("act") === "demote" ? "audit.sentence.demoted" : "audit.sentence.promoted",
@@ -519,6 +529,7 @@ export function siteAuditSentence(row: SiteAuditLine, names: AuditNames): Senten
 export function siteAuditAccounts(rows: readonly SiteAuditLine[]): readonly string[] {
   const ids = new Set<string>();
   for (const row of rows) {
+    if (row.actor !== SYSTEM_ACTOR) ids.add(row.actor);
     if ((row.kind === "account" || row.kind === "administrator") && row.subject !== null) {
       ids.add(row.subject);
     }

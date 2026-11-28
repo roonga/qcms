@@ -198,7 +198,10 @@ export function AccessGroupsPanel({
                       {isStarterName(group.name) && (
                         <>
                           {" "}
-                          <span className="qcms-tag qcms-tag--draft" data-testid="qcms-group-starter">
+                          <span
+                            className="qcms-tag qcms-tag--draft"
+                            data-testid="qcms-group-starter"
+                          >
                             {t("membership.groups.starter")}
                           </span>
                         </>

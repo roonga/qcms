@@ -17,7 +17,11 @@ export function AuditTabs({
   readonly children: ReactNode;
 }) {
   return (
-    <Tabs selectedKey={selected} keyboardActivation="manual" className="flex min-w-0 flex-col gap-4">
+    <Tabs
+      selectedKey={selected}
+      keyboardActivation="manual"
+      className="flex min-w-0 flex-col gap-4"
+    >
       <TabList aria-label={t("membership.audit.tabs")} className="qcms-audittabs">
         {AUDIT_TABS.map((tab) => (
           <Tab key={tab} id={tab} href={hrefs[tab]} className="qcms-audittab">

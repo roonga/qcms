@@ -50,7 +50,9 @@ export const AUDIT_TABS = ["access", "assistant"] as const;
 
 export type AuditTab = (typeof AUDIT_TABS)[number];
 
-export function auditTabOf(params: Readonly<Record<string, string | string[] | undefined>>): AuditTab {
+export function auditTabOf(
+  params: Readonly<Record<string, string | string[] | undefined>>,
+): AuditTab {
   const raw = params["tab"];
   return (Array.isArray(raw) ? raw[0] : raw) === "assistant" ? "assistant" : "access";
 }
