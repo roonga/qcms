@@ -212,10 +212,10 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   await page.getByRole("button", { name: t("agent.help") }).click();
   const rows = page.getByRole("menuitemradio");
   await expect(rows, "the Help control opens a menu of width rows").toHaveCount(3);
-  await expect(page.getByRole("menuitemradio", { name: "Narrow" })).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
+  await expect(
+    page.getByRole("menuitemradio", { name: "Narrow" }),
+    "the row the pane is already at is the checked one",
+  ).toHaveAttribute("aria-checked", "true");
   expect(await paneTop(), "the menu is a popover, so the pane body stays put").toBe(before);
   await page.getByRole("menuitemradio", { name: "Default" }).click();
   expect(await paneWidth(), "the Help menu reaches the same widths without dragging").toBe(400);
@@ -223,6 +223,10 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   await expect(page.getByRole("menuitemradio", { name: "Default" })).toHaveAttribute(
     "aria-checked",
     "true",
+  );
+  await expect(page.getByRole("menuitemradio", { name: "Narrow" })).toHaveAttribute(
+    "aria-checked",
+    "false",
   );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menuitemradio")).toHaveCount(0);

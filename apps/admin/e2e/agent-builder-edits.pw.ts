@@ -14,6 +14,10 @@ test.describe.configure({ mode: "serial" });
 const EMAIL = uniqueAdminEmail("builder115");
 const RUN = Date.now().toString(36);
 const NEEDLE = "accident";
+/* The seeded form whose draft pins two never-published question versions, which is what the
+   admin preview tolerates and publish still refuses. */
+const PINS_FORM_ID = "frm_unpublished_pins";
+const PINS_FORM_TITLE = "Draft with unpublished pins";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -111,20 +115,6 @@ test("creates through the card, edits with no card, undoes twice and reviews the
   await expect(page.getByTestId("qcms-builder-preview-issues")).toHaveCount(0);
   await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible();
 
-  await Promise.all([
-    page.waitForURL(new RegExp(`/forms/${formId}/preview$`, "u")),
-    page.getByRole("link", { name: "Open preview" }).click(),
-  ]);
-  await waitForHydration(page);
-  await expect(page.getByTestId("qcms-preview-rejected")).toHaveCount(0);
-  await expect(
-    page.getByTestId("qcms-preview-step"),
-    "Open preview renders the same draft the pane does",
-  ).toBeVisible({ timeout: 60_000 });
-  expect(await page.title(), "and its tab names the form, not its id").not.toContain(formId);
-  await page.goto(build);
-  await waitForHydration(page);
-
   await edits(page).nth(2).getByRole("button", { name: /^Undo/u }).click();
   await expect(edits(page).nth(2)).toHaveAttribute("data-state", "undone", { timeout: 30_000 });
   await expect(edits(page).nth(1).getByRole("button", { name: /^Undo/u })).toBeEnabled();
@@ -156,4 +146,31 @@ test("creates through the card, edits with no card, undoes twice and reviews the
     page.waitForURL(new RegExp(`${build}$`, "u")),
     page.getByTestId("qcms-publish-cancel").click(),
   ]);
+});
+
+test("Open preview renders a draft whose pins name unpublished question versions", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await page.goto(`/forms/${PINS_FORM_ID}/build`);
+  await waitForHydration(page);
+  await expect(page.getByTestId("qcms-builder-preview-issues")).toHaveCount(0);
+  await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 60_000 });
+
+  await Promise.all([
+    page.waitForURL(new RegExp(`/forms/${PINS_FORM_ID}/preview$`, "u")),
+    page.getByRole("link", { name: "Open preview" }).click(),
+  ]);
+  await waitForHydration(page);
+  await expect(page.getByTestId("qcms-preview-rejected")).toHaveCount(0);
+  await expect(
+    page.getByTestId("qcms-preview-step"),
+    "the draft renders there as it does in the pane",
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(page, "and its tab names the form, not its id").toHaveTitle(
+    `Preview: ${PINS_FORM_TITLE} - QCMS`,
+  );
 });
