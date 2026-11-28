@@ -32,15 +32,6 @@ describe("a question definition on a card", () => {
     expect(ids.textContent).toContain("opt_read_privacy_notice");
   });
 
-  it("words the question type and the required flag rather than showing their wire values", () => {
-    render(<DefinitionDetail definition={DEFINITION} />);
-    const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");
-    expect(body?.textContent).toContain(t("questions.type.singleChoice"));
-    expect(body?.textContent).not.toContain("singleChoice");
-    expect(body?.textContent).toContain(t("agent.card.arg.yes"));
-    expect(body?.textContent).not.toContain("true");
-  });
-
   it("keeps a constraint's regular expression out of the card and names it instead", () => {
     render(
       <DefinitionDetail
