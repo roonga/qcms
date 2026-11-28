@@ -13,6 +13,7 @@ import {
   WORKSPACE_ADMINISTRATION,
   membersGrantHref,
   readGrantView,
+  subViewOf,
 } from "@/lib/membership/workspace-views";
 import {
   isLastAdministrator,
@@ -41,11 +42,16 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ workspaceId: string }>;
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const { workspaceId } = await params;
-  return pageMetadata(await workspaceSectionTitle("members", workspaceId));
+  const sub = subViewOf(await searchParams);
+  return pageMetadata(
+    await workspaceSectionTitle("members", workspaceId, sub === "grant" ? sub : undefined),
+  );
 }
 
 export default async function WorkspaceMembersPage({

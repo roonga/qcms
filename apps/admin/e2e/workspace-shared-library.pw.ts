@@ -66,9 +66,12 @@ async function choose(page: Page, name: string): Promise<void> {
   await expect(panel(page).getByRole("radio", { name, exact: true })).toBeChecked();
 }
 
-async function saveAndConfirm(page: Page): Promise<void> {
+async function saveAndConfirm(page: Page, name: string): Promise<void> {
   await panel(page).getByRole("button", { name: "Save" }).click();
-  await confirmation(page).getByRole("button", { name: "Save" }).click();
+  await expect(confirmation(page).getByRole("button", { name: "Save" })).toHaveCount(0);
+  await confirmation(page)
+    .getByRole("button", { name: `Mark ${name} as the shared library` })
+    .click();
   await expect(panel(page).getByText("Saved.", { exact: true })).toBeVisible();
   await expect(confirmation(page)).toHaveCount(0);
 }
@@ -143,7 +146,7 @@ test("marking a workspace makes it the holder and records it in both audits", as
   await signInWithTotp(page, SITE_ADMIN, siteSecret);
   await open(page);
   await choose(page, first.name);
-  await saveAndConfirm(page);
+  await saveAndConfirm(page, first.name);
   expect(await sharedHolders()).toEqual([first.workspaceId]);
   expect(await auditDetails(first.workspaceId, "setting")).toContain(
     `subject=${first.workspaceId} library=marked`,
@@ -168,7 +171,7 @@ test("choosing another workspace hands the library on in one save", async ({ pag
   await signInWithTotp(page, SITE_ADMIN, siteSecret);
   await open(page);
   await choose(page, second.name);
-  await saveAndConfirm(page);
+  await saveAndConfirm(page, second.name);
   expect(await sharedHolders()).toEqual([second.workspaceId]);
   expect(await auditDetails(first.workspaceId, "setting")).toContain(
     `subject=${first.workspaceId} library=unmarked`,
@@ -188,7 +191,9 @@ test("None unmarks the holder", async ({ page }) => {
     "Question lists stop showing the Shared tag. Pins in other workspaces stay.",
   );
   await expect(confirmation(page)).not.toContainText("Recorded in the site audit");
-  await confirmation(page).getByRole("button", { name: "Save" }).click();
+  await confirmation(page)
+    .getByRole("button", { name: `Unmark ${second.name}` })
+    .click();
   await expect(panel(page).getByText("Saved.", { exact: true })).toBeVisible();
   await expect(confirmation(page)).toHaveCount(0);
   expect(await sharedHolders()).toEqual([]);
@@ -215,7 +220,7 @@ test("an archived holder is not offered, and saving another hands the library on
   await expect(panel(page).getByRole("button", { name: "Save" })).toBeDisabled();
 
   await choose(page, first.name);
-  await saveAndConfirm(page);
+  await saveAndConfirm(page, first.name);
   expect(await sharedHolders()).toEqual([first.workspaceId]);
   expect(await auditDetails(retiring.workspaceId, "setting")).toContain(
     `subject=${retiring.workspaceId} library=unmarked`,

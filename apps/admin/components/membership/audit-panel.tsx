@@ -1,12 +1,15 @@
-import { HelpTip } from "@/components/help-tip";
-import { EntityId } from "@/components/entity-id";
 import { Alert } from "@/components/kit";
-import { OperatorDateTime } from "@/components/operator-time";
 import { ResultPager } from "@/components/access/access-filters";
 import { t } from "@/lib/i18n/en";
 import { auditHref, type AuditFilters } from "@/lib/membership/audit-filters";
-import { auditActorLabel, auditKindLabel, isMirroredSiteAct } from "@/lib/membership/audit-wording";
+import {
+  accessAuditSentence,
+  isMirroredSiteRow,
+  type AuditNames,
+} from "@/lib/membership/audit-sentence";
 import type { AuditPage } from "@/lib/membership/types";
+
+import { AuditLine } from "./audit-line";
 
 /* Audit rows must contain acts only, with no answer values, respondent identifiers, or question text. */
 export function AuditPanel({
@@ -14,23 +17,25 @@ export function AuditPanel({
   message,
   filters,
   basePath,
-  locale,
+  names,
 }: {
   readonly audit: AuditPage | undefined;
   readonly message: string | undefined;
   readonly filters: AuditFilters;
   readonly basePath: string;
-  readonly locale: string;
+  /** The people, forms and workspaces the rows name; the page's own `people` are added here. */
+  readonly names: AuditNames;
 }) {
-  return (
-    <section aria-labelledby="qcms-audit-heading" className="flex min-w-0 flex-col gap-3">
-      <div className="qcms-help-head">
-        <h1 id="qcms-audit-heading" className="text-xl font-semibold text-(--color-text)">
-          {t("membership.audit.heading")}
-        </h1>
-        <HelpTip>{t("membership.audit.intro")}</HelpTip>
-      </div>
+  const people = new Map(names.people);
+  for (const entry of audit?.people ?? []) people.set(entry.userId, entry.email);
+  const resolved: AuditNames = { ...names, people };
 
+  return (
+    <section
+      aria-label={t("membership.audit.heading")}
+      className="flex min-w-0 flex-col gap-3"
+      data-testid="qcms-access-audit"
+    >
       {audit === undefined && (
         <Alert variant="error">
           {t("membership.audit.loadFailed", { message: message ?? "" })}
@@ -44,58 +49,30 @@ export function AuditPanel({
           </p>
         ) : (
           <>
-            <p className="text-xs text-(--color-text-muted)">
-              {t("membership.audit.total", { total: audit.total })}
-            </p>
-            <div className="qcms-table qcms-table--wide min-w-0">
-              <table>
-                <caption className="qcms-visually-hidden">{t("membership.audit.table")}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("membership.audit.columnWhen")}</th>
-                    <th scope="col">{t("membership.audit.columnActor")}</th>
-                    <th scope="col">{t("membership.audit.columnKind")}</th>
-                    <th scope="col">{t("membership.audit.columnEnvironment")}</th>
-                    <th scope="col">{t("membership.audit.columnForm")}</th>
-                    <th scope="col">{t("membership.audit.columnDetail")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {audit.rows.map((row) => (
-                    <tr key={row.id}>
-                      <td>
-                        <OperatorDateTime iso={row.occurredAt} />
-                      </td>
-                      <td>{auditActorLabel(row)}</td>
-                      <td>
-                        <span className="flex flex-wrap items-center gap-2">
-                          {auditKindLabel(row.kind)}
-                          {isMirroredSiteAct(row.kind) && (
-                            <span className="qcms-tag qcms-tag--draft">
-                              {t("membership.audit.mirrored")}
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                      <td>{row.environment ?? t("membership.audit.empty")}</td>
-                      <td>
-                        {row.formId === null ? (
-                          t("membership.audit.empty")
-                        ) : (
-                          <EntityId kind="form" value={row.formId} />
-                        )}
-                      </td>
-                      <td>{row.detail ?? t("membership.audit.empty")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ol className="qcms-auditlist" aria-label={t("membership.audit.table")}>
+              {audit.rows.map((row) => (
+                <AuditLine
+                  key={row.id}
+                  data-audit-kind={row.kind}
+                  occurredAt={row.occurredAt}
+                  sentence={accessAuditSentence(row, resolved)}
+                  {...(isMirroredSiteRow(row)
+                    ? {
+                        tag: (
+                          <span className="qcms-tag qcms-tag--draft">
+                            {t("membership.audit.mirrored")}
+                          </span>
+                        ),
+                      }
+                    : {})}
+                />
+              ))}
+            </ol>
             <ResultPager
               page={audit.page}
               pageSize={audit.pageSize}
               total={audit.total}
-              locale={locale}
+              locale={names.locale}
               pageHref={(page) => auditHref(basePath, filters, { page })}
             />
           </>

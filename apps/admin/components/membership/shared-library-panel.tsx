@@ -34,6 +34,7 @@ export function SharedLibraryPanel({
   const next = chosen === NO_LIBRARY ? null : chosen;
   const chosenName = workspaces.find((workspace) => workspace.workspaceId === next)?.name ?? "";
   const changed = next !== holder;
+  const holderName = workspaces.find((workspace) => workspace.workspaceId === holder)?.name ?? "";
 
   return (
     <section className="flex min-w-0 flex-col gap-4" data-testid="qcms-shared-library">
@@ -107,10 +108,10 @@ export function SharedLibraryPanel({
                 });
               }}
             >
-              {t("site.library.save")}
+              {confirmLabel(next === null, chosenName, holderName)}
             </Button>
             <Button
-              variant="secondary"
+              variant="ghost"
               isDisabled={pending}
               onPress={() => {
                 setConfirming(false);
@@ -123,4 +124,11 @@ export function SharedLibraryPanel({
       )}
     </section>
   );
+}
+
+function confirmLabel(unmark: boolean, chosen: string, holder: string): string {
+  if (!unmark) return t("site.library.markAct", { workspace: chosen });
+  return holder === ""
+    ? t("site.library.unmarkUnnamed")
+    : t("site.library.unmarkAct", { workspace: holder });
 }

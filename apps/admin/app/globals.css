@@ -4989,3 +4989,65 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
     inline-size: 100%;
   }
 }
+
+/* The Audit screen's tabs carry the selected-row mark drawn horizontally: the edge at the block end, inside the row. */
+.qcms-audittabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-block-end: 1px solid var(--color-border);
+}
+.qcms-audittab {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--admin-control-h);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.qcms-audittab[data-hovered] {
+  background-color: var(--color-surface-hover);
+}
+.qcms-audittab[aria-selected="true"] {
+  border-radius: 0;
+  background-color: var(--color-info-subtle);
+  box-shadow: inset 0 -3px 0 var(--color-primary);
+  color: var(--color-primary);
+}
+.qcms-audittab[data-focus-visible] {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.qcms-auditlist {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qcms-auditline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+  font-size: 0.875rem;
+}
+.qcms-auditline__time {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+.qcms-auditline__act {
+  flex: 1 1 18rem;
+  min-inline-size: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}

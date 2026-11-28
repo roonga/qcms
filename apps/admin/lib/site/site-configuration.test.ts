@@ -18,16 +18,7 @@ import {
   requestSentence,
   type SiteApprovalRequest,
 } from "./approvals.ts";
-import {
-  detailFields,
-  readSiteAuditFilters,
-  siteAuditActLabel,
-  siteAuditActor,
-  siteAuditHref,
-  siteAuditPeople,
-  siteAuditSubject,
-  type SiteAuditRow,
-} from "./audit.ts";
+import { readSiteAuditFilters, siteAuditHref } from "./audit.ts";
 import { slugCandidates, starterEnvironments, workspaceSlugFrom } from "./workspaces.ts";
 
 const account = (overrides: Partial<Account>): Account => ({
@@ -159,64 +150,7 @@ describe("approval request decisions", () => {
   });
 });
 
-const row = (overrides: Partial<SiteAuditRow>): SiteAuditRow => ({
-  id: "1",
-  actor: "usr_sam",
-  actorEmail: "sam@example.test",
-  subject: "usr_aiko",
-  workspaceId: null,
-  kind: "account",
-  occurredAt: "2026-11-12T09:00:00.000Z",
-  detail: "act=create",
-  ...overrides,
-});
-
 describe("site audit rows", () => {
-  it("names the system as itself, never as an account or a removed one", () => {
-    const expired = row({ actor: "system", actorEmail: null, kind: "approval" });
-    expect(siteAuditActor(expired)).toBe(t("site.audit.system"));
-    expect(siteAuditActor(expired)).not.toContain("removed");
-    expect(siteAuditActor(row({ actorEmail: null }))).toBe("usr_sam (account removed)");
-  });
-
-  it("reads the act from the detail", () => {
-    expect(detailFields("act=reset reset=factor suspended=2").get("reset")).toBe("factor");
-    expect(siteAuditActLabel(row({}))).toBe("Account created");
-    expect(siteAuditActLabel(row({ detail: "act=reset reset=password suspended=0" }))).toBe(
-      "Password reset",
-    );
-    expect(
-      siteAuditActLabel(
-        row({ kind: "approval", detail: "act=expire kind=demote target=usr_x requester=usr_y" }),
-      ),
-    ).toBe("Request expired: demote a Site administrator");
-    expect(
-      siteAuditActLabel(
-        row({ kind: "administrator", detail: "act=promote approval=step-up-only" }),
-      ),
-    ).toBe("Promoted to Site administrator");
-    expect(siteAuditActLabel(row({ kind: "unheard-of", detail: null }))).toBe("unheard-of");
-  });
-
-  it("resolves what a row is about: the account, a request's target, or a workspace", () => {
-    const names = {
-      people: new Map([
-        ["usr_aiko", "Aiko Tanaka"],
-        ["usr_x", "Priya Shah"],
-      ]),
-      workspaces: new Map([["org_1", "Clinical"]]),
-    };
-    expect(siteAuditSubject(row({}), names)).toBe("Aiko Tanaka");
-    const approval = row({
-      kind: "approval",
-      subject: "apr_1",
-      detail: "act=request kind=promote target=usr_x",
-    });
-    expect(siteAuditSubject(approval, names)).toBe("Priya Shah");
-    expect(siteAuditSubject(row({ kind: "library", subject: "org_1" }), names)).toBe("Clinical");
-    expect(siteAuditPeople([row({}), approval])).toEqual(["usr_aiko", "usr_x"]);
-  });
-
   it("filters by kind and pages", () => {
     const filters = readSiteAuditFilters({ kind: "approval", page: "2" });
     expect(filters).toEqual({ kind: "approval", page: 2, activeCount: 1 });

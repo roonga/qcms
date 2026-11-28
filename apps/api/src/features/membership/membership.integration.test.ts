@@ -2143,6 +2143,22 @@ describe("the Person filter narrows the whole workspace audit", () => {
   it("refuses an empty account", async () => {
     expect((await send("GET", `/workspaces/${workspaceId}/audit?actor=`)).status).toBe(400);
   });
+
+  it("names the accounts a page's details carry, and nothing it cannot resolve", async () => {
+    const subject = await seedAdminSession(testDb.db, { label: "audit-subject", membership: false });
+    await writeAccessAuditRow(testDb.db, {
+      actor: ALICE,
+      workspaceId,
+      kind: "grant",
+      detail: `roles=forms.viewer environments= subject=${subject.userId} group=Readers`,
+      occurredAt: new Date("2026-08-02T00:00:00.000Z"),
+    });
+    const body = (await audit("pageSize=50")) as AuditBody & {
+      people: { userId: string; email: string }[];
+    };
+    expect(body.people.map((entry) => entry.userId)).toEqual([subject.userId]);
+    expect(body.people[0]?.email).toContain("@");
+  });
 });
 
 describe("whether the installation holds more than one workspace", () => {

@@ -13,7 +13,6 @@ export const WORKSPACE_SECTIONS = [
   "access-groups",
   "settings",
   "audit",
-  "assistant-actions",
   "archive",
 ] as const;
 
@@ -39,12 +38,26 @@ export const WORKSPACE_SECTION_LABELS: Readonly<Record<WorkspaceSection, Message
   "access-groups": "membership.groups.heading",
   settings: "membership.settings.heading",
   audit: "membership.audit.heading",
-  "assistant-actions": "membership.agentAudit.heading",
   archive: "membership.archive.heading",
 };
 
 export function workspaceSectionHref(workspaceId: string, section: WorkspaceSection): string {
   return `${WORKSPACES_ROOT}/${encodeURIComponent(workspaceId)}/${section}`;
+}
+
+/** The Audit screen's two tabs; the Assistant tab is where the old assistant-actions address lands. */
+export const AUDIT_TABS = ["access", "assistant"] as const;
+
+export type AuditTab = (typeof AUDIT_TABS)[number];
+
+export function auditTabOf(params: Readonly<Record<string, string | string[] | undefined>>): AuditTab {
+  const raw = params["tab"];
+  return (Array.isArray(raw) ? raw[0] : raw) === "assistant" ? "assistant" : "access";
+}
+
+export function auditTabHref(workspaceId: string, tab: AuditTab): string {
+  const base = workspaceSectionHref(workspaceId, "audit");
+  return tab === "access" ? base : `${base}?tab=assistant`;
 }
 
 export function workspaceHref(workspaceId: string): string {

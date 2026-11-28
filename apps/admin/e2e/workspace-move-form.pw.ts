@@ -171,7 +171,9 @@ test("the rail offers Move form, and the preview names the affected people by na
   const gains = page.getByTestId("qcms-move-gains");
   await expect(gains).toContainText("Gains access: 1 person");
   await expect(gains).toContainText(GAINER_NAME);
-  await expect(gains).toContainText("Read responses");
+  await expect(gains).toContainText("View responses");
+  await expect(gains).not.toContainText("Read responses");
+  await expect(gains).not.toContainText("Export responses");
 
   // The source's administrator and its response viewer both lose what the source gave them.
   const losses = page.getByTestId("qcms-move-losses");

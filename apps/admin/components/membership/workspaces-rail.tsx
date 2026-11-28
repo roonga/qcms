@@ -30,6 +30,7 @@ const SUB_ROWS: Partial<
       readonly view: WorkspaceSubView;
       readonly label: MessageKey;
       readonly name: MessageKey;
+      readonly crumb: MessageKey;
       readonly href: (workspaceId: string) => string;
     }
   >
@@ -38,12 +39,14 @@ const SUB_ROWS: Partial<
     view: "grant",
     label: "membership.grant.heading",
     name: "membership.grant.railName",
+    crumb: "membership.grant.heading",
     href: membersGrantHref,
   },
   "access-groups": {
     view: "new",
     label: "membership.rail.new",
     name: "membership.groups.new",
+    crumb: "membership.groups.new",
     href: newGroupHref,
   },
 };
@@ -73,6 +76,8 @@ export function WorkspacesRail({
   readonly filters?: ReactNode;
 }) {
   const subject = t(workspaceAreaLabel(multiple));
+  const subRow = section === undefined ? undefined : SUB_ROWS[section];
+  const subLabel = subRow !== undefined && sub === subRow.view ? t(subRow.crumb) : undefined;
   return (
     <RailFrame
       subject={subject}
@@ -85,6 +90,7 @@ export function WorkspacesRail({
       crumbs={{
         workspaceArea: subject,
         ...(workspace === undefined ? {} : { workspace: workspace.name }),
+        ...(subLabel === undefined ? {} : { sub: subLabel }),
       }}
       {...(filters === undefined ? {} : { filters })}
       {...(workspace === undefined

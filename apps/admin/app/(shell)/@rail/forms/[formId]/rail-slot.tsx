@@ -1,9 +1,11 @@
 import { FormSubtreeRail } from "@/components/forms/form-subtree-rail";
 import { RailAddStep } from "@/components/forms/rail-add-step";
 import { RailSteps } from "@/components/forms/rail-steps";
+import { RememberWorkspace } from "@/components/shell/shell-chrome";
 import type { RailCurrent, RailItem } from "@/lib/forms/subtree-rail";
 import { moveDestinations } from "@/lib/forms/move";
 import { loadFormRail } from "@/lib/server/form-rail";
+import { secureCookies } from "@/lib/server/config";
 import { readMyAccess } from "@/lib/server/membership";
 import { requireAdminSession } from "@/lib/server/session";
 
@@ -25,7 +27,9 @@ export async function FormRailSlot({
     access.ok && moveDestinations(access.data.workspaces, rail.workspaceId).length > 0;
 
   return (
-    <FormSubtreeRail
+    <>
+      <RememberWorkspace workspaceId={rail.workspaceId} secureCookies={secureCookies()} />
+      <FormSubtreeRail
       formId={rail.formId}
       slug={rail.slug}
       title={rail.title}
@@ -37,7 +41,8 @@ export async function FormRailSlot({
       renderSteps={(item: RailItem, steps: readonly RailItem[]) => (
         <RailSteps item={item} serverItems={steps} />
       )}
-      actions={<RailAddStep builderHref={`/forms/${encodeURIComponent(rail.formId)}`} />}
-    />
+        actions={<RailAddStep builderHref={`/forms/${encodeURIComponent(rail.formId)}`} />}
+      />
+    </>
   );
 }
