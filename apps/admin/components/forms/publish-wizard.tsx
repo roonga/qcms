@@ -103,7 +103,7 @@ function transition(target: ReviewTarget, review: ReleaseReview): string {
         ? "forms.publish.review.transitionDraftFirst"
         : "forms.publish.review.transitionFirst",
       {
-        environment: target.environment,
+        environment: environmentLabel(target.environment),
         version: review.source.kind === "version" ? review.source.version : 0,
       },
     );
@@ -187,7 +187,7 @@ function PublishResult({
                 release.rollback
                   ? "forms.publish.result.rolledBackIn"
                   : "forms.publish.result.releasedIn",
-                { environment: release.environment },
+                { environment: environmentLabel(release.environment) },
               )}{" "}
               <Button
                 variant="secondary"

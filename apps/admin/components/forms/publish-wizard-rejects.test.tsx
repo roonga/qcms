@@ -376,3 +376,56 @@ describe("moving between steps", () => {
     expect(document.activeElement?.textContent).toContain(t("forms.publish.step.destinations"));
   });
 });
+
+describe("the wizard names production the way the rest of the admin does", () => {
+  it("writes it in a first release's transition, never the configured name", async () => {
+    await toReview({
+      review: () =>
+        Promise.resolve({
+          ok: true,
+          data: {
+            ...PROD_REVIEW,
+            targets: [{ ...PROD_TARGET, currentVersion: null, currentSequence: null }],
+          },
+        }),
+    });
+
+    expect(
+      screen.getByText(
+        t("forms.publish.review.transitionFirst", {
+          environment: environmentLabel("prod"),
+          version: 2,
+        }),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("writes it on the result, for a release and a rollback alike", async () => {
+    const user = await toReview({
+      confirm: () =>
+        Promise.resolve({
+          status: "done",
+          version: 2,
+          releases: [
+            { environment: "prod", version: 2, rollback: false },
+            { environment: "test", version: 2, rollback: true },
+          ],
+        }),
+    });
+
+    await user.click(screen.getByRole("button", { name: /^Publish to /u }));
+    await screen.findByTestId("qcms-publish-result");
+
+    expect(
+      screen.getByText(
+        t("forms.publish.result.releasedIn", { environment: environmentLabel("prod") }),
+        { exact: false },
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(t("forms.publish.result.rolledBackIn", { environment: "test" }), {
+        exact: false,
+      }),
+    ).toBeTruthy();
+  });
+});

@@ -51,7 +51,7 @@ export function EnvironmentSummary({
             const availability = availabilityOf(released);
             return (
               <tr key={name} data-environment={name}>
-                <th scope="row">{name}</th>
+                <th scope="row">{environmentLabel(name)}</th>
                 <td className="qcms-cell--num">
                   {released === undefined
                     ? t("forms.releases.none")

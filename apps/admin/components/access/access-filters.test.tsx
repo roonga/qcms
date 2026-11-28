@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { RailFilters } from "@/components/rail-filters";
+import { environmentLabel } from "@/lib/environment";
 import { t } from "@/lib/i18n/en";
 import { readAccessFilters } from "@/lib/membership/access-patterns";
 
@@ -39,8 +40,12 @@ describe("the search and rail filter primitives", () => {
     expect(search.getAttribute("placeholder")).toBe(t("access.filter.searchPlaceholder"));
     expect(optionLabels("role")).toContain("Edit forms");
     expect(optionLabels("role")).toContain(t("access.filter.any"));
+    // The option's value stays the configured name; only what a person reads is the label.
     expect(optionLabels("environment")).toEqual(
-      expect.arrayContaining([t("access.filter.any"), "test", "prod"]),
+      expect.arrayContaining([t("access.filter.any"), "test", environmentLabel("prod")]),
+    );
+    expect([...nativeSelect("environment").options].map((option) => option.value)).toEqual(
+      expect.arrayContaining(["test", "prod"]),
     );
     expect(optionLabels("status")).toEqual(
       expect.arrayContaining([t("access.filter.any"), "Active", "Suspended"]),
