@@ -114,6 +114,12 @@ test("a workspace's old address lands on its first section, and each section is 
   const head = page.getByTestId("qcms-grant-form").locator(".qcms-heading-row");
   await expect(head.getByRole("heading", { level: 1, name: "Grant" })).toBeVisible();
   await expect(head.locator(".qcms-heading-row__actions > *")).toHaveText(["Cancel", "Grant"]);
+  // The access group chooser is named by its label; React Aria's native select stays hidden.
+  const grantForm = page.getByTestId("qcms-grant-form");
+  await expect(
+    grantForm.getByRole("button", { name: "Choose an access group Access group", exact: true }),
+  ).toBeVisible();
+  await expect(grantForm.getByRole("combobox")).toHaveCount(0);
 });
 
 test("one workspace draws no switcher, keeps the name in the crumb and has no list", async ({

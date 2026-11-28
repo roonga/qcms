@@ -155,6 +155,14 @@ test("the rail offers Move form, and the preview names the affected people by na
 
   // The chooser never offers the form's own workspace, so the screen cannot ask for the move
   // the route refuses as MOVE_SAME_WORKSPACE.
+  // Named by its label; React Aria's native select behind it stays out of the tree.
+  await expect(
+    panel(page).getByRole("button", {
+      name: "Select an option Destination workspace",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(panel(page).getByRole("combobox")).toHaveCount(0);
   await panel(page)
     .getByRole("button", { name: /Destination workspace$/u })
     .first()
