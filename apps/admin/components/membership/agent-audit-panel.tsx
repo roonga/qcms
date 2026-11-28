@@ -76,6 +76,8 @@ export function AgentAuditPanel({
                     </tr>
                     {plan.steps.map((row) => {
                       const detail = agentStepDetail(row.kind, row.detail, names);
+                      const onForm =
+                        agentFormLabel(row.formId, names) ?? t("membership.agentAudit.empty");
                       return (
                         <tr key={row.id}>
                           <td>
@@ -96,9 +98,7 @@ export function AgentAuditPanel({
                           </td>
                           <td>{agentScreenLabel(row.screen)}</td>
                           <td>{row.environment ?? t("membership.agentAudit.empty")}</td>
-                          <td>
-                            {agentFormLabel(row.formId, names) ?? t("membership.agentAudit.empty")}
-                          </td>
+                          <td>{onForm}</td>
                         </tr>
                       );
                     })}

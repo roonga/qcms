@@ -76,7 +76,7 @@ describe("an area's rail", () => {
     expect(screen.getByTestId("qcms-rail-label").textContent).toBe("Menu");
     expect(rail.querySelectorAll(".qcms-rail__accordion")).toHaveLength(0);
     expect(rail.textContent).not.toContain("Alpha");
-    expect(within(rail).getByRole("link", { current: "page" }).textContent).toBe("Access audit");
+    expect(within(rail).getByRole("link", { current: "page" }).textContent).toBe("Audit");
     expect(
       within(rail)
         .getAllByRole("link")
@@ -89,7 +89,6 @@ describe("an area's rail", () => {
       "section:access-groups:new",
       "section:settings",
       "section:audit",
-      "section:assistant-actions",
       "section:archive",
     ]);
   });

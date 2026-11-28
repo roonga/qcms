@@ -55,6 +55,7 @@ export function GroupForm({
   error,
   onSubmit,
   onCancel,
+  children,
 }: {
   readonly initial: GroupDraft;
   /** The group as it stands, when this edits one. */

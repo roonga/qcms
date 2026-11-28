@@ -89,10 +89,23 @@ describe("Access groups", () => {
     const reviewers = within(table).getByRole("row", { name: /Reviewers/u });
     expect(reviewers.textContent).toContain("View forms");
     expect(reviewers.textContent).toContain("every environment");
-    expect(reviewers.textContent).toContain("Nobody");
-    expect(within(table).getByRole("row", { name: /Response viewers/u }).textContent).toContain(
-      "Suspended, needs re-confirmation",
-    );
+    expect(within(reviewers).getByTestId("qcms-group-people").textContent).toBe("0");
+    expect(within(reviewers).queryByTestId("qcms-group-starter")).toBeNull();
+    const viewers = within(table).getByRole("row", { name: /Response viewers/u });
+    expect(within(viewers).getByTestId("qcms-group-people").textContent).toBe("2");
+    expect(within(viewers).getByTestId("qcms-group-starter").textContent).toBe("Starter");
+    expect(viewers.textContent).not.toContain("@");
+  });
+
+  it("opens a group in a side sheet with Close first and Delete group in a menu", async () => {
+    const user = userEvent.setup();
+    renderPanel(STARTERS, { initialGroup: "tm_e" });
+    const sheet = screen.getByRole("dialog", { name: "Response erasers" });
+    const buttons = within(sheet).getAllByRole("button");
+    expect(buttons[0]?.getAttribute("aria-label")).toBe("Close");
+    expect(within(sheet).queryByRole("button", { name: "Delete group" })).toBeNull();
+    await user.click(within(sheet).getByRole("button", { name: "More actions for Response erasers" }));
+    expect(screen.getByRole("menuitem", { name: "Delete group" })).toBeTruthy();
   });
 
   it("names a role no group grants once a starter group is gone (criterion 96)", () => {
@@ -108,7 +121,8 @@ describe("Access groups", () => {
   it("says before deleting a starter group what it leaves uncovered (criterion 96)", async () => {
     const user = userEvent.setup();
     const acts = renderPanel(STARTERS, { initialGroup: "tm_e" });
-    await user.click(screen.getByRole("button", { name: "Delete group" }));
+    await user.click(screen.getByRole("button", { name: "More actions for Response erasers" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete group" }));
     const dialog = screen.getByRole("dialog", { name: "Delete Response erasers?" });
     expect(within(dialog).getByTestId("qcms-group-delete-preview").textContent).toContain(
       "Nobody will hold Erase responses through any group",
@@ -138,7 +152,13 @@ describe("changing a group", () => {
     expect(acts.update).not.toHaveBeenCalled();
 
     await user.click(within(form).getByRole("checkbox", { name: "prod" }));
-    await user.click(within(form).getByRole("button", { name: "Save group" }));
+    const save = within(form).getByRole("button", { name: "Save group" });
+    // Save group and Cancel sit in the sheet's heading row, beside its title.
+    expect(save.closest(".qcms-sheet__head")).not.toBeNull();
+    expect(
+      within(form).getByRole("button", { name: "Cancel" }).closest(".qcms-sheet__head"),
+    ).not.toBeNull();
+    await user.click(save);
     expect(acts.update).toHaveBeenCalledWith("ws_1", "tm_r", {
       name: "Reviewers",
       roles: ["forms.viewer", "responses.viewer"],
@@ -179,6 +199,19 @@ describe("changing a group", () => {
     expect(acts.update).toHaveBeenCalledOnce();
     expect(await screen.findByText("Request sent.")).toBeTruthy();
     expect(screen.queryByText("Saved.")).toBeNull();
+  });
+
+  it("tints the Erase responses row and describes it by its help text", async () => {
+    const user = userEvent.setup();
+    renderPanel(STARTERS, { initialGroup: "tm_e" });
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    const erase = screen.getByRole("checkbox", { name: "Erase responses" });
+    const describedBy = erase.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(describedBy)?.textContent).toContain("Erases responses");
+    expect(erase.closest(".qcms-role--danger")).not.toBeNull();
+    expect(
+      screen.getByRole("checkbox", { name: "View responses" }).closest(".qcms-role--danger"),
+    ).toBeNull();
   });
 
   it("applies the same edit at once for an administrator not in the group", async () => {

@@ -93,6 +93,7 @@ vi.mock("@/lib/server/session", () => ({
 
 vi.mock("@/lib/server/config", () => ({
   previewPortalTheme: () => "default",
+  secureCookies: () => false,
 }));
 
 /* Mock both specifiers: the page uses the alias, while the real form-rail loader imports its relative

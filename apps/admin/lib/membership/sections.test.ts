@@ -22,7 +22,6 @@ describe("the workspace sections", () => {
       "access-groups",
       "settings",
       "audit",
-      "assistant-actions",
       "archive",
     ]);
   });
