@@ -187,6 +187,21 @@ test("the rail offers Move form, and the preview names the affected people by na
   await expect(preview).not.toContainText(OUTSIDER_NAME);
 });
 
+test("the switcher follows the open form's workspace, not the last workspace screen", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, MOVER, moverSecret);
+  const switcher = page.getByTestId("qcms-workspace-switcher");
+
+  await page.goto(`/workspaces/${destination.workspaceId}/members`);
+  await waitForHydration(page);
+  await expect(switcher).toHaveAttribute("title", destination.name);
+
+  await page.goto(`/forms/${previewForm}/move`);
+  await waitForHydration(page);
+  await expect(switcher).toHaveAttribute("title", source.name);
+});
 test("a Workspace administrator of both moves the form, and the destination's list shows it", async ({
   page,
 }) => {
