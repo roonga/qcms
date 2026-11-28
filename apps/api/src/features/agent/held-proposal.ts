@@ -63,7 +63,11 @@ export const Placement = z.union([
 export type Placement = z.infer<typeof Placement>;
 
 export const HeldStep = z.strictObject({
-  n: z.number().int().min(0).max(HOLD_MAX_STEPS - 1),
+  n: z
+    .number()
+    .int()
+    .min(0)
+    .max(HOLD_MAX_STEPS - 1),
   kind: z.enum(HELD_KINDS),
   args: z.record(z.string(), z.unknown()),
   placement: Placement.optional(),
@@ -158,11 +162,7 @@ export async function checkHeldProposal(
     if (bound === undefined || step.n <= last) return { ok: false, code: "AGENT_HOLD_MISMATCH" };
     last = step.n;
     const actual = await bindingOf(step);
-    if (
-      actual.kind !== bound.kind ||
-      actual.args !== bound.args ||
-      actual.place !== bound.place
-    ) {
+    if (actual.kind !== bound.kind || actual.args !== bound.args || actual.place !== bound.place) {
       return { ok: false, code: "AGENT_HOLD_MISMATCH" };
     }
   }
@@ -194,12 +194,16 @@ export type HeldResolution =
     }
   | { readonly ok: false; readonly n: number; readonly reason: string };
 
+function questionIdOf(step: HeldStep): unknown {
+  if (step.kind !== "question.create") return step.args["questionId"];
+  const definition = step.args["definition"];
+  return typeof definition === "object" && definition !== null && "questionId" in definition
+    ? definition.questionId
+    : undefined;
+}
+
 function namedId(step: HeldStep): QuestionId | undefined {
-  const raw =
-    step.kind === "question.create"
-      ? (step.args["definition"] as { readonly questionId?: unknown } | undefined)?.questionId
-      : step.args["questionId"];
-  const parsed = parseQuestionId(raw);
+  const parsed = parseQuestionId(questionIdOf(step));
   return parsed.ok ? parsed.value : undefined;
 }
 
@@ -211,6 +215,54 @@ function checkedDefinition(step: HeldStep, questionId: QuestionId): string | und
   }
   return undefined;
 }
+
+/** What one held step writes, or why it cannot be held. */
+type Written =
+  | { readonly ok: true; readonly version: number; readonly definition: unknown }
+  | { readonly ok: false; readonly reason: string };
+
+interface Resolving {
+  readonly step: HeldStep;
+  readonly questionId: QuestionId;
+  readonly stored: readonly StoredVersion[];
+  readonly pending: readonly PendingQuestionVersion[];
+  /** The next version number each question gets, once an earlier held step has written one. */
+  readonly next: ReadonlyMap<string, number>;
+}
+
+function refusedWith(reason: string): Written {
+  return { ok: false, reason };
+}
+
+function writesDefinition(step: HeldStep, questionId: QuestionId, version: number): Written {
+  const invalid = checkedDefinition(step, questionId);
+  return invalid === undefined
+    ? { ok: true, version, definition: step.args["definition"] }
+    : refusedWith(invalid);
+}
+
+const WRITES: Readonly<Record<HeldKind, (input: Resolving) => Written>> = {
+  "question.create": ({ step, questionId, stored, next }) =>
+    stored.length > 0 || next.has(questionId)
+      ? refusedWith(`"${questionId}" is already in the question library.`)
+      : writesDefinition(step, questionId, 1),
+  "question.newVersion": ({ questionId, stored, next }) => {
+    const latest = stored.at(-1);
+    if (latest === undefined) return refusedWith(`"${questionId}" is not in the question library.`);
+    const version = next.get(questionId) ?? latest.version + 1;
+    return { ok: true, version, definition: latest.definition };
+  },
+  "question.saveDraft": ({ step, questionId, stored, pending }) => {
+    const version = step.args["version"];
+    if (typeof version !== "number") return refusedWith("This step names no version.");
+    const draft =
+      stored.find((row) => row.version === version)?.status === "draft" ||
+      pending.some((entry) => entry.questionId === questionId && entry.version === version);
+    return draft
+      ? writesDefinition(step, questionId, version)
+      : refusedWith(`"${questionId}" v${String(version)} is not a draft version.`);
+  },
+};
 
 /**
  * The question versions the held steps would write, each definition through the same check the
@@ -225,43 +277,16 @@ export async function resolveHeldSteps(
   const targets: HeldTarget[] = [];
   const next = new Map<string, number>();
   for (const step of steps) {
-    const refuse = (reason: string): HeldResolution => ({ ok: false, n: step.n, reason });
     const questionId = namedId(step);
-    if (questionId === undefined) return refuse("This step names no valid questionId.");
+    if (questionId === undefined) {
+      return { ok: false, n: step.n, reason: "This step names no valid questionId." };
+    }
     const stored = await lookup(questionId);
-    if (step.kind === "question.create") {
-      if (stored.length > 0 || next.has(questionId)) {
-        return refuse(`"${questionId}" is already in the question library.`);
-      }
-      const invalid = checkedDefinition(step, questionId);
-      if (invalid !== undefined) return refuse(invalid);
-      pending.push({ questionId, version: 1, definition: step.args["definition"] });
-      targets.push({ n: step.n, kind: step.kind, questionId, version: 1 });
-      next.set(questionId, 2);
-      continue;
-    }
-    if (step.kind === "question.newVersion") {
-      const latest = stored.at(-1);
-      if (latest === undefined) return refuse(`"${questionId}" is not in the question library.`);
-      const version = next.get(questionId) ?? latest.version + 1;
-      pending.push({ questionId, version, definition: latest.definition });
-      targets.push({ n: step.n, kind: step.kind, questionId, version });
-      next.set(questionId, version + 1);
-      continue;
-    }
-    const version = step.args["version"];
-    if (typeof version !== "number") return refuse("This step names no version.");
-    const row = stored.find((candidate) => candidate.version === version);
-    const heldEarlier = pending.some(
-      (entry) => entry.questionId === questionId && entry.version === version,
-    );
-    if (!heldEarlier && row?.status !== "draft") {
-      return refuse(`"${questionId}" v${String(version)} is not a draft version.`);
-    }
-    const invalid = checkedDefinition(step, questionId);
-    if (invalid !== undefined) return refuse(invalid);
-    pending.push({ questionId, version, definition: step.args["definition"] });
-    targets.push({ n: step.n, kind: step.kind, questionId, version });
+    const written = WRITES[step.kind]({ step, questionId, stored, pending, next });
+    if (!written.ok) return { ok: false, n: step.n, reason: written.reason };
+    pending.push({ questionId, version: written.version, definition: written.definition });
+    targets.push({ n: step.n, kind: step.kind, questionId, version: written.version });
+    if (step.kind !== "question.saveDraft") next.set(questionId, written.version + 1);
   }
   return { ok: true, pending, targets };
 }

@@ -1,5 +1,6 @@
 import { BUILDER_EDIT_OPS, type BuilderEditOp } from "../forms/assist-stream";
 
+import { HELD_STORAGE_PREFIX } from "./held-proposal";
 import type { ActionResultTurn, AgentStepState, ScalarField } from "./plan-state";
 
 /** One conversation's state, with no React and no browser in it. */
@@ -136,10 +137,12 @@ export function builderConversationKey(
   return `${BUILDER_CONVERSATION_PREFIX}${parts.join(":")}`;
 }
 
-/** Every key sign-out drops: the dock's conversation and each of the builder's. */
+/** Every key sign-out drops: the dock's conversation, each of the builder's, and their held proposals. */
 export function conversationKeysToClear(keys: readonly (string | null)[]): readonly string[] {
   const builder = keys.filter(
-    (key): key is string => key !== null && key.startsWith(BUILDER_CONVERSATION_PREFIX),
+    (key): key is string =>
+      key !== null &&
+      (key.startsWith(BUILDER_CONVERSATION_PREFIX) || key.startsWith(HELD_STORAGE_PREFIX)),
   );
   return [CONVERSATION_STORAGE_KEY, ...builder];
 }

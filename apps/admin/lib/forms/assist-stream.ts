@@ -1,3 +1,5 @@
+import { parseHeld, type HeldState } from "../agent/held-proposal.ts";
+
 import type { FormIssue } from "./types.ts";
 import { parseIssues } from "./issues.ts";
 
@@ -147,6 +149,8 @@ export type AssistEvent =
   | { readonly type: "plan"; readonly proposal: AgentProposal }
   | ({ readonly type: "edits" } & BuilderEdits)
   | { readonly type: "open-wizard"; readonly formId: string; readonly returnTo: string }
+  /** The builder's library steps held for the preview, with no card: nothing has run. */
+  | { readonly type: "held-proposal"; readonly held: HeldState }
   | { readonly type: "error"; readonly code: AssistErrorCode; readonly message: string };
 
 const FRAME_SEPARATOR = "\n\n";
@@ -235,6 +239,10 @@ function toAssistEvent(raw: unknown): AssistEvent | undefined {
       return typeof raw["formId"] === "string" && typeof raw["returnTo"] === "string"
         ? { type: "open-wizard", formId: raw["formId"], returnTo: raw["returnTo"] }
         : undefined;
+    case "held-proposal": {
+      const held = parseHeld(raw["formId"], raw["held"], raw["targets"]);
+      return held === undefined ? undefined : { type: "held-proposal", held };
+    }
     default:
       return undefined;
   }
@@ -293,7 +301,7 @@ function toErrorEvent(raw: Record<string, unknown>): AssistEvent | undefined {
   return known === undefined ? undefined : { type: "error", code: known, message };
 }
 
-function toBuilderEdit(raw: unknown): BuilderEdit | undefined {
+export function toBuilderEdit(raw: unknown): BuilderEdit | undefined {
   if (!isKeyedObject(raw)) return undefined;
   const { index, op, token, definition, appearance } = raw;
   if (typeof index !== "number" || !Number.isInteger(index) || index < 0) return undefined;
@@ -413,7 +421,7 @@ function toCreatedBy(
   });
 }
 
-function toAgentProposal(raw: unknown): AgentProposal | undefined {
+export function toAgentProposal(raw: unknown): AgentProposal | undefined {
   if (!isKeyedObject(raw)) return undefined;
   const proposalId = raw["proposalId"];
   const proposedAt = raw["proposedAt"];

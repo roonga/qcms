@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { signEditToken, EDIT_TOKEN_PURPOSE, EDIT_TOKEN_VERSION } from "./edit-token.js";
-import { checkHeldProposal, mintHeldProposal, type HeldProposal } from "./held-proposal.js";
+import {
+  checkHeldProposal,
+  mintHeldProposal,
+  Placement,
+  type HeldProposal,
+} from "./held-proposal.js";
 import { HOLD_KEY_INFO, HOLD_TOKEN_PURPOSE, verifyHoldToken } from "./hold-token.js";
 import { signProposalToken } from "./proposal-token.js";
 
@@ -18,17 +23,17 @@ const STEPS = [
   {
     kind: "question.create" as const,
     args: { slug: "first-name", definition: definition("q_first", "First name") },
-    placement: { stepId: "stp_one", position: 0 },
+    placement: Placement.parse({ stepId: "stp_one", position: 0 }),
   },
   {
     kind: "question.create" as const,
     args: { slug: "last-name", definition: definition("q_last", "Last name") },
-    placement: { stepId: "stp_one" },
+    placement: Placement.parse({ stepId: "stp_one" }),
   },
   {
     kind: "question.newVersion" as const,
     args: { questionId: "q_email" },
-    placement: { repin: true as const },
+    placement: Placement.parse({ repin: true }),
   },
 ];
 
@@ -104,7 +109,7 @@ describe("the agent hold token", () => {
     expect(
       await checkHeldProposal(KEY, { ...proposal, steps: [reworded, ...rest] }, EXPECTED),
     ).toEqual({ ok: false, code: "AGENT_HOLD_MISMATCH" });
-    const moved = { ...first, placement: { stepId: "stp_two" } };
+    const moved = { ...first, placement: Placement.parse({ stepId: "stp_two" }) };
     expect(
       await checkHeldProposal(KEY, { ...proposal, steps: [moved, ...rest] }, EXPECTED),
     ).toEqual({ ok: false, code: "AGENT_HOLD_MISMATCH" });

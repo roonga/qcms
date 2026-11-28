@@ -6,6 +6,7 @@ import {
   applyHeldPlacements,
   heldBlockingIssues,
   heldCreatedIds,
+  Placement,
   placementRefusal,
   referencedQuestionIds,
   resolveHeldSteps,
@@ -48,17 +49,21 @@ function create(n: number, questionId: string, stepId = "stp_b", position?: numb
     n,
     kind: "question.create",
     args: { slug: questionId.slice(2), definition: definition(questionId, questionId) },
-    placement: { stepId, ...(position === undefined ? {} : { position }) },
+    placement: Placement.parse({ stepId, ...(position === undefined ? {} : { position }) }),
   };
 }
 
 describe("a held step's placement", () => {
   it("is required where a step creates a question and refused where it changes a draft", () => {
     expect(placementRefusal("question.create", undefined, 0)).toContain("stepId");
-    expect(placementRefusal("question.create", { stepId: "stp_a" }, 0)).toBeUndefined();
+    expect(
+      placementRefusal("question.create", Placement.parse({ stepId: "stp_a" }), 0),
+    ).toBeUndefined();
     expect(placementRefusal("question.newVersion", { repin: true }, 1)).toBeUndefined();
     expect(placementRefusal("question.newVersion", undefined, 1)).toBeUndefined();
-    expect(placementRefusal("question.newVersion", { stepId: "stp_a" }, 1)).toContain("repin");
+    expect(
+      placementRefusal("question.newVersion", Placement.parse({ stepId: "stp_a" }), 1),
+    ).toContain("repin");
     expect(placementRefusal("question.saveDraft", { repin: true }, 2)).toContain("no placement");
   });
 });
@@ -66,7 +71,10 @@ describe("a held step's placement", () => {
 describe("resolving held steps against the library", () => {
   it("writes each new question as v1 and each new version after the newest stored one", async () => {
     const resolved = await resolveHeldSteps(
-      [create(0, "q_first"), { n: 1, kind: "question.newVersion", args: { questionId: "q_email" } }],
+      [
+        create(0, "q_first"),
+        { n: 1, kind: "question.newVersion", args: { questionId: "q_email" } },
+      ],
       lookup,
     );
     expect(resolved.ok && resolved.targets).toEqual([
@@ -88,7 +96,7 @@ describe("resolving held steps against the library", () => {
       n: 0,
       kind: "question.create",
       args: { slug: "broken", definition: { questionId: "q_broken", type: "nonsense" } },
-      placement: { stepId: "stp_b" },
+      placement: Placement.parse({ stepId: "stp_b" }),
     };
     expect(await resolveHeldSteps([broken], lookup)).toMatchObject({ ok: false, n: 0 });
   });
@@ -109,7 +117,12 @@ describe("placing held questions", () => {
     const steps: HeldStep[] = [
       create(0, "q_first", "stp_b"),
       create(1, "q_last", "stp_a", 0),
-      { n: 2, kind: "question.newVersion", args: { questionId: "q_email" }, placement: { repin: true } },
+      {
+        n: 2,
+        kind: "question.newVersion",
+        args: { questionId: "q_email" },
+        placement: { repin: true },
+      },
     ];
     const resolved = await resolveHeldSteps(steps, lookup);
     if (!resolved.ok) throw new Error(resolved.reason);

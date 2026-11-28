@@ -128,7 +128,7 @@ const fail = {
   resultNotAllowlisted: (reason: string): ApiError =>
     new ApiError("ACTION_RESULT_NOT_ALLOWED", 400, reason),
   /** The library or the draft moved since the turn held these steps; nothing was minted. */
-  heldRefused: (reason: string): ApiError => new ApiError("AGENT_HOLD_REFUSED", 409, reason),
+  heldRefused: (reason: string): ApiError => new ApiError("HELD_PROPOSAL_REFUSED", 409, reason),
   /** Names which question, since a proposal card can list several. */
   proposedQuestionRefused: (questionId: string, issues: readonly DefinitionRefusal[]): ApiError =>
     new ApiError(
