@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { AccessPreview } from "@/components/access/access-preview";
 import { FieldHelp } from "@/components/help-tip";
@@ -33,7 +33,17 @@ const PROBLEMS: Readonly<Record<DraftProblem, MessageKey>> = {
   environments: "membership.groups.needsEnvironment",
 };
 
-/** A group's name, roles and one environment set; the set is offered only where a role reads it. */
+/** What a caller lays out: the fields, the heading-row actions, and the submit both share. */
+export interface GroupFormParts {
+  readonly fields: ReactNode;
+  readonly actions: ReactNode;
+  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}
+
+/**
+ * A group's name, roles and one environment set; the set is offered only where a role reads it.
+ * The caller places the parts, so Create group or Save group and Cancel sit in its heading row.
+ */
 export function GroupForm({
   initial,
   before,
@@ -57,9 +67,19 @@ export function GroupForm({
   readonly error?: string | undefined;
   readonly onSubmit: (payload: GroupPayload) => void;
   readonly onCancel?: () => void;
+  readonly children: (parts: GroupFormParts) => ReactNode;
 }) {
   const [draft, setDraft] = useState<GroupDraft>(initial);
   const [tried, setTried] = useState(false);
+  const eraseHelpId = useId();
+  const eraseRow = useRef<HTMLDivElement>(null);
+
+  // The kit checkbox takes no description, and the card ties the danger row to its help text.
+  useEffect(() => {
+    eraseRow.current
+      ?.querySelector("input[type='checkbox']")
+      ?.setAttribute("aria-describedby", eraseHelpId);
+  }, [eraseHelpId]);
 
   const payload = groupPayload(draft, environments);
   const problem = draftProblem(payload);
@@ -77,8 +97,14 @@ export function GroupForm({
 
   function roleBox(role: GroupRole) {
     const description = roleDescription(role);
+    const danger = role === "responses.eraser";
     return (
-      <FieldHelp key={role} help={description} label={roleName(role)}>
+      <div key={role} {...(danger ? { ref: eraseRow, "data-role-danger": "" } : {})}>
+        <FieldHelp
+          help={description}
+          label={roleName(role)}
+          {...(danger ? { helpId: eraseHelpId, className: "qcms-role--danger" } : {})}
+        >
         <Checkbox
           label={roleName(role)}
           isSelected={draft.roles.includes(role)}
@@ -87,107 +113,109 @@ export function GroupForm({
             setDraft((current) => ({ ...current, roles: toggleOne(current.roles, role, on) }));
           }}
         />
-      </FieldHelp>
+        </FieldHelp>
+      </div>
     );
   }
 
-  return (
-    <form
-      className="flex min-w-0 flex-col gap-4"
-      data-testid="qcms-group-form"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        setTried(true);
-        if (problem === undefined) onSubmit(payload);
-      }}
-    >
-      <TextField
-        label={t("membership.groups.createName")}
-        value={draft.name}
-        isDisabled={pending}
-        maxLength={120}
-        isInvalid={tried && problem === "name"}
-        errorMessage={t("membership.groups.needsName")}
-        onChange={(name) => {
-          setDraft((current) => ({ ...current, name }));
-        }}
-      />
-
-      <fieldset className="flex min-w-0 flex-col gap-1 rounded-(--radius-card) border border-(--color-border) px-3 py-2">
-        <legend className="px-1 text-sm font-medium">{t("membership.groups.formForms")}</legend>
-        {FORM_ROLES.map(roleBox)}
-      </fieldset>
-      <fieldset className="flex min-w-0 flex-col gap-1 rounded-(--radius-card) border border-(--color-border) px-3 py-2">
-        <legend className="px-1 text-sm font-medium">{t("membership.groups.formResponses")}</legend>
-        {RESPONSE_ROLES.map(roleBox)}
-      </fieldset>
-
-      {wantsEnvironments ? (
-        <fieldset className="flex min-w-0 flex-col gap-1" data-testid="qcms-group-environments">
-          <legend className="text-sm font-medium">
-            {t("membership.groups.createEnvironments")}
-          </legend>
-          <FieldHelp help={t("membership.groups.environmentsHelp")}>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              {environments.map((environment) => (
-                <Checkbox
-                  key={environment}
-                  label={environment}
-                  isDisabled={pending}
-                  isSelected={draft.environments.includes(environment)}
-                  onChange={(on: boolean) => {
-                    setDraft((current) => ({
-                      ...current,
-                      environments: toggleOne(current.environments, environment, on),
-                    }));
-                  }}
-                />
-              ))}
-            </div>
-          </FieldHelp>
-        </fieldset>
-      ) : (
-        <p className="text-sm text-(--color-text-muted)" data-testid="qcms-group-no-environments">
-          {t("membership.groups.noEnvironmentPicker")}
-        </p>
-      )}
-
-      {tried && problem !== undefined && problem !== "name" && (
-        <p role="alert" className="text-sm text-(--color-danger-fg)">
-          {t(PROBLEMS[problem])}
-        </p>
-      )}
-
-      {before !== undefined && problem === undefined && (
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-sm">
-            {t("membership.groups.previewFor", { count: String(before.holders.length) })}
-          </p>
-          <AccessPreview
-            delta={groupChange(before, payload, environments)}
-            approval={held ? { reason: t("membership.groups.selfApproval") } : undefined}
-          />
-        </div>
-      )}
-      {held && (
-        <p className="text-sm text-(--color-text-muted)">
-          {t("membership.groups.selfApprovalNote")}
-        </p>
-      )}
-
-      {error !== undefined && <Alert variant="error">{error}</Alert>}
-
-      <div className="flex flex-wrap justify-end gap-2">
-        {onCancel !== undefined && (
-          <Button variant="secondary" size="md" isDisabled={pending} onPress={onCancel}>
-            {t("access.confirm.cancel")}
-          </Button>
-        )}
-        <Button type="submit" size="md" isDisabled={pending}>
-          {submit}
+  const actions = (
+    <>
+      {onCancel !== undefined && (
+        <Button variant="ghost" size="md" isDisabled={pending} onPress={onCancel}>
+          {t("access.confirm.cancel")}
         </Button>
-      </div>
-    </form>
+      )}
+      <Button type="submit" size="md" isDisabled={pending}>
+        {submit}
+      </Button>
+    </>
   );
+
+  return children({
+    actions,
+    onSubmit: (event) => {
+      event.preventDefault();
+      setTried(true);
+      if (problem === undefined) onSubmit(payload);
+    },
+    fields: (
+      <div className="flex min-w-0 flex-col gap-4" data-testid="qcms-group-fields">
+      <TextField
+          label={t("membership.groups.createName")}
+          value={draft.name}
+          isDisabled={pending}
+          maxLength={120}
+          isInvalid={tried && problem === "name"}
+          errorMessage={t("membership.groups.needsName")}
+          onChange={(name) => {
+            setDraft((current) => ({ ...current, name }));
+          }}
+        />
+
+        <fieldset className="flex min-w-0 flex-col gap-1 rounded-(--radius-card) border border-(--color-border) px-3 py-2">
+          <legend className="px-1 text-sm font-medium">{t("membership.groups.formForms")}</legend>
+          {FORM_ROLES.map(roleBox)}
+        </fieldset>
+        <fieldset className="flex min-w-0 flex-col gap-1 rounded-(--radius-card) border border-(--color-border) px-3 py-2">
+          <legend className="px-1 text-sm font-medium">{t("membership.groups.formResponses")}</legend>
+          {RESPONSE_ROLES.map(roleBox)}
+        </fieldset>
+
+        {wantsEnvironments ? (
+          <fieldset className="flex min-w-0 flex-col gap-1" data-testid="qcms-group-environments">
+            <legend className="text-sm font-medium">
+              {t("membership.groups.createEnvironments")}
+            </legend>
+            <FieldHelp help={t("membership.groups.environmentsHelp")}>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {environments.map((environment) => (
+                  <Checkbox
+                    key={environment}
+                    label={environment}
+                    isDisabled={pending}
+                    isSelected={draft.environments.includes(environment)}
+                    onChange={(on: boolean) => {
+                      setDraft((current) => ({
+                        ...current,
+                        environments: toggleOne(current.environments, environment, on),
+                      }));
+                    }}
+                  />
+                ))}
+              </div>
+            </FieldHelp>
+          </fieldset>
+        ) : (
+          <p className="text-sm text-(--color-text-muted)" data-testid="qcms-group-no-environments">
+            {t("membership.groups.noEnvironmentPicker")}
+          </p>
+        )}
+
+        {tried && problem !== undefined && problem !== "name" && (
+          <p role="alert" className="text-sm text-(--color-danger-fg)">
+            {t(PROBLEMS[problem])}
+          </p>
+        )}
+
+        {before !== undefined && problem === undefined && (
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-sm">
+              {t("membership.groups.previewFor", { count: String(before.holders.length) })}
+            </p>
+            <AccessPreview
+              delta={groupChange(before, payload, environments)}
+              approval={held ? { reason: t("membership.groups.selfApproval") } : undefined}
+            />
+          </div>
+        )}
+        {held && (
+          <p className="text-sm text-(--color-text-muted)">
+            {t("membership.groups.selfApprovalNote")}
+          </p>
+        )}
+
+        {error !== undefined && <Alert variant="error">{error}</Alert>}
+      </div>
+    ),
+  });
 }

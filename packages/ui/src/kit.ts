@@ -60,3 +60,11 @@ export {
   ListBoxItem as ComboBoxOption,
   Popover as ComboBoxPopover,
 } from "react-aria-components";
+
+/** The overlay primitives a side sheet is built from; the vendored Dialog is centred and has no other placement. */
+export {
+  Dialog as SheetDialog,
+  Heading as SheetHeading,
+  Modal as SheetModal,
+  ModalOverlay as SheetOverlay,
+} from "react-aria-components";

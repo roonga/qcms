@@ -80,6 +80,14 @@ export async function listAccounts(
   };
 }
 
+/** Whether this site can send the sign-in link a new account needs; unknown reads as able. */
+export async function mailConfigured(session: AdminSession): Promise<boolean> {
+  const result = await readResult<Record<string, unknown>>(
+    await adminApiFetch(session, "/accounts?pageSize=1"),
+  );
+  return !result.ok || result.data["mailConfigured"] !== false;
+}
+
 /** Active, claimed Site administrators, the count every Site administrator guard reads. */
 export async function countActiveSiteAdministrators(
   session: AdminSession,

@@ -57,8 +57,10 @@ describe("the access explanation", () => {
 
     expect(
       byRole.get("forms.viewer")?.map((cell) => [cell.environments, names(cell.groups)]),
-    ).toEqual([[ENVIRONMENTS, ["Authors"]]]);
-    expect(byRole.get("forms.editor")?.map((cell) => names(cell.groups))).toEqual([["Authors"]]);
+    ).toEqual(ENVIRONMENTS.map((environment) => [[environment], ["Authors"]]));
+    expect(byRole.get("forms.editor")?.map((cell) => names(cell.groups))).toEqual(
+      ENVIRONMENTS.map(() => ["Authors"]),
+    );
     expect(byRole.get("forms.publisher")?.map((cell) => names(cell.groups))).toEqual([
       ["Authors"],
       [],

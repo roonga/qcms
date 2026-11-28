@@ -118,18 +118,32 @@ test("the directory lists, searches and filters accounts for a Site administrato
   await expect(page.getByTestId("qcms-accounts-empty")).toBeVisible();
 });
 
-test("creating an account is refused while outbound email is not configured", async ({ page }) => {
+test("New account says up front that email is not set up, and offers no Create account", async ({
+  page,
+}) => {
   await signInAsViewer(page);
   await page.goto("/site/accounts/new");
   await waitForHydration(page);
-  await expect(page.getByRole("heading", { level: 1, name: "New account" })).toBeVisible();
-  await page.getByRole("textbox", { name: /^Email/u }).fill(NEVER_CREATED);
-  await page.getByRole("textbox", { name: /^Name/u }).fill("Never Created");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(main(page).getByRole("alert")).toHaveText(
+  const form = page.getByTestId("qcms-new-account-form");
+  // The heading row holds the act and Cancel, so nothing sits below the fields.
+  const heading = form.getByRole("heading", { level: 1, name: "New account" });
+  await expect(heading).toBeVisible();
+  await expect(page.getByTestId("qcms-account-mail-missing")).toHaveText(
     "Accounts cannot be created until email is set up for this site. The first account, made at install, is the only exception.",
   );
-  await expect(page.getByRole("textbox", { name: /^Email/u })).toHaveValue(NEVER_CREATED);
+  const create = form.getByRole("button", { name: "Create account" });
+  await expect(create).toBeDisabled();
+  await expect(form.getByRole("link", { name: "Cancel" })).toHaveAttribute(
+    "href",
+    "/site/accounts",
+  );
+  const headingBox = await heading.boundingBox();
+  const createBox = await create.boundingBox();
+  const emailBox = await page.getByRole("textbox", { name: /^Email/u }).boundingBox();
+  expect(createBox?.y ?? 0).toBeLessThan(emailBox?.y ?? 0);
+  expect(Math.abs((createBox?.y ?? 0) - (headingBox?.y ?? 0))).toBeLessThan(40);
+  await page.getByRole("textbox", { name: /^Email/u }).fill(NEVER_CREATED);
+  await expect(create).toBeDisabled();
   expect(await query(`select id from "user" where email = $1`, [NEVER_CREATED])).toEqual([]);
 });
 

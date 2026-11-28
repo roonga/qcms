@@ -49,30 +49,31 @@ describe("the access explanation", () => {
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
     ).toEqual(["Action", "test", "prod"]);
-    expect(row(table, "View forms")).toEqual(["Authors"]);
-    expect(row(table, "Edit forms")).toEqual(["Authors"]);
+    expect(row(table, "View forms")).toEqual(["Authors", "Authors"]);
+    expect(row(table, "Edit forms")).toEqual(["Authors", "Authors"]);
     expect(row(table, "Publish forms")).toEqual(["Authors", none]);
     expect(row(table, "View responses")).toEqual(["Authors", none]);
     expect(row(table, "Erase responses")).toEqual([none, none]);
   });
 
-  it("spans every environment for a role that ignores the environment set", () => {
+  it("names the group under every environment for a role that ignores the environment set", () => {
     const table = renderExplanation(READS_ACCESS);
     const header = within(table).getByRole("rowheader", { name: "Edit forms" });
-    const [cell] = within(header.closest("tr") as HTMLElement).getAllByRole("cell");
-    expect(cell?.getAttribute("colspan")).toBe("2");
+    const cells = within(header.closest("tr") as HTMLElement).getAllByRole("cell");
+    expect(cells).toHaveLength(2);
+    expect(cells.every((cell) => cell.getAttribute("colspan") === null)).toBe(true);
   });
 
   it("links a group name to the group for a caller who can see access groups", () => {
     const table = renderExplanation(READS_ACCESS);
     const links = within(table).getAllByRole("link", { name: "Authors" });
-    expect(links).toHaveLength(4);
+    expect(links).toHaveLength(6);
     expect(links[0]?.getAttribute("href")).toBe("/workspaces/ws_1/access-groups/tm_authors");
   });
 
   it("renders no link for a caller who cannot see access groups", () => {
     const table = renderExplanation(NO_ACCESS_CAPABILITIES);
     expect(within(table).queryAllByRole("link")).toEqual([]);
-    expect(row(table, "Edit forms")).toEqual(["Authors"]);
+    expect(row(table, "Edit forms")).toEqual(["Authors", "Authors"]);
   });
 });

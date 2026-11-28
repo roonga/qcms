@@ -113,6 +113,8 @@ export const messages = {
   /** Announce switches only; the first render already names the workspace. */
   "workspace.switcher.nowIn": "Now in {name}.",
 
+  "sheet.close": "Close",
+
   "shell.mode.operations.name": "Operations",
   "shell.mode.operations.exit": "Exit Operations",
   "shell.mode.operations.exitText": "Exit",
@@ -2807,6 +2809,8 @@ export const messages = {
   "membership.groups.change": "Change",
   "membership.groups.addPerson": "Add person",
   "membership.groups.delete": "Delete group",
+  "membership.groups.more": "More actions for {name}",
+  "membership.groups.starter": "Starter",
   "membership.groups.save": "Save group",
   "membership.groups.saved": "Saved {name}.",
   "membership.groups.updateFailed": "The access group was not changed: {message}",
