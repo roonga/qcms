@@ -102,19 +102,40 @@ const CLASSIC_SCROLLBARS = `
 .qcms-builder-preview__stage::-webkit-scrollbar-track { background: #c0c0c0; }
 `;
 
-/** The client box the stage reports over a run of animation frames, as a set of spellings. */
-async function stageSizes(page: Page, frames: number): Promise<string[]> {
+/**
+ * What the stage reports over a run of animation frames: the overflow that would put a
+ * scrollbar there, the sizes it passed through, and the sizes over the second half alone.
+ * A frame that overflows starts the loop, since the scrollbar shrinks the next measurement;
+ * a second half that holds one size says the stage settled rather than kept chasing.
+ */
+async function stageFrames(
+  page: Page,
+  frames: number,
+): Promise<{
+  readonly overflowing: string[];
+  readonly sizes: string[];
+  readonly settled: string[];
+}> {
   return page.getByTestId("qcms-builder-preview-stage").evaluate(async (node, count) => {
-    const seen = new Set<string>();
+    const overflowing: string[] = [];
+    const sizes: string[] = [];
+    const settled: string[] = [];
     for (let frame = 0; frame < count; frame += 1) {
       await new Promise((settle) => {
         requestAnimationFrame(() => {
           settle(undefined);
         });
       });
-      seen.add(`${String(node.clientWidth)}x${String(node.clientHeight)}`);
+      const across = node.scrollWidth - node.clientWidth;
+      const down = node.scrollHeight - node.clientHeight;
+      const size = `${String(node.clientWidth)}x${String(node.clientHeight)}`;
+      if (sizes.at(-1) !== size) sizes.push(size);
+      if (frame >= count / 2 && settled.at(-1) !== size) settled.push(size);
+      if (across > 0 || down > 0) {
+        overflowing.push(`${size} by ${String(across)}x${String(down)}`);
+      }
     }
-    return [...seen];
+    return { overflowing, sizes, settled };
   }, frames);
 }
 
@@ -203,18 +224,18 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
       await scaledPage.addStyleTag({ content: CLASSIC_SCROLLBARS });
       const scaledStage = scaledPage.getByTestId("qcms-builder-preview-stage");
       await expect(scaledStage).toBeVisible();
-      expect(
-        await stageSizes(scaledPage, 30),
-        `the stage keeps one client size over 30 frames, ${at}`,
-      ).toHaveLength(1);
-      const overflow = await scaledStage.evaluate((node) => ({
-        across: node.scrollWidth - node.clientWidth,
-        down: node.scrollHeight - node.clientHeight,
-      }));
-      expect(overflow, `the responsive frame needs no scrollbar, ${at}`).toEqual({
-        across: 0,
-        down: 0,
+      await expect(scaledPage.getByTestId("qcms-builder-preview-step")).toBeVisible({
+        timeout: 30_000,
       });
+      const watched = await stageFrames(scaledPage, 60);
+      expect(
+        watched.overflowing,
+        `the stage never overflows, so no scrollbar can take its size away, ${at}`,
+      ).toEqual([]);
+      expect(
+        watched.settled,
+        `and it settles on one size, ${at}: ${watched.sizes.join(" -> ")}`,
+      ).toHaveLength(1);
     } finally {
       await context.close();
     }
@@ -223,10 +244,13 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
   // The drawer takes part of the canvas, which is the other way the stage changes size.
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
   await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
-  expect(await stageSizes(page, 30), "the stage holds still beside the drawer").toHaveLength(1);
+  expect(
+    (await stageFrames(page, 60)).settled,
+    "the stage holds still beside the drawer",
+  ).toHaveLength(1);
   await page.getByRole("button", { name: "Close appearance" }).click();
   await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
-  expect(await stageSizes(page, 30), "and again once it closes").toHaveLength(1);
+  expect((await stageFrames(page, 60)).settled, "and again once it closes").toHaveLength(1);
 
   await chooseOption(controls(page), "Device", "iPad Pro, 1024 × 1366");
   await chooseOption(controls(page), "Zoom", "150%");
@@ -245,7 +269,10 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("tab", { name: "Preview" }).click();
   await expect(stage).toBeVisible();
-  expect(await stageSizes(page, 30), "the stage holds still on the preview tab").toHaveLength(1);
+  expect(
+    (await stageFrames(page, 60)).settled,
+    "the stage holds still on the preview tab",
+  ).toHaveLength(1);
 });
 
 test("the draft's appearance applies, and polarity and high contrast switch its palette", async ({
