@@ -90,6 +90,22 @@ async function axeClean(page: Page, where: string): Promise<void> {
   expect(results.violations, `axe violations on ${where}`).toEqual([]);
 }
 
+/** The client box the stage reports over a run of animation frames, as a set of spellings. */
+async function stageSizes(page: Page, frames: number): Promise<string[]> {
+  return page.getByTestId("qcms-builder-preview-stage").evaluate(async (node, count) => {
+    const seen = new Set<string>();
+    for (let frame = 0; frame < count; frame += 1) {
+      await new Promise((settle) => {
+        requestAnimationFrame(() => {
+          settle(undefined);
+        });
+      });
+      seen.add(`${String(node.clientWidth)}x${String(node.clientHeight)}`);
+    }
+    return [...seen];
+  }, frames);
+}
+
 function controls(page: Page): Locator {
   return page.getByRole("group", { name: "Preview controls" });
 }
@@ -142,6 +158,63 @@ test("device switch and rotate move the container across the portal's breakpoint
 
   await chooseOption(controls(page), "Device", "Responsive");
   await expect(page.getByRole("button", { name: "Rotate" })).toBeDisabled();
+});
+
+test("holds the stage still at the responsive frame's own scale, and still scrolls a scaled preset", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const stage = page.getByTestId("qcms-builder-preview-stage");
+
+  for (const viewport of [
+    { width: 1547, height: 1048 },
+    { width: 1280, height: 800 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(stage).toBeVisible();
+    const at = `${String(viewport.width)}x${String(viewport.height)}`;
+    expect(
+      await stageSizes(page, 30),
+      `the stage keeps one client size over 30 frames at ${at}`,
+    ).toHaveLength(1);
+    const overflow = await stage.evaluate((node) => ({
+      across: node.scrollWidth - node.clientWidth,
+      down: node.scrollHeight - node.clientHeight,
+    }));
+    expect(overflow, `the responsive frame needs no scrollbar at ${at}`).toEqual({
+      across: 0,
+      down: 0,
+    });
+  }
+
+  // The drawer takes part of the canvas, which is the other way the stage changes size.
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+  expect(await stageSizes(page, 30), "the stage holds still beside the drawer").toHaveLength(1);
+  await page.getByRole("button", { name: "Close appearance" }).click();
+  await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
+  expect(await stageSizes(page, 30), "and again once it closes").toHaveLength(1);
+
+  await chooseOption(controls(page), "Device", "iPad Pro, 1024 × 1366");
+  await chooseOption(controls(page), "Zoom", "150%");
+  await expect
+    .poll(() =>
+      stage.evaluate((node) => ({
+        across: node.scrollWidth > node.clientWidth,
+        down: node.scrollHeight > node.clientHeight,
+      })),
+    )
+    .toEqual({ across: true, down: true });
+  await chooseOption(controls(page), "Device", "Responsive");
+  await chooseOption(controls(page), "Zoom", "Fit, 100%");
+
+  // The tabbed layout gives the preview the whole pane, at a width no preset matches.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "Preview" }).click();
+  await expect(stage).toBeVisible();
+  expect(await stageSizes(page, 30), "the stage holds still on the preview tab").toHaveLength(1);
 });
 
 test("the draft's appearance applies, and polarity and high contrast switch its palette", async ({

@@ -456,15 +456,23 @@ export function BuilderPreview({
     setStepIndex(0);
   };
 
-  const frameStyle: CSSProperties = {
-    inlineSize: `${String(size.width)}px`,
-    blockSize: `${String(size.height)}px`,
-    transform: scale === 1 ? undefined : `scale(${String(scale)})`,
-  };
-  const boxStyle: CSSProperties = {
-    inlineSize: `${String(Math.floor(size.width * scale))}px`,
-    blockSize: `${String(Math.floor(size.height * scale))}px`,
-  };
+  /* At its own scale the responsive frame IS the stage, so CSS fills it rather than a
+     measured size: a size read off the stage's client box adds a scrollbar, the scrollbar
+     shrinks the next measurement, and the frame chases it every animation frame. */
+  const fills = frame.device === RESPONSIVE_DEVICE && percent === 100;
+  const frameStyle: CSSProperties = fills
+    ? {}
+    : {
+        inlineSize: `${String(size.width)}px`,
+        blockSize: `${String(size.height)}px`,
+        transform: scale === 1 ? undefined : `scale(${String(scale)})`,
+      };
+  const boxStyle: CSSProperties = fills
+    ? {}
+    : {
+        inlineSize: `${String(Math.floor(size.width * scale))}px`,
+        blockSize: `${String(Math.floor(size.height * scale))}px`,
+      };
 
   return (
     <div
@@ -618,8 +626,16 @@ export function BuilderPreview({
       </div>
 
       <div className="qcms-builder-preview__canvas">
-        <div className="qcms-builder-preview__stage" ref={stage.ref}>
-          <div className="qcms-builder-device__box" style={boxStyle}>
+        <div
+          className="qcms-builder-preview__stage"
+          ref={stage.ref}
+          data-testid="qcms-builder-preview-stage"
+        >
+          <div
+            className="qcms-builder-device__box"
+            style={boxStyle}
+            data-fills={fills ? "" : undefined}
+          >
             <div
               ref={frameRef}
               className="qcms-builder-device"

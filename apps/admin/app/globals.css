@@ -753,14 +753,27 @@ button {
   color: var(--color-text-muted);
 }
 .qcms-builder-preview__stage {
+  display: grid;
   flex: 1 1 auto;
   min-block-size: 24rem;
   overflow: auto;
 }
 
 /* The frame is the respondent's viewport: its width is the container the portal's breakpoints read. */
+/* The automatic minimum size of a grid item is its content's, which would widen a small
+   device frame to whatever the step inside it needs. */
 .qcms-builder-device__box {
   margin-inline: auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+/* The frame drawn at its own scale takes the stage's own box, so nothing it does can change
+   the size the stage reports. Auto margins would absorb the free space instead of stretching. */
+.qcms-builder-device__box[data-fills] {
+  margin-inline: 0;
+}
+.qcms-builder-device__box[data-fills] > .qcms-builder-device {
+  block-size: 100%;
 }
 .qcms-builder-device {
   position: relative;
