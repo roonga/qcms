@@ -98,7 +98,7 @@ export function EnvironmentSwitcher({
         }}
         items={environments.map((environment) => ({
           id: environment,
-          textValue: environment,
+          textValue: environmentLabel(environment),
           label: (
             <MenuItemText slot="label" className="qcms-envmenu__row">
               <span className="qcms-envmenu__check" aria-hidden="true">

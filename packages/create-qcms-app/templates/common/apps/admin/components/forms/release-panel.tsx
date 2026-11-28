@@ -272,7 +272,7 @@ export function ReleasePanel({
                   { label: t("forms.releases.fromNone"), value: NO_SOURCE },
                   ...environments
                     .filter((name) => name !== environment)
-                    .map((name) => ({ label: name, value: name })),
+                    .map((name) => ({ label: environmentLabel(name), value: name })),
                 ]}
               />
             )}
