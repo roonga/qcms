@@ -86,7 +86,10 @@ async function grantGroupTo(page: Page, email: string): Promise<void> {
 }
 
 async function applyFilters(page: Page): Promise<void> {
+  const before = page.url();
   await railFilters(page).getByRole("button", { name: "Apply" }).click();
+  // Apply is a document navigation, so hydration is read on the page it lands on.
+  await page.waitForURL((url) => url.toString() !== before);
   await waitForHydration(page);
 }
 

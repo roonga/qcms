@@ -5135,7 +5135,7 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   padding: var(--space-4);
   overflow-y: auto;
 }
-@media (max-width: 639.98px) {
+@media (width < 40rem) {
   .qcms-sheet {
     inset-block-start: auto;
     inset-inline: 0;

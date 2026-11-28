@@ -77,10 +77,21 @@ function members(page: Page): Locator {
   return page.getByRole("table", { name: /members/iu });
 }
 
+// The list counts the people in a group; their addresses are in the group's side sheet.
 async function grantedHolder(page: Page, label: string): Promise<string> {
-  const address = groupRow(page, label).locator("ul li span").first();
-  await expect(address, "the grant should have left one holder on the group").toContainText("@");
-  return ((await address.textContent()) ?? "").trim();
+  await groupRow(page, label)
+    .getByRole("button", { name: /^Open / })
+    .click();
+  const holder = page.getByTestId("qcms-group-sheet").locator("[data-holder]").first();
+  await expect(holder, "the grant should have left one holder on the group").toBeVisible();
+  const address = (await holder.getAttribute("data-holder")) ?? "";
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("qcms-group-sheet")).toHaveCount(0);
+  return address;
+}
+
+function peopleIn(page: Page, label: string): Locator {
+  return groupRow(page, label).getByTestId("qcms-group-people");
 }
 
 // Scope to this group: new accounts also hold standing workspace groups independently of these
@@ -116,11 +127,11 @@ test("confirms all six kinds one card at a time, each read back by its own panel
   await confirm(page, /^Done\./u);
   await expectStepChips(page, ["Done"]);
   await expectAxeClean(page, "done");
-  await expect(groupRow(page, ALONE)).toContainText("Nobody", { timeout: 30_000 });
+  await expect(peopleIn(page, ALONE)).toHaveText("0", { timeout: 30_000 });
 
   await propose(page, "propose-access-grant", `give it to that account ${naming(ALONE)}`);
   await confirm(page, /^Done\./u);
-  await expect(groupRow(page, ALONE)).toContainText("@admin.test", { timeout: 30_000 });
+  await expect(peopleIn(page, ALONE)).toHaveText("1", { timeout: 30_000 });
 
   const holder = await grantedHolder(page, ALONE);
   await openWorkspace(page, "members");
@@ -134,7 +145,7 @@ test("confirms all six kinds one card at a time, each read back by its own panel
   await openWorkspace(page);
   await propose(page, "propose-access-revoke", `take the group back again ${naming(ALONE)}`);
   await confirm(page, /^Done\./u);
-  await expect(groupRow(page, ALONE)).toContainText("Nobody", { timeout: 30_000 });
+  await expect(peopleIn(page, ALONE)).toHaveText("0", { timeout: 30_000 });
 
   await propose(page, "propose-access-group-remove", `remove that group ${naming(ALONE)}`);
   await confirm(page, /^Done\./u);
