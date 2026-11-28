@@ -5,6 +5,7 @@ import { deriveAppearance } from "@roonga/qcms-core";
 import { openDbHandle } from "../../api/e2e/support/admin-accounts.js";
 import { readFixtures } from "../../portal/e2e/support/fixtures.js";
 import { HARNESS_BRAND_LOGO, HARNESS_BRAND_NAME } from "../../portal/e2e/support/harness-config.js";
+import { ADMIN_BASE_URL } from "./support/harness-config.js";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
@@ -90,6 +91,17 @@ async function axeClean(page: Page, where: string): Promise<void> {
   expect(results.violations, `axe violations on ${where}`).toEqual([]);
 }
 
+/**
+ * Headless Chromium overlays its scrollbars, so a scroller that overflows keeps its client
+ * box and the size loop this guards against cannot start. These rules give the stage the
+ * space-taking scrollbars a desktop has.
+ */
+const CLASSIC_SCROLLBARS = `
+.qcms-builder-preview__stage::-webkit-scrollbar { inline-size: 15px; block-size: 15px; }
+.qcms-builder-preview__stage::-webkit-scrollbar-thumb { background: #808080; }
+.qcms-builder-preview__stage::-webkit-scrollbar-track { background: #c0c0c0; }
+`;
+
 /** The client box the stage reports over a run of animation frames, as a set of spellings. */
 async function stageSizes(page: Page, frames: number): Promise<string[]> {
   return page.getByTestId("qcms-builder-preview-stage").evaluate(async (node, count) => {
@@ -162,31 +174,50 @@ test("device switch and rotate move the container across the portal's breakpoint
 
 test("holds the stage still at the responsive frame's own scale, and still scrolls a scaled preset", async ({
   page,
+  browser,
 }) => {
   test.setTimeout(300_000);
   await openBuilder(page);
+  await page.addStyleTag({ content: CLASSIC_SCROLLBARS });
   const stage = page.getByTestId("qcms-builder-preview-stage");
+  const signedIn = await page.context().storageState();
 
-  for (const viewport of [
-    { width: 1547, height: 1048 },
-    { width: 1280, height: 800 },
-    { width: 1024, height: 768 },
+  /* A display scale the stage's own box cannot land on whole pixels at: the client box then
+     rounds away from the box it reports, which is where sizing the frame from it overflows. */
+  for (const scaled of [
+    { width: 1547, height: 1048, deviceScaleFactor: 1.25 },
+    { width: 1280, height: 800, deviceScaleFactor: 1.5 },
+    { width: 1024, height: 768, deviceScaleFactor: 1 },
   ]) {
-    await page.setViewportSize(viewport);
-    await expect(stage).toBeVisible();
-    const at = `${String(viewport.width)}x${String(viewport.height)}`;
-    expect(
-      await stageSizes(page, 30),
-      `the stage keeps one client size over 30 frames at ${at}`,
-    ).toHaveLength(1);
-    const overflow = await stage.evaluate((node) => ({
-      across: node.scrollWidth - node.clientWidth,
-      down: node.scrollHeight - node.clientHeight,
-    }));
-    expect(overflow, `the responsive frame needs no scrollbar at ${at}`).toEqual({
-      across: 0,
-      down: 0,
+    const at = `${String(scaled.width)}x${String(scaled.height)} at ${String(scaled.deviceScaleFactor)}x`;
+    const context = await browser.newContext({
+      baseURL: ADMIN_BASE_URL,
+      storageState: signedIn,
+      viewport: { width: scaled.width, height: scaled.height },
+      deviceScaleFactor: scaled.deviceScaleFactor,
     });
+    try {
+      const scaledPage = await context.newPage();
+      await scaledPage.goto(`/forms/${formId}/build`);
+      await waitForHydration(scaledPage);
+      await scaledPage.addStyleTag({ content: CLASSIC_SCROLLBARS });
+      const scaledStage = scaledPage.getByTestId("qcms-builder-preview-stage");
+      await expect(scaledStage).toBeVisible();
+      expect(
+        await stageSizes(scaledPage, 30),
+        `the stage keeps one client size over 30 frames, ${at}`,
+      ).toHaveLength(1);
+      const overflow = await scaledStage.evaluate((node) => ({
+        across: node.scrollWidth - node.clientWidth,
+        down: node.scrollHeight - node.clientHeight,
+      }));
+      expect(overflow, `the responsive frame needs no scrollbar, ${at}`).toEqual({
+        across: 0,
+        down: 0,
+      });
+    } finally {
+      await context.close();
+    }
   }
 
   // The drawer takes part of the canvas, which is the other way the stage changes size.
