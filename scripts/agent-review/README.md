@@ -44,10 +44,19 @@ node scripts/agent-review/eval-status.mjs set "$status" publish-and-test-link '{
 
 Each write replaces the whole file through a rename, so a reader never catches half of one, and the shape is validated before it lands. It holds no credential, no address and no transcript text beyond a check's own short message.
 
-A scenario's `seed.reset` is `fresh` or `after:<id>`. `fresh` is `QCMS_PORT_SEAT=<0-9> pnpm
-dev:fresh`, which takes this seat's stack down with its database and brings it back: one
-named command, rather than a lane dropping a Docker volume by hand. `seed.requires` is the
-prose beside it, and `seed.expect` is the half the checks read.
+A scenario's `seed.reset` is `fresh` or `after:<id>`. `fresh` is `QCMS_PORT_SEAT=<1-9> pnpm
+dev:admin:fresh`, which removes this seat's `qcms-dev-s<N>` project with its database and
+brings it back empty: one named command, rather than a lane dropping a Docker volume by
+hand. `seed.requires` is the prose beside it, and `seed.expect` is the half the checks read.
+
+Stop `pnpm dev:admin` before the reset and start it again afterwards: the API holds
+connections to the database that goes, and the restart is what migrates and seeds the empty
+one. Then create the administrator again (`docs/DEVELOPER_GUIDE.md`). `--dry-run` prints the
+project and the volume without removing anything. Seat 0 is the Code Owner's own stack and
+is refused unless both `QCMS_PORT_SEAT=0` and `--confirm-seat-0` are given, so an eval runs
+on another seat. **Not `pnpm dev:fresh`:** that resets the solo Compose stack
+(`qcms-local-stack*`), which is a different database and publishes no API for
+`end-state.mjs` to read.
 
 **The chain starting from `publish-and-test-link` runs in one order, and the counts are
 written for it:**

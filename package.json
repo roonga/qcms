@@ -32,6 +32,7 @@
     "dev:seed:reset": "node scripts/dev-compose.mjs seed:reset",
     "dev:portal": "node scripts/dev-portal.mjs",
     "dev:admin": "node scripts/dev-admin.mjs",
+    "dev:admin:fresh": "node scripts/dev-admin-reset.mjs",
     "artifacts": "node scripts/serve-artifacts.mjs",
     "qcms:build-images": "node scripts/build-images.mjs",
     "qcms:scan-images": "node scripts/image-scan.mjs",

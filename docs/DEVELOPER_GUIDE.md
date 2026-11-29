@@ -101,6 +101,43 @@ unset QCMS_ADMIN_PASSWORD
 and it was added to that list later than the rest: a container created before then
 publishes it only after `pnpm devcontainer rebuild`.
 
+**Starting that database over: `pnpm dev:admin:fresh`.** `pnpm dev:admin` and `pnpm dev:portal`
+share one Postgres per seat, the `docker-compose.dev.yml` project `qcms-dev` at seat 0 and
+`qcms-dev-s<N>` elsewhere. This command removes that project with its volume and brings it back
+empty, which is what the assistant review's `seed.reset: fresh` asks for
+(`scripts/agent-review/README.md`). It is the twin of `pnpm dev:fresh`, which resets the **solo
+Compose** stack (`qcms-local-stack*`) instead: two different stacks with two different databases,
+and neither command can reach the other's.
+
+```sh
+# What it would remove. Writes nothing and runs no Docker command.
+QCMS_PORT_SEAT=7 pnpm dev:admin:fresh --dry-run
+
+# Do it. Stop `pnpm dev:admin` first: its API is holding connections to the database that goes.
+QCMS_PORT_SEAT=7 pnpm dev:admin:fresh
+
+# Seat 0 is the developer's own stack, so it takes a second yes.
+QCMS_PORT_SEAT=0 pnpm dev:admin:fresh --confirm-seat-0
+```
+
+It deletes a database, so each guard is a refusal rather than a warning:
+
+- **The seat is never defaulted**, in the primary checkout as much as in a worktree. That is
+  `assertTeardownSeatChosen`, the same rule `pnpm dev:down` uses (`docs/PORTS.md`).
+- **Seat 0 needs `--confirm-seat-0` as well as `QCMS_PORT_SEAT=0`.** An explicit seat 0 on its own
+  is refused, because it is the stack a developer lives in and the one holding an enrolled
+  authenticator.
+- **The project has to be this seat's dev:admin project.** A `COMPOSE_PROJECT_NAME` naming anything
+  else is refused, and so is a `scripts/ports.mjs` that stops returning `qcms-dev` or
+  `qcms-dev-s<N>` for the seat.
+- **Only that project is ever named.** Both halves pass `--project-name`, so no other seat, the solo
+  stack and the e2e stack are unreachable from here, whatever is running.
+- The volume list is read out of the compose file rather than written down twice, so a dry run
+  cannot understate what goes.
+
+The database comes back with no schema and no account. `pnpm dev:admin` migrates and seeds it on the
+next start, and the first administrator comes from `pnpm qcms:create-admin` as above.
+
 `QCMS_ADMIN_AUTH_SECRET` is required here because `loadConfig` validates it, but for
 _this command_ it does **not** have to match the running API's: `create-admin` creates an
 account (salted password hash, secret-independent) and enrols no second factor, and it
@@ -431,10 +468,15 @@ In the primary checkout it requires `QCMS_PORT_SEAT` to be set.
 For the default stack, say so explicitly with `QCMS_PORT_SEAT=0 pnpm dev:down`.
 `dev:up` is unchanged.
 
-`pnpm dev:fresh` is `down` then `up` under one name: this seat's stack taken down with its
-database and brought back, which is what the assistant review's `seed.reset: fresh` asks
-for (`scripts/agent-review/README.md`). It removes volumes, so it carries the same refusal:
+`pnpm dev:fresh` is `down` then `up` under one name: this seat's solo stack taken down with
+its database and brought back. It removes volumes, so it carries the same refusal:
 `QCMS_PORT_SEAT=<0-9> pnpm dev:fresh`, and never a seat another lane is on.
+
+**It is not the command the assistant review resets with.** That review runs against
+`pnpm dev:admin`, whose database is the `qcms-dev` project this stack does not share, so
+`seed.reset: fresh` is `pnpm dev:admin:fresh` (earlier in this guide, and
+`scripts/agent-review/README.md`). This stack does not publish its API either, which is the
+other half of why `end-state.mjs` cannot read it.
 
 ### Sample data: `pnpm dev:seed`, `pnpm dev:seed:clear`, `pnpm dev:seed:reset`
 
