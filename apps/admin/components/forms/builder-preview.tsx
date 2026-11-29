@@ -69,6 +69,8 @@ import {
   type FrameState,
   type Size,
 } from "@/lib/forms/preview-devices";
+import { messageForIssue } from "@/lib/forms/issues";
+import { questionLabelInStep } from "@/lib/forms/preview-labels";
 import { previewRail } from "@/lib/forms/preview-rail";
 import {
   previewInstanceLabel,
@@ -400,7 +402,8 @@ export function BuilderPreview({
         viewport: size,
       });
       if (fact === undefined) return;
-      const label = labelOf(wrapper) || questionId;
+      const named = questionLabelInStep(step.root, questionId) ?? labelOf(wrapper);
+      const label = named === "" ? questionId : named;
       publishSelection(fact, label);
       setAnnouncement(t("builder.selection.announce", { label }));
     },
@@ -453,15 +456,23 @@ export function BuilderPreview({
     setStepIndex(0);
   };
 
-  const frameStyle: CSSProperties = {
-    inlineSize: `${String(size.width)}px`,
-    blockSize: `${String(size.height)}px`,
-    transform: scale === 1 ? undefined : `scale(${String(scale)})`,
-  };
-  const boxStyle: CSSProperties = {
-    inlineSize: `${String(Math.round(size.width * scale))}px`,
-    blockSize: `${String(Math.round(size.height * scale))}px`,
-  };
+  /* At its own scale the responsive frame IS the stage, so CSS fills it rather than a
+     measured size: a size read off the stage's client box adds a scrollbar, the scrollbar
+     shrinks the next measurement, and the frame chases it every animation frame. */
+  const fills = frame.device === RESPONSIVE_DEVICE && percent === 100;
+  const frameStyle: CSSProperties = fills
+    ? {}
+    : {
+        inlineSize: `${String(size.width)}px`,
+        blockSize: `${String(size.height)}px`,
+        transform: scale === 1 ? undefined : `scale(${String(scale)})`,
+      };
+  const boxStyle: CSSProperties = fills
+    ? {}
+    : {
+        inlineSize: `${String(Math.floor(size.width * scale))}px`,
+        blockSize: `${String(Math.floor(size.height * scale))}px`,
+      };
 
   return (
     <div
@@ -597,7 +608,16 @@ export function BuilderPreview({
         {inspecting && <p>{t("builder.preview.inspectHint")}</p>}
         {announcement !== "" && <p className="sr-only">{announcement}</p>}
         {state.status === "loading" && <p>{t("builder.preview.loading")}</p>}
-        {state.status === "rejected" && <p>{t("builder.preview.unavailable")}</p>}
+        {state.status === "rejected" && (
+          <>
+            <p>{t("builder.preview.unavailable")}</p>
+            <ul className="qcms-builder-preview__issues" data-testid="qcms-builder-preview-issues">
+              {(state.issues ?? []).map((issue, at) => (
+                <li key={`${issue.code}:${String(at)}`}>{messageForIssue(issue, draft)}</li>
+              ))}
+            </ul>
+          </>
+        )}
         {state.status === "error" && (
           <Alert variant="error">
             {t("builder.preview.failed", { message: state.message ?? "" })}
@@ -606,8 +626,16 @@ export function BuilderPreview({
       </div>
 
       <div className="qcms-builder-preview__canvas">
-        <div className="qcms-builder-preview__stage" ref={stage.ref}>
-          <div className="qcms-builder-device__box" style={boxStyle}>
+        <div
+          className="qcms-builder-preview__stage"
+          ref={stage.ref}
+          data-testid="qcms-builder-preview-stage"
+        >
+          <div
+            className="qcms-builder-device__box"
+            style={boxStyle}
+            data-fills={fills ? "" : undefined}
+          >
             <div
               ref={frameRef}
               className="qcms-builder-device"
@@ -729,7 +757,10 @@ export function BuilderPreview({
             onPreview={stored.preview}
             onSave={async (next) => {
               const saved = await saveAppearance(next);
-              if (saved.status === "saved") stored.settle();
+              if (saved.status === "saved") {
+                stored.settle();
+                setAnnouncement(t("appearance.saved"));
+              }
               return saved;
             }}
             onClose={() => {

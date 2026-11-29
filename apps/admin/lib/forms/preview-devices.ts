@@ -63,8 +63,9 @@ export function parseZoom(raw: string): ZoomChoice {
   return ZOOM_CHOICES.find((choice) => choice === raw) ?? "fit";
 }
 
+/* Floor rather than round: a responsive frame half a pixel wider than its stage scrolls sideways. */
 function clampSize(value: number): number {
-  return Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(value)));
+  return Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.floor(value)));
 }
 
 /** Responsive takes the pane's own size and cannot rotate; a preset is its size, swapped when rotated. */

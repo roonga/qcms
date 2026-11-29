@@ -96,8 +96,23 @@ export function appearanceFromTheme(theme: ThemeOption, base: Appearance | null)
   };
 }
 
+/* The saved look returns in the API's own key order and hex case, so a textual comparison would
+   stop recognising the theme it was chosen from. */
+function canonicalPalettes(palettes: ThemePalettes): string {
+  return JSON.stringify(
+    Object.entries(palettes as Record<string, Record<string, string>>)
+      .map(([kind, palette]) => [
+        kind,
+        Object.entries(palette)
+          .map(([token, colour]) => `${token}:${colour.toLowerCase()}`)
+          .sort(),
+      ])
+      .sort(([left], [right]) => String(left).localeCompare(String(right))),
+  );
+}
+
 function samePalettes(a: ThemePalettes, b: ThemePalettes): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return canonicalPalettes(a) === canonicalPalettes(b);
 }
 
 /** The theme whose palettes the appearance carries, so the list can mark one row current. */

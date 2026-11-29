@@ -113,6 +113,7 @@ vi.mock("@/lib/server/forms", () => ({
       data: { base: null, draft: null, agentAssisted: false, changes: [] },
     }),
   listForms: () => Promise.resolve({ ok: true, data: [FORM_ROW] }),
+  loadPinnableQuestions: () => Promise.resolve({ ok: true, data: [] }),
 }));
 vi.mock("@/lib/server/membership", () => ({
   readMyAccess: () => Promise.resolve(accessResult),

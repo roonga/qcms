@@ -218,7 +218,7 @@ describe("the segment column", () => {
       { type: "status", phase: "tool", tool: "propose_draft", step: 1 },
       { type: "text", delta: "Second.", segment: "t1" },
     ]);
-    expect(turnText(turn)).toBe("First. Second.");
+    expect(turnText(turn)).toBe("First.\n\nSecond.");
   });
 });
 
