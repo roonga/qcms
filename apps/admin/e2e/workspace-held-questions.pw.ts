@@ -102,7 +102,7 @@ test("holds three questions with no card, asks before leaving, then saves them t
   test.setTimeout(600_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
   await page.setViewportSize({ width: 1280, height: 900 });
-  // The switcher names another workspace throughout: the questions still land in the form's own.
+  // The switcher names another workspace for the turn and the save: the questions land in the form's own.
   await inWorkspace(context, page, elsewhere);
   await page.goto(build);
   await waitForHydration(page);
