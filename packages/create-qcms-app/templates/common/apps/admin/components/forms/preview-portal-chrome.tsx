@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
 import type { PreviewRailStep } from "@/lib/forms/preview-rail";
 import { t } from "@/lib/i18n/en";
 
-/* The portal shell's header, rail and card with its classes (pinned by the test beside this file);
-   `qcms-cq-*` classes read the frame's container for the portal's breakpoints, and buttons stand in
-   for its links because the preview pages itself. */
+/* The portal shell's header, rail, card and step actions with its classes (pinned by the test
+   beside this file); `qcms-cq-*` classes read the frame's container for the portal's breakpoints,
+   and buttons stand in for its links because the preview pages itself. */
 
 export type PreviewProgressMode = "side-rail" | "top-indicator" | "none";
 
@@ -19,6 +19,14 @@ export interface PreviewBrand {
 export interface PreviewRailQuestion {
   readonly key: string;
   readonly label: string;
+}
+
+/** The form's own Back and Continue or Submit, which step the preview and store nothing. */
+export interface PreviewStepNav {
+  readonly canGoBack: boolean;
+  readonly isFinalStep: boolean;
+  readonly onBack: () => void;
+  readonly onAdvance: () => void;
 }
 
 interface RailNavigation {
@@ -73,6 +81,13 @@ function Marker({ step, position }: { readonly step: PreviewRailStep; readonly p
 const ROW = "flex min-h-11 items-center gap-3 rounded-(--radius-control) px-3 py-2 text-sm";
 
 const BUTTON_RESET = "w-full cursor-pointer text-start";
+
+const ACTION =
+  "qcms-chrome-button inline-flex items-center justify-center rounded-(--radius-control) min-h-(--space-control-h) px-(--space-control-pad-x) py-2.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--color-surface) disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+
+const ACTION_SECONDARY = `${ACTION} border border-(--color-border-strong) bg-transparent text-(--color-text) hover:bg-(--color-ghost-hover)`;
+
+const ACTION_PRIMARY = `${ACTION} bg-(--color-primary) text-(--color-primary-foreground) hover:bg-(--color-primary-hover) active:bg-(--color-primary-active)`;
 
 function RailItem({
   step,
@@ -231,26 +246,66 @@ function RailFold({
   );
 }
 
-function StepCard({ children }: { readonly children: ReactNode }) {
+function StepActions({ nav }: { readonly nav: PreviewStepNav }) {
+  return (
+    <div className="flex items-center justify-between gap-3 pt-2">
+      {nav.canGoBack ? (
+        <button
+          type="button"
+          className={ACTION_SECONDARY}
+          data-testid="qcms-preview-back"
+          onClick={nav.onBack}
+        >
+          {t("builder.preview.portal.back")}
+        </button>
+      ) : (
+        // A spacer, so the primary action stays right-aligned without Back.
+        <span aria-hidden="true" />
+      )}
+      <button
+        type="button"
+        className={ACTION_PRIMARY}
+        data-testid="qcms-preview-primary"
+        onClick={nav.onAdvance}
+      >
+        {nav.isFinalStep
+          ? t("builder.preview.portal.submit")
+          : t("builder.preview.portal.continue")}
+      </button>
+    </div>
+  );
+}
+
+function StepCard({
+  nav,
+  children,
+}: {
+  readonly nav: PreviewStepNav | undefined;
+  readonly children: ReactNode;
+}) {
   return (
     <div className="mx-auto w-full max-w-2xl">
       <div
         data-testid="qcms-preview-step-card"
         className="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-(--space-section-pad) shadow-sm"
       >
-        {children}
+        <div className="flex flex-col gap-6">
+          {children}
+          {nav === undefined ? null : <StepActions nav={nav} />}
+        </div>
       </div>
     </div>
   );
 }
 
-/** The respondent's page around the previewed step: the portal header, its step indicator or rail, and the step card. */
+/** The respondent's page around the previewed step: the portal header, its step indicator or rail, the step card and the form's own actions. */
 export function PreviewPortalChrome({
   brand,
   mode,
   progress,
   steps,
   questions,
+  nav,
   onJump,
   onQuestion,
   children,
@@ -262,6 +317,8 @@ export function PreviewPortalChrome({
   readonly steps: readonly PreviewRailStep[];
   /** The shown step's questions, which the side rail lists under it. */
   readonly questions: readonly PreviewRailQuestion[];
+  /** `undefined` while no step is shown, which is when the form has no actions either. */
+  readonly nav: PreviewStepNav | undefined;
   readonly onJump: (cursor: number) => void;
   readonly onQuestion: (key: string) => void;
   readonly children: ReactNode;
@@ -296,13 +353,13 @@ export function PreviewPortalChrome({
           <div className="mx-auto flex w-full max-w-6xl flex-1 gap-8 px-4 py-6 qcms-cq-sm-py-10">
             <SideRail steps={steps} navigation={navigation} questions={questions} />
             <div className="min-w-0 flex-1">
-              <StepCard>{children}</StepCard>
+              <StepCard nav={nav}>{children}</StepCard>
             </div>
           </div>
         </>
       ) : (
         <div className="flex-1 px-4 py-6 qcms-cq-sm-py-10">
-          <StepCard>{children}</StepCard>
+          <StepCard nav={nav}>{children}</StepCard>
         </div>
       )}
     </div>

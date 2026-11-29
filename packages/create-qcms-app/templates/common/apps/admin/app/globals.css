@@ -687,62 +687,149 @@ button {
   gap: var(--space-2);
   min-block-size: 0;
 }
-/* Centred rather than end-aligned: wrapped rows mix 40px toggles with 44px selects, and an end
-   alignment reads as controls colliding. */
+/* The preview toolbar: one row of equal-height controls on one baseline, its groups split by
+   1px dividers. It wraps rather than clips, so a narrow pane keeps every control reachable. */
 .qcms-builder-preview__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  min-inline-size: 0;
 }
-.qcms-builder-preview__select {
-  flex: 0 1 auto;
-  min-inline-size: 9rem;
+.qcms-builder-preview__group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.qcms-builder-preview__divider {
+  flex: none;
+  inline-size: 1px;
+  block-size: 24px;
+  background-color: var(--color-border);
+}
+.qcms-builder-preview__spacer {
+  flex: 1 1 auto;
 }
 .qcms-builder-preview__size {
   font-family: var(--font-mono);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--color-text-muted);
 }
-.qcms-builder-preview__group,
 .qcms-builder-preview__steps {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  min-inline-size: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-muted);
 }
-.qcms-railtoggle.qcms-builder-preview__toggle {
+.qcms-builder-preview__control {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  inline-size: auto;
+  justify-content: center;
+  gap: var(--space-1-5);
+  block-size: var(--admin-control-h);
   min-block-size: var(--admin-control-h);
-  padding-inline: var(--space-3);
-  border: 1px solid var(--color-border-strong);
+  padding-inline: var(--admin-control-pad-x);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background-color: var(--color-surface);
   color: var(--color-text);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
-.qcms-builder-preview__toggle:hover:not(:disabled) {
+.qcms-builder-preview__control:hover:not(:disabled) {
   background-color: var(--color-ghost-hover);
 }
-.qcms-builder-preview__toggle[aria-pressed="true"] {
+.qcms-builder-preview__control:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+.qcms-builder-preview__control:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.qcms-builder-preview__control--ghost {
+  border-color: transparent;
+  background-color: transparent;
+}
+.qcms-builder-preview__control--icon {
+  inline-size: var(--admin-control-h);
+  padding-inline: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--color-text-muted);
+}
+.qcms-builder-preview__control[aria-pressed="true"]:not(:disabled) {
   border-color: var(--color-primary);
-  border-radius: 0;
-  box-shadow: inset 0 -3px 0 0 var(--color-primary);
   background-color: var(--color-info-subtle);
   color: var(--color-primary);
 }
-.qcms-builder-preview__toggle:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.qcms-builder-preview__control svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
 }
-:root.hc .qcms-builder-preview__toggle {
+.qcms-builder-preview__control svg.qcms-builder-preview__chevron {
+  inline-size: 12px;
+  block-size: 12px;
+  color: var(--color-text-muted);
+}
+:root.hc .qcms-builder-preview__control {
   border-width: 2px;
+  border-color: var(--color-border-strong);
+}
+.qcms-builder-preview__segments {
+  display: inline-flex;
+  flex: none;
+  align-items: stretch;
+  block-size: var(--admin-control-h);
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+}
+.qcms-builder-preview__segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  /* Beats the global control floor, which would push each segment past the group holding it. */
+  min-block-size: 0;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-inline-end: 1px solid var(--color-border);
+  background-color: transparent;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.qcms-builder-preview__segment:last-child {
+  border-inline-end: 0;
+}
+.qcms-builder-preview__segment:hover {
+  background-color: var(--color-ghost-hover);
+  color: var(--color-text);
+}
+.qcms-builder-preview__segment[aria-pressed="true"] {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+  font-weight: 600;
+}
+.qcms-builder-preview__segment:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.qcms-builder-preview__segment svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
 }
 .qcms-builder-preview__issues {
   display: flex;
@@ -4912,6 +4999,18 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-segment:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .qcms-chrome-button {
+    border: 1px solid ButtonBorder;
+  }
+
+  .qcms-chrome-button:disabled,
+  .qcms-chrome-button[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+  }
 }
 
 .qcms-builder-preview__canvas {
