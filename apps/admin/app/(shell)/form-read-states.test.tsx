@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StepEditor } from "../../components/forms/step-editor";
 import { readState } from "../../lib/read-state";
@@ -107,7 +107,15 @@ vi.mock("@/components/save-model", () => ({
   ManualSaveNote: () => <p data-testid="qcms-save-note-stub" />,
 }));
 vi.mock("@/components/forms/form-actions", () => ({
-  FormActions: () => <div data-testid="qcms-form-actions-stub" />,
+  FormActions: ({ buildHref }: { buildHref?: string }) => (
+    <div data-testid="qcms-form-actions-stub" data-build-href={buildHref} />
+  ),
+}));
+vi.mock("@/components/forms/form-production-review", () => ({
+  FormProductionReview: () => <div data-testid="qcms-production-review-stub" />,
+}));
+vi.mock("@/lib/server/membership", () => ({
+  readMyAccess: () => Promise.resolve({ ok: false, message: "unread" }),
 }));
 vi.mock("@/components/forms/public-form-link", () => ({
   PublicFormLink: () => <div data-testid="qcms-public-link-stub" />,
@@ -455,6 +463,45 @@ describe("the form builder's library read states (issues 572, 544)", { timeout: 
     expect(grid).toContain('data-pin-state="missing"');
     expect(grid).toContain('data-fallback="forms.step.labelMissing"');
     expect(await renderBuilder()).not.toContain("forms.error.libraryFailed");
+  });
+});
+
+describe("the Form details heading row's agent builder entry", { timeout: 30_000 }, () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("links to the form's builder when the flag is on and the caller can build", async () => {
+    vi.stubEnv("QCMS_FLAG_AGENT_AUTHORING", "fake");
+
+    expect(await renderBuilder()).toContain('data-build-href="/forms/frm_one/build"');
+  });
+
+  it("is absent with the flag off", async () => {
+    vi.stubEnv("QCMS_FLAG_AGENT_AUTHORING", "");
+
+    const page = await renderBuilder();
+    expect(page).toContain('data-testid="qcms-form-actions-stub"');
+    expect(page).not.toContain("data-build-href");
+  });
+
+  it("is absent where the caller may not write the draft", async () => {
+    vi.stubEnv("QCMS_FLAG_AGENT_AUTHORING", "fake");
+    formDetailResult = { ok: true, data: { ...FORM_DETAIL, canWriteDraft: false } };
+
+    const page = await renderBuilder();
+    expect(page).toContain('data-testid="qcms-production-review-stub"');
+    expect(page).not.toContain("data-build-href");
+  });
+
+  it("is absent where a review-only workflow keeps the caller from editing", async () => {
+    vi.stubEnv("QCMS_FLAG_AGENT_AUTHORING", "fake");
+    formDetailResult = {
+      ok: true,
+      data: { ...FORM_DETAIL, workflow: { enabled: true, canEdit: false, canPublish: false } },
+    };
+
+    expect(await renderBuilder()).not.toContain("data-build-href");
   });
 });
 

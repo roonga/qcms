@@ -10,9 +10,12 @@ import { t } from "@/lib/i18n/en";
 export function FormActions({
   formId,
   workflow,
+  buildHref,
 }: {
   readonly workflow?: FormPublishingWorkflow | undefined;
   readonly formId: string;
+  /** The agent builder's address, given only when this caller may build the form with it. */
+  readonly buildHref?: string | undefined;
 }) {
   const canPublish = workflow?.canPublish !== false;
 
@@ -27,6 +30,15 @@ export function FormActions({
       </h2>
 
       <div className="flex flex-wrap items-center gap-2">
+        {buildHref !== undefined && (
+          <Link
+            className="qcms-button-link qcms-button-link--secondary"
+            data-testid="qcms-agent-builder-entry"
+            href={buildHref}
+          >
+            {t("forms.menu.agentBuilder")}
+          </Link>
+        )}
         {canPublish ? (
           <HeadingMarker control="builder.publish">
             <Link

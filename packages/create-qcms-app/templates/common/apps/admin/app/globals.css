@@ -487,6 +487,9 @@ button {
 }
 
 /* The agent builder names its form beside the mode's title, and carries no rail to toggle. */
+.qcms-builderbar {
+  max-inline-size: 100%;
+}
 .qcms-builderbar__subject {
   min-inline-size: 0;
   max-inline-size: 24rem;

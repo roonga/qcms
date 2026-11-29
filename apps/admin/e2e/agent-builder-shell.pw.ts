@@ -16,6 +16,9 @@ const VIEWER = uniqueAdminEmail("builder113viewer");
 
 const SLUG = `builder-${Date.now().toString(36)}`;
 const TITLE = "Builder shell intake";
+const LONG_SLUG = `builder-long-${Date.now().toString(36)}`;
+const LONG_TITLE = "Vehicle claims intake for the regional assessors and their reviewers";
+const ENTRY = "Edit with the agent builder";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -156,7 +159,7 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   await openMenu(page.getByRole("button", { name: `Actions for form ${TITLE}` }));
   await Promise.all([
     page.waitForURL(new RegExp(`/forms/${formId}/build$`, "u")),
-    page.getByRole("menuitem", { name: t("forms.menu.agentBuilder") }).click(),
+    page.getByRole("menuitem", { name: ENTRY }).click(),
   ]);
   await waitForHydration(page);
   await expectBuilderMode(page, TITLE);
@@ -240,6 +243,60 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
     page.getByRole("link", { name: "Edit by hand" }).click(),
   ]);
   await expect(page.locator(".qcms-rail")).toBeVisible();
+});
+
+test("enters from the Form details heading row, and Exit returns to it", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await page.goto(`/forms/${formId}`);
+  await waitForHydration(page);
+  const actions = page.getByTestId("qcms-form-actions");
+  const entry = actions.getByRole("link", { name: ENTRY });
+  await expect(entry).toHaveAttribute("href", buildPath(formId));
+  const fill = (name: string) =>
+    actions
+      .getByRole("link", { name, exact: true })
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await fill(ENTRY), "the entry is secondary beside Publish").not.toBe(
+    await fill("Publish…"),
+  );
+  await axeClean(page, `/forms/${formId}`);
+
+  await Promise.all([page.waitForURL(new RegExp(`/forms/${formId}/build$`, "u")), entry.click()]);
+  await waitForHydration(page);
+  await expectBuilderMode(page, TITLE);
+  await axeClean(page, `/forms/${formId}/build from Form details`);
+
+  await Promise.all([page.waitForURL(new RegExp(`/forms/${formId}$`, "u")), exit(page).click()]);
+  await expect(
+    page.getByTestId("qcms-form-actions").getByRole("link", { name: ENTRY }),
+  ).toBeVisible();
+});
+
+test("keeps Exit on screen at a phone width, however long the form's name", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const longId = await createForm(page, LONG_SLUG, LONG_TITLE);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(buildPath(longId));
+  await waitForHydration(page);
+  const subject = page.getByTestId("qcms-builder-subject");
+  await expect(subject).toHaveText(LONG_TITLE);
+  expect(
+    await subject.evaluate((node) => node.scrollWidth > node.clientWidth),
+    "the form name is truncated rather than pushing Exit out",
+  ).toBe(true);
+  const box = await exit(page).boundingBox();
+  expect(box, "Exit is rendered").not.toBeNull();
+  expect(box?.x ?? -1, "Exit starts inside the viewport").toBeGreaterThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? 0), "Exit ends inside the viewport").toBeLessThanOrEqual(
+    375,
+  );
+  await axeClean(page, `${buildPath(longId)} at 375px`);
 });
 
 test("puts the assistant pane and the preview on two tabs below 64rem", async ({ page }) => {
@@ -326,6 +383,8 @@ test("answers 404 on both build routes to a View forms holder", async ({ browser
 
     await page.goto("/forms/new");
     await expect(page.getByRole("link", { name: "Build with the assistant" })).toHaveCount(0);
+    await page.goto(`/forms/${formId}`);
+    await expect(page.getByRole("link", { name: ENTRY })).toHaveCount(0);
   } finally {
     await context.close();
   }
