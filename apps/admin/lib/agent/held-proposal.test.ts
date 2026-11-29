@@ -129,8 +129,8 @@ describe("tab storage", () => {
   });
 
   it("is keyed per user, workspace and form, and cleared at sign-out with the conversations", () => {
-    const key = heldStorageKey("usr_a", "wks_a", "frm_a");
-    expect(key).not.toBe(heldStorageKey("usr_a", "wks_a", "frm_b"));
+    const key = heldStorageKey("usr_a", "frm_a");
+    expect(key).not.toBe(heldStorageKey("usr_a", "frm_b"));
     expect(conversationKeysToClear([key, "other", null])).toContain(key);
     expect(conversationKeysToClear([key, "other", null])).not.toContain("other");
   });

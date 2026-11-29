@@ -118,8 +118,9 @@ export function parseHeld(formId: unknown, held: unknown, targets: unknown): Hel
 
 export const HELD_STORAGE_PREFIX = "qcms-builder-held:";
 
-export function heldStorageKey(user: string, workspace: string, formId: string): string {
-  const parts = [user, workspace, formId].map((part) => encodeURIComponent(part));
+/** Per account and form: a form belongs to one workspace, so the switcher has no part in it. */
+export function heldStorageKey(user: string, formId: string): string {
+  const parts = [user, formId].map((part) => encodeURIComponent(part));
   return `${HELD_STORAGE_PREFIX}${parts.join(":")}`;
 }
 

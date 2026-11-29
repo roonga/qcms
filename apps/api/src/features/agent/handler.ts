@@ -370,8 +370,10 @@ function actionPorts(args: {
           }),
           productionEnvironment: PRODUCTION_ENVIRONMENT,
           formId: named,
-          // A form screen names no workspace of its own; the form's is where its new questions belong.
-          screenWorkspaceId: workspaceId ?? (await formWorkspace(args.deps, screenForm)),
+          screenWorkspaceId: workspaceId,
+          // A form screen names no workspace of its own; the form's is where its new questions
+          // belong, and only where this caller holds it, so no other workspace's id is told.
+          formWorkspaceId: heldWorkspace(await formWorkspace(args.deps, screenForm), args.held),
           workspaceNames: (ids) =>
             workspaceNamesFor(
               args.deps,
@@ -382,6 +384,15 @@ function actionPorts(args: {
         }),
     },
   };
+}
+
+function heldWorkspace(
+  workspaceId: string | undefined,
+  held: readonly ResolvedMembership[],
+): string | undefined {
+  return held.some((membership) => membership.workspaceId === workspaceId)
+    ? workspaceId
+    : undefined;
 }
 
 async function formWorkspace(deps: Deps, formId: FormId | undefined): Promise<string | undefined> {
@@ -754,15 +765,6 @@ async function builderPort(args: {
     ...(args.held === undefined ? {} : { held: args.held }),
     ...(allows("write")
       ? {
-          hold: (input) =>
-            holdLibrarySteps({
-              deps: args.deps,
-              sub: subject,
-              sid: args.sessionId,
-              formId: args.formId,
-              steps: input.steps,
-              draft: input.draft,
-            }),
           mintEdits: async (edits) =>
             mintTurnEditTokens(args.deps.config.keys.app, {
               sub: subject,
@@ -779,6 +781,20 @@ async function builderPort(args: {
                 })),
               ),
               issuedAt: args.deps.clock.now(),
+            }),
+        }
+      : {}),
+    // A hold is bound to the session it was made in, so a request riding on none holds nothing.
+    ...(allows("write") && args.sessionId !== undefined
+      ? {
+          hold: (input: Parameters<NonNullable<BuilderPort["hold"]>>[0]) =>
+            holdLibrarySteps({
+              deps: args.deps,
+              sub: subject,
+              sid: args.sessionId ?? "",
+              formId: args.formId,
+              steps: input.steps,
+              draft: input.draft,
             }),
         }
       : {}),
@@ -820,7 +836,7 @@ function stepLabel(n: number): string {
 async function holdLibrarySteps(args: {
   readonly deps: Deps;
   readonly sub: string;
-  readonly sid?: string | undefined;
+  readonly sid: string;
   readonly formId: FormId;
   readonly steps: readonly Omit<HeldStep, "n">[];
   readonly draft: FormDefinition;
@@ -1170,6 +1186,10 @@ export function makeHeldCardHandler(deps: Deps): RouteHandler<typeof heldCardRou
             token: minted.tokens[index] ?? "",
             definition: edit.definition,
             step: edit.n,
+            added: steps.some(
+              (step) =>
+                step.n === edit.n && step.placement !== undefined && "stepId" in step.placement,
+            ),
             questionId: target?.questionId ?? "",
             version: target?.version ?? 0,
           };

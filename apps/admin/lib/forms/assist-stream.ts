@@ -107,6 +107,8 @@ export interface BuilderEdit {
   readonly definition: Readonly<Record<string, unknown>>;
   /** Present once a turn has changed the appearance: the save sends it with the definition. */
   readonly appearance?: Readonly<Record<string, unknown>>;
+  /** A saved proposed question placed on its step, which the edit row names as added. */
+  readonly added?: boolean;
 }
 
 export interface BuilderEdits {

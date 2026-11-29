@@ -240,7 +240,6 @@ function Panes({
       <HeldProvider
         formId={formId}
         userId={subject.userId}
-        workspaceId={subject.workspaceId}
         draft={subject.draft}
         card={subject.edits?.card}
         builderPath={builderPath(formId)}

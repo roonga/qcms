@@ -13,7 +13,7 @@ import { signProposalToken } from "./proposal-token.js";
 const KEY = "hold-token-test-key-hold-token-test";
 const AT = new Date("2026-11-29T09:00:00.000Z");
 const TTL = 12 * 60 * 60 * 1000;
-const EXPECTED = { sub: "usr_a", formId: "frm_a", now: AT } as const;
+const EXPECTED = { sub: "usr_a", sid: "ses_a", formId: "frm_a", now: AT } as const;
 
 function definition(questionId: string, label: string) {
   return { questionId, type: "shortText", label: { en: label }, constraints: {} };
@@ -40,6 +40,7 @@ const STEPS = [
 function held(): Promise<HeldProposal> {
   return mintHeldProposal(KEY, {
     sub: "usr_a",
+    sid: "ses_a",
     formId: "frm_a",
     steps: STEPS,
     issuedAt: AT,
@@ -112,7 +113,7 @@ describe("the agent hold token", () => {
       ok: false,
       code: "AGENT_HOLD_SUBJECT",
     });
-    expect(await checkHeldProposal(KEY, proposal, EXPECTED)).toEqual({
+    expect(await checkHeldProposal(KEY, proposal, { ...EXPECTED, sid: undefined })).toEqual({
       ok: false,
       code: "AGENT_HOLD_SUBJECT",
     });

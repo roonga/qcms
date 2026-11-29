@@ -276,11 +276,12 @@ describe("the builder action kinds", () => {
 describe("the held proposal a builder turn reads back (Q23)", () => {
   const KEY = "builder-sentinel-hold-key-builder-sentinel";
   const AT = new Date("2026-11-29T09:00:00.000Z");
-  const expected = { sub: "usr_a", formId: "frm_contact", now: AT } as const;
+  const expected = { sub: "usr_a", sid: "ses_a", formId: "frm_contact", now: AT } as const;
 
   async function held() {
     return mintHeldProposal(KEY, {
       sub: "usr_a",
+      sid: "ses_a",
       formId: "frm_contact",
       steps: [
         {

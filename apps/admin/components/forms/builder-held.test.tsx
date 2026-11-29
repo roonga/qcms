@@ -64,7 +64,6 @@ function renderHeld(card?: (proposed: unknown) => Promise<HeldCardState>) {
     <HeldProvider
       formId="frm_a"
       userId="usr_a"
-      workspaceId="wks_a"
       draft={DRAFT}
       card={card}
       builderPath="/forms/frm_a/build"
@@ -97,7 +96,7 @@ afterEach(() => {
 describe("the save bar", () => {
   it("restores a held proposal from tab storage, read once on first mount, and offers Save", () => {
     window.sessionStorage.setItem(
-      heldStorageKey("usr_a", "wks_a", "frm_a"),
+      heldStorageKey("usr_a", "frm_a"),
       serializeHeld(held(2), "usr_a"),
     );
     renderHeld(() => Promise.resolve({ status: "error", code: "X", message: "no" }));

@@ -35,7 +35,7 @@ function toPlacement(raw: unknown): HeldPlacementEdit | undefined {
   if (typeof step !== "number" || typeof questionId !== "string" || typeof version !== "number") {
     return undefined;
   }
-  return { ...edit, step, questionId, version };
+  return { ...edit, step, questionId, version, ...(raw["added"] === true ? { added: true } : {}) };
 }
 
 export function parseHeldCard(raw: unknown): HeldCard | undefined {

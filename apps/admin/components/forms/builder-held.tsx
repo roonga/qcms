@@ -88,7 +88,6 @@ interface PendingLeave {
 export function HeldProvider({
   formId,
   userId,
-  workspaceId,
   draft,
   card,
   builderPath,
@@ -98,7 +97,6 @@ export function HeldProvider({
 }: {
   readonly formId: string;
   readonly userId: string;
-  readonly workspaceId: string;
   readonly draft: DraftForm | null;
   readonly card: ((proposed: HeldProposalWire) => Promise<HeldCardState>) | undefined;
   readonly builderPath: string;
@@ -108,7 +106,7 @@ export function HeldProvider({
   readonly children: ReactNode;
 }) {
   const router = useRouter();
-  const held = useHeld(heldStorageKey(userId, workspaceId, formId), userId);
+  const held = useHeld(heldStorageKey(userId, formId), userId);
   const presenter = useRef<CardPresenter | undefined>(undefined);
   const waiting = useRef<HeldCard | undefined>(undefined);
   const [saving, setSaving] = useState(false);

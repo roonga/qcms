@@ -94,6 +94,7 @@ function builderTurn(args: {
       ok: true,
       held: await mintHeldProposal(APP_KEY, {
         sub: "usr_builder",
+        sid: "ses_a",
         formId: FORM_ID,
         steps,
         issuedAt: ISSUED,
