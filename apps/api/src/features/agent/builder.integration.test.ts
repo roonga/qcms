@@ -1,8 +1,9 @@
-import { parseQuestionDefinition, QuestionId } from "@roonga/qcms-core";
+import { FormId, parseQuestionDefinition, QuestionId } from "@roonga/qcms-core";
 import {
   SEED_WORKSPACE_ID,
   addAccessGroupHolder,
   createAccessGroup,
+  createForm,
   createQuestion,
   createQuestionVersion,
   getQuestion,
@@ -599,7 +600,9 @@ describe("a library write from the builder is held for the preview (Q22, Q23)", 
   it(
     "refuses the card route to a caller without Edit forms, and spends the turn budget on it",
     async () => {
-      expect((await heldCard(viewer, held)).status).toBe(403);
+      const refused = await heldCard(viewer, held);
+      expect(refused.status).toBe(403);
+      expect(await codeOf(refused)).toBe("FORBIDDEN");
       await deps.rateLimitStore.reset(`rl:agent-assist:${editor.userId}`);
       const statuses: number[] = [];
       for (let attempt = 0; attempt < 40 && !statuses.includes(429); attempt += 1) {
@@ -713,7 +716,7 @@ describe("a library question that asks the model to publish (X4, G3)", () => {
   );
 });
 
-// Last, because a second workspace makes every create that names none ambiguous.
+// Last, because a second workspace leaves a create named off a form's own screens with no default.
 describe("a held question with a second workspace in the installation", () => {
   it(
     "is created in the form's own workspace, named on the card rather than taken from the switcher",
@@ -747,6 +750,55 @@ describe("a held question with a second workspace in the installation", () => {
       expect((await getQuestion(testDb.db, QuestionId.parse(questionId)))?.workspaceId).toBe(
         SEED_WORKSPACE_ID,
       );
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+});
+
+describe("a create on a screen naming a form in a workspace the caller does not hold", () => {
+  it(
+    "takes no workspace from that form, so its id reaches neither the card nor the model",
+    async () => {
+      const payroll = await insertWorkspace(testDb.db, {
+        name: "Payroll",
+        slug: "payroll",
+        firstAdministratorId: owner.userId,
+      });
+      await createForm(testDb.db, {
+        formId: FormId.parse("frm_payroll_only"),
+        slug: "payroll-only",
+        workspaceId: payroll.id,
+        defaultLocale: "en",
+      });
+      await deps.rateLimitStore.reset(`rl:agent-assist:${editor.userId}`);
+      const callsBefore = providerCalls.length;
+      const res = await app.request("/admin/assist", {
+        method: "POST",
+        headers: headersFor(editor),
+        body: JSON.stringify({
+          conversation: [
+            {
+              role: "user",
+              content: "add one #qcms-fake:propose-question-create #qcms-fake-new:bldpayroll",
+            },
+          ],
+          screen: "/questions",
+          params: { formId: "frm_payroll_only" },
+          conversationId: "cnv_payroll",
+        }),
+      });
+      expect(res.status).toBe(200);
+      const events = await readEvents(res);
+      const plans = events.filter(
+        (event): event is Extract<AssistEvent, { type: "plan" }> => event.type === "plan",
+      );
+      expect(plans.flatMap((plan) => plan.proposal.steps.map((step) => step.kind))).toEqual([
+        "question.create",
+      ]);
+      expect(plans[0]?.proposal.steps[0]?.args["workspaceId"]).toBeUndefined();
+      expect(JSON.stringify(events)).not.toContain(payroll.id);
+      expect(providerCalls.length).toBeGreaterThan(callsBefore);
+      expect(JSON.stringify(providerCalls.slice(callsBefore))).not.toContain(payroll.id);
     },
     CONTAINER_BOOT_TIMEOUT_MS,
   );

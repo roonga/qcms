@@ -35,6 +35,15 @@ function handlerOf(source: string, needle: string): string | undefined {
   return name?.[1];
 }
 
+/** The top-level function each mention of `name` sits in, in source order. */
+function functionsMentioning(source: string, name: string): readonly string[] {
+  return [...source.matchAll(new RegExp(name, "gu"))].map((match) => {
+    const before = source.slice(0, match.index);
+    const declarations = [...before.matchAll(/^(?:export )?(?:async )?function (\w+)/gmu)];
+    return declarations.at(-1)?.[1] ?? "";
+  });
+}
+
 describe("the tolerant draft compile", () => {
   const handler = readFileSync(join(SRC, "features/forms/handler.ts"), "utf8");
 
@@ -42,6 +51,19 @@ describe("the tolerant draft compile", () => {
     expect(filesUsing(/^ +allowUnpublishedPins: true,$/mu)).toEqual(["features/forms/handler.ts"]);
     expect(handler.match(/^ +allowUnpublishedPins: true,$/gmu)).toHaveLength(1);
     expect(handlerOf(handler, "      allowUnpublishedPins: true,")).toBe("makePreviewDraftHandler");
+  });
+
+  it("is named nowhere but the option itself and the admin draft preview", () => {
+    expect(filesUsing(/allowUnpublishedPins/u)).toEqual(["features/forms/handler.ts"]);
+    expect(functionsMentioning(handler, "allowUnpublishedPins")).toEqual([
+      "validateDraft",
+      "validateDraft",
+      "validateDraft",
+      "makePreviewDraftHandler",
+    ]);
+    expect(handler).toContain(
+      "...(options.allowUnpublishedPins === true ? { allowUnpublishedPins: true } : {}),",
+    );
   });
 
   it("takes question versions from a request body in the admin draft preview alone", () => {

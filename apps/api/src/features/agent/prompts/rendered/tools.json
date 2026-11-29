@@ -4342,7 +4342,7 @@
                       "workspaceId": {
                         "anyOf": [
                           {
-                            "description": "The workspace the question belongs to. Omitted where the installation has one, and required where it has more.",
+                            "description": "The workspace the question belongs to. On a form's own screens it is that form's workspace when left out; elsewhere it is needed where the installation has more than one.",
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 200
