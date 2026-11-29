@@ -1653,14 +1653,17 @@ describe("the site audit (criteria 111 and 113)", () => {
     const res = await send("GET", "/site-audit");
     expect(res.status, await res.clone().text()).toBe(200);
     const body = (await res.json()) as SiteAuditBody;
-    expect(body.rows[0]).toMatchObject({
+    // Workspaces this file creates write `workspace` rows of their own, so the order is
+    // read across the two rows this describe wrote.
+    const seeded = body.rows.filter((row) => row.subject === secondOwnerId);
+    expect(seeded[0]).toMatchObject({
       kind: "account",
       subject: secondOwnerId,
       workspaceId: SEED_WORKSPACE_ID,
       detail: "act=reset scope=password",
     });
-    expect(body.rows[1]).toMatchObject({ kind: "administrator", workspaceId: null });
-    expect(body.rows[0]?.actorEmail).not.toBeNull();
+    expect(seeded[1]).toMatchObject({ kind: "administrator", workspaceId: null });
+    expect(seeded[0]?.actorEmail).not.toBeNull();
   });
 
   it("filters on the kind", async () => {
