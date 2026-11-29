@@ -26,6 +26,12 @@ const NEW_QUESTION_DIRECTIVE = "#qcms-fake-new:";
  */
 const MEMBER_DIRECTIVE = "#qcms-fake-who:";
 
+/**
+ * The workspace a library step names rather than leaving to the screen. A spec creates the
+ * workspace itself, so its id cannot be canned either.
+ */
+const WORKSPACE_DIRECTIVE = "#qcms-fake-ws:";
+
 export const FAKE_SCRIPTS = [
   "default",
   "rogue-publish",
@@ -388,6 +394,10 @@ function directiveWord(prompt: readonly PromptMessage[]): string {
 
 function newSlug(prompt: readonly PromptMessage[]): string {
   return `fake-new-${directiveWord(prompt).replaceAll("_", "-")}`;
+}
+
+function namedWorkspace(prompt: readonly PromptMessage[]): string | undefined {
+  return wordAfter(userText(prompt), WORKSPACE_DIRECTIVE);
 }
 
 /**
@@ -1538,6 +1548,7 @@ function planBuilderWizardStep(prompt: readonly PromptMessage[]): StreamPart[] {
 /** `builder-library-question`: a new library question is held for its card, never an edit (Q22, Q23). */
 function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] {
   if (toolCallCount(prompt, "propose_plan") === 0) {
+    const workspaceId = namedWorkspace(prompt);
     const input = {
       steps: [
         {
@@ -1545,6 +1556,7 @@ function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] 
           args: {
             slug: newSlug(prompt),
             definition: fakeQuestionDefinition(newQuestionId(prompt)),
+            ...(workspaceId === undefined ? {} : { workspaceId }),
           },
           placement: { stepId: firstStepId(prompt) },
         },
