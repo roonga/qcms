@@ -55,7 +55,7 @@ describe("audit wording", () => {
   it("names the screen a step reached, and never shows a route pattern", () => {
     expect(agentScreenLabel("/workspaces/[workspaceId]/members")).toBe("Members");
     expect(agentScreenLabel("/forms/[formId]/rules")).toBe("Rules");
-    expect(agentScreenLabel("/forms/[formId]/build")).toBe("Assistant");
+    expect(agentScreenLabel("/forms/[formId]/build")).toBe("Agent builder");
     expect(agentScreenLabel("/nowhere")).toBe("Another screen");
   });
 
