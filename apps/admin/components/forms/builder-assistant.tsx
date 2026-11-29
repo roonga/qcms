@@ -25,10 +25,13 @@ import { builderConversationKey } from "@/lib/agent/conversation-state";
 import type { ConversationScreen } from "@/lib/agent/screens";
 import { builderPublishHref } from "@/lib/forms/build-return";
 import type { BuilderEditOp } from "@/lib/forms/assist-stream";
-import type { AgentEditState, StoredDraftState } from "@/lib/forms/builder-state";
+import type { HeldProposalWire } from "@/lib/agent/held-proposal";
+import type { AgentEditState, HeldCardState, StoredDraftState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
 import { t, type MessageKey } from "@/lib/i18n/en";
 import { builderPath } from "@/lib/shell/modes";
+
+import { HeldList, SaveBar, useHeldController } from "./builder-held";
 
 const OP_LABELS: Readonly<Record<BuilderEditOp, MessageKey>> = {
   question: "builder.edit.op.question",
@@ -85,7 +88,7 @@ function EditRow({
   readonly busy: boolean;
   readonly onUndo: () => void;
 }) {
-  const what = t(OP_LABELS[record.op]);
+  const what = t(record.added === true ? "builder.edit.op.questionAdded" : OP_LABELS[record.op]);
   const note = noteFor(record);
   return (
     <li className="qcms-builder-edit" data-state={record.state} data-testid="qcms-builder-edit">
@@ -119,6 +122,8 @@ export interface BuilderEditActions {
     appearance?: unknown,
   ) => Promise<AgentEditState>;
   readonly readStored: () => Promise<StoredDraftState>;
+  /** The card that saves the held proposal; it runs nothing until its Confirm. */
+  readonly card?: (proposed: HeldProposalWire) => Promise<HeldCardState>;
 }
 
 /** The agent builder's assistant: the dock's conversation, with its edits applied card-less. */
@@ -137,6 +142,7 @@ export function BuilderAssistant({
 }): ReactNode {
   const router = useRouter();
   const conversation = useConversation();
+  const held = useHeldController();
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const [records, setRecords] = useState<readonly EditRecord[]>([]);
   const recordsRef = useRef<readonly EditRecord[]>([]);
@@ -247,8 +253,18 @@ export function BuilderAssistant({
       },
       openWizard: (returnTo) => {
         if (formId === null || returnTo !== builderPath(formId)) return;
-        router.push(builderPublishHref(formId));
+        if (held === undefined) router.push(builderPublishHref(formId));
+        else held.publish();
       },
+      ...(held === undefined
+        ? {}
+        : {
+            onHeld: held.replace,
+            proposed: held.proposed,
+            renderHeld: () => <HeldList />,
+            renderBar: () => <SaveBar />,
+            bindPresenter: held.bindPresenter,
+          }),
       /* The new form's route reads its own tab-storage entry, so the conversation that asked for
          the form is copied there rather than restarted under it. */
       onFormCreated: (created) => {
@@ -261,6 +277,7 @@ export function BuilderAssistant({
       changeRecords,
       conversation,
       formId,
+      held,
       ports,
       records,
       router,

@@ -18,6 +18,7 @@ const SAFE_EVENTS = new Set([
   "agent edit refused",
   "agent accept refused",
   "agent adopt refused",
+  "agent hold refused",
   "approval requests expired",
   "handled error",
   "http exception",

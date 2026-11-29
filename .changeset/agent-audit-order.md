@@ -8,7 +8,7 @@ Order the workspace assistant audit by insertion once the confirmed time ties.
 pinned or frozen clock gives every row of a run one time, so which rows reached the first
 page of the Assistant tab changed from run to run.
 
-Migration 0017 adds `control.agent_actions.seq`, a `bigint GENERATED ALWAYS AS IDENTITY`, and
+Migration 0018 adds `control.agent_actions.seq`, a `bigint GENERATED ALWAYS AS IDENTITY`, and
 the read's tiebreak is that column, descending. Identity rather than a default over a named
 sequence: an identity column's sequence is internal and its `nextval` is not privilege
 checked, so every `qcms_app_<env>` role keeps `INSERT` on the table and nothing more. The

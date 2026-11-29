@@ -1,5 +1,5 @@
 {
-  "id": "a7d9c8e8-6817-476a-befe-78dc49267c67",
+  "id": "77bcf0bb-e32e-42c0-b5ba-fdcbaca98737",
   "prevId": "1f640ea7-77f7-47df-942c-391318b362f0",
   "version": "7",
   "dialect": "postgresql",
@@ -1762,7 +1762,7 @@
       "checkConstraints": {
         "site_audit_kind": {
           "name": "site_audit_kind",
-          "value": "\"control\".\"site_audit\".\"kind\" in ('account', 'administrator', 'approval', 'library', 'logo')"
+          "value": "\"control\".\"site_audit\".\"kind\" in ('account', 'administrator', 'approval', 'library', 'logo', 'workspace')"
         }
       },
       "isRLSEnabled": false
@@ -1974,23 +1974,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "seq": {
-          "name": "seq",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "agent_actions_seq_seq",
-            "schema": "control",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "cache": "1",
-            "cycle": false
-          }
         }
       },
       "indexes": {},

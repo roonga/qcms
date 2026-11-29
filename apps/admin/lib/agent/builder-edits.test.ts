@@ -99,6 +99,22 @@ describe("applying a turn's edits", () => {
   });
 });
 
+describe("a saved proposed question's placement", () => {
+  it("keeps the added flag on its record, and no other edit gains one", async () => {
+    const event = turn(2);
+    const placed: BuilderEdits = {
+      ...event,
+      edits: event.edits.map((edit, index) => (index === 0 ? { ...edit, added: true } : edit)),
+    };
+    const records = await applyTurnEdits(
+      placed,
+      { readStored: () => Promise.resolve(HELD), save: () => Promise.resolve(saved("undo")) },
+      () => undefined,
+    );
+    expect(records.map((record) => record.added)).toEqual([true, undefined]);
+  });
+});
+
 describe("Undo", () => {
   async function applied(): Promise<readonly EditRecord[]> {
     return applyTurnEdits(

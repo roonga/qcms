@@ -85,6 +85,12 @@ import {
 } from "../agent/audit.js";
 import type { AgentAdoptSite } from "../agent/audit.js";
 import { logIfEditRefusal } from "../agent/edit-provenance.js";
+import {
+  holdRefusal,
+  requireHeldProposal,
+  resolveHeldSteps,
+  type HeldProposal,
+} from "../agent/held-proposal.js";
 import type { Deps } from "../../deps.js";
 import { ApiError } from "../../errors.js";
 import { workspaceFilterNarrowedTo } from "../membership/context.js";
@@ -206,6 +212,8 @@ const fail = {
     new ApiError("PUBLISH_REJECTED", 422, "The draft cannot be published", { issues }),
   previewRejected: (issues: readonly PublishIssue[]): ApiError =>
     new ApiError("PREVIEW_REJECTED", 422, "The draft cannot be previewed", { issues }),
+  proposedRefused: (reason: string): ApiError =>
+    new ApiError("PREVIEW_PROPOSED_REFUSED", 422, reason),
   // Carries no `details.issues` at all, so the admin never renders "the reasons are
   // listed below" above nothing.
   previewUnavailable: (): ApiError =>
@@ -1470,6 +1478,36 @@ export async function projectDraftFlow(
   };
 }
 
+/**
+ * The question versions a builder's held proposal would write, checked against the hold token
+ * and resolved through the `question.*` routes' own definition check. Compiled in memory only.
+ */
+async function previewPending(
+  deps: Deps,
+  c: Context<ApiEnv>,
+  formId: FormId,
+  proposed: HeldProposal | undefined,
+): Promise<readonly PendingQuestionVersion[]> {
+  if (proposed === undefined) return [];
+  if (deps.config.flags.agentAuthoring === "none") throw holdRefusal("AGENT_HOLD_DISABLED");
+  const principal = c.get("adminPrincipal");
+  if (principal === undefined) throw fail.noPrincipal();
+  const steps = await requireHeldProposal(deps, proposed, {
+    sub: principal.userId,
+    sid: principal.sessionId,
+    formId,
+  });
+  const resolved = await resolveHeldSteps(steps, async (questionId) =>
+    (await listQuestionVersions(deps.databases.control, questionId)).map((row) => ({
+      version: row.version,
+      status: row.status,
+      definition: row.definition,
+    })),
+  );
+  if (!resolved.ok) throw fail.proposedRefused(resolved.reason);
+  return resolved.pending;
+}
+
 export function makePreviewDraftHandler(
   deps: Deps,
 ): RouteHandler<typeof previewDraftRoute, ApiEnv> {
@@ -1484,8 +1522,10 @@ export function makePreviewDraftHandler(
     if (definition.formId !== formId) throw fail.idMismatch();
 
     // An unpublished question version is what the author is editing, so the preview renders it;
-    // publish still refuses it, and the preview's output is never stored.
-    const { issues, snapshot } = await validateDraft(deps, definition, [], {
+    // publish still refuses it, and the preview's output is never stored. This is also the one
+    // caller that takes question versions from a request body, and only those a hold token signed.
+    const pending = await previewPending(deps, c, formId, body.proposed);
+    const { issues, snapshot } = await validateDraft(deps, definition, pending, {
       allowUnpublishedPins: true,
     });
     if (issues.length > 0 || snapshot === undefined) {

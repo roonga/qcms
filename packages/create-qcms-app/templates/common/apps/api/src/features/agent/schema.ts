@@ -12,6 +12,7 @@ import {
 import { SavedDraftResponse } from "../forms/schema.js";
 import { ACTION_KIND_NAMES, actionKind } from "./actions/registry.js";
 import { EDITS_PER_TURN } from "./edit-token.js";
+import { HeldProposalBody } from "./held-proposal.js";
 import { BUILDER_EDIT_OPS } from "./tools/edit.js";
 
 export const AssistTurnBody = z.strictObject({
@@ -231,8 +232,14 @@ export const AssistBody = z
     viewerToday: screenRef.viewerToday,
     viewerNow: screenRef.viewerNow,
     viewerZone: screenRef.viewerZone,
+    /** The builder's held proposal, refused unless its hold token vouches for every byte. */
+    proposed: HeldProposalBody.optional(),
   })
   .openapi("AssistRequest");
+
+export const HeldCardBody = z
+  .strictObject({ proposed: HeldProposalBody })
+  .openapi("HeldCardRequest");
 
 /** A turn on a screen with no form in its route: the screen id decides what it may read. */
 export const ScreenAssistBody = z

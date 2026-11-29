@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { parseHeldWire } from "@/lib/agent/held-proposal";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
 import {
   isDay,
@@ -36,10 +37,12 @@ export async function POST(
         readonly viewerToday?: unknown;
         readonly viewerNow?: unknown;
         readonly viewerZone?: unknown;
+        readonly proposed?: unknown;
       }
     | undefined;
 
   const params = parseAssistParams(body?.params);
+  const proposed = parseHeldWire(body?.proposed);
 
   const upstream = await assist(session, formId, {
     conversation: parseAssistConversation(body?.conversation),
@@ -51,6 +54,7 @@ export async function POST(
     ...(isDay(body?.viewerToday) ? { viewerToday: body.viewerToday } : {}),
     ...(isViewerInstant(body?.viewerNow) ? { viewerNow: body.viewerNow } : {}),
     ...(isViewerZone(body?.viewerZone) ? { viewerZone: body.viewerZone } : {}),
+    ...(proposed === undefined ? {} : { proposed }),
   });
 
   return new Response(upstream.body, {

@@ -24,6 +24,7 @@ const FLAG_GATED_ROUTES: readonly string[] = [
   "POST /admin/assist",
   "POST /admin/forms/{id}/draft/assist",
   "POST /admin/forms/{id}/draft/assist/accept",
+  "POST /admin/forms/{id}/draft/proposed/card",
 ];
 
 function servedRoutes(): readonly string[] {

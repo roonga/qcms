@@ -161,6 +161,7 @@ vi.mock("./forms/actions", () => ({
   startBuildDraftAction: () => Promise.resolve({ status: "started" }),
   applyAgentEditAction: () => Promise.resolve({ status: "saved", undoToken: null }),
   readStoredDraftAction: () => Promise.resolve({ status: "read", definition: null }),
+  heldCardAction: () => Promise.resolve({ status: "error", code: "", message: "" }),
   previewDraftAction: () => Promise.resolve({ status: "idle" }),
   saveAppearanceAction: () => Promise.resolve({ status: "saved" }),
   deriveWorkspaceThemeAction: () =>
