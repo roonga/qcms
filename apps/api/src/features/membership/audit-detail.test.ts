@@ -42,6 +42,22 @@ describe("an audit row's detail", () => {
     ).toEqual([]);
   });
 
+  it("takes group= as the act only when it opens the row", () => {
+    const legacy =
+      "roles=forms.editor environments= subject=usr_real group=created suspended=1 approver=usr_other";
+    const read = readAuditDetail(legacy);
+    expect(read.get("group")).toBe("created");
+    expect(read.has("suspended")).toBe(false);
+    expect(read.has("approver")).toBe(false);
+    expect(accountsNamedIn(legacy)).toEqual(["usr_real"]);
+    expect(
+      accountsNamedIn("subject=usr_real group=deleted requester=usr_x target=usr_y approver=usr_z"),
+    ).toEqual(["usr_real"]);
+    expect(readAuditDetail('group=created name="Readers" roles=forms.viewer').get("roles")).toBe(
+      "forms.viewer",
+    );
+  });
+
   it("names only values shaped like an account id", () => {
     expect(accountsNamedIn('subject="a b" requester=usr_ok target=bad;id')).toEqual(["usr_ok"]);
   });

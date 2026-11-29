@@ -157,7 +157,6 @@ describe("changing a group", () => {
 
     await user.click(within(form).getByRole("checkbox", { name: environmentLabel("prod") }));
     const save = within(form).getByRole("button", { name: "Save group" });
-    // Save group and Cancel sit in the sheet's heading row, beside its title.
     expect(save.closest(".qcms-sheet__head")).not.toBeNull();
     expect(
       within(form).getByRole("button", { name: "Cancel" }).closest(".qcms-sheet__head"),

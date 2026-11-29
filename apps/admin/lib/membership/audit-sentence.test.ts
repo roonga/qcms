@@ -131,6 +131,37 @@ describe("a group name that spells out fields", () => {
   });
 });
 
+describe("a row written before typed values were quoted", () => {
+  it("names a created group without a scope it cannot read", () => {
+    expect(
+      said({
+        kind: "group",
+        detail: "group=created name=Readers roles=forms.viewer environments=",
+      }),
+    ).toBe("sam@qcms.test created the access group Readers");
+    expect(
+      said({
+        kind: "group",
+        detail: "group=created name=Response viewers roles=responses.viewer environments=prod",
+      }),
+    ).toBe("sam@qcms.test created the access group Response viewers");
+    expect(
+      said({
+        kind: "group",
+        detail: "group=deleted name=Readers roles=forms.viewer environments=",
+      }),
+    ).toBe("sam@qcms.test deleted the access group Readers");
+  });
+
+  it("reads no hold or approver after a group named like an act", () => {
+    const text = said({
+      detail:
+        "roles=forms.editor environments= subject=usr_priya group=created suspended=1 approver=usr_grace",
+    });
+    expect(text).toBe("sam@qcms.test added priya@qcms.test to created");
+  });
+});
+
 describe("a theme derivation", () => {
   function derive(host: string, at: string, actor = "usr_sam") {
     return {

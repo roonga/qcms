@@ -6,7 +6,7 @@
 /** The fields whose value is text a person typed rather than an id or a fixed word. */
 const FREE_TEXT_KEYS: ReadonlySet<string> = new Set(["name", "previousName", "group"]);
 
-/** `group=` also names the act on a group row, which is a fixed word and never typed. */
+/** `group=` names the act when it opens a group row, a fixed word and never typed. */
 const GROUP_ACTS: ReadonlySet<string> = new Set(["created", "changed", "deleted"]);
 
 const KEY = /^([A-Za-z][\w.-]*)=/u;
@@ -15,6 +15,7 @@ interface Field {
   readonly key: string;
   value: string;
   readonly quoted: boolean;
+  readonly first: boolean;
 }
 
 interface Read {
@@ -48,7 +49,7 @@ function wordEnd(detail: string, start: number): number {
 
 function isLegacyText(field: Field): boolean {
   if (field.quoted || !FREE_TEXT_KEYS.has(field.key)) return false;
-  return !(field.key === "group" && GROUP_ACTS.has(field.value));
+  return !(field.key === "group" && field.first && GROUP_ACTS.has(field.value));
 }
 
 /** One step through `detail` from `at`: a field, or a stray word an unquoted typed value runs on into. */
@@ -64,11 +65,16 @@ function step(detail: string, at: number, fields: Field[]): number {
   const name = key[1] ?? "";
   if (detail[start] === '"') {
     const read = quotedValue(detail, start);
-    fields.push({ key: name, value: read.value, quoted: true });
+    fields.push({ key: name, value: read.value, quoted: true, first: fields.length === 0 });
     return read.end;
   }
   const end = wordEnd(detail, start);
-  fields.push({ key: name, value: detail.slice(start, end), quoted: false });
+  fields.push({
+    key: name,
+    value: detail.slice(start, end),
+    quoted: false,
+    first: fields.length === 0,
+  });
   return end;
 }
 

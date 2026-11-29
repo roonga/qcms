@@ -2907,6 +2907,7 @@ export const messages = {
     "{actor} created this workspace with its starter groups and appointed {person} as {role}",
   "audit.sentence.siteAdministratorAtInstall": "{person} was made a Site administrator at install",
   "audit.sentence.groupCreated": "{actor} created the access group {group} with ",
+  "audit.sentence.groupCreatedBare": "{actor} created the access group {group}",
   "audit.sentence.groupDeleted": "{actor} deleted the access group {group}",
   "audit.sentence.groupChanged": "{actor} changed the access group {group}",
   "audit.sentence.groupRenamed": "{actor} renamed the access group {before} to {group}",

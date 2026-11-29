@@ -125,7 +125,6 @@ test("New account says up front that email is not set up, and offers no Create a
   await page.goto("/site/accounts/new");
   await waitForHydration(page);
   const form = page.getByTestId("qcms-new-account-form");
-  // The heading row holds the act and Cancel, so nothing sits below the fields.
   const heading = form.getByRole("heading", { level: 1, name: "New account" });
   await expect(heading).toBeVisible();
   await expect(page.getByTestId("qcms-account-mail-missing")).toHaveText(

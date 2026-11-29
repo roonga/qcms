@@ -2201,6 +2201,12 @@ describe("the accounts a workspace audit page names (people)", () => {
       kind: "group",
       detail: `group=created name=Readers requester=${stranger} roles=forms.viewer environments=`,
     });
+    await writeAccessAuditRow(testDb.db, {
+      actor: member,
+      workspaceId,
+      kind: "grant",
+      detail: `roles=forms.editor environments= subject=${member} group=created suspended=1 approver=${stranger}`,
+    });
     expect(await people()).not.toContain(stranger);
   });
 

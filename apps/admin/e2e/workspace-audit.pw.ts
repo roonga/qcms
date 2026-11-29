@@ -116,7 +116,6 @@ test("an administrator's group and grant are written to this workspace's audit",
   await grantGroupTo(page, HOLDER);
 
   await openAudit(page);
-  // One sentence per act, the people and the group named, and no id or key=value.
   await expect(
     auditRows(page).filter({
       hasText: `${ADMIN} created the access group ${GROUP} with View responses in test.`,
@@ -152,7 +151,6 @@ test("the Audit screen is one rail row with Access and Assistant tabs", async ({
     await expect(rail.getByRole("link", { name: gone })).toHaveCount(0);
   }
 
-  // The old address still lands, on the Assistant tab.
   await page.goto(`/workspaces/${workspace.workspaceId}/assistant-actions`);
   await waitForHydration(page);
   await expect(page).toHaveURL(/\/audit\?tab=assistant$/u);

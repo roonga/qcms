@@ -176,7 +176,9 @@ function groupLine(row: AccessAuditLine, f: ReadonlyMap<string, string>, n: Audi
   const scope = join(roles(f.get("roles"), n), environments(f.get("environments"), n));
   switch (f.get("group")) {
     case "created":
-      return join(sentence("audit.sentence.groupCreated", { actor: who, group: name }), scope);
+      return scope.length === 0
+        ? sentence("audit.sentence.groupCreatedBare", { actor: who, group: name })
+        : join(sentence("audit.sentence.groupCreated", { actor: who, group: name }), scope);
     case "deleted":
       return sentence("audit.sentence.groupDeleted", { actor: who, group: name });
     default: {
