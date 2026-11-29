@@ -210,7 +210,7 @@ export function WorkspaceSettingsPanel({
               </p>
             ) : (
               <>
-                <p className="text-sm">
+                <p className="text-sm wrap-anywhere">
                   {askedSentence(held.request, personLabel(held.request.requestedBy, people))}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -249,7 +249,7 @@ export function WorkspaceSettingsPanel({
 
         {held === undefined && decided !== undefined && (
           <p
-            className="text-sm text-(--color-text-muted)"
+            className="text-sm wrap-anywhere text-(--color-text-muted)"
             data-testid="qcms-second-approval-decided"
           >
             {decidedOutcome(decided, people)}
