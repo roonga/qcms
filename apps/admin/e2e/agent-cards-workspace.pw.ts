@@ -25,8 +25,7 @@ import { t } from "../lib/i18n/en.js";
 
 // Use an existing second account: the two-person rule can refuse a responses self-grant.
 // The fake may fall back to the first visible member when facts reach their row limit.
-// Turning the switch off is held for a second administrator, so the reset clears the switch and
-// the request that hold stored: a request left pending disables the switch for the next spec.
+// Turning the switch off is held for a second administrator, so the reset clears that hold too.
 
 test.describe.configure({ mode: "serial" });
 
@@ -50,6 +49,7 @@ test.beforeAll(async () => {
   await createTestAdmin(SUBJECT);
 });
 
+// A hold left pending disables the switch on every later spec's Settings screen.
 async function resetSecondApproval(): Promise<void> {
   const handle = openDbHandle(readFixtures().databaseUrl);
   try {
