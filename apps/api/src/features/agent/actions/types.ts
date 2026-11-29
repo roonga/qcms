@@ -119,7 +119,11 @@ export interface ActionKindDef {
    */
   readonly screenDefaults?: (
     args: Readonly<Record<string, unknown>>,
-    screen: { readonly workspaceId?: string | undefined },
+    screen: {
+      readonly workspaceId?: string | undefined;
+      /** The workspace of the form a form screen names, where the caller holds it. */
+      readonly formWorkspaceId?: string | undefined;
+    },
   ) => Readonly<Record<string, unknown>>;
   /** What the card displays, which is what the digest is taken over. */
   recomputeArgs(facts: ActionRequestFacts): unknown;

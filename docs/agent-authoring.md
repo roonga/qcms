@@ -165,8 +165,8 @@ every entry is absent and the routes answer 404.
   device frame with widths, rotation, zoom, polarity and high contrast, Reset answers, and an
   Inspect mode that tells the assistant which question you picked. Authoring ignores the
   environment, so the builder has no environment selector.
-- The conversation here is the builder's own, held for the tab only, keyed to you, the workspace
-  and the form, and cleared at sign-out with the dock's. Nothing of it is stored on the server.
+- The conversation here is the builder's own, held for the tab only, keyed to you and the form
+  (so changing workspace in the switcher keeps it), and cleared at sign-out with the dock's. Nothing of it is stored on the server.
 - **Publishing stays in the publish wizard.** The assistant may open it, which is a navigation and
   not an act, and the wizard shows the cumulative agent diff since the last revision a human
   reviewed, so whoever publishes sees every assisted edit and every Undo in one list. The wizard
@@ -186,6 +186,19 @@ because an unpublished library version persists until it is deprecated and Undo 
 it; and the two theme acts, reading a website and keeping a look as a workspace theme. The
 website read is offered only where `QCMS_FLAG_THEME_DERIVE=on`: with the flag off the assistant is
 offered no card for it, because the drawer that would finish one has no such row.
+
+### Proposed questions before their card
+
+A new question, or new wording for a library question, is first a **proposed question**
+(agent-builder Q23). The turn puts up no card: the preview shows each one on its step, marked
+**Proposed**, and the conversation lists them with a Discard each. A save bar stays above the
+message box while any are proposed. Asking for different wording replaces the whole set, and
+nothing reaches the library or the draft until **Save to library**, which opens one card listing
+every proposed question in full. Confirm on it writes them through the same `question.*` routes,
+one audit row each, then places each on its step as an ordinary edit with its own Undo. Publish,
+Edit by hand, Open preview and Exit ask first while questions are proposed. The proposal lives in
+the browser tab only; a rule cannot name a proposed question until it is saved, and Open preview
+shows the stored draft.
 
 Appearance is an edit like the other four: a brand colour, the face, the corners, the density, the
 progress style, the base text size, the page tint. The assistant names only what changes, never a

@@ -30,6 +30,16 @@ import {
   type DefinitionEditOp,
   type DraftEdit,
 } from "./edit.js";
+import {
+  heldCreatedIds,
+  isHeldKind,
+  Placement,
+  placementRefusal,
+  referencedQuestionIds,
+  type HeldProposal,
+  type HeldStep,
+  type HeldTarget,
+} from "../held-proposal.js";
 import { proposePlanSchema } from "./propose-schema.js";
 import { ProposedStep, type Proposal } from "./propose.js";
 import { selfContainedToolSchema } from "./tool-schema.js";
@@ -165,6 +175,8 @@ export interface ProposalState {
   /** The builder's edits in order, minted and emitted together when the turn ends. */
   readonly edits: DraftEdit[];
   wizardRequested: boolean;
+  /** The builder's library steps this turn held rather than put on a card. */
+  held: { readonly proposal: HeldProposal; readonly targets: readonly HeldTarget[] } | undefined;
 }
 
 export function createProposalState(): ProposalState {
@@ -177,6 +189,7 @@ export function createProposalState(): ProposalState {
     workingAppearance: undefined,
     edits: [],
     wizardRequested: false,
+    held: undefined,
   };
 }
 
@@ -359,6 +372,8 @@ const ProjectDraftInput = z.object({
 const ProposeOutput = z.strictObject({
   proposed: z.boolean(),
   proposalId: z.string().optional(),
+  /** A builder plan of library steps is held for the preview rather than shown as a card. */
+  held: z.boolean().optional(),
   reason: z.string().optional(),
 });
 
@@ -769,14 +784,31 @@ async function propose(
   state: ProposalState,
 ): Promise<Record<string, unknown>> {
   const plan = (input ?? {}) as { title?: unknown; thenAnother?: unknown };
+  const steps = stepsOf(input);
+  const holds = ctx.builder?.hold !== undefined && steps.some((step) => isHeldKind(step.kind));
+  if (!holds && steps.some((step) => step.placement !== undefined)) {
+    return {
+      proposed: false,
+      reason: "A placement exists only for a library step in the builder.",
+    };
+  }
+  if (holds && !steps.every((step) => isHeldKind(step.kind))) {
+    return {
+      proposed: false,
+      reason:
+        "Here a plan that writes to the question library holds library steps alone. " +
+        "Propose any other step in a plan of its own.",
+    };
+  }
   const outcome = await port(
     ctx.propose,
     "propose_plan",
   )({
-    steps: stepsOf(input),
+    steps: steps.map(({ kind, args }) => ({ kind, args })),
     ...(typeof plan.title === "string" ? { title: plan.title } : {}),
     ...(plan.thenAnother === true ? { thenAnother: true } : {}),
-    proposalsThisTurn: state.actionProposals.length,
+    proposalsThisTurn: state.actionProposals.length + (state.held === undefined ? 0 : 1),
+    ...(holds ? { mintToken: false } : {}),
     // Present only once `propose_draft` has recorded one, which is what the kind that
     // applies a draft is refused without.
     ...(state.proposedDraft === undefined
@@ -789,15 +821,54 @@ async function propose(
         }),
   });
   if (!outcome.ok) return { proposed: false, reason: outcome.reason };
+  if (holds) return hold(ctx, state, outcome.proposal, steps);
   state.actionProposals.push(outcome.proposal);
   state.unsentProposals.push(outcome.proposal);
   return { proposed: true, proposalId: outcome.proposal.proposalId };
 }
 
-function stepsOf(input: unknown): readonly ProposedStep[] {
+/**
+ * The builder's library steps, checked as any plan is and then held: the preview shows them on
+ * their steps and the card that saves them comes later, when the person asks for it.
+ */
+async function hold(
+  ctx: AgentContext,
+  state: ProposalState,
+  proposal: Proposal,
+  steps: readonly BuilderStep[],
+): Promise<Record<string, unknown>> {
+  for (const [index, step] of steps.entries()) {
+    const refusal = placementRefusal(step.kind, step.placement, index);
+    if (refusal !== undefined) return { proposed: false, reason: refusal };
+  }
+  const builder = port(ctx.builder, "propose_plan");
+  const outcome = await port(
+    builder.hold,
+    "propose_plan",
+  )({
+    steps: proposal.steps.map((planned, index) => {
+      const placement = steps[index]?.placement;
+      return {
+        kind: planned.kind as HeldStep["kind"],
+        args: { ...planned.args },
+        ...(placement === undefined ? {} : { placement }),
+      };
+    }),
+    draft: state.workingDraft ?? builder.draft,
+  });
+  if (!outcome.ok) return { proposed: false, reason: outcome.reason };
+  state.held = { proposal: outcome.held, targets: outcome.targets };
+  return { proposed: true, held: true };
+}
+
+const BuilderStep = ProposedStep.extend({ placement: Placement.optional() });
+
+type BuilderStep = z.infer<typeof BuilderStep>;
+
+function stepsOf(input: unknown): readonly BuilderStep[] {
   const { steps } = (input ?? {}) as { steps?: unknown };
   if (!Array.isArray(steps)) return [];
-  return steps.map((entry) => ProposedStep.parse(entry));
+  return steps.map((entry) => BuilderStep.parse(entry));
 }
 
 /** A tool reached without its port is a registry that disagrees with a screen's list. */
@@ -956,13 +1027,18 @@ async function builderEdit(
 ): Promise<Record<string, unknown>> {
   const builder = port(ctx.builder, `edit ${op}`);
   port(builder.mintEdits, `edit ${op}`);
-  const outcome = applyBuilderEdit(
-    state.workingDraft ?? builder.draft,
-    op,
-    input,
-    state.edits.length,
-  );
+  const before = state.workingDraft ?? builder.draft;
+  const outcome = applyBuilderEdit(before, op, input, state.edits.length);
   if (!outcome.ok) return { accepted: false, reason: outcome.reason };
+  const unsaved = unsavedReference(before, outcome.definition, ctx, state);
+  if (unsaved !== undefined) {
+    return {
+      accepted: false,
+      reason:
+        `${unsaved} is a proposed question, not yet in the question library, so no edit may ` +
+        "name it. Say that the person saves the proposed questions to the library first.",
+    };
+  }
   state.workingDraft = outcome.definition;
   state.edits.push(recordEdit(state, op, outcome.definition));
   const { issues, warnings } = await port(ctx.validate, `edit ${op}`)(outcome.definition);
@@ -973,6 +1049,25 @@ async function builderEdit(
     issues,
     warnings,
   };
+}
+
+/** A proposed question this edit would newly pin or name in a rule, which only a saved one may be. */
+function unsavedReference(
+  before: FormDefinition,
+  after: FormDefinition,
+  ctx: AgentContext,
+  state: ProposalState,
+): string | undefined {
+  const proposed = new Set([
+    ...heldCreatedIds(ctx.builder?.held ?? []),
+    ...heldCreatedIds(state.held?.proposal.steps ?? []),
+  ]);
+  if (proposed.size === 0) return undefined;
+  const already = referencedQuestionIds(before);
+  for (const questionId of referencedQuestionIds(after)) {
+    if (proposed.has(questionId) && !already.has(questionId)) return questionId;
+  }
+  return undefined;
 }
 
 /**
@@ -1228,7 +1323,8 @@ export const TOOLS: Readonly<Record<AgentToolName, AgentToolDef>> = Object.freez
   propose_plan: {
     description: TOOL_DESCRIPTIONS.propose_plan,
     inputSchema: proposePlanSchema([]),
-    schemaFor: (ctx) => proposePlanSchema(ctx.offeredActionKinds ?? []),
+    schemaFor: (ctx) =>
+      proposePlanSchema(ctx.offeredActionKinds ?? [], ctx.builder?.hold !== undefined),
     outputSchema: Outputs.propose_plan,
     execute: (input, ctx, state) => propose(input, ctx, state),
   },

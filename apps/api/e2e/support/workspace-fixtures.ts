@@ -4,13 +4,22 @@
  * fixture and the product's write path agree about the shape of what they write.
  */
 
-import type { FormId } from "@roonga/qcms-core";
+import {
+  QuestionId,
+  parseFormDefinition,
+  parseQuestionDefinition,
+  type FormId,
+} from "@roonga/qcms-core";
 import {
   archiveWorkspace,
   createForm,
+  createQuestion,
+  createQuestionVersion,
   getForm,
   insertWorkspace,
+  publishQuestionVersion,
   setRequireSecondApprover,
+  upsertDraft,
 } from "@roonga/qcms-db";
 import type { Executor } from "@roonga/qcms-db";
 
@@ -74,4 +83,44 @@ export async function archiveWorkspaceFixture(
   at: Date,
 ): Promise<void> {
   await archiveWorkspace(exec, workspaceId, at);
+}
+
+/**
+ * A form in one workspace with an open draft of one step, pinning one published question of that
+ * same workspace, so the builder has a step to place questions on and no pin another workspace owns.
+ */
+export async function seedFormWithStep(
+  exec: Executor,
+  input: { readonly formId: FormId; readonly slug: string; readonly workspaceId: string },
+): Promise<void> {
+  const questionId = QuestionId.parse(`q_${input.slug.replaceAll("-", "_")}_first`);
+  await createQuestion(exec, {
+    questionId,
+    slug: `${input.slug}-first`,
+    workspaceId: input.workspaceId,
+  });
+  const parsed = parseQuestionDefinition({
+    questionId,
+    type: "shortText",
+    label: { en: "Your name" },
+  });
+  if (!parsed.ok) throw new Error("the fixture question does not parse");
+  const version = await createQuestionVersion(exec, { questionId, definition: parsed.value });
+  await publishQuestionVersion(exec, { questionId, version: version.version });
+  await createForm(exec, { ...input, defaultLocale: "en" });
+  const definition = parseFormDefinition({
+    formId: input.formId,
+    defaultLocale: "en",
+    title: { en: "Held questions" },
+    steps: [
+      {
+        stepId: "stp_first",
+        title: { en: "About you" },
+        items: [{ questionId, version: version.version }],
+      },
+    ],
+    rules: [],
+  });
+  if (!definition.ok) throw new Error("the fixture draft does not parse");
+  await upsertDraft(exec, { formId: input.formId, definition: definition.value, appearance: null });
 }

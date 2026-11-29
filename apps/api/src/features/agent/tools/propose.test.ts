@@ -31,6 +31,7 @@ function propose(args: {
   readonly subjectAllows?: ProposeInput["subjectAllows"];
   readonly questionIdTaken?: ProposeInput["questionIdTaken"];
   readonly screenWorkspaceId?: string;
+  readonly formWorkspaceId?: string;
   /** The builder by default, which is the one screen that may run a local kind. */
   readonly screen?: string;
 }) {
@@ -44,6 +45,7 @@ function propose(args: {
     ...(args.subjectAllows === undefined ? {} : { subjectAllows: args.subjectAllows }),
     ...(args.questionIdTaken === undefined ? {} : { questionIdTaken: args.questionIdTaken }),
     ...(args.screenWorkspaceId === undefined ? {} : { screenWorkspaceId: args.screenWorkspaceId }),
+    ...(args.formWorkspaceId === undefined ? {} : { formWorkspaceId: args.formWorkspaceId }),
     ...(args.proposedDraft === undefined ? {} : { proposedDraft: args.proposedDraft }),
     validate: args.validate ?? (() => Promise.resolve({ issues: [], warnings: [] })),
     subject: "user_1",
@@ -1373,6 +1375,48 @@ describe("buildProposal: the subject a step names is checked before its draft is
       questionIdTaken: () => Promise.resolve(false),
     });
     expect(outcome.ok).toBe(true);
+  });
+
+  const freshCreate: ProposedStep = {
+    kind: "question.create",
+    args: {
+      slug: "fresh",
+      definition: {
+        questionId: "q_fresh",
+        type: "shortText",
+        label: { en: "Fresh" },
+        required: false,
+        constraints: {},
+      },
+    },
+  };
+
+  it("defaults a create on a form's screen to that form's workspace", async () => {
+    const outcome = await propose({ steps: [freshCreate], formWorkspaceId: "wsp_form" });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.proposal.steps[0]?.args["workspaceId"]).toBe("wsp_form");
+  });
+
+  it("takes no workspace for a create from the screen's own subject off a form's screens", async () => {
+    const outcome = await propose({
+      steps: [freshCreate],
+      screen: "/questions",
+      screenWorkspaceId: "wsp_screen",
+    });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.proposal.steps[0]?.args["workspaceId"]).toBeUndefined();
+  });
+
+  it("keeps a workspace the create names over the form's", async () => {
+    const outcome = await propose({
+      steps: [{ ...freshCreate, args: { ...freshCreate.args, workspaceId: "wsp_named" } }],
+      formWorkspaceId: "wsp_form",
+    });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.proposal.steps[0]?.args["workspaceId"]).toBe("wsp_named");
   });
 });
 

@@ -10,4 +10,6 @@ no less than at its end, and say nothing about what their Confirm will do: "The 
 on a card for you to confirm.", "The card is up.", "waiting for your Confirm" and
 "Nothing changes until you confirm it." all say what the card already says, and each one
 is wrong the moment they confirm it. Give a plan of more than one step a title as well:
-what it leaves behind, in the person's own words, which the card uses as its heading.
+what it leaves behind, in the person's own words, which the card uses as its heading. In
+the agent builder a plan of library steps is held for the preview instead of put on a card,
+and each of its steps may carry a placement saying where the question goes.

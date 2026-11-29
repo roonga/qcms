@@ -46,6 +46,8 @@ export interface ActionCardProps {
   readonly held?: boolean;
   /** Titles the screen knows for ids the proposal only names. */
   readonly names?: ReadonlyMap<string, string> | undefined;
+  /** Opens straight in the dialog: a card the person asked for rather than one a turn put up. */
+  readonly openOnArrival?: boolean;
 }
 
 export function ActionCard(props: ActionCardProps): React.ReactElement {
@@ -65,6 +67,11 @@ export function ActionCard(props: ActionCardProps): React.ReactElement {
     if (props.focusOnArrival === true) headingRef.current?.focus();
     // Focus on arrival only; later renders must not interrupt the operator.
   }, [props.focusOnArrival]);
+
+  const opensFor = props.openOnArrival === true ? proposal.proposalId : undefined;
+  useEffect(() => {
+    if (opensFor !== undefined) setOpen(true);
+  }, [opensFor]);
 
   // The dialog hands focus back to the control that opened it, whatever closed it.
   useEffect(() => {
