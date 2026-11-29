@@ -118,7 +118,9 @@ describe("a labelled environment", () => {
 
   it("passes when the helper is handed to a list, mapped or formatted", () => {
     expect(
-      whys(`t("forms.history.releasedIn", { environments: names.map(${LABEL_HELPER}).join(", ") });`),
+      whys(
+        `t("forms.history.releasedIn", { environments: names.map(${LABEL_HELPER}).join(", ") });`,
+      ),
     ).toEqual([]);
     expect(
       whys(

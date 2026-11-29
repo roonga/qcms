@@ -1320,7 +1320,9 @@ describe("clearing the dev build output before a run", () => {
   });
 
   it("refuses any path that is not a .next-dev directory inside the checkout", () => {
-    expect(devBuildPath("/checkout", "apps/admin/.next-dev")).toBe("/checkout/apps/admin/.next-dev");
+    expect(devBuildPath("/checkout", "apps/admin/.next-dev")).toBe(
+      "/checkout/apps/admin/.next-dev",
+    );
     expect(() => devBuildPath("/checkout", "apps/admin/.next")).toThrow(/refusing to clear/);
     expect(() => devBuildPath("/checkout", "../elsewhere/.next-dev")).toThrow(/refusing to clear/);
     expect(() => devBuildPath("", "apps/admin/.next-dev")).toThrow(/refusing to clear/);
