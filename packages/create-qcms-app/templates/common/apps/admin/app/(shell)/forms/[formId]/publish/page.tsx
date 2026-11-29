@@ -14,6 +14,7 @@ import { changesSincePublish } from "@/lib/forms/assist-diff";
 import type { DraftForm, FormDetail } from "@/lib/forms/types";
 import { t, tPlural } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { formTitleSubject } from "@/lib/server/form-title";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
 import { secureCookies } from "@/lib/server/config";
 import { getAgentChanges, getForm } from "@/lib/server/forms";
@@ -60,7 +61,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("publish", formId));
+  return pageMetadata(formSectionName("publish", await formTitleSubject(formId)));
 }
 
 /* Release destinations come from the wizard's review, independently of the environment switcher; the API

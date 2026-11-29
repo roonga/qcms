@@ -8,6 +8,7 @@ import { EndpointProposals } from "@/components/ops/endpoint-proposals";
 import { WebhookConfig } from "@/components/ops/webhook-config";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { operationsTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";
 import { shownEnvironment } from "@/lib/environment";
 import { resolvedEnvironment } from "@/lib/server/environments";
@@ -31,7 +32,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("webhooks", formId));
+  return pageMetadata(formSectionName("webhooks", await operationsTitleSubject(formId)));
 }
 
 export default async function FormWebhooksPage({

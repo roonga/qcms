@@ -13,6 +13,7 @@ import { mayBuildForm } from "@/lib/forms/build-access";
 import type { FormDetail } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { formTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
 import { resolvedEnvironment } from "@/lib/server/environments";
@@ -55,7 +56,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("builder", formId));
+  return pageMetadata(formSectionName("builder", await formTitleSubject(formId)));
 }
 
 export default async function FormBuilderPage({

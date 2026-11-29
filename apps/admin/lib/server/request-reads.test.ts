@@ -118,8 +118,11 @@ async function renderFormScreen(): Promise<RenderReads> {
   const { requireAdminSession } = await import("./session.ts");
   const { getForm } = await import("./forms.ts");
   const { loadFormRail } = await import("./form-rail.ts");
+  const { formTitleSubject } = await import("./form-title.ts");
 
   await requireAdminSession();
+
+  await formTitleSubject(FORM_ID);
 
   const pageSession = await requireAdminSession();
   await getForm(pageSession, FORM_ID);
@@ -173,7 +176,7 @@ describe("the server reads one render of a form-scoped screen makes", () => {
     memo.enabled = true;
   });
 
-  it("asks for the session once and the form once", async () => {
+  it("asks for the session once and the form once, the tab title included", async () => {
     expect(await renderFormScreen()).toEqual({
       sessionReads: 1,
       formReads: 1,
@@ -181,11 +184,11 @@ describe("the server reads one render of a form-scoped screen makes", () => {
     });
   });
 
-  it("made six calls for the same four answers before the request memo", async () => {
+  it("made eight calls for the same four answers before the request memo", async () => {
     memo.enabled = false;
     expect(await renderFormScreen()).toEqual({
-      sessionReads: 3,
-      formReads: 2,
+      sessionReads: 4,
+      formReads: 3,
       validations: 1,
     });
   });

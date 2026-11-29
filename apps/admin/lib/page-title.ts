@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { t } from "./i18n/en.ts";
 
-/** Build metadata from route IDs without a second upstream read. Failed entity reads still need an identifying tab title. */
+/** A screen whose entity read was refused still needs an identifying tab title, so the route id stands in for the name. */
 
 export type FormSection =
   | "builder"
@@ -22,6 +22,6 @@ export function pageMetadata(page: string): Metadata {
 }
 
 /** Use the same section catalog key as heading, breadcrumb and rail so one destination cannot acquire multiple names. */
-export function formSectionName(section: FormSection, formId: string): string {
-  return t("title.formSection", { section: t(`forms.tab.${section}`), formId });
+export function formSectionName(section: FormSection, subject: string): string {
+  return t("title.formSection", { section: t(`forms.tab.${section}`), subject });
 }
