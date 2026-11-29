@@ -3,8 +3,17 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
+import { openDbHandle } from "../../api/e2e/support/index.js";
+import { readFixtures } from "../../portal/e2e/support/fixtures.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { card, cardChip, confirm, openPanel, propose } from "./support/agent-card.js";
+import {
+  card,
+  cardChip,
+  confirm,
+  confirmButton,
+  openPanel,
+  propose,
+} from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
 import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
@@ -27,6 +36,9 @@ const RUN = Date.now().toString(36);
 /** The seeded insurance fixture, as the other agent specs address it. */
 const FORM_ID = "frm_auto_quote";
 
+/** The environment `TEST_ENVIRONMENT_STORAGE` puts every screen in. */
+const ENVIRONMENT = "test";
+
 /** Where the rail, the dock and the content column fit together. */
 const WIDE = 1280;
 
@@ -35,8 +47,35 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 let totpSecret = "";
 
+// Reopen the shared seed before and after this file, even after a failure: the close below
+// leaves intake shut, which refuses the same close on a retry and on later specs.
+async function reopenSeedForm(): Promise<void> {
+  const handle = openDbHandle(readFixtures().databaseUrl);
+  try {
+    await handle.query(
+      `insert into control."form_releases"
+         (form_id, environment, version, sequence, from_environment, released_by, approved_by, closed)
+       select newest.form_id, newest.environment, newest.version, newest.sequence + 1, null,
+              newest.released_by, null, false
+         from (select * from control."form_releases"
+                where form_id = $1 and environment = $2
+                order by sequence desc
+                limit 1) as newest
+        where newest.closed`,
+      [FORM_ID, ENVIRONMENT],
+    );
+  } finally {
+    await handle.close();
+  }
+}
+
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
+  await reopenSeedForm();
+});
+
+test.afterAll(async () => {
+  await reopenSeedForm();
 });
 
 function turns(page: Page) {
@@ -210,7 +249,10 @@ test("puts the promised second card up on its own once the first has run", async
   // A plan of one step titles the card with that step, so the heading is where it reads.
   await expect(card(page)).toContainText(/Close Vehicle insurance quote to new responses/u);
 
-  await confirm(page, /^Done\./u);
+  // The promised card is proposed over this one as soon as that turn arrives, so its "Done."
+  // can be gone before it is read. The screen the close changed is what proves it ran.
+  await confirmButton(page).click();
+  await expect(page.getByRole("button", { name: /^Reopen in/u })).toBeVisible();
 
   // No message of the operator's between the two: the browser runs that turn itself.
   await expect(cardChip(page), "the promised card arrives without being asked for").toHaveText(
