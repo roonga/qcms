@@ -16,6 +16,7 @@ import {
 import {
   canConfirm,
   headingChip,
+  holdsReveal,
   runningLine,
   proposalWindowMs,
   showsStepChips,
@@ -42,8 +43,12 @@ export interface ActionCardProps {
   readonly focusOnArrival?: boolean;
   readonly remainingMs?: number;
   readonly onDismissReveal?: (index: number) => void;
-  /** A card kept on screen only for the reveal nobody has dismissed: it reports its result no second time. */
-  readonly held?: boolean;
+  /**
+   * A card the conversation keeps above the live one, because it ran or still holds a reveal. It
+   * reports its outcome without taking focus to it a second time, and carries `data-held` for as
+   * long as the reveal is on it.
+   */
+  readonly kept?: boolean;
   /** Titles the screen knows for ids the proposal only names. */
   readonly names?: ReadonlyMap<string, string> | undefined;
   /** Opens straight in the dialog: a card the person asked for rather than one a turn put up. */
@@ -62,6 +67,7 @@ export function ActionCard(props: ActionCardProps): React.ReactElement {
   const [open, setOpen] = useState(false);
   const wasOpen = useRef(false);
   const remainingMs = props.remainingMs ?? proposalWindowMs(proposal);
+  const kept = props.kept === true;
 
   useEffect(() => {
     if (props.focusOnArrival === true) headingRef.current?.focus();
@@ -111,7 +117,8 @@ export function ActionCard(props: ActionCardProps): React.ReactElement {
         id={base}
         aria-labelledby={titleId}
         onKeyDown={onKeyDown}
-        {...(props.held === true ? { "data-held": "true" } : {})}
+        {...(kept ? { "data-kept": "true" } : {})}
+        {...(kept && holdsReveal(card) ? { "data-held": "true" } : {})}
       >
         <header className="qcms-acard__head">
           <h2 className="qcms-acard__title" id={titleId} tabIndex={-1} ref={headingRef}>
@@ -168,7 +175,8 @@ export function ActionCard(props: ActionCardProps): React.ReactElement {
           input={input}
           onInput={setInput}
           idBase={base}
-          reportsResult={!open && props.held !== true}
+          reportsResult={!open}
+          focusesResult={!open && !kept}
           onConfirm={confirm}
           onCancel={props.onCancel}
           onStop={props.onStop}

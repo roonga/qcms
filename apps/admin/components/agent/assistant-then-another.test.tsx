@@ -46,9 +46,9 @@ const PUBLISH: AgentPlanStep = {
   resultAllowlist: ["version", "environment"],
 };
 
-function proposal(thenAnother: boolean): AgentProposal {
+function proposal(thenAnother: boolean, proposalId = "prp_publish"): AgentProposal {
   return {
-    proposalId: "prp_publish",
+    proposalId,
     token: "tok",
     steps: [PUBLISH],
     proposedAt: "2026-11-02T10:00:00.000Z",
@@ -80,13 +80,17 @@ function stream(body: string): Response {
   return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
 }
 
+function planStream(plan: AgentProposal): Response {
+  return stream(`event: plan\ndata: ${JSON.stringify({ type: "plan", proposal: plan })}\n\n`);
+}
+
 async function confirmThePublish(
   thenAnother: boolean,
+  follows?: AgentProposal,
 ): Promise<ReturnType<typeof vi.fn<(input: unknown, init?: unknown) => Promise<Response>>>> {
   const fetchMock = vi.fn<(input: unknown, init?: unknown) => Promise<Response>>();
-  const event = { type: "plan", proposal: proposal(thenAnother) };
-  fetchMock.mockResolvedValueOnce(stream(`event: plan\ndata: ${JSON.stringify(event)}\n\n`));
-  fetchMock.mockResolvedValue(stream(""));
+  fetchMock.mockResolvedValueOnce(planStream(proposal(thenAnother)));
+  fetchMock.mockResolvedValue(follows === undefined ? stream("") : planStream(follows));
   vi.stubGlobal("fetch", fetchMock);
   render(
     <AssistantConversation
@@ -152,6 +156,22 @@ describe("a card the assistant said another has to follow", () => {
     expect(last?.role).toBe("action-result");
     expect(last?.proposalId).toBe("prp_publish");
     expect(body.conversation.filter((turn) => turn.role === "user")).toHaveLength(1);
+  });
+
+  it("keeps the act that ran on screen, with its outcome, once that card arrives", async () => {
+    await confirmThePublish(true, proposal(false, "prp_release"));
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".qcms-acard")).toHaveLength(2);
+    });
+
+    const kept = document.querySelector(".qcms-acard[data-kept]");
+    expect(kept?.querySelector(".qcms-acard__result")?.textContent).toBe(
+      t("agent.card.result.done.one", { count: 1 }),
+    );
+    expect(
+      document.querySelector(".qcms-acard:not([data-kept]) .qcms-acard__result"),
+      "the card still waiting has reported nothing",
+    ).toBeNull();
   });
 
   it("waits to be asked where the plan promised nothing", async () => {
