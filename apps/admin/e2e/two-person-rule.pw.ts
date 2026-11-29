@@ -29,13 +29,8 @@ let approverSecret = "";
 
 let proposalId = "";
 
-test.beforeAll(async () => {
-  await createTestAdmin(PROPOSER);
-  await createTestAdmin(APPROVER);
-});
-
 // Reset the shared switch even after failure: serial retries restart at the test that expects it off.
-test.afterAll(async () => {
+async function resetSharedSwitch(): Promise<void> {
   const handle = openDbHandle(readFixtures().databaseUrl);
   try {
     await handle.query(
@@ -53,6 +48,18 @@ test.afterAll(async () => {
   } finally {
     await handle.close();
   }
+}
+
+// Establish the precondition rather than inherit it: the workspace is shared, and a pending
+// request another spec left behind serves the Settings switch disabled.
+test.beforeAll(async () => {
+  await createTestAdmin(PROPOSER);
+  await createTestAdmin(APPROVER);
+  await resetSharedSwitch();
+});
+
+test.afterAll(async () => {
+  await resetSharedSwitch();
 });
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

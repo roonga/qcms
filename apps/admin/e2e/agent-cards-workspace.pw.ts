@@ -47,11 +47,18 @@ let totpSecret = "";
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
   await createTestAdmin(SUBJECT);
+  await clearSecondApprover();
 });
 
+// The held card leaves a pending request behind, and the next spec's Settings switch is
+// disabled while one stands, so the switch and its request are cleared together.
 async function clearSecondApprover(): Promise<void> {
   const handle = openDbHandle(readFixtures().databaseUrl);
   try {
+    await handle.query(
+      `delete from control."approval_requests" where workspace_id = $1 and status = 'pending'`,
+      [WORKSPACE_ID],
+    );
     await handle.query(
       `update control."organization" set "requireSecondApprover" = false where id = $1`,
       [WORKSPACE_ID],

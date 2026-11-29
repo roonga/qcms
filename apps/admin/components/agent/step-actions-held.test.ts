@@ -5,6 +5,8 @@ import { runPlan } from "@/lib/agent/runner";
 import { t } from "@/lib/i18n/en";
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
 
+import { runStepAction } from "./step-actions";
+
 /*
  * Criterion 91's second half: a step whose act the API stores for an Approver is not applied,
  * so the card holds the plan there. A 202 read as success would report a change nobody made.
@@ -58,7 +60,6 @@ function proposalOf(step: AgentPlanStep): AgentProposal {
 }
 
 async function runOne(step: AgentPlanStep) {
-  const { runStepAction } = await import("./step-actions");
   const proposal = proposalOf(step);
   return runPlan({
     proposal,
