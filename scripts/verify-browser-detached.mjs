@@ -429,9 +429,13 @@ export function devServerPorts() {
 /**
  * Starting a suite over a warm `.next-dev` fails the first admin specs at sign-in, so the
  * dev output is cleared before the run. Refused, never forced, while anything in this
- * checkout still serves from it: another seat's run shares these folders.
+ * checkout still serves from it: another seat's run in this tree shares these folders.
  *
- * @param {{ repoRoot?: string; ports?: number[]; listeners?: (ports: number[]) => PortListener[]; ownership?: (pid: number | undefined, options?: { repoRoot?: string }) => PortOwnership; remove?: (path: string) => void; exists?: (path: string) => boolean; note?: (line: string) => void }} [options]
+ * The question is the checkout and nothing else, so `other-run` is not asked for here:
+ * another detached runner's dev servers are only ours when they are in this tree, and a
+ * neighbouring worktree's run has `.next-dev` of its own.
+ *
+ * @param {{ repoRoot?: string; ports?: number[]; listeners?: (ports: number[]) => PortListener[]; ownership?: (pid: number | undefined, options?: { repoRoot?: string; isForeignSupervisor?: (pid: number) => boolean }) => PortOwnership; remove?: (path: string) => void; exists?: (path: string) => boolean; note?: (line: string) => void }} [options]
  * @returns {{ cleared: string[]; blockedBy: PortListener[] }}
  */
 export function clearDevBuilds({
@@ -446,8 +450,11 @@ export function clearDevBuilds({
   note = () => {},
 } = {}) {
   const blockedBy = listeners(ports)
-    .map((listener) => ({ ...listener, ownership: ownership(listener.pid, { repoRoot }) }))
-    .filter((listener) => isOwnProcess(listener.ownership) || listener.ownership === "other-run");
+    .map((listener) => ({
+      ...listener,
+      ownership: ownership(listener.pid, { repoRoot, isForeignSupervisor: () => false }),
+    }))
+    .filter((listener) => isOwnProcess(listener.ownership));
 
   if (blockedBy.length > 0) {
     note(
@@ -1109,7 +1116,7 @@ function gitEntryExists(path) {
  * `other-run`. Nothing else is signalled.
  *
  * @param {number | undefined} pid
- * @param {{ ancestors?: Set<number>; repoRoot?: string; parent?: (pid: number) => number | undefined; workingDirectory?: (pid: number) => string | undefined; checkoutRoot?: (directory: string) => string | undefined }} options
+ * @param {{ ancestors?: Set<number>; repoRoot?: string; parent?: (pid: number) => number | undefined; workingDirectory?: (pid: number) => string | undefined; checkoutRoot?: (directory: string) => string | undefined; isForeignSupervisor?: (pid: number) => boolean }} options
  * @returns {PortOwnership}
  */
 export function ownershipOf(

@@ -1278,29 +1278,35 @@ describe("clearing the dev build output before a run", () => {
     expect(lines.join("\n")).toContain("4242");
   });
 
-  it("refuses for another detached run of this checkout, at any seat", () => {
+  it("asks about the checkout rather than which run started the holder", () => {
     const root = tree();
-    const result = clearDevBuilds({
+    const asked: boolean[] = [];
+    clearDevBuilds({
       repoRoot: root,
       listeners: () => [{ port: 7940, pid: 99 }],
-      ownership: () => "other-run",
-      remove: () => {
-        throw new Error("must not remove anything");
+      ownership: (_pid, options) => {
+        asked.push(options?.isForeignSupervisor?.(99) ?? true);
+        return "same-tree";
       },
     });
 
-    expect(result.blockedBy.map((listener) => listener.ownership)).toEqual(["other-run"]);
+    // A neighbouring worktree's detached run holds a port and has `.next-dev` of its own,
+    // so `other-run` must not be the answer this clear turns on.
+    expect(asked).toEqual([false]);
   });
 
-  it("clears for a holder in another checkout, which has dev output of its own", () => {
+  it("clears for a holder outside this checkout, which has dev output of its own", () => {
     const root = tree();
-    const result = clearDevBuilds({
-      repoRoot: root,
-      listeners: () => [{ port: 7040, pid: 99 }],
-      ownership: () => "foreign-tree",
-    });
-
-    expect(result.cleared).toEqual(DEV_BUILD_DIRECTORIES);
+    for (const ownership of ["foreign-tree", "unattributable"] as const) {
+      const fresh = tree();
+      const result = clearDevBuilds({
+        repoRoot: fresh,
+        listeners: () => [{ port: 7040, pid: 99 }],
+        ownership: () => ownership,
+      });
+      expect(result.cleared, ownership).toEqual(DEV_BUILD_DIRECTORIES);
+    }
+    expect(existsSync(root)).toBe(true);
   });
 
   it("watches every seat's admin and portal ports, because the folders are per checkout", () => {
