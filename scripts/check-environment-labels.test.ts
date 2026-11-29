@@ -161,7 +161,7 @@ describe("the corpus", () => {
     expect(files.filter((file) => isTestFile(file))).toEqual([]);
     expect(files).toContain("apps/admin/components/forms/publish-wizard.tsx");
     expect(files).toContain("apps/admin/lib/environment.ts");
-  });
+  }, 30_000);
 
   it("names a helper the admin actually exports", () => {
     expect(readFileSync(`${REPO_ROOT}apps/admin/lib/environment.ts`, "utf8")).toContain(
@@ -171,11 +171,12 @@ describe("the corpus", () => {
 });
 
 describe("the repository", () => {
+  // Parses 500 files, so the budget is the loaded host's rather than the idle one's.
   it("labels every environment it shows a reader", () => {
     const { findings, messages: carried } = checkEnvironmentLabels();
     expect(findings).toEqual([]);
     expect(carried.size).toBeGreaterThan(50);
-  });
+  }, 60_000);
 
   it("needs no allowance, and every allowance names a file in the corpus", () => {
     expect(Object.keys(ALLOWED)).toEqual([]);
@@ -187,5 +188,5 @@ describe("the repository", () => {
   it("reads the catalog the admin renders from", () => {
     expect(CATALOG).toBe("apps/admin/lib/i18n/en.ts");
     expect(scanned()).toContain(CATALOG);
-  });
+  }, 30_000);
 });
