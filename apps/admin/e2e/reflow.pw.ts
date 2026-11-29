@@ -83,8 +83,7 @@ async function documentWidth(page: Page, path: string, width: number): Promise<n
 // to fix rather than a width alone. Data this sweep never wrote can be what widens a screen.
 async function overflowing(page: Page, width: number): Promise<readonly string[]> {
   return page.evaluate((limit) => {
-    const past = (element: Element): boolean =>
-      element.getBoundingClientRect().right > limit + 0.5;
+    const past = (element: Element): boolean => element.getBoundingClientRect().right > limit + 0.5;
     const named: string[] = [];
     for (const element of document.querySelectorAll("*")) {
       const box = element.getBoundingClientRect();
