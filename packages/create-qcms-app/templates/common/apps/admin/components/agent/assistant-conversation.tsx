@@ -34,7 +34,6 @@ import {
   dismissReveal,
   expireCard,
   firstPendingStep,
-  holdsReveal,
   initialCard,
   requestStop,
   showsMarker,
