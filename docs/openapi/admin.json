@@ -1071,6 +1071,102 @@
                 "ins_i2"
               ]
             }
+          },
+          "proposed": {
+            "type": "object",
+            "properties": {
+              "holdId": {
+                "type": "string",
+                "pattern": "^hld_[a-z0-9]{8,48}$/u"
+              },
+              "token": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8192
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "n": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 24
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "question.create",
+                        "question.saveDraft",
+                        "question.newVersion"
+                      ]
+                    },
+                    "args": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "nullable": true
+                      }
+                    },
+                    "placement": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "stepId": {
+                              "type": "string",
+                              "pattern": "^stp_[a-z0-9_]+$",
+                              "description": "The step of the open draft the new question goes on."
+                            },
+                            "position": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 500,
+                              "description": "Zero-based index on that step. The end when absent."
+                            }
+                          },
+                          "required": [
+                            "stepId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "repin": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ],
+                              "description": "Move the form's pin of this question to the version this step creates."
+                            }
+                          },
+                          "required": [
+                            "repin"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "n",
+                    "kind",
+                    "args"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 25
+              }
+            },
+            "required": [
+              "holdId",
+              "token",
+              "steps"
+            ],
+            "additionalProperties": false,
+            "description": "The agent builder's held proposal and its hold token: question versions the assistant proposed and nobody has saved, compiled in memory as drafts and never stored or logged. Refused with the agent flag off."
           }
         },
         "required": [
