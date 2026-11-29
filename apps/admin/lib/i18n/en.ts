@@ -627,7 +627,7 @@ export const messages = {
   "forms.open": "Open form {name}",
   /** Name the row's own form: a column of triggers is otherwise a column of identical names. */
   "forms.rowActions": "Actions for form {name}",
-  "forms.menu.agentBuilder": "Edit with the assistant",
+  "forms.menu.agentBuilder": "Edit with the agent builder",
   "forms.column.form": "Form",
   "forms.column.locale": "Locale",
   "forms.column.status": "Availability",
