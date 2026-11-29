@@ -57,25 +57,85 @@ export function parseFlags(argv) {
 }
 
 /**
- * Scans the top-level `volumes:` block, two-space keys only, so a service's own `volumes:`
- * list and a volume's driver options are not read as declarations.
+ * @param {string} line
+ * @returns {string}
+ */
+function withoutComment(line) {
+  const at = /(?:^|\s)#/.exec(line);
+  return at === null ? line : line.slice(0, at.index);
+}
+
+/**
+ * @param {string} value
+ * @returns {string}
+ */
+function unquote(value) {
+  const quoted = /^(["'])(.*)\1$/.exec(value.trim());
+  return quoted === null ? value.trim() : quoted[2];
+}
+
+/**
+ * @typedef {object} DeclaredVolume
+ * @property {string} key the name under `volumes:`
+ * @property {string} [name] a `name:` override, which Compose uses verbatim
+ * @property {boolean} external
+ */
+
+/**
+ * Reads the top-level `volumes:` block: its own keys, a `name:` override and `external: true`. It
+ * covers the shapes this file and its neighbours use, not all of YAML, so what Compose removes is
+ * Compose's answer and this is the declaration the dry run reports.
  *
  * @param {string} text
- * @returns {string[]}
+ * @returns {DeclaredVolume[]}
  */
 export function declaredVolumes(text) {
-  const names = [];
+  /** @type {DeclaredVolume[]} */
+  const entries = [];
   let inBlock = false;
-  for (const line of text.split("\n")) {
-    if (/^volumes:\s*$/.test(line)) {
-      inBlock = true;
+  /** @type {number | undefined} */
+  let keyIndent;
+  /** @type {DeclaredVolume | undefined} */
+  let current;
+  for (const raw of text.split("\n")) {
+    const line = withoutComment(raw).replace(/\s+$/, "");
+    if (line.trim() === "") continue;
+    const indent = line.length - line.trimStart().length;
+    if (!inBlock) {
+      if (/^volumes:\s*$/.test(line)) inBlock = true;
       continue;
     }
-    if (!inBlock) continue;
-    const entry = /^ {2}([A-Za-z0-9][\w.-]*):/.exec(line);
-    if (entry?.[1] !== undefined) names.push(entry[1]);
-    else if (line.trim() !== "" && !/^\s/.test(line)) break;
+    if (indent === 0) break;
+    if (keyIndent === undefined) keyIndent = indent;
+    if (indent > keyIndent) {
+      const nested = /^(["']?)([A-Za-z0-9][\w.-]*)\1\s*:\s*(.*)$/.exec(line.trim());
+      if (nested === null || current === undefined) continue;
+      const value = unquote(nested[3]);
+      if (nested[2] === "name" && value !== "") current.name = value;
+      if (nested[2] === "external") current.external = /^(true|yes|on)$/i.test(value);
+      continue;
+    }
+    const entry = /^(["']?)([A-Za-z0-9][\w.-]*)\1\s*:/.exec(line.trim());
+    if (entry === null) break;
+    current = { key: entry[2], external: false };
+    entries.push(current);
   }
+  return entries;
+}
+
+/**
+ * Compose names a volume `<project>_<key>` unless the declaration overrides it, and leaves an
+ * external one alone, so those are reported apart from what the reset takes.
+ *
+ * @param {string} project
+ * @param {readonly DeclaredVolume[]} declared
+ * @returns {{ removed: string[]; external: string[] }}
+ */
+export function projectVolumeNames(project, declared) {
+  /** @type {{ removed: string[]; external: string[] }} */
+  const names = { removed: [], external: [] };
+  for (const volume of declared)
+    names[volume.external ? "external" : "removed"].push(volume.name ?? `${project}_${volume.key}`);
   return names;
 }
 
@@ -84,10 +144,10 @@ export function declaredVolumes(text) {
  * `scripts/ports.mjs` alone: a changed formula there would otherwise name another lane's stack.
  *
  * @param {number} seat
+ * @param {string} [fromPorts]
  * @returns {string}
  */
-export function devProjectName(seat) {
-  const fromPorts = composeProjectName(seat);
+export function devProjectName(seat, fromPorts = composeProjectName(seat)) {
   const expected = seat === DEFAULT_PORT_SEAT ? "qcms-dev" : `qcms-dev-s${String(seat)}`;
   if (fromPorts !== expected) {
     throw new UsageError(
@@ -141,11 +201,25 @@ export function projectMismatchMessage(named, project) {
 }
 
 /**
+ * @param {number} seat
+ * @returns {string}
+ */
+export function seatZeroFlagMessage(seat) {
+  return [
+    `${SEAT_ZERO_FLAG} says "yes, seat 0", and this run named seat ${String(seat)}.`,
+    "",
+    `Only seat 0 takes a second confirmation. Drop the flag, and check with`,
+    "`docker compose ls` that no other lane is on this seat before running it.",
+  ].join("\n");
+}
+
+/**
  * @typedef {object} ResetPlan
  * @property {number} seat
  * @property {string} project
  * @property {string[]} volumes
- * @property {number} dbPort
+ * @property {string[]} externalVolumes
+ * @property {string} dbPort
  * @property {boolean} dryRun
  */
 
@@ -173,6 +247,8 @@ export function planReset({
   const seat = resolvePortSeat(raw);
   if (seat === DEFAULT_PORT_SEAT && !flags.confirmSeatZero)
     throw new UsageError(seatZeroMessage(seat));
+  if (seat !== DEFAULT_PORT_SEAT && flags.confirmSeatZero)
+    throw new UsageError(seatZeroFlagMessage(seat));
 
   const project = devProjectName(seat);
   const named = (environment.COMPOSE_PROJECT_NAME ?? "").trim();
@@ -180,16 +256,18 @@ export function planReset({
     throw new UsageError(projectMismatchMessage(named, project));
 
   const declared = declaredVolumes(readFileSync(join(repoRoot, COMPOSE_FILE), "utf8"));
-  if (declared.length === 0)
+  const volumes = projectVolumeNames(project, declared);
+  if (volumes.removed.length === 0)
     throw new UsageError(
-      `${COMPOSE_FILE} declares no top-level volume, so ${COMMAND} cannot say what it would remove.`,
+      `${COMPOSE_FILE} declares no removable top-level volume for project ${project}, so ${COMMAND} would reset nothing.`,
     );
 
   return {
     seat,
     project,
-    volumes: declared.map((name) => `${project}_${name}`),
-    dbPort: stablePort("postgres", seat),
+    volumes: volumes.removed,
+    externalVolumes: volumes.external,
+    dbPort: environment.QCMS_DB_PORT?.trim() || String(stablePort("postgres", seat)),
     dryRun: flags.dryRun,
   };
 }
@@ -229,8 +307,8 @@ export function upArgs(plan) {
 }
 
 /**
- * The same values `scripts/dev-stack.mjs` brings this stack up with, so the container the reset
- * leaves behind is the one `pnpm dev:admin` would have created.
+ * The values `scripts/dev-stack.mjs` brings this stack up with, down to deferring to a supplied
+ * `QCMS_DB_PORT`, so the container the reset leaves is the one `pnpm dev:admin` would have created.
  *
  * @param {ResetPlan} plan
  * @param {NodeJS.ProcessEnv} [environment]
@@ -239,7 +317,7 @@ export function upArgs(plan) {
 export function composeEnvironment(plan, environment = process.env) {
   return {
     ...environment,
-    QCMS_DB_PORT: String(plan.dbPort),
+    QCMS_DB_PORT: plan.dbPort,
     QCMS_DB_USER: environment.QCMS_DB_USER ?? "qcms",
     QCMS_DB_PASSWORD: environment.QCMS_DB_PASSWORD ?? "qcms",
     QCMS_DB_NAME: environment.QCMS_DB_NAME ?? "qcms",
@@ -248,10 +326,11 @@ export function composeEnvironment(plan, environment = process.env) {
 
 /**
  * @param {ResetPlan} plan
+ * @param {NodeJS.ProcessEnv} [environment]
  * @returns {string[]}
  */
-export function dryRunLines(plan) {
-  return [
+export function dryRunLines(plan, environment = process.env) {
+  const lines = [
     "",
     `${COMMAND} ${DRY_RUN_FLAG}: nothing was removed.`,
     "",
@@ -259,7 +338,15 @@ export function dryRunLines(plan) {
     `  compose file     ${COMPOSE_FILE}`,
     `  compose project  ${plan.project}`,
     `  volumes removed  ${plan.volumes.join(", ")}`,
-    `  brought back on  port ${String(plan.dbPort)}`,
+    `  brought back on  port ${plan.dbPort}`,
+  ];
+  if (plan.externalVolumes.length > 0)
+    lines.push(`  left alone       ${plan.externalVolumes.join(", ")} (declared external)`);
+  for (const name of ["DOCKER_HOST", "DOCKER_CONTEXT"]) {
+    const value = (environment[name] ?? "").trim();
+    if (value !== "") lines.push(`  ${name.padEnd(16)} ${value}`);
+  }
+  lines.push(
     "",
     "  would run:",
     `    ${DOCKER} ${downArgs(plan).join(" ")}`,
@@ -267,8 +354,11 @@ export function dryRunLines(plan) {
     "",
     `  Both commands name project ${plan.project}, so nothing outside it is touched: no`,
     "  other seat, and not the solo Compose stack or the full-stack e2e stack.",
+    `  Compose decides what goes with --volumes; the list above is what ${COMPOSE_FILE}`,
+    "  declares for this project.",
     "",
-  ];
+  );
+  return lines;
 }
 
 /**
@@ -278,8 +368,8 @@ export function dryRunLines(plan) {
 export function doneLines(plan) {
   return [
     "",
-    `  Project ${plan.project} is back up on port ${String(plan.dbPort)} with an empty database:`,
-    `  ${plan.volumes.join(", ")} was removed with it.`,
+    `  Project ${plan.project} is back up on port ${plan.dbPort} with an empty database:`,
+    `  ${plan.volumes.join(", ")} went with it.`,
     "",
     "  It holds no schema and no account yet. Start the stack to migrate and seed it, then",
     "  create the first administrator (docs/DEVELOPER_GUIDE.md):",
@@ -302,7 +392,7 @@ export function main({ argv = process.argv.slice(2) } = {}) {
   }
   log(`removing project ${plan.project} with ${plan.volumes.join(", ")} ...`);
   runProcess(DOCKER, downArgs(plan), composeEnvironment(plan));
-  log(`bringing project ${plan.project} back up on port ${String(plan.dbPort)} ...`);
+  log(`bringing project ${plan.project} back up on port ${plan.dbPort} ...`);
   runProcess(DOCKER, upArgs(plan), composeEnvironment(plan));
   process.stdout.write(doneLines(plan).join("\n") + "\n");
 }

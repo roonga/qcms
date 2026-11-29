@@ -49,14 +49,19 @@ dev:admin:fresh`, which removes this seat's `qcms-dev-s<N>` project with its dat
 brings it back empty: one named command, rather than a lane dropping a Docker volume by
 hand. `seed.requires` is the prose beside it, and `seed.expect` is the half the checks read.
 
+**Never a seat another lane is on.** The command refuses to guess a seat but cannot tell
+whose stack one holds, so read the existing `qcms-dev-s<N>` projects off `docker compose ls`
+before naming yours. Only seat 0 takes a second confirmation: it is the Code Owner's own
+stack, refused without both `QCMS_PORT_SEAT=0` and `--confirm-seat-0`, and an eval runs on
+another seat rather than passing that flag. `--dry-run` prints the project and the declared
+volumes and removes nothing.
+
 Stop `pnpm dev:admin` before the reset and start it again afterwards: the API holds
 connections to the database that goes, and the restart is what migrates and seeds the empty
-one. Then create the administrator again (`docs/DEVELOPER_GUIDE.md`). `--dry-run` prints the
-project and the volume without removing anything. Seat 0 is the Code Owner's own stack and
-is refused unless both `QCMS_PORT_SEAT=0` and `--confirm-seat-0` are given, so an eval runs
-on another seat. **Not `pnpm dev:fresh`:** that resets the solo Compose stack
-(`qcms-local-stack*`), which is a different database and publishes no API for
-`end-state.mjs` to read.
+one. Nothing checks for that running stack, so it is yours to stop. Then create the
+administrator again (`docs/DEVELOPER_GUIDE.md`). **Not `pnpm dev:fresh`:** that resets the
+solo Compose stack (`qcms-local-stack*`), which is a different database and publishes no API
+for `end-state.mjs` to read.
 
 **The chain starting from `publish-and-test-link` runs in one order, and the counts are
 written for it:**

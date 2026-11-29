@@ -109,6 +109,11 @@ empty, which is what the assistant review's `seed.reset: fresh` asks for
 Compose** stack (`qcms-local-stack*`) instead: two different stacks with two different databases,
 and neither command can reach the other's.
 
+**Name your own seat, and never a seat another lane is on.** The command refuses to guess one, but
+it cannot tell whose stack a seat holds: nothing stops you naming a seat someone else is working on,
+and it would take their database. Run `docker compose ls` first and read off which `qcms-dev-s<N>`
+projects exist.
+
 ```sh
 # What it would remove. Writes nothing and runs no Docker command.
 QCMS_PORT_SEAT=7 pnpm dev:admin:fresh --dry-run
@@ -116,7 +121,7 @@ QCMS_PORT_SEAT=7 pnpm dev:admin:fresh --dry-run
 # Do it. Stop `pnpm dev:admin` first: its API is holding connections to the database that goes.
 QCMS_PORT_SEAT=7 pnpm dev:admin:fresh
 
-# Seat 0 is the developer's own stack, so it takes a second yes.
+# Seat 0, and only seat 0, takes a second yes: it is the developer's own stack.
 QCMS_PORT_SEAT=0 pnpm dev:admin:fresh --confirm-seat-0
 ```
 
@@ -126,14 +131,22 @@ It deletes a database, so each guard is a refusal rather than a warning:
   `assertTeardownSeatChosen`, the same rule `pnpm dev:down` uses (`docs/PORTS.md`).
 - **Seat 0 needs `--confirm-seat-0` as well as `QCMS_PORT_SEAT=0`.** An explicit seat 0 on its own
   is refused, because it is the stack a developer lives in and the one holding an enrolled
-  authenticator.
+  authenticator. No other seat takes that flag: passing it elsewhere is refused too, so it never
+  becomes something you type by habit.
 - **The project has to be this seat's dev:admin project.** A `COMPOSE_PROJECT_NAME` naming anything
   else is refused, and so is a `scripts/ports.mjs` that stops returning `qcms-dev` or
   `qcms-dev-s<N>` for the seat.
-- **Only that project is ever named.** Both halves pass `--project-name`, so no other seat, the solo
-  stack and the e2e stack are unreachable from here, whatever is running.
-- The volume list is read out of the compose file rather than written down twice, so a dry run
-  cannot understate what goes.
+- **Only that project is ever named.** Both halves pass `--project-name`, so neither can reach
+  another seat, the solo stack or the e2e stack, whatever is running.
+- **Compose decides what `--volumes` removes.** The dry run prints the volumes
+  `docker-compose.dev.yml` declares for this project, read out of the file rather than written down
+  twice, and names any it declares `external`, which `down` leaves alone. It is the declaration, not
+  a reading of the daemon.
+
+What it does not check is whether anything is using that stack. A `pnpm dev:admin` left running on
+the seat keeps its connections to a database that is about to go, and the reset will not say so
+(ruled out deliberately: a liveness probe here would be a second, weaker copy of the browser
+harness's occupancy check). Stop it yourself first.
 
 The database comes back with no schema and no account. `pnpm dev:admin` migrates and seeds it on the
 next start, and the first administrator comes from `pnpm qcms:create-admin` as above.

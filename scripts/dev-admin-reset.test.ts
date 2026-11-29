@@ -19,6 +19,7 @@ import {
   dryRunLines,
   parseFlags,
   planReset,
+  projectVolumeNames,
   upArgs,
   usageLine,
 } from "./dev-admin-reset.mjs";
@@ -51,10 +52,12 @@ function plan(environment: Record<string, string>, argv: string[] = [], root = R
   return planReset({ argv, environment, repoRoot: root });
 }
 
+const keysOf = (text: string): string[] => declaredVolumes(text).map((volume) => volume.key);
+
 describe("declaredVolumes", () => {
   it("reads the one volume docker-compose.dev.yml declares", () => {
     expect(declaredVolumes(readFileSync(join(REPO_ROOT, COMPOSE_FILE), "utf8"))).toEqual([
-      "qcms-pgdata",
+      { key: "qcms-pgdata", external: false },
     ]);
   });
 
@@ -70,7 +73,7 @@ describe("declaredVolumes", () => {
       "  qcms-pgdata:",
       "",
     ].join("\n");
-    expect(declaredVolumes(text)).toEqual(["qcms-pgdata"]);
+    expect(keysOf(text)).toEqual(["qcms-pgdata"]);
   });
 
   it("reads every top-level volume without reading a volume's driver options", () => {
@@ -83,17 +86,85 @@ describe("declaredVolumes", () => {
       "      type: tmpfs",
       "",
     ].join("\n");
-    expect(declaredVolumes(text)).toEqual(["qcms-pgdata", "qcms-artifacts"]);
+    expect(keysOf(text)).toEqual(["qcms-pgdata", "qcms-artifacts"]);
+  });
+
+  it("keeps reading past a comment at any indentation, including column 0", () => {
+    const text = [
+      "volumes:",
+      "# the block's own comment, flush left",
+      "  qcms-pgdata: # trailing",
+      "  # indented comment",
+      "  qcms-second:",
+      "",
+    ].join("\n");
+    expect(keysOf(text)).toEqual(["qcms-pgdata", "qcms-second"]);
+  });
+
+  it("reads a quoted key", () => {
+    expect(keysOf(["volumes:", '  "qcms-pgdata":', "  'qcms-second':", ""].join("\n"))).toEqual([
+      "qcms-pgdata",
+      "qcms-second",
+    ]);
+  });
+
+  it("reads a four-space block as readily as a two-space one", () => {
+    expect(
+      keysOf(["volumes:", "    qcms-pgdata:", "        driver: local", ""].join("\n")),
+    ).toEqual(["qcms-pgdata"]);
+  });
+
+  it("takes a name override, which Compose uses verbatim", () => {
+    expect(
+      declaredVolumes(["volumes:", "  qcms-pgdata:", '    name: "shared-pgdata"', ""].join("\n")),
+    ).toEqual([{ key: "qcms-pgdata", name: "shared-pgdata", external: false }]);
+  });
+
+  it("marks an external volume, whatever spelling says so", () => {
+    expect(
+      declaredVolumes(
+        ["volumes:", "  one:", "    external: true", "  two:", '    external: "yes"', ""].join(
+          "\n",
+        ),
+      ),
+    ).toEqual([
+      { key: "one", external: true },
+      { key: "two", external: true },
+    ]);
   });
 
   it("stops at the next top-level key", () => {
-    expect(declaredVolumes(["volumes:", "  one:", "networks:", "  two:", ""].join("\n"))).toEqual([
-      "one",
-    ]);
+    expect(keysOf(["volumes:", "  one:", "networks:", "  two:", ""].join("\n"))).toEqual(["one"]);
   });
 
   it("finds nothing in a file that declares no volumes", () => {
     expect(declaredVolumes("services:\n  postgres:\n    image: postgres:16-alpine\n")).toEqual([]);
+  });
+});
+
+describe("projectVolumeNames", () => {
+  it("prefixes a declared key with the project", () => {
+    expect(projectVolumeNames("qcms-dev-s7", [{ key: "qcms-pgdata", external: false }])).toEqual({
+      removed: ["qcms-dev-s7_qcms-pgdata"],
+      external: [],
+    });
+  });
+
+  it("uses a name override as given, since Compose does not prefix one", () => {
+    expect(
+      projectVolumeNames("qcms-dev-s7", [
+        { key: "qcms-pgdata", name: "shared-pgdata", external: false },
+      ]),
+    ).toEqual({ removed: ["shared-pgdata"], external: [] });
+  });
+
+  it("reports an external volume apart from what goes, because down leaves it", () => {
+    expect(
+      projectVolumeNames("qcms-dev-s7", [
+        { key: "qcms-pgdata", external: false },
+        { key: "kept", external: true },
+      ]),
+    ).toEqual({ removed: ["qcms-dev-s7_qcms-pgdata"], external: ["qcms-dev-s7_kept"] });
   });
 });
 
@@ -113,6 +184,30 @@ describe("devProjectName", () => {
   it("refuses a seat outside the allocation rather than composing a project name for it", () => {
     expect(() => devProjectName(10)).toThrow(/out of range/);
     expect(() => devProjectName(-1)).toThrow(/out of range/);
+  });
+
+  it("refuses when ports.mjs names a project this command does not recognise", () => {
+    expect(() => devProjectName(7, "qcms-local-stack-s7")).toThrow(
+      /not the one\s+this command is allowed to remove/,
+    );
+    expect(() => devProjectName(7, "qcms-dev")).toThrow(/qcms-dev-s7/);
+    expect(() => devProjectName(0, "qcms-dev-s0")).toThrow(/qcms-dev/);
+  });
+
+  it("returns the shape it expects, not the name it was handed", () => {
+    expect(devProjectName(7, "qcms-dev-s7")).toBe("qcms-dev-s7");
+    expect(devProjectName(0, "qcms-dev")).toBe("qcms-dev");
+  });
+
+  it("names both sides in the refusal, so the disagreement is readable", () => {
+    let message = "";
+    try {
+      devProjectName(7, "qcms-local-stack-s7");
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toContain("qcms-local-stack-s7");
+    expect(message).toContain("qcms-dev-s7");
   });
 });
 
@@ -172,6 +267,12 @@ describe("planReset seat guards", () => {
   it("needs no confirmation flag on any other seat", () => {
     expect(plan({ QCMS_PORT_SEAT: "7" }).project).toBe("qcms-dev-s7");
   });
+
+  it("refuses the seat-0 confirmation on a seat that is not 0, so it stays a habit nobody forms", () => {
+    expect(() => plan({ QCMS_PORT_SEAT: "7" }, [SEAT_ZERO_FLAG])).toThrow(
+      /Only seat 0 takes a second confirmation/,
+    );
+  });
 });
 
 describe("planReset project guard", () => {
@@ -198,15 +299,22 @@ describe("the plan a reset runs", () => {
       seat: 7,
       project: "qcms-dev-s7",
       volumes: ["qcms-dev-s7_qcms-pgdata"],
-      dbPort: stablePort("postgres", 7),
+      externalVolumes: [],
+      dbPort: String(stablePort("postgres", 7)),
       dryRun: false,
     });
   });
 
-  it("refuses when the compose file declares no volume, so a dry run cannot understate", () => {
+  it("refuses when the compose file declares nothing this reset would remove", () => {
     const root = scratchCheckout("primary");
     writeFileSync(join(root, COMPOSE_FILE), "services:\n  postgres:\n    image: postgres\n");
-    expect(() => plan({ QCMS_PORT_SEAT: "7" }, [], root)).toThrow(/declares no top-level volume/);
+    expect(() => plan({ QCMS_PORT_SEAT: "7" }, [], root)).toThrow(/would reset nothing/);
+  });
+
+  it("refuses when the only declared volume is external, since down leaves one alone", () => {
+    const root = scratchCheckout("primary");
+    writeFileSync(join(root, COMPOSE_FILE), "volumes:\n  qcms-pgdata:\n    external: true\n");
+    expect(() => plan({ QCMS_PORT_SEAT: "7" }, [], root)).toThrow(/would reset nothing/);
   });
 
   it("names the project on both halves and removes volumes on the down half only", () => {
@@ -248,10 +356,19 @@ describe("the plan a reset runs", () => {
     expect(environment.QCMS_DB_NAME).toBe("other");
     expect(environment.QCMS_DB_PASSWORD).toBe("supplied");
   });
+
+  it("defers to a supplied QCMS_DB_PORT, as scripts/dev-stack.mjs does", () => {
+    // Another seat's allocated postgres port, so the value cannot be the one seat 7 computes.
+    const supplied = String(stablePort("postgres", 8));
+    const planned = plan({ QCMS_PORT_SEAT: "7", QCMS_DB_PORT: supplied });
+    expect(planned.dbPort).toBe(supplied);
+    expect(composeEnvironment(planned, { QCMS_DB_PORT: supplied }).QCMS_DB_PORT).toBe(supplied);
+    expect(planned.project).toBe("qcms-dev-s7");
+  });
 });
 
 describe("what a dry run prints", () => {
-  const lines = dryRunLines(plan({ QCMS_PORT_SEAT: "7" }, [DRY_RUN_FLAG])).join("\n");
+  const lines = dryRunLines(plan({ QCMS_PORT_SEAT: "7" }, [DRY_RUN_FLAG]), {}).join("\n");
 
   it("names the project, the volume and the port, and says nothing was removed", () => {
     expect(lines).toContain("nothing was removed");
@@ -270,6 +387,39 @@ describe("what a dry run prints", () => {
   it("names no other seat's project", () => {
     expect(lines).not.toContain("qcms-dev-s8");
     expect(lines).not.toMatch(/qcms-local-stack\S/);
+  });
+
+  it("says Compose decides what goes rather than claiming the list is the whole answer", () => {
+    expect(lines).toContain("Compose decides what goes with --volumes");
+    expect(lines).toContain("declares for this project");
+  });
+
+  it("names the daemon it would reach when the environment points somewhere", () => {
+    const planned = plan({ QCMS_PORT_SEAT: "7" }, [DRY_RUN_FLAG]);
+    const printed = dryRunLines(planned, {
+      DOCKER_HOST: "ssh://elsewhere",
+      DOCKER_CONTEXT: "remote",
+    }).join("\n");
+    expect(printed).toContain("DOCKER_HOST");
+    expect(printed).toContain("ssh://elsewhere");
+    expect(printed).toContain("remote");
+    expect(lines).not.toContain("DOCKER_HOST");
+  });
+
+  it("reports a volume Compose would leave alone apart from what goes", () => {
+    const printed = dryRunLines(
+      {
+        seat: 7,
+        project: "qcms-dev-s7",
+        volumes: ["qcms-dev-s7_qcms-pgdata"],
+        externalVolumes: ["kept"],
+        dbPort: "7720",
+        dryRun: true,
+      },
+      {},
+    ).join("\n");
+    expect(printed).toContain("left alone");
+    expect(printed).toContain("kept (declared external)");
   });
 
   it("points at the command that migrates and seeds the empty database", () => {
