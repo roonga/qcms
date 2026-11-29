@@ -337,11 +337,9 @@ async function takenQuestionIdRefusal(
 }
 
 /**
- * ADR-41's pin gate asked before any card or hold exists: a form may pin a published
- * version its own workspace owns or one the shared library owns, so a question written
- * anywhere else leaves a draft whose Publish is refused as a foreign pin. It names no
- * workspace at all, so the refusal reads the same whether or not this caller holds the
- * one the step aimed at.
+ * ADR-41's pin gate, asked before a card or a hold exists: a question written outside the
+ * form's own workspace or the shared library leaves a draft Publish would refuse. The refusal
+ * names no workspace, so it reads the same whether or not the caller holds the one named.
  */
 async function foreignWorkspaceRefusal(
   input: ProposeInput,
