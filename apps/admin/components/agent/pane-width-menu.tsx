@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { Menu } from "@/components/kit";
 import { AssistTip, useAssistTip } from "@/components/forms/assist-tip";
@@ -27,10 +27,8 @@ function describeMenu(note: HTMLElement | null): void {
 }
 
 /** The popover is portalled, so its events bubble here through React but are not inside the span. */
-function onTrigger<E extends FocusEvent | KeyboardEvent>(handle: (event: E) => void) {
-  return (event: E) => {
-    if (event.currentTarget.contains(event.target as Node)) handle(event);
-  };
+function fromTrigger(event: { readonly currentTarget: Element; readonly target: EventTarget }) {
+  return event.target instanceof Node && event.currentTarget.contains(event.target);
 }
 
 /**
@@ -60,9 +58,15 @@ export function PaneWidthMenu({
       className="qcms-assist-iconbtn"
       data-testid={testId}
       {...tip.hover}
-      onFocus={onTrigger(tip.control.onFocus)}
-      onBlur={onTrigger(tip.control.onBlur)}
-      onKeyDown={onTrigger(tip.control.onKeyDown)}
+      onFocus={(event) => {
+        if (fromTrigger(event)) tip.control.onFocus();
+      }}
+      onBlur={(event) => {
+        if (fromTrigger(event)) tip.control.onBlur();
+      }}
+      onKeyDown={(event) => {
+        if (fromTrigger(event)) tip.control.onKeyDown(event);
+      }}
     >
       <Menu
         triggerLabel={t("agent.help")}
