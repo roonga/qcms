@@ -402,25 +402,6 @@
             "nullable": true,
             "description": "The `step` cursor that opens this step: set for a completed step only, the one kind a respondent may jump to.",
             "example": 0
-          },
-          "questions": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "key": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "key",
-                "label"
-              ]
-            },
-            "description": "On the current step only: the rendered view's visible questions, by answer key, in order."
           }
         },
         "required": [
