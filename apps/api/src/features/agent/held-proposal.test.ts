@@ -166,6 +166,11 @@ describe("what a held draft may carry", () => {
     ).toEqual([{ code: "DANGLING_QUESTION_REF", message: "dangling" }]);
   });
 
+  it("counts a message, so a second copy of one the draft already had is still refused", () => {
+    const old = { code: "LOCALE_INCOMPLETE", message: "old" };
+    expect(heldBlockingIssues([old, old] as never, [old] as never)).toEqual([old]);
+  });
+
   it("knows the ids it creates and every id a draft names", () => {
     expect([...heldCreatedIds([create(0, "q_first")])]).toEqual(["q_first"]);
     expect([...referencedQuestionIds(draft())]).toEqual(["q_email", "q_note"]);

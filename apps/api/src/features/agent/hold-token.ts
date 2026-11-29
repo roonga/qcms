@@ -32,6 +32,8 @@ const Payload = z.strictObject({
   sub: z.string().min(1).max(200),
   formId: z.string().min(1).max(200),
   hid: HoldId,
+  /** The admin session the hold was made in; another session of the same user does not read it. */
+  sid: z.string().min(1).max(200).optional(),
   steps: z.array(StepBinding).min(1).max(HOLD_MAX_STEPS),
   iat: Instant,
   exp: Instant,
@@ -72,9 +74,10 @@ export async function signHoldToken(
     readonly sub: string;
     readonly formId: string;
     readonly hid: string;
+    readonly sid?: string | undefined;
     readonly steps: readonly HoldStepBinding[];
     readonly issuedAt: Date;
-    /** The admin session's absolute lifetime: a hold never outlives the session it was made in. */
+    /** At most the admin session's absolute lifetime; the session id binds it to that session alone. */
     readonly ttlMs: number;
   },
 ): Promise<string> {
@@ -85,6 +88,7 @@ export async function signHoldToken(
     sub: args.sub,
     formId: args.formId,
     hid: args.hid,
+    ...(args.sid === undefined ? {} : { sid: args.sid }),
     steps: args.steps,
     iat,
     exp: iat + args.ttlMs,

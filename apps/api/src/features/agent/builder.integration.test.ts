@@ -66,6 +66,7 @@ let editor: Caller;
 let viewer: Caller;
 let elsewherePublisher: Caller;
 let providerCalls: unknown[];
+let recorder: ReturnType<typeof recordingLogger>;
 let now = new Date("2026-07-20T00:00:00.000Z");
 
 beforeAll(async () => {
@@ -80,7 +81,7 @@ beforeAll(async () => {
       return scripted.doStream(options);
     },
   });
-  const recorder = recordingLogger();
+  recorder = recordingLogger();
   deps = makeDeps({
     db: testDb.db,
     env: validEnv({ QCMS_FLAG_AGENT_AUTHORING: "fake" }),
@@ -562,6 +563,55 @@ describe("a library write from the builder is held for the preview (Q22, Q23)", 
   );
 
   it(
+    "is read by no strict path: the validate route refuses the member and still reports the pin dangling",
+    async () => {
+      const validate = (body: Record<string, unknown>): Promise<Response> =>
+        Promise.resolve(
+          app.request(`/admin/forms/${FORM_ID}/draft/validate`, {
+            method: "POST",
+            headers: headersFor(editor),
+            body: JSON.stringify(body),
+          }),
+        );
+      expect((await validate({ definition: placedDraft(questionId), proposed: held })).status).toBe(
+        400,
+      );
+      const strict = await validate({ definition: placedDraft(questionId) });
+      expect(JSON.stringify(await strict.json())).toContain("DANGLING_QUESTION_REF");
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "logs nothing of a held proposal a preview carries",
+    async () => {
+      const before = recorder.lines.length;
+      const res = await preview(editor, { definition: placedDraft(questionId), proposed: held });
+      expect(res.status).toBe(200);
+      const logged = JSON.stringify(recorder.lines.slice(before));
+      expect(logged).not.toContain("What the assistant proposed");
+      expect(logged).not.toContain(held?.token ?? "no token");
+      expect(logged).not.toContain(held?.holdId ?? "no hold");
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses the card route to a caller without Edit forms, and spends the turn budget on it",
+    async () => {
+      expect((await heldCard(viewer, held)).status).toBe(403);
+      await deps.rateLimitStore.reset(`rl:agent-assist:${editor.userId}`);
+      const statuses: number[] = [];
+      for (let attempt = 0; attempt < 40 && !statuses.includes(429); attempt += 1) {
+        statuses.push((await heldCard(editor, held)).status);
+      }
+      expect(statuses).toContain(429);
+      await deps.rateLimitStore.reset(`rl:agent-assist:${editor.userId}`);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
     "mints an ordinary card and the placement's token on Save to library and runs nothing; Confirm writes one row each",
     async () => {
       const rowsBefore = await allRows();
@@ -697,6 +747,60 @@ describe("a held question with a second workspace in the installation", () => {
       expect((await getQuestion(testDb.db, QuestionId.parse(questionId)))?.workspaceId).toBe(
         SEED_WORKSPACE_ID,
       );
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+});
+
+describe("a held proposal on a deployment with the agent off", () => {
+  it(
+    "is refused on the preview with AGENT_HOLD_DISABLED, and the card route is not served",
+    async () => {
+      const offDeps = makeDeps({ db: testDb.db, env: validEnv({}), clock: { now: () => now } });
+      const off = createApp(offDeps, ADMIN_ONLY, {
+        groups: {
+          admin: [
+            registerAdminAuth,
+            registerRequestEnvironment,
+            registerGrantCheck,
+            registerAgentProvenance,
+            registerForms,
+            registerFormsAssist,
+          ],
+        },
+      });
+      const headers = {
+        ...headersFor(editor),
+        "x-qcms-internal-token": internalTokenFor(offDeps.config),
+      };
+      const held = {
+        holdId: "hld_abcdefgh",
+        token: "body.mac",
+        steps: [
+          {
+            n: 0,
+            kind: "question.create",
+            args: {
+              slug: "x",
+              definition: { questionId: "q_x", type: "shortText", label: { en: "X" } },
+            },
+            placement: { stepId: "stp_one" },
+          },
+        ],
+      };
+      const res = await off.request(`/admin/forms/${FORM_ID}/draft/preview`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ definition: definition("Second"), proposed: held }),
+      });
+      expect(res.status).toBe(400);
+      expect(await codeOf(res)).toBe("AGENT_HOLD_DISABLED");
+      const card = await off.request(`/admin/forms/${FORM_ID}/draft/proposed/card`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ proposed: held }),
+      });
+      expect(card.status).toBe(404);
     },
     CONTAINER_BOOT_TIMEOUT_MS,
   );

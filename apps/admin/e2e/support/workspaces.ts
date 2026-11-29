@@ -4,6 +4,7 @@ import { openDbHandle } from "../../../api/e2e/support/admin-accounts.js";
 import {
   archiveWorkspaceFixture,
   seedFormIdentity,
+  seedFormWithStep,
   seedWorkspace,
   seedWorkspaceAccess,
   setSecondApproval,
@@ -58,6 +59,13 @@ export async function grantInWorkspace(
 export async function createFormIn(workspaceId: string, slug: string): Promise<string> {
   const formId = FormId.parse(`frm_${slug.replaceAll("-", "_")}`);
   await withDb((handle) => seedFormIdentity(handle.db, { formId, slug, workspaceId }));
+  return formId;
+}
+
+/** A form with an open draft of one step, in one workspace, built with no agent and no audit row. */
+export async function createFormWithStep(workspaceId: string, slug: string): Promise<string> {
+  const formId = FormId.parse(`frm_${slug.replaceAll("-", "_")}`);
+  await withDb((handle) => seedFormWithStep(handle.db, { formId, slug, workspaceId }));
   return formId;
 }
 

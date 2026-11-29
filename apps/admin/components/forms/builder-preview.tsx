@@ -36,6 +36,7 @@ import type {
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
 import { useHeldHandOff } from "@/lib/agent/waiting";
+import { proposedMarkers, type ProposedMarker } from "@/lib/agent/held-markers";
 import { overlayDraft, proposedIds, type HeldState } from "@/lib/agent/held-proposal";
 import { publishHeld, useHeldSnapshot } from "@/lib/agent/held-store";
 import {
@@ -97,11 +98,6 @@ interface Outline {
   readonly top: number;
   readonly width: number;
   readonly height: number;
-}
-
-interface ProposedBadge extends Outline {
-  readonly key: string;
-  readonly label: string;
 }
 
 function outlineOf(wrapper: Element, frame: HTMLElement, scale: number): Outline | undefined {
@@ -309,7 +305,7 @@ export function BuilderPreview({
   const [stepIndex, setStepIndex] = useState(0);
   const [hovered, setHovered] = useState<Outline>();
   const [selectedOutline, setSelectedOutline] = useState<Outline>();
-  const [badges, setBadges] = useState<readonly ProposedBadge[]>([]);
+  const [badges, setBadges] = useState<readonly ProposedMarker[]>([]);
   const [announcement, setAnnounced] = useState({ text: "", count: 0 });
   // A new node per announcement, so a repeat of the same words is still a change the region reads.
   const setAnnouncement = useCallback((text: string) => {
@@ -422,20 +418,16 @@ export function BuilderPreview({
      renders exactly what publish would and the marker is the admin's alone. */
   useLayoutEffect(() => {
     const frameNode = frameRef.current;
-    if (frameNode === null || proposed.size === 0) {
-      setBadges([]);
-      return;
-    }
-    const next: ProposedBadge[] = [];
-    for (const wrapper of frameNode.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`)) {
-      const questionId = wrapper.getAttribute(QUESTION_ATTRIBUTE) ?? "";
-      if (!proposed.has(questionId)) continue;
-      const outline = outlineOf(wrapper, frameNode, scale);
-      if (outline === undefined) continue;
-      const key = wrapper.getAttribute("data-qcms-field") ?? questionId;
-      next.push({ ...outline, key, label: labelOf(wrapper) });
-    }
-    setBadges(next);
+    setBadges(
+      frameNode === null
+        ? []
+        : proposedMarkers(
+            frameNode,
+            proposed,
+            (wrapper) => outlineOf(wrapper, frameNode, scale),
+            labelOf,
+          ),
+    );
   }, [proposed, scale, size.width, size.height, state.preview, index, look, scrolled, answers]);
 
   useEffect(() => {

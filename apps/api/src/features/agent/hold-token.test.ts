@@ -98,6 +98,26 @@ describe("the agent hold token", () => {
     });
   });
 
+  it("is read in the admin session it was made in and no other", async () => {
+    const proposal = await mintHeldProposal(KEY, {
+      sub: "usr_a",
+      sid: "ses_a",
+      formId: "frm_a",
+      steps: STEPS,
+      issuedAt: AT,
+      ttlMs: TTL,
+    });
+    expect((await checkHeldProposal(KEY, proposal, { ...EXPECTED, sid: "ses_a" })).ok).toBe(true);
+    expect(await checkHeldProposal(KEY, proposal, { ...EXPECTED, sid: "ses_b" })).toEqual({
+      ok: false,
+      code: "AGENT_HOLD_SUBJECT",
+    });
+    expect(await checkHeldProposal(KEY, proposal, EXPECTED)).toEqual({
+      ok: false,
+      code: "AGENT_HOLD_SUBJECT",
+    });
+  });
+
   it("refuses a changed definition, a changed placement and another hold's id", async () => {
     const proposal = await held();
     const [first, ...rest] = proposal.steps;

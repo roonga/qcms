@@ -647,7 +647,11 @@ export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, 
     const held =
       body.proposed === undefined || screen !== BUILDER_SCREEN
         ? undefined
-        : await requireHeldProposal(deps, body.proposed, { sub: callerOf(c).userId, formId });
+        : await requireHeldProposal(deps, body.proposed, {
+            sub: callerOf(c).userId,
+            sid: c.get("adminPrincipal")?.sessionId,
+            formId,
+          });
 
     const controller = new AbortController();
 
@@ -689,6 +693,7 @@ export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, 
                 startRevision: draftRow?.revision ?? 0,
                 baseVersion: published?.version ?? 0,
                 held,
+                sessionId: c.get("adminPrincipal")?.sessionId,
               }),
           }
         : {}),
@@ -723,6 +728,8 @@ async function builderPort(args: {
   readonly baseVersion: number;
   /** The held proposal the browser sent, already checked against its hold token. */
   readonly held?: readonly HeldStep[] | undefined;
+  /** The admin session the turn rides on, which a hold it signs is bound to. */
+  readonly sessionId?: string | undefined;
 }): Promise<BuilderPort> {
   const { workspaceId } = await requireForm(args.build);
   const membership = await membershipIn(args.build, workspaceId);
@@ -751,6 +758,7 @@ async function builderPort(args: {
             holdLibrarySteps({
               deps: args.deps,
               sub: subject,
+              sid: args.sessionId,
               formId: args.formId,
               steps: input.steps,
               draft: input.draft,
@@ -812,6 +820,7 @@ function stepLabel(n: number): string {
 async function holdLibrarySteps(args: {
   readonly deps: Deps;
   readonly sub: string;
+  readonly sid?: string | undefined;
   readonly formId: FormId;
   readonly steps: readonly Omit<HeldStep, "n">[];
   readonly draft: FormDefinition;
@@ -834,6 +843,7 @@ async function holdLibrarySteps(args: {
   }
   const held = await mintHeldProposal(args.deps.config.keys.app, {
     sub: args.sub,
+    sid: args.sid,
     formId: args.formId,
     steps: args.steps,
     issuedAt: args.deps.clock.now(),
@@ -1091,6 +1101,7 @@ export function makeHeldCardHandler(deps: Deps): RouteHandler<typeof heldCardRou
     const principal = callerOf(c);
     const steps = await requireHeldProposal(deps, c.req.valid("json").proposed, {
       sub: principal.userId,
+      sid: c.get("adminPrincipal")?.sessionId,
       formId,
     });
 

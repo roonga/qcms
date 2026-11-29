@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Locator, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { settleTransitions } from "@roonga/qcms-e2e-support/animations";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
@@ -8,21 +8,24 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { card } from "./support/agent-card.js";
 import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
+import { createFormWithStep, createWorkspace, grantInWorkspace } from "./support/workspaces.js";
 import { t } from "../lib/i18n/en.js";
 
-/* Named after the agent-cards specs: this journey adds a dozen rows to the shared workspace's
-   assistant audit, which lists fifty, and an earlier spec reads its own rows there. */
+/* Named workspace-* because it adds workspaces, which no earlier spec may meet. The journey runs in
+   one of its own, so its audit rows stay out of the shared workspace, and saves while the switcher
+   names the other, which is where a question create naming no workspace would be refused. */
 test.describe.configure({ mode: "serial" });
 
-const EMAIL = uniqueAdminEmail("builder122");
+const EMAIL = uniqueAdminEmail("held122");
 const RUN = Date.now().toString(36);
-const NEEDLE = "accident";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const MODES: readonly (readonly string[])[] = [[], ["dark"], ["hc"], ["dark", "hc"]];
 
 let totpSecret = "";
 let build = "";
-let word = "";
+const word = `hd${RUN.slice(-5)}`;
+let journey = "";
+let elsewhere = "";
 
 async function axeInEveryMode(page: Page, where: string): Promise<void> {
   for (const classes of MODES) {
@@ -68,6 +71,12 @@ async function toReview(dialog: Locator): Promise<void> {
   while ((await next.count()) > 0 && (await next.isEnabled())) await next.click();
 }
 
+async function inWorkspace(context: BrowserContext, page: Page, workspaceId: string) {
+  await context.addCookies([
+    { name: "qcms-shell-workspace", value: workspaceId, url: new URL(page.url()).origin },
+  ]);
+}
+
 async function libraryHas(page: Page, questionId: string): Promise<boolean> {
   const response = await page.request.get(`/questions/${questionId}`);
   return response.status() === 200;
@@ -75,32 +84,14 @@ async function libraryHas(page: Page, questionId: string): Promise<boolean> {
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
-});
-
-test("a form with a first step to propose questions onto", async ({ page }) => {
-  test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  word = `hd${RUN.slice(-5)}`;
-  const formId = `frm_fake_new_${word}`;
+  journey = (await createWorkspace(`Held ${RUN}`, `held-${RUN}`, EMAIL)).workspaceId;
+  await grantInWorkspace(EMAIL, journey, {
+    grants: ["forms.editor", "forms.publisher"],
+    owner: true,
+  });
+  const formId = await createFormWithStep(journey, "held-" + word);
   build = `/forms/${formId}/build`;
-
-  await page.goto("/forms/new/build");
-  await waitForHydration(page);
-  await say(page, `#qcms-fake:propose-form-create a form #qcms-fake-new:${word}`);
-  await expect(card(page)).toBeVisible({ timeout: 30_000 });
-  await Promise.all([
-    page.waitForURL(new RegExp(`${build}$`, "u"), { timeout: 60_000 }),
-    card(page)
-      .getByRole("button", { name: /^Confirm/u })
-      .click(),
-  ]);
-  await waitForHydration(page);
-  await say(page, `#qcms-fake:builder-first-edits start it #qcms-fake-search:${NEEDLE}`);
-  await expect(page.locator("[data-testid='qcms-builder-edit'][data-state='applied']")).toHaveCount(
-    3,
-    { timeout: 60_000 },
-  );
+  elsewhere = (await createWorkspace(`Finance ${RUN}`, `finance-${RUN}`, EMAIL)).workspaceId;
 });
 
 /* One test, because the hold lives in this tab's storage: a fresh page would start without it. */
@@ -109,8 +100,10 @@ test("holds three questions with no card, asks before leaving, then saves them t
   context,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  totpSecret = await enrollNewAdmin(page, EMAIL);
   await page.setViewportSize({ width: 1280, height: 900 });
+  // The switcher names another workspace throughout: the questions still land in the form's own.
+  await inWorkspace(context, page, elsewhere);
   await page.goto(build);
   await waitForHydration(page);
 
@@ -151,6 +144,12 @@ test("holds three questions with no card, asks before leaving, then saves them t
   await expect(heldDialog(page)).toHaveCount(0);
   expect(page.url()).toContain(build);
 
+  await page.getByRole("link", { name: t("shell.mode.builder.exit") }).click();
+  await expect(heldDialog(page)).toContainText(t("builder.held.leave.body"));
+  await page.keyboard.press("Escape");
+  await expect(heldDialog(page)).toHaveCount(0);
+  expect(page.url()).toContain(build);
+
   await page.getByTestId("qcms-builder-edit-by-hand").click();
   await expect(heldDialog(page)).toContainText(t("builder.held.leave.body"));
   await axeInEveryMode(page, "the leave question");
@@ -160,6 +159,9 @@ test("holds three questions with no card, asks before leaving, then saves them t
       .getByRole("button", { name: t("builder.held.keep") })
       .click(),
   ]);
+  await waitForHydration(page);
+  // The form page moves the switcher to the form's own workspace; the hold is kept under the other.
+  await inWorkspace(context, page, elsewhere);
   await page.goto(build);
   await waitForHydration(page);
   await expect(rows(page)).toHaveCount(3);
@@ -186,7 +188,6 @@ test("holds three questions with no card, asks before leaving, then saves them t
   await expect(dialog).toContainText("Done", { timeout: 60_000 });
   await page.keyboard.press("Escape");
   await expect(bar(page)).toHaveCount(0, { timeout: 60_000 });
-  // The edit rows live in the page, so after the reload above only the three placements show.
   await expect(page.locator("[data-testid='qcms-builder-edit'][data-state='applied']")).toHaveCount(
     3,
     { timeout: 60_000 },
@@ -203,10 +204,11 @@ test("holds three questions with no card, asks before leaving, then saves them t
   await expect(last).toHaveAttribute("data-state", "undone", { timeout: 30_000 });
 });
 
-test("Discard all takes a fresh hold away and leaves nothing behind", async ({ page }) => {
+test("Discard all takes a fresh hold away and leaves nothing behind", async ({ page, context }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
+  await inWorkspace(context, page, journey);
   await page.goto(build);
   await waitForHydration(page);
   const other = `gn${RUN.slice(-5)}`;

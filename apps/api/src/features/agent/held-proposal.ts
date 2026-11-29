@@ -117,6 +117,7 @@ export async function mintHeldProposal(
   appKey: string,
   args: {
     readonly sub: string;
+    readonly sid?: string | undefined;
     readonly formId: string;
     readonly steps: readonly Omit<HeldStep, "n">[];
     readonly issuedAt: Date;
@@ -127,6 +128,7 @@ export async function mintHeldProposal(
   const steps = args.steps.map((step, n) => ({ ...step, n }));
   const token = await signHoldToken(appKey, {
     sub: args.sub,
+    sid: args.sid,
     formId: args.formId,
     hid: holdId,
     steps: await Promise.all(steps.map((step) => bindingOf(step))),
@@ -148,12 +150,19 @@ export type HeldCheck =
 export async function checkHeldProposal(
   appKey: string,
   held: HeldProposal,
-  expected: { readonly sub: string; readonly formId: string; readonly now: Date },
+  expected: {
+    readonly sub: string;
+    readonly sid?: string | undefined;
+    readonly formId: string;
+    readonly now: Date;
+  },
 ): Promise<HeldCheck> {
   const verified = await verifyHoldToken(appKey, held.token, expected.now);
   if (!verified.ok) return verified;
   const payload = verified.payload;
-  if (payload.sub !== expected.sub) return { ok: false, code: "AGENT_HOLD_SUBJECT" };
+  if (payload.sub !== expected.sub || payload.sid !== expected.sid) {
+    return { ok: false, code: "AGENT_HOLD_SUBJECT" };
+  }
   if (payload.formId !== expected.formId) return { ok: false, code: "AGENT_HOLD_FORM" };
   if (payload.hid !== held.holdId) return { ok: false, code: "AGENT_HOLD_MISMATCH" };
   let last = -1;
@@ -334,10 +343,15 @@ export function heldBlockingIssues(
   issues: readonly PublishIssue[],
   before: readonly PublishIssue[],
 ): readonly PublishIssue[] {
-  const known = new Set(before.map((issue) => issue.message));
-  return issues.filter(
-    (issue) => issue.code !== "UNPUBLISHED_QUESTION_PIN" && !known.has(issue.message),
-  );
+  const known = new Map<string, number>();
+  for (const issue of before) known.set(issue.message, (known.get(issue.message) ?? 0) + 1);
+  return issues.filter((issue) => {
+    if (issue.code === "UNPUBLISHED_QUESTION_PIN") return false;
+    const left = known.get(issue.message) ?? 0;
+    if (left === 0) return true;
+    known.set(issue.message, left - 1);
+    return false;
+  });
 }
 
 /** The question ids a draft references, through a pin or a rule. */
@@ -386,7 +400,7 @@ export function holdRefusal(code: HoldRefusalCode): ApiError {
 export async function requireHeldProposal(
   deps: Deps,
   held: HeldProposal,
-  expected: { readonly sub: string; readonly formId: FormId },
+  expected: { readonly sub: string; readonly sid?: string | undefined; readonly formId: FormId },
 ): Promise<readonly HeldStep[]> {
   const checked = await checkHeldProposal(deps.config.keys.app, held, {
     ...expected,

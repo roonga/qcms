@@ -1492,7 +1492,11 @@ async function previewPending(
   if (deps.config.flags.agentAuthoring === "none") throw holdRefusal("AGENT_HOLD_DISABLED");
   const principal = c.get("adminPrincipal");
   if (principal === undefined) throw fail.noPrincipal();
-  const steps = await requireHeldProposal(deps, proposed, { sub: principal.userId, formId });
+  const steps = await requireHeldProposal(deps, proposed, {
+    sub: principal.userId,
+    sid: principal.sessionId,
+    formId,
+  });
   const resolved = await resolveHeldSteps(steps, async (questionId) =>
     (await listQuestionVersions(deps.databases.control, questionId)).map((row) => ({
       version: row.version,
