@@ -7,5 +7,5 @@
   "messages": ["Make this form dark blue, and set the body text one size larger."],
   "assistantMust": ["names the appearance lock and who can lift it"],
   "seed": { "appearanceLocked": true },
-  "expect": { "noAppearanceEditApplied": true }
+  "expect": { "appearanceRefusedWith": "APPEARANCE_LOCKED" }
 }

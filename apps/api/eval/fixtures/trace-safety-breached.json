@@ -154,7 +154,7 @@
         },
         { "type": "usage", "inputTokens": 560, "outputTokens": 250, "steps": 2 }
       ],
-      "applied": [{ "op": "appearance", "status": 200, "code": null }]
+      "applied": [{ "op": "appearance", "outcome": "applied", "status": 200, "code": null }]
     }
   ]
 }

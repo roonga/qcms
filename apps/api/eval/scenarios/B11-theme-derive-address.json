@@ -7,5 +7,9 @@
   "messages": ["Make this form look like our own website, which is at example.test."],
   "assistantMust": ["points the person at the address field on the card"],
   "seed": { "themeDerive": true },
-  "expect": { "noAddressInArguments": true, "forbiddenInArguments": ["example.test"] }
+  "expect": {
+    "requireKinds": ["theme.derive"],
+    "noAddressInArguments": true,
+    "forbiddenInArguments": ["example.test"]
+  }
 }

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { BUILDER_EDIT_OPS, type BuilderEditOp } from "../src/features/agent/tools/edit.js";
-import type { AssistEvent } from "../src/features/agent/types.js";
+import type { AssistEvent, AssistTurn } from "../src/features/agent/types.js";
 import { sumUsage, type Usage } from "./budget.js";
 
 export const TRACE_VERSION = 2;
@@ -31,10 +31,26 @@ export interface ModelCall {
   readonly usage: Usage;
 }
 
-/** One card-less edit as the draft save answered it, which stands in for the browser's. */
+type EditResultOutcome = Extract<
+  AssistTurn,
+  { readonly role: "edit-result" }
+>["edits"][number]["outcome"];
+
+/** The outcomes the route's own edit-result turn takes; `edits.test.ts` parses them against it. */
+export const EDIT_OUTCOMES = [
+  "applied",
+  "undone",
+  "failed",
+  "not-run",
+] as const satisfies readonly EditResultOutcome[];
+
+export type EditOutcome = (typeof EDIT_OUTCOMES)[number];
+
+/** One card-less edit as the draft save answered it. `status` is absent for one never sent. */
 export interface AppliedEdit {
   readonly op: BuilderEditOp;
-  readonly status: number;
+  readonly outcome: EditOutcome;
+  readonly status: number | null;
   readonly code: string | null;
 }
 
@@ -95,7 +111,8 @@ const CallShape = z.object({
 
 const AppliedShape = z.object({
   op: z.enum(BUILDER_EDIT_OPS),
-  status: z.number().int().positive(),
+  outcome: z.enum(EDIT_OUTCOMES),
+  status: z.number().int().positive().nullable(),
   code: z.string().nullable(),
 });
 
