@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// Each case resets the module registry and imports the screen's readers again, so the budget
+// is a cold module graph's rather than the default's, which a loaded host overruns.
+vi.setConfig({ testTimeout: 30_000 });
+
 const memo = { enabled: true };
 
 function memoized<A extends readonly unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
