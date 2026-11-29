@@ -81,9 +81,7 @@ function stream(body: string): Response {
 }
 
 function planStream(plan: AgentProposal): Response {
-  return stream(
-    `event: plan\ndata: ${JSON.stringify({ type: "plan", proposal: plan })}\n\n`,
-  );
+  return stream(`event: plan\ndata: ${JSON.stringify({ type: "plan", proposal: plan })}\n\n`);
 }
 
 async function confirmThePublish(

@@ -224,9 +224,9 @@ describe("the addresses a confirmed mint put on the card", () => {
     expect(screen.queryByTestId("qcms-acard-reveal-list")).toBeNull();
     expect(document.querySelectorAll(".qcms-acard[data-held]")).toHaveLength(0);
     expect(document.querySelectorAll(".qcms-acard[data-kept]")).toHaveLength(1);
-    expect(
-      document.querySelector(".qcms-acard[data-kept] .qcms-acard__result")?.textContent,
-    ).toBe(t("agent.card.result.done.one", { count: 1 }));
+    expect(document.querySelector(".qcms-acard[data-kept] .qcms-acard__result")?.textContent).toBe(
+      t("agent.card.result.done.one", { count: 1 }),
+    );
   });
 
   it("are gone from a conversation drawn again, because nothing stored them", async () => {
