@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { AdminNav } from "@/components/admin-nav";
@@ -13,6 +13,7 @@ import {
 } from "@/lib/forms/build-return";
 import { t } from "@/lib/i18n/en";
 import { shellModeCookie, shellWorkspaceCookie, workspaceFromCookies } from "@/lib/shell/context";
+import { setRouteWorkspace } from "@/lib/shell/route-workspace";
 import {
   LEAVE_EXEMPT_ATTRIBUTE,
   OPERATIONS_RETURN_KEY,
@@ -185,13 +186,11 @@ export function RememberWorkspace({
   readonly workspaceId: string;
   readonly secureCookies: boolean;
 }) {
-  const router = useRouter();
   useEffect(() => {
+    setRouteWorkspace(workspaceId);
     if (workspaceFromCookies(document.cookie) === workspaceId) return;
     document.cookie = shellWorkspaceCookie(workspaceId, secureCookies);
-    // The switcher and the area lists were rendered from the cookie this replaces.
-    router.refresh();
-  }, [workspaceId, secureCookies, router]);
+  }, [workspaceId, secureCookies]);
   return null;
 }
 
