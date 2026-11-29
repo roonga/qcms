@@ -217,6 +217,9 @@ jobs:
       - run: pnpm check:dead-i18n-keys
         if: env.PLAN_ONLY != 'true'
 
+      - run: pnpm check:environment-labels
+        if: env.PLAN_ONLY != 'true'
+
       # The duplication budget permits intentional vertical-slice repetition.
       - run: pnpm check:duplication
         if: env.PLAN_ONLY != 'true'
