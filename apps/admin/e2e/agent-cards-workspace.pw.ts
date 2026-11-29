@@ -25,7 +25,8 @@ import { t } from "../lib/i18n/en.js";
 
 // Use an existing second account: the two-person rule can refuse a responses self-grant.
 // The fake may fall back to the first visible member when facts reach their row limit.
-// Turning the switch off is held for a second administrator, so the cleanup clears it directly.
+// Turning the switch off is held for a second administrator, so the reset clears the switch and
+// the request that hold stored: a request left pending disables the switch for the next spec.
 
 test.describe.configure({ mode: "serial" });
 
@@ -49,9 +50,13 @@ test.beforeAll(async () => {
   await createTestAdmin(SUBJECT);
 });
 
-async function clearSecondApprover(): Promise<void> {
+async function resetSecondApproval(): Promise<void> {
   const handle = openDbHandle(readFixtures().databaseUrl);
   try {
+    await handle.query(
+      `delete from control."approval_requests" where workspace_id = $1 and status = 'pending'`,
+      [WORKSPACE_ID],
+    );
     await handle.query(
       `update control."organization" set "requireSecondApprover" = false where id = $1`,
       [WORKSPACE_ID],
@@ -62,7 +67,7 @@ async function clearSecondApprover(): Promise<void> {
 }
 
 test.afterAll(async () => {
-  await clearSecondApprover();
+  await resetSecondApproval();
 });
 
 function naming(label: string): string {
@@ -249,7 +254,7 @@ test("confirms the second-approver switch on its own screen", async ({ page }) =
   expect(auditDelta(before, await auditTally())).toEqual({
     "workspace.settings": 1,
   });
-  await clearSecondApprover();
+  await resetSecondApproval();
 });
 
 // Criterion 91: turning the rule off is held for an Approver, so the card holds the plan at
@@ -281,5 +286,5 @@ test("holds the card when turning the switch off waits for an Approver", async (
   await expect(twoPerson(page)).toBeChecked();
 
   expect(auditDelta(before, await auditTally())).toEqual({ "workspace.settings": 2 });
-  await clearSecondApprover();
+  await resetSecondApproval();
 });

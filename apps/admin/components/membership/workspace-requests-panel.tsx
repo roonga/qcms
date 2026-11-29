@@ -112,7 +112,7 @@ export function WorkspaceRequestsPanel({
                   data-request={entry.request.requestId}
                   className="flex min-w-0 flex-col gap-2 rounded-(--radius-card) border border-(--color-border) px-4 py-3"
                 >
-                  <p className="text-sm">{asked}</p>
+                  <p className="text-sm wrap-anywhere">{asked}</p>
                   {entry.request.status === "pending" ? (
                     <>
                       <p className="flex flex-wrap items-center gap-2 text-sm text-(--color-text-muted)">
@@ -156,7 +156,7 @@ export function WorkspaceRequestsPanel({
                       )}
                     </>
                   ) : (
-                    <p className="text-sm text-(--color-text-muted)">
+                    <p className="text-sm wrap-anywhere text-(--color-text-muted)">
                       {decidedSentence(entry.request, personLabel(entry.request.decidedBy, people))}
                     </p>
                   )}
