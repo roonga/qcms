@@ -984,9 +984,9 @@ describe("the self-grant rule (criteria 20 and 21, Q56)", () => {
     expect(renamed.status, await renamed.clone().text()).toBe(200);
   });
 
-  // Ten serialized race probes, each about five requests against a containerised
-  // Postgres: 5.2 s measured alone, so the inherited 5 s default never fitted the body.
-  // Fewer attempts would stop the probe catching the interleaving it exists for.
+  // Ten serialized race probes, each about five requests against a containerised Postgres:
+  // the body measured 1.3-5.2 s alone and 11.2 s at load average 100, so the inherited 5 s
+  // default never fitted it. Fewer attempts stop the probe catching the interleaving.
   it("holds one of a concurrent join and a response-role edit of the same group", async () => {
     const workspaceId = await createWorkspace("Self race", "self-race");
     await setRequireSecondApprover(testDb.db, workspaceId, true);
