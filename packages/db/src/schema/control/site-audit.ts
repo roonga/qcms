@@ -21,6 +21,8 @@ export const SITE_AUDIT_KINDS = [
   "library",
   /** A stored appearance logo taken down, which deletes the bytes site-wide. */
   "logo",
+  /** A workspace created. */
+  "workspace",
 ] as const;
 
 /** One of {@link SITE_AUDIT_KINDS}. */
@@ -59,7 +61,7 @@ export const siteAudit = controlSchema.table(
   (t) => [
     check(
       SITE_AUDIT_KIND_CHECK,
-      sql`${t.kind} in ('account', 'administrator', 'approval', 'library', 'logo')`,
+      sql`${t.kind} in ('account', 'administrator', 'approval', 'library', 'logo', 'workspace')`,
     ),
   ],
 );

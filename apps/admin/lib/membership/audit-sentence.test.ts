@@ -323,6 +323,36 @@ describe("a site audit row as one sentence", () => {
     ).toBe("grace@qcms.test's request to demote priya@qcms.test expired");
   });
 
+  it("reads a workspace creation from the name the row recorded", () => {
+    expect(
+      site({
+        kind: "workspace",
+        subject: "org_new",
+        workspaceId: "org_new",
+        detail: 'workspace=created name="Harbour"',
+      }),
+    ).toBe("sam@qcms.test created the workspace Harbour");
+  });
+
+  it("keeps a quoted name whole, spaces, `=` and all", () => {
+    expect(
+      site({
+        kind: "workspace",
+        subject: "org_new",
+        detail: 'workspace=created name="library=marked themes=9"',
+      }),
+    ).toBe("sam@qcms.test created the workspace library=marked themes=9");
+  });
+
+  it("falls back to the workspace's current name, and to no sentence for an act it does not know", () => {
+    expect(site({ kind: "workspace", subject: "org_clinical", detail: "workspace=created" })).toBe(
+      "sam@qcms.test created the workspace Clinical",
+    );
+    expect(site({ kind: "workspace", subject: "org_new", detail: "workspace=renamed" })).toBe(
+      "sam@qcms.test made a change this screen does not name yet",
+    );
+  });
+
   it("asks for every account a page names", () => {
     expect(
       siteAuditAccounts([

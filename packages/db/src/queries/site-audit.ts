@@ -49,6 +49,7 @@ const MIRROR_KIND: Readonly<Record<SiteAuditKind, AccessAuditKind>> = {
   approval: "approval",
   library: "setting",
   logo: "setting",
+  workspace: "setting",
 };
 
 // The workspace audit has no `subject` column, so the mirrored row carries it in `detail`.

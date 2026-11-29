@@ -7,6 +7,7 @@ import {
   listAccessGroupHolders,
   listAccessGroups,
   listEnvironmentNames,
+  listSiteAudit,
   resolveMembership,
 } from "@roonga/qcms-db";
 import type { AccessGroupRow } from "@roonga/qcms-db";
@@ -150,6 +151,22 @@ describe("who creates a workspace (criterion 92)", () => {
     expect(rows[0]?.detail).toContain(`memberRole=forms.owner subject=${siteAdmin.userId}`);
   });
 
+  it("records the creation in the site audit, naming the workspace in quoted free text", async () => {
+    const workspaceId = await created("site-audited");
+    const { rows } = await listSiteAudit(testDb.db, { kind: "workspace", limit: 200 });
+    const row = rows.find((entry) => entry.subject === workspaceId);
+    expect(row?.actor).toBe(siteAdmin.userId);
+    expect(row?.workspaceId).toBe(workspaceId);
+    expect(row?.detail).toBe('workspace=created name="site-audited"');
+  });
+
+  it("quotes a name that would otherwise read as a field of its own", async () => {
+    const workspaceId = await created("quoted-name", { name: 'kind=logo themes=9 "x"' });
+    const { rows } = await listSiteAudit(testDb.db, { kind: "workspace", limit: 200 });
+    const row = rows.find((entry) => entry.subject === workspaceId);
+    expect(row?.detail).toBe('workspace=created name="kind=logo themes=9 \\"x\\""');
+  });
+
   it("makes the named account the first Workspace administrator, not the caller", async () => {
     const named = await seedAdminSession(testDb.db, {
       label: "named-first",
@@ -246,7 +263,7 @@ describe("a Site administrator with no group membership reads no response (crite
 describe("workspace creation is one transaction", () => {
   async function counts(): Promise<Record<string, number>> {
     const totals: Record<string, number> = {};
-    for (const table of ["organization", "member", "team", "access_audit"]) {
+    for (const table of ["organization", "member", "team", "access_audit", "site_audit"]) {
       const result = await testDb.db.execute(
         sql.raw(`select count(*)::int as total from control."${table}"`),
       );
@@ -256,7 +273,7 @@ describe("workspace creation is one transaction", () => {
   }
 
   it("leaves no workspace, member, group or audit row when its last step fails", async () => {
-    // The audit row is the last write, so failing it proves every earlier one rolls back.
+    // Failing the workspace audit row rolls back the site row written after it too.
     await testDb.db.execute(
       sql.raw(`
         create function control.fail_atomic_audit() returns trigger language plpgsql as $$
