@@ -234,7 +234,7 @@ describe("the stored conversation", () => {
   });
 });
 
-describe("the agent builder's conversation key", () => {
+describe("the builder's conversation key", () => {
   it("differs per user, per workspace and per form", () => {
     const base = builderConversationKey("usr_1", "ws_a", "frm_a");
     expect(builderConversationKey("usr_2", "ws_a", "frm_a")).not.toBe(base);

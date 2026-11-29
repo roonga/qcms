@@ -367,7 +367,7 @@ describe("the secure-link list's read states (issues 572, 544)", () => {
     expect(html).not.toContain('data-testid="qcms-links-table"');
   });
 
-  it("keeps the heading and the mint control when the list read fails", async () => {
+  it("keeps the heading and the create-links control when the list read fails", async () => {
     linksResult = { ok: false, message: "upstream said 503" };
 
     const html = await renderLinks();
@@ -377,7 +377,7 @@ describe("the secure-link list's read states (issues 572, 544)", () => {
     expect(html).not.toContain('data-testid="qcms-links-needs-publish"');
   });
 
-  it("withholds the mint control, and says why, where the form is not live here", async () => {
+  it("withholds the create-links control, and says why, where the form is not live here", async () => {
     formDetailResult = { ok: true, data: { ...FORM_DETAIL, status: "unreleased" } };
 
     const html = await renderLinks();
@@ -466,7 +466,7 @@ describe("the form builder's library read states (issues 572, 544)", { timeout: 
   });
 });
 
-describe("the Form details heading row's agent builder entry", { timeout: 30_000 }, () => {
+describe("the Form details heading row's builder entry", { timeout: 30_000 }, () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });

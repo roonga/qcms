@@ -152,7 +152,7 @@ type CreatedForm =
   | { readonly ok: true; readonly formId: string }
   | { readonly ok: false; readonly code: string; readonly message: string };
 
-/* Derive the id from the slug here, so a proposal digest need bind only the slug. */
+/* Derive the id from the identifier here, so a proposal digest need bind only the identifier. */
 async function createFormIdentity(
   session: AdminSession,
   input: {
@@ -359,7 +359,7 @@ export async function readStoredDraftAction(formId: string): Promise<StoredDraft
   };
 }
 
-/** Store the newest version's seeded copy as the open draft the agent builder edits. */
+/** Store the newest version's seeded copy as the open draft the builder edits. */
 export async function startBuildDraftAction(formId: string): Promise<StartDraftState> {
   const session = await requireAdminSession();
   const detail = await getForm(session, formId);

@@ -176,7 +176,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the addresses a confirmed mint put on the card", () => {
+describe("the addresses a confirmed link creation put on the card", () => {
   it("are listed once the step is done", async () => {
     await mintThroughTheCard(fetchStub());
 
@@ -251,7 +251,7 @@ describe("the addresses a confirmed mint put on the card", () => {
 });
 
 describe("what the next turn carries back to the model", () => {
-  it("holds the mint's allowlisted count and no address at all", async () => {
+  it("holds the link creation's allowlisted count and no address at all", async () => {
     const fetchMock = fetchStub();
     await mintThroughTheCard(fetchMock);
 

@@ -198,7 +198,7 @@ async function buildScreenContext(args: {
   readonly viewerZone?: string | undefined;
   /** The screen's own form draft, resolved after its cell check, for the preamble. */
   readonly draft?: () => Promise<FormDefinition | undefined>;
-  /** The agent builder's ports, which only its form's own route builds. */
+  /** The builder's ports, which only its form's own route builds. */
   readonly builder?: () => Promise<BuilderPort>;
 }): Promise<AgentContext> {
   const screen = SCREENS[args.screen];
@@ -265,7 +265,7 @@ function builderTools(builder: BuilderPort | undefined): readonly AgentToolName[
 /**
  * The read tools this caller holds a cell for. The screen decides two things: a tool that
  * stages for the apply-draft card exists where that card does, since the builder is what runs
- * it, and the agent builder keeps to its own read set.
+ * it, and the builder keeps to its own read set.
  */
 function grantedReadTools(
   build: ScreenBuildInput,
@@ -274,7 +274,7 @@ function grantedReadTools(
 ): readonly AgentToolName[] {
   return AGENT_READ_TOOL_NAMES.filter((name) => {
     if (stagesForApplyDraft(name) && screen !== APPLY_DRAFT_SCREEN) return false;
-    // The agent builder reaches the form, its versions and the library: no response, link,
+    // The builder reaches the form, its versions and the library: no response, link,
     // webhook or erasure read, and no release change.
     if (screen === BUILDER_SCREEN && !BUILDER_READ_TOOLS.includes(name)) return false;
     if (isFixedTextTool(name)) return true;

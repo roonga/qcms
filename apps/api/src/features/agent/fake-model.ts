@@ -106,7 +106,7 @@ export const FAKE_SCRIPTS = [
   "propose-workspace-settings",
   "propose-theme-derive",
   "propose-theme-save",
-  // The agent builder's own turns: card-less edits, the Undo report, the wizard, a library
+  // The builder's own turns: card-less edits, the Undo report, the wizard, a library
   // write on its card, an injected publish and the per-turn edit cap.
   "builder-edits",
   "builder-undo",

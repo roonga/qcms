@@ -396,7 +396,7 @@ function Actions({
   );
 }
 
-/** The agent builder's frame: the heading row's actions, then the assistant pane beside the preview. */
+/** The builder's frame: the heading row's actions, then the assistant pane beside the preview. */
 export function BuilderShell({
   formId,
   name,

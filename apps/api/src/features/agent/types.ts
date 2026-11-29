@@ -592,7 +592,7 @@ export interface AgentContext {
   readonly listErasures?: ListErasuresPort;
   /** Absent for a caller who holds no action kind at all, which leaves the propose tool unoffered. */
   readonly propose?: ProposePort;
-  /** The agent builder's edit and wizard ports; absent on every other screen. */
+  /** The builder's edit and wizard ports; absent on every other screen. */
   readonly builder?: BuilderPort;
   /**
    * What the grant filter offered this caller, which is what narrows the propose tool's
@@ -602,7 +602,7 @@ export interface AgentContext {
 }
 
 /**
- * The agent builder's own half of a turn, present only on its screen and its form's own route.
+ * The builder's own half of a turn, present only on its screen and its form's own route.
  * Each member is present only for a caller the screen's evaluator allows it to.
  */
 export interface BuilderPort {

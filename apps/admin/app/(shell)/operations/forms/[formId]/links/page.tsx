@@ -28,7 +28,7 @@ export async function generateMetadata({
   return pageMetadata(formSectionName("links", formId));
 }
 
-/* A failed link-list read must not remove minting, which remains available independently. */
+/* A failed link-list read must not remove creating links, which remains available independently. */
 export default async function FormLinksPage({
   params,
 }: {

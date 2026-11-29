@@ -113,7 +113,7 @@ function shortText(id: string, labelText = "Field"): Record<string, unknown> {
 }
 
 // Parsed through the kernel first so the schema defaults the A2UI compiler reads are applied.
-/** A question whose only version is still a draft, which is what the agent builder writes. */
+/** A question whose only version is still a draft, which is what the builder writes. */
 async function seedDraftQuestion(id: string, labelText = "Field"): Promise<void> {
   const questionId = QuestionId.parse(id);
   const parsed = parseQuestionDefinition(shortText(id, labelText));

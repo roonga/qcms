@@ -33,9 +33,9 @@ const create = routeArgs(
           "required where it has more.",
       ),
   } satisfies StepArgs<typeof CreateFormBody.shape, "formId" | "title", never>,
-  // `formId` the admin derives from the slug with the function the screen uses, and the
-  // model never names it, so binding the slug binds everything a proposal can choose. The
-  // first draft carries the title, and a create card offers the slug and the locale alone.
+  // `formId` the admin derives from the identifier with the function the screen uses, and the
+  // model never names it, so binding the identifier binds everything a proposal can choose. The
+  // first draft carries the title, and a create card offers the identifier and the locale alone.
   { unnamed: ["formId", "title"] },
 );
 

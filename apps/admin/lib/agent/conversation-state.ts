@@ -123,7 +123,7 @@ export function atSubject(
 /** Tab-scoped, so no conversation outlives the tab or reaches a second one. */
 export const CONVERSATION_STORAGE_KEY = "qcms-assistant-conversation";
 
-/** The agent builder's conversations, never shared with the dock's and never sent to the server. */
+/** The builder's conversations, never shared with the dock's and never sent to the server. */
 export const BUILDER_CONVERSATION_PREFIX = "qcms-builder-conversation:";
 
 /** One entry per user, workspace and form, so switching any of them starts a different conversation. */

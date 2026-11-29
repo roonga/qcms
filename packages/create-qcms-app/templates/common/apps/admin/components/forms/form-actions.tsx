@@ -14,7 +14,7 @@ export function FormActions({
 }: {
   readonly workflow?: FormPublishingWorkflow | undefined;
   readonly formId: string;
-  /** The agent builder's address, given only when this caller may build the form with it. */
+  /** The builder's address, given only when this caller may build the form with it. */
   readonly buildHref?: string | undefined;
 }) {
   const canPublish = workflow?.canPublish !== false;

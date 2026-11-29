@@ -67,7 +67,7 @@ function flagOffers(def: ActionKindDef, enabled: readonly ActionKindFlag[] | und
 }
 
 /**
- * A local kind reaches no route, so only its own screen may offer it. The agent builder edits
+ * A local kind reaches no route, so only its own screen may offer it. The builder edits
  * its draft without a card and publishes through the wizard, so it offers the library writes
  * alone.
  */

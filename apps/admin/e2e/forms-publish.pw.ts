@@ -174,7 +174,7 @@ test("publishes a draft and reports what it froze (exit criterion 1)", async ({ 
   await expect(environmentChip(page)).toHaveAttribute("data-environment", "test");
 });
 
-test("releases a published version to an environment and records it (task 065)", async ({
+test("publishes a version to an environment and records it (task 065)", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -398,7 +398,7 @@ test("a refused publish lists every issue and each one moves focus (exit criteri
   });
 });
 
-test("mints, copies, exports and revokes a secure link (exit criterion 1)", async ({
+test("creates, copies, exports and revokes a secure link (exit criterion 1)", async ({
   page,
   context,
 }) => {
@@ -435,7 +435,7 @@ test("mints, copies, exports and revokes a secure link (exit criterion 1)", asyn
   ).toBeVisible();
   await expect(minted).toContainText("cannot be shown again");
 
-  // Poll focus after the mint dialog closes: React Aria restores focus a frame after the panel mounts.
+  // Poll focus after the create-links dialog closes: React Aria restores focus a frame after the panel mounts.
   // The one-time URLs must remain reachable after that restoration.
   await expect
     .poll(() => activeElementId(page), {

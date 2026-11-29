@@ -104,7 +104,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the addresses one mint produced", () => {
+describe("the addresses one link creation produced", () => {
   it("lists every one of them under a label that counts them", () => {
     renderReveal(minted(3));
     const block = revealBlock();

@@ -87,7 +87,7 @@ export const AGENT_PROPOSE_TOOL_NAMES = ["propose_plan"] as const;
 const PROPOSE: ReadonlySet<string> = new Set<string>(AGENT_PROPOSE_TOOL_NAMES);
 
 /**
- * The agent builder's own tools: the draft-scoped edits and the wizard opener. Each needs the
+ * The builder's own tools: the draft-scoped edits and the wizard opener. Each needs the
  * builder's port, which only its screen on its form's own route provides.
  */
 export const AGENT_BUILDER_TOOL_NAMES = [
@@ -111,7 +111,7 @@ export const BUILDER_EDIT_TOOLS: Readonly<Record<string, BuilderEditOp>> = Objec
 export const OPEN_WIZARD_TOOL: AgentToolName = "open_publish_wizard";
 
 /**
- * The read tools the agent builder offers: its form, that form's versions and the library.
+ * The read tools the builder offers: its form, that form's versions and the library.
  * The builder reaches no response, link, webhook or erasure, and changes no release.
  */
 export const BUILDER_READ_TOOLS: readonly AgentToolName[] = Object.freeze([
