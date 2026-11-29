@@ -69,6 +69,21 @@ describe("the breadcrumb", () => {
     ).toEqual(["Workspace", "Default", "Members"]);
   });
 
+  it("names a section's level-2 screen, such as Grant, after the section it sits under", () => {
+    expect(
+      breadcrumbTrail("/workspaces/org_a/members", {
+        workspace: "Default",
+        workspaceArea: "Workspace",
+        sub: "Grant",
+      }),
+    ).toEqual([
+      { label: "Workspace", href: "/workspaces" },
+      { label: "Default", href: "/workspaces/org_a/members" },
+      { label: "Members", href: "/workspaces/org_a/members" },
+      { label: "Grant" },
+    ]);
+  });
+
   it("shows an identifier the address carries in the page's own face", () => {
     expect(breadcrumbTrail("/questions/q_age")).toEqual([
       { label: "Questions", href: "/questions" },

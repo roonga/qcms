@@ -208,7 +208,7 @@ test("the root restores the workspace a workspace-only caller was last on", asyn
   await signInWithTotp(page, WORKSPACES_ONLY, workspacesSecret, /\/workspaces\/[^/]+\/members$/);
 
   await page.goto(`/workspaces/${WORKSPACE_ID}/audit`);
-  await expect(page.getByRole("heading", { level: 1, name: "Access audit" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Audit" })).toBeVisible();
   // Wait for hydration: the remembered context is written by a client effect, not by server rendering.
   await waitForHydration(page);
 

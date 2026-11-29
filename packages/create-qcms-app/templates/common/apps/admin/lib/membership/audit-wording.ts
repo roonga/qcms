@@ -8,7 +8,6 @@ import type { AgentScreen } from "../agent/screens.ts";
 import { environmentLabel } from "../environment.ts";
 import { t, tPlural, type MessageKey } from "../i18n/en.ts";
 
-import { groupScope } from "./access-group-form.ts";
 import type { AgentAuditRow } from "./types.ts";
 
 const AUDIT_KINDS: Readonly<Record<string, MessageKey>> = {
@@ -25,14 +24,6 @@ const AUDIT_KINDS: Readonly<Record<string, MessageKey>> = {
   account: "membership.audit.kind.account",
   link: "membership.audit.kind.link",
 };
-
-/**
- * `account` is the workspace audit's one mirror-only kind: a site-level act on an account that
- * held something here (`docs/WORKSPACE_ACCESS.md` section 11).
- */
-export function isMirroredSiteAct(kind: string): boolean {
-  return kind === "account";
-}
 
 /** The actor a row names when no person did the act, such as the sweep that expires a request. */
 export const SYSTEM_ACTOR = "system";
@@ -65,6 +56,7 @@ type DetailField =
   | "linkId"
   | "questionId"
   | "reason"
+  | "revision"
   | "teamId"
   | "userId"
   | "version"
@@ -126,6 +118,12 @@ const ACTIONS: Readonly<Record<string, ActionWording>> = {
     act: "membership.agentAudit.act.workspace.settings",
     detail: "workspaceId",
   },
+  "draft.question": { act: "membership.agentAudit.act.draft.question", detail: "revision" },
+  "draft.step": { act: "membership.agentAudit.act.draft.step", detail: "revision" },
+  "draft.rule": { act: "membership.agentAudit.act.draft.rule", detail: "revision" },
+  "draft.copy": { act: "membership.agentAudit.act.draft.copy", detail: "revision" },
+  "draft.appearance": { act: "membership.agentAudit.act.draft.appearance", detail: "revision" },
+  "draft.undo": { act: "membership.agentAudit.act.draft.undo", detail: "revision" },
 };
 
 const DETAIL_LABELS: Readonly<Record<DetailField, MessageKey>> = {
@@ -137,6 +135,7 @@ const DETAIL_LABELS: Readonly<Record<DetailField, MessageKey>> = {
   linkId: "agent.card.arg.linkId",
   questionId: "agent.card.arg.questionId",
   reason: "agent.card.arg.reason",
+  revision: "membership.agentAudit.arg.revision",
   teamId: "agent.card.arg.teamId",
   userId: "agent.card.arg.userId",
   version: "agent.card.arg.version",
@@ -183,28 +182,37 @@ const SCREEN_LABELS: Readonly<Record<AgentScreen, MessageKey>> = {
   "/workspaces/[workspaceId]/access-groups": "membership.groups.heading",
   "/workspaces/[workspaceId]/settings": "membership.settings.heading",
   "/workspaces/[workspaceId]/audit": "membership.audit.heading",
-  "/workspaces/[workspaceId]/assistant-actions": "membership.agentAudit.heading",
+  "/workspaces/[workspaceId]/assistant-actions": "membership.audit.heading",
   "/workspaces/[workspaceId]/archive": "membership.archive.heading",
 };
 
-/** One assistant act in words; an unfamiliar wire value is shown as it arrived. */
+/** Screens a step can name that the dock never resolves, such as the agent builder's own. */
+const OTHER_SCREENS: Readonly<Record<string, MessageKey>> = {
+  "/forms/[formId]/build": "shell.mode.builder.name",
+  "/forms/new/build": "shell.mode.builder.name",
+};
+
+/** One assistant act in words; an unfamiliar kind reads as an unnamed action, never its wire value. */
 export function agentActLabel(kind: string): string {
   const wording = ACTIONS[kind];
-  return wording === undefined ? kind : t(wording.act);
+  return wording === undefined ? t("membership.agentAudit.act.other") : t(wording.act);
 }
 
-const BY_SCREEN: Readonly<Record<string, MessageKey>> = SCREEN_LABELS;
+const BY_SCREEN: Readonly<Record<string, MessageKey>> = { ...SCREEN_LABELS, ...OTHER_SCREENS };
 
-/** The screen a step reached, by the name it carries there; an unknown route reads as its pattern. */
+/** The screen a step reached, by the name it carries there; never a route pattern. */
 export function agentScreenLabel(screen: string): string {
   const key = BY_SCREEN[screen];
-  return key === undefined ? screen : t(key);
+  return t(key ?? "membership.agentAudit.screen.other");
 }
 
-/** The names a row's own ids resolve through, read from this workspace's groups and members. */
+/** The names a row's own ids resolve through, read from this workspace's groups, members and items. */
 export interface AgentAuditNames {
   readonly groups: ReadonlyMap<string, string>;
   readonly people: ReadonlyMap<string, string>;
+  readonly forms?: ReadonlyMap<string, string>;
+  readonly questions?: ReadonlyMap<string, string>;
+  readonly workspaces?: ReadonlyMap<string, string>;
 }
 
 export interface AgentStepDetail {
@@ -213,13 +221,9 @@ export interface AgentStepDetail {
 }
 
 export function groupTitlesById(
-  groups: readonly {
-    readonly teamId: string;
-    readonly roles: readonly string[];
-    readonly environments: readonly string[];
-  }[],
+  groups: readonly { readonly teamId: string; readonly name: string }[],
 ): ReadonlyMap<string, string> {
-  return new Map(groups.map((group) => [group.teamId, groupScope(group)]));
+  return new Map(groups.map((group) => [group.teamId, group.name]));
 }
 
 export function emailsById(
@@ -228,10 +232,21 @@ export function emailsById(
   return new Map(members.map((member) => [member.userId, member.email]));
 }
 
+const NAMED_BY: Partial<Record<DetailField, keyof AgentAuditNames>> = {
+  teamId: "groups",
+  userId: "people",
+  formId: "forms",
+  questionId: "questions",
+  workspaceId: "workspaces",
+};
+
+/** Ids that name nothing a person reads, so the step says what it did and leaves them out. */
+const UNNAMED: ReadonlySet<DetailField> = new Set(["linkId", "webhookId", "deliveryId"]);
+
 /**
- * A step's one detail, said in words: what the stored value is, then the value. A group or a
- * person it names is resolved to a name, and one taken down since is marked as removed rather
- * than dropped, because the act still happened.
+ * A step's one detail, said in words: what the stored value is, then the value. Anything an id
+ * names is resolved to its name, and one taken down since is marked as removed rather than
+ * shown as its id, because the act still happened.
  */
 export function agentStepDetail(
   kind: string,
@@ -239,17 +254,22 @@ export function agentStepDetail(
   names: AgentAuditNames,
 ): AgentStepDetail | undefined {
   const field = ACTIONS[kind]?.detail;
-  if (field === undefined || detail === null || detail === "") return undefined;
+  if (field === undefined || detail === null || detail === "" || UNNAMED.has(field)) {
+    return undefined;
+  }
   const label = t(DETAIL_LABELS[field]);
-  if (field === "teamId" || field === "userId") {
-    const known = (field === "teamId" ? names.groups : names.people).get(detail);
-    return {
-      label,
-      value: known ?? t("membership.agentAudit.removed", { id: detail }),
-    };
+  const by = NAMED_BY[field];
+  if (by !== undefined) {
+    return { label, value: names[by]?.get(detail) ?? t("membership.agentAudit.removed") };
   }
   if (field === "environment") return { label, value: environmentLabel(detail) };
   return { label, value: detail };
+}
+
+/** The form a step was on, by name; one that has left the workspace reads as gone. */
+export function agentFormLabel(formId: string | null, names: AgentAuditNames): string | undefined {
+  if (formId === null) return undefined;
+  return names.forms?.get(formId) ?? t("membership.agentAudit.formGone");
 }
 
 /** One plan the assistant proposed, and the steps of it a person confirmed. */

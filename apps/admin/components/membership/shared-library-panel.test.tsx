@@ -33,7 +33,12 @@ describe("the shared question library screen (criterion 109)", () => {
       "Recorded in the site audit and in Question library's audit.",
     );
 
-    await userEvent.click(within(confirm).getByRole("button", { name: t("site.library.save") }));
+    expect(within(confirm).queryByRole("button", { name: t("site.library.save") })).toBeNull();
+    await userEvent.click(
+      within(confirm).getByRole("button", {
+        name: "Mark Question library as the shared library",
+      }),
+    );
     expect(save).toHaveBeenCalledWith({ workspaceId: "org_library", holder: null });
     expect(await screen.findByText(t("site.library.saved"))).not.toBeNull();
   });
@@ -47,7 +52,7 @@ describe("the shared question library screen (criterion 109)", () => {
 
     const confirm = screen.getByTestId("qcms-shared-library-confirm");
     expect(confirm.textContent).toContain(t("site.library.confirmUnmark"));
-    await userEvent.click(within(confirm).getByRole("button", { name: t("site.library.save") }));
+    await userEvent.click(within(confirm).getByRole("button", { name: "Unmark Question library" }));
     expect(save).toHaveBeenCalledWith({ workspaceId: null, holder: "org_library" });
   });
 

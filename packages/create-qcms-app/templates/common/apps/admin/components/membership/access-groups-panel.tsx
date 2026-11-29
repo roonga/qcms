@@ -7,10 +7,12 @@ import { ConfirmAct } from "@/components/access/confirm-act";
 import { UncoveredNotice } from "@/components/access/uncovered-notice";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { HelpTip } from "@/components/help-tip";
-import { Alert, Button, Dialog } from "@/components/kit";
+import { Alert, Button, Menu } from "@/components/kit";
+import { menuClasses } from "@/components/menu-slots";
+import { SideSheet } from "@/components/side-sheet";
 import { environmentLabel } from "@/lib/environment";
 import { t } from "@/lib/i18n/en";
-import { groupScope, roleName } from "@/lib/membership/access-group-form";
+import { groupScope, isStarterName, roleName } from "@/lib/membership/access-group-form";
 import { uncoveredScope, type AccessCapabilities } from "@/lib/membership/access-patterns";
 import { draftOf, uncoveredAfterDelete, type GroupPayload } from "@/lib/membership/group-edit";
 import { grantOf, offersReconfirm } from "@/lib/membership/people";
@@ -194,6 +196,17 @@ export function AccessGroupsPanel({
                           name={t("membership.groups.open", { name: group.name })}
                         />
                       </Button>
+                      {isStarterName(group.name) && (
+                        <>
+                          {" "}
+                          <span
+                            className="qcms-tag qcms-tag--draft"
+                            data-testid="qcms-group-starter"
+                          >
+                            {t("membership.groups.starter")}
+                          </span>
+                        </>
+                      )}
                     </td>
                     <td>{group.roles.map(roleName).join(", ")}</td>
                     <td>
@@ -201,20 +214,7 @@ export function AccessGroupsPanel({
                         ? t("membership.groups.everyEnvironment")
                         : group.environments.join(", ")}
                     </td>
-                    <td>
-                      {group.holders.length === 0 ? (
-                        t("membership.groups.noHolders")
-                      ) : (
-                        <ul className="flex min-w-0 flex-col gap-1">
-                          {group.holders.map((holder) => (
-                            <li key={holder.userId}>
-                              <span className="break-all">{holder.email}</span>{" "}
-                              {holder.suspended && <SuspendedTag />}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </td>
+                    <td data-testid="qcms-group-people">{String(group.holders.length)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -222,60 +222,81 @@ export function AccessGroupsPanel({
           </div>
         ))}
 
-      {open !== undefined && act === undefined && (
-        <Dialog
-          isOpen
-          title={editing ? t("membership.groups.editTitle", { name: open.name }) : open.name}
-          isDismissable={!pending}
-          onOpenChange={(isOpen) => {
-            if (!isOpen) {
-              setEditing(false);
-              setOpenId(undefined);
-            }
+      {open !== undefined && act === undefined && editing && (
+        <GroupForm
+          initial={draftOf(open)}
+          before={open}
+          environments={environments}
+          viewerInGroup={open.holders.some((holder) => holder.userId === viewerId)}
+          requireSecondApprover={requireSecondApprover}
+          submitLabel={t("membership.groups.save")}
+          pending={pending}
+          error={actError}
+          onSubmit={(payload) => {
+            // A save is answered by an alert on the list, so the sheet gives way to it.
+            run(
+              () => actions.update(workspaceId, open.teamId, payload),
+              () => {
+                setOpenId(undefined);
+              },
+            );
+          }}
+          onCancel={() => {
+            setActError(undefined);
+            setEditing(false);
           }}
         >
-          {editing ? (
-            <GroupForm
-              initial={draftOf(open)}
-              before={open}
-              environments={environments}
-              viewerInGroup={open.holders.some((holder) => holder.userId === viewerId)}
-              requireSecondApprover={requireSecondApprover}
-              submitLabel={t("membership.groups.save")}
-              pending={pending}
-              error={actError}
-              onSubmit={(payload) => {
-                // A save is answered by an alert on the list, so the sheet gives way to it.
-                run(
-                  () => actions.update(workspaceId, open.teamId, payload),
-                  () => {
-                    setOpenId(undefined);
-                  },
-                );
-              }}
-              onCancel={() => {
-                setActError(undefined);
+          {({ fields, actions: formActions, onSubmit }) => (
+            <SideSheet
+              title={t("membership.groups.editTitle", { name: open.name })}
+              isDismissable={!pending}
+              onClose={() => {
                 setEditing(false);
+                setOpenId(undefined);
               }}
-            />
-          ) : (
-            <GroupSheet
+              actions={formActions}
+              form={{ onSubmit, testId: "qcms-group-form" }}
+            >
+              {fields}
+            </SideSheet>
+          )}
+        </GroupForm>
+      )}
+
+      {open !== undefined && act === undefined && !editing && (
+        <SideSheet
+          title={open.name}
+          isDismissable={!pending}
+          onClose={() => {
+            setOpenId(undefined);
+          }}
+          actions={
+            <GroupSheetActions
               group={open}
-              viewerId={viewerId}
               pending={pending}
               grantHref={`${grantHref}&group=${encodeURIComponent(open.teamId)}`}
-              person={person}
               onEdit={() => {
                 setActError(undefined);
                 setEditing(true);
               }}
-              onAct={(next) => {
+              onDelete={() => {
                 setActError(undefined);
-                setAct(next);
+                setAct({ kind: "delete" });
               }}
             />
-          )}
-        </Dialog>
+          }
+        >
+          <GroupSheet
+            group={open}
+            viewerId={viewerId}
+            pending={pending}
+            person={person}
+            onAct={(next) => {
+              setActError(undefined);
+              setAct(next);
+            }}
+          />
+        </SideSheet>
       )}
 
       {open !== undefined && act !== undefined && (
@@ -313,44 +334,59 @@ export function AccessGroupsPanel({
   );
 }
 
+/** Change and Add person in the sheet's heading row, and Delete group in its menu. */
+function GroupSheetActions({
+  group,
+  pending,
+  grantHref,
+  onEdit,
+  onDelete,
+}: {
+  readonly group: AccessGroup;
+  readonly pending: boolean;
+  readonly grantHref: string;
+  readonly onEdit: () => void;
+  readonly onDelete: () => void;
+}) {
+  return (
+    <>
+      <Button variant="ghost" size="md" isDisabled={pending} onPress={onEdit}>
+        {t("membership.groups.change")}
+      </Button>
+      <Link href={grantHref} className="qcms-button-link">
+        {t("membership.groups.addPerson")}
+      </Link>
+      <Menu
+        triggerLabel={t("membership.groups.more", { name: group.name })}
+        trigger={<span aria-hidden="true">{"⋮"}</span>}
+        menuLabel={t("membership.groups.more", { name: group.name })}
+        classNames={menuClasses("qcms-sheet__close")}
+        {...(pending ? { disabledKeys: ["delete"] } : {})}
+        onAction={(key) => {
+          if (key === "delete") onDelete();
+        }}
+        items={[{ id: "delete", label: t("membership.groups.delete") }]}
+      />
+    </>
+  );
+}
+
 function GroupSheet({
   group,
   viewerId,
   pending,
-  grantHref,
   person,
-  onEdit,
   onAct,
 }: {
   readonly group: AccessGroup;
   readonly viewerId: string;
   readonly pending: boolean;
-  readonly grantHref: string;
   readonly person: (holder: AccessGroupHolder) => string;
-  readonly onEdit: () => void;
   readonly onAct: (act: GroupAct) => void;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="qcms-group-sheet">
       <p className="text-sm text-(--color-text-muted)">{groupScope(group)}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="md" isDisabled={pending} onPress={onEdit}>
-          {t("membership.groups.change")}
-        </Button>
-        <Link href={grantHref} className="qcms-button-link qcms-button-link--secondary">
-          {t("membership.groups.addPerson")}
-        </Link>
-        <Button
-          variant="danger"
-          size="md"
-          isDisabled={pending}
-          onPress={() => {
-            onAct({ kind: "delete" });
-          }}
-        >
-          {t("membership.groups.delete")}
-        </Button>
-      </div>
       <section aria-labelledby="qcms-group-people" className="flex min-w-0 flex-col gap-2">
         <h3 id="qcms-group-people" className="text-sm font-semibold">
           {t("membership.groups.columnHolders")}

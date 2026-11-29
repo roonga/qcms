@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { AgentAuditPanel } from "@/components/membership/agent-audit-panel";
-import {
-  loadWorkspaceScreen,
-  workspaceSectionTitle,
-  WorkspaceScreenFrame,
-} from "@/components/membership/workspace-screen";
-import { emailsById, groupTitlesById } from "@/lib/membership/audit-wording";
+import { workspaceSectionTitle } from "@/components/membership/workspace-screen";
+import { auditTabHref } from "@/lib/membership/sections";
 import { pageMetadata } from "@/lib/page-title";
-import { listAccessGroups, listMembers, readAgentAudit } from "@/lib/server/membership";
 
 export async function generateMetadata({
   params,
@@ -16,34 +11,15 @@ export async function generateMetadata({
   readonly params: Promise<{ workspaceId: string }>;
 }): Promise<Metadata> {
   const { workspaceId } = await params;
-  return pageMetadata(await workspaceSectionTitle("assistant-actions", workspaceId));
+  return pageMetadata(await workspaceSectionTitle("audit", workspaceId));
 }
 
+/** The assistant's actions are the Audit screen's Assistant tab; the old address lands there. */
 export default async function WorkspaceAssistantActionsPage({
   params,
 }: {
   readonly params: Promise<{ workspaceId: string }>;
 }) {
   const { workspaceId } = await params;
-  const screen = await loadWorkspaceScreen(workspaceId);
-  if (screen.kind === "denied") return screen.element;
-  // The groups and the members this workspace holds today, so a row's one stored id reads as the
-  // thing it named. Both are the same cell as the audit read, and a failed one leaves the id.
-  const [audit, groups, members] = await Promise.all([
-    readAgentAudit(screen.session, workspaceId),
-    listAccessGroups(screen.session, workspaceId),
-    listMembers(screen.session, workspaceId),
-  ]);
-  return (
-    <WorkspaceScreenFrame workspaceId={workspaceId} workspace={screen.workspace}>
-      <AgentAuditPanel
-        audit={audit.ok ? audit.data : undefined}
-        message={audit.ok ? undefined : audit.message}
-        names={{
-          groups: groupTitlesById(groups.ok ? groups.data.groups : []),
-          people: emailsById(members.ok ? members.data : []),
-        }}
-      />
-    </WorkspaceScreenFrame>
-  );
+  redirect(auditTabHref(workspaceId, "assistant"));
 }

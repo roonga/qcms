@@ -85,6 +85,28 @@ export function SiteRail({
         <ul className="qcms-rail__group" data-rail-group="sections">
           <li>
             <Link
+              href={ALL_WORKSPACES_PATH}
+              className="qcms-rail__link"
+              data-rail-item="section:workspaces"
+            >
+              {t("site.workspaces.title")}
+            </Link>
+            <ul className="qcms-rail__group">
+              <li>
+                <Link
+                  href={NEW_WORKSPACE_PATH}
+                  className="qcms-rail__link"
+                  data-rail-item="section:workspaces:new"
+                  aria-label={t("site.workspaces.new")}
+                  {...status("newWorkspace")}
+                >
+                  {t("site.rail.new")}
+                </Link>
+              </li>
+            </ul>
+          </li>
+          <li>
+            <Link
               href={ACCOUNTS_PATH}
               className="qcms-rail__link"
               data-rail-item="section:accounts"
@@ -118,28 +140,6 @@ export function SiteRail({
               </Link>
             </li>
           ))}
-          <li>
-            <Link
-              href={ALL_WORKSPACES_PATH}
-              className="qcms-rail__link"
-              data-rail-item="section:workspaces"
-            >
-              {t("site.workspaces.title")}
-            </Link>
-            <ul className="qcms-rail__group">
-              <li>
-                <Link
-                  href={NEW_WORKSPACE_PATH}
-                  className="qcms-rail__link"
-                  data-rail-item="section:workspaces:new"
-                  aria-label={t("site.workspaces.new")}
-                  {...status("newWorkspace")}
-                >
-                  {t("site.rail.new")}
-                </Link>
-              </li>
-            </ul>
-          </li>
           {offersLibrary ? (
             <li>
               <Link

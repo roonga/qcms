@@ -1174,7 +1174,7 @@ describe("re-confirming a suspended membership (criteria 60, 61, 62, 63)", () =>
       // The subject has not finished the reset, so the re-confirmation is a grant while unclaimed.
       expect((await accountRow(person.userId)).claimedAt).toBeNull();
       expect(await siteActs(person.userId)).toContain(
-        "act=grant-while-unclaimed group=Lifecycle viewers reconfirm=1",
+        'act=grant-while-unclaimed group="Lifecycle viewers" reconfirm=1',
       );
     },
     FLOW_TIMEOUT_MS,
@@ -1386,13 +1386,13 @@ describe("re-confirming a suspended membership (criteria 60, 61, 62, 63)", () =>
       const { rows } = await listAccessAudit(testDb.db, workspaceId, { limit: 500, kind: "grant" });
       const reconfirmed = rows.filter((row) =>
         (row.detail ?? "").includes(
-          `subject=${person.userId} group=${name} act=reconfirm via=edit`,
+          `subject=${person.userId} group=${JSON.stringify(name)} act=reconfirm via=edit`,
         ),
       );
       expect(reconfirmed).toHaveLength(1);
       expect(reconfirmed[0]?.actor).toBe(secondSiteAdminId);
       expect(await siteActs(person.userId)).toContain(
-        `act=grant-while-unclaimed group=${name} reconfirm=1 via=edit`,
+        `act=grant-while-unclaimed group=${JSON.stringify(name)} reconfirm=1 via=edit`,
       );
 
       await signInThroughLink(person, "keep-password", { factorKept: false });

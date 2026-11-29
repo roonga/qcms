@@ -90,7 +90,8 @@ describe("the agent audit panel", () => {
         names={NAMES}
       />,
     );
-    expect(screen.getByText("Person: usr_gone (removed)")).toBeTruthy();
+    expect(screen.getByText("Person: Removed since")).toBeTruthy();
+    expect(screen.queryByText(/usr_gone/u)).toBeNull();
   });
 
   it("says every row is a step that was confirmed and then succeeded", () => {

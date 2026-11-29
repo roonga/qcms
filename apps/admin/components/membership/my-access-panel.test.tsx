@@ -67,7 +67,7 @@ describe("My access", () => {
   it("explains each action by environment, naming the granting group or none", () => {
     renderPanel();
     const table = screen.getByRole("table", { name: "What you can do in Clinical" });
-    expect(cells(table, "Edit forms")).toStrictEqual(["Authors"]);
+    expect(cells(table, "Edit forms")).toStrictEqual(["Authors", "Authors"]);
     expect(cells(table, "Publish forms")).toStrictEqual(["Authors", "No group grants this"]);
     expect(cells(table, "Erase responses")).toStrictEqual([
       "No group grants this",

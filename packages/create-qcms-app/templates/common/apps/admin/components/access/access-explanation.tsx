@@ -56,11 +56,7 @@ export function AccessExplanation({
                 {roleName(row.role)}
               </th>
               {row.cells.map((cell) => (
-                <td
-                  key={cell.environments.join(" ")}
-                  colSpan={cell.environments.length > 1 ? cell.environments.length : undefined}
-                  className="px-2 py-1"
-                >
+                <td key={cell.environments.join(" ")} className="px-2 py-1">
                   <Granting cell={cell} linkTo={linkTo} />
                 </td>
               ))}

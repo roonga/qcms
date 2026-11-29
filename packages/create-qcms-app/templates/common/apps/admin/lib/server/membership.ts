@@ -526,6 +526,7 @@ export async function readAudit(
     pageSize?: unknown;
     total?: unknown;
     actors?: unknown;
+    people?: unknown;
   }>(await adminApiFetch(session, `/workspaces/${encodeURIComponent(workspaceId)}/audit${suffix}`));
   if (!result.ok) return result;
   const parsed: readonly AuditRow[] = rows(result.data.rows).map((row) => ({
@@ -549,6 +550,10 @@ export async function readAudit(
       actors: rows(result.data.actors).map((row) => ({
         actor: str(row["actor"]),
         actorEmail: strOrNull(row["actorEmail"]),
+      })),
+      people: rows(result.data.people).map((row) => ({
+        userId: str(row["userId"]),
+        email: str(row["email"]),
       })),
     },
   };

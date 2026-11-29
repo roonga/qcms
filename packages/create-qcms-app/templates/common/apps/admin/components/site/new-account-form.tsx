@@ -7,6 +7,7 @@ import { Alert, Button, TextField } from "@/components/kit";
 import { useIsHydrated } from "@/lib/hydrated";
 import { t } from "@/lib/i18n/en";
 import {
+  ACCOUNTS_PATH,
   accountHref,
   IDLE_ACT,
   IDLE_CREATE,
@@ -15,9 +16,12 @@ import {
 } from "@/lib/site/accounts";
 
 export function NewAccountForm({
+  mailReady,
   create,
   resend,
 }: {
+  /** False where the site has no email, so no account can be created yet. */
+  readonly mailReady: boolean;
   readonly create: (state: CreateAccountState, formData: FormData) => Promise<CreateAccountState>;
   readonly resend: (userId: string) => Promise<AccountActState>;
 }) {
@@ -33,7 +37,33 @@ export function NewAccountForm({
   const submitted = state.status === "error" ? state.submitted : { email: "", name: "" };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <form
+      key={state.status === "error" ? `${submitted.email}|${submitted.name}` : "fresh"}
+      action={formAction}
+      className="flex min-w-0 flex-col gap-4"
+      data-testid="qcms-new-account-form"
+    >
+      <div className="qcms-heading-row">
+        <h1 className="text-xl font-semibold text-(--color-text)">{t("site.accounts.new")}</h1>
+        <div className="qcms-heading-row__actions">
+          <Link href={ACCOUNTS_PATH} className="qcms-button-link qcms-button-link--secondary">
+            {t("access.confirm.cancel")}
+          </Link>
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            isDisabled={isPending || !isHydrated || !mailReady}
+          >
+            {isPending ? t("site.accounts.create.working") : t("site.accounts.create.act")}
+          </Button>
+        </div>
+      </div>
+      {!mailReady && (
+        <div data-testid="qcms-account-mail-missing">
+          <Alert variant="warning">{t("site.accounts.create.mailNotConfigured")}</Alert>
+        </div>
+      )}
       {state.status === "sent" && (
         <div data-testid="qcms-account-created">
           <Alert variant="success">
@@ -75,11 +105,7 @@ export function NewAccountForm({
       )}
       {state.status === "error" && <Alert variant="error">{state.message}</Alert>}
 
-      <form
-        key={state.status === "error" ? `${submitted.email}|${submitted.name}` : "fresh"}
-        action={formAction}
-        className="flex max-w-xl flex-col gap-4"
-      >
+      <div className="flex max-w-xl flex-col gap-4">
         <TextField
           name="email"
           type="email"
@@ -98,12 +124,7 @@ export function NewAccountForm({
           maxLength={120}
         />
         <p className="text-sm text-(--color-text-muted)">{t("site.accounts.create.note")}</p>
-        <div>
-          <Button type="submit" variant="primary" size="md" isDisabled={isPending || !isHydrated}>
-            {isPending ? t("site.accounts.create.working") : t("site.accounts.create.act")}
-          </Button>
-        </div>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 }

@@ -71,38 +71,43 @@ export function GrantForm({
   if (held) submit = t("access.preview.requestApproval");
   if (pending) submit = t("membership.grant.working");
 
+  const heading = (
+    <div className="qcms-help-head">
+      <h1 id="qcms-grant-heading" className="text-xl font-semibold text-(--color-text)">
+        {t("membership.grant.heading")}
+      </h1>
+      <HelpTip label={t("membership.grant.heading")}>{t("membership.grant.intro")}</HelpTip>
+    </div>
+  );
+  const status = (
+    <div aria-live="polite" className="flex min-w-0 flex-col gap-2">
+      {state.status === "done" && <Alert variant="success">{state.message}</Alert>}
+      {state.status === "held" && (
+        <Alert variant="warning">
+          <span className="qcms-tag qcms-tag--deprecated">{t("access.preview.needsApprover")}</span>{" "}
+          {state.message}
+        </Alert>
+      )}
+      {state.status === "error" && <Alert variant="error">{state.message}</Alert>}
+    </div>
+  );
+
   return (
     <section aria-labelledby="qcms-grant-heading" className="flex min-w-0 flex-col gap-4">
-      <div className="qcms-help-head">
-        <h1 id="qcms-grant-heading" className="text-xl font-semibold text-(--color-text)">
-          {t("membership.grant.heading")}
-        </h1>
-        <HelpTip label={t("membership.grant.heading")}>{t("membership.grant.intro")}</HelpTip>
-      </div>
-
-      <div aria-live="polite" className="flex min-w-0 flex-col gap-2">
-        {state.status === "done" && <Alert variant="success">{state.message}</Alert>}
-        {state.status === "held" && (
-          <Alert variant="warning">
-            <span className="qcms-tag qcms-tag--deprecated">
-              {t("access.preview.needsApprover")}
-            </span>{" "}
-            {state.message}
-          </Alert>
-        )}
-        {state.status === "error" && <Alert variant="error">{state.message}</Alert>}
-      </div>
-
       {groups.length === 0 ? (
-        <p className="text-sm">
-          {t("membership.grant.noGroups")}{" "}
-          <Link href={newGroupHref} className="qcms-text-link">
-            {t("membership.groups.new")}
-          </Link>
-        </p>
+        <>
+          {heading}
+          {status}
+          <p className="text-sm">
+            {t("membership.grant.noGroups")}{" "}
+            <Link href={newGroupHref} className="qcms-text-link">
+              {t("membership.groups.new")}
+            </Link>
+          </p>
+        </>
       ) : (
         <form
-          className="flex min-w-0 max-w-xl flex-col gap-4"
+          className="flex min-w-0 flex-col gap-4"
           data-testid="qcms-grant-form"
           noValidate
           onSubmit={(event) => {
@@ -114,47 +119,52 @@ export function GrantForm({
             });
           }}
         >
-          <HeadingMarker control="membership.grant" block>
-            <TextField
-              label={t("membership.grant.email")}
-              type="email"
-              autoComplete="off"
-              description={t("membership.grant.emailHint")}
-              value={email}
-              isInvalid={tried && invalid}
-              errorMessage={t("membership.grant.emailInvalid")}
-              onChange={setEmail}
+          <div className="qcms-heading-row">
+            {heading}
+            <div className="qcms-heading-row__actions">
+              <Link href={cancelHref} className="qcms-button-link qcms-button-link--secondary">
+                {t("access.confirm.cancel")}
+              </Link>
+              <Button type="submit" size="md" isDisabled={pending}>
+                {submit}
+              </Button>
+            </div>
+          </div>
+          {status}
+          <div className="flex min-w-0 max-w-xl flex-col gap-4">
+            <HeadingMarker control="membership.grant" block>
+              <TextField
+                label={t("membership.grant.email")}
+                type="email"
+                autoComplete="off"
+                description={t("membership.grant.emailHint")}
+                value={email}
+                isInvalid={tried && invalid}
+                errorMessage={t("membership.grant.emailInvalid")}
+                onChange={setEmail}
+              />
+            </HeadingMarker>
+            <Select
+              label={t("membership.grant.group")}
+              placeholder={t("membership.grant.groupChoose")}
+              value={teamId}
+              isInvalid={tried && group === undefined}
+              errorMessage={t("membership.grant.groupMissing")}
+              onChange={(value: string) => {
+                setTeamId(value);
+              }}
+              items={groups.map((entry) => ({
+                label: `${entry.name} - ${groupScope(entry)}`,
+                value: entry.teamId,
+              }))}
             />
-          </HeadingMarker>
-          <Select
-            label={t("membership.grant.group")}
-            placeholder={t("membership.grant.groupChoose")}
-            value={teamId}
-            isInvalid={tried && group === undefined}
-            errorMessage={t("membership.grant.groupMissing")}
-            onChange={(value: string) => {
-              setTeamId(value);
-            }}
-            items={groups.map((entry) => ({
-              label: `${entry.name} - ${groupScope(entry)}`,
-              value: entry.teamId,
-            }))}
-          />
 
-          {group !== undefined && (
-            <AccessPreview
-              delta={accessDelta(before, [...before, grantOf(group)], environments)}
-              approval={held ? { reason: t("membership.grant.selfApproval") } : undefined}
-            />
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="md" isDisabled={pending}>
-              {submit}
-            </Button>
-            <Link href={cancelHref} className="qcms-button-link qcms-button-link--secondary">
-              {t("access.confirm.cancel")}
-            </Link>
+            {group !== undefined && (
+              <AccessPreview
+                delta={accessDelta(before, [...before, grantOf(group)], environments)}
+                approval={held ? { reason: t("membership.grant.selfApproval") } : undefined}
+              />
+            )}
           </div>
         </form>
       )}

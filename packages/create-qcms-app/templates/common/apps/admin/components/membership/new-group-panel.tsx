@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { HeadingMarker } from "@/components/agent/heading-marker";
@@ -27,6 +28,7 @@ export function NewGroupPanel({
   const [pending, startTransition] = useTransition();
   // A new form per created group, so the next one starts empty.
   const [round, setRound] = useState(0);
+  const router = useRouter();
 
   return (
     <section
@@ -34,26 +36,6 @@ export function NewGroupPanel({
       className="flex min-w-0 max-w-xl flex-col gap-4"
       data-testid="qcms-access-group-create"
     >
-      <div className="qcms-help-head">
-        <h1 id="qcms-new-group-heading" className="text-xl font-semibold text-(--color-text)">
-          {t("membership.groups.new")}
-        </h1>
-        <HelpTip label={t("membership.groups.new")}>{t("membership.groups.intro")}</HelpTip>
-      </div>
-      <div aria-live="polite">
-        {state.status === "held" && <Alert variant="warning">{state.message}</Alert>}
-        {state.status === "done" && state.teamId !== undefined && (
-          <Alert variant="success">
-            {state.message}{" "}
-            <Link
-              href={`${listHref}?group=${encodeURIComponent(state.teamId)}`}
-              className="qcms-text-link"
-            >
-              {t("membership.groups.openCreated")}
-            </Link>
-          </Alert>
-        )}
-      </div>
       <HeadingMarker control="membership.groupCreate" block>
         <GroupForm
           key={round}
@@ -71,7 +53,49 @@ export function NewGroupPanel({
               if (result.status === "done") setRound((current) => current + 1);
             });
           }}
-        />
+          onCancel={() => {
+            router.push(listHref);
+          }}
+        >
+          {({ fields, actions, onSubmit }) => (
+            <form
+              className="flex min-w-0 flex-col gap-4"
+              data-testid="qcms-group-form"
+              noValidate
+              onSubmit={onSubmit}
+            >
+              <div className="qcms-heading-row">
+                <div className="qcms-help-head">
+                  <h1
+                    id="qcms-new-group-heading"
+                    className="text-xl font-semibold text-(--color-text)"
+                  >
+                    {t("membership.groups.new")}
+                  </h1>
+                  <HelpTip label={t("membership.groups.new")}>
+                    {t("membership.groups.intro")}
+                  </HelpTip>
+                </div>
+                <div className="qcms-heading-row__actions">{actions}</div>
+              </div>
+              <div aria-live="polite">
+                {state.status === "held" && <Alert variant="warning">{state.message}</Alert>}
+                {state.status === "done" && state.teamId !== undefined && (
+                  <Alert variant="success">
+                    {state.message}{" "}
+                    <Link
+                      href={`${listHref}?group=${encodeURIComponent(state.teamId)}`}
+                      className="qcms-text-link"
+                    >
+                      {t("membership.groups.openCreated")}
+                    </Link>
+                  </Alert>
+                )}
+              </div>
+              {fields}
+            </form>
+          )}
+        </GroupForm>
       </HeadingMarker>
     </section>
   );

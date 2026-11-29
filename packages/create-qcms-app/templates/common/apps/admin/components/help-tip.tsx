@@ -29,13 +29,17 @@ export function HelpTip({
   children,
   label,
   size = "label",
+  id: givenId,
 }: {
   readonly children: ReactNode;
   /** The visible label this help belongs to, which names the button. */
   readonly label?: string;
   readonly size?: "label" | "header";
+  /** The help text's own id, for a control that is described by it. */
+  readonly id?: string;
 }) {
-  const id = useId();
+  const ownId = useId();
+  const id = givenId ?? ownId;
   const [isOpen, setOpen] = useState(false);
   const [spot, setSpot] = useState<Spot | undefined>(undefined);
   const root = useRef<HTMLSpanElement>(null);
@@ -168,16 +172,25 @@ export function HelpDisc() {
 export function FieldHelp({
   help,
   label,
+  helpId,
+  className,
   children,
 }: {
   readonly help: ReactNode;
   readonly label?: string;
+  readonly helpId?: string;
+  readonly className?: string;
   readonly children: ReactNode;
 }) {
   return (
-    <div className="qcms-field-help">
+    <div className={className === undefined ? "qcms-field-help" : `qcms-field-help ${className}`}>
       {children}
-      <HelpTip {...(label === undefined ? {} : { label })}>{help}</HelpTip>
+      <HelpTip
+        {...(label === undefined ? {} : { label })}
+        {...(helpId === undefined ? {} : { id: helpId })}
+      >
+        {help}
+      </HelpTip>
     </div>
   );
 }

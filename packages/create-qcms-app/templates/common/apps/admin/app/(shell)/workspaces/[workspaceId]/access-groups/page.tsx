@@ -14,6 +14,7 @@ import {
   membersGrantHref,
   newGroupHref,
   readGroupsView,
+  subViewOf,
 } from "@/lib/membership/workspace-views";
 import { pageMetadata } from "@/lib/page-title";
 import { listEnvironments } from "@/lib/server/environments";
@@ -29,11 +30,16 @@ import {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ workspaceId: string }>;
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const { workspaceId } = await params;
-  return pageMetadata(await workspaceSectionTitle("access-groups", workspaceId));
+  const sub = subViewOf(await searchParams);
+  return pageMetadata(
+    await workspaceSectionTitle("access-groups", workspaceId, sub === "new" ? sub : undefined),
+  );
 }
 
 export default async function WorkspaceAccessGroupsPage({

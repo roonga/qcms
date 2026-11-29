@@ -99,6 +99,10 @@ test("a failed step-up keeps the promotion unsent, and a good one holds it for a
     .getByRole("link", { name: "Site configuration" })
     .click();
   const rail = page.getByTestId("qcms-site-rail");
+  await expect(rail.locator("[data-rail-item]").first()).toHaveAttribute(
+    "data-rail-item",
+    "section:workspaces",
+  );
   await rail.getByRole("link", { name: "Site administrators" }).click();
   await expect(page).toHaveURL(/\/site\/administrators$/u);
   await expect(page.getByRole("heading", { level: 1, name: "Site administrators" })).toBeVisible();
@@ -224,11 +228,25 @@ test("another Site administrator approves it with a step-up, and the Site audit 
   await open(page, "/site/audit?kind=approval");
   const audit = page.getByTestId("qcms-site-audit-table");
   await expect(
-    audit.getByRole("row", { name: /Request made: make a Site administrator/u }).first(),
+    audit
+      .getByRole("listitem")
+      .filter({ hasText: "Site Viewer asked to make Promotee Person a Site administrator." })
+      .first(),
   ).toBeVisible();
-  await expect(
-    audit.getByRole("row", { name: /Request approved: make a Site administrator/u }).first(),
-  ).toBeVisible();
+  const approved = audit
+    .getByRole("listitem")
+    .filter({
+      hasText:
+        "Site Approver approved Site Viewer's request to make Promotee Person a Site administrator.",
+    })
+    .first();
+  await expect(approved).toBeVisible();
+  await expect(approved.locator("strong")).toHaveText([
+    "Site Approver",
+    "Site Viewer",
+    "Promotee Person",
+  ]);
+  await expect(audit).not.toContainText("target=");
 });
 
 test("a row the sweep wrote names the system, never an account", async ({ page }) => {
@@ -242,9 +260,10 @@ test("a row the sweep wrote names the system, never an account", async ({ page }
   );
   await open(page, "/site/audit?kind=approval");
   const line = page.locator(`[data-audit-row="${row?.id ?? ""}"]`);
-  await expect(line).toContainText("Request expired: demote a Site administrator");
-  await expect(line.locator("[data-system-actor]")).toHaveText("System");
+  await expect(line).toContainText("Site Viewer's request to demote Site Approver expired.");
+  await expect(line).toHaveAttribute("data-system-actor", "");
   await expect(line).not.toContainText("account removed");
+  await expect(line).not.toContainText("Someone");
 });
 
 test("New workspace names its refusals, then opens with the four starter groups", async ({

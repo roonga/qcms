@@ -39,7 +39,7 @@ const COVERED_BY: Readonly<Record<GroupRole, readonly string[]>> = {
 };
 
 export interface ExplanationCell {
-  /** The environment columns this cell spans: every one for a role that ignores the environment set. */
+  /** The environment column this cell sits under; empty only where the site lists none. */
   readonly environments: readonly string[];
   readonly groups: readonly GroupGrant[];
 }
@@ -60,14 +60,18 @@ export function explainAccess(
   groups: readonly GroupGrant[],
   environments: readonly string[],
 ): readonly ExplanationRow[] {
+  // A role that ignores the environment set is said under every environment, not once across them.
   return GROUP_ROLES.map((role) => ({
     role,
-    cells: isEnvironmentRole(role)
-      ? environments.map((environment) => ({
-          environments: [environment],
-          groups: groups.filter((group) => grants(group, role, environment)),
-        }))
-      : [{ environments, groups: groups.filter((group) => grants(group, role, null)) }],
+    cells:
+      environments.length === 0
+        ? [{ environments, groups: groups.filter((group) => grants(group, role, null)) }]
+        : environments.map((environment) => ({
+            environments: [environment],
+            groups: groups.filter((group) =>
+              grants(group, role, isEnvironmentRole(role) ? environment : null),
+            ),
+          })),
   }));
 }
 

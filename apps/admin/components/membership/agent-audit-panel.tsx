@@ -1,11 +1,10 @@
-import { HelpTip } from "@/components/help-tip";
-import { EntityId } from "@/components/entity-id";
 import { Alert } from "@/components/kit";
 import { OperatorDateTime } from "@/components/operator-time";
 import { t } from "@/lib/i18n/en";
 import {
   agentActionPlans,
   agentActLabel,
+  agentFormLabel,
   agentScreenLabel,
   agentStepDetail,
   type AgentAuditNames,
@@ -28,13 +27,12 @@ export function AgentAuditPanel({
 }) {
   const plans = audit === undefined ? [] : agentActionPlans(audit.rows);
   return (
-    <section aria-labelledby="qcms-agent-audit-heading" className="flex min-w-0 flex-col gap-3">
-      <div className="qcms-help-head">
-        <h1 id="qcms-agent-audit-heading" className="text-xl font-semibold text-(--color-text)">
-          {t("membership.agentAudit.heading")}
-        </h1>
-        <HelpTip>{t("membership.agentAudit.intro")}</HelpTip>
-      </div>
+    <section
+      aria-label={t("membership.audit.tab.assistant")}
+      className="flex min-w-0 flex-col gap-3"
+      data-testid="qcms-assistant-audit"
+    >
+      <p className="text-sm text-(--color-text-muted)">{t("membership.agentAudit.intro")}</p>
 
       {audit === undefined && (
         <Alert variant="error">
@@ -78,6 +76,8 @@ export function AgentAuditPanel({
                     </tr>
                     {plan.steps.map((row) => {
                       const detail = agentStepDetail(row.kind, row.detail, names);
+                      const onForm =
+                        agentFormLabel(row.formId, names) ?? t("membership.agentAudit.empty");
                       return (
                         <tr key={row.id}>
                           <td>
@@ -98,13 +98,7 @@ export function AgentAuditPanel({
                           </td>
                           <td>{agentScreenLabel(row.screen)}</td>
                           <td>{row.environment ?? t("membership.agentAudit.empty")}</td>
-                          <td>
-                            {row.formId === null ? (
-                              t("membership.agentAudit.empty")
-                            ) : (
-                              <EntityId kind="form" value={row.formId} />
-                            )}
-                          </td>
+                          <td>{onForm}</td>
                         </tr>
                       );
                     })}

@@ -5145,3 +5145,197 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
     inline-size: 100%;
   }
 }
+
+/* The Audit screen's tabs carry the selected-row mark drawn horizontally: the edge at the block end, inside the row. */
+.qcms-audittabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-block-end: 1px solid var(--color-border);
+}
+.qcms-audittab {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--admin-control-h);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.qcms-audittab[data-hovered] {
+  background-color: var(--color-surface-hover);
+}
+.qcms-audittab[aria-selected="true"] {
+  border-radius: 0;
+  background-color: var(--color-info-subtle);
+  box-shadow: inset 0 -3px 0 var(--color-primary);
+  color: var(--color-primary);
+}
+.qcms-audittab[data-focus-visible] {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.qcms-auditlist {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qcms-auditline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+  font-size: 0.875rem;
+}
+.qcms-auditline__time {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+.qcms-auditline__act {
+  flex: 1 1 18rem;
+  min-inline-size: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* A side sheet at the inline end; below 640px it is a bottom sheet with 44px targets. */
+.qcms-sheet__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background-color: var(--color-overlay);
+}
+.qcms-sheet {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  inline-size: min(30rem, 100vw);
+  max-block-size: 100dvh;
+  border-inline-start: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  box-shadow: 0 30px 70px -30px hsl(var(--shadow-color) / 0.4);
+}
+.qcms-sheet__dialog {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  outline: none;
+}
+.qcms-sheet__form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+}
+.qcms-sheet__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+}
+.qcms-sheet__close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--admin-control-h);
+  block-size: var(--admin-control-h);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.qcms-sheet__close:hover {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.qcms-sheet__close:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.qcms-sheet__title {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.qcms-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.qcms-sheet__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-block-size: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+@media (width < 40rem) {
+  .qcms-sheet {
+    inset-block-start: auto;
+    inset-inline: 0;
+    inline-size: 100vw;
+    max-block-size: 85dvh;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--color-border);
+    border-start-start-radius: var(--radius-card);
+    border-start-end-radius: var(--radius-card);
+  }
+  .qcms-sheet button,
+  .qcms-sheet a,
+  .qcms-sheet__close {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+:root.hc .qcms-sheet {
+  border-width: 2px;
+  border-color: var(--color-border-strong);
+}
+
+/* Erase responses is the one role that destroys data, so its row carries the danger tint. */
+.qcms-role--danger {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background-color: var(--color-danger-subtle);
+  color: var(--color-danger-fg);
+}
+:root.hc .qcms-role--danger {
+  border: 2px solid var(--color-border-strong);
+}
+
+/* A screen's heading with its submit and Cancel beside it, wrapping under it when there is no room. */
+.qcms-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-inline-size: 0;
+}
+.qcms-heading-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
