@@ -89,11 +89,12 @@ test("lists each confirmed act in the workspace's assistant audit", async ({ pag
   await waitForHydration(page);
 
   const table = page.getByRole("table", { name: /assistant/iu });
-  await expect(table).toContainText("Closed a form to new responses");
-  await expect(table).toContainText("Reopened a form");
+  // The whole workspace shares this page, so read the rows this run's own account confirmed
+  // rather than whichever rows the page happens to open on.
+  const mine = table.getByRole("row").filter({ hasText: EMAIL });
+  await expect(mine.filter({ hasText: "Closed a form to new responses" })).toHaveCount(1);
+  await expect(mine.filter({ hasText: "Reopened a form" })).toHaveCount(1);
   await expect(table).not.toContainText("form.close");
-
-  await expect(table).toContainText(EMAIL);
 });
 
 const READ_LABELS: readonly { readonly path: string; readonly labels: readonly string[] }[] = [

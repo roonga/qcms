@@ -1334,6 +1334,30 @@ describe("the agent audit is read exactly as the access audit is (SEC-17)", () =
     expect(mine[0]?.actorEmail).not.toBeNull();
   });
 
+  it("orders rows confirmed in the same instant by insertion, newest first", async () => {
+    const tied = new Date("2026-07-21T00:00:00.000Z");
+    for (const stepIndex of [0, 1, 2]) {
+      await writeAgentActionRow(testDb.db, {
+        proposalId: "prp_audit_tied",
+        stepIndex,
+        stepCount: 3,
+        actor: ownerId,
+        workspaceId: SEED_WORKSPACE_ID,
+        environment: "test",
+        kind: "form.publish",
+        screen: "/forms/[formId]",
+        proposedAt: tied,
+        confirmedAt: tied,
+      });
+    }
+
+    const res = await send("GET", `/workspaces/${SEED_WORKSPACE_ID}/agent-actions`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = (await res.json()) as AgentAuditBody;
+    const mine = body.rows.filter((row) => row.proposalId === "prp_audit_tied");
+    expect(mine.map((row) => row.stepIndex)).toEqual([2, 1, 0]);
+  });
+
   it("filters on the action kind, as the access audit filters on its own kind", async () => {
     const res = await send(
       "GET",
