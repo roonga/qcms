@@ -38,6 +38,7 @@ import {
   requestStop,
   showsMarker,
   startRun,
+  wasRun,
   type AgentCardView,
 } from "@/lib/agent/plan-state";
 import {
@@ -146,14 +147,31 @@ interface OneCard {
   readonly card: AgentCardView;
 }
 
-/* `held` are settled cards kept on screen for a reveal alone, because a one-time value the next
-   proposal swept away could not be shown again. */
+/* `kept` are the cards the conversation holds above the live one: a card the person confirmed stays
+   as the record of that act, and a one-time value the next proposal swept away could not be shown
+   again, so the card holding one stays too. */
 interface CardsView {
   readonly open: OneCard | undefined;
-  readonly held: readonly OneCard[];
+  readonly kept: readonly OneCard[];
 }
 
-const NO_CARDS: CardsView = { open: undefined, held: [] };
+const NO_CARDS: CardsView = { open: undefined, kept: [] };
+
+function keepsCard(card: AgentCardView): boolean {
+  return wasRun(card) || holdsReveal(card);
+}
+
+/* Kept cards follow the conversation's own cap, oldest first; a reveal nobody has dismissed cannot
+   be produced again, so it is never dropped to make room. */
+function cappedCards(entries: readonly OneCard[]): readonly OneCard[] {
+  let over = entries.length - CONVERSATION_TURN_CAP;
+  if (over <= 0) return entries;
+  return entries.filter((entry) => {
+    if (over <= 0 || holdsReveal(entry.card)) return true;
+    over -= 1;
+    return false;
+  });
+}
 
 function noop(): void {
   return undefined;
@@ -374,17 +392,17 @@ function ScreenConversation({
     [changeCards],
   );
 
-  const dismissHeldReveal = useCallback(
+  const dismissKeptReveal = useCallback(
     (proposalId: string, index: number) => {
       changeCards((current) => ({
         ...current,
-        held: current.held
+        kept: current.kept
           .map((entry) =>
             entry.proposal.proposalId === proposalId
               ? { ...entry, card: dismissReveal(entry.card, index) }
               : entry,
           )
-          .filter((entry) => holdsReveal(entry.card)),
+          .filter((entry) => keepsCard(entry.card)),
       }));
     },
     [changeCards],
@@ -540,12 +558,13 @@ function ScreenConversation({
       replaced !== undefined && replaced.card.state === "proposed"
         ? cancelCard(replaced.card, new Date().toISOString())
         : undefined;
-    // A reveal cannot be produced again, so the card holding one stays until the person says otherwise.
+    // A card the person confirmed keeps its outcome in the conversation, and a card holding a
+    // reveal stays until the person says otherwise, because nothing can produce it again.
     changeCards((current) => ({
-      held:
-        current.open !== undefined && holdsReveal(current.open.card)
-          ? [...current.held, current.open]
-          : current.held,
+      kept:
+        current.open !== undefined && keepsCard(current.open.card)
+          ? cappedCards([...current.kept, current.open])
+          : current.kept,
       open: { proposal: arriving, card: initialCard(arriving) },
     }));
     if (replaced !== undefined && abandoned !== undefined) record(replaced.proposal, abandoned);
@@ -727,24 +746,24 @@ function ScreenConversation({
             </div>
           </li>
         )}
-        {cards.held.map((entry) => (
+        {cards.kept.map((entry) => (
           <li
-            key={`held-${entry.proposal.proposalId}`}
+            key={`kept-${entry.proposal.proposalId}`}
             className="qcms-assistant__turn"
             data-role="assistant"
           >
             <ActionCard
-              id={`${cardId}-held-${entry.proposal.proposalId}`}
+              id={`${cardId}-kept-${entry.proposal.proposalId}`}
               proposal={entry.proposal}
               card={entry.card}
               names={names}
-              held
+              kept
               remainingMs={0}
               onConfirm={noop}
               onCancel={noop}
               onStop={noop}
               onDismissReveal={(index) => {
-                dismissHeldReveal(entry.proposal.proposalId, index);
+                dismissKeptReveal(entry.proposal.proposalId, index);
               }}
             />
           </li>

@@ -18,8 +18,8 @@ import {
 import { pinProposalClock, runOutProposalWindow } from "./support/agent.js";
 import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
+import { reopenSeedForm, SEED_FORM_ID } from "./support/seed-form.js";
 
-// Close and reopen the shared seed in one test so later specs find it open.
 // This relies on workers: 1 and fullyParallel: false.
 
 test.describe.configure({ mode: "serial" });
@@ -27,7 +27,7 @@ test.describe.configure({ mode: "serial" });
 const EMAIL = uniqueAdminEmail("agentcards083forms");
 const SITE_EMAIL = uniqueAdminEmail("agentcards083formssite");
 
-const FORM_ID = "frm_auto_quote";
+const FORM_ID = SEED_FORM_ID;
 
 const AVAILABILITY = `/operations/forms/${FORM_ID}/availability`;
 
@@ -38,6 +38,11 @@ let totpSecret = "";
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
   await createTestAdmin(SITE_EMAIL, { siteAdministrator: true });
+  await reopenSeedForm();
+});
+
+test.afterAll(async () => {
+  await reopenSeedForm();
 });
 
 test("confirms a close and a reopen on the Availability screen, changing the screen and recording each act", async ({

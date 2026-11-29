@@ -212,7 +212,7 @@ describe("the addresses a confirmed mint put on the card", () => {
     expect(kept?.textContent ?? "").toContain(`${t("agent.card.arg.formId")} Quote request`);
   });
 
-  it("go when the person hides them, and the card they were holding goes with them", async () => {
+  it("go when the person hides them, and the card they were on keeps its outcome", async () => {
     const fetchMock = fetchStub();
     await mintThroughTheCard(fetchMock);
     fetchMock.mockResolvedValueOnce(actionStream(REVOKE));
@@ -223,7 +223,10 @@ describe("the addresses a confirmed mint put on the card", () => {
 
     expect(screen.queryByTestId("qcms-acard-reveal-list")).toBeNull();
     expect(document.querySelectorAll(".qcms-acard[data-held]")).toHaveLength(0);
-    expect(document.querySelectorAll(".qcms-acard")).toHaveLength(1);
+    expect(document.querySelectorAll(".qcms-acard[data-kept]")).toHaveLength(1);
+    expect(
+      document.querySelector(".qcms-acard[data-kept] .qcms-acard__result")?.textContent,
+    ).toBe(t("agent.card.result.done.one", { count: 1 }));
   });
 
   it("are gone from a conversation drawn again, because nothing stored them", async () => {

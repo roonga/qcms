@@ -17,11 +17,17 @@ export function panel(page: Page): Locator {
   return page.getByTestId("qcms-assistant-panel");
 }
 
-// A card kept on screen only for a reveal nobody has dismissed is not the card under test.
+// A card the conversation keeps above the live one is not the card under test.
 export function card(page: Page): Locator {
-  return page.locator(".qcms-acard:not([data-held])");
+  return page.locator(".qcms-acard:not([data-kept])");
 }
 
+/** A card an earlier act left in the conversation, with the outcome it reported. */
+export function keptCard(page: Page): Locator {
+  return page.locator(".qcms-acard[data-kept]");
+}
+
+/** A kept card still showing a one-time value nobody has dismissed. */
 export function heldCard(page: Page): Locator {
   return page.locator(".qcms-acard[data-held]");
 }
