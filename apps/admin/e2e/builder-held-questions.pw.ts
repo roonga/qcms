@@ -10,6 +10,8 @@ import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { t } from "../lib/i18n/en.js";
 
+/* Named after the agent-cards specs: this journey adds a dozen rows to the shared workspace's
+   assistant audit, which lists fifty, and an earlier spec reads its own rows there. */
 test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("builder122");
@@ -79,7 +81,7 @@ test("a form with a first step to propose questions onto", async ({ page }) => {
   test.setTimeout(300_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
   await page.setViewportSize({ width: 1280, height: 900 });
-  word = `held${RUN}`;
+  word = `hd${RUN.slice(-5)}`;
   const formId = `frm_fake_new_${word}`;
   build = `/forms/${formId}/build`;
 
@@ -207,7 +209,7 @@ test("Discard all takes a fresh hold away and leaves nothing behind", async ({ p
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(build);
   await waitForHydration(page);
-  const other = `gone${RUN}`;
+  const other = `gn${RUN.slice(-5)}`;
   await say(page, `#qcms-fake:builder-held two more #qcms-fake-new:${other}`);
   await expect(rows(page)).toHaveCount(2, { timeout: 60_000 });
   await bar(page)
