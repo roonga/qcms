@@ -427,13 +427,9 @@ export function devServerPorts() {
 }
 
 /**
- * Starting a suite over a warm `.next-dev` fails the first admin specs at sign-in, so the
- * dev output is cleared before the run. Refused, never forced, while anything in this
- * checkout still serves from it: another seat's run in this tree shares these folders.
- *
- * The question is the checkout and nothing else, so `other-run` is not asked for here:
- * another detached runner's dev servers are only ours when they are in this tree, and a
- * neighbouring worktree's run has `.next-dev` of its own.
+ * Starting a suite over a warm `.next-dev` fails the first admin specs at sign-in, so the dev output is cleared before the run, and refused rather
+ * than forced while anything in this checkout still serves from it: another seat's run in this tree shares these folders. The question is the
+ * checkout and nothing else, so `other-run` is not asked for here, a neighbouring worktree's run having `.next-dev` of its own.
  *
  * @param {{ repoRoot?: string; ports?: number[]; listeners?: (ports: number[]) => PortListener[]; ownership?: (pid: number | undefined, options?: { repoRoot?: string; isForeignSupervisor?: (pid: number) => boolean }) => PortOwnership; remove?: (path: string) => void; exists?: (path: string) => boolean; note?: (line: string) => void }} [options]
  * @returns {{ cleared: string[]; blockedBy: PortListener[] }}
