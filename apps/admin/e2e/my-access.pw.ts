@@ -70,6 +70,12 @@ test("My access explains the caller's own groups and reveals no other person's",
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name: "View forms" }) });
   await expect(viewForms).toContainText(VIEWER_GROUP);
+  // A role that ignores environments is named under every environment column, not only the first.
+  const columns = (await table.getByRole("columnheader").count()) - 1;
+  await expect(viewForms.getByRole("cell")).toHaveCount(columns);
+  for (const cell of await viewForms.getByRole("cell").all()) {
+    await expect(cell).toContainText(VIEWER_GROUP);
+  }
   const erase = table
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name: "Erase responses" }) });

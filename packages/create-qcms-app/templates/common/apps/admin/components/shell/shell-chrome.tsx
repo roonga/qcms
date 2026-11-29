@@ -12,7 +12,8 @@ import {
   rememberedBuilderReturn,
 } from "@/lib/forms/build-return";
 import { t } from "@/lib/i18n/en";
-import { shellModeCookie, shellWorkspaceCookie } from "@/lib/shell/context";
+import { shellModeCookie, shellWorkspaceCookie, workspaceFromCookies } from "@/lib/shell/context";
+import { setRouteWorkspace } from "@/lib/shell/route-workspace";
 import {
   LEAVE_EXEMPT_ATTRIBUTE,
   OPERATIONS_RETURN_KEY,
@@ -186,6 +187,8 @@ export function RememberWorkspace({
   readonly secureCookies: boolean;
 }) {
   useEffect(() => {
+    setRouteWorkspace(workspaceId);
+    if (workspaceFromCookies(document.cookie) === workspaceId) return;
     document.cookie = shellWorkspaceCookie(workspaceId, secureCookies);
   }, [workspaceId, secureCookies]);
   return null;

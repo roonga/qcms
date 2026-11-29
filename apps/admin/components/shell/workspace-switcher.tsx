@@ -1,13 +1,18 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { Menu, MenuItemText } from "@/components/kit";
 import type { MenuClassNames } from "@/components/kit";
 import { MENU_SURFACE } from "@/components/menu-slots";
 import { t } from "@/lib/i18n/en";
 import { shellWorkspaceCookie } from "@/lib/shell/context";
+import {
+  routeWorkspaceSnapshot,
+  serverRouteWorkspace,
+  subscribeRouteWorkspace,
+} from "@/lib/shell/route-workspace";
 import type { WorkspaceChoice } from "@/lib/shell/workspace-context";
 import { workspaceSwitchTarget } from "@/lib/shell/workspace-switch";
 
@@ -59,13 +64,19 @@ function Check() {
 
 export function WorkspaceSwitcher({
   choices,
-  current,
+  current: remembered,
   secureCookies,
 }: {
   readonly choices: readonly WorkspaceChoice[];
   readonly current: WorkspaceChoice;
   readonly secureCookies: boolean;
 }) {
+  const routeId = useSyncExternalStore(
+    subscribeRouteWorkspace,
+    routeWorkspaceSnapshot,
+    serverRouteWorkspace,
+  );
+  const current = choices.find((choice) => choice.workspaceId === routeId) ?? remembered;
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const [announced, setAnnounced] = useState("");

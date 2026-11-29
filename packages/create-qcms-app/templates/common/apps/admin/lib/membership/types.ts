@@ -114,6 +114,8 @@ export interface AuditPage {
   readonly total: number;
   /** The accounts the whole audit names, capped by the API, whatever the filters narrow. */
   readonly actors: readonly AuditActor[];
+  /** The accounts this page's rows name in their detail. */
+  readonly people: readonly { readonly userId: string; readonly email: string }[];
 }
 
 export interface AgentAuditRow {

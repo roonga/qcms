@@ -53,11 +53,11 @@ test.beforeAll(async () => {
 });
 
 function auditTable(page: Page): Locator {
-  return page.getByRole("table", { name: /access audit/iu });
+  return page.getByRole("list", { name: /access audit/iu });
 }
 
 function auditRows(page: Page): Locator {
-  return auditTable(page).getByRole("row");
+  return auditTable(page).getByRole("listitem");
 }
 
 function railFilters(page: Page): Locator {
@@ -86,7 +86,10 @@ async function grantGroupTo(page: Page, email: string): Promise<void> {
 }
 
 async function applyFilters(page: Page): Promise<void> {
+  const before = page.url();
   await railFilters(page).getByRole("button", { name: "Apply" }).click();
+  // Apply is a document navigation, so hydration is read on the page it lands on.
+  await page.waitForURL((url) => url.toString() !== before);
   await waitForHydration(page);
 }
 
@@ -114,12 +117,48 @@ test("an administrator's group and grant are written to this workspace's audit",
 
   await openAudit(page);
   await expect(
-    auditRows(page).filter({ hasText: ADMIN }).filter({ hasText: "Changed an access group" }),
+    auditRows(page).filter({
+      hasText: `${ADMIN} created the access group ${GROUP} with View responses in test.`,
+    }),
   ).toHaveCount(1);
-  await expect(
-    auditRows(page).filter({ hasText: ADMIN }).filter({ hasText: "Granted" }),
-  ).toHaveCount(1);
+  const granted = auditRows(page).filter({ hasText: `${ADMIN} added ${HOLDER} to ${GROUP}.` });
+  await expect(granted).toHaveCount(1);
+  await expect(granted.locator("strong")).toHaveText([ADMIN, HOLDER, GROUP]);
+  await expect(auditTable(page)).not.toContainText("subject=");
+  await expect(auditTable(page)).not.toContainText("roles=");
+  await expect(auditTable(page)).not.toContainText("Owner");
+  await expect(page.getByRole("table")).toHaveCount(0);
   await expect(auditTable(page)).not.toContainText(SECOND);
+});
+
+test("the Audit screen is one rail row with Access and Assistant tabs", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, ADMIN, adminSecret);
+  await openAudit(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Audit" })).toBeVisible();
+  const tabs = page.getByRole("tablist", { name: "Audit" });
+  await expect(tabs.getByRole("tab")).toHaveText(["Access", "Assistant"]);
+  await expect(tabs.getByRole("tab", { name: "Access" })).toHaveAttribute("aria-selected", "true");
+
+  await openRail(page);
+  const rail = page.getByTestId("qcms-workspaces-rail");
+  await expect(rail.getByRole("link", { name: "Audit", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(rail.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
+  for (const gone of ["Access audit", "Assistant actions", "Workspace settings"]) {
+    await expect(rail.getByRole("link", { name: gone })).toHaveCount(0);
+  }
+
+  await page.goto(`/workspaces/${workspace.workspaceId}/assistant-actions`);
+  await waitForHydration(page);
+  await expect(page).toHaveURL(/\/audit\?tab=assistant$/u);
+  await expect(
+    page.getByRole("tablist", { name: "Audit" }).getByRole("tab", { name: "Assistant" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("qcms-assistant-audit")).toBeVisible();
+  await expect(page.getByTestId("qcms-rail-filters")).toHaveCount(0);
 });
 
 test("a second administrator's grant is written as their own act", async ({ page }) => {
@@ -129,10 +168,10 @@ test("a second administrator's grant is written as their own act", async ({ page
 
   await openAudit(page);
   await expect(
-    auditRows(page).filter({ hasText: SECOND }).filter({ hasText: "Granted" }),
+    auditRows(page).filter({ hasText: `${SECOND} added ${OTHER_HOLDER} to ${GROUP}.` }),
   ).toHaveCount(1);
   await expect(
-    auditRows(page).filter({ hasText: ADMIN }).filter({ hasText: "Granted" }),
+    auditRows(page).filter({ hasText: `${ADMIN} added ${HOLDER} to ${GROUP}.` }),
   ).toHaveCount(1);
 });
 
@@ -151,7 +190,7 @@ test("the act filter narrows to one stored kind, and names an act with no rows",
   await expect(page).toHaveURL(/[?&]kind=grant\b/u);
   await expect(auditTable(page)).toContainText(ADMIN);
   await expect(auditTable(page)).toContainText(SECOND);
-  await expect(auditTable(page)).not.toContainText("Changed an access group");
+  await expect(auditTable(page)).not.toContainText("created the access group");
 
   await chooseOption(railFilters(page), "Act", "Exported responses");
   await applyFilters(page);

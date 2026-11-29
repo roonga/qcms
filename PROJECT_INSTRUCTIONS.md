@@ -69,6 +69,17 @@ Code Owner, 2026-10-24. Applies to PR descriptions, PR and issue comments, revie
 - A PR body is `## Summary` (a few bullets, plus any `Fixes #NN` line) and `## Test plan` (the gates run, one line each). Add nothing else unless the change needs a ruling or a risk called out.
 - A review comment is the bullet findings followed by the `AGENT-REVIEW` verdict line.
 
+## UI changes
+
+Applies to every change a person sees in `apps/admin`, `apps/portal` or `@roonga/qcms-ui` (Code Owner, 2026-11-29).
+
+- Develop against the local dev servers, not the Docker stack: `pnpm dev:admin` or `pnpm dev:portal` (`docs/DEVELOPER_GUIDE.md`), so changes hot-reload and you fix them as you go.
+- Verify every UI change in a browser before opening the PR. Walk the changed flow by hand; passing tests are not enough. Record it as lines in the PR body's `## Test plan`: what was checked, against which design, and at which widths. No extra section.
+- Where a planned design exists, check the result against it: the screen's POC (`plan/admin-shell-poc/`), the design system artifact's cards, and the task's canvas. The plan or spec doc wins where they disagree. State any deviation in the PR body.
+- Add or update Playwright e2e tests that exercise the feature end to end, not only its parts.
+- Meet the responsive rules: `plan/admin-design-contracts.md` section 1 (`--bp-compact` 640px, `--bp-sidebar` 1024px) and `plan/admin-mobile-stance.md` for the admin, `docs/portal-constraints.md` for the portal. Check at a phone width, either side of each breakpoint, and at desktop.
+- The conductor repeats the browser walkthrough on the PR head before it enters the merge queue.
+
 ## Work protocol
 
 1. Read this file, the work order, and its references. Check the ledger, open work, and `git log`.

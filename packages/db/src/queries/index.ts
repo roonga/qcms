@@ -166,6 +166,8 @@ export {
   countAccessAuditByKind,
   listAccessAudit,
   listAccessAuditActors,
+  workspaceAccountEvidence,
+  type WorkspaceAccountEvidence,
   writeAccessAuditRow,
 } from "./access-audit.js";
 

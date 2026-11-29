@@ -4786,6 +4786,24 @@
                 "actorEmail"
               ]
             }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "userId",
+                "email"
+              ]
+            }
           }
         },
         "required": [
@@ -4794,7 +4812,8 @@
           "page",
           "pageSize",
           "total",
-          "actors"
+          "actors",
+          "people"
         ]
       },
       "SiteAuditListResponse": {
@@ -4975,13 +4994,17 @@
           "total": {
             "type": "integer",
             "minimum": 0
+          },
+          "mailConfigured": {
+            "type": "boolean"
           }
         },
         "required": [
           "accounts",
           "page",
           "pageSize",
-          "total"
+          "total",
+          "mailConfigured"
         ]
       },
       "AccountView": {

@@ -24,7 +24,10 @@ function preview(over: Partial<MovePreview> = {}): MovePreview {
     gains: [
       {
         name: "Priya Shah",
-        acts: [{ act: "response.read", environments: ["prod"] }],
+        acts: [
+          { act: "response.read", environments: ["prod"] },
+          { act: "response.export", environments: ["prod"] },
+        ],
       },
     ],
     losses: [
@@ -51,9 +54,9 @@ describe("the Move form screen's preview (criterion 101)", () => {
     );
 
     expect(screen.getByTestId("qcms-move-gains").textContent).toContain("Priya Shah");
-    expect(screen.getByTestId("qcms-move-gains").textContent).toContain(
-      "Read responses in Production",
-    );
+    const gains = screen.getByTestId("qcms-move-gains").textContent ?? "";
+    expect(gains.split("View responses in Production")).toHaveLength(2);
+    expect(gains).not.toContain("Export");
     expect(screen.getByTestId("qcms-move-losses").textContent).toContain("Grace Mensah");
     expect(screen.getByTestId("qcms-move-form").textContent).toContain(
       "This form moves from Clinical to Finance",

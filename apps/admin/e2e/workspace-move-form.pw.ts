@@ -155,6 +155,14 @@ test("the rail offers Move form, and the preview names the affected people by na
 
   // The chooser never offers the form's own workspace, so the screen cannot ask for the move
   // the route refuses as MOVE_SAME_WORKSPACE.
+  // Named by its label; React Aria's native select behind it stays out of the tree.
+  await expect(
+    panel(page).getByRole("button", {
+      name: "Select an option Destination workspace",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(panel(page).getByRole("combobox")).toHaveCount(0);
   await panel(page)
     .getByRole("button", { name: /Destination workspace$/u })
     .first()
@@ -171,7 +179,9 @@ test("the rail offers Move form, and the preview names the affected people by na
   const gains = page.getByTestId("qcms-move-gains");
   await expect(gains).toContainText("Gains access: 1 person");
   await expect(gains).toContainText(GAINER_NAME);
-  await expect(gains).toContainText("Read responses");
+  await expect(gains).toContainText("View responses");
+  await expect(gains).not.toContainText("Read responses");
+  await expect(gains).not.toContainText("Export responses");
 
   // The source's administrator and its response viewer both lose what the source gave them.
   const losses = page.getByTestId("qcms-move-losses");
@@ -185,6 +195,21 @@ test("the rail offers Move form, and the preview names the affected people by na
   await expect(preview).not.toContainText(OUTSIDER_NAME);
 });
 
+test("the switcher follows the open form's workspace, not the last workspace screen", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, MOVER, moverSecret);
+  const switcher = page.getByTestId("qcms-workspace-switcher");
+
+  await page.goto(`/workspaces/${destination.workspaceId}/members`);
+  await waitForHydration(page);
+  await expect(switcher).toHaveAttribute("title", destination.name);
+
+  await page.goto(`/forms/${previewForm}/move`);
+  await waitForHydration(page);
+  await expect(switcher).toHaveAttribute("title", source.name);
+});
 test("a Workspace administrator of both moves the form, and the destination's list shows it", async ({
   page,
 }) => {

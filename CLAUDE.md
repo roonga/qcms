@@ -60,6 +60,7 @@ Code Owner, 2026-10-24; the full rules are "Code comments" and "Written text" in
 - Force Docker-backed tests with `pnpm exec turbo run test --force` and confirm they executed rather than using cached output.
 - The forced run and `pnpm verify:browser` are mutually exclusive on one checkout, not only on one seat, because the forced build step rewrites `dist/` under the running harness; run them in sequence (issue #863).
 - Use `pnpm exec turbo run typecheck --filter=<pkg>` for a package-scoped typecheck.
+- UI changes follow "UI changes" in `PROJECT_INSTRUCTIONS.md` (local hot-reload dev server, hands-on browser check, design consistency, e2e coverage, responsive breakpoints).
 - Write gate logs under this lane's own directory, `node scripts/agent-scratch.mjs <name>`, never the shared scratchpad root, and never read a gate result back from a path you did not create in the same command that wrote it. The scratchpad is shared across sessions whatever the harness says (issues #396, #602).
 - `pnpm agent-loop:status` says whether the loop supervisor is running and current; `pnpm worktrees:prune` reports orphan worktree directories and `--apply` removes them.
 

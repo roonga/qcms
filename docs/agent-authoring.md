@@ -149,10 +149,10 @@ The header's context chip names what the assistant can see from where you are, s
 ### The agent builder
 
 **A second screen, and a mode of its own**, like Operations (agent-builder Q13). The docked panel
-above is unchanged by it. Two entries open it, both behind the same flag: the New form screen
-offers "Build with the assistant" beside "Start blank", and a form's own menu offers "Edit with
-the agent builder". There is no top-bar entry, and with the flag off both entries are absent and
-the routes answer 404.
+above is unchanged by it. Three entries open it, all behind the same flag: the New form screen
+offers "Build with the assistant" beside "Start blank", and a form's own menu and its Form details
+heading row offer "Edit with the agent builder". There is no top-bar entry, and with the flag off
+every entry is absent and the routes answer 404.
 
 - `/forms/new/build` opens on an empty form. **Nothing is created until the first confirmed
   step**, so an abandoned session leaves no form and no draft.

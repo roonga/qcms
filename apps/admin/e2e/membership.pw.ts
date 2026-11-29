@@ -76,9 +76,8 @@ test("a workspace's old address lands on its first section, and each section is 
   const sections = [
     ["members", "Members"],
     ["access-groups", "Access groups"],
-    ["settings", "Workspace settings"],
-    ["audit", "Access audit"],
-    ["assistant-actions", "Assistant actions"],
+    ["settings", "Settings"],
+    ["audit", "Audit"],
   ] as const;
   for (const [section, heading] of sections) {
     await rail.locator(`[data-rail-item="section:${section}"]`).click();
@@ -102,7 +101,29 @@ test("a workspace's old address lands on its first section, and each section is 
     await expect(page.locator("main#main-content h1")).toHaveText(heading);
     await expect(rail.locator(`[data-rail-item="${row}"]`)).toHaveAttribute("aria-current", "page");
     await expect(rail.locator('[aria-current="page"]')).toHaveCount(1);
+    // The level-2 screen names itself in the trail and the tab title, not only its section.
+    await expect(
+      page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("listitem").last(),
+    ).toHaveText(heading);
+    await expect(page).toHaveTitle(new RegExp(`^${heading}: `, "u"));
   }
+
+  await page.goto(`/workspaces/${WORKSPACE_ID}/members?grant=1`);
+  await waitForHydration(page);
+  const head = page.getByTestId("qcms-grant-form").locator(".qcms-heading-row");
+  await expect(head.getByRole("heading", { level: 1, name: "Grant" })).toBeVisible();
+  await expect(head.locator(".qcms-heading-row__actions > *")).toHaveText(["Cancel", "Grant"]);
+  const fill = (name: string) =>
+    head
+      .getByRole(name === "Cancel" ? "link" : "button", { name, exact: true })
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await fill("Cancel")).not.toBe(await fill("Grant"));
+  // The access group chooser is named by its label; React Aria's native select stays hidden.
+  const grantForm = page.getByTestId("qcms-grant-form");
+  await expect(
+    grantForm.getByRole("button", { name: "Choose an access group Access group", exact: true }),
+  ).toBeVisible();
+  await expect(grantForm.getByRole("combobox")).toHaveCount(0);
 });
 
 test("one workspace draws no switcher, keeps the name in the crumb and has no list", async ({
@@ -210,6 +231,10 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
   await row.getByRole("button", { name: /^Open / }).click();
   const sheet = page.getByTestId("qcms-person-sheet");
   await expect(sheet.getByTestId("qcms-access-explanation")).toBeVisible();
+  const viewport = page.viewportSize();
+  const box = await page.locator(".qcms-sheet").boundingBox();
+  expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(viewport?.width);
+  expect(box?.height).toBe(viewport?.height);
   await sheet.getByRole("button", { name: new RegExp(`^Re-confirm .* in ${GROUP_NAME}$`) }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Re-confirm", exact: true }).click();
   await expect(page.getByText(`in ${GROUP_NAME}.`, { exact: false })).toBeVisible();
@@ -218,8 +243,13 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
   await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups`);
   await waitForHydration(page);
   await page.getByRole("button", { name: `Open ${GROUP_NAME}`, exact: true }).click();
-  await page.getByTestId("qcms-group-sheet").getByRole("button", { name: "Change" }).click();
+  const groupSheet = page.getByRole("dialog", { name: GROUP_NAME });
+  await expect(groupSheet.getByRole("button").first()).toHaveAccessibleName("Close");
+  await groupSheet.getByRole("button", { name: "Change" }).click();
   const form = page.getByTestId("qcms-group-form");
+  await expect(
+    form.locator(".qcms-sheet__head").getByRole("button", { name: "Save group" }),
+  ).toBeVisible();
   await form.getByRole("textbox", { name: "Name", exact: true }).fill(RENAMED);
   await expect(form.getByRole("checkbox", { name: "Production", exact: true })).not.toBeChecked();
   await form.getByRole("button", { name: "Save group" }).click();
@@ -237,10 +267,17 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
     .getByRole("dialog")
     .getByRole("button", { name: `Revoke ${RENAMED}` })
     .click();
-  await expect(renamed).toContainText("Nobody");
+  await expect(renamed.getByTestId("qcms-group-people")).toHaveText("0");
 
   // A revoke leaves the group's sheet open, because the group is still its subject.
-  await page.getByTestId("qcms-group-sheet").getByRole("button", { name: "Delete group" }).click();
+  await expect(
+    page.getByRole("dialog", { name: RENAMED }).getByRole("button", { name: "Delete group" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("dialog", { name: RENAMED })
+    .getByRole("button", { name: `More actions for ${RENAMED}` })
+    .click();
+  await page.getByRole("menuitem", { name: "Delete group" }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: `Delete ${RENAMED}` })
@@ -278,7 +315,11 @@ test("Re-confirm is never offered on your own suspended membership", async ({ pa
   await expect(sheet.getByRole("button", { name: /^Re-confirm/u })).toHaveCount(0);
   await expect(sheet).toContainText("You cannot re-confirm your own membership.");
 
-  await sheet.getByRole("button", { name: "Delete group" }).click();
+  await page
+    .getByRole("dialog", { name: own })
+    .getByRole("button", { name: `More actions for ${own}` })
+    .click();
+  await page.getByRole("menuitem", { name: "Delete group" }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: `Delete ${own}` })

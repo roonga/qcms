@@ -310,7 +310,11 @@ export function BuilderPreview({
   const [hovered, setHovered] = useState<Outline>();
   const [selectedOutline, setSelectedOutline] = useState<Outline>();
   const [badges, setBadges] = useState<readonly ProposedBadge[]>([]);
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnounced] = useState({ text: "", count: 0 });
+  // A new node per announcement, so a repeat of the same words is still a change the region reads.
+  const setAnnouncement = useCallback((text: string) => {
+    setAnnounced((previous) => ({ text, count: previous.count + 1 }));
+  }, []);
   const stage = useStageSize();
   const frameRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -482,7 +486,7 @@ export function BuilderPreview({
       publishSelection(fact, label);
       setAnnouncement(t("builder.selection.announce", { label }));
     },
-    [formId, step, kind, size],
+    [formId, step, kind, size, setAnnouncement],
   );
 
   const onClickCapture = (event: MouseEvent<HTMLDivElement>): void => {
@@ -681,7 +685,11 @@ export function BuilderPreview({
 
       <div aria-live="polite" className="qcms-builder-preview__status">
         {inspecting && <p>{t("builder.preview.inspectHint")}</p>}
-        {announcement !== "" && <p className="sr-only">{announcement}</p>}
+        {announcement.text !== "" && (
+          <p key={announcement.count} className="sr-only">
+            {announcement.text}
+          </p>
+        )}
         {state.status === "loading" && <p>{t("builder.preview.loading")}</p>}
         {heldProblem !== undefined && (
           <p data-testid="qcms-builder-held-preview-failed">

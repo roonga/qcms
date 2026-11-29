@@ -18,6 +18,7 @@ import type { AccessGroupRow, Executor } from "@roonga/qcms-db";
 
 import { createStarterGroups, createWorkspaceWithStarterGroups } from "../workspaces/create.js";
 
+import { textField } from "../membership/audit-detail.js";
 import type { AdminAuth } from "./instance.js";
 import {
   BREACH_LOOKUP_FAILED_CODE,
@@ -233,7 +234,7 @@ async function seedFirstWorkspace(
       workspaceId: workspace.id,
       kind: "grant",
       detail:
-        `${SEED_AUDIT_DETAIL_PREFIX} subject=${userId} group=${group.name} ` +
+        `${SEED_AUDIT_DETAIL_PREFIX} subject=${userId} ${textField("group", group.name)} ` +
         `roles=${group.roles.join(",")} environments=${group.environments.join(",")}`,
     });
   }

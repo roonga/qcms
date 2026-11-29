@@ -14,7 +14,8 @@ import { environmentLabel } from "../environment.ts";
 import type { AgentAuditRow } from "./types.ts";
 
 const NAMES: AgentAuditNames = {
-  groups: groupTitlesById([{ teamId: "tm_1", roles: ["forms.editor"], environments: [] }]),
+  groups: groupTitlesById([{ teamId: "tm_1", name: "Authors" }]),
+  forms: new Map([["frm_1", "Patient intake"]]),
   people: emailsById([{ userId: "usr_2", email: "held@qcms.test" }]),
 };
 
@@ -44,22 +45,24 @@ describe("audit wording", () => {
     expect(auditKindLabel("something.new")).toBe("something.new");
   });
 
-  it("says each assistant act in words and leaves an unfamiliar kind as it arrived", () => {
+  it("says each assistant act in words, and an unfamiliar kind never as its wire value", () => {
     expect(agentActLabel("access.groupCreate")).toBe("Created an access group");
     expect(agentActLabel("link.mint")).toBe("Created respondent links");
-    expect(agentActLabel("something.new")).toBe("something.new");
+    expect(agentActLabel("draft.question")).toBe("Edited a question in the draft");
+    expect(agentActLabel("something.new")).toBe("An action this screen does not name yet");
   });
 
-  it("names the screen a step reached, and an unknown route reads as its pattern", () => {
+  it("names the screen a step reached, and never shows a route pattern", () => {
     expect(agentScreenLabel("/workspaces/[workspaceId]/members")).toBe("Members");
     expect(agentScreenLabel("/forms/[formId]/rules")).toBe("Rules");
-    expect(agentScreenLabel("/nowhere")).toBe("/nowhere");
+    expect(agentScreenLabel("/forms/[formId]/build")).toBe("Agent builder");
+    expect(agentScreenLabel("/nowhere")).toBe("Another screen");
   });
 
   it("labels the one detail a kind records and resolves the group or person it names", () => {
     expect(agentStepDetail("access.grant", "tm_1", NAMES)).toEqual({
       label: "Access group",
-      value: "Edit forms, in every environment",
+      value: "Authors",
     });
     expect(agentStepDetail("access.revoke", "usr_2", NAMES)).toEqual({
       label: "Person",
@@ -80,9 +83,9 @@ describe("audit wording", () => {
   });
 
   it("marks a group or person taken down since as removed rather than hiding the act", () => {
-    expect(agentStepDetail("access.groupRemove", "tm_gone", NAMES)?.value).toBe(
-      "tm_gone (removed)",
-    );
+    expect(agentStepDetail("access.groupRemove", "tm_gone", NAMES)?.value).toBe("Removed since");
+    expect(agentStepDetail("form.create", "frm_1", NAMES)?.value).toBe("Patient intake");
+    expect(agentStepDetail("webhook.rotate", "wh_1", NAMES)).toBeUndefined();
   });
 
   it("offers no detail for a kind that records none, or for a row that carries none", () => {

@@ -257,6 +257,8 @@ export const AuditListResponse = z
     total: z.number().int(),
     // The accounts the whole audit names, capped, whatever `kind` and `actor` narrow the rows to.
     actors: z.array(z.object({ actor: z.string(), actorEmail: z.string().nullable() })),
+    // The accounts this page's rows name in their detail, so the screen reads a person, not an id.
+    people: z.array(z.object({ userId: z.string(), email: z.string() })),
   })
   .openapi("AuditListResponse");
 

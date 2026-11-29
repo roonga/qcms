@@ -4,6 +4,7 @@ import { NewAccountForm } from "@/components/site/new-account-form";
 import { loadSiteScreen } from "@/components/site/site-screen";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
+import { mailConfigured } from "@/lib/server/accounts";
 
 import { createAccountAction, resendSignInLinkAction } from "../actions";
 
@@ -16,8 +17,11 @@ export default async function NewAccountPage() {
   if (screen.kind === "denied") return screen.element;
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <h1 className="text-xl font-semibold text-(--color-text)">{t("site.accounts.new")}</h1>
-      <NewAccountForm create={createAccountAction} resend={resendSignInLinkAction} />
+      <NewAccountForm
+        mailReady={await mailConfigured(screen.session)}
+        create={createAccountAction}
+        resend={resendSignInLinkAction}
+      />
     </div>
   );
 }

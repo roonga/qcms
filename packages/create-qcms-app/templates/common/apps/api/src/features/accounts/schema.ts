@@ -64,6 +64,8 @@ export const AccountListResponse = z
     page: z.number().int().positive(),
     pageSize: z.number().int().positive(),
     total: z.number().int().nonnegative(),
+    // Without email no account can be created, so the New account screen says so before submit.
+    mailConfigured: z.boolean(),
   })
   .openapi("AccountListResponse");
 

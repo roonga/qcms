@@ -188,6 +188,7 @@ describe("query helper import surface", () => {
     "writeAccessAuditRow",
     "listAccessAudit",
     "listAccessAuditActors",
+    "workspaceAccountEvidence",
     "countAccessAuditByKind",
     "writeSiteAuditRow",
     "writeSiteAuditWithMirror",

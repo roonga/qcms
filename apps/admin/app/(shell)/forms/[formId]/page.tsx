@@ -9,6 +9,7 @@ import { FormProductionReview } from "@/components/forms/form-production-review"
 import { FormActions } from "@/components/forms/form-actions";
 import { CONCURRENT_NOTICE_COOKIE, isConcurrentNoticeDismissed } from "@/lib/builder-notice";
 import { FormBuilder } from "@/components/forms/form-builder";
+import { mayBuildForm } from "@/lib/forms/build-access";
 import type { FormDetail } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
@@ -20,6 +21,7 @@ import { getForm, loadPinnableQuestions } from "@/lib/server/forms";
 import { readMyAccess } from "@/lib/server/membership";
 import { requireAdminSession } from "@/lib/server/session";
 import { currentWorkspaceId } from "@/lib/server/workspace-context";
+import { builderPath } from "@/lib/shell/modes";
 
 import {
   readStoredDraftAction,
@@ -80,7 +82,7 @@ export default async function FormBuilderPage({
 
   const form = seedTitle(detail.data, firstValue(query["title"]).trim());
   // A permission matter only: the selected environment never decides whether the draft may be authored.
-  if (!form.canWriteDraft || (form.workflow?.enabled === true && !form.workflow.canEdit)) {
+  if (!mayBuildForm(form)) {
     const access = await readMyAccess(session);
     return (
       <FormProductionReview
@@ -113,7 +115,13 @@ export default async function FormBuilderPage({
             <CopyEntityId kind="form" value={form.formId} display={form.formId} />
           </p>
         }
-        formActions={<FormActions workflow={form.workflow} formId={form.formId} />}
+        formActions={
+          <FormActions
+            workflow={form.workflow}
+            formId={form.formId}
+            buildHref={agentAuthoringEnabled() ? builderPath(form.formId) : undefined}
+          />
+        }
         saveDraft={saveDraftAction.bind(null, form.formId)}
         validateDraft={validateDraftAction.bind(null, form.formId)}
         updateSettings={updateSettingsAction.bind(null, form.formId)}
