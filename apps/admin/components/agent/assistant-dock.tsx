@@ -15,6 +15,7 @@ import { AssistIconButton } from "@/components/forms/assist-icon-button";
 import { AssistMark } from "@/components/forms/assist-mark";
 import { AssistantButton } from "@/components/agent/assistant-button";
 import { AssistantConversation } from "@/components/agent/assistant-conversation";
+import { PaneWidthMenu } from "@/components/agent/pane-width-menu";
 import { useSidebar } from "@/components/sidebar-toggle";
 import { useBuilderAssist } from "@/lib/agent/builder-assist-bridge";
 import { contextChipLabel } from "@/lib/agent/context-chip";
@@ -25,7 +26,6 @@ import {
   PANEL_ID,
   PANEL_MAX_WIDTH,
   PANEL_MIN_WIDTH,
-  PANEL_WIDTH_CHOICES,
   PANEL_WIDTH_STEP,
   clampPanelWidth,
   panelCookie,
@@ -40,7 +40,7 @@ import {
 import { screenForPath } from "@/lib/agent/screens";
 import { isBuilderPath } from "@/lib/shell/modes";
 import { ProposalSeamProvider } from "@/lib/agent/waiting";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n/en";
 
 function modeFor(sheet: boolean, expanded: boolean): AssistantMode {
   if (sheet) return "sheet";
@@ -226,7 +226,6 @@ export function AssistantPanelSlot() {
   const control = useAssistant();
   const conversation = useConversation();
   const builder = useBuilderAssist();
-  const [helpOpen, setHelpOpen] = useState(false);
   const inBuilder = isBuilderPath(usePathname());
   const modal = control?.open === true && control.mode !== "dock" && !inBuilder;
 
@@ -263,10 +262,6 @@ export function AssistantPanelSlot() {
       return;
     }
     if (event.key !== "Escape") return;
-    if (helpOpen) {
-      setHelpOpen(false);
-      return;
-    }
     const tip = document.querySelector('[data-testid="qcms-assist-tip"]') !== null;
     event.stopPropagation();
     // Let an open tooltip consume Escape before an action that moves focus, preserving hover-content dismissal
@@ -363,19 +358,13 @@ export function AssistantPanelSlot() {
               </svg>
             </AssistIconButton>
           )}
-          <AssistIconButton
-            label={t("agent.help")}
+          <PaneWidthMenu
+            menuLabel={t("agent.width.legend")}
+            width={width}
             testId="qcms-assistant-help"
-            expanded={helpOpen}
-            onPress={() => {
-              setHelpOpen((was) => !was);
-            }}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3V13" strokeLinecap="round" />
-              <circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none" />
-            </svg>
-          </AssistIconButton>
+            header={t("agent.help.shortcut")}
+            onResize={control.resize}
+          />
           <AssistIconButton
             label={t("agent.close")}
             testId="qcms-assistant-close"
@@ -387,28 +376,6 @@ export function AssistantPanelSlot() {
           </AssistIconButton>
         </div>
       </div>
-      {helpOpen && (
-        <div className="qcms-assistant__help" data-testid="qcms-assistant-help-panel">
-          <p>{t("agent.help.shortcut")}</p>
-          <fieldset className="qcms-assistant__widths">
-            <legend>{t("agent.width.legend")}</legend>
-            {PANEL_WIDTH_CHOICES.map((choice) => (
-              <button
-                key={choice}
-                type="button"
-                className="qcms-railtoggle"
-                aria-pressed={width === choice}
-                data-testid={`qcms-assistant-width-${String(choice)}`}
-                onClick={() => {
-                  control.resize(choice);
-                }}
-              >
-                {t(`agent.width.${String(choice)}` as MessageKey)}
-              </button>
-            ))}
-          </fieldset>
-        </div>
-      )}
       <div className="qcms-assistant__body">
         <AssistantConversation
           key={conversation.id}

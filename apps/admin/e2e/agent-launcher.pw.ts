@@ -368,12 +368,14 @@ test("resizes the dock from the keyboard and from the width menu (exit criterion
   expect((await tracks(page)).panel, "the track follows the value").toBe(320);
 
   await page.getByTestId("qcms-assistant-help").click();
-  await page.getByTestId("qcms-assistant-width-560").click();
+  await page.getByRole("menuitemradio", { name: "Wide" }).click();
   await expect(edge).toHaveAttribute("aria-valuenow", "560");
-  await expect(page.getByTestId("qcms-assistant-width-560")).toHaveAttribute(
-    "aria-pressed",
+  await page.getByTestId("qcms-assistant-help").click();
+  await expect(page.getByRole("menuitemradio", { name: "Wide" })).toHaveAttribute(
+    "aria-checked",
     "true",
   );
+  await page.keyboard.press("Escape");
   expect((await tracks(page)).panel).toBe(560);
 
   await page.reload();

@@ -99,8 +99,12 @@ function mapLines(raw: unknown, type: unknown): readonly Line[] {
   if (typeof raw !== "object" || raw === null) return [];
   return Object.entries(raw as Record<string, unknown>).map(([name, value]) => ({
     label: fieldLabel(name, type),
-    value: localized(value) ?? scalar(value),
-    mono: name === "pattern",
+    /* A format check is a regular expression, which is not a thing to read and confirm. */
+    value:
+      name === "pattern"
+        ? t("forms.assist.definition.patternSet")
+        : (localized(value) ?? scalar(value)),
+    mono: false,
   }));
 }
 

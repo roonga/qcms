@@ -69,6 +69,25 @@ describe("the current theme", () => {
     expect(currentThemeKey(applied, [PLUM, HARBOR])).toBe(HARBOR.key);
   });
 
+  it("still names the theme when the saved look returns reordered and in upper case", () => {
+    const applied = appearanceFromTheme(PLUM, null);
+    const kinds = Object.entries(applied.palettes).reverse();
+    const stored = {
+      ...applied,
+      palettes: Object.fromEntries(
+        kinds.map(([kind, palette]) => [
+          kind,
+          Object.fromEntries(
+            Object.entries(palette as Record<string, string>)
+              .reverse()
+              .map(([token, colour]) => [token, colour.toUpperCase()]),
+          ),
+        ]),
+      ) as typeof applied.palettes,
+    };
+    expect(currentThemeKey(stored, [PLUM, HARBOR])).toBe(PLUM.key);
+  });
+
   it("names none for the deployment's look or for colours of its own", () => {
     expect(currentThemeKey(null, [PLUM, HARBOR])).toBeUndefined();
     expect(currentThemeKey(appearanceFromTheme(SAND, null), [PLUM, HARBOR])).toBeUndefined();

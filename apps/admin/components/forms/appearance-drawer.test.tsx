@@ -265,14 +265,15 @@ describe("a locked workspace", () => {
       ...["Medium", "Custom", "Spacious", "Rounded", "None"].map((name) =>
         screen.getByRole("button", { name }),
       ),
+      screen.getByTestId("qcms-appearance-reset"),
+      screen.getByTestId("qcms-appearance-done"),
     ];
     for (const control of controls) {
       expect(isOff(control), control.id).toBe(true);
       expect(control.getAttribute("aria-describedby"), control.id).toBe(reason.id);
     }
-    const done = screen.getByTestId("qcms-appearance-done");
-    expect(isOff(done)).toBe(true);
-    await userEvent.click(done);
+    const save = screen.getByTestId("qcms-appearance-done");
+    await userEvent.click(save);
     expect(onSave).not.toHaveBeenCalled();
   });
 });
@@ -308,6 +309,32 @@ describe("saving", () => {
         required: "7.0",
       }),
     );
+  });
+
+  it("closes once the save lands, and stays open on a refusal", async () => {
+    const onClose = vi.fn();
+    render(drawer(APPLIED, { onClose }));
+    await userEvent.click(screen.getByTestId("qcms-appearance-done"));
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    const refused = vi.fn();
+    render(
+      drawer(APPLIED, {
+        onClose: refused,
+        onSave: () =>
+          Promise.resolve<SaveAppearanceState>({
+            status: "error",
+            code: "APPEARANCE_CONTRAST",
+            message: "Some colour pairs do not reach their minimum contrast.",
+            failures: [],
+          }),
+      }),
+    );
+    await userEvent.click(screen.getAllByTestId("qcms-appearance-done")[1] as HTMLElement);
+    await screen.findAllByTestId("qcms-appearance-save-error");
+    expect(refused).not.toHaveBeenCalled();
   });
 
   it("closes on Escape", async () => {

@@ -9,17 +9,29 @@ import {
   useSyncExternalStore,
   useTransition,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 
 import { Alert, Button, Tab, TabList, TabPanel, Tabs } from "@/components/kit";
+import { AssistIconButton } from "@/components/forms/assist-icon-button";
+import { AssistMark } from "@/components/forms/assist-mark";
+import { PaneWidthMenu } from "@/components/agent/pane-width-menu";
 import { BuilderPreview, type BuilderPreviewSource } from "@/components/forms/builder-preview";
 import { SelectedQuestion } from "@/components/forms/selected-question";
-import { ConversationProvider } from "@/lib/agent/conversation";
+import { ConversationProvider, useConversation } from "@/lib/agent/conversation";
 import { clearBuilderFacts } from "@/lib/agent/builder-facts-store";
 import { builderConversationKey } from "@/lib/agent/conversation-state";
-import { BUILDER_PANE_WIDTH, BUILDER_TABS_QUERY } from "@/lib/agent/panel";
-import { builderPublishHref, editByHandHref, sharePreviewHref } from "@/lib/forms/build-return";
+import {
+  BUILDER_TABS_QUERY,
+  PANEL_DEFAULT_WIDTH,
+  PANEL_MAX_WIDTH,
+  PANEL_MIN_WIDTH,
+  PANEL_WIDTH_STEP,
+  clampPanelWidth,
+} from "@/lib/agent/panel";
+import { builderPublishHref, editByHandHref, openPreviewHref } from "@/lib/forms/build-return";
 import type { StartDraftState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
 import { useIsHydrated } from "@/lib/hydrated";
@@ -51,32 +63,88 @@ function notNarrowOnServer(): boolean {
 interface AssistantSubject {
   readonly formId: string | null;
   readonly name: string;
+  readonly userId: string;
   readonly workspaceId: string;
   readonly draft: DraftForm | null;
   readonly edits: BuilderEditActions | undefined;
 }
 
-function AssistantPane({ subject }: { readonly subject: AssistantSubject }) {
-  const heading = useRef<HTMLParagraphElement>(null);
+function subjectLabel(subject: AssistantSubject): string {
+  return subject.formId === null
+    ? t("builder.assistant.subjectNew")
+    : t("builder.assistant.subject", { name: subject.name });
+}
+
+function AssistantPane({
+  subject,
+  returnFocusTo,
+}: {
+  readonly subject: AssistantSubject;
+  readonly returnFocusTo: RefObject<HTMLElement | null>;
+}) {
   return (
     <div className="qcms-builder__pane-body" data-testid="qcms-builder-assistant">
-      <p
-        ref={heading}
-        tabIndex={-1}
-        className="text-sm text-(--color-text-muted)"
-        data-testid="qcms-builder-assistant-subject"
-      >
-        {subject.formId === null
-          ? t("builder.assistant.subjectNew")
-          : t("builder.assistant.subject", { name: subject.name })}
-      </p>
-      <SelectedQuestion returnFocusTo={heading} />
+      <SelectedQuestion returnFocusTo={returnFocusTo} />
       <BuilderAssistant
         formId={subject.formId}
+        userId={subject.userId}
         workspaceId={subject.workspaceId}
         draft={subject.draft}
         actions={subject.edits}
       />
+    </div>
+  );
+}
+
+/**
+ * The pane's header, in the AssistantPanel's anatomy: the mark names the assistant in place of a
+ * title word, the chip names the form, and only the controls a permanent column can honour follow.
+ */
+function AssistantPaneHead({
+  subject,
+  chipRef,
+  paneWidth,
+  onRestart,
+}: {
+  readonly subject: AssistantSubject;
+  readonly chipRef: RefObject<HTMLSpanElement | null>;
+  /** Absent in the tabbed layout, where the pane has no width of its own to choose. */
+  readonly paneWidth:
+    { readonly width: number; readonly onResize: (next: number) => void } | undefined;
+  readonly onRestart: () => void;
+}) {
+  return (
+    <div className="qcms-builder__pane-head">
+      <h2 id="qcms-builder-assistant-heading" className="qcms-builder__pane-heading">
+        <AssistMark size={24} />
+      </h2>
+      <span
+        ref={chipRef}
+        tabIndex={-1}
+        className="qcms-tag"
+        data-testid="qcms-builder-assistant-subject"
+      >
+        {subjectLabel(subject)}
+      </span>
+      <div className="qcms-builder__pane-tools">
+        <AssistIconButton
+          label={t("agent.new")}
+          testId="qcms-builder-assistant-new"
+          onPress={onRestart}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+          </svg>
+        </AssistIconButton>
+        {paneWidth !== undefined && (
+          <PaneWidthMenu
+            menuLabel={t("builder.pane.width")}
+            width={paneWidth.width}
+            testId="qcms-builder-assistant-help"
+            onResize={paneWidth.onResize}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -115,11 +183,52 @@ function Panes({
   readonly source: BuilderPreviewSource | undefined;
 }) {
   const formId = subject.formId;
+  const conversation = useConversation();
+  const chip = useRef<HTMLSpanElement>(null);
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, notNarrowOnServer);
   const [selected, setSelected] = useState<PaneKey>("assistant");
+  const [width, setWidth] = useState(PANEL_DEFAULT_WIDTH);
+  const [announcement, setAnnouncement] = useState("");
   const style: CSSProperties & Record<"--qcms-builder-pane-w", string> = {
-    "--qcms-builder-pane-w": `${String(BUILDER_PANE_WIDTH)}px`,
+    "--qcms-builder-pane-w": `${String(width)}px`,
   };
+
+  const resize = (next: number): void => {
+    setWidth(clampPanelWidth(next));
+  };
+
+  const restart = (): void => {
+    conversation.restart();
+    setAnnouncement(t("agent.new.announce"));
+  };
+
+  // The pane sits at the inline start, so the arrow that points away from the preview widens it.
+  const onEdgeKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    const next: Readonly<Record<string, number>> = {
+      ArrowRight: width + PANEL_WIDTH_STEP,
+      ArrowLeft: width - PANEL_WIDTH_STEP,
+      Home: PANEL_MIN_WIDTH,
+      End: PANEL_MAX_WIDTH,
+    };
+    const asked = next[event.key];
+    if (asked === undefined) return;
+    event.preventDefault();
+    resize(asked);
+  };
+
+  const head = (withHelp: boolean) => (
+    <AssistantPaneHead
+      subject={subject}
+      chipRef={chip}
+      paneWidth={withHelp ? { width, onResize: resize } : undefined}
+      onRestart={restart}
+    />
+  );
+  const live = (
+    <p className="sr-only" aria-live="polite" data-testid="qcms-builder-pane-announce">
+      {announcement}
+    </p>
+  );
 
   if (narrow) {
     return (
@@ -139,9 +248,11 @@ function Panes({
           </Tab>
         </TabList>
         <TabPanel id="assistant" className="qcms-builder__tabpanel">
-          <AssistantPane subject={subject} />
+          {head(false)}
+          <AssistantPane subject={subject} returnFocusTo={chip} />
+          {live}
         </TabPanel>
-        <TabPanel id="preview" className="qcms-builder__tabpanel">
+        <TabPanel id="preview" className="qcms-builder__tabpanel qcms-builder__tabpanel--preview">
           <PreviewPane formId={formId} source={source} />
         </TabPanel>
       </Tabs>
@@ -154,10 +265,21 @@ function Panes({
         className="qcms-builder__pane qcms-builder__pane--assistant"
         aria-labelledby="qcms-builder-assistant-heading"
       >
-        <h2 id="qcms-builder-assistant-heading" className="qcms-builder__pane-heading">
-          {t("builder.pane.assistant")}
-        </h2>
-        <AssistantPane subject={subject} />
+        {head(true)}
+        <AssistantPane subject={subject} returnFocusTo={chip} />
+        {live}
+        <div
+          className="qcms-builder__pane-edge"
+          role="separator"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label={t("builder.pane.widthSeparator")}
+          aria-valuenow={width}
+          aria-valuemin={PANEL_MIN_WIDTH}
+          aria-valuemax={PANEL_MAX_WIDTH}
+          data-testid="qcms-builder-pane-edge"
+          onKeyDown={onEdgeKeyDown}
+        />
       </section>
       <section
         className="qcms-builder__pane qcms-builder__pane--preview"
@@ -233,7 +355,7 @@ function Actions({
           {t("builder.editByHand")}
         </Button>
         <Button variant="secondary" size="md" isDisabled>
-          {t("builder.sharePreview")}
+          {t("builder.openPreview")}
         </Button>
         <Button variant="primary" size="md" isDisabled>
           {t("builder.publish")}
@@ -252,10 +374,10 @@ function Actions({
       </Link>
       <Link
         className="qcms-button-link qcms-button-link--secondary"
-        href={sharePreviewHref(formId)}
-        data-testid="qcms-builder-share-preview"
+        href={openPreviewHref(formId)}
+        data-testid="qcms-builder-open-preview"
       >
-        {t("builder.sharePreview")}
+        {t("builder.openPreview")}
       </Link>
       {canPublish ? (
         <Link
@@ -320,7 +442,7 @@ export function BuilderShell({
           userId={userId}
           storageKey={builderConversationKey(userId, workspaceId, formId)}
         >
-          <Panes subject={{ formId, name, workspaceId, draft, edits }} source={preview} />
+          <Panes subject={{ formId, name, userId, workspaceId, draft, edits }} source={preview} />
         </ConversationProvider>
       ) : (
         <StartDraft start={startDraft} />

@@ -32,6 +32,21 @@ describe("a question definition on a card", () => {
     expect(ids.textContent).toContain("opt_read_privacy_notice");
   });
 
+  it("keeps a constraint's regular expression out of the card and names it instead", () => {
+    render(
+      <DefinitionDetail
+        definition={{
+          ...DEFINITION,
+          type: "shortText",
+          constraints: { pattern: "^[0-9]{4}$", required: true },
+        }}
+      />,
+    );
+    const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");
+    expect(body?.textContent).toContain(t("forms.assist.definition.patternSet"));
+    expect(body?.textContent).not.toContain("^[0-9]{4}$");
+  });
+
   it("writes one locale's text on its own, with no tag in front of it", () => {
     render(<DefinitionDetail definition={DEFINITION} />);
     const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");

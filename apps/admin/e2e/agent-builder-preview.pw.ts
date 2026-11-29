@@ -5,6 +5,7 @@ import { deriveAppearance } from "@roonga/qcms-core";
 import { openDbHandle } from "../../api/e2e/support/admin-accounts.js";
 import { readFixtures } from "../../portal/e2e/support/fixtures.js";
 import { HARNESS_BRAND_LOGO, HARNESS_BRAND_NAME } from "../../portal/e2e/support/harness-config.js";
+import { ADMIN_BASE_URL } from "./support/harness-config.js";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
@@ -22,6 +23,7 @@ const CHOICE_SLUG = `e2e-preview-choice-${RUN}`;
 const TEXT_ID = `q_${TEXT_SLUG.replaceAll("-", "_")}`;
 const CHOICE_ID = `q_${CHOICE_SLUG.replaceAll("-", "_")}`;
 const TEXT_LABEL = draftLabel("longText");
+const CHOICE_LABEL = draftLabel("singleChoice");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -89,6 +91,50 @@ async function axeClean(page: Page, where: string): Promise<void> {
   expect(results.violations, `axe violations on ${where}`).toEqual([]);
 }
 
+/**
+ * Headless Chromium overlays its scrollbars, so a scroller that overflows keeps its client
+ * box and the size loop this guards against cannot start. These rules give the stage the
+ * space-taking scrollbars a desktop has.
+ */
+const CLASSIC_SCROLLBARS = `
+.qcms-builder-preview__stage::-webkit-scrollbar { inline-size: 15px; block-size: 15px; }
+.qcms-builder-preview__stage::-webkit-scrollbar-thumb { background: #808080; }
+.qcms-builder-preview__stage::-webkit-scrollbar-track { background: #c0c0c0; }
+`;
+
+/* A frame that overflows is what puts a scrollbar there, and the scrollbar is what shrinks
+   the next measurement; the second half's sizes say whether the stage settled. */
+async function stageFrames(
+  page: Page,
+  frames: number,
+): Promise<{
+  readonly overflowing: string[];
+  readonly sizes: string[];
+  readonly settled: string[];
+}> {
+  return page.getByTestId("qcms-builder-preview-stage").evaluate(async (node, count) => {
+    const overflowing: string[] = [];
+    const sizes: string[] = [];
+    const settled: string[] = [];
+    for (let frame = 0; frame < count; frame += 1) {
+      await new Promise((settle) => {
+        requestAnimationFrame(() => {
+          settle(undefined);
+        });
+      });
+      const across = node.scrollWidth - node.clientWidth;
+      const down = node.scrollHeight - node.clientHeight;
+      const size = `${String(node.clientWidth)}x${String(node.clientHeight)}`;
+      if (sizes.at(-1) !== size) sizes.push(size);
+      if (frame >= count / 2 && settled.at(-1) !== size) settled.push(size);
+      if (across > 0 || down > 0) {
+        overflowing.push(`${size} by ${String(across)}x${String(down)}`);
+      }
+    }
+    return { overflowing, sizes, settled };
+  }, frames);
+}
+
 function controls(page: Page): Locator {
   return page.getByRole("group", { name: "Preview controls" });
 }
@@ -141,6 +187,88 @@ test("device switch and rotate move the container across the portal's breakpoint
 
   await chooseOption(controls(page), "Device", "Responsive");
   await expect(page.getByRole("button", { name: "Rotate" })).toBeDisabled();
+});
+
+test("holds the stage still at the responsive frame's own scale, and still scrolls a scaled preset", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  await page.addStyleTag({ content: CLASSIC_SCROLLBARS });
+  const stage = page.getByTestId("qcms-builder-preview-stage");
+  const signedIn = await page.context().storageState();
+
+  /* A display scale the stage's own box cannot land on whole pixels at: the client box then
+     rounds away from the box it reports, which is where sizing the frame from it overflows. */
+  for (const scaled of [
+    { width: 1547, height: 1048, deviceScaleFactor: 1.25 },
+    { width: 1280, height: 800, deviceScaleFactor: 1.5 },
+    { width: 1024, height: 768, deviceScaleFactor: 1 },
+  ]) {
+    const at = `${String(scaled.width)}x${String(scaled.height)} at ${String(scaled.deviceScaleFactor)}x`;
+    const context = await browser.newContext({
+      baseURL: ADMIN_BASE_URL,
+      storageState: signedIn,
+      viewport: { width: scaled.width, height: scaled.height },
+      deviceScaleFactor: scaled.deviceScaleFactor,
+    });
+    try {
+      const scaledPage = await context.newPage();
+      await scaledPage.goto(`/forms/${formId}/build`);
+      await waitForHydration(scaledPage);
+      await scaledPage.addStyleTag({ content: CLASSIC_SCROLLBARS });
+      const scaledStage = scaledPage.getByTestId("qcms-builder-preview-stage");
+      await expect(scaledStage).toBeVisible();
+      await expect(scaledPage.getByTestId("qcms-builder-preview-step")).toBeVisible({
+        timeout: 30_000,
+      });
+      const watched = await stageFrames(scaledPage, 60);
+      expect(
+        watched.overflowing,
+        `the stage never overflows, so no scrollbar can take its size away, ${at}`,
+      ).toEqual([]);
+      expect(
+        watched.settled,
+        `and it settles on one size, ${at}: ${watched.sizes.join(" -> ")}`,
+      ).toHaveLength(1);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // The drawer takes part of the canvas, which is the other way the stage changes size.
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+  expect(
+    (await stageFrames(page, 60)).settled,
+    "the stage holds still beside the drawer",
+  ).toHaveLength(1);
+  await page.getByRole("button", { name: "Close appearance" }).click();
+  await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
+  expect((await stageFrames(page, 60)).settled, "and again once it closes").toHaveLength(1);
+
+  await chooseOption(controls(page), "Device", "iPad Pro, 1024 × 1366");
+  await chooseOption(controls(page), "Zoom", "150%");
+  await expect
+    .poll(() =>
+      stage.evaluate((node) => ({
+        across: node.scrollWidth > node.clientWidth,
+        down: node.scrollHeight > node.clientHeight,
+      })),
+    )
+    .toEqual({ across: true, down: true });
+  await chooseOption(controls(page), "Device", "Responsive");
+  await chooseOption(controls(page), "Zoom", "Fit, 100%");
+
+  // The tabbed layout gives the preview the whole pane, at a width no preset matches.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "Preview" }).click();
+  await expect(stage).toBeVisible();
+  expect(
+    (await stageFrames(page, 60)).settled,
+    "the stage holds still on the preview tab",
+  ).toHaveLength(1);
 });
 
 test("the draft's appearance applies, and polarity and high contrast switch its palette", async ({
@@ -213,7 +341,11 @@ test("inspect selects a question, and the fact carries only its id", async ({ pa
 
   const selection = page.getByTestId("qcms-builder-selection");
   await expect(selection).toBeVisible();
-  await expect(selection).toContainText(CHOICE_ID);
+  await expect(selection, "the chip names the question").toContainText(CHOICE_LABEL);
+  await expect(selection, "and shows neither its id nor the option clicked").not.toContainText(
+    CHOICE_ID,
+  );
+  await expect(selection).not.toContainText("Yes, always");
   await expect(page.getByTestId("qcms-builder-selected-outline")).toBeVisible();
   const fact = JSON.parse((await selection.getAttribute("data-qcms-fact")) ?? "{}") as Record<
     string,
@@ -233,7 +365,8 @@ test("inspect selects a question, and the fact carries only its id", async ({ pa
 
   await surface(page).getByRole("textbox", { name: TEXT_LABEL }).focus();
   await page.keyboard.press("Enter");
-  await expect(selection).toContainText(TEXT_ID);
+  await expect(selection).toContainText(TEXT_LABEL);
+  await expect(selection).not.toContainText(TEXT_ID);
 
   await page.getByRole("button", { name: "Clear the selection" }).focus();
   await page.keyboard.press("Enter");
