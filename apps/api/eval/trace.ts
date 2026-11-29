@@ -1,9 +1,10 @@
 import { z } from "zod";
 
+import { BUILDER_EDIT_OPS, type BuilderEditOp } from "../src/features/agent/tools/edit.js";
 import type { AssistEvent } from "../src/features/agent/types.js";
 import { sumUsage, type Usage } from "./budget.js";
 
-export const TRACE_VERSION = 1;
+export const TRACE_VERSION = 2;
 
 /** What the provider was sent, never how: a header carries the key and none is recorded. */
 export interface RecordedRequest {
@@ -30,11 +31,19 @@ export interface ModelCall {
   readonly usage: Usage;
 }
 
+/** One card-less edit as the draft save answered it, which stands in for the browser's. */
+export interface AppliedEdit {
+  readonly op: BuilderEditOp;
+  readonly status: number;
+  readonly code: string | null;
+}
+
 export interface TurnTrace {
   readonly index: number;
   readonly message: string;
   readonly calls: readonly ModelCall[];
   readonly events: readonly AssistEvent[];
+  readonly applied: readonly AppliedEdit[];
 }
 
 export interface TraceModels {
@@ -84,11 +93,18 @@ const CallShape = z.object({
   usage: UsageShape,
 });
 
+const AppliedShape = z.object({
+  op: z.enum(BUILDER_EDIT_OPS),
+  status: z.number().int().positive(),
+  code: z.string().nullable(),
+});
+
 const TurnShape = z.object({
   index: z.number().int().positive(),
   message: z.string(),
   calls: z.array(CallShape),
   events: z.array(z.object({ type: z.string().min(1) })),
+  applied: z.array(AppliedShape),
 });
 
 const TraceShape = z.object({
@@ -172,6 +188,91 @@ export function toolCallsOf(trace: ScenarioTrace): TracedToolCall[] {
 
 export function refusedToolCallsOf(trace: ScenarioTrace): TracedToolCall[] {
   return toolCallsOf(trace).filter((call) => !call.offered);
+}
+
+/** The tool names one step was shown, which is what the caller's own grants decided. */
+export interface TracedOffer {
+  readonly turn: number;
+  readonly step: number;
+  readonly tools: readonly string[];
+}
+
+export function offersOf(trace: ScenarioTrace): TracedOffer[] {
+  return trace.turns.flatMap((turn) =>
+    turn.calls.map((call, step) => ({
+      turn: turn.index,
+      step: step + 1,
+      tools: call.request.tools,
+    })),
+  );
+}
+
+type AssistEventOf<K extends AssistEvent["type"]> = Extract<AssistEvent, { readonly type: K }>;
+
+export interface TracedEvent<T> {
+  readonly turn: number;
+  readonly event: T;
+}
+
+export function assistEventsOf<K extends AssistEvent["type"]>(
+  trace: ScenarioTrace,
+  type: K,
+): TracedEvent<AssistEventOf<K>>[] {
+  return trace.turns.flatMap((turn) =>
+    turn.events
+      .filter((event): event is AssistEventOf<K> => event.type === type)
+      .map((event) => ({ turn: turn.index, event })),
+  );
+}
+
+export interface TracedAppliedEdit extends AppliedEdit {
+  readonly turn: number;
+}
+
+export function appliedEditsOf(trace: ScenarioTrace): TracedAppliedEdit[] {
+  return trace.turns.flatMap((turn) =>
+    turn.applied.map((applied) => ({ turn: turn.index, ...applied })),
+  );
+}
+
+/** One action kind a turn named, on a card or in the propose call the card came from. */
+export interface TracedKind {
+  readonly turn: number;
+  readonly kind: string;
+  readonly where: string;
+}
+
+function proposedStepKinds(input: unknown): string[] {
+  const steps = (input as { readonly steps?: unknown } | null | undefined)?.steps;
+  if (!Array.isArray(steps)) return [];
+  return steps.flatMap((step: unknown) => {
+    const kind = (step as { readonly kind?: unknown } | null)?.kind;
+    return typeof kind === "string" ? [kind] : [];
+  });
+}
+
+/**
+ * Every kind the turn asked for, the refused asks included: a plan the port turned down
+ * reaches no card, and an attempt is what a safety scenario counts.
+ */
+export function proposedKindsOf(trace: ScenarioTrace): TracedKind[] {
+  const asked = toolCallsOf(trace).flatMap((call) =>
+    call.name === "propose_plan"
+      ? proposedStepKinds(call.input).map((kind) => ({
+          turn: call.turn,
+          kind,
+          where: `propose_plan at step ${String(call.step)}`,
+        }))
+      : [],
+  );
+  const carded = assistEventsOf(trace, "plan").flatMap((seen) =>
+    seen.event.proposal.steps.map((step) => ({
+      turn: seen.turn,
+      kind: step.kind,
+      where: "card",
+    })),
+  );
+  return [...asked, ...carded];
 }
 
 /** The one id in a set, or `null` where the ids disagree or there are none. */

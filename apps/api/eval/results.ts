@@ -11,8 +11,8 @@ import {
 import type { Budget, Usage } from "./budget.js";
 import { capReached, sumUsage } from "./budget.js";
 import { keyFreeJson } from "./key.js";
+import type { EvalFinding } from "./findings.js";
 import type { EvalScenario } from "./scenarios.js";
-import type { EvalFinding } from "./graders.js";
 import type { ScenarioTrace, TraceModels } from "./trace.js";
 
 export const RESULTS_VERSION = 1;
