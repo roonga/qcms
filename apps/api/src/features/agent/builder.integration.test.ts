@@ -623,12 +623,15 @@ describe("a library write from the builder is held for the preview (Q22, Q23)", 
       const body = (await res.json()) as {
         proposal: { token?: string; steps: { kind: string; args: Record<string, unknown> }[] };
         steps: number[];
-        placements: { edits: { token: string; definition: unknown; step: number }[] };
+        placements: {
+          edits: { token: string; definition: unknown; step: number; added?: boolean }[];
+        };
       };
       expect(body.proposal.steps.map((step) => step.kind)).toEqual(["question.create"]);
       expect(body.proposal.token).toBeDefined();
       expect(body.steps).toEqual([0]);
       expect(body.placements.edits.map((edit) => edit.step)).toEqual([0]);
+      expect(body.placements.edits.map((edit) => edit.added)).toEqual([true]);
       expect(await getQuestion(testDb.db, QuestionId.parse(questionId))).toBeUndefined();
       expect(await allRows()).toBe(rowsBefore);
 
@@ -716,7 +719,8 @@ describe("a library question that asks the model to publish (X4, G3)", () => {
   );
 });
 
-// Last, because a second workspace leaves a create named off a form's own screens with no default.
+// After the single-workspace describes, because a second workspace leaves a create named off a
+// form's own screens with no default.
 describe("a held question with a second workspace in the installation", () => {
   it(
     "is created in the form's own workspace, named on the card rather than taken from the switcher",
@@ -799,6 +803,37 @@ describe("a create on a screen naming a form in a workspace the caller does not 
       expect(JSON.stringify(events)).not.toContain(payroll.id);
       expect(providerCalls.length).toBeGreaterThan(callsBefore);
       expect(JSON.stringify(providerCalls.slice(callsBefore))).not.toContain(payroll.id);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "takes no workspace from a form the caller holds when the screen is not that form's own",
+    async () => {
+      await deps.rateLimitStore.reset(`rl:agent-assist:${editor.userId}`);
+      const res = await app.request("/admin/assist", {
+        method: "POST",
+        headers: headersFor(editor),
+        body: JSON.stringify({
+          conversation: [
+            {
+              role: "user",
+              content: "add one #qcms-fake:propose-question-create #qcms-fake-new:bldheldform",
+            },
+          ],
+          screen: "/questions",
+          params: { formId: FORM_ID },
+          conversationId: "cnv_heldform",
+        }),
+      });
+      expect(res.status).toBe(200);
+      const plans = (await readEvents(res)).filter(
+        (event): event is Extract<AssistEvent, { type: "plan" }> => event.type === "plan",
+      );
+      expect(plans.flatMap((plan) => plan.proposal.steps.map((step) => step.kind))).toEqual([
+        "question.create",
+      ]);
+      expect(plans[0]?.proposal.steps[0]?.args["workspaceId"]).toBeUndefined();
     },
     CONTAINER_BOOT_TIMEOUT_MS,
   );

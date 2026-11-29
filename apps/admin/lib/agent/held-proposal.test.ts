@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DraftForm } from "../forms/types.ts";
 
 import { conversationKeysToClear } from "./conversation-state.ts";
-import { placementsToSave, ranSteps, type HeldCard } from "./held-card.ts";
+import { parseHeldCard, placementsToSave, ranSteps, type HeldCard } from "./held-card.ts";
 import { heldLeave } from "./held-leave.ts";
 import {
   canSave,
@@ -128,7 +128,7 @@ describe("tab storage", () => {
     expect(parseHeld("frm_a", { ...HELD.proposal, steps: [] }, HELD.targets)).toBeUndefined();
   });
 
-  it("is keyed per user, workspace and form, and cleared at sign-out with the conversations", () => {
+  it("is keyed per user and form, and cleared at sign-out with the conversations", () => {
     const key = heldStorageKey("usr_a", "frm_a");
     expect(key).not.toBe(heldStorageKey("usr_a", "frm_b"));
     expect(conversationKeysToClear([key, "other", null])).toContain(key);
@@ -163,6 +163,31 @@ const CARD: HeldCard = {
 };
 
 describe("saving the placements after the card", () => {
+  it("keeps a placement's added flag from the card, and adds none the card did not send", () => {
+    const step = {
+      kind: "question.create",
+      screen: "/questions",
+      environment: "test",
+      args: {},
+      card: { titleKey: "agent.card.question.create.title" },
+    };
+    const wire = {
+      ...CARD,
+      proposal: { ...CARD.proposal, steps: [step, step, step] },
+      placements: {
+        ...CARD.placements,
+        edits: CARD.placements.edits.map((edit) =>
+          edit.step === 0 ? { ...edit, added: true } : edit,
+        ),
+      },
+    };
+    expect(parseHeldCard(wire)?.placements.edits.map((edit) => edit.added)).toEqual([
+      true,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it("saves every placement whose step ran, in order", () => {
     const ran = ranSteps(CARD, [
       { state: "done" },

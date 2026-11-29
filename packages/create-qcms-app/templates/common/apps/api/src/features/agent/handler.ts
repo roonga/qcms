@@ -76,7 +76,13 @@ import {
   type ScreenBuildInput,
   type ScreenParams,
 } from "./contexts/support.js";
-import { isFormSubtreeScreen, isScreenId, SCREENS, type ScreenId } from "./screens.js";
+import {
+  FORM_AUTHORING_SCREENS,
+  isFormSubtreeScreen,
+  isScreenId,
+  SCREENS,
+  type ScreenId,
+} from "./screens.js";
 import { conversationRefusal, type ConversationTurnBody } from "./schema.js";
 import {
   BUILDER_SCREEN,
@@ -373,7 +379,9 @@ function actionPorts(args: {
           screenWorkspaceId: workspaceId,
           // A form screen names no workspace of its own; the form's is where its new questions
           // belong, and only where this caller holds it, so no other workspace's id is told.
-          formWorkspaceId: heldWorkspace(await formWorkspace(args.deps, screenForm), args.held),
+          formWorkspaceId: FORM_AUTHORING_SCREENS.includes(args.screen)
+            ? heldWorkspace(await formWorkspace(args.deps, screenForm), args.held)
+            : undefined,
           workspaceNames: (ids) =>
             workspaceNamesFor(
               args.deps,
