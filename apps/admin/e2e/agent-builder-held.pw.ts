@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
+import { settleTransitions } from "@roonga/qcms-e2e-support/animations";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
@@ -27,6 +28,7 @@ async function axeInEveryMode(page: Page, where: string): Promise<void> {
       for (const name of ["light", "dark", "hc"]) document.documentElement.classList.remove(name);
       for (const name of root) document.documentElement.classList.add(name);
     }, classes as string[]);
+    await settleTransitions(page);
     const results = await new AxeBuilder({ page })
       .options({ runOnly: { type: "tag", values: TAGS } })
       .analyze();
@@ -58,6 +60,12 @@ function heldDialog(page: Page): Locator {
   return page.getByTestId("qcms-builder-held-dialog");
 }
 
+/** The card dialog pages through its steps first; Confirm and Cancel sit on the review page. */
+async function toReview(dialog: Locator): Promise<void> {
+  const next = dialog.getByRole("button", { name: "Next" });
+  while ((await next.count()) > 0 && (await next.isEnabled())) await next.click();
+}
+
 async function libraryHas(page: Page, questionId: string): Promise<boolean> {
   const response = await page.request.get(`/questions/${questionId}`);
   return response.status() === 200;
@@ -87,14 +95,18 @@ test("a form with a first step to propose questions onto", async ({ page }) => {
   ]);
   await waitForHydration(page);
   await say(page, `#qcms-fake:builder-first-edits start it #qcms-fake-search:${NEEDLE}`);
-  await expect(page.getByTestId("qcms-builder-edit")).toHaveCount(3, { timeout: 60_000 });
+  await expect(page.locator("[data-testid='qcms-builder-edit'][data-state='applied']")).toHaveCount(
+    3,
+    { timeout: 60_000 },
+  );
 });
 
-test("proposes three questions with no card, previews them and saves nothing", async ({
+/* One test, because the hold lives in this tab's storage: a fresh page would start without it. */
+test("holds three questions with no card, asks before leaving, then saves them through one card", async ({
   page,
   context,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(build);
@@ -127,15 +139,6 @@ test("proposes three questions with no card, previews them and saves nothing", a
   await expect(other.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 60_000 });
   await expect(other.getByTestId("qcms-builder-savebar")).toHaveCount(0);
   await other.close();
-});
-
-test("asks before Publish and before leaving, and keeps the hold for later", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(build);
-  await waitForHydration(page);
-  await expect(rows(page)).toHaveCount(3);
 
   await page.getByTestId("qcms-builder-publish").click();
   await expect(heldDialog(page)).toContainText(t("builder.held.publish.body"));
@@ -158,16 +161,7 @@ test("asks before Publish and before leaving, and keeps the hold for later", asy
   await page.goto(build);
   await waitForHydration(page);
   await expect(rows(page)).toHaveCount(3);
-});
 
-test("saves every proposed question through one card, then places each with Undo", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(build);
-  await waitForHydration(page);
   const save = bar(page).getByRole("button", { name: "Save 3 questions to the library" });
 
   // Cancel on the card leaves the hold and the preview as they were.
@@ -177,18 +171,20 @@ test("saves every proposed question through one card, then places each with Undo
     timeout: 30_000,
   });
   await axeInEveryMode(page, "the save card");
-  await dialog.getByRole("button", { name: "Cancel" }).first().click();
+  await toReview(dialog);
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.keyboard.press("Escape");
   await expect(rows(page)).toHaveCount(3);
   expect(await libraryHas(page, `q_fake_new_${word}_1`)).toBe(false);
 
   await save.click();
-  await expect(page.getByRole("dialog")).toContainText("Save 3 questions", { timeout: 30_000 });
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: /^Confirm/u })
-    .click();
+  await expect(dialog).toContainText("Save 3 questions", { timeout: 30_000 });
+  await toReview(dialog);
+  await dialog.getByRole("button", { name: /^Confirm/u }).click();
+  await expect(dialog).toContainText("Done", { timeout: 60_000 });
+  await page.keyboard.press("Escape");
   await expect(bar(page)).toHaveCount(0, { timeout: 60_000 });
-  // The edit rows live in the page, so after the reloads above only the three placements show.
+  // The edit rows live in the page, so after the reload above only the three placements show.
   await expect(page.locator("[data-testid='qcms-builder-edit'][data-state='applied']")).toHaveCount(
     3,
     { timeout: 60_000 },
