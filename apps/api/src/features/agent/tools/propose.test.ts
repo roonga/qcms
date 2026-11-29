@@ -1430,7 +1430,8 @@ describe("buildProposal: a question step writes where the form may pin from", ()
   };
 
   const questionWorkspace: ProposeInput["questionWorkspace"] = (request) => {
-    const named = request.workspaceId ?? (request.questionId === "q_other" ? "wsp_other" : "wsp_form");
+    const named =
+      request.workspaceId ?? (request.questionId === "q_other" ? "wsp_other" : "wsp_form");
     const isShared = WORKSPACES[named];
     return Promise.resolve(isShared === undefined ? undefined : { workspaceId: named, isShared });
   };
@@ -1506,7 +1507,9 @@ describe("buildProposal: a question step writes where the form may pin from", ()
 
   it("proposes a save and a new version of the form's own workspace's question", async () => {
     const save = await propose({
-      steps: [{ kind: "question.saveDraft", args: { questionId: "q_own", version: 1, definition } }],
+      steps: [
+        { kind: "question.saveDraft", args: { questionId: "q_own", version: 1, definition } },
+      ],
       formWorkspaceId: "wsp_form",
       questionWorkspace,
     });
