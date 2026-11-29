@@ -26,6 +26,7 @@ import {
   type WaitingProposalTurn,
 } from "@/lib/agent/conversation";
 import { screenIdentity, type ConversationScreen } from "@/lib/agent/screens";
+import { cappedKeptCards, keepsCard } from "@/lib/agent/kept-cards";
 import {
   actionResultTurn,
   canConfirm,
@@ -38,7 +39,6 @@ import {
   requestStop,
   showsMarker,
   startRun,
-  wasRun,
   type AgentCardView,
 } from "@/lib/agent/plan-state";
 import {
@@ -156,22 +156,6 @@ interface CardsView {
 }
 
 const NO_CARDS: CardsView = { open: undefined, kept: [] };
-
-function keepsCard(card: AgentCardView): boolean {
-  return wasRun(card) || holdsReveal(card);
-}
-
-/* Kept cards follow the conversation's own cap, oldest first; a reveal nobody has dismissed cannot
-   be produced again, so it is never dropped to make room. */
-function cappedCards(entries: readonly OneCard[]): readonly OneCard[] {
-  let over = entries.length - CONVERSATION_TURN_CAP;
-  if (over <= 0) return entries;
-  return entries.filter((entry) => {
-    if (over <= 0 || holdsReveal(entry.card)) return true;
-    over -= 1;
-    return false;
-  });
-}
 
 function noop(): void {
   return undefined;
@@ -563,7 +547,7 @@ function ScreenConversation({
     changeCards((current) => ({
       kept:
         current.open !== undefined && keepsCard(current.open.card)
-          ? cappedCards([...current.kept, current.open])
+          ? cappedKeptCards([...current.kept, current.open])
           : current.kept,
       open: { proposal: arriving, card: initialCard(arriving) },
     }));
