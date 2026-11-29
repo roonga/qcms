@@ -154,10 +154,21 @@ describe("who creates a workspace (criterion 92)", () => {
   it("records the creation in the site audit, naming the workspace in quoted free text", async () => {
     const workspaceId = await created("site-audited");
     const { rows } = await listSiteAudit(testDb.db, { kind: "workspace", limit: 200 });
-    const row = rows.find((entry) => entry.subject === workspaceId);
-    expect(row?.actor).toBe(siteAdmin.userId);
-    expect(row?.workspaceId).toBe(workspaceId);
-    expect(row?.detail).toBe('workspace=created name="site-audited"');
+    const mine = rows.filter((entry) => entry.subject === workspaceId);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]?.actor).toBe(siteAdmin.userId);
+    expect(mine[0]?.workspaceId).toBe(workspaceId);
+    expect(mine[0]?.detail).toBe('workspace=created name="site-audited"');
+  });
+
+  it("writes no mirror for it: the workspace's own grant row is its record (criterion 111)", async () => {
+    const workspaceId = await created("no-mirror");
+    const audit = await listAccessAudit(testDb.db, workspaceId, { limit: 200 });
+    expect(audit.rows).toHaveLength(1);
+    expect(audit.rows[0]?.kind).toBe("grant");
+    expect(audit.rows[0]?.detail).toContain("workspace created with starter groups");
+    // A mirror would land as `setting` carrying the site row's own detail.
+    expect(audit.rows.some((row) => row.detail?.includes("workspace=created"))).toBe(false);
   });
 
   it("quotes a name that would otherwise read as a field of its own", async () => {

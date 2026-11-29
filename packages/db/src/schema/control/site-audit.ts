@@ -35,8 +35,8 @@ export const SITE_AUDIT_KIND_CHECK = "site_audit_kind";
 export const SITE_AUDIT_TABLE = "site_audit";
 
 /**
- * One row per audited site-level act on accounts, Site administrators, the shared library
- * or the appearance logo store.
+ * One row per audited site-level act on accounts, Site administrators, workspaces, the shared
+ * library or the appearance logo store.
  */
 export const siteAudit = controlSchema.table(
   SITE_AUDIT_TABLE,
@@ -46,7 +46,10 @@ export const siteAudit = controlSchema.table(
     actor: text("actor").notNull(),
     /** The account, workspace or request the act was on, where it names one. */
     subject: text("subject"),
-    /** Set where the act affects one workspace, which is where the mirrored row goes. */
+    /**
+     * Set where the act affects one workspace. That workspace holds the act too: a mirrored row for
+     * every kind but `workspace`, whose create wrote the workspace's own `grant` row instead.
+     */
     workspaceId: text("workspace_id"),
     kind: text("kind").notNull(),
     occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" })

@@ -11,7 +11,7 @@ export interface SiteAuditEntry {
   readonly actor: string;
   /** The account, workspace or request the act was on. */
   readonly subject?: string | undefined;
-  /** Set where the act affects one workspace, which is where a mirrored row goes. */
+  /** Set where the act affects one workspace, which holds the act too: a mirrored row, or, for a workspace created, its own `grant` row. */
   readonly workspaceId?: string | undefined;
   readonly kind: SiteAuditKind;
   /** Must carry no credential, answer value or `LocalizedText` content. */
@@ -42,7 +42,10 @@ export async function writeSiteAuditRow(exec: Executor, entry: SiteAuditEntry): 
   });
 }
 
-/** The workspace-audit kind a mirrored site act takes. */
+/**
+ * The workspace-audit kind a mirrored site act takes. `workspace` is here because the record must be
+ * total; a workspace create passes no mirror, its own `grant` row being the workspace's record.
+ */
 const MIRROR_KIND: Readonly<Record<SiteAuditKind, AccessAuditKind>> = {
   account: "account",
   administrator: "administrator",
