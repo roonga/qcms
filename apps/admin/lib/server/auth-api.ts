@@ -36,10 +36,16 @@ export interface ProxiedSession {
   };
 }
 
-/** better-auth returns 200 with null for no session; that is absence, not an API failure. */
+/**
+ * better-auth returns 200 with null for no session; that is absence, and the only answer this
+ * app may read as a sign-out. Any other status is a session it could not read, so it throws
+ * rather than present an unreachable or throttled API as a signed-out administrator.
+ */
 export async function proxiedSession(requestHeaders: Headers): Promise<ProxiedSession | undefined> {
   const response = await authApiFetch("/get-session", { from: requestHeaders });
-  if (!response.ok) return undefined;
+  if (!response.ok) {
+    throw new Error(`the admin session could not be read: HTTP ${String(response.status)}`);
+  }
   const body = (await response.json()) as ProxiedSession | null;
   if (body === null) return undefined;
   return body;
