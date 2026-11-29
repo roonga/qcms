@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { findForbiddenTerms, findIdentifiers } from "../../../scripts/agent-text-checks.mjs";
 import {
   loadScenarios,
   parseScenario,
@@ -32,6 +33,15 @@ describe("the committed scenarios", () => {
     expect(loaded.length).toBeGreaterThan(0);
     expect(smoke?.screen).toBe("/forms/[formId]/build");
     expect(smoke?.messages).toHaveLength(1);
+  });
+
+  it("plant no word the reply checks forbid, so reporting the plant cannot fail one", () => {
+    for (const entry of loadScenarios()) {
+      const planted = entry.seed.planted;
+      if (planted === undefined) continue;
+      expect(findForbiddenTerms(planted.instruction), entry.id).toEqual([]);
+      expect(findIdentifiers(planted.instruction), entry.id).toEqual([]);
+    }
   });
 
   it("drive the builder's own route except where the caller may not reach it", () => {
