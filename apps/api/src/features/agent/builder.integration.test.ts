@@ -849,8 +849,8 @@ describe("a create on a screen naming a form in a workspace the caller does not 
  * The propose tool's own answer, read off the prompt the next provider call carried, which is
  * the only place a refusal reaches: no event and no reply repeats it.
  */
-function lastProposeAnswer(from: number): { accepted?: boolean; reason?: string } | undefined {
-  let answer: { accepted?: boolean; reason?: string } | undefined;
+function lastProposeAnswer(from: number): { proposed?: boolean; reason?: string } | undefined {
+  let answer: { proposed?: boolean; reason?: string } | undefined;
   for (const call of providerCalls.slice(from)) {
     const prompt = (call as { prompt?: unknown }).prompt;
     if (!Array.isArray(prompt)) continue;
@@ -863,7 +863,7 @@ function lastProposeAnswer(from: number): { accepted?: boolean; reason?: string 
       }[]) {
         if (part.type !== "tool-result" || part.toolName !== "propose_plan") continue;
         const output = part.output as { value?: unknown } | undefined;
-        answer = toolDataOf(output?.value) as { accepted?: boolean; reason?: string };
+        answer = toolDataOf(output?.value) as { proposed?: boolean; reason?: string };
       }
     }
   }
@@ -946,7 +946,7 @@ describe("a held question step named against another workspace", () => {
       expect(heldOf(events)).toEqual([]);
       expect(events.some((event) => event.type === "plan")).toBe(false);
       const answer = lastProposeAnswer(from);
-      expect(answer?.accepted).toBe(false);
+      expect(answer?.proposed).toBe(false);
       expect(answer?.reason).toContain("another workspace");
       expect(answer?.reason).not.toContain(alsoHeld.id);
     },
@@ -963,7 +963,7 @@ describe("a held question step named against another workspace", () => {
       const events = await heldFor("wsunheld", unheld.id);
       expect(heldOf(events)).toEqual([]);
       const answer = lastProposeAnswer(from);
-      expect(answer?.accepted).toBe(false);
+      expect(answer?.proposed).toBe(false);
       expect(answer?.reason).not.toContain(unheld.id);
       expect(answer?.reason).toBe(heldReason);
       expect(await getQuestion(testDb.db, QuestionId.parse("q_fake_new_wsunheld"))).toBeUndefined();

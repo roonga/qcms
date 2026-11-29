@@ -180,6 +180,16 @@ edit goes through the one draft save path every human save uses, each edit write
 the append-only agent audit, each is capped per turn, and each arrives with an **Undo** beside it
 in the conversation. Undo reverses the draft op and writes its own audit row.
 
+**Until that save, an edit is proposed rather than made.** The assistant's reply is written
+before your browser saves the turn's edits, and the save can still refuse one, so the edit
+tools answer `saved: false` whatever else they say and the assistant never reports an edit as
+made. A refused edit is reported on the next turn, which is where you learn what did not go
+through and why.
+
+A question the builder writes belongs either to the form's own workspace or to the shared
+question library, and a step naming any other workspace is refused before a card or a preview
+exists: a form may pin only those two, so the question would be unusable on it.
+
 What stays a Confirm card in the builder: creating the form, because the slug is permanent and
 names the workspace it is created in; a question written to the **shared question library**,
 because an unpublished library version persists until it is deprecated and Undo does not reverse
@@ -231,7 +241,7 @@ Each proposal arrives as a **card**: the act, every argument in full, the conseq
 Not "is instructed not to". **Cannot**, structurally.
 
 - **Run anything.** The turn holds no executor for any act. Confirm, in your browser, calls the screen's own server action under your own session, carrying a signed token the API checks against you, the step list, that step's arguments and that step's environment. A token that does not verify is refused and never degrades into an ordinary act of yours.
-- **Do anything you could not do by hand.** Every step goes through the same route, the same permission check and the same rules as the screen's control, the two-person rule for production included. Acts you do not hold are not even offered to the model: a read-only account is offered no write at all, and the agent adds no right. A step naming a workspace, form or question your grants do not reach is refused while the turn is still running, so no card offers you an act the route would refuse.
+- **Do anything you could not do by hand.** Every step goes through the same route, the same permission check and the same rules as the screen's control, the two-person rule for production included. Acts you do not hold are not even offered to the model: a read-only account is offered no write at all, and the agent adds no right. A step naming a workspace, form or question your grants do not reach is refused while the turn is still running, so no card offers you an act the route would refuse. A question step that would write outside the form's own workspace or the shared question library is refused the same way, because a form may pin only those two (ADR-41): the refusal names no workspace, so it reads the same whether or not you hold the one it named.
 - **Read responses, answers, submissions or exports.** No read tool and no screen context can return an answer value, the answer ledger or a webhook payload. Response metadata is a projection with no answer column.
 - **Write its own card.** The title, the consequence lines and the argument lines are rendered by the admin from the act's kind and its structured arguments. The model's words appear only as a visibly quoted reason, so an injected instruction cannot label a production release "Release to test" or hide a step.
 - **Keep a secret.** A webhook secret, a minted link URL and an export's bytes reach your screen and stop there; the next turn is told only an allowlisted summary ("rotated the endpoint's secret", never the secret). An act that needs you to type a secret opens the screen's own control instead, and may only be the last step of a plan.
