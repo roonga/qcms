@@ -77,7 +77,6 @@ function members(page: Page): Locator {
   return page.getByRole("table", { name: /members/iu });
 }
 
-// The list counts the people in a group; their addresses are in the group's side sheet.
 async function grantedHolder(page: Page, label: string): Promise<string> {
   await groupRow(page, label)
     .getByRole("button", { name: /^Open / })

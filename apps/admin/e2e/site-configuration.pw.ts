@@ -99,7 +99,6 @@ test("a failed step-up keeps the promotion unsent, and a good one holds it for a
     .getByRole("link", { name: "Site configuration" })
     .click();
   const rail = page.getByTestId("qcms-site-rail");
-  // Workspaces leads the rail, with New beneath it.
   await expect(rail.locator("[data-rail-item]").first()).toHaveAttribute(
     "data-rail-item",
     "section:workspaces",

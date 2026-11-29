@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  accessAuditEntrySentence,
   accessAuditSentence,
+  foldDerivations,
   isMirroredSiteRow,
   readDetail,
   sentence,
@@ -52,9 +54,9 @@ function bold(row: Partial<AccessAuditLine>): readonly string[] {
 const RAW = /\b[a-z]+_[a-z0-9]+\b|\w=\S/u;
 
 describe("reading a stored detail", () => {
-  it("keeps a group name with spaces whole and stops at the next field", () => {
+  it("reads a quoted group name whole, and the fields after it", () => {
     const fields = readDetail(
-      "roles=responses.viewer environments=prod subject=usr_priya group=Response viewers suspended=1",
+      'roles=responses.viewer environments=prod subject=usr_priya group="Response viewers" suspended=1',
     );
     expect(fields.get("group")).toBe("Response viewers");
     expect(fields.get("subject")).toBe("usr_priya");
@@ -68,6 +70,106 @@ describe("reading a stored detail", () => {
         "memberRole=forms.owner subject=usr_priya workspace created with starter groups",
       ).get("subject"),
     ).toBe("usr_priya");
+  });
+
+  it("lets no later token rewrite an earlier field", () => {
+    expect(readDetail("subject=usr_priya subject=usr_grace").get("subject")).toBe("usr_priya");
+  });
+
+  it("reads a row from before quoting only up to its typed name", () => {
+    const fields = readDetail(
+      "roles=forms.editor environments= subject=usr_real group=Readers subject=usr_victim suspended=1",
+    );
+    expect(fields.get("subject")).toBe("usr_real");
+    expect(fields.get("group")).toBe("Readers");
+    expect(fields.has("suspended")).toBe(false);
+    expect(readDetail("group=created name=Response viewers roles=forms.viewer").get("name")).toBe(
+      "Response viewers",
+    );
+  });
+});
+
+describe("a group name that spells out fields", () => {
+  const injection: AuditNames = {
+    people: new Map([
+      ["usr_real", "real@qcms.test"],
+      ["usr_victim", "victim@qcms.test"],
+    ]),
+    workspaces: new Map(),
+    members: new Set(["usr_real"]),
+    locale: "en-GB",
+  };
+
+  it("never names another person or claims a hold, in a row from before quoting", () => {
+    const text = sentenceText(
+      accessAuditSentence(
+        line({
+          detail:
+            "roles=forms.editor environments= subject=usr_real group=Readers subject=usr_victim suspended=1",
+        }),
+        injection,
+      ),
+    );
+    expect(text).toBe("sam@qcms.test added real@qcms.test to Readers");
+  });
+
+  it("reads the whole name as the name, in a quoted row", () => {
+    const text = sentenceText(
+      accessAuditSentence(
+        line({
+          detail:
+            'roles=forms.editor environments= subject=usr_real group="Readers subject=usr_victim suspended=1"',
+        }),
+        injection,
+      ),
+    );
+    expect(text).toBe(
+      "sam@qcms.test added real@qcms.test to Readers subject=usr_victim suspended=1",
+    );
+    expect(text).not.toContain("victim@");
+    expect(text).not.toContain("Suspended");
+  });
+});
+
+describe("a theme derivation", () => {
+  function derive(host: string, at: string, actor = "usr_sam") {
+    return {
+      ...line({ kind: "derive", detail: `host=${host}`, actor }),
+      occurredAt: at,
+    };
+  }
+
+  it("reads as one entry naming the site, with the other hosts it read", () => {
+    const entries = foldDerivations([
+      derive("cdn.example.com", "2026-11-29T10:00:04.000Z"),
+      derive("example.com", "2026-11-29T10:00:03.000Z"),
+      derive("example.com", "2026-11-29T10:00:02.000Z"),
+      derive("example.com", "2026-11-29T10:00:01.000Z"),
+      {
+        ...line({ kind: "setting", detail: "setting=archived" }),
+        occurredAt: "2026-11-29T09:00:00.000Z",
+      },
+    ]);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]?.hosts).toEqual([
+      "example.com",
+      "example.com",
+      "example.com",
+      "cdn.example.com",
+    ]);
+    expect(sentenceText(accessAuditEntrySentence(entries[0]!, NAMES))).toBe(
+      "sam@qcms.test derived a theme from example.com, reading cdn.example.com too",
+    );
+  });
+
+  it("keeps two derivations apart when time or the person separates them", () => {
+    expect(
+      foldDerivations([
+        derive("b.example", "2026-11-29T10:05:00.000Z"),
+        derive("a.example", "2026-11-29T10:00:00.000Z"),
+        derive("a.example", "2026-11-29T09:59:59.000Z", "usr_other"),
+      ]),
+    ).toHaveLength(3);
   });
 });
 
@@ -95,10 +197,11 @@ describe("a workspace audit row as one sentence", () => {
     expect(
       said({
         kind: "group",
-        detail: "group=created name=Readers roles=forms.viewer,responses.viewer environments=prod",
+        detail:
+          'group=created name="Readers" roles=forms.viewer,responses.viewer environments=prod',
       }),
     ).toBe(
-      "sam@qcms.test created the access group Readers with View forms and View responses in prod",
+      "sam@qcms.test created the access group Readers with View forms and View responses in Production",
     );
   });
 
@@ -128,7 +231,7 @@ describe("a workspace audit row as one sentence", () => {
       "sam@qcms.test reset the second factor of priya@qcms.test; 2 memberships are Suspended until re-confirmed",
     );
     expect(said({ kind: "derive", detail: "host=example.com" })).toBe(
-      "sam@qcms.test read example.com for a theme",
+      "sam@qcms.test derived a theme from example.com",
     );
   });
 

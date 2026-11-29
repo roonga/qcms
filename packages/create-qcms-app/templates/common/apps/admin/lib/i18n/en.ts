@@ -2923,7 +2923,8 @@ export const messages = {
   "audit.sentence.libraryUnmarkedHere":
     "{actor} unmarked this workspace as the shared question library",
   "audit.sentence.logoTakedownHere": "{actor} took down a logo this workspace's themes used",
-  "audit.sentence.derive": "{actor} read {host} for a theme",
+  "audit.sentence.derive": "{actor} derived a theme from {host}",
+  "audit.sentence.deriveHosts": ", reading {hosts} too",
   "audit.sentence.linkMinted": "{actor} made {count} respondent links for {form}",
   "audit.sentence.linkRevoked": "{actor} revoked a respondent link for {form}",
   "audit.sentence.approval.request": "{actor} asked to {request}",

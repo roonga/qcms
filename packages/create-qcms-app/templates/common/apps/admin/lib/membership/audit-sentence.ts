@@ -4,10 +4,12 @@
  * `key=value` pair. A shape it does not know reads as the act's kind alone.
  */
 
+import { environmentLabel } from "../environment.ts";
 import { formatList } from "../i18n/format.ts";
 import { t, type MessageKey } from "../i18n/en.ts";
 
 import { roleName } from "./access-group-form.ts";
+import { readAuditDetail } from "./audit-detail.ts";
 import { SYSTEM_ACTOR } from "./audit-wording.ts";
 
 export interface SentencePart {
@@ -46,77 +48,9 @@ const strong = (text: string): Sentence => [{ text, strong: true }];
 
 const plain = (text: string): Sentence => [{ text }];
 
-/**
- * `detail` as fields. A value runs on across spaces until the next `key=` token, so a group
- * named "Response viewers" reads whole; an id key takes one token, and words that follow
- * one belong to no field.
- */
-interface DetailCursor {
-  open: string | undefined;
-  quoted: boolean;
-}
-
-function startField(fields: Map<string, string>, cursor: DetailCursor, key: string, value: string) {
-  fields.set(key, value);
-  cursor.quoted = value.startsWith('"') && !closesQuote(value.slice(1));
-  cursor.open = cursor.quoted || !SINGLE_TOKEN.has(key) ? key : undefined;
-}
-
-function continueField(fields: Map<string, string>, cursor: DetailCursor, token: string) {
-  const open = cursor.open;
-  if (open === undefined) return;
-  fields.set(open, `${fields.get(open) ?? ""} ${token}`);
-  if (!cursor.quoted || !closesQuote(token)) return;
-  cursor.quoted = false;
-  if (SINGLE_TOKEN.has(open)) cursor.open = undefined;
-}
-
-const FIELD = /^([A-Za-z][\w.-]*)=(.*)$/u;
-
+/** `detail` as fields: typed values whole, the first of a repeated key, legacy rows only up to their typed value. */
 export function readDetail(detail: string | null): ReadonlyMap<string, string> {
-  const fields = new Map<string, string>();
-  const cursor: DetailCursor = { open: undefined, quoted: false };
-  for (const token of (detail ?? "").split(" ")) {
-    if (token === "") continue;
-    const match = cursor.quoted ? null : FIELD.exec(token);
-    if (match === null) continueField(fields, cursor, token);
-    else startField(fields, cursor, match[1] ?? "", match[2] ?? "");
-  }
-  for (const [key, value] of fields) fields.set(key, unquote(value.replace(/;$/u, "")));
-  return fields;
-}
-
-const SINGLE_TOKEN = new Set([
-  "subject",
-  "requester",
-  "approver",
-  "proposer",
-  "target",
-  "request",
-  "from",
-  "to",
-  "id",
-  "ids",
-  "memberRole",
-  "siteRole",
-  "setting",
-  "act",
-  "kind",
-  "value",
-]);
-
-function closesQuote(text: string): boolean {
-  return /(?:^|[^\\])"$/u.test(text);
-}
-
-function unquote(value: string): string {
-  if (!value.startsWith('"')) return value;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return typeof parsed === "string" ? parsed : value;
-  } catch {
-    return value;
-  }
+  return readAuditDetail(detail);
 }
 
 function list(raw: string | undefined): readonly string[] {
@@ -167,7 +101,7 @@ function roles(raw: string | undefined, names: AuditNames): Sentence {
 }
 
 function environments(raw: string | undefined, names: AuditNames): Sentence {
-  const named = list(raw);
+  const named = list(raw).map(environmentLabel);
   if (named.length === 0) return [];
   return sentence("audit.sentence.inEnvironments", {
     environments: strong(formatList(named, names.locale)),
@@ -444,6 +378,65 @@ function linkLine(
   return join(head, row.environment === null ? [] : environments(row.environment, n));
 }
 
+function deriveLine(who: Sentence, hosts: readonly string[], n: AuditNames): Sentence {
+  const [site = "", ...rest] = hosts;
+  const others = [...new Set(rest)].filter((host) => host !== site);
+  return join(
+    sentence("audit.sentence.derive", { actor: who, host: strong(site) }),
+    others.length === 0
+      ? []
+      : sentence("audit.sentence.deriveHosts", { hosts: strong(formatList(others, n.locale)) }),
+  );
+}
+
+/** One entry of the access audit: a row, or every row one theme derivation wrote. */
+export interface AccessAuditEntry<Row extends AccessAuditLine & { readonly occurredAt: string }> {
+  readonly row: Row;
+  /** The hosts a derivation contacted, first contact first; empty for any other act. */
+  readonly hosts: readonly string[];
+}
+
+/** The longest pause between two fetches of one derivation. */
+const DERIVATION_GAP_MS = 30_000;
+
+/**
+ * Folds the rows one theme derivation writes, one per host contacted (SEC-18 W4), into one
+ * entry. Rows arrive newest first, so a derivation's first contact, the address typed, is its
+ * last row.
+ */
+export function foldDerivations<Row extends AccessAuditLine & { readonly occurredAt: string }>(
+  rows: readonly Row[],
+): readonly AccessAuditEntry<Row>[] {
+  const entries: { row: Row; hosts: string[]; earliest: number }[] = [];
+  for (const row of rows) {
+    const at = Date.parse(row.occurredAt);
+    const last = entries.at(-1);
+    const host = readDetail(row.detail).get("host") ?? "";
+    if (
+      row.kind === "derive" &&
+      last !== undefined &&
+      last.row.kind === "derive" &&
+      last.row.actor === row.actor &&
+      last.earliest - at <= DERIVATION_GAP_MS
+    ) {
+      last.hosts.unshift(host);
+      last.earliest = at;
+      continue;
+    }
+    entries.push({ row, hosts: row.kind === "derive" ? [host] : [], earliest: at });
+  }
+  return entries.map(({ row, hosts }) => ({ row, hosts }));
+}
+
+/** One access audit entry as one sentence. */
+export function accessAuditEntrySentence(
+  entry: AccessAuditEntry<AccessAuditLine & { readonly occurredAt: string }>,
+  names: AuditNames,
+): Sentence {
+  if (entry.row.kind !== "derive") return accessAuditSentence(entry.row, names);
+  return deriveLine(actor(entry.row, names), entry.hosts, names);
+}
+
 /** A workspace audit row as one sentence. */
 export function accessAuditSentence(row: AccessAuditLine, names: AuditNames): Sentence {
   const f = readDetail(row.detail);
@@ -466,7 +459,7 @@ export function accessAuditSentence(row: AccessAuditLine, names: AuditNames): Se
     case "setting":
       return settingLine(row, f, names);
     case "derive":
-      return sentence("audit.sentence.derive", { actor: who, host: strong(f.get("host") ?? "") });
+      return deriveLine(who, [f.get("host") ?? ""], names);
     case "approval": {
       const key = REQUEST_ACTS[f.get("act") ?? ""] ?? "audit.sentence.approval.request";
       return sentence(key, {
@@ -488,7 +481,10 @@ export function accessAuditSentence(row: AccessAuditLine, names: AuditNames): Se
  * Site acts mirrored into a workspace's audit: account acts, and the library marking and the
  * logo takedown, which land as `setting` rows.
  */
-export function isMirroredSiteRow(row: { readonly kind: string; readonly detail: string | null }) {
+export function isMirroredSiteRow(row: {
+  readonly kind: string;
+  readonly detail: string | null;
+}): boolean {
   if (row.kind === "account") return true;
   if (row.kind !== "setting") return false;
   const fields = readDetail(row.detail);

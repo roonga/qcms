@@ -3,7 +3,8 @@ import { ResultPager } from "@/components/access/access-filters";
 import { t } from "@/lib/i18n/en";
 import { auditHref, type AuditFilters } from "@/lib/membership/audit-filters";
 import {
-  accessAuditSentence,
+  accessAuditEntrySentence,
+  foldDerivations,
   isMirroredSiteRow,
   type AuditNames,
 } from "@/lib/membership/audit-sentence";
@@ -50,12 +51,12 @@ export function AuditPanel({
         ) : (
           <>
             <ol className="qcms-auditlist" aria-label={t("membership.audit.table")}>
-              {audit.rows.map((row) => (
+              {foldDerivations(audit.rows).map(({ row, hosts }) => (
                 <AuditLine
                   key={row.id}
                   data-audit-kind={row.kind}
                   occurredAt={row.occurredAt}
-                  sentence={accessAuditSentence(row, resolved)}
+                  sentence={accessAuditEntrySentence({ row, hosts }, resolved)}
                   {...(isMirroredSiteRow(row)
                     ? {
                         tag: (

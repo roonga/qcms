@@ -3,7 +3,6 @@ import { Fragment, type ReactNode } from "react";
 import { OperatorDateTime } from "@/components/operator-time";
 import type { Sentence } from "@/lib/membership/audit-sentence";
 
-/** One audit row: the time in the muted ground, then the act as a sentence that wraps. */
 export function AuditLine({
   occurredAt,
   sentence,

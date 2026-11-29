@@ -108,13 +108,11 @@ test("a workspace's old address lands on its first section, and each section is 
     await expect(page).toHaveTitle(new RegExp(`^${heading}: `, "u"));
   }
 
-  // Grant's act and Cancel sit in the heading row, Cancel first and not filled.
   await page.goto(`/workspaces/${WORKSPACE_ID}/members?grant=1`);
   await waitForHydration(page);
   const head = page.getByTestId("qcms-grant-form").locator(".qcms-heading-row");
   await expect(head.getByRole("heading", { level: 1, name: "Grant" })).toBeVisible();
   await expect(head.locator(".qcms-heading-row__actions > *")).toHaveText(["Cancel", "Grant"]);
-  // One primary per region: Cancel is drawn unfilled beside the filled Grant.
   const fill = (name: string) =>
     head
       .getByRole(name === "Cancel" ? "link" : "button", { name, exact: true })
@@ -233,7 +231,6 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
   await row.getByRole("button", { name: /^Open / }).click();
   const sheet = page.getByTestId("qcms-person-sheet");
   await expect(sheet.getByTestId("qcms-access-explanation")).toBeVisible();
-  // A side sheet against the window's inline end, not a centred dialog.
   const viewport = page.viewportSize();
   const box = await page.locator(".qcms-sheet").boundingBox();
   expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(viewport?.width);
@@ -246,7 +243,6 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
   await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups`);
   await waitForHydration(page);
   await page.getByRole("button", { name: `Open ${GROUP_NAME}`, exact: true }).click();
-  // A side sheet, not a centred dialog: Close comes first in its heading row.
   const groupSheet = page.getByRole("dialog", { name: GROUP_NAME });
   await expect(groupSheet.getByRole("button").first()).toHaveAccessibleName("Close");
   await groupSheet.getByRole("button", { name: "Change" }).click();
