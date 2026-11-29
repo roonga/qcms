@@ -7,6 +7,7 @@ import {
   listAccessGroupHolders,
   listAccessGroups,
   listEnvironmentNames,
+  listSiteAudit,
   resolveMembership,
 } from "@roonga/qcms-db";
 import type { AccessGroupRow } from "@roonga/qcms-db";
@@ -150,6 +151,33 @@ describe("who creates a workspace (criterion 92)", () => {
     expect(rows[0]?.detail).toContain(`memberRole=forms.owner subject=${siteAdmin.userId}`);
   });
 
+  it("records the creation in the site audit, naming the workspace in quoted free text", async () => {
+    const workspaceId = await created("site-audited");
+    const { rows } = await listSiteAudit(testDb.db, { kind: "workspace", limit: 200 });
+    const mine = rows.filter((entry) => entry.subject === workspaceId);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]?.actor).toBe(siteAdmin.userId);
+    expect(mine[0]?.workspaceId).toBe(workspaceId);
+    expect(mine[0]?.detail).toBe('workspace=created name="site-audited"');
+  });
+
+  it("writes no mirror for it: the workspace's own grant row is its record (criterion 111)", async () => {
+    const workspaceId = await created("no-mirror");
+    const audit = await listAccessAudit(testDb.db, workspaceId, { limit: 200 });
+    expect(audit.rows).toHaveLength(1);
+    expect(audit.rows[0]?.kind).toBe("grant");
+    expect(audit.rows[0]?.detail).toContain("workspace created with starter groups");
+    // A mirror would land as `setting` carrying the site row's own detail.
+    expect(audit.rows.some((row) => row.detail?.includes("workspace=created"))).toBe(false);
+  });
+
+  it("quotes a name that would otherwise read as a field of its own", async () => {
+    const workspaceId = await created("quoted-name", { name: 'kind=logo themes=9 "x"' });
+    const { rows } = await listSiteAudit(testDb.db, { kind: "workspace", limit: 200 });
+    const row = rows.find((entry) => entry.subject === workspaceId);
+    expect(row?.detail).toBe('workspace=created name="kind=logo themes=9 \\"x\\""');
+  });
+
   it("makes the named account the first Workspace administrator, not the caller", async () => {
     const named = await seedAdminSession(testDb.db, {
       label: "named-first",
@@ -246,7 +274,7 @@ describe("a Site administrator with no group membership reads no response (crite
 describe("workspace creation is one transaction", () => {
   async function counts(): Promise<Record<string, number>> {
     const totals: Record<string, number> = {};
-    for (const table of ["organization", "member", "team", "access_audit"]) {
+    for (const table of ["organization", "member", "team", "access_audit", "site_audit"]) {
       const result = await testDb.db.execute(
         sql.raw(`select count(*)::int as total from control."${table}"`),
       );
@@ -256,7 +284,7 @@ describe("workspace creation is one transaction", () => {
   }
 
   it("leaves no workspace, member, group or audit row when its last step fails", async () => {
-    // The audit row is the last write, so failing it proves every earlier one rolls back.
+    // Failing the workspace audit row rolls back the site row written after it too.
     await testDb.db.execute(
       sql.raw(`
         create function control.fail_atomic_audit() returns trigger language plpgsql as $$

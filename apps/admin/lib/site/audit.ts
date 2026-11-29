@@ -14,6 +14,7 @@ export const SITE_AUDIT_KINDS = [
   "approval",
   "library",
   "logo",
+  "workspace",
 ] as const;
 export type SiteAuditKind = (typeof SITE_AUDIT_KINDS)[number];
 
@@ -77,6 +78,7 @@ const KIND_LABELS: Readonly<Record<SiteAuditKind, MessageKey>> = {
   approval: "site.audit.kind.approval",
   library: "site.audit.kind.library",
   logo: "site.audit.kind.logo",
+  workspace: "site.audit.kind.workspace",
 };
 
 export function siteAuditKindLabel(kind: string): string {

@@ -287,7 +287,8 @@ export const SiteAuditListResponse = z
         actorEmail: z.string().nullable(),
         // The account, workspace or request the act was on.
         subject: z.string().nullable(),
-        // Set where the act affects one workspace, which also holds a mirrored row.
+        // Set where the act affects one workspace, which holds the act too: a mirrored row,
+        // or, for a workspace created, that workspace's own `grant` row.
         workspaceId: z.string().nullable(),
         kind: z.string(),
         occurredAt: z.string(),

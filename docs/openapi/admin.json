@@ -12895,7 +12895,8 @@
                 "administrator",
                 "approval",
                 "library",
-                "logo"
+                "logo",
+                "workspace"
               ]
             },
             "required": false,
