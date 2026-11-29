@@ -9,6 +9,7 @@ import { z } from "zod";
 import { actionKind } from "../actions/registry.js";
 import type { ActionKindDef } from "../actions/types.js";
 import type { OfferedActionKind } from "../grant-filter.js";
+import { isHeldKind, Placement } from "../held-proposal.js";
 import { argumentMembers, StepReferenceSchema } from "./args-schema.js";
 import { MAX_PLAN_TITLE } from "./plan-title.js";
 import { MAX_PLAN_STEPS } from "./propose.js";
@@ -42,13 +43,21 @@ function advertisedArgs(def: ActionKindDef, environments: readonly string[]): z.
   return z.strictObject(members);
 }
 
-function stepMember(entry: OfferedActionKind): z.ZodType | undefined {
+const PLACEMENT_TEXT =
+  "Where the question goes in the builder's preview before it is saved: the stepId (and " +
+  "position) for question.create, { repin: true } for question.newVersion, nothing for " +
+  "question.saveDraft.";
+
+function stepMember(entry: OfferedActionKind, placements: boolean): z.ZodType | undefined {
   const def = actionKind(entry.kind);
   if (def === undefined) return undefined;
   return z
     .strictObject({
       kind: z.literal(def.kind),
       args: advertisedArgs(def, entry.environments),
+      ...(placements && isHeldKind(def.kind)
+        ? { placement: Placement.optional().describe(PLACEMENT_TEXT) }
+        : {}),
     })
     .describe(def.description);
 }
@@ -57,17 +66,24 @@ function stepMember(entry: OfferedActionKind): z.ZodType | undefined {
  * The step union for this caller. `undefined` means nothing is offered, which is what
  * leaves the propose tool out of the turn's tool set entirely.
  */
-export function proposedStepSchema(offered: readonly OfferedActionKind[]): z.ZodType | undefined {
+export function proposedStepSchema(
+  offered: readonly OfferedActionKind[],
+  placements = false,
+): z.ZodType | undefined {
   const members = offered
-    .map((entry) => stepMember(entry))
+    .map((entry) => stepMember(entry, placements))
     .filter((member): member is z.ZodType => member !== undefined);
   const [first, ...rest] = members;
   if (first === undefined) return undefined;
   return rest.length === 0 ? first : z.union([first, ...rest]);
 }
 
-export function proposePlanSchema(offered: readonly OfferedActionKind[]): z.ZodType {
-  const step = proposedStepSchema(offered);
+/** `placements` is the builder's: its library steps say where each question goes. */
+export function proposePlanSchema(
+  offered: readonly OfferedActionKind[],
+  placements = false,
+): z.ZodType {
+  const step = proposedStepSchema(offered, placements);
   // An empty object, so a screen that offers nothing still has a parseable schema; the
   // tool is not in the turn's tool set, so no call reaches it.
   if (step === undefined) return z.strictObject({});

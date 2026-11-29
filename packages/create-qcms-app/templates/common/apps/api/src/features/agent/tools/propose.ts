@@ -168,6 +168,8 @@ export interface ProposeInput {
   readonly formId?: string | undefined;
   /** The workspace the screen names, for a kind that takes it when the model names none. */
   readonly screenWorkspaceId?: string | undefined;
+  /** The workspace of the form a form screen names, where the caller holds it. */
+  readonly formWorkspaceId?: string | undefined;
   /** Resolves the names of the workspaces a plan's own arguments name. */
   readonly workspaceNames?:
     ((workspaceIds: readonly string[]) => Promise<readonly WorkspaceName[]>) | undefined;
@@ -188,6 +190,8 @@ export interface ProposeInput {
   readonly issuedAt: Date;
 
   readonly proposalsThisTurn: number;
+  /** False where a builder turn holds the plan: every check runs and nothing is signed. */
+  readonly mintToken?: boolean | undefined;
   /**
    * The draft this turn proposed, if it proposed one, with the questions it invents. The
    * kind that applies it is refused until it is here, so a card can never offer to apply a
@@ -538,7 +542,13 @@ function withScreenDefaults(
   step: ProposedStep,
 ): ProposedStep {
   if (def.screenDefaults === undefined) return step;
-  return { ...step, args: def.screenDefaults(step.args, { workspaceId: input.screenWorkspaceId }) };
+  return {
+    ...step,
+    args: def.screenDefaults(step.args, {
+      workspaceId: input.screenWorkspaceId,
+      formWorkspaceId: input.formWorkspaceId,
+    }),
+  };
 }
 
 /** Each step as it will run, so a later step's subject sees where an earlier one creates. */
@@ -987,7 +997,7 @@ export async function buildProposal(input: ProposeInput): Promise<ProposeOutcome
   // proposed from anywhere and the bound revision has to be that form's own.
   const boundFormId = resolved.formId ?? input.formId;
   const token =
-    tokenSteps.length === 0
+    tokenSteps.length === 0 || input.mintToken === false
       ? undefined
       : await signProposalToken(input.appKey, {
           sub: input.subject,
@@ -1003,7 +1013,10 @@ export async function buildProposal(input: ProposeInput): Promise<ProposeOutcome
     proposal: {
       proposalId,
       token,
-      steps: await withAcceptTokens(input, proposalId, enriched.steps),
+      steps:
+        input.mintToken === false
+          ? enriched.steps
+          : await withAcceptTokens(input, proposalId, enriched.steps),
       proposedAt: input.issuedAt.toISOString(),
       expiresAt: new Date(input.issuedAt.getTime() + 10 * 60 * 1000).toISOString(),
       formId: boundFormId,

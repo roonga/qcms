@@ -18,6 +18,7 @@ import {
   applyAgentEditAction,
   createWorkspaceThemeAction,
   deriveWorkspaceThemeAction,
+  heldCardAction,
   previewDraftAction,
   readStoredDraftAction,
   saveAppearanceAction,
@@ -80,6 +81,7 @@ export default async function FormBuildPage({
       edits={{
         apply: applyAgentEditAction.bind(null, form.formId),
         readStored: readStoredDraftAction.bind(null, form.formId),
+        card: heldCardAction.bind(null, form.formId),
       }}
       preview={{
         draft: form.draft,

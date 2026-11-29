@@ -36,8 +36,8 @@ const create = routeArgs(
       .max(200)
       .optional()
       .describe(
-        "The workspace the question belongs to. Omitted where the installation has one, " +
-          "and required where it has more.",
+        "The workspace the question belongs to. On a form's own screens it is that form's " +
+          "workspace when left out; elsewhere it is needed where the installation has more than one.",
       ),
   } satisfies StepArgs<typeof CreateQuestionBody.shape, never, never>,
   {},
@@ -71,6 +71,11 @@ export const createQuestion: ActionKindDef = {
   cell: { resource: "question", action: "write" },
   environmentFrom: "switcher",
   ...create,
+  // A form screen's own form, never the switcher: with two workspaces a create naming none is refused.
+  screenDefaults: (args, screen) =>
+    args["workspaceId"] === undefined && screen.formWorkspaceId !== undefined
+      ? { ...args, workspaceId: screen.formWorkspaceId }
+      : args,
   references: ["questionId"],
   resultAllowlist: ["questionId", "slug", "version"],
   carriesQuestionDefinition: true,

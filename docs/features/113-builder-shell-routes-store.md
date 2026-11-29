@@ -12,7 +12,7 @@ The builder is a parallel mode, like Operations. It does not change the docked a
 - Routes `/forms/[formId]/build` (the form's open draft; with no open draft, "Start a new draft" first) and `/forms/new/build` (no form id until the first confirmed step, 115). Flag off: both 404 and every entry absent.
 - Three entries, all behind the agent flag: the New form screen offers "Start blank" or "Build with the assistant"; a form's menu in the Forms list gets "Edit with the agent builder"; the Form details heading row (`/forms/<id>`) gets a secondary "Edit with the agent builder" button beside the one filled primary, shown only when the caller can build that form. No top bar entry. (Code Owner, 2026-11-29: the Form details entry and the menu item's wording.)
 - Mode chrome: a top bar group titled "Agent builder" with the form name (or "New form") and Exit; no rail, no breadcrumb row; heading row with Edit by hand, Open preview (the authenticated admin preview route, Q12) and Publish (opens the wizard). Below 64rem the assistant pane and the preview are two tabs. Exit returns to the entry point; Edit by hand goes to `/forms/<id>`. No environment selector.
-- The builder's own conversation store: `sessionStorage` only, its own key bound to the user and keyed by workspace and form, cleared at sign-out with the dock's; no server persistence (Q17). The dock does not render in the mode.
+- The builder's own conversation store: `sessionStorage` only, its own key bound to the user and keyed by account and form (Code Owner, 2026-11-30; a form not created yet by the workspace it will land in), cleared at sign-out with the dock's; no server persistence (Q17). The dock does not render in the mode.
 - The publish wizard's `returnTo`, validated server-side (in the admin server) against `/forms/<id>/build` for the same form only; anything else falls back to the form page.
 - Panel widths and the one-rail exception per 106's recorded exception; `modes.ts` gains the builder mode.
 - Strings in `apps/admin/lib/i18n/en.ts`.
@@ -28,7 +28,7 @@ Spec criteria owned: none.
 - Authorisation (X3, U1): a View forms holder gets 404 or no tools on `/build`; a user of another workspace gets 404.
 - Flag off: both build routes 404 and every entry absent.
 - `returnTo`: an absolute URL, a protocol-relative URL, another form's id, encoded slashes (`%2F`, `%5C`) and any path other than `/forms/<id>/build` are refused.
-- Store: the key differs per user, workspace and form; sign-out clears it; nothing is written to `localStorage` or the server.
+- Store: the key differs per user and form, and not with the switcher; sign-out clears it; nothing is written to `localStorage` or the server.
 - Playwright (X3): enter from each entry, Exit returns to it, Edit by hand, two tabs below 64rem, the dock absent in the mode, axe clean.
 
 ## Files and areas

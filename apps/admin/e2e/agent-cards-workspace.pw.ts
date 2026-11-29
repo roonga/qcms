@@ -217,22 +217,27 @@ test("Assistant actions reads that plan back in words, grouped and in order", as
   ).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Step" })).toHaveCount(0);
 
-  // The four steps ran as one plan, so one heading counts them. A page holds 50 rows of the
-  // whole workspace, so which of its steps share that page is not this screen's promise.
-  await expect(
-    page.getByTestId("qcms-agent-audit-plan").filter({
-      hasText: `Plan of 4 steps, confirmed by ${EMAIL}`,
-    }),
-  ).toHaveCount(1);
-
   const table = page.getByRole("table", { name: /assistant/iu });
-  await expect(table).toContainText(
-    /Created an access group|Granted an access group|Revoked an access group|Removed an access group/u,
-  );
-  await expect(table).toContainText("Access groups");
+  // The four steps ran as one plan, so one row group holds them under one heading. Every
+  // assertion below reads that group, not whichever of the workspace's rows share the page.
+  const plan = table.locator("tbody").filter({
+    hasText: `Plan of 4 steps, confirmed by ${EMAIL}`,
+  });
+  await expect(plan).toHaveCount(1);
+  await expect(plan.getByTestId("qcms-agent-audit-plan")).toHaveCount(1);
+
+  for (const act of [
+    "Created an access group",
+    "Granted an access group",
+    "Revoked an access group",
+    "Removed an access group",
+  ]) {
+    await expect(plan.getByRole("row").filter({ hasText: act })).toHaveCount(1);
+  }
+  await expect(plan).toContainText("Access groups");
   // A group this workspace no longer holds still reads as the group it was.
-  await expect(table).toContainText("Access group:");
-  await expect(table).toContainText("Removed since");
+  await expect(plan).toContainText("Access group:");
+  await expect(plan).toContainText("Removed since");
   await expect(table).not.toContainText(/\b(tm|frm|q)_[a-z0-9]/u);
   await expect(table).not.toContainText("access.groupCreate");
   await expect(table).not.toContainText("/workspaces/[workspaceId]/access-groups");
