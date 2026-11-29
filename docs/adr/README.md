@@ -61,3 +61,6 @@ A decision that is **proposed**, or ruled and not yet transcribed, lives in `pro
 | ADR-42 | Repetition is a form-level group        | core   |
 | ADR-43 | Repeat rendering and the no-JS roster   | portal |
 | ADR-44 | Astro and Starlight for the public site | core   |
+| ADR-45 | Date bounds relative to today            | core   |
+| ADR-46 | Exclusive option on multi-choice        | core   |
+| ADR-47 | Comparisons between two answers         | core   |
