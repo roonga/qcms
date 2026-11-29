@@ -23,10 +23,7 @@ function draft(title: LocalizedText, defaultLocale: string): DraftForm {
   return { formId: FORM_ID, defaultLocale, title, steps: [], rules: [] };
 }
 
-function read(
-  title: LocalizedText | null,
-  defaultLocale = "en",
-): ApiResult<FormDetail> {
+function read(title: LocalizedText | null, defaultLocale = "en"): ApiResult<FormDetail> {
   const detail = {
     formId: FORM_ID,
     slug: SLUG,
