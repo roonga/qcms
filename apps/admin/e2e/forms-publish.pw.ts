@@ -174,9 +174,7 @@ test("publishes a draft and reports what it froze (exit criterion 1)", async ({ 
   await expect(environmentChip(page)).toHaveAttribute("data-environment", "test");
 });
 
-test("publishes a version to an environment and records it (task 065)", async ({
-  page,
-}) => {
+test("publishes a version to an environment and records it (task 065)", async ({ page }) => {
   test.setTimeout(180_000);
   await signInWithTotp(page, EMAIL, totpSecret);
 
