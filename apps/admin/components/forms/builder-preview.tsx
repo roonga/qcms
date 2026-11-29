@@ -26,7 +26,6 @@ import {
   PreviewPortalChrome,
   type PreviewBrand,
   type PreviewProgressMode,
-  type PreviewRailQuestion,
 } from "@/components/forms/preview-portal-chrome";
 import type { NewWorkspaceTheme, ThemeOption } from "@/lib/forms/appearance-edit";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
@@ -132,29 +131,6 @@ function labelOf(wrapper: Element): string {
 function progressText(current: number, total: number, label: string | undefined): string {
   if (label === undefined) return t("builder.preview.portal.step", { current, total });
   return t("builder.preview.portal.stepNamed", { current, total, label });
-}
-
-function railQuestions(surface: HTMLElement): PreviewRailQuestion[] {
-  const seen = new Set<string>();
-  const questions: PreviewRailQuestion[] = [];
-  for (const wrapper of surface.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`)) {
-    const questionId = wrapper.getAttribute(QUESTION_ATTRIBUTE) ?? "";
-    const key = wrapper.getAttribute("data-qcms-field") ?? questionId;
-    if (seen.has(questionId)) continue;
-    seen.add(questionId);
-    questions.push({ key, label: labelOf(wrapper) });
-  }
-  return questions;
-}
-
-function sameQuestions(
-  a: readonly PreviewRailQuestion[],
-  b: readonly PreviewRailQuestion[],
-): boolean {
-  return (
-    a.length === b.length &&
-    a.every((entry, at) => entry.key === b[at]?.key && entry.label === b[at]?.label)
-  );
 }
 
 function useStageSize(): { readonly ref: (node: HTMLDivElement | null) => void; size: Size } {
@@ -382,7 +358,6 @@ export function BuilderPreview({
   const mode: PreviewProgressMode = appearance?.progress ?? "top-indicator";
   const progress =
     step === undefined ? undefined : progressText(index + 1, views.length, instanceLabel);
-  const [questions, setQuestions] = useState<readonly PreviewRailQuestion[]>([]);
 
   const [scrolled, setScrolled] = useState(0);
   useEffect(() => {
@@ -437,8 +412,6 @@ export function BuilderPreview({
       return undefined;
     }
     const handle = requestAnimationFrame(() => {
-      const shown = railQuestions(surface);
-      setQuestions((current) => (sameQuestions(current, shown) ? current : shown));
       const measured = measureStep(surface, scale);
       publishLayout(
         layoutReportFact({
@@ -510,16 +483,6 @@ export function BuilderPreview({
     if (!inspecting || frameNode === null) return;
     const wrapper = questionAt(event.target);
     setHovered(wrapper === undefined ? undefined : outlineOf(wrapper, frameNode, scale));
-  };
-
-  const focusQuestion = (key: string): void => {
-    const wrapper = Array.from(
-      surfaceRef.current?.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`) ?? [],
-    ).find((candidate) => candidate.getAttribute("data-qcms-field") === key);
-    const control = wrapper?.querySelector<HTMLElement>(
-      "input, textarea, select, button, [tabindex]",
-    );
-    control?.focus();
   };
 
   const reset = (): void => {
@@ -751,9 +714,7 @@ export function BuilderPreview({
                   mode={mode}
                   progress={progress}
                   steps={rail}
-                  questions={questions}
                   onJump={setStepIndex}
-                  onQuestion={focusQuestion}
                 >
                   {state.preview !== undefined && step !== undefined && (
                     <>

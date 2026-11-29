@@ -8,8 +8,6 @@ export interface RailNavigation {
   readonly stepHref: string;
   /** The scripted flow takes the jump itself; without it the link is a plain page load. */
   readonly onJump?: ((cursor: number) => void) | undefined;
-  /** Moves focus into a question; without it the link is a fragment jump. */
-  readonly onQuestion?: ((key: string) => void) | undefined;
 }
 
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
@@ -120,40 +118,15 @@ function RailItem({
 export function StepList({
   steps,
   navigation,
-  questions,
 }: {
   readonly steps: readonly ApiRailStep[];
   readonly navigation: RailNavigation;
-  readonly questions: boolean;
 }) {
   return (
     <ol className="flex flex-col gap-1">
       {steps.map((step, index) => (
         <li key={step.stepId}>
           <RailItem step={step} position={index + 1} navigation={navigation} />
-          {questions && step.state === "current" && (step.questions?.length ?? 0) > 1 ? (
-            <ul className="ms-12 mt-1 flex flex-col gap-0.5">
-              {step.questions?.map((question) => (
-                <li key={question.key}>
-                  <a
-                    href={`#${question.key}`}
-                    onClick={
-                      navigation.onQuestion === undefined
-                        ? undefined
-                        : (event) => {
-                            if (!isPlainClick(event)) return;
-                            event.preventDefault();
-                            navigation.onQuestion?.(question.key);
-                          }
-                    }
-                    className="flex min-h-8 items-center rounded-(--radius-control) px-3 text-sm text-(--color-text-muted) underline-offset-4 hover:text-(--color-text) hover:underline"
-                  >
-                    {question.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
         </li>
       ))}
     </ol>
@@ -173,7 +146,7 @@ export function SideRail({
       data-testid="step-rail"
       className="hidden w-72 flex-none flex-col gap-4 lg:flex"
     >
-      <StepList steps={steps} navigation={navigation} questions />
+      <StepList steps={steps} navigation={navigation} />
       <p className="px-3 text-xs leading-relaxed text-(--color-text-muted)">{t("rail.hint")}</p>
     </nav>
   );
@@ -219,7 +192,7 @@ export function RailFold({
         </svg>
       </summary>
       <nav aria-label={t("rail.label")} className="mx-auto w-full max-w-2xl px-2 pb-3">
-        <StepList steps={steps} navigation={navigation} questions={false} />
+        <StepList steps={steps} navigation={navigation} />
       </nav>
     </details>
   );
