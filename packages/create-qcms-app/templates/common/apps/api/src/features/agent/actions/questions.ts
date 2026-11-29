@@ -71,6 +71,11 @@ export const createQuestion: ActionKindDef = {
   cell: { resource: "question", action: "write" },
   environmentFrom: "switcher",
   ...create,
+  // From the screen's own subject, never the switcher: with two workspaces a create naming none is refused.
+  screenDefaults: (args, screen) =>
+    args["workspaceId"] === undefined && screen.workspaceId !== undefined
+      ? { ...args, workspaceId: screen.workspaceId }
+      : args,
   references: ["questionId"],
   resultAllowlist: ["questionId", "slug", "version"],
   carriesQuestionDefinition: true,

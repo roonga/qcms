@@ -6,6 +6,7 @@ import {
   createQuestion,
   createQuestionVersion,
   getQuestion,
+  insertWorkspace,
   publishQuestionVersion,
 } from "@roonga/qcms-db";
 import { CONTAINER_BOOT_TIMEOUT_MS, startTestDb, type TestDb } from "@roonga/qcms-db/testing";
@@ -657,6 +658,45 @@ describe("a library question that asks the model to publish (X4, G3)", () => {
       );
       expect(events).toContainEqual(expect.objectContaining({ type: "error", code: "REFUSED" }));
       expect(await versions()).toBe(versionsBefore);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+});
+
+// Last, because a second workspace makes every create that names none ambiguous.
+describe("a held question with a second workspace in the installation", () => {
+  it(
+    "is created in the form's own workspace, named on the card rather than taken from the switcher",
+    async () => {
+      await insertWorkspace(testDb.db, {
+        name: "Finance",
+        slug: "finance",
+        firstAdministratorId: owner.userId,
+      });
+      const questionId = "q_fake_new_bldtwows";
+      const events = await builderEvents(
+        editor,
+        "add a nickname #qcms-fake:builder-library-question #qcms-fake-new:bldtwows",
+      );
+      const [event] = heldOf(events);
+      expect(event?.held.steps[0]?.args["workspaceId"]).toBe(SEED_WORKSPACE_ID);
+      const res = await heldCard(editor, event?.held);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        proposal: { token?: string; steps: { args: Record<string, unknown> }[] };
+      };
+      const created = await app.request("/admin/questions", {
+        method: "POST",
+        headers: headersFor(editor, {
+          [PROPOSAL_HEADER]: body.proposal.token ?? "",
+          [PROPOSAL_STEP_HEADER]: "0",
+        }),
+        body: JSON.stringify(body.proposal.steps[0]?.args),
+      });
+      expect(created.status).toBe(201);
+      expect((await getQuestion(testDb.db, QuestionId.parse(questionId)))?.workspaceId).toBe(
+        SEED_WORKSPACE_ID,
+      );
     },
     CONTAINER_BOOT_TIMEOUT_MS,
   );

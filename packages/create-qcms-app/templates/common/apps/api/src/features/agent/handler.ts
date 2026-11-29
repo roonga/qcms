@@ -370,7 +370,8 @@ function actionPorts(args: {
           }),
           productionEnvironment: PRODUCTION_ENVIRONMENT,
           formId: named,
-          screenWorkspaceId: workspaceId,
+          // A form screen names no workspace of its own; the form's is where its new questions belong.
+          screenWorkspaceId: workspaceId ?? (await formWorkspace(args.deps, screenForm)),
           workspaceNames: (ids) =>
             workspaceNamesFor(
               args.deps,
@@ -381,6 +382,11 @@ function actionPorts(args: {
         }),
     },
   };
+}
+
+async function formWorkspace(deps: Deps, formId: FormId | undefined): Promise<string | undefined> {
+  if (formId === undefined) return undefined;
+  return (await getForm(deps.databases.control, formId))?.workspaceId;
 }
 
 /**
