@@ -551,6 +551,7 @@ export const messages = {
   "builder.preview.empty": "The draft's preview appears here.",
   "builder.preview.newForm": "There is nothing to preview until the form is created.",
   "builder.edit.op.question": "Changed a question",
+  "builder.edit.op.questionAdded": "Added a question to its step",
   "builder.edit.op.step": "Changed a step",
   "builder.edit.op.rule": "Changed a rule",
   "builder.edit.op.copy": "Changed the wording",

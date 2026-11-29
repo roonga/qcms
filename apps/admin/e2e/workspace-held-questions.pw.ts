@@ -160,9 +160,17 @@ test("holds three questions with no card, asks before leaving, then saves them t
       .click(),
   ]);
   await waitForHydration(page);
-  // The form page moves the switcher to the form's own workspace; the hold is kept under the other.
-  await inWorkspace(context, page, elsewhere);
   await page.goto(build);
+  await waitForHydration(page);
+  await expect(rows(page)).toHaveCount(3);
+
+  // The hold is the account's and the form's, so a switcher change keeps it.
+  await inWorkspace(context, page, journey);
+  await page.reload();
+  await waitForHydration(page);
+  await expect(rows(page)).toHaveCount(3);
+  await inWorkspace(context, page, elsewhere);
+  await page.reload();
   await waitForHydration(page);
   await expect(rows(page)).toHaveCount(3);
 
@@ -200,7 +208,9 @@ test("holds three questions with no card, asks before leaving, then saves them t
   await expect(markers(page)).toHaveCount(0);
 
   const last = page.getByTestId("qcms-builder-edit").last();
-  await last.getByRole("button", { name: /^Undo/u }).click();
+  const undo = last.getByRole("button", { name: /^Undo/u });
+  await expect(undo).toHaveAccessibleName(new RegExp(t("builder.edit.op.questionAdded"), "u"));
+  await undo.click();
   await expect(last).toHaveAttribute("data-state", "undone", { timeout: 30_000 });
 });
 

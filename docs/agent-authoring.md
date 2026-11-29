@@ -165,8 +165,8 @@ every entry is absent and the routes answer 404.
   device frame with widths, rotation, zoom, polarity and high contrast, Reset answers, and an
   Inspect mode that tells the assistant which question you picked. Authoring ignores the
   environment, so the builder has no environment selector.
-- The conversation here is the builder's own, held for the tab only, keyed to you, the workspace
-  and the form, and cleared at sign-out with the dock's. Nothing of it is stored on the server.
+- The conversation here is the builder's own, held for the tab only, keyed to you and the form
+  (so changing workspace in the switcher keeps it), and cleared at sign-out with the dock's. Nothing of it is stored on the server.
 - **Publishing stays in the publish wizard.** The assistant may open it, which is a navigation and
   not an act, and the wizard shows the cumulative agent diff since the last revision a human
   reviewed, so whoever publishes sees every assisted edit and every Undo in one list. The wizard

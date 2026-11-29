@@ -117,7 +117,7 @@ export async function mintHeldProposal(
   appKey: string,
   args: {
     readonly sub: string;
-    readonly sid?: string | undefined;
+    readonly sid: string;
     readonly formId: string;
     readonly steps: readonly Omit<HeldStep, "n">[];
     readonly issuedAt: Date;
@@ -160,7 +160,7 @@ export async function checkHeldProposal(
   const verified = await verifyHoldToken(appKey, held.token, expected.now);
   if (!verified.ok) return verified;
   const payload = verified.payload;
-  if (payload.sub !== expected.sub || payload.sid !== expected.sid) {
+  if (expected.sid === undefined || payload.sub !== expected.sub || payload.sid !== expected.sid) {
     return { ok: false, code: "AGENT_HOLD_SUBJECT" };
   }
   if (payload.formId !== expected.formId) return { ok: false, code: "AGENT_HOLD_FORM" };

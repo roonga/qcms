@@ -127,13 +127,18 @@ export const CONVERSATION_STORAGE_KEY = "qcms-assistant-conversation";
 /** The agent builder's conversations, never shared with the dock's and never sent to the server. */
 export const BUILDER_CONVERSATION_PREFIX = "qcms-builder-conversation:";
 
-/** One entry per user, workspace and form, so switching any of them starts a different conversation. */
+/**
+ * One entry per account and form: a form belongs to one workspace, so the switcher has no part in
+ * it. A form not created yet has no id, so its conversation is the workspace's it will land in.
+ */
 export function builderConversationKey(
   user: string,
   workspace: string,
   formId: string | null,
 ): string {
-  const parts = [user, workspace, formId ?? "new"].map((part) => encodeURIComponent(part));
+  const parts = (formId === null ? [user, workspace, "new"] : [user, formId]).map((part) =>
+    encodeURIComponent(part),
+  );
   return `${BUILDER_CONVERSATION_PREFIX}${parts.join(":")}`;
 }
 

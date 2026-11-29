@@ -88,7 +88,7 @@ function EditRow({
   readonly busy: boolean;
   readonly onUndo: () => void;
 }) {
-  const what = t(OP_LABELS[record.op]);
+  const what = t(record.added === true ? "builder.edit.op.questionAdded" : OP_LABELS[record.op]);
   const note = noteFor(record);
   return (
     <li className="qcms-builder-edit" data-state={record.state} data-testid="qcms-builder-edit">

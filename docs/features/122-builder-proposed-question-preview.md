@@ -17,7 +17,7 @@ In the agent builder a new or changed library question is a Confirm card, and th
 - **Save card:** `POST /admin/forms/{id}/draft/proposed/card` (`form: write`): verifies the hold token, repeats the propose-time checks, returns the ordinary plan card with a proposal token and one edit token per placement. Writes nothing. Rate limited with the turn limiter.
 - **Next turn:** the held proposal travels back as a builder fact, verified against its hold token before the model reads it. The edit tools refuse a reference to a proposed id with a reason.
 - **Admin:**
-  - The held-proposal store, kept with the builder conversation (Q17) and cleared with it.
+  - The held-proposal store, kept with the builder conversation (Q17) and cleared with it, keyed by account and form so a switcher change keeps it (Code Owner, 2026-11-30).
   - The preview overlay: the stored draft with the placements applied, sent with `proposed`.
   - The **Proposed** badge over the `data-qcms-question-id` wrapper, in words; the compiled document unchanged.
   - The proposed list in the conversation with Discard, and the save bar with Save to library and Discard all.
@@ -41,7 +41,7 @@ Spec criteria owned: none.
 
 - Vitest, API: the hold token's refusals; preview with `proposed` (renders, each refusal, nothing written, nothing logged); the strict paths never reading `proposed`; the single-caller pin; the save-card route (runs nothing, each refusal, rate limit, flag off); the injection script yielding a held proposal at most; one row per confirmed step and per placement and none before; the key-set and parity tests; the vocabulary and sentinel walks over the new fact.
 - Vitest, admin: the overlay, the store, the save bar's states, the marker.
-- Playwright (`apps/admin/e2e/`): propose three with no card and an empty library; change one with no card; save through one card; Cancel; Discard all; Publish and Exit with a held proposal; reload keeps it and a second tab does not see it; axe clean in light, dark and high contrast.
+- Playwright (`apps/admin/e2e/`): propose three with no card and an empty library; change one with no card; save through one card; Cancel; Discard all; Publish and Exit with a held proposal; reload and a switcher change keep it and a second tab does not see it; axe clean in light, dark and high contrast.
 - Gate M: the new route in `matrix-coverage.e2e.ts` and `01-authorization-matrix.e2e.ts`.
 
 ## UI checks
