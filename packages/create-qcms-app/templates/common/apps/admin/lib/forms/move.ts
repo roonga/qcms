@@ -1,6 +1,11 @@
 import { formatList } from "../i18n/format.ts";
+<<<<<<< HEAD
 import { t } from "../i18n/en.ts";
 import { roleName } from "../membership/access-group-form.ts";
+=======
+import { environmentLabel } from "../environment.ts";
+import { t, type MessageKey } from "../i18n/en.ts";
+>>>>>>> origin/main
 import type { MyAccessWorkspace } from "../membership/types.ts";
 
 /** One act a person gains or loses when the form moves, as the API's evaluator reports it. */
@@ -67,6 +72,7 @@ const ACT_ROLES: Readonly<Record<string, string>> = {
   "response.erase": "responses.eraser",
 };
 
+<<<<<<< HEAD
 function namedAct(label: string, environments: readonly string[], locale: string): string {
   return environments.length === 0
     ? label
@@ -86,6 +92,18 @@ function describeActs(acts: readonly MovedAct[], locale: string): readonly strin
     byLabel.set(label, environments);
   }
   return [...byLabel].map(([label, environments]) => namedAct(label, environments, locale));
+=======
+/** One act in plain words, with the environments it applies in where it has any. */
+export function describeMovedAct(act: MovedAct, locale: string): string {
+  const key = ACT_LABELS[act.act];
+  const named = key === undefined ? act.act : t(key);
+  return act.environments.length === 0
+    ? named
+    : t("forms.move.actIn", {
+        act: named,
+        environments: formatList(act.environments.map(environmentLabel), locale),
+      });
+>>>>>>> origin/main
 }
 
 export function describeMovedPerson(person: MovePreviewPerson, locale: string): string {

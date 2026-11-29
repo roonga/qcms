@@ -1,6 +1,7 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 
 import { accessAudit, type AccessAuditKind } from "../schema/control/access-audit.js";
+import { authMember } from "../schema/control/auth.js";
 import type { Executor } from "./executor.js";
 
 // The write must carry no `RETURNING`: it runs on the environment pool too, where
@@ -116,4 +117,51 @@ export async function countAccessAuditByKind(
     .where(eq(accessAudit.workspaceId, workspaceId))
     .groupBy(accessAudit.kind);
   return Object.fromEntries(rows.map((row) => [row.kind, row.total]));
+}
+
+/** What ties an account to one workspace: membership now, an act in its audit, or a grant there. */
+export interface WorkspaceAccountEvidence {
+  readonly members: readonly string[];
+  readonly actors: readonly string[];
+  /** The `detail` of each grant or administrator row naming one of the accounts. */
+  readonly grantDetails: readonly string[];
+}
+
+function likeLiteral(value: string): string {
+  return value.replace(/[\\%_]/gu, (char) => `\\${char}`);
+}
+
+/** Which of these accounts this workspace has ever held or seen act, for the caller to confirm. */
+export async function workspaceAccountEvidence(
+  exec: Executor,
+  workspaceId: string,
+  userIds: readonly string[],
+): Promise<WorkspaceAccountEvidence> {
+  if (userIds.length === 0) return { members: [], actors: [], grantDetails: [] };
+  const ids = [...userIds];
+  const [members, actors, granted] = await Promise.all([
+    exec
+      .select({ userId: authMember.userId })
+      .from(authMember)
+      .where(and(eq(authMember.organizationId, workspaceId), inArray(authMember.userId, ids))),
+    exec
+      .selectDistinct({ actor: accessAudit.actor })
+      .from(accessAudit)
+      .where(and(eq(accessAudit.workspaceId, workspaceId), inArray(accessAudit.actor, ids))),
+    exec
+      .select({ detail: accessAudit.detail })
+      .from(accessAudit)
+      .where(
+        and(
+          eq(accessAudit.workspaceId, workspaceId),
+          inArray(accessAudit.kind, ["grant", "administrator"]),
+          or(...ids.map((id) => like(accessAudit.detail, `%subject=${likeLiteral(id)}%`))),
+        ),
+      ),
+  ]);
+  return {
+    members: members.map((row) => row.userId),
+    actors: actors.map((row) => row.actor),
+    grantDetails: granted.flatMap((row) => (row.detail === null ? [] : [row.detail])),
+  };
 }

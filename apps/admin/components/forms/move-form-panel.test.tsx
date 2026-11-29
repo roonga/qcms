@@ -55,7 +55,7 @@ describe("the Move form screen's preview (criterion 101)", () => {
 
     expect(screen.getByTestId("qcms-move-gains").textContent).toContain("Priya Shah");
     const gains = screen.getByTestId("qcms-move-gains").textContent ?? "";
-    expect(gains.split("View responses in prod")).toHaveLength(2);
+    expect(gains.split("View responses in Production")).toHaveLength(2);
     expect(gains).not.toContain("Export");
     expect(screen.getByTestId("qcms-move-losses").textContent).toContain("Grace Mensah");
     expect(screen.getByTestId("qcms-move-form").textContent).toContain(

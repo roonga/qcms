@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { environmentLabel } from "@/lib/environment";
 import type { AccessGroup, AccessGroupList, MembershipActionState } from "@/lib/membership/types";
 import { WORKSPACE_ADMINISTRATION } from "@/lib/membership/workspace-views";
 
@@ -141,10 +142,10 @@ describe("changing a group", () => {
     await user.click(screen.getByRole("button", { name: "Change" }));
     const form = screen.getByTestId("qcms-group-form");
     expect(within(form).getByTestId("qcms-group-no-environments")).toBeTruthy();
-    expect(within(form).queryByRole("checkbox", { name: "prod" })).toBeNull();
+    expect(within(form).queryByRole("checkbox", { name: environmentLabel("prod") })).toBeNull();
 
     await user.click(within(form).getByRole("checkbox", { name: "View responses" }));
-    expect(within(form).getByRole<HTMLInputElement>("checkbox", { name: "prod" }).checked).toBe(
+    expect(within(form).getByRole<HTMLInputElement>("checkbox", { name: environmentLabel("prod") }).checked).toBe(
       false,
     );
     await user.click(within(form).getByRole("button", { name: "Save group" }));
@@ -153,7 +154,7 @@ describe("changing a group", () => {
     );
     expect(acts.update).not.toHaveBeenCalled();
 
-    await user.click(within(form).getByRole("checkbox", { name: "prod" }));
+    await user.click(within(form).getByRole("checkbox", { name: environmentLabel("prod") }));
     const save = within(form).getByRole("button", { name: "Save group" });
     // Save group and Cancel sit in the sheet's heading row, beside its title.
     expect(save.closest(".qcms-sheet__head")).not.toBeNull();
@@ -195,7 +196,7 @@ describe("changing a group", () => {
       acts: actions({ update: vi.fn(() => Promise.resolve(held)) }),
     });
     await user.click(screen.getByRole("button", { name: "Change" }));
-    await user.click(screen.getByRole("checkbox", { name: "prod" }));
+    await user.click(screen.getByRole("checkbox", { name: environmentLabel("prod") }));
     expect(screen.getByTestId("qcms-access-approval").textContent).toContain("Needs an Approver");
     await user.click(screen.getByRole("button", { name: "Request approval" }));
     expect(acts.update).toHaveBeenCalledOnce();

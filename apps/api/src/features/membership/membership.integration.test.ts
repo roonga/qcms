@@ -759,10 +759,10 @@ describe("every grant and every revoke writes a SEC-15 row (criterion 19, Q56)",
         rows: { environment: string | null; formId: string | null; detail: string }[];
       }
     ).rows;
-    const narrow = rows.find((row) => row.detail.includes("group=Erasers q61"));
+    const narrow = rows.find((row) => row.detail.includes('group="Erasers q61"'));
     expect(narrow?.environment).toBe("prod");
     expect(narrow?.detail).toContain("environments=prod");
-    const everywhere = rows.find((row) => row.detail.includes("group=Viewers q61"));
+    const everywhere = rows.find((row) => row.detail.includes('group="Viewers q61"'));
     expect(everywhere?.environment).toBeNull();
     expect(everywhere?.detail).toContain("environments=");
   });
@@ -1037,7 +1037,7 @@ describe("the self-grant rule (criteria 20 and 21, Q56)", () => {
       // set read before the lock.
       const grants = (await auditRowsOfKind(workspaceId, "grant"))
         .map((row) => row.detail)
-        .filter((detail) => detail?.endsWith(`group=${name}`) === true);
+        .filter((detail) => detail?.endsWith(`group=${JSON.stringify(name)}`) === true);
       expect(grants, `attempt ${attempt}`).toHaveLength(joined.status === 201 ? 1 : 0);
       if (joined.status === 201) {
         expect(grants[0], `attempt ${attempt}`).toContain(
@@ -1867,7 +1867,7 @@ describe("taking somebody out of a workspace (089)", () => {
       details.some(
         (detail) =>
           detail?.includes(`subject=${subject.userId}`) === true &&
-          detail.includes("group=Exit viewers"),
+          detail.includes('group="Exit viewers"'),
       ),
     ).toBe(true);
   });
@@ -2063,14 +2063,14 @@ describe("every group act writes one `group` row (section 11)", () => {
     // One row each, counted: the four starter groups this workspace was created with
     // write none, and a re-scope writes one row for the group, not one per holder.
     expect(details.filter((detail) => detail?.startsWith("group=created") === true)).toEqual([
-      "group=created name=Readers roles=forms.viewer environments=",
+      'group=created name="Readers" roles=forms.viewer environments=',
     ]);
     const changed = details.filter((detail) => detail?.startsWith("group=changed") === true);
     expect(changed).toHaveLength(1);
-    expect(changed[0]).toContain("name=Response readers");
+    expect(changed[0]).toContain('name="Response readers"');
     expect(changed[0]).toContain("roles=responses.viewer");
     expect(changed[0]).toContain("environments=prod");
-    expect(changed[0]).toContain("previousName=Readers");
+    expect(changed[0]).toContain('previousName="Readers"');
     expect(changed[0]).toContain("previousRoles=forms.viewer");
     expect(details.filter((detail) => detail?.startsWith("group=deleted") === true)).toHaveLength(
       1,
@@ -2143,25 +2143,82 @@ describe("the Person filter narrows the whole workspace audit", () => {
   it("refuses an empty account", async () => {
     expect((await send("GET", `/workspaces/${workspaceId}/audit?actor=`)).status).toBe(400);
   });
+});
 
-  it("names the accounts a page's details carry, and nothing it cannot resolve", async () => {
-    const subject = await seedAdminSession(testDb.db, {
-      label: "audit-subject",
-      membership: false,
+describe("the accounts a workspace audit page names (people)", () => {
+  interface PeopleBody {
+    people: { userId: string; email: string }[];
+  }
+
+  let workspaceId: string;
+  let member: string;
+  let stranger: string;
+
+  async function people(): Promise<readonly string[]> {
+    const res = await send("GET", `/workspaces/${workspaceId}/audit?pageSize=200`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return ((await res.json()) as PeopleBody).people.map((entry) => entry.userId);
+  }
+
+  beforeAll(async () => {
+    workspaceId = await createWorkspace("Audit people", "audit-people");
+    member = (await seedAdminSession(testDb.db, { label: "people-member", membership: false }))
+      .userId;
+    stranger = (await seedAdminSession(testDb.db, { label: "people-stranger", membership: false }))
+      .userId;
+  });
+
+  it("names a person granted here, and never an account a group name spells out", async () => {
+    const res = await send("POST", `/workspaces/${workspaceId}/access-groups`, {
+      name: `Readers subject=${stranger}`,
+      roles: ["forms.viewer"],
+      environments: [],
     });
+    expect(res.status, await res.clone().text()).toBe(201);
+    const teamId = ((await res.json()) as GroupBody).group.teamId;
+    const granted = await send(
+      "POST",
+      `/workspaces/${workspaceId}/access-groups/${teamId}/holders`,
+      { userId: member },
+    );
+    expect(granted.status, await granted.clone().text()).toBe(201);
+
+    const named = await people();
+    expect(named).toContain(member);
+    expect(named).not.toContain(stranger);
+  });
+
+  it("reads a row written before typed values were quoted no further than the typed value", async () => {
     await writeAccessAuditRow(testDb.db, {
-      actor: ALICE,
+      actor: member,
       workspaceId,
       kind: "grant",
-      detail: `roles=forms.viewer environments= subject=${subject.userId} group=Readers`,
-      occurredAt: new Date("2026-08-02T00:00:00.000Z"),
+      detail: `roles=forms.editor environments= subject=${member} group=Readers subject=${stranger} suspended=1`,
     });
-    const body = (await audit("pageSize=50")) as AuditBody & {
-      people: { userId: string; email: string }[];
-    };
-    const named = body.people.map((entry) => entry.userId);
-    expect(named).toContain(subject.userId);
-    expect(body.people.every((entry) => entry.email.includes("@"))).toBe(true);
+    await writeAccessAuditRow(testDb.db, {
+      actor: member,
+      workspaceId,
+      kind: "group",
+      detail: `group=created name=Readers requester=${stranger} roles=forms.viewer environments=`,
+    });
+    expect(await people()).not.toContain(stranger);
+  });
+
+  it("names nobody out of a quoted name, a quoted rename, or an account the workspace never held", async () => {
+    const renamed = ["new subject=", stranger, " end"].join("");
+    await writeAccessAuditRow(testDb.db, {
+      actor: member,
+      workspaceId,
+      kind: "setting",
+      detail: `setting=name from="old" to=${JSON.stringify(renamed)}`,
+    });
+    await writeAccessAuditRow(testDb.db, {
+      actor: member,
+      workspaceId,
+      kind: "approval",
+      detail: `request=apr_x act=request kind=self-grant target=${stranger} requester=${stranger}`,
+    });
+    expect(await people()).not.toContain(stranger);
   });
 });
 

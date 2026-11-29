@@ -5,6 +5,7 @@
  */
 
 import type { AgentScreen } from "../agent/screens.ts";
+import { environmentLabel } from "../environment.ts";
 import { t, tPlural, type MessageKey } from "../i18n/en.ts";
 
 import type { AgentAuditRow } from "./types.ts";
@@ -261,6 +262,7 @@ export function agentStepDetail(
   if (by !== undefined) {
     return { label, value: names[by]?.get(detail) ?? t("membership.agentAudit.removed") };
   }
+  if (field === "environment") return { label, value: environmentLabel(detail) };
   return { label, value: detail };
 }
 

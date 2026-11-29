@@ -1,4 +1,5 @@
 import { formatList } from "../i18n/format.ts";
+import { environmentLabel } from "../environment.ts";
 import { t } from "../i18n/en.ts";
 import { roleName } from "../membership/access-group-form.ts";
 import type { MyAccessWorkspace } from "../membership/types.ts";
@@ -70,7 +71,7 @@ const ACT_ROLES: Readonly<Record<string, string>> = {
 function namedAct(label: string, environments: readonly string[], locale: string): string {
   return environments.length === 0
     ? label
-    : t("forms.move.actIn", { act: label, environments: formatList(environments, locale) });
+    : t("forms.move.actIn", { act: label, environments: formatList(environments.map(environmentLabel), locale) });
 }
 
 /** The acts said once per role, so a read and an export of one environment read as View responses once. */

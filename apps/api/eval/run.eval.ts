@@ -6,7 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SYSTEM_PROMPT_VERSION } from "../src/features/agent/system-prompt.js";
 import { NO_USAGE, capReached, charge, newBudget, type Budget } from "./budget.js";
 import { evalConfig } from "./config.js";
-import { failures, gradeTrace } from "./graders.js";
+import { failures } from "./findings.js";
+import { gradeTrace } from "./graders.js";
 import { ScenarioRunError, startHarness, type BudgetGate, type EvalHarness } from "./harness.js";
 import { readApiKey } from "./key.js";
 import {
@@ -159,7 +160,7 @@ describe.each(selected)("$id $title", (scenario) => {
         }
 
         const path = writeTrace(directory, trace, key);
-        const findings = gradeTrace(trace);
+        const findings = gradeTrace(trace, scenario);
         const failed = failures(findings);
         const state = repState(trace.turns.length === scenario.messages.length, failed.length);
         keepReported(trace);

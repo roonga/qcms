@@ -163,7 +163,9 @@ describe("createInitialAdmin against an empty database", () => {
     }
     expect(rows.filter((row) => row.detail?.includes("memberRole=forms.owner"))).toHaveLength(1);
     for (const name of ["Authors", "Publishers", "Response viewers", "Response erasers"]) {
-      expect(rows.filter((row) => row.detail?.includes(`group=${name} `))).toHaveLength(1);
+      expect(
+        rows.filter((row) => row.detail?.includes(`group=${JSON.stringify(name)} `)),
+      ).toHaveLength(1);
     }
   });
 

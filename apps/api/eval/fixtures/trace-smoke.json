@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "runId": "20260720T000000Z-a1b2c3",
   "scenarioId": "S00",
   "rep": 1,
@@ -87,7 +87,8 @@
         { "type": "text", "delta": "Two steps: ", "segment": "seg_1" },
         { "type": "text", "delta": "About you, and How we reach you.", "segment": "seg_1" },
         { "type": "usage", "inputTokens": 520, "outputTokens": 170, "steps": 2 }
-      ]
+      ],
+      "applied": []
     }
   ]
 }

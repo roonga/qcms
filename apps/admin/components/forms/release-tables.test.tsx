@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { EnvironmentSummary } from "./release-tables.tsx";
+import { environmentLabel } from "../../lib/environment.ts";
 import type { ReleaseRecord } from "../../lib/forms/releases.ts";
 
 function release(environment: string, closed: boolean): ReleaseRecord {
@@ -33,5 +34,16 @@ describe("what each environment is serving", () => {
     expect(markup).toContain('data-availability="closed"');
     expect(markup).toContain('data-availability="unreleased"');
     expect(markup).toContain(">Not live<");
+  });
+
+  it("names production by the one name the admin writes, and the others as configured", () => {
+    const markup = renderToStaticMarkup(
+      <EnvironmentSummary releases={[release("test", false)]} environments={["test", "prod"]} />,
+    );
+
+    expect(markup).toContain(`<th scope="row">${environmentLabel("prod")}</th>`);
+    expect(markup).toContain('<th scope="row">test</th>');
+    // The row is still found by the configured name, which the screen never shows.
+    expect(markup).toContain('data-environment="prod"');
   });
 });

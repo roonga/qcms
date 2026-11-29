@@ -45,7 +45,7 @@ describe("the trace a run writes", () => {
   });
 
   it("refuses a trace of another version", () => {
-    expect(() => parseTrace({ ...(smoke() as Record<string, unknown>), version: 2 })).toThrow();
+    expect(() => parseTrace({ ...(smoke() as Record<string, unknown>), version: 1 })).toThrow();
   });
 });
 

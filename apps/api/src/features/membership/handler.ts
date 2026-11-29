@@ -20,6 +20,7 @@ import {
   liftMarkersOfDeletedGroup,
   listAccessAudit,
   listAccessAuditActors,
+  workspaceAccountEvidence,
   listAccessGroupHolders,
   listAccessGroups,
   listAccessGroupsHeldIn,
@@ -67,6 +68,7 @@ import type { ApiEnv } from "../../openapi.js";
 import { agentStepSite, writeAgentStep } from "../agent/audit.js";
 import { requestView } from "../site-admins/schema.js";
 import { requireOpenWorkspace } from "../workspaces/resolve.js";
+import { accountsNamedIn, readAuditDetail, textField } from "./audit-detail.js";
 import { holdsStatement, type Resource } from "./policy.js";
 import { holdsInstallationClaim, resolveCallerWorkspaces } from "./resolver.js";
 import { OPERATIONAL_CELLS } from "./route-policy.js";
@@ -247,9 +249,9 @@ function groupDetail(
     readonly environments: readonly string[];
   },
 ): string {
-  const parts = [`group=${act}`, `name=${group.name}`, scopeDetail(group)];
+  const parts = [`group=${act}`, textField("name", group.name), scopeDetail(group)];
   if (before !== undefined) {
-    if (before.name !== group.name) parts.push(`previousName=${before.name}`);
+    if (before.name !== group.name) parts.push(textField("previousName", before.name));
     if (before.roles.join(",") !== group.roles.join(",")) {
       parts.push(`previousRoles=${before.roles.join(",")}`);
     }
@@ -608,7 +610,7 @@ export function makeRemoveMemberHandler(
           workspaceId,
           kind: "revoke",
           ...scopeColumns(group),
-          detail: scopeDetail(group, `subject=${userId} group=${group.name}`),
+          detail: scopeDetail(group, `subject=${userId} ${textField("group", group.name)}`),
           occurredAt: deps.clock.now(),
         });
       }
@@ -844,7 +846,7 @@ export function makeDeleteAccessGroupHandler(
           workspaceId,
           kind: "revoke",
           ...scopeColumns(group),
-          detail: scopeDetail(group, `subject=${holder.userId} group=${group.name}`),
+          detail: scopeDetail(group, `subject=${holder.userId} ${textField("group", group.name)}`),
           occurredAt: deps.clock.now(),
         });
       }
@@ -960,7 +962,7 @@ export async function applyGrant(
     actorId: input.actorId,
     at: deps.clock.now(),
   });
-  const parts = [`subject=${subject.userId} group=${group.name}`];
+  const parts = [`subject=${subject.userId} ${textField("group", group.name)}`];
   if (suspended) parts.push("suspended=1");
   if (input.approval !== undefined) parts.push(input.approval);
   await writeAccessAuditRow(tx, {
@@ -979,7 +981,7 @@ export async function applyGrant(
       subject: subject.userId,
       workspaceId,
       kind: "account",
-      detail: `act=grant-while-unclaimed group=${group.name}`,
+      detail: `act=grant-while-unclaimed ${textField("group", group.name)}`,
       occurredAt: deps.clock.now(),
     });
   }
@@ -1049,7 +1051,7 @@ async function writeReconfirmAudit(
 ): Promise<void> {
   const { group, userId } = input;
   const via = input.via === "edit" ? " via=edit" : "";
-  const extra = `subject=${userId} group=${group.name} act=reconfirm${via}`;
+  const extra = `subject=${userId} ${textField("group", group.name)} act=reconfirm${via}`;
   await writeAccessAuditRow(tx, {
     actor: input.actorId,
     workspaceId: input.workspaceId,
@@ -1065,7 +1067,7 @@ async function writeReconfirmAudit(
       subject: userId,
       workspaceId: input.workspaceId,
       kind: "account",
-      detail: `act=grant-while-unclaimed group=${group.name} reconfirm=1${via}`,
+      detail: `act=grant-while-unclaimed ${textField("group", group.name)} reconfirm=1${via}`,
       occurredAt: deps.clock.now(),
     });
   }
@@ -1092,7 +1094,7 @@ export function makeRemoveHolderHandler(
         workspaceId,
         kind: "revoke",
         ...scopeColumns(group),
-        detail: scopeDetail(group, `subject=${userId} group=${group.name}`),
+        detail: scopeDetail(group, `subject=${userId} ${textField("group", group.name)}`),
         occurredAt: deps.clock.now(),
       });
     });
@@ -1297,7 +1299,11 @@ export function makeAuditHandler(deps: Deps): RouteHandler<typeof auditRoute, Ap
       listAccessAuditActors(exec, workspaceId, { limit: AUDIT_ACTORS_LIMIT }),
     ]);
 
-    const mentioned = rows.flatMap((row) => accountsNamedIn(row.detail));
+    const mentioned = await accountsOfWorkspace(
+      exec,
+      workspaceId,
+      rows.flatMap((row) => accountsNamedIn(row.detail)),
+    );
     const accounts = await findUsersByIds(exec, [
       ...new Set([...rows.map((row) => row.actor), ...named, ...mentioned]),
     ]);
@@ -1332,19 +1338,22 @@ export function makeAuditHandler(deps: Deps): RouteHandler<typeof auditRoute, Ap
 
 const AUDIT_ACTORS_LIMIT = 100;
 
-/** The `detail` keys whose value is an account id. */
-const ACCOUNT_DETAIL_KEYS = new Set(["subject", "requester", "approver", "proposer", "target"]);
-
-export function accountsNamedIn(detail: string | null): readonly string[] {
-  if (detail === null) return [];
-  const ids: string[] = [];
-  for (const token of detail.split(" ")) {
-    const at = token.indexOf("=");
-    if (at > 0 && ACCOUNT_DETAIL_KEYS.has(token.slice(0, at)) && at < token.length - 1) {
-      ids.push(token.slice(at + 1));
-    }
-  }
-  return ids;
+/**
+ * The named accounts this workspace has held or seen act. A row's detail can carry text an
+ * administrator typed, so an id found there is resolved only when the workspace vouches for it.
+ */
+async function accountsOfWorkspace(
+  exec: Executor,
+  workspaceId: string,
+  named: readonly string[],
+): Promise<readonly string[]> {
+  const wanted = [...new Set(named)];
+  const evidence = await workspaceAccountEvidence(exec, workspaceId, wanted);
+  const granted = new Set(
+    evidence.grantDetails.map((detail) => readAuditDetail(detail).get("subject")),
+  );
+  const known = new Set([...evidence.members, ...evidence.actors]);
+  return wanted.filter((id) => known.has(id) || granted.has(id));
 }
 
 /**

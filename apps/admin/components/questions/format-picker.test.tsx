@@ -65,7 +65,7 @@ beforeEach(() => {
 });
 
 describe("the constraints panel's checked formats", { timeout: 30_000 }, () => {
-  it("writes the pattern, the longest answer and the message, and says what it wrote", async () => {
+  it("writes the pattern, Most characters and the message, and says what it wrote", async () => {
     const user = userEvent.setup();
     editor();
 
