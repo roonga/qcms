@@ -52,10 +52,11 @@ async function widthOf(page: Page, selector: string): Promise<number> {
   );
 }
 
+/** Written to the run's own output directory, so a width that looks wrong can be looked at. */
 async function shot(page: Page, name: string): Promise<void> {
-  await test
-    .info()
-    .attach(name, { body: await page.screenshot({ fullPage: false }), contentType: "image/png" });
+  const file = test.info().outputPath(`${name}.png`);
+  await page.screenshot({ path: file });
+  await test.info().attach(name, { path: file, contentType: "image/png" });
 }
 
 test.beforeAll(async () => {
@@ -65,17 +66,15 @@ test.beforeAll(async () => {
 test("keeps the dock inside the content column at every supported width", async ({ page }) => {
   test.setTimeout(600_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
-  await page
-    .context()
-    .addCookies([
-      {
-        name: PANEL_COOKIE,
-        value: `open:${String(PANEL_MAX_WIDTH)}`,
-        domain: "localhost",
-        path: "/",
-        sameSite: "Lax" as const,
-      },
-    ]);
+  await page.context().addCookies([
+    {
+      name: PANEL_COOKIE,
+      value: `open:${String(PANEL_MAX_WIDTH)}`,
+      domain: "localhost",
+      path: "/",
+      sameSite: "Lax" as const,
+    },
+  ]);
 
   for (const width of WIDE_SIZES) {
     await page.setViewportSize({ width, height: 900 });
