@@ -1,6 +1,6 @@
 import type { Appearance } from "@roonga/qcms-core";
 import { SHIPPED_THEMES } from "@roonga/qcms-ui/shipped-themes";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   appearanceFromTheme,
   shippedThemeKey,
+  themeSwatch,
   type DerivedTheme,
   type ThemeOption,
 } from "@/lib/forms/appearance-edit";
@@ -390,6 +391,33 @@ describe("reading a theme from a website", () => {
     expect(report.textContent).toContain("2 colours were moved");
     expect(report.textContent).toContain(`${SITE_COLOUR} became ${DARKER} in Light mode`);
     expect(report.textContent).toContain("The page tint was left off");
+  });
+
+  it("shows a swatch beside every colour, with the hex text kept", async () => {
+    render(drawer(APPLIED));
+    await userEvent.type(address(), "https://www.example.org/");
+    await userEvent.click(getTheme());
+    const values = await screen.findByTestId("qcms-appearance-derive-values");
+    const [accent] = themeSwatch(DERIVED.palettes);
+    const valueSwatches = within(values).getAllByTestId("qcms-appearance-derive-swatch");
+    expect(valueSwatches).toHaveLength(3);
+    expect((valueSwatches[0] as HTMLElement).style.backgroundColor).not.toBe("");
+    expect(valueSwatches.every((swatch) => swatch.getAttribute("aria-hidden") === "true")).toBe(
+      true,
+    );
+    expect(values.textContent).toContain(accent);
+
+    const report = screen.getByTestId("qcms-appearance-derive-corrections");
+    const items = within(report).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    const first = items[0] as HTMLElement;
+    const pair = within(first).getAllByTestId("qcms-appearance-derive-swatch");
+    expect(pair).toHaveLength(2);
+    expect(first.textContent).toBe(`${SITE_COLOUR} became ${DARKER} in Light mode.`);
+    const [before, after] = pair as [HTMLElement, HTMLElement];
+    expect(before.nextSibling?.textContent).toBe(SITE_COLOUR);
+    expect(after.nextSibling?.textContent).toBe(DARKER);
+    expect(before.style.backgroundColor).not.toBe(after.style.backgroundColor);
   });
 
   it("marks the derived look Not saved until it is kept as a workspace theme", async () => {

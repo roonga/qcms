@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 
 import { Alert } from "@/components/kit";
 import { themeSwatch, type DerivedTheme, type ThemeCorrection } from "@/lib/forms/appearance-edit";
@@ -29,20 +37,57 @@ export function isDerivableAddress(value: string): boolean {
   }
 }
 
-function correctionSentence(correction: ThemeCorrection): string {
+const FROM_MARK = "[[from]]";
+const TO_MARK = "[[to]]";
+
+/** The hex text carries the value; the chip beside it is decoration for sighted readers. */
+function ColorSwatch({ color }: { readonly color: string }): ReactNode {
+  return (
+    <span
+      className="qcms-aderive__swatch"
+      aria-hidden="true"
+      data-testid="qcms-appearance-derive-swatch"
+      style={{ backgroundColor: color }}
+    />
+  );
+}
+
+function ColorValue({ color }: { readonly color: string }): ReactNode {
+  return (
+    <>
+      <ColorSwatch color={color} />
+      {color}
+    </>
+  );
+}
+
+function CorrectionSentence({ correction }: { readonly correction: ThemeCorrection }): ReactNode {
   const key = MODE_LABELS[correction.palette];
-  return t("appearance.derive.correction", {
-    from: correction.from,
-    to: correction.to,
+  const sentence = t("appearance.derive.correction", {
+    from: FROM_MARK,
+    to: TO_MARK,
     mode: key === undefined ? correction.palette : t(key),
+  });
+  return sentence.split(/(\[\[from\]\]|\[\[to\]\])/).map((part, index) => {
+    if (part === FROM_MARK) return <ColorValue key={index} color={correction.from} />;
+    if (part === TO_MARK) return <ColorValue key={index} color={correction.to} />;
+    return <Fragment key={index}>{part}</Fragment>;
   });
 }
 
-function Row({ label, value }: { readonly label: string; readonly value: string }): ReactNode {
+function Row({
+  label,
+  value,
+  color,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly color?: boolean;
+}): ReactNode {
   return (
     <>
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd>{color === true ? <ColorValue color={value} /> : value}</dd>
     </>
   );
 }
@@ -52,9 +97,9 @@ function FoundValues({ derived }: { readonly derived: DerivedTheme }): ReactNode
   const [accent, page, ink] = themeSwatch(derived.palettes);
   return (
     <dl className="qcms-aderive__values" data-testid="qcms-appearance-derive-values">
-      <Row label={t("appearance.derive.row.accent")} value={accent} />
-      <Row label={t("appearance.derive.row.page")} value={page} />
-      <Row label={t("appearance.derive.row.ink")} value={ink} />
+      <Row label={t("appearance.derive.row.accent")} value={accent} color />
+      <Row label={t("appearance.derive.row.page")} value={page} color />
+      <Row label={t("appearance.derive.row.ink")} value={ink} color />
       <Row label={t("appearance.derive.row.face")} value={derived.face} />
       <Row
         label={t("appearance.derive.row.tint")}
@@ -86,7 +131,7 @@ function Corrections({ derived }: { readonly derived: DerivedTheme }): ReactNode
           <ul>
             {derived.corrections.map((correction) => (
               <li key={`${correction.palette}:${correction.token}:${correction.to}`}>
-                {correctionSentence(correction)}
+                <CorrectionSentence correction={correction} />
               </li>
             ))}
           </ul>

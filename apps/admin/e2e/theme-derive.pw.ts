@@ -165,6 +165,17 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
   await expect(values).toBeVisible({ timeout: 60_000 });
   await expect(values).toContainText("#0f766e");
   await expect(values).toContainText("lexend");
+  const swatches = values.getByTestId("qcms-appearance-derive-swatch");
+  await expect(swatches).toHaveCount(3);
+  await expect(swatches.first()).toHaveAttribute("aria-hidden", "true");
+  await expect(swatches.first()).toHaveCSS("background-color", "rgb(15, 118, 110)");
+  await expect(swatches.first()).toHaveCSS("width", "16px");
+  await expect(swatches.first()).toHaveCSS("border-top-width", "1px");
+  const moved = page.getByTestId("qcms-appearance-derive-corrections");
+  if ((await moved.count()) > 0) {
+    const listed = await moved.locator("li").count();
+    await expect(moved.getByTestId("qcms-appearance-derive-swatch")).toHaveCount(listed * 2);
+  }
   await expect(drawer(page)).toContainText("Taken from the site");
   await expect(drawer(page)).toContainText("Nothing from the site is stored except these values");
 
