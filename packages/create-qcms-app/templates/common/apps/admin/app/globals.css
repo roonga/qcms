@@ -927,7 +927,8 @@ button {
 .qcms-builder-device {
   font-size: 1rem;
 }
-.qcms-builder-device .qcms-preview-surface {
+.qcms-builder-device .qcms-preview-surface[data-qcms-theme-scope] {
+  font-size: min(calc(100% * var(--text-base) * var(--text-scale)), max(32px, 100%));
   --text-xs: 0.75em;
   --text-sm: 0.875em;
   --text-lg: 1.125em;
