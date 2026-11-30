@@ -267,9 +267,7 @@ async function backToRefusedStep(
     ...(refusal.countRefused ? { notice: "step.countOutOfRange" } : {}),
   });
   const target = refusalTarget(steps, refusal);
-  // `current` and `default` both go back with no cursor, which is what served the
-  // first incomplete VIEW before this routing existed: the rendered step has no
-  // cursor to name, and for a refusal this build cannot place the API's own choice
-  // beats any view it could pick (ADR-28).
+  // No cursor is what served the first incomplete VIEW before this routing existed,
+  // and it still beats any view this build could pick for a refusal it cannot place.
   return await backToStep(request, sessionId, target.kind === "view" ? target.cursor : undefined);
 }

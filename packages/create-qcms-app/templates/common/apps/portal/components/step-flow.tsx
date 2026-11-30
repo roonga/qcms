@@ -617,10 +617,9 @@ export function StepFlow({
         // A count refusal has no field to show a message beside, so it gets a
         // page-level one.
         setCountRefused(refusal.countRefused);
-        // Navigate only where there is somewhere to go. A refusal naming the rendered
-        // step is reported from the sweep's own set below instead, which is what the
-        // submit actually refused, where the flow state this press submitted from
-        // still believes the form is ready.
+        // Only where there is somewhere to go: a refusal naming the rendered step is
+        // reported from the sweep's own set below, the flow state this press submitted
+        // from still believing the form ready.
         const target = refusalTarget(snapshotRef.current.steps, refusal);
         if (target.kind === "view" && (await doNavigate(target.cursor)) === "failed") {
           reportFailure({ kind: "advance" });
@@ -844,9 +843,8 @@ export function StepFlow({
     );
 
     // A different step lands focus at its heading, so keyboard and screen-reader users
-    // start at the top of it. A Submit refusal's landing then moves focus on to the
-    // error summary, whose own effect runs after this one and is what that respondent
-    // has to read (WCAG 3.3.1).
+    // start at the top of it. A refusal's landing then moves it on to the error summary,
+    // whose own effect runs after this one (WCAG 3.3.1).
     if (delta.stepChanged && previous !== undefined) {
       const heading = container?.querySelector<HTMLElement>("h1, h2");
       if (heading) {

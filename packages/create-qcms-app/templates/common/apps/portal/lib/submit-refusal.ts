@@ -114,16 +114,10 @@ export function readSubmitRefusal(details: unknown): SubmitRefusal {
 }
 
 /**
- * Where to take the respondent, from the rail the API already sends.
- *
- * - `view` carries an explicit cursor: the refused step's first view plus the refused
- *   instance's offset within it, so a paginated step lands on the right instance
- *   rather than on its first (a completed step's rail cursor is its first view).
- * - `current` means the refusal names the rendered step, which carries no cursor by
- *   design (ADR-28), so the step is re-read rather than navigated to.
- * - `default` means no cursor at all: nothing is routable, or the step is one
- *   Continue has not reached. The cursor-less read serves the first incomplete view,
- *   which is a better answer than any view this build could pick.
+ * Where to take the respondent, from the rail the API already sends. `view` is an
+ * explicit cursor, the refused step's first view plus the refused instance's offset
+ * within it; `current` is the rendered step, which carries no cursor by design
+ * (ADR-28); `default` is no cursor, so the API serves the first incomplete view.
  */
 export type RefusalTarget =
   | { readonly kind: "view"; readonly cursor: number }

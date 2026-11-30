@@ -68,12 +68,8 @@ test("a Submit refusal lands on the step holding the failing question, scripted"
   await expect(summary).toHaveCount(0);
 });
 
-/**
- * `INVALID_ANSWER` at Submit is what the batch makes reachable - a bound relative to
- * today refuses on the submit day an answer the save day accepted - and is unreachable
- * until then, so the refusal is served to the portal rather than provoked. The answer
- * on screen is the one the sweep refused, which is what the message hangs on.
- */
+// Unreachable until a bound relative to today refuses at Submit what answer-save took,
+// so the refusal is served to the portal rather than provoked.
 test("a Submit refusal carries the kernel's message to the field it names", async ({
   page,
   browserGuard,
