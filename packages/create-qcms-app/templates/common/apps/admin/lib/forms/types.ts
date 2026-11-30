@@ -261,11 +261,20 @@ export interface CompiledStep {
   readonly root: unknown;
 }
 
+export interface PreviewRefusal {
+  readonly constraint: string;
+  readonly message: string;
+}
+
 export interface PreviewFlow {
   readonly visibleSteps: readonly string[];
   // Inside groups, visible answer keys are instanceId/questionId; bare question ids cannot prune instances independently.
   readonly visibleQuestions: readonly string[];
   readonly complete: boolean;
+  /** Required questions with no answer on a visible cell, keyed as `visibleQuestions` is. */
+  readonly missingRequired: readonly string[];
+  /** The first constraint each visible answer fails, keyed likewise. */
+  readonly refused: Readonly<Record<string, PreviewRefusal>>;
 
   readonly rosters: readonly { readonly groupId: string; readonly instances: readonly string[] }[];
   // Per-instance pagination returns one view per live instance; keep the API's page list rather than guessing by step.

@@ -423,6 +423,13 @@ export const PreviewDraftResponse = z
        */
       visibleQuestions: z.array(z.string()),
       complete: z.boolean(),
+      /** Required questions with no answer on a visible cell, keyed as `visibleQuestions` is. */
+      missingRequired: z.array(z.string()),
+      /**
+       * The first constraint each visible answer fails, keyed likewise: what the portal's answer route
+       * would refuse. The kernel's message quotes bounds and never the value.
+       */
+      refused: z.record(z.string(), z.object({ constraint: z.string(), message: z.string() })),
       rosters: RosterProjection,
       /** Present exactly when the draft holds a repeating group, as the kernel's field is. */
       visibleStepViews: z
