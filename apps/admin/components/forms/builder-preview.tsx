@@ -28,6 +28,7 @@ import {
 } from "@/components/forms/preview-portal-chrome";
 import { PreviewErrorSummary } from "@/components/forms/preview-error-summary";
 import { PreviewToolbar } from "@/components/forms/preview-toolbar";
+import { usePreviewValidation } from "@/components/forms/use-preview-validation";
 import type { NewWorkspaceTheme, ThemeOption } from "@/lib/forms/appearance-edit";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
 import type {
@@ -52,7 +53,6 @@ import {
   useBuilderFacts,
 } from "@/lib/agent/builder-facts-store";
 import { QUESTION_ATTRIBUTE, measureStep } from "@/lib/forms/layout-collector";
-import { NO_PROBLEMS, stepProblems, type StepProblems } from "@/lib/forms/preview-validation";
 import {
   INITIAL_LOOK,
   surfaceClasses,
@@ -76,7 +76,7 @@ import {
   previewViewNarrowing,
   previewViews,
 } from "@/lib/forms/preview-views";
-import type { CompiledStep, DraftForm, PreviewFlow } from "@/lib/forms/types";
+import type { DraftForm } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
@@ -242,9 +242,6 @@ export function BuilderPreview({
   const [inspecting, setInspecting] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [submitted, setSubmitted] = useState(false);
-  /* Errors show from the first blocked press and follow the answers from then on, as the portal's do. */
-  const [attempted, setAttempted] = useState(false);
-  const [summaryRequest, setSummaryRequest] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<Outline>();
   const [selectedOutline, setSelectedOutline] = useState<Outline>();
@@ -321,6 +318,7 @@ export function BuilderPreview({
   const served = useMemo(() => rosterRecord(state.preview?.flow.rosters ?? []), [state.preview]);
   const view = previewViewNarrowing(shown, views[index], served);
   const instanceLabel = previewInstanceLabel(shown, served, view);
+  const validation = usePreviewValidation({ state, step, served, view, validate });
   const rail = useMemo(() => previewRail(shown, views, index), [shown, views, index]);
   const mode: PreviewProgressMode = appearance?.progress ?? "top-indicator";
   const progress =
@@ -462,46 +460,22 @@ export function BuilderPreview({
     control?.focus();
   };
 
-  const showStep = useCallback((cursor: number): void => {
-    setSubmitted(false);
-    setAttempted(false);
-    setStepIndex(Math.max(0, cursor));
-  }, []);
+  const { clear: clearProblems } = validation;
+  const showStep = useCallback(
+    (cursor: number): void => {
+      setSubmitted(false);
+      clearProblems();
+      setStepIndex(Math.max(0, cursor));
+    },
+    [clearProblems],
+  );
 
   const reset = (): void => {
     clearAnswers();
     showStep(0);
-    setSummaryRequest(0);
   };
-
-  const problemsFor = (flowOf: PreviewFlow, current: CompiledStep | undefined): StepProblems =>
-    current === undefined
-      ? NO_PROBLEMS
-      : stepProblems({
-          root: current.root as A2UIStepDocument["root"],
-          stepId: current.stepId,
-          flow: flowOf,
-          rosters: served,
-          view,
-        });
-  const problems =
-    attempted && state.preview !== undefined ? problemsFor(state.preview.flow, step) : NO_PROBLEMS;
 
   const finalStep = views.length === 0 || index >= views.length - 1;
-  /* The same checks the portal makes before it moves on: Continue and Submit hold back on a required
-     question with no answer or an answer the portal would refuse, and a hidden question is not asked. */
-  const advance = async (): Promise<void> => {
-    const next = await validate();
-    if (next?.status !== "ok" || next.preview === undefined) return;
-    if (problemsFor(next.preview.flow, step).entries.length > 0) {
-      setAttempted(true);
-      setSummaryRequest((count) => count + 1);
-      return;
-    }
-    setAttempted(false);
-    if (finalStep) setSubmitted(true);
-    else showStep(index + 1);
-  };
   /* The preview is the form, so the form's own Back and Continue step it. Submit has nowhere to
      post, and a press that does nothing reads as a broken button, so it says so instead. */
   const nav: PreviewStepNav | undefined =
@@ -514,7 +488,10 @@ export function BuilderPreview({
             showStep(index - 1);
           },
           onAdvance: () => {
-            void advance();
+            void validation.advance(() => {
+              if (finalStep) setSubmitted(true);
+              else showStep(index + 1);
+            });
           },
         };
 
@@ -649,13 +626,13 @@ export function BuilderPreview({
                   {state.preview !== undefined && step !== undefined && (
                     <>
                       <PreviewErrorSummary
-                        entries={problems.entries}
-                        request={summaryRequest}
+                        entries={validation.problems.entries}
+                        request={validation.summaryRequest}
                         summaryRef={summaryRef}
                         onField={focusQuestion}
                       />
                       <A2UIStepRenderer
-                        errors={problems.errors}
+                        errors={validation.problems.errors}
                         document={documentForVisible(
                           { stepId: step.stepId, root: step.root as A2UIStepDocument["root"] },
                           state.preview.flow.visibleQuestions,
