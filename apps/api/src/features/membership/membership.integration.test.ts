@@ -984,6 +984,8 @@ describe("the self-grant rule (criteria 20 and 21, Q56)", () => {
     expect(renamed.status, await renamed.clone().text()).toBe(200);
   });
 
+  // The attempts below are serialized round trips to a containerised Postgres, so this body
+  // needs a budget of its own: the inherited default is sized for a single-request test.
   it("holds one of a concurrent join and a response-role edit of the same group", async () => {
     const workspaceId = await createWorkspace("Self race", "self-race");
     await setRequireSecondApprover(testDb.db, workspaceId, true);
@@ -1045,7 +1047,7 @@ describe("the self-grant rule (criteria 20 and 21, Q56)", () => {
         );
       }
     }
-  });
+  }, 60_000);
 
   it("applies the same rule to the installation administrator", async () => {
     const claimHolder = await as(ownerToken, "GET", "/me/access");

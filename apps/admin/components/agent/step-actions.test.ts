@@ -5,6 +5,8 @@ import { runPlan } from "@/lib/agent/runner";
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
 import type { DraftForm } from "@/lib/forms/types";
 
+import { runStepAction } from "./step-actions";
+
 type ActionDouble = (...args: readonly unknown[]) => Promise<unknown>;
 
 const reviewReleaseAction = vi.fn<ActionDouble>();
@@ -123,7 +125,6 @@ beforeEach(() => {
 
 describe("a plan of apply-draft then form.publish", () => {
   it("runs end to end and sends the publish as token step 0", async () => {
-    const { runStepAction } = await import("./step-actions");
     const started = startRun(initialCard(PLAN));
 
     const card = await runPlan({
@@ -151,8 +152,12 @@ describe("a plan of apply-draft then form.publish", () => {
   });
 
   it("runs the publish only after the accept's own save has landed", async () => {
-    const { runStepAction } = await import("./step-actions");
     const held: { land?: (value: AcceptSettled) => void } = {};
+    const accepted = new Promise<void>((resolve) => {
+      accept.mockImplementationOnce(() => {
+        resolve();
+      });
+    });
     acceptSettles = () =>
       new Promise((resolve) => {
         held.land = resolve;
@@ -165,7 +170,14 @@ describe("a plan of apply-draft then form.publish", () => {
         now: () => NOW,
         windowLeftMs: () => WINDOW_LEFT,
       });
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      // Bounded by the run: a plan that never reaches the accept settles `running` instead,
+      // so the count below reports that rather than the test timing out on a dead await.
+      await Promise.race([accepted, running]);
+      // Drain the queue first. A publish that did not await the accept's own save reaches the
+      // review a few microtasks later, and the assertion after this is what has to catch it.
+      for (let tick = 0; tick < 100; tick += 1) {
+        await Promise.resolve();
+      }
       expect(accept).toHaveBeenCalledTimes(1);
       expect(reviewReleaseAction).not.toHaveBeenCalled();
       held.land?.({ saved: true });
@@ -177,7 +189,6 @@ describe("a plan of apply-draft then form.publish", () => {
   });
 
   it("stops the plan when the accept's save fails, so nothing is published", async () => {
-    const { runStepAction } = await import("./step-actions");
     acceptSettles = () => Promise.resolve({ saved: false, message: "refused" });
     try {
       const card = await runPlan({
@@ -195,7 +206,6 @@ describe("a plan of apply-draft then form.publish", () => {
   });
 
   it("carries no token on the local step, because it reaches no route", async () => {
-    const { runStepAction } = await import("./step-actions");
     const seen: (string | undefined)[] = [];
 
     await runPlan({
@@ -258,7 +268,6 @@ describe("a form.release step", () => {
   }
 
   it("confirms on the wizard's batch route, carrying both expectations", async () => {
-    const { runStepAction } = await import("./step-actions");
     reviewReleaseAction.mockResolvedValue(reviewOfVersion(11));
     confirmPublishAction.mockResolvedValue({ status: "done", version: 3, froze: false });
 
@@ -282,7 +291,6 @@ describe("a form.release step", () => {
   });
 
   it("fails the step when the review no longer offers that destination", async () => {
-    const { runStepAction } = await import("./step-actions");
     reviewReleaseAction.mockResolvedValue({
       ok: true,
       data: {

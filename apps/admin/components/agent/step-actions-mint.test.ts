@@ -7,6 +7,8 @@ import { t } from "@/lib/i18n/en";
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
 import type { MintedLink } from "@/lib/forms/types";
 
+import { runStepAction } from "./step-actions";
+
 type ActionDouble = (...args: readonly unknown[]) => Promise<unknown>;
 
 const mintLinksAction = vi.fn<ActionDouble>();
@@ -66,8 +68,7 @@ const LINKS: readonly MintedLink[] = [
   },
 ];
 
-async function runMint() {
-  const { runStepAction } = await import("./step-actions");
+function runMint() {
   return runPlan({
     proposal: PROPOSAL,
     card: startRun(initialCard(PROPOSAL)),
