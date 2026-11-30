@@ -9,6 +9,7 @@ import { mintAvailability } from "@/lib/forms/links";
 import { publicFormLink } from "@/lib/forms/public-link";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { operationsTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";
 import { portalBaseUrl } from "@/lib/server/config";
 import { getForm } from "@/lib/server/forms";
@@ -25,7 +26,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("links", formId));
+  return pageMetadata(formSectionName("links", await operationsTitleSubject(formId)));
 }
 
 /* A failed link-list read must not remove creating links, which remains available independently. */

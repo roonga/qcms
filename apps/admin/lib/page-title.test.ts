@@ -137,11 +137,15 @@ describe("the title pattern itself", () => {
     expect(pageMetadata("Questions").title).toBe("Questions - QCMS");
   });
 
-  it("names a form's section screen by its section and its form", () => {
-    expect(formSectionName("versions", "frm_life_insurance")).toBe("Versions: frm_life_insurance");
+  it("names a form's section screen by its section and the form's own name", () => {
+    expect(formSectionName("versions", "Life insurance")).toBe("Versions: Life insurance");
   });
 
   it("reads a section's name from the key the rail and the breadcrumb read", () => {
-    expect(formSectionName("builder", "frm_x")).toBe("Form details: frm_x");
+    expect(formSectionName("builder", "Life insurance")).toBe("Form details: Life insurance");
+  });
+
+  it("stands the route id in for a name the screen could not read", () => {
+    expect(formSectionName("preview", "frm_life_insurance")).toBe("Preview: frm_life_insurance");
   });
 });

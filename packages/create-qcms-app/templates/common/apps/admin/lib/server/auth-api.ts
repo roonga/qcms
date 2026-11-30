@@ -36,10 +36,20 @@ export interface ProxiedSession {
   };
 }
 
-/** better-auth returns 200 with null for no session; that is absence, not an API failure. */
+/** The mount's own answer for an account it no longer authenticates, which is absence and not a failure. */
+const UNAUTHENTICATED = 401;
+
+/**
+ * Only an answer that says the caller is not authenticated is a sign-out: better-auth's 200
+ * with a null body, and the mount's 401. A throttled or failing read is a session this app
+ * could not read, so it throws rather than present that as a signed-out administrator.
+ */
 export async function proxiedSession(requestHeaders: Headers): Promise<ProxiedSession | undefined> {
   const response = await authApiFetch("/get-session", { from: requestHeaders });
-  if (!response.ok) return undefined;
+  if (response.status === UNAUTHENTICATED) return undefined;
+  if (!response.ok) {
+    throw new Error(`the admin session could not be read: HTTP ${String(response.status)}`);
+  }
   const body = (await response.json()) as ProxiedSession | null;
   if (body === null) return undefined;
   return body;

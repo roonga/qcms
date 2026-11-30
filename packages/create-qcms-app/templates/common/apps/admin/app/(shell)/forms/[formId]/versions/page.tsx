@@ -8,6 +8,7 @@ import { EnvironmentSummary, ReleaseHistory } from "@/components/forms/release-t
 import { VersionHistory } from "@/components/forms/version-history";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { formTitleSubject } from "@/lib/server/form-title";
 import { currentEnvironmentsByVersion, environmentsByVersion } from "@/lib/forms/releases";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { getForm, getFormVersion } from "@/lib/server/forms";
@@ -20,7 +21,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("versions", formId));
+  return pageMetadata(formSectionName("versions", await formTitleSubject(formId)));
 }
 
 export default async function FormVersionsPage({
