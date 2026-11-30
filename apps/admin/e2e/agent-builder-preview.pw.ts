@@ -586,7 +586,7 @@ test("Submit holds the whole form to account, listing what is missing on any ste
 test("the form's text size reaches the preview", async ({ page }) => {
   test.setTimeout(300_000);
   await openBuilder(page);
-  const label = surface(page).getByText(TEXT_LABEL, { exact: true }).first();
+  const label = surface(page).getByText(TEXT_LABEL).first();
   const fontSize = async (): Promise<number> =>
     label.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
   const before = await fontSize();
