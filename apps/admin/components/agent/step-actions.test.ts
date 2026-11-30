@@ -170,7 +170,14 @@ describe("a plan of apply-draft then form.publish", () => {
         now: () => NOW,
         windowLeftMs: () => WINDOW_LEFT,
       });
-      await accepted;
+      // Bounded by the run: a plan that never reaches the accept settles `running` instead,
+      // so the count below reports that rather than the test timing out on a dead await.
+      await Promise.race([accepted, running]);
+      // Drain the queue first. A publish that did not await the accept's own save reaches the
+      // review a few microtasks later, and the assertion after this is what has to catch it.
+      for (let tick = 0; tick < 100; tick += 1) {
+        await Promise.resolve();
+      }
       expect(accept).toHaveBeenCalledTimes(1);
       expect(reviewReleaseAction).not.toHaveBeenCalled();
       held.land?.({ saved: true });

@@ -92,7 +92,8 @@ async function overflowing(page: Page, width: number): Promise<readonly string[]
       const id = element.id === "" ? "" : `#${element.id}`;
       const testId = element.getAttribute("data-testid");
       const tagged = testId === null ? "" : `[${testId}]`;
-      const names = element.className.toString().trim().split(/\s+/u).slice(0, 3).join(".");
+      const attr = element.getAttribute("class") ?? "";
+      const names = attr.trim().split(/\s+/u).slice(0, 3).join(".");
       const classes = names === "" ? "" : `.${names}`;
       const right = String(Math.round(box.right));
       named.push(`${element.tagName.toLowerCase()}${id}${tagged}${classes} right=${right}`);
