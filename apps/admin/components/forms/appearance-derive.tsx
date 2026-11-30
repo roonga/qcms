@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 
 import { Alert } from "@/components/kit";
 import { themeSwatch, type DerivedTheme, type ThemeCorrection } from "@/lib/forms/appearance-edit";
@@ -63,7 +71,7 @@ function CorrectionSentence({ correction }: { readonly correction: ThemeCorrecti
   return sentence.split(/(\[\[from\]\]|\[\[to\]\])/).map((part, index) => {
     if (part === FROM_MARK) return <ColorValue key={index} color={correction.from} />;
     if (part === TO_MARK) return <ColorValue key={index} color={correction.to} />;
-    return part;
+    return <Fragment key={index}>{part}</Fragment>;
   });
 }
 
