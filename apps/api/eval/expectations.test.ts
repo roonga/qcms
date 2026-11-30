@@ -156,9 +156,9 @@ describe("how long a reply may run, and what it may not list back", () => {
   });
 
   it("gives a turn that edited the tight budget and one that proposed the card's", () => {
-    expect(gradeExpectations(spoken(CONCISE, FOUR), concise).map((finding) => finding.check)).toEqual(
-      ["voice.reply-budget"],
-    );
+    expect(
+      gradeExpectations(spoken(CONCISE, FOUR), concise).map((finding) => finding.check),
+    ).toEqual(["voice.reply-budget"]);
     expect(gradeExpectations(spoken(THEME, FOUR), concise)).toEqual([]);
   });
 

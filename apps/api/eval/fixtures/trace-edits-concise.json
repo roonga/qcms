@@ -34,12 +34,7 @@
                 ]
               }
             ],
-            "tools": [
-              "read_form",
-              "edit_copy",
-              "edit_step",
-              "propose_plan"
-            ],
+            "tools": ["read_form", "edit_copy", "edit_step", "propose_plan"],
             "toolChoice": "auto",
             "maxOutputTokens": null,
             "temperature": null,

@@ -30,3 +30,24 @@ export declare function stripSpeakerLabel(text: string): string;
 export declare function openingFault(spoken: string): string | null;
 
 export declare function selfClaims(text: string): TextHit[];
+
+export interface ReplyBudget {
+  readonly sentences: number;
+  readonly words: number;
+}
+
+export declare const REPLY_BUDGET: {
+  readonly edits: ReplyBudget;
+  readonly card: ReplyBudget;
+  readonly answer: ReplyBudget;
+};
+
+export declare function sentenceCount(spoken: string): number;
+
+export declare function wordCount(spoken: string): number;
+
+/** `null` when the reply keeps to the budget. */
+export declare function budgetFault(spoken: string, budget: ReplyBudget): string | null;
+
+/** `null` when the reply does not list the turn's own edits back. */
+export declare function editRecapFault(spoken: string, edits: number): string | null;

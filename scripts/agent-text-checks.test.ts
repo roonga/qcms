@@ -95,7 +95,8 @@ describe("how long a reply is", () => {
   });
 
   it("passes the answer a question earns", () => {
-    expect(budgetFault("Three responses, the newest from 16 November 2026.", REPLY_BUDGET.answer)
+    expect(
+      budgetFault("Three responses, the newest from 16 November 2026.", REPLY_BUDGET.answer),
     ).toBeNull();
   });
 
@@ -122,7 +123,8 @@ describe("how long a reply is", () => {
 });
 
 describe("the changes a reply may not list back", () => {
-  const recap = "- The second step is renamed.\n- A third step is at the end.\n- The form is renamed.";
+  const recap =
+    "- The second step is renamed.\n- A third step is at the end.\n- The form is renamed.";
 
   it("reports a list as long as the turn's own changes", () => {
     expect(editRecapFault(recap, 3)).toBe(

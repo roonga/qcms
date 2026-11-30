@@ -169,17 +169,16 @@ export function sentenceCount(spoken) {
  */
 export function wordCount(spoken) {
   return replyLines(spoken).reduce(
-    (total, line) => total + line.text.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length,
+    (total, line) =>
+      total + line.text.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length,
     0,
   );
 }
 
 /**
- * How long a reply may run, by what its turn did. A turn that edited gets the tightest:
- * each change is in the conversation with its own Undo, so the reply carries only what
- * needs attention. A turn that proposed gets the widest, which is the two or three
- * sentences the guidance allows a proposal plus the reason the card quotes. A turn that
- * only answered gets the short direct answer, detail waiting to be asked for.
+ * How long a reply may run, by what its turn did. An edit turn gets the tightest, each
+ * change being in the conversation with its own Undo; a proposing turn the widest, for the
+ * reason the card quotes beside the explanation; an answering turn the short answer.
  */
 export const REPLY_BUDGET = {
   edits: { sentences: 2, words: 45 },
