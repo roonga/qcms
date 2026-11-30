@@ -1,7 +1,8 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
+import { expectAxeClean } from "./support/agent-card.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import { chooseOption } from "./support/forms.js";
@@ -35,6 +36,14 @@ async function tick(scope: Locator, label: string, on: boolean): Promise<void> {
   await expect(scope.getByRole("checkbox", { name: label, exact: true })).toBeChecked({
     checked: on,
   });
+}
+
+/** The environment set is a multi-select: its menu holds the choices and stays open across them. */
+async function chooseEnvironment(page: Page, scope: Locator, name: string): Promise<void> {
+  await scope.getByRole("button", { name: /^Environments/u }).click();
+  await page.getByRole("menuitemcheckbox", { name, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(scope.getByTestId("qcms-environment-chips")).toContainText(name);
 }
 
 test("the membership area is reachable from the shell's navigation", async ({ page }) => {
@@ -163,14 +172,33 @@ test("the environment picker appears only for a role whose acts are bound to one
   const create = page.getByTestId("qcms-access-group-create");
   await expect(create.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
 
+  const heading = create.locator(".qcms-heading-row__actions");
+  const nameField = create.getByRole("textbox", { name: "Name", exact: true });
+
   await tick(create, "View forms", true);
   await tick(create, "Edit forms", true);
-  await expect(create.getByTestId("qcms-group-no-environments")).toBeVisible();
-  await expect(create.getByRole("checkbox", { name: "test", exact: true })).toHaveCount(0);
+  await expect(create.getByTestId("qcms-group-no-environments")).toHaveText(
+    "This group applies in every environment.",
+  );
+  await expect(create.getByRole("button", { name: /^Environments/u })).toHaveCount(0);
 
+  // Revealing Environments must move nothing that was already on the screen.
+  const before = { heading: await heading.boundingBox(), name: await nameField.boundingBox() };
   await tick(create, "Publish forms", true);
   await expect(create.getByTestId("qcms-group-no-environments")).toHaveCount(0);
-  await expect(create.getByRole("checkbox", { name: "test", exact: true })).toBeVisible();
+  await expect(create.getByRole("button", { name: "Environments: none chosen" })).toBeVisible();
+  expect(await heading.boundingBox()).toEqual(before.heading);
+  expect(await nameField.boundingBox()).toEqual(before.name);
+
+  // The chosen names are chips, and the Preview says what the group would give.
+  await chooseEnvironment(page, create, "test");
+  await expect(create.getByTestId("qcms-group-preview")).toContainText(
+    "People in this group will be able to: View forms; Edit forms; Publish forms in test.",
+  );
+  await expect(create.getByTestId("qcms-group-preview")).toContainText(
+    "Nobody is in this group, so it grants nobody anything.",
+  );
+  await expectAxeClean(page, "new access group", "[data-testid='qcms-access-group-create']");
 });
 
 test("the two-person switch states all three of its effects", async ({ page }) => {
@@ -204,7 +232,7 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
   // A response role names its environments, so the group cannot be saved until one is ticked.
   await create.getByRole("button", { name: "Create group" }).click();
   await expect(create.getByRole("alert")).toContainText("Choose at least one environment");
-  await tick(create, "test", true);
+  await chooseEnvironment(page, create, "test");
   await create.getByRole("button", { name: "Create group" }).click();
   await expect(page.getByText(`The access group ${GROUP_NAME} was created`)).toBeVisible();
 
