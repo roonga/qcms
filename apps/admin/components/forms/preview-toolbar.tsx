@@ -205,10 +205,7 @@ function deviceEntries(): MenuItemEntry[] {
   return entries;
 }
 
-/**
- * The preview pane toolbar: the device and its size, the look, Appearance and Inspect, and the
- * step readout. Stepping through the form belongs to the preview's own navigation, not here.
- */
+/** Stepping through the form belongs to the preview's own navigation, not here. */
 export function PreviewToolbar({
   frame,
   onFrame,

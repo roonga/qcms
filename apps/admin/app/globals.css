@@ -687,8 +687,7 @@ button {
   gap: var(--space-2);
   min-block-size: 0;
 }
-/* The preview toolbar: one row of equal-height controls on one baseline, its groups split by
-   1px dividers. It wraps rather than clips, so a narrow pane keeps every control reachable. */
+/* It wraps rather than clips, so a narrow pane keeps every control reachable. */
 .qcms-builder-preview__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -696,6 +695,7 @@ button {
   column-gap: calc(var(--space-2) * 2);
   row-gap: var(--space-2);
   min-inline-size: 0;
+  /* The clip hides a divider at a row's start; the padding keeps a row-edge control's focus ring. */
   margin-inline: -3px;
   padding-inline: 3px;
   overflow-x: clip;
