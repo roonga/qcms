@@ -24,10 +24,7 @@ export const BUILDER_PREVIEW_MIN_WIDTH = 480;
 /** Below this the builder's assistant pane and preview become two tabs. */
 export const BUILDER_TABS_QUERY = "(max-width: 63.999rem)";
 
-/**
- * Where an open panel holds the rail hidden, and the dock keeps its default width as a ceiling
- * (Code Owner, 2026-10-24, issue #1133; `plan/agent-everywhere.md` section 4.2).
- */
+/** Where an open panel holds the rail hidden, and the dock keeps its default width as a ceiling. */
 export const PANEL_RAIL_HELD_QUERY = "(min-width: 1024px) and (max-width: 1279.9px)";
 
 export interface PanelState {
