@@ -137,8 +137,16 @@ test("the Audit screen is one rail row with Access and Assistant tabs", async ({
   await openAudit(page);
   await expect(page.getByRole("heading", { level: 1, name: "Audit" })).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "Audit" });
-  await expect(tabs.getByRole("tab")).toHaveText(["Access", "Assistant"]);
+  await expect(tabs.getByRole("tab")).toHaveText(["Access", "Assistant", "Requests"]);
   await expect(tabs.getByRole("tab", { name: "Access" })).toHaveAttribute("aria-selected", "true");
+  // Requests is a tab of this screen, not a row of the rail.
+  await expect(page.getByTestId("qcms-workspace-requests")).toHaveCount(0);
+  await tabs.getByRole("tab", { name: "Requests" }).click();
+  await waitForHydration(page);
+  await expect(page).toHaveURL(/\/audit\?tab=requests$/u);
+  await expect(page.getByTestId("qcms-workspace-requests")).toBeVisible();
+  await page.goBack();
+  await waitForHydration(page);
 
   await openRail(page);
   const rail = page.getByTestId("qcms-workspaces-rail");

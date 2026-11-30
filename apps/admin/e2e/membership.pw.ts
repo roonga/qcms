@@ -92,16 +92,24 @@ test("a workspace's old address lands on its first section, and each section is 
     await expect(page.getByTestId("qcms-mode-exit")).toHaveCount(0);
   }
 
-  // Grant and New are level-2 rows beneath their section, each the one current row on its view.
-  for (const [row, heading] of [
-    ["section:members:grant", "Grant"],
-    ["section:access-groups:new", "New access group"],
+  // The rail lists the area's own screens: Grant and New access group are heading-row actions.
+  await expect(rail.locator('[data-rail-item="section:members:grant"]')).toHaveCount(0);
+  await expect(rail.locator('[data-rail-item="section:access-groups:new"]')).toHaveCount(0);
+
+  for (const [section, action, heading] of [
+    ["members", "Grant", "Grant"],
+    ["access-groups", "New access group", "New access group"],
   ] as const) {
-    await rail.locator(`[data-rail-item="${row}"]`).click();
+    await rail.locator(`[data-rail-item="section:${section}"]`).click();
+    await page.locator("main#main-content").getByRole("link", { name: action }).click();
     await expect(page.locator("main#main-content h1")).toHaveText(heading);
-    await expect(rail.locator(`[data-rail-item="${row}"]`)).toHaveAttribute("aria-current", "page");
+    // The section it was reached from stays the one current row.
+    await expect(rail.locator(`[data-rail-item="section:${section}"]`)).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     await expect(rail.locator('[aria-current="page"]')).toHaveCount(1);
-    // The level-2 screen names itself in the trail and the tab title, not only its section.
+    // The creating screen names itself in the trail and the tab title, not only its section.
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("listitem").last(),
     ).toHaveText(heading);

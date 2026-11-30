@@ -3,10 +3,16 @@
 import type { ReactNode } from "react";
 
 import { Tab, TabList, TabPanel, Tabs } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n/en";
 import { AUDIT_TABS, type AuditTab } from "@/lib/membership/sections";
 
-/** The Audit screen's Access and Assistant tabs. Each tab is an address, so a tab reloads its rows. */
+const TAB_LABELS: Readonly<Record<AuditTab, MessageKey>> = {
+  access: "membership.audit.tab.access",
+  assistant: "membership.audit.tab.assistant",
+  requests: "membership.audit.tab.requests",
+};
+
+/** The Audit screen's tabs. Each tab is an address, so a tab reloads its rows. */
 export function AuditTabs({
   selected,
   hrefs,
@@ -25,7 +31,7 @@ export function AuditTabs({
       <TabList aria-label={t("membership.audit.tabs")} className="qcms-audittabs">
         {AUDIT_TABS.map((tab) => (
           <Tab key={tab} id={tab} href={hrefs[tab]} className="qcms-audittab">
-            {t(tab === "access" ? "membership.audit.tab.access" : "membership.audit.tab.assistant")}
+            {t(TAB_LABELS[tab])}
           </Tab>
         ))}
       </TabList>

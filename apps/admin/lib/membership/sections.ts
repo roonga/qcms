@@ -45,8 +45,11 @@ export function workspaceSectionHref(workspaceId: string, section: WorkspaceSect
   return `${WORKSPACES_ROOT}/${encodeURIComponent(workspaceId)}/${section}`;
 }
 
-/** The Audit screen's two tabs; the Assistant tab is where the old assistant-actions address lands. */
-export const AUDIT_TABS = ["access", "assistant"] as const;
+/**
+ * The Audit screen's tabs; the Assistant tab is where the old assistant-actions address lands, and
+ * Requests holds this workspace's approval requests.
+ */
+export const AUDIT_TABS = ["access", "assistant", "requests"] as const;
 
 export type AuditTab = (typeof AUDIT_TABS)[number];
 
@@ -55,12 +58,12 @@ export function auditTabOf(
 ): AuditTab {
   const raw = params["tab"];
   const value = Array.isArray(raw) ? raw[0] : raw;
-  return value === "assistant" ? "assistant" : "access";
+  return AUDIT_TABS.find((tab) => tab === value) ?? "access";
 }
 
 export function auditTabHref(workspaceId: string, tab: AuditTab): string {
   const base = workspaceSectionHref(workspaceId, "audit");
-  return tab === "access" ? base : `${base}?tab=assistant`;
+  return tab === "access" ? base : `${base}?tab=${tab}`;
 }
 
 export function workspaceHref(workspaceId: string): string {

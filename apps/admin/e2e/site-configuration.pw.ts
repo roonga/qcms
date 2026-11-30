@@ -352,7 +352,7 @@ test("a pending workspace request shows in its workspace's Requests row and unde
   test.setTimeout(300_000);
   const workspaceId = await workspaceIdOf(WORKSPACE_NAME);
   await signInWithTotp(page, VIEWER, viewerSecret);
-  await open(page, `/workspaces/${workspaceId}/audit`);
+  await open(page, `/workspaces/${workspaceId}/audit?tab=requests`);
   await expect(page.getByTestId("qcms-workspace-requests")).toContainText(
     "asked to turn Second approval off.",
   );

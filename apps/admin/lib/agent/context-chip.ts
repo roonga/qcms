@@ -46,6 +46,20 @@ const CHIPS: Readonly<Record<AgentScreen, MessageKey>> = {
   "/workspaces/[workspaceId]/archive": "agent.context.workspace.archive",
 };
 
+/**
+ * The title a workspace screen carries when the dock has no workspace name to show. A workspace id
+ * is opaque, so printing it names nothing a reader can use; a form or question id is built from what
+ * the author typed and still reads as the thing it names.
+ */
+const WORKSPACE_TITLES: Partial<Record<AgentScreen, MessageKey>> = {
+  "/workspaces/[workspaceId]/members": "membership.members.heading",
+  "/workspaces/[workspaceId]/access-groups": "membership.groups.heading",
+  "/workspaces/[workspaceId]/settings": "membership.settings.heading",
+  "/workspaces/[workspaceId]/audit": "membership.audit.heading",
+  "/workspaces/[workspaceId]/assistant-actions": "membership.audit.heading",
+  "/workspaces/[workspaceId]/archive": "membership.archive.heading",
+};
+
 export function contextChipKey(screen: AgentScreen): MessageKey {
   return CHIPS[screen];
 }
@@ -54,10 +68,12 @@ export function contextChipKey(screen: AgentScreen): MessageKey {
 export function contextChipLabel(resolved: ResolvedScreen | undefined, subject?: string): string {
   if (resolved === undefined) return t("agent.context.none");
   const { params } = resolved;
+  const named = subject !== undefined && subject.trim() !== "" ? subject.trim() : undefined;
+  const title = WORKSPACE_TITLES[resolved.screen];
+  if (named === undefined && title !== undefined) return t(title);
   const id = params.formId ?? params.questionId ?? params.workspaceId ?? "";
-  const named = subject !== undefined && subject.trim() !== "" ? subject.trim() : id;
   return t(contextChipKey(resolved.screen), {
-    subject: named,
+    subject: named ?? id,
     version: params.version ?? "",
     session: params.sessionId ?? "",
   });

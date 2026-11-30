@@ -7,12 +7,10 @@ import { RailCount, RailFrame } from "@/components/rail-frame";
 import { t, type MessageKey } from "@/lib/i18n/en";
 import { ALL_WORKSPACES_PATH } from "@/lib/membership/sections";
 import { SHARED_LIBRARY_PATH } from "@/lib/membership/site";
-import { NEW_WORKSPACE_PATH } from "@/lib/shell/modes";
 import {
   ACCOUNT_SEARCH_MAX_LENGTH,
   ACCOUNT_STATUSES,
   ACCOUNTS_PATH,
-  NEW_ACCOUNT_PATH,
   type AccountFilters,
 } from "@/lib/site/accounts";
 import { SITE_ADMINISTRATORS_PATH } from "@/lib/site/administrators";
@@ -20,6 +18,7 @@ import { APPROVAL_REQUESTS_PATH } from "@/lib/site/approvals";
 import { SITE_AUDIT_PATH } from "@/lib/site/audit";
 
 export type SiteRailRow =
+  | "workspaces"
   | "accounts"
   | "newAccount"
   | "administrators"
@@ -51,6 +50,15 @@ const LATER_ROWS: readonly {
 ];
 
 /**
+ * A creating screen marks the row it was reached from. The rail lists an area's own screens, so
+ * New workspace and New account are heading-row actions rather than rows of their own.
+ */
+const PARENT_ROW: Partial<Record<SiteRailRow, SiteRailRow>> = {
+  newWorkspace: "workspaces",
+  newAccount: "accounts",
+};
+
+/**
  * The Site configuration rail: its rows, and on the Accounts list the directory filters. The
  * Shared question library row is drawn at two or more workspaces only (`docs/WORKSPACE_ACCESS.md`
  * section 9).
@@ -71,7 +79,8 @@ export function SiteRail({
   readonly account?: string;
 }) {
   const subject = t("site.title");
-  const status = (row: SiteRailRow) => (row === current ? { "aria-current": "page" as const } : {});
+  const here = PARENT_ROW[current] ?? current;
+  const status = (row: SiteRailRow) => (row === here ? { "aria-current": "page" as const } : {});
   const activeCount = filters?.activeCount ?? screenFilters?.activeCount ?? 0;
   return (
     <RailFrame
@@ -88,22 +97,10 @@ export function SiteRail({
               href={ALL_WORKSPACES_PATH}
               className="qcms-rail__link"
               data-rail-item="section:workspaces"
+              {...status("workspaces")}
             >
               {t("site.workspaces.title")}
             </Link>
-            <ul className="qcms-rail__group">
-              <li>
-                <Link
-                  href={NEW_WORKSPACE_PATH}
-                  className="qcms-rail__link"
-                  data-rail-item="section:workspaces:new"
-                  aria-label={t("site.workspaces.new")}
-                  {...status("newWorkspace")}
-                >
-                  {t("site.rail.new")}
-                </Link>
-              </li>
-            </ul>
           </li>
           <li>
             <Link
@@ -114,19 +111,6 @@ export function SiteRail({
             >
               {t("site.accounts.title")}
             </Link>
-            <ul className="qcms-rail__group">
-              <li>
-                <Link
-                  href={NEW_ACCOUNT_PATH}
-                  className="qcms-rail__link"
-                  data-rail-item="section:accounts:new"
-                  aria-label={t("site.accounts.new")}
-                  {...status("newAccount")}
-                >
-                  {t("site.rail.new")}
-                </Link>
-              </li>
-            </ul>
           </li>
           {LATER_ROWS.map((entry) => (
             <li key={entry.row}>

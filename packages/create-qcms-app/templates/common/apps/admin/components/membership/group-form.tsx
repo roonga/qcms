@@ -2,10 +2,9 @@
 
 import { useId, useState, type ReactNode, type SubmitEvent } from "react";
 
-import { AccessPreview } from "@/components/access/access-preview";
-import { FieldHelp } from "@/components/help-tip";
+import { HelpTip } from "@/components/help-tip";
 import { Alert, Button, Checkbox, TextField } from "@/components/kit";
-import { environmentLabel } from "@/lib/environment";
+import { useAppLocale } from "@/components/locale-context";
 import { t, type MessageKey } from "@/lib/i18n/en";
 import {
   needsEnvironments,
@@ -17,13 +16,17 @@ import {
 import {
   draftProblem,
   groupChange,
+  groupGains,
   groupPayload,
   holdsForApproval,
   type DraftProblem,
   type GroupDraft,
   type GroupPayload,
 } from "@/lib/membership/group-edit";
+import { groupPreviewLines } from "@/lib/membership/group-preview";
 import type { AccessGroup } from "@/lib/membership/types";
+
+import { EnvironmentSelect } from "./environment-select";
 
 const FORM_ROLES: readonly GroupRole[] = ["forms.viewer", "forms.editor", "forms.publisher"];
 const RESPONSE_ROLES: readonly GroupRole[] = ["responses.viewer", "responses.eraser"];
@@ -74,6 +77,7 @@ export function GroupForm({
   const [draft, setDraft] = useState<GroupDraft>(initial);
   const [tried, setTried] = useState(false);
   const eraseHelpId = useId();
+  const locale = useAppLocale();
 
   const payload = groupPayload(draft, environments);
   const problem = draftProblem(payload);
@@ -84,6 +88,18 @@ export function GroupForm({
     before,
     after: payload,
   });
+  const preview =
+    problem === undefined
+      ? groupPreviewLines({
+          delta:
+            before === undefined
+              ? groupGains(payload, environments)
+              : groupChange(before, payload, environments),
+          people: before?.holders.length ?? 0,
+          editing: before !== undefined,
+          locale,
+        })
+      : [];
 
   let submit = submitLabel;
   if (held) submit = t("access.preview.requestApproval");
@@ -93,21 +109,17 @@ export function GroupForm({
     const description = roleDescription(role);
     const danger = role === "responses.eraser";
     return (
-      <div
-        key={role}
-        {...(danger
-          ? {
-              role: "group",
-              "aria-label": roleName(role),
-              "aria-describedby": eraseHelpId,
-              "data-role-danger": "",
-            }
-          : {})}
-      >
-        <FieldHelp
-          help={description}
-          label={roleName(role)}
-          {...(danger ? { helpId: eraseHelpId, className: "qcms-role--danger" } : {})}
+      <div key={role} className="flex min-w-0 flex-col">
+        <div
+          className={danger ? "qcms-group-role qcms-group-role--danger" : "qcms-group-role"}
+          {...(danger
+            ? {
+                role: "group",
+                "aria-label": roleName(role),
+                "aria-describedby": eraseHelpId,
+                "data-role-danger": "",
+              }
+            : {})}
         >
           <Checkbox
             label={roleName(role)}
@@ -117,7 +129,14 @@ export function GroupForm({
               setDraft((current) => ({ ...current, roles: toggleOne(current.roles, role, on) }));
             }}
           />
-        </FieldHelp>
+          {description !== undefined && <HelpTip label={roleName(role)}>{description}</HelpTip>}
+        </div>
+        {/* Erasure is permanent, so its constraint is on the page rather than behind the disc alone. */}
+        {danger && description !== undefined && (
+          <p id={eraseHelpId} className="qcms-group-role__note">
+            {description}
+          </p>
+        )}
       </div>
     );
   }
@@ -156,42 +175,34 @@ export function GroupForm({
           }}
         />
 
-        <fieldset className="flex min-w-0 flex-col gap-1 rounded-(--radius-card) border border-(--color-border) px-3 py-2">
-          <legend className="px-1 text-sm font-medium">{t("membership.groups.formForms")}</legend>
+        <fieldset className="qcms-fieldset qcms-fieldset--boxed">
+          <legend className="qcms-fieldset__legend">{t("membership.groups.formForms")}</legend>
           {FORM_ROLES.map(roleBox)}
         </fieldset>
-        <fieldset className="flex min-w-0 flex-col gap-1 rounded-(--radius-card) border border-(--color-border) px-3 py-2">
-          <legend className="px-1 text-sm font-medium">
-            {t("membership.groups.formResponses")}
-          </legend>
+        <fieldset className="qcms-fieldset qcms-fieldset--boxed">
+          <legend className="qcms-fieldset__legend">{t("membership.groups.formResponses")}</legend>
           {RESPONSE_ROLES.map(roleBox)}
         </fieldset>
 
-        {wantsEnvironments ? (
-          <fieldset className="flex min-w-0 flex-col gap-1" data-testid="qcms-group-environments">
-            <legend className="text-sm font-medium">
+        {wantsEnvironments && (
+          <div className="qcms-group-field" data-testid="qcms-group-environments">
+            <span className="qcms-group-label">
               {t("membership.groups.createEnvironments")}
-            </legend>
-            <FieldHelp help={t("membership.groups.environmentsHelp")}>
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {environments.map((environment) => (
-                  <Checkbox
-                    key={environment}
-                    label={environmentLabel(environment)}
-                    isDisabled={pending}
-                    isSelected={draft.environments.includes(environment)}
-                    onChange={(on: boolean) => {
-                      setDraft((current) => ({
-                        ...current,
-                        environments: toggleOne(current.environments, environment, on),
-                      }));
-                    }}
-                  />
-                ))}
-              </div>
-            </FieldHelp>
-          </fieldset>
-        ) : (
+              <HelpTip label={t("membership.groups.createEnvironments")}>
+                {t("membership.groups.environmentsHelp")}
+              </HelpTip>
+            </span>
+            <EnvironmentSelect
+              environments={environments}
+              chosen={draft.environments}
+              isDisabled={pending}
+              onChange={(next) => {
+                setDraft((current) => ({ ...current, environments: next }));
+              }}
+            />
+          </div>
+        )}
+        {!wantsEnvironments && payload.roles.length > 0 && (
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-group-no-environments">
             {t("membership.groups.noEnvironmentPicker")}
           </p>
@@ -203,21 +214,22 @@ export function GroupForm({
           </p>
         )}
 
-        {before !== undefined && problem === undefined && (
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-sm">
-              {t("membership.groups.previewFor", { count: String(before.holders.length) })}
-            </p>
-            <AccessPreview
-              delta={groupChange(before, payload, environments)}
-              approval={held ? { reason: t("membership.groups.selfApproval") } : undefined}
-            />
+        {preview.length > 0 && (
+          <div className="qcms-group-preview" data-testid="qcms-group-preview">
+            <span className="qcms-fieldset__legend">{t("membership.groups.previewHeading")}</span>
+            {preview.map((line) => (
+              <p key={line} className="text-sm">
+                {line}
+              </p>
+            ))}
           </div>
         )}
         {held && (
-          <p className="text-sm text-(--color-text-muted)">
-            {t("membership.groups.selfApprovalNote")}
-          </p>
+          <div className="qcms-group-approval" data-testid="qcms-access-approval">
+            <span className="qcms-fieldset__legend">{t("access.preview.needsApprover")}</span>
+            <p className="text-sm">{t("membership.groups.selfApproval")}</p>
+            <p className="text-xs">{t("membership.groups.selfApprovalNote")}</p>
+          </div>
         )}
 
         {error !== undefined && <Alert variant="error">{error}</Alert>}
