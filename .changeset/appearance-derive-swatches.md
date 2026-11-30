@@ -1,5 +1,4 @@
 ---
-"qcms-admin": patch
 "create-qcms-app": patch
 ---
 
