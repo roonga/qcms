@@ -28,7 +28,7 @@ const CURRENT_CONTEXT: Readonly<Record<string, string>> = {
   "/operations/forms/[formId]/erase": "erase",
 };
 
-/* The agent builder is a mode with no rail (admin design contracts section 7b). */
+/* The builder is a mode with no rail (admin design contracts section 7b). */
 const NO_SECTION: readonly string[] = ["/forms/[formId]/build", "/forms/new/build"];
 
 function routePatternsUnder(directory: string, prefix: string): string[] {

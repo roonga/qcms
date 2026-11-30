@@ -186,7 +186,7 @@ const SCREEN_LABELS: Readonly<Record<AgentScreen, MessageKey>> = {
   "/workspaces/[workspaceId]/archive": "membership.archive.heading",
 };
 
-/** Screens a step can name that the dock never resolves, such as the agent builder's own. */
+/** Screens a step can name that the dock never resolves, such as the builder's own. */
 const OTHER_SCREENS: Readonly<Record<string, MessageKey>> = {
   "/forms/[formId]/build": "shell.mode.builder.name",
   "/forms/new/build": "shell.mode.builder.name",

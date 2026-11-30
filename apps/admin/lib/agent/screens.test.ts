@@ -34,7 +34,7 @@ function sorted(values: readonly string[]): string[] {
 }
 
 describe("the agent screen table", () => {
-  // The agent builder's routes carry no dock; their assistant pane is the builder's own.
+  // The builder's routes carry no dock; their assistant pane is the builder's own.
   it("has a row for every authenticated page, and none for a route that is not one", () => {
     const docked = shellScreens().filter((screen) => !screen.endsWith("/build"));
     expect(sorted(AGENT_SCREENS)).toEqual(sorted(docked));

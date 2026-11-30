@@ -98,7 +98,7 @@ function handOffFields(args: Readonly<Record<string, unknown>>): Readonly<Record
   return fields;
 }
 
-/** The agent builder's half of a turn, which the dock never receives: card-less edits and the wizard. */
+/** The builder's half of a turn, which the dock never receives: card-less edits and the wizard. */
 export interface BuilderTurnHooks {
   /** Applies one turn's edits in order, resolving once every save has settled. */
   readonly applyEdits: (edits: BuilderEdits) => Promise<void>;

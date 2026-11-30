@@ -290,7 +290,7 @@ describe("what a mode remembers", () => {
   });
 });
 
-describe("the agent builder mode", () => {
+describe("the builder mode", () => {
   it("is the two build routes and nothing else", () => {
     expect(builderSubject("/forms/frm_a/build")).toBe("frm_a");
     expect(builderSubject("/forms/new/build")).toBeNull();

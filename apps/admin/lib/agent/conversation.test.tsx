@@ -217,7 +217,7 @@ describe("the conversation between page loads", () => {
   });
 });
 
-describe("the agent builder's own conversation", () => {
+describe("the builder's own conversation", () => {
   const key = builderConversationKey("usr_1", "ws_a", "frm_a");
 
   function builder(append?: readonly AgentTurnRecord[], storageKey = key) {

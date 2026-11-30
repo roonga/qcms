@@ -75,7 +75,7 @@ function walkedRoutes(spec: string, routes: readonly string[]): ReadonlySet<stri
   return walked;
 }
 
-// The agent builder's route is about one form but carries no rail, so no rail sweep reads it.
+// The builder's route is about one form but carries no rail, so no rail sweep reads it.
 function isFormScoped(route: string): boolean {
   return route.startsWith("/forms/[formId]") && !route.endsWith("/build");
 }

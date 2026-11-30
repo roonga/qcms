@@ -68,7 +68,7 @@ export interface ResolvedScreen {
   readonly params: AgentScreenParams;
 }
 
-/** The screen a turn names: a dock screen, or the agent builder's own, which the dock never resolves. */
+/** The screen a turn names: a dock screen, or the builder's own, which the dock never resolves. */
 export interface ConversationScreen {
   readonly screen: string;
   readonly params: AgentScreenParams;

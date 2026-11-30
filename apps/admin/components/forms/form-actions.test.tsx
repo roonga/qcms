@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { FormActions } from "./form-actions.tsx";
 
 describe("the Form details heading row", () => {
-  it("offers the agent builder as a secondary link before the one filled primary", () => {
+  it("offers the builder as a secondary link before the one filled primary", () => {
     render(<FormActions formId="frm_intake" buildHref="/forms/frm_intake/build" />);
     const row = within(screen.getByTestId("qcms-form-actions"));
 
@@ -21,7 +21,7 @@ describe("the Form details heading row", () => {
     expect(filled).toHaveLength(1);
   });
 
-  it("leaves the agent builder out when the page gives it no address", () => {
+  it("leaves the builder out when the page gives it no address", () => {
     render(<FormActions formId="frm_intake" />);
     expect(screen.queryByRole("link", { name: "Edit with the agent builder" })).toBeNull();
     expect(screen.queryByTestId("qcms-agent-builder-entry")).toBeNull();

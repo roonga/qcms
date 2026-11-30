@@ -57,7 +57,7 @@ function linkRows(page: Page): Locator {
 }
 
 // The route refuses a link into an environment with nothing live there, so every fixture
-// form here is published before any of its links are minted.
+// form here is published before any of its links are created.
 async function liveForm(page: Page, slug: string, title: string): Promise<string> {
   const id = await createForm(page, slug, title);
   await addStep(page, "Start");
@@ -87,7 +87,7 @@ async function csvOfTheReveal(page: Page, scope: Locator): Promise<string> {
   return readFile(path, "utf8");
 }
 
-test("confirms a mint and a revoke alone, changing the screen and recording each act", async ({
+test("confirms creating links and revoking one alone, changing the screen and recording each act", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -148,7 +148,7 @@ test("confirms a mint and a revoke alone, changing the screen and recording each
   expect(auditDelta(before, await auditTally())).toEqual({ "link.mint": 1, "link.revoke": 1 });
 });
 
-test("mints nothing when the card is cancelled", async ({ page }) => {
+test("creates no links when the card is cancelled", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto(`/operations/forms/${formId}/links`);

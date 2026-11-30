@@ -2,7 +2,7 @@
 export const SHELL_MODES = ["normal", "operations", "workspaces", "site"] as const;
 export type ShellMode = (typeof SHELL_MODES)[number];
 
-/** The agent builder is focused too, but inside authoring rather than an area of its own, so it is never remembered. */
+/** The builder is focused too, but inside authoring rather than an area of its own, so it is never remembered. */
 export type FocusedShellMode = "operations" | "builder";
 
 export interface ShellCapabilities {

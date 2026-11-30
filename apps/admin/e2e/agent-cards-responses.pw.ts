@@ -133,7 +133,7 @@ test("erases nothing when the card is cancelled", async ({ page }) => {
   await expect(page.getByTestId("qcms-locked-answers")).toBeVisible();
 });
 
-test("confirms a release and an erasure inside one plan", async ({ page }) => {
+test("confirms a publish and an erasure inside one plan", async ({ page }) => {
   test.setTimeout(600_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto(detail(flaggedInPlan));
@@ -185,7 +185,7 @@ test("hands the export off to the screen's own dialog, with the card's filters f
   expect(auditDelta(before, await auditTally())).toEqual({});
 });
 
-test("confirms a mint and then hands the export off, as the last step of a plan", async ({
+test("confirms creating links and then hands the export off, as the last step of a plan", async ({
   page,
 }) => {
   test.setTimeout(300_000);

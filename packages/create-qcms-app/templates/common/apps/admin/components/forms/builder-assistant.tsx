@@ -59,7 +59,7 @@ const STATE_TAGS: Readonly<Record<EditRecordState, string>> = {
   undone: "qcms-tag--muted",
 };
 
-/* The agent builder carries no apply-draft step: its edits are card-less. */
+/* The builder carries no apply-draft step: its edits are card-less. */
 function noAccept(): Promise<AcceptOutcome> {
   return Promise.resolve({ saved: false, message: t("agent.card.note.noBuilder") });
 }
@@ -126,7 +126,7 @@ export interface BuilderEditActions {
   readonly card?: (proposed: HeldProposalWire) => Promise<HeldCardState>;
 }
 
-/** The agent builder's assistant: the dock's conversation, with its edits applied card-less. */
+/** The builder's assistant: the dock's conversation, with its edits applied card-less. */
 export function BuilderAssistant({
   formId,
   userId,
