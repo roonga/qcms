@@ -292,7 +292,15 @@ the living record, and the two are kept in step:
   no vendored schema. Task 026 added `Honeypot` on the same terms and moved the
   compiler stamp alone.
 
-A future breaking change adds `golden/v5/` and appends here.
+- **`golden/v5/`** - compiler `0.4.0` (task 123, ADR-18's phase-4 batch Note): the one
+  generation the five-decision engine batch takes, opened ahead of the features that
+  fill it. All eleven `v4/` forms carry across with **byte-identical documents** and
+  only the `compilerVersion` stamp moved, because this task adds no mapping of its own;
+  tasks 124 to 127 append one corpus form each. `a2uiSpecVersion` does not move, on the
+  precedent above: every new compiled prop travels in a QCMS-owned wrapper prop, so no
+  vendored schema moves. The current generation the corpus runner recompiles against.
+
+A future breaking change adds `golden/v6/` and appends here.
 
 ## Locale
 

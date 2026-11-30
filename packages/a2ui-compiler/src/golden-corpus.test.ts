@@ -28,7 +28,7 @@ const CORE_FIXTURES = fileURLToPath(new URL("../../core/fixtures/", import.meta.
 // For entries whose questions cannot live in the kernel fixture set, which is
 // asserted to cover each question type exactly once.
 const LOCAL_FIXTURES = fileURLToPath(new URL("../fixtures/corpus/", import.meta.url));
-const GOLDEN_DIR = fileURLToPath(new URL("../golden/v4/", import.meta.url));
+const GOLDEN_DIR = fileURLToPath(new URL("../golden/v5/", import.meta.url));
 
 // Each generation pins, from the older side, the property that made its
 // successor a new generation, so "retained" cannot collapse into "present".
@@ -59,6 +59,13 @@ const RETAINED_GENERATIONS: readonly {
     hasHoneypot: true,
     hasHeadingTypography: true,
     hasRepeatGroup: false,
+  },
+  {
+    dir: "v4",
+    compiler: "0.3.0",
+    hasHoneypot: true,
+    hasHeadingTypography: true,
+    hasRepeatGroup: true,
   },
 ];
 
@@ -186,7 +193,7 @@ function headingLevel(node: A2UINode): string | undefined {
   return typeof as === "string" && /^h[1-6]$/u.test(as) ? as : undefined;
 }
 
-describe("A2UI golden corpus (v4 - current generation)", () => {
+describe("A2UI golden corpus (v5 - current generation)", () => {
   for (const { fixture, golden, local } of CORPUS) {
     describe(golden, () => {
       const compiled = compileForm(buildSnapshot(fixture, local === true), {});
@@ -281,11 +288,15 @@ describe.each(RETAINED_GENERATIONS)(
       .filter((file) => file.endsWith(".a2ui.json"))
       .sort();
 
+    const nodesOf = (golden: string): readonly A2UINode[] => {
+      const text = readFileSync(path.join(generationDir, golden), "utf8");
+      const doc = JSON.parse(text) as CompiledForm;
+      return doc.documents.flatMap((document) => walk(document.root));
+    };
+
     for (const golden of goldens) {
       it(`${golden} remains a valid @a2ra/core document`, () => {
-        const text = readFileSync(path.join(generationDir, golden), "utf8");
-        const doc = JSON.parse(text) as CompiledForm;
-        const nodes = doc.documents.flatMap((document) => walk(document.root));
+        const nodes = nodesOf(golden);
         for (const node of nodes) {
           expect(() => {
             assertValidA2uiNode(node);
@@ -297,29 +308,44 @@ describe.each(RETAINED_GENERATIONS)(
         const headings = nodes.filter((node) => headingLevel(node) !== undefined);
         expect(headings.length).toBeGreaterThan(0);
         expect(headings.some((node) => node.props?.size !== undefined)).toBe(hasHeadingTypography);
-
-        expect(nodes.some((node) => node.type === REPEAT_GROUP_NODE_TYPE)).toBe(hasRepeatGroup);
       });
     }
+
+    // Per generation rather than per document: the template node reaches only the
+    // corpus forms that pin a group, so what a frozen generation pins is whether
+    // it carries one at all.
+    it(`${hasRepeatGroup ? "carries" : "carries no"} RepeatGroup template`, () => {
+      const carrying = goldens.filter((golden) =>
+        nodesOf(golden).some((node) => node.type === REPEAT_GROUP_NODE_TYPE),
+      );
+      expect(carrying.length > 0).toBe(hasRepeatGroup);
+    });
   },
 );
 
-// The proof that the template node is additive. Byte equality covers the
+// The proof that each generation is additive. Byte equality covers the
 // `documents` member alone, the stamp being the one thing a generation moves.
-describe("v4 carries the pre-073 corpus across byte-identically (case 5)", () => {
-  const V3_DIR = fileURLToPath(new URL("../golden/v3/", import.meta.url));
-  const carriedOver = readdirSync(V3_DIR)
+describe.each([
+  // v4 opened for the `RepeatGroup` template node (task 073).
+  { from: "v3", to: "v4", carried: 7 },
+  // v5 opened for the phase-4 engine batch (task 123), which adds no mapping of
+  // its own: every carried document is unchanged and only the stamp moves.
+  { from: "v4", to: "v5", carried: 11 },
+])("$to carries the $from corpus across byte-identically (case 5)", ({ from, to, carried }) => {
+  const fromDir = fileURLToPath(new URL(`../golden/${from}/`, import.meta.url));
+  const toDir = fileURLToPath(new URL(`../golden/${to}/`, import.meta.url));
+  const carriedOver = readdirSync(fromDir)
     .filter((file) => file.endsWith(".a2ui.json"))
     .sort();
 
-  it("carries all seven", () => {
-    expect(carriedOver).toHaveLength(7);
+  it(`carries all ${String(carried)}`, () => {
+    expect(carriedOver).toHaveLength(carried);
   });
 
   for (const golden of carriedOver) {
-    it(`${golden} has byte-identical documents in v4`, () => {
-      const before = JSON.parse(readFileSync(path.join(V3_DIR, golden), "utf8")) as CompiledForm;
-      const after = JSON.parse(readFileSync(path.join(GOLDEN_DIR, golden), "utf8")) as CompiledForm;
+    it(`${golden} has byte-identical documents in ${to}`, () => {
+      const before = JSON.parse(readFileSync(path.join(fromDir, golden), "utf8")) as CompiledForm;
+      const after = JSON.parse(readFileSync(path.join(toDir, golden), "utf8")) as CompiledForm;
       expect(JSON.stringify(after.documents, null, 2)).toBe(
         JSON.stringify(before.documents, null, 2),
       );
