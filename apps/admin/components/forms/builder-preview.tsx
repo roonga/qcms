@@ -340,7 +340,11 @@ export function BuilderPreview({
   const served = useMemo(() => rosterRecord(state.preview?.flow.rosters ?? []), [state.preview]);
   const view = previewViewNarrowing(shown, views[index], served);
   const instanceLabel = previewInstanceLabel(shown, served, view);
-  const validation = usePreviewValidation({ state, step, served, view, validate });
+  const narrowings = useMemo(
+    () => views.map((candidate) => previewViewNarrowing(shown, candidate, served)),
+    [shown, views, served],
+  );
+  const validation = usePreviewValidation({ state, views, narrowings, index, served, validate });
   const rail = useMemo(() => previewRail(shown, views, index), [shown, views, index]);
   const mode: PreviewProgressMode = appearance?.progress ?? "top-indicator";
   const progress =
@@ -499,7 +503,8 @@ export function BuilderPreview({
     control?.focus();
   };
 
-  const { clear: clearProblems } = validation;
+  const { clear: clearProblems, reveal: revealProblems } = validation;
+  const pendingFocus = useRef<string | undefined>(undefined);
   const showStep = useCallback(
     (cursor: number): void => {
       setSubmitted(false);
@@ -508,6 +513,26 @@ export function BuilderPreview({
     },
     [clearProblems],
   );
+
+  const jumpToQuestion = (entry: {
+    readonly questionId: string;
+    readonly viewIndex?: number;
+  }): void => {
+    if (entry.viewIndex !== undefined && entry.viewIndex !== index) {
+      pendingFocus.current = entry.questionId;
+      showStep(entry.viewIndex);
+      revealProblems();
+      return;
+    }
+    focusQuestion(entry.questionId);
+  };
+
+  useEffect(() => {
+    const key = pendingFocus.current;
+    if (key === undefined) return;
+    pendingFocus.current = undefined;
+    focusQuestion(key);
+  });
 
   const reset = (): void => {
     clearAnswers();
@@ -527,10 +552,13 @@ export function BuilderPreview({
             showStep(index - 1);
           },
           onAdvance: () => {
-            void validation.advance(() => {
-              if (finalStep) setSubmitted(true);
-              else showStep(index + 1);
-            });
+            void validation.advance(
+              () => {
+                if (finalStep) setSubmitted(true);
+                else showStep(index + 1);
+              },
+              { wholeForm: finalStep },
+            );
           },
         };
 
@@ -668,10 +696,15 @@ export function BuilderPreview({
                   {state.preview !== undefined && step !== undefined && (
                     <>
                       <PreviewErrorSummary
-                        entries={validation.problems.entries}
+                        entries={validation.entries}
+                        title={t(
+                          validation.wholeForm
+                            ? "builder.preview.validation.titleSubmit"
+                            : "builder.preview.validation.title",
+                        )}
                         request={validation.summaryRequest}
                         summaryRef={summaryRef}
-                        onField={focusQuestion}
+                        onField={jumpToQuestion}
                       />
                       <A2UIStepRenderer
                         errors={validation.problems.errors}

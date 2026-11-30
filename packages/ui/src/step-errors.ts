@@ -127,7 +127,7 @@ export function firstAnswerRejection(details: unknown): AnswerRejection | undefi
   };
 }
 
-/** The whole precedence is authored, then the kernel's, then the catalogue's. */
+/** The kernel's own message for a refused answer, or the caller's fallback when it gave none. */
 export function defaultAnswerMessage(
   rejection: AnswerRejection | undefined,
   fallback: string,

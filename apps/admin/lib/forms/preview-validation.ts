@@ -15,7 +15,7 @@ import {
 
 import { t } from "@/lib/i18n/en";
 
-import type { PreviewViewNarrowing } from "./preview-views.ts";
+import type { PreviewView, PreviewViewNarrowing } from "./preview-views.ts";
 import type { PreviewFlow } from "./types.ts";
 
 /* The preview holds back Continue and Submit on exactly what the portal holds back, from the same
@@ -78,4 +78,32 @@ export function stepProblems(input: {
     errors: { ...refusals, ...requiredFieldErrors(SUMMARY_TEXT, document, missing) },
     entries,
   };
+}
+
+export interface FormProblem extends ErrorSummaryEntry {
+  /** The view the question sits on, which its summary link steps to. */
+  readonly viewIndex: number;
+}
+
+/** Every step's problems, in step order and once per question, for the whole-form check a Submit makes. */
+export function formProblems(input: {
+  readonly views: readonly PreviewView[];
+  readonly narrowings: readonly (PreviewViewNarrowing | undefined)[];
+  readonly flow: PreviewFlow;
+  readonly rosters: Readonly<Record<string, readonly string[]>>;
+}): readonly FormProblem[] {
+  const seen = new Set<string>();
+  return input.views.flatMap((view, viewIndex) =>
+    stepProblems({
+      root: view.step.root as A2UIStepDocument["root"],
+      stepId: view.step.stepId,
+      flow: input.flow,
+      rosters: input.rosters,
+      view: input.narrowings[viewIndex],
+    }).entries.flatMap((entry) => {
+      if (seen.has(entry.questionId)) return [];
+      seen.add(entry.questionId);
+      return [{ ...entry, viewIndex }];
+    }),
+  );
 }

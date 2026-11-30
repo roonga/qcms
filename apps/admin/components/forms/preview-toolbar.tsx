@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import { Fragment, type ReactNode, type RefObject } from "react";
 
 import { MOON_PATH, SUN_RAYS } from "@/components/appearance-glyph";
 import { Menu, type MenuItemEntry } from "@/components/kit";
@@ -190,6 +190,21 @@ function Segment({
   );
 }
 
+const WIDTH_MARK = "";
+const HEIGHT_MARK = "";
+
+/** The localized readout with each number in a fixed-width span, so the separator never moves. */
+function sizeParts(size: Size): ReactNode {
+  const parts = t("builder.preview.size", { width: WIDTH_MARK, height: HEIGHT_MARK }).split(
+    new RegExp(`([${WIDTH_MARK}${HEIGHT_MARK}])`, "u"),
+  );
+  const numbers = new Map<string, ReactNode>([
+    [WIDTH_MARK, <span className="qcms-builder-preview__size-width">{size.width}</span>],
+    [HEIGHT_MARK, <span className="qcms-builder-preview__size-height">{size.height}</span>],
+  ]);
+  return parts.map((part, at) => <Fragment key={at}>{numbers.get(part) ?? part}</Fragment>);
+}
+
 function deviceName(key: string): string {
   if (key === RESPONSIVE_DEVICE) return t("builder.preview.device.responsive");
   return t(`builder.preview.device.${key}` as MessageKey);
@@ -289,9 +304,7 @@ export function PreviewToolbar({
           items={deviceEntries()}
         />
         <p className="qcms-builder-preview__size" data-testid="qcms-builder-preview-size">
-          <span className="qcms-builder-preview__size-width">{size.width}</span>
-          {" × "}
-          <span className="qcms-builder-preview__size-height">{size.height}</span>
+          {sizeParts(size)}
         </p>
         <IconControl
           label={t("builder.preview.rotate")}
@@ -397,10 +410,9 @@ export function PreviewToolbar({
         >
           <StepGlyph direction="next" />
         </IconControl>
-        <button type="button" className={GHOST} onClick={onReset}>
+        <IconControl label={t("builder.preview.reset")} onPress={onReset}>
           <ResetGlyph />
-          {t("builder.preview.reset")}
-        </button>
+        </IconControl>
       </div>
     </div>
   );

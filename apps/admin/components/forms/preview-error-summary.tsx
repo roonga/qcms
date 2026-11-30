@@ -3,23 +3,19 @@
 import type { ErrorSummaryEntry } from "@roonga/qcms-ui/step-errors";
 import { useEffect, type MouseEvent, type RefObject } from "react";
 
-import { t } from "@/lib/i18n/en";
-
-/* The portal's error summary with its markup and classes: a focusable alert that names each problem and
-   links to its field. Focus moves to it on a press and on nothing else, since its entries change as the
-   author corrects fields. */
-
 export function PreviewErrorSummary({
   entries,
+  title,
   request,
   summaryRef,
   onField,
 }: {
-  readonly entries: readonly ErrorSummaryEntry[];
+  readonly entries: readonly (ErrorSummaryEntry & { readonly viewIndex?: number })[];
+  readonly title: string;
   /** Counts presses, so a second blocked press moves focus again. */
   readonly request: number;
   readonly summaryRef: RefObject<HTMLDivElement | null>;
-  readonly onField: (questionId: string) => void;
+  readonly onField: (entry: ErrorSummaryEntry & { readonly viewIndex?: number }) => void;
 }) {
   useEffect(() => {
     if (request > 0) summaryRef.current?.focus();
@@ -39,7 +35,7 @@ export function PreviewErrorSummary({
         id="qcms-preview-error-summary-title"
         className="text-sm font-medium text-(--color-danger-fg)"
       >
-        {t("builder.preview.validation.title")}
+        {title}
       </p>
       <ul className="mt-2 flex flex-col gap-1">
         {entries.map((entry) => (
@@ -48,7 +44,7 @@ export function PreviewErrorSummary({
               href={`#${entry.questionId}`}
               onClick={(event: MouseEvent<HTMLAnchorElement>) => {
                 event.preventDefault();
-                onField(entry.questionId);
+                onField(entry);
               }}
               className="text-sm text-(--color-danger-fg) underline"
             >

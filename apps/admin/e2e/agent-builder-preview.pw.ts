@@ -382,6 +382,8 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   await expect(bar.getByRole("button", { name: "Next step" })).toBeEnabled();
   await expect(bar.getByRole("button", { name: /new tab/u })).toHaveCount(0);
 
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(bar).toBeVisible();
   const boxes = await bar
     .locator(".qcms-builder-preview__control, .qcms-builder-preview__segments")
     .evaluateAll((nodes) =>
@@ -392,13 +394,12 @@ test("the toolbar is one row of named controls standing on one baseline", async 
     );
   expect(boxes.length, "every toolbar control is measured").toBeGreaterThanOrEqual(7);
   const first = boxes[0] ?? { bottom: 0, height: 0 };
-  const rows: { bottom: number }[] = [];
   for (const box of boxes) {
     expect(Math.abs(box.height - first.height), "one height").toBeLessThanOrEqual(1);
-    const row = rows.find((candidate) => Math.abs(candidate.bottom - box.bottom) < 12);
-    if (row === undefined) rows.push({ bottom: box.bottom });
-    else
-      expect(Math.abs(box.bottom - row.bottom), "one bottom edge on a row").toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(box.bottom - first.bottom),
+      "one row, one bottom edge at 1440px",
+    ).toBeLessThanOrEqual(1);
   }
 
   // A divider belongs to the group after it and sits left of it: it shows between two groups on a row
@@ -539,6 +540,56 @@ test("no toolbar interaction moves a control or the stage", async ({ page }) => 
   await submit.click();
   await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();
   expect(await layout(), "Submit's notice moves nothing").toBe(before);
+});
+
+test("Submit holds the whole form to account, listing what is missing on any step", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const toolbar = controls(page);
+  const readout = page.getByTestId("qcms-builder-preview-step");
+  const primary = surface(page).getByTestId("qcms-preview-primary");
+  const summary = surface(page).getByTestId("qcms-preview-error-summary");
+
+  await toolbar.getByRole("button", { name: "Next step" }).click();
+  await expect(readout).toHaveText("Step 2 of 2");
+  await surface(page).getByRole("textbox", { name: SHORT_LABEL }).fill("Fitting");
+  await primary.click();
+  await expect(summary).toBeFocused();
+  await expect(summary).toContainText(`${TEXT_LABEL} needs an answer.`);
+  await expect(
+    page.getByTestId("qcms-builder-preview-submitted"),
+    "no notice that nothing was submitted while the form is incomplete",
+  ).toHaveCount(0);
+
+  await summary.getByRole("link", { name: new RegExp(TEXT_LABEL, "u") }).click();
+  await expect(readout, "the summary link steps to the question").toHaveText("Step 1 of 2");
+  await expect(surface(page).getByRole("textbox", { name: TEXT_LABEL })).toBeFocused();
+
+  await surface(page).getByRole("textbox", { name: TEXT_LABEL }).fill("An answer");
+  await primary.click();
+  await expect(readout).toHaveText("Step 2 of 2");
+  await primary.click();
+  await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();
+});
+
+test("the form's text size reaches the preview", async ({ page }) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const label = surface(page).getByText(TEXT_LABEL, { exact: true }).first();
+  const fontSize = async (): Promise<number> =>
+    label.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  const before = await fontSize();
+
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+  await page
+    .getByRole("group", { name: "Text size preset" })
+    .getByRole("button", { name: "Large", exact: true })
+    .click();
+  await expect.poll(fontSize, "Large grows the preview's text").toBeGreaterThan(before);
+  await page.getByRole("button", { name: "Close appearance" }).click();
 });
 
 test("the form's own navigation holds back like the portal, steps the preview, and Submit stores nothing", async ({

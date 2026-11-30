@@ -225,6 +225,26 @@ describe("the preview's own Continue", () => {
     expect(readout.textContent).toBe("Step 1 of 2");
   });
 
+  it("makes Submit list what is missing on any step, and steps to it from the summary", async () => {
+    const user = userEvent.setup();
+    render(gatedHost());
+    const readout = await screen.findByTestId("qcms-builder-preview-step");
+    await screen.findByTestId("qcms-preview-primary");
+
+    await user.click(screen.getByRole("button", { name: "Next step" }));
+    expect(readout.textContent).toBe("Step 2 of 2");
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+
+    const summary = await screen.findByTestId("qcms-preview-error-summary");
+    expect(summary.textContent).toContain("Full name needs an answer.");
+    expect(screen.queryByTestId("qcms-builder-preview-submitted")).toBeNull();
+
+    await user.click(screen.getByRole("link", { name: /Full name needs an answer/u }));
+    await waitFor(() => {
+      expect(readout.textContent).toBe("Step 1 of 2");
+    });
+  });
+
   it("clears the selection when Inspect turns off, by its button or by Escape", async () => {
     clearBuilderFacts();
     const user = userEvent.setup();
