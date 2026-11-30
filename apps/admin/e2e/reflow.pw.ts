@@ -79,6 +79,29 @@ async function documentWidth(page: Page, path: string, width: number): Promise<n
   return page.evaluate(() => document.documentElement.scrollWidth);
 }
 
+// Name the innermost elements past the viewport's right edge, so an overflow reports the thing
+// to fix rather than a width alone. Data this sweep never wrote can be what widens a screen.
+async function overflowing(page: Page, width: number): Promise<readonly string[]> {
+  return page.evaluate((limit) => {
+    const past = (element: Element): boolean => element.getBoundingClientRect().right > limit + 0.5;
+    const named: string[] = [];
+    for (const element of document.querySelectorAll("*")) {
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || !past(element)) continue;
+      if ([...element.children].some(past)) continue;
+      const id = element.id === "" ? "" : `#${element.id}`;
+      const testId = element.getAttribute("data-testid");
+      const tagged = testId === null ? "" : `[${testId}]`;
+      const attr = element.getAttribute("class") ?? "";
+      const names = attr.trim().split(/\s+/u).slice(0, 3).join(".");
+      const classes = names === "" ? "" : `.${names}`;
+      const right = String(Math.round(box.right));
+      named.push(`${element.tagName.toLowerCase()}${id}${tagged}${classes} right=${right}`);
+    }
+    return named.slice(0, 5);
+  }, width);
+}
+
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(300_000);
   // A Site administrator, or the Site configuration routes sweep the denied recovery instead.
@@ -99,10 +122,12 @@ async function sweep(page: Page, width: number): Promise<void> {
   const patterns = routePatternsUnder(SHELL, "");
   expect(patterns.length, "the shell route tree was read").toBeGreaterThan(10);
   for (const pattern of patterns) {
+    const measured = await documentWidth(page, livePath(pattern, sessionId, accountId), width);
+    const culprits = measured <= width ? [] : await overflowing(page, width);
     expect
       .soft(
-        await documentWidth(page, livePath(pattern, sessionId, accountId), width),
-        `${pattern} fits ${String(width)} (SC 1.4.10)`,
+        measured,
+        `${pattern} fits ${String(width)} (SC 1.4.10); past the edge: ${culprits.join(" | ")}`,
       )
       .toBeLessThanOrEqual(width);
   }
