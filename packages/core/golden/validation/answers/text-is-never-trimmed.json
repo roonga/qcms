@@ -1,0 +1,15 @@
+{
+  "description": "Padding is stored as typed; whitespace-only text is denied presence a layer up",
+  "definition": {
+    "type": "shortText",
+    "questionId": "q_corpus_short_text",
+    "label": {
+      "en": "Corpus short text"
+    }
+  },
+  "value": "  Ada  ",
+  "expected": {
+    "ok": true,
+    "value": "  Ada  "
+  }
+}

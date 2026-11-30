@@ -1,0 +1,20 @@
+{
+  "description": "A number offered to a text question fails the encoding stage",
+  "definition": {
+    "type": "shortText",
+    "questionId": "q_corpus_short_text",
+    "label": {
+      "en": "Corpus short text"
+    }
+  },
+  "value": 42,
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "INVALID_TEXT_ANSWER",
+        "constraint": "encoding"
+      }
+    ]
+  }
+}

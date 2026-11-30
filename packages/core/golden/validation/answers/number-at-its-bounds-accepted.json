@@ -1,0 +1,19 @@
+{
+  "description": "Both bounds are inclusive",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "min": 0,
+      "max": 200
+    }
+  },
+  "value": 0,
+  "expected": {
+    "ok": true,
+    "value": 0
+  }
+}

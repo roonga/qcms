@@ -14,13 +14,21 @@ import { pathToFileURL } from "node:url";
  * The `golden/v` prefix stops at the versioned data directories on purpose, so the
  * README a new spec version has to be recorded in stays editable.
  */
-const GUARDED_PREFIXES = ["packages/a2ui-compiler/golden/v", "packages/core/golden/evaluator/"];
+const GUARDED_PREFIXES = [
+  "packages/a2ui-compiler/golden/v",
+  "packages/core/golden/evaluator/",
+  "packages/core/golden/validation/",
+];
 
 /**
  * Exact repo-relative paths, so an exemption cannot leak to a neighbour. Freezing
  * `CORPUS.md` would freeze the document a future amendment has to be written into.
  */
-const PROSE_EXEMPTIONS = new Set(["packages/core/golden/evaluator/CORPUS.md"]);
+const PROSE_EXEMPTIONS = new Set([
+  "packages/core/golden/evaluator/CORPUS.md",
+  "packages/core/golden/validation/answers/CORPUS.md",
+  "packages/core/golden/validation/submissions/CORPUS.md",
+]);
 
 /**
  * A pin permits exactly one content: a listed path passes only if the new bytes hash to the pinned
@@ -180,6 +188,11 @@ function main() {
         "    evaluator change altered an expected FlowState, it changed the semantics:",
         "    revert it, or carry it on a SEMANTICS_VERSION bump with the ADR that justifies",
         "    it. See that corpus's CORPUS.md, which this guard leaves editable.",
+        "",
+        "  packages/core/golden/validation/   the frozen validation outcomes of both",
+        "    enforcement moments (ADR-18's phase-4 batch Note). If validateAnswer or the",
+        "    submission sweep altered a pinned outcome, it changed what a published form",
+        "    refuses: revert it, or append a scenario. Each half's CORPUS.md stays editable.",
         "",
         "  A committed scenario the Code Owner has allowed to change is HASH-PINNED in",
         "    PINNED_EXCEPTIONS above and recorded in CORPUS.md. A pin permits exactly one",

@@ -1,0 +1,23 @@
+{
+  "description": "An answer naming a question the form does not pin is drift, reported after the visible pass",
+  "form": "fixtures/forms/valid/minimal.json",
+  "answers": [
+    {
+      "questionId": "q_full_name",
+      "value": "Ada"
+    },
+    {
+      "questionId": "q_dob",
+      "value": "2000-01-01"
+    }
+  ],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "UNKNOWN_QUESTION",
+        "questionId": "q_dob"
+      }
+    ]
+  }
+}

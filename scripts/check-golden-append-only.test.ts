@@ -84,6 +84,59 @@ describe("the hash-pinned exception", () => {
   });
 });
 
+describe("the validation corpus is guarded in both halves", () => {
+  const HALVES = ["answers", "submissions"] as const;
+
+  for (const half of HALVES) {
+    const scenario = `packages/core/golden/validation/${half}/some-scenario.json`;
+
+    it(`refuses an EDIT under ${half}/`, () => {
+      expect(violationsIn(parseNameStatus(`M\t${scenario}`), () => undefined, PINS)).toEqual([
+        `M\t${scenario}`,
+      ]);
+    });
+
+    it(`refuses a DELETION under ${half}/`, () => {
+      expect(violationsIn(parseNameStatus(`D\t${scenario}`), () => undefined, PINS)).toEqual([
+        `D\t${scenario}`,
+      ]);
+    });
+
+    it(`refuses a RENAME under ${half}/, naming both sides`, () => {
+      const renamed = `packages/core/golden/validation/${half}/renamed.json`;
+      expect(
+        violationsIn(parseNameStatus(`R100\t${scenario}\t${renamed}`), () => undefined, PINS),
+      ).toEqual([`R100\t${scenario}`, `R100\t${renamed}`]);
+    });
+
+    it(`allows an ADDITION under ${half}/`, () => {
+      expect(
+        violationsIn(
+          parseNameStatus(`A\tpackages/core/golden/validation/${half}/brand-new.json`),
+          () => undefined,
+          PINS,
+        ),
+      ).toEqual([]);
+    });
+
+    it(`leaves ${half}/CORPUS.md editable, so the rule can be amended`, () => {
+      const corpus = `packages/core/golden/validation/${half}/CORPUS.md`;
+      expect(violationsIn(parseNameStatus(`M\t${corpus}`), () => undefined, PINS)).toEqual([]);
+    });
+
+    it(`states the append-only rule in ${half}/CORPUS.md`, () => {
+      expect(read(`packages/core/golden/validation/${half}/CORPUS.md`)).toContain("append-only");
+    });
+  }
+
+  it("does not exempt a neighbour of an exempt CORPUS.md", () => {
+    const neighbour = "packages/core/golden/validation/answers/CORPUS.json";
+    expect(violationsIn(parseNameStatus(`M\t${neighbour}`), () => undefined, PINS)).toEqual([
+      `M\t${neighbour}`,
+    ]);
+  });
+});
+
 describe("the committed pin", () => {
   it("holds exactly one entry, for the scenario Q30 amended", () => {
     expect(PINNED_EXCEPTIONS.map((pin) => pin.path)).toEqual([PINNED_PATH]);

@@ -1,0 +1,19 @@
+{
+  "description": "A date bound is inclusive, and a leap day is a real date",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    },
+    "constraints": {
+      "min": "2024-02-29",
+      "max": "2024-02-29"
+    }
+  },
+  "value": "2024-02-29",
+  "expected": {
+    "ok": true,
+    "value": "2024-02-29"
+  }
+}

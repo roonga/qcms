@@ -1,0 +1,20 @@
+{
+  "description": "An empty string is absence, not an answer, and is never rewritten into a retraction (ADR-33)",
+  "definition": {
+    "type": "shortText",
+    "questionId": "q_corpus_short_text",
+    "label": {
+      "en": "Corpus short text"
+    }
+  },
+  "value": "",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "EMPTY_ANSWER_NOT_ALLOWED",
+        "constraint": "encoding"
+      }
+    ]
+  }
+}

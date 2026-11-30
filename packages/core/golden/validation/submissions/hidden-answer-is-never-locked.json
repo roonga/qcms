@@ -1,0 +1,19 @@
+{
+  "description": "A hidden question's answer is neither validated nor locked (I6), so the locked set holds the one visible answer",
+  "form": "fixtures/forms/valid/insurance.json",
+  "answers": [
+    {
+      "questionId": "q_at_fault_accident",
+      "value": false
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "answers": [
+      {
+        "questionId": "q_at_fault_accident",
+        "value": false
+      }
+    ]
+  }
+}

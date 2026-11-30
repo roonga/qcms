@@ -1,0 +1,19 @@
+{
+  "description": "A required question a rule has just shown is missing, and the sweep names it",
+  "form": "fixtures/forms/valid/insurance.json",
+  "answers": [
+    {
+      "questionId": "q_at_fault_accident",
+      "value": true
+    }
+  ],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "MISSING_REQUIRED",
+        "questionId": "q_accident_count"
+      }
+    ]
+  }
+}

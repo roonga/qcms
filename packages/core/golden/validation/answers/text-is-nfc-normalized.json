@@ -1,0 +1,15 @@
+{
+  "description": "A decomposed string is stored in NFC, so equality and storage see one byte form",
+  "definition": {
+    "type": "shortText",
+    "questionId": "q_corpus_short_text",
+    "label": {
+      "en": "Corpus short text"
+    }
+  },
+  "value": "école",
+  "expected": {
+    "ok": true,
+    "value": "école"
+  }
+}

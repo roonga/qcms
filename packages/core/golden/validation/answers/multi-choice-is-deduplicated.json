@@ -1,0 +1,42 @@
+{
+  "description": "A repeated option id is dropped on parse, so equality over the value is set equality",
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_corpus_multi_choice",
+    "label": {
+      "en": "Corpus multi choice"
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_gamma",
+        "label": {
+          "en": "opt_gamma"
+        }
+      }
+    ]
+  },
+  "value": [
+    "opt_alpha",
+    "opt_alpha",
+    "opt_beta"
+  ],
+  "expected": {
+    "ok": true,
+    "value": [
+      "opt_alpha",
+      "opt_beta"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "description": "An empty selection is absence, reported alone rather than beside a minSelected failure",
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_corpus_multi_choice",
+    "label": {
+      "en": "Corpus multi choice"
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_gamma",
+        "label": {
+          "en": "opt_gamma"
+        }
+      }
+    ],
+    "constraints": {
+      "minSelected": 1
+    }
+  },
+  "value": [],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "EMPTY_ANSWER_NOT_ALLOWED",
+        "constraint": "encoding"
+      }
+    ]
+  }
+}

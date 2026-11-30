@@ -1,0 +1,20 @@
+{
+  "description": "The string \"true\" is not a boolean",
+  "definition": {
+    "type": "boolean",
+    "questionId": "q_corpus_boolean",
+    "label": {
+      "en": "Corpus boolean"
+    }
+  },
+  "value": "true",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "INVALID_BOOLEAN_ANSWER",
+        "constraint": "encoding"
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "description": "A single choice takes one option id, never an array of them",
+  "definition": {
+    "type": "singleChoice",
+    "questionId": "q_corpus_single_choice",
+    "label": {
+      "en": "Corpus single choice"
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_gamma",
+        "label": {
+          "en": "opt_gamma"
+        }
+      }
+    ]
+  },
+  "value": [
+    "opt_alpha"
+  ],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "INVALID_SINGLE_CHOICE_ANSWER",
+        "constraint": "encoding"
+      }
+    ]
+  }
+}

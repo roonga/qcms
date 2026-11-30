@@ -1,0 +1,44 @@
+{
+  "description": "One refusal however many selected ids are unknown",
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_corpus_multi_choice",
+    "label": {
+      "en": "Corpus multi choice"
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_gamma",
+        "label": {
+          "en": "opt_gamma"
+        }
+      }
+    ]
+  },
+  "value": [
+    "opt_alpha",
+    "opt_delta",
+    "opt_epsilon"
+  ],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "UNKNOWN_OPTION",
+        "constraint": "options"
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "description": "A number below its min fails, the message quoting the bound and never the value",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "min": 0
+    }
+  },
+  "value": -1,
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "VALUE_BELOW_MIN",
+        "constraint": "min"
+      }
+    ]
+  }
+}
