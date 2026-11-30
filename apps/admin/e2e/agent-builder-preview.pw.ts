@@ -372,7 +372,6 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   await expect(bar.getByRole("button", { name: /^Zoom: /u })).toHaveCount(1);
   await expect(page.getByTestId("qcms-builder-preview-step")).toHaveText("Step 1 of 2");
 
-  // Stepping belongs to the form's own navigation inside the preview (Code Owner, 2026-11-30).
   await expect(bar.getByRole("button", { name: "Previous step" })).toHaveCount(0);
   await expect(bar.getByRole("button", { name: "Next step" })).toHaveCount(0);
   await expect(bar.getByRole("button", { name: /new tab/u })).toHaveCount(0);
