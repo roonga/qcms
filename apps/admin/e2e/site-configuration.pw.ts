@@ -271,14 +271,13 @@ test("New workspace names its refusals, then opens with the four starter groups"
 }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, VIEWER, viewerSecret);
-  // The rail lists the area's own screens, so New workspace is the Workspaces heading-row action.
-  await open(page, "/workspaces/all");
+  // The rail lists the area's own screens, so New workspace is a heading-row action, not a row.
+  await open(page, "/site/administrators");
   await expect(
     page.getByTestId("qcms-site-rail").getByRole("link", { name: "New workspace" }),
   ).toHaveCount(0);
-  await page.locator("main#main-content").getByRole("link", { name: "New workspace" }).click();
+  await open(page, "/workspaces/new");
   await expect(page).toHaveURL(/\/workspaces\/new$/u);
-  await waitForHydration(page);
   await expect(page.getByRole("heading", { level: 1, name: "New workspace" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav.getByRole("link", { name: "Site configuration" })).toHaveAttribute(

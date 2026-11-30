@@ -288,7 +288,8 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
     form.locator(".qcms-sheet__head").getByRole("button", { name: "Save group" }),
   ).toBeVisible();
   await form.getByRole("textbox", { name: "Name", exact: true }).fill(RENAMED);
-  await expect(form.getByRole("checkbox", { name: "Production", exact: true })).not.toBeChecked();
+  // Renaming names no environment, so the chips still carry the set the group was saved with.
+  await expect(form.getByTestId("qcms-environment-chips")).toHaveText("test");
   await form.getByRole("button", { name: "Save group" }).click();
   await expect(page.getByText(`Saved ${RENAMED}.`)).toBeVisible();
   const renamed = page.locator(`[data-group-name="${RENAMED}"]`);
@@ -331,7 +332,7 @@ test("Re-confirm is never offered on your own suspended membership", async ({ pa
   const create = page.getByTestId("qcms-access-group-create");
   await create.getByRole("textbox", { name: "Name", exact: true }).fill(own);
   await tick(create, "View responses", true);
-  await tick(create, "test", true);
+  await chooseEnvironment(page, create, "test");
   await create.getByRole("button", { name: "Create group" }).click();
   await expect(page.getByText(`The access group ${own} was created`)).toBeVisible();
 
