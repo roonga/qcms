@@ -41,6 +41,9 @@ export const TWO_FACTOR_COOKIE = `${COOKIE_PREFIX}.two_factor`;
 /** Must match the mount prefix in `app.ts`, or every request resolves to an unknown endpoint. */
 export const AUTH_BASE_PATH = "/api/auth";
 
+/** The session read every admin render makes, relative to the auth base path. */
+export const SESSION_READ_PATH = "/get-session";
+
 /**
  * A literal in the library rather than a configurable name: `findCredentialAccount` looks
  * the row up with `value: "credential"`
@@ -369,7 +372,13 @@ export function createAdminAuth(input: AdminAuthInput) {
     // Stated so an upstream default flip cannot turn telemetry on.
     telemetry: { enabled: false },
     // Pass the throttle explicitly so the vendor's production-mode default cannot decide a security control.
-    rateLimit: { enabled: adminAuth.signInThrottle },
+    rateLimit: {
+      enabled: adminAuth.signInThrottle,
+      // The vendor's browser-facing allowance throttles the admin app itself: the BFF reads the
+      // session once per render, and with no declared proxy a hundred reads with no ten-second
+      // gap refuse the next one, which reaches the author as a sign-out.
+      customRules: { [SESSION_READ_PATH]: false },
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,

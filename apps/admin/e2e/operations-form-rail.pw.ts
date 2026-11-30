@@ -18,6 +18,7 @@ test.describe.configure({ mode: "serial" });
 
 /** The seeded insurance fixture: a published v1, released, with secure links. */
 const FORM_ID = "frm_auto_quote";
+/* Operations names a form by its slug, in its rail, its trail and its tabs alike. */
 const SLUG = "auto";
 const ACCIDENT = "q_at_fault_accident";
 
@@ -44,7 +45,7 @@ function screens(): readonly Screen[] {
     {
       path: `/operations/forms/${FORM_ID}/responses`,
       current: "section:responses",
-      title: `Responses: ${FORM_ID} - QCMS`,
+      title: `Responses: ${SLUG} - QCMS`,
     },
     {
       path: `/operations/forms/${FORM_ID}/responses/${sessionId}`,
@@ -55,22 +56,22 @@ function screens(): readonly Screen[] {
     {
       path: `/operations/forms/${FORM_ID}/links`,
       current: "section:links",
-      title: `Links: ${FORM_ID} - QCMS`,
+      title: `Links: ${SLUG} - QCMS`,
     },
     {
       path: `/operations/forms/${FORM_ID}/webhooks`,
       current: "section:webhooks",
-      title: `Webhooks: ${FORM_ID} - QCMS`,
+      title: `Webhooks: ${SLUG} - QCMS`,
     },
     {
       path: `/operations/forms/${FORM_ID}/availability`,
       current: "section:availability",
-      title: `Availability: ${FORM_ID} - QCMS`,
+      title: `Availability: ${SLUG} - QCMS`,
     },
     {
       path: `/operations/forms/${FORM_ID}/erase`,
       current: "section:erase",
-      title: `Erase: ${FORM_ID} - QCMS`,
+      title: `Erase: ${SLUG} - QCMS`,
     },
   ];
 }

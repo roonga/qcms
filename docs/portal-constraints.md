@@ -257,7 +257,8 @@ renders projections the API computed. This is a correctness boundary.
 **ADR-28.** Explicit Continue, Back and Submit. No collapse-on-answer and no derived cursor.
 A progress mode from the pinned version's appearance (side rail, top indicator, none) shows
 where the respondent is; the rail links completed steps only, and the API refuses a forward
-jump.
+jump. The rail lists steps and nothing else: no question links under the current step (Code
+Owner, 2026-11-30).
 
 **ADR-31.** Answer commitment semantics: each control commits at its decided moment, and an
 emptied control reports **absence** rather than an empty string or an empty array.

@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { LIBRARY_SEARCH_MAX_LENGTH } from "../../openapi.js";
+import { HeldProposalBody } from "../agent/held-proposal.js";
 
 const FormLifecycle = z.enum(["open", "closed"]);
 
@@ -154,6 +155,9 @@ export const PreviewDraftBody = z
         "Walk-through answers, keyed by answer key: a bare questionId, or `instanceId/questionId` inside a repeating group (never logged).",
     }),
     instances: HypotheticalRosters,
+    proposed: HeldProposalBody.optional().describe(
+      "The agent builder's held proposal and its hold token: question versions the assistant proposed and nobody has saved, compiled in memory as drafts and never stored or logged. Refused with the agent flag off.",
+    ),
   })
   .openapi("PreviewDraftBody");
 

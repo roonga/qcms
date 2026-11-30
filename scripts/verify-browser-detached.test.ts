@@ -17,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   DEFAULT_SLICE_SECONDS,
+  DEV_BUILD_DIRECTORIES,
   EXIT_RUNNER_KILLED,
   EXIT_RUNNER_VANISHED,
   EXIT_STILL_RUNNING,
@@ -25,7 +26,10 @@ import {
   EXIT_USAGE,
   RUN_FILES,
   checkoutRootOf,
+  clearDevBuilds,
   commandLineOf,
+  devBuildPath,
+  devServerPorts,
   describeForeignListener,
   describeListener,
   isAlive,
@@ -1206,6 +1210,153 @@ describe("waitForRun", () => {
   });
 });
 
+describe("clearing the dev build output before a run", () => {
+  function tree(): string {
+    const root = temporaryDirectory();
+    for (const relative of DEV_BUILD_DIRECTORIES) {
+      mkdirSync(join(root, relative), { recursive: true });
+      writeFileSync(join(root, relative, "BUILD_ID"), "stale\n", "utf8");
+    }
+    mkdirSync(join(root, "apps/admin/.next"), { recursive: true });
+    writeFileSync(join(root, "apps/admin/.next/BUILD_ID"), "production\n", "utf8");
+    return root;
+  }
+
+  it("removes both dev output roots and nothing beside them", () => {
+    const root = tree();
+    const lines: string[] = [];
+    const result = clearDevBuilds({
+      repoRoot: root,
+      listeners: () => [],
+      note: (line) => lines.push(line),
+    });
+
+    expect(result.cleared).toEqual(DEV_BUILD_DIRECTORIES);
+    expect(result.blockedBy).toEqual([]);
+    for (const relative of DEV_BUILD_DIRECTORIES) {
+      expect(existsSync(join(root, relative))).toBe(false);
+    }
+    expect(existsSync(join(root, "apps/admin/.next/BUILD_ID"))).toBe(true);
+    expect(lines.join("\n")).toContain("cleared stale dev build output");
+  });
+
+  it("says nothing and removes nothing when the tree has no dev output", () => {
+    const root = temporaryDirectory();
+    const lines: string[] = [];
+    const removed: string[] = [];
+    const result = clearDevBuilds({
+      repoRoot: root,
+      listeners: () => [],
+      remove: (path) => removed.push(path),
+      note: (line) => lines.push(line),
+    });
+
+    expect(result.cleared).toEqual([]);
+    expect(removed).toEqual([]);
+    expect(lines).toEqual([]);
+  });
+
+  it("refuses while a server in this checkout is still serving from them", () => {
+    const root = tree();
+    const lines: string[] = [];
+    const removed: string[] = [];
+    const result = clearDevBuilds({
+      repoRoot: root,
+      listeners: (ports) => [{ port: ports[0] ?? 0, pid: 4242 }],
+      ownership: () => "same-tree",
+      remove: (path) => removed.push(path),
+      note: (line) => lines.push(line),
+    });
+
+    expect(result.cleared).toEqual([]);
+    expect(result.blockedBy).toEqual([
+      { port: devServerPorts()[0], pid: 4242, ownership: "same-tree" },
+    ]);
+    expect(removed).toEqual([]);
+    expect(existsSync(join(root, DEV_BUILD_DIRECTORIES[0] ?? ""))).toBe(true);
+    expect(lines.join("\n")).toContain("may be serving from them is up");
+    expect(lines.join("\n")).toContain("4242");
+  });
+
+  it("asks about the checkout rather than which run started the holder", () => {
+    const root = tree();
+    const asked: boolean[] = [];
+    clearDevBuilds({
+      repoRoot: root,
+      listeners: () => [{ port: 7940, pid: 99 }],
+      ownership: (_pid, options) => {
+        asked.push(options?.isForeignSupervisor?.(99) ?? true);
+        return "same-tree";
+      },
+    });
+
+    // A neighbouring worktree's detached run holds a port and has `.next-dev` of its own,
+    // so `other-run` must not be the answer this clear turns on.
+    expect(asked).toEqual([false]);
+  });
+
+  it("clears for a holder in another checkout, which has dev output of its own", () => {
+    const root = tree();
+    const result = clearDevBuilds({
+      repoRoot: root,
+      listeners: () => [{ port: 7040, pid: 99 }],
+      ownership: () => "foreign-tree",
+    });
+
+    expect(result.cleared).toEqual(DEV_BUILD_DIRECTORIES);
+  });
+
+  it("refuses for a live pid it could not attribute, which may be this checkout's own", () => {
+    const root = tree();
+    const removed: string[] = [];
+    const lines: string[] = [];
+    const result = clearDevBuilds({
+      repoRoot: root,
+      listeners: () => [{ port: 7040, pid: 99 }],
+      ownership: () => "unattributable",
+      remove: (path) => removed.push(path),
+      note: (line) => lines.push(line),
+    });
+
+    expect(result.blockedBy.map((listener) => listener.ownership)).toEqual(["unattributable"]);
+    expect(removed).toEqual([]);
+    expect(existsSync(join(root, DEV_BUILD_DIRECTORIES[0] ?? ""))).toBe(true);
+    expect(lines.join("\n")).toContain("may be serving");
+  });
+
+  it("clears past an occupied port with no readable pid, which answers from another namespace", () => {
+    // A neighbour's published container port: a dev server started in this checkout is always
+    // in this PID namespace, so an unreadable holder is not one.
+    const root = tree();
+    const result = clearDevBuilds({
+      repoRoot: root,
+      listeners: () => [{ port: 7040 }],
+      ownership: () => "unattributable",
+    });
+
+    expect(result.cleared).toEqual(DEV_BUILD_DIRECTORIES);
+  });
+
+  it("watches every seat's admin and portal ports, because the folders are per checkout", () => {
+    const ports = devServerPorts();
+    expect(ports).toContain(7040);
+    expect(ports).toContain(7940);
+    expect(ports).toContain(17040);
+    expect(ports).toContain(17900);
+    expect(ports).toHaveLength(40);
+    expect([...new Set(ports)]).toHaveLength(ports.length);
+  });
+
+  it("refuses any path that is not a .next-dev directory inside the checkout", () => {
+    expect(devBuildPath("/checkout", "apps/admin/.next-dev")).toBe(
+      "/checkout/apps/admin/.next-dev",
+    );
+    expect(() => devBuildPath("/checkout", "apps/admin/.next")).toThrow(/refusing to clear/);
+    expect(() => devBuildPath("/checkout", "../elsewhere/.next-dev")).toThrow(/refusing to clear/);
+    expect(() => devBuildPath("", "apps/admin/.next-dev")).toThrow(/refusing to clear/);
+  });
+});
+
 describe("startDetached", () => {
   it(
     "returns immediately with the paths, leaving the run in a session of its own",
@@ -1220,12 +1371,21 @@ describe("startDetached", () => {
         QCMS_PORT_SEAT: "3",
       };
       const lines: string[] = [];
+      const cleared: string[] = [];
       const started = await startDetached({
         command: SLEEPER,
         directory: REPO_ROOT,
         environment,
         out: (line) => lines.push(line),
+        // Never the real clear: this test runs in the live checkout, whose dev output
+        // belongs to whatever gate is running there.
+        clearDev: ({ repoRoot }) => {
+          cleared.push(repoRoot ?? "");
+          return { cleared: [], blockedBy: [] };
+        },
       });
+
+      expect(cleared).toEqual([REPO_ROOT]);
 
       expect(started.code).toBe(0);
       expect(started.pid).toBeGreaterThan(0);
@@ -1243,6 +1403,9 @@ describe("startDetached", () => {
         directory: REPO_ROOT,
         environment,
         out: (line) => refusal.push(line),
+        clearDev: () => {
+          throw new Error("a refused start must clear nothing");
+        },
       });
       expect(second.code).toBe(EXIT_USAGE);
       expect(refusal.join("\n")).toContain("already live in this lane");

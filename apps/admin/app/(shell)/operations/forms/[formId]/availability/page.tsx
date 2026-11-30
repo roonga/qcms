@@ -7,6 +7,7 @@ import { FormAvailability } from "@/components/ops/form-availability";
 import { environmentLabel, shownEnvironment } from "@/lib/environment";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { operationsTitleSubject } from "@/lib/server/form-title";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { getForm } from "@/lib/server/forms";
 import { requireAdminSession } from "@/lib/server/session";
@@ -20,7 +21,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("availability", formId));
+  return pageMetadata(formSectionName("availability", await operationsTitleSubject(formId)));
 }
 
 /**

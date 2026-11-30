@@ -43,6 +43,15 @@ const CREATE_QUESTION_KIND = "question.create";
 
 const SAVE_QUESTION_KIND = "question.saveDraft";
 
+const NEW_VERSION_QUESTION_KIND = "question.newVersion";
+
+/** The kinds that write a question version, which a form may then pin only under ADR-41's gate. */
+const QUESTION_WRITE_KINDS: readonly string[] = [
+  CREATE_QUESTION_KIND,
+  SAVE_QUESTION_KIND,
+  NEW_VERSION_QUESTION_KIND,
+];
+
 /**
  * The id a draft is validated under when its form is an earlier step's result. Nothing
  * depends on the value: the validation resolves pinned question versions, and the real id
@@ -168,6 +177,8 @@ export interface ProposeInput {
   readonly formId?: string | undefined;
   /** The workspace the screen names, for a kind that takes it when the model names none. */
   readonly screenWorkspaceId?: string | undefined;
+  /** The workspace of the form a form screen names, where the caller holds it. */
+  readonly formWorkspaceId?: string | undefined;
   /** Resolves the names of the workspaces a plan's own arguments name. */
   readonly workspaceNames?:
     ((workspaceIds: readonly string[]) => Promise<readonly WorkspaceName[]>) | undefined;
@@ -185,9 +196,22 @@ export interface ProposeInput {
     | undefined;
   /** Whether a questionId is already taken, which the create route refuses (R6). */
   readonly questionIdTaken?: ((questionId: string) => Promise<boolean>) | undefined;
+  /**
+   * The workspace a question step would write in, and whether it is the shared library:
+   * the one a create names, or the owner of the question a save or a new version names.
+   * Absent, the pin gate below is not asked and nothing is refused on it.
+   */
+  readonly questionWorkspace?:
+    | ((request: {
+        readonly workspaceId?: string | undefined;
+        readonly questionId?: string | undefined;
+      }) => Promise<{ readonly workspaceId: string; readonly isShared: boolean } | undefined>)
+    | undefined;
   readonly issuedAt: Date;
 
   readonly proposalsThisTurn: number;
+  /** False where a builder turn holds the plan: every check runs and nothing is signed. */
+  readonly mintToken?: boolean | undefined;
   /**
    * The draft this turn proposed, if it proposed one, with the questions it invents. The
    * kind that applies it is refused until it is here, so a card can never offer to apply a
@@ -310,6 +334,46 @@ async function takenQuestionIdRefusal(
     "before and ids are never reused. Choose a new id, or pin the existing question's " +
     "published version instead of creating one."
   );
+}
+
+/**
+ * ADR-41's pin gate, asked before a card or a hold exists: a question written outside the
+ * form's own workspace or the shared library leaves a draft Publish would refuse. The refusal
+ * names no workspace, so it reads the same whether or not the caller holds the one named.
+ */
+async function foreignWorkspaceRefusal(
+  input: ProposeInput,
+  step: ProposedStep,
+  index: number,
+): Promise<string | undefined> {
+  const formWorkspaceId = input.formWorkspaceId;
+  const resolve = input.questionWorkspace;
+  if (formWorkspaceId === undefined || resolve === undefined) return undefined;
+  if (!QUESTION_WRITE_KINDS.includes(step.kind)) return undefined;
+  const namedWorkspace = namedId(step.args["workspaceId"]);
+  const namedQuestion = namedId(step.args["questionId"]);
+  if (namedWorkspace === undefined && namedQuestion === undefined) return undefined;
+  const target = await resolve({ workspaceId: namedWorkspace, questionId: namedQuestion });
+  // A workspace that does not resolve is refused in the same words as one that is simply not
+  // the form's, so no refusal says which workspace ids are real. A questionId that resolves to
+  // none is left to the reachability check, which names only the id the model itself gave.
+  if (target === undefined) {
+    return namedWorkspace === undefined ? undefined : foreignWorkspaceReason(index);
+  }
+  if (target.isShared || target.workspaceId === formWorkspaceId) return undefined;
+  return foreignWorkspaceReason(index);
+}
+
+function foreignWorkspaceReason(index: number): string {
+  return (
+    `Step ${String(index + 1)} writes a question in another workspace, and this form can only ` +
+    "use questions its own workspace owns or ones the shared question library publishes. Write " +
+    "it in this form's own workspace, or use a question the shared library already publishes."
+  );
+}
+
+function namedId(value: unknown): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined;
 }
 
 /** The members a step names its subject by, in the order the registry's kinds use them. */
@@ -538,7 +602,13 @@ function withScreenDefaults(
   step: ProposedStep,
 ): ProposedStep {
   if (def.screenDefaults === undefined) return step;
-  return { ...step, args: def.screenDefaults(step.args, { workspaceId: input.screenWorkspaceId }) };
+  return {
+    ...step,
+    args: def.screenDefaults(step.args, {
+      workspaceId: input.screenWorkspaceId,
+      formWorkspaceId: input.formWorkspaceId,
+    }),
+  };
 }
 
 /** Each step as it will run, so a later step's subject sees where an earlier one creates. */
@@ -609,6 +679,11 @@ async function stepRefusal(
 
   const descriptorIssue = kindRefusal(input, def, step, index, pinned, pinChecked);
   if (descriptorIssue !== undefined) return { reason: descriptorIssue };
+
+  // Before the reachability check, so one workspace's question steps are refused in the
+  // same words whether or not the caller holds the workspace the step named.
+  const foreign = await foreignWorkspaceRefusal(input, step, index);
+  if (foreign !== undefined) return { reason: foreign };
 
   // Both ask a question the route will ask anyway, before this step's draft is read or
   // validated, so no card offers a step the route would refuse on its subject alone.
@@ -987,7 +1062,7 @@ export async function buildProposal(input: ProposeInput): Promise<ProposeOutcome
   // proposed from anywhere and the bound revision has to be that form's own.
   const boundFormId = resolved.formId ?? input.formId;
   const token =
-    tokenSteps.length === 0
+    tokenSteps.length === 0 || input.mintToken === false
       ? undefined
       : await signProposalToken(input.appKey, {
           sub: input.subject,
@@ -1003,7 +1078,10 @@ export async function buildProposal(input: ProposeInput): Promise<ProposeOutcome
     proposal: {
       proposalId,
       token,
-      steps: await withAcceptTokens(input, proposalId, enriched.steps),
+      steps:
+        input.mintToken === false
+          ? enriched.steps
+          : await withAcceptTokens(input, proposalId, enriched.steps),
       proposedAt: input.issuedAt.toISOString(),
       expiresAt: new Date(input.issuedAt.getTime() + 10 * 60 * 1000).toISOString(),
       formId: boundFormId,

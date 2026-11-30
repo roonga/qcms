@@ -8,7 +8,7 @@ import {
   listQuestions,
   listWorkspaces,
 } from "@roonga/qcms-db";
-import { getForm, getWorkspace } from "@roonga/qcms-db";
+import { getForm, getQuestion, getWorkspace } from "@roonga/qcms-db";
 import type { QuestionRow, QuestionVersionRow } from "@roonga/qcms-db";
 import {
   Appearance,
@@ -28,7 +28,13 @@ import {
   requireUnusedQuestionId,
   type DefinitionRefusal,
 } from "../questions/create.js";
-import { requireFormDefinition, storeDraftDefinition, validateDraft } from "../forms/handler.js";
+import {
+  requireFormDefinition,
+  storeDraftDefinition,
+  validateDraft,
+  type PendingQuestionVersion,
+  type PublishIssue,
+} from "../forms/handler.js";
 import { decideAccess, type Resource } from "../membership/policy.js";
 import { PRODUCTION_ENVIRONMENT } from "../membership/policy.js";
 import { holdsInstallationClaim, type ResolvedMembership } from "../membership/resolver.js";
@@ -70,7 +76,13 @@ import {
   type ScreenBuildInput,
   type ScreenParams,
 } from "./contexts/support.js";
-import { isFormSubtreeScreen, isScreenId, SCREENS, type ScreenId } from "./screens.js";
+import {
+  FORM_AUTHORING_SCREENS,
+  isFormSubtreeScreen,
+  isScreenId,
+  SCREENS,
+  type ScreenId,
+} from "./screens.js";
 import { conversationRefusal, type ConversationTurnBody } from "./schema.js";
 import {
   BUILDER_SCREEN,
@@ -82,9 +94,26 @@ import type {
   acceptProposalRoute,
   agentChangesRoute,
   assistRoute,
+  heldCardRoute,
   screenAssistRoute,
 } from "./route.js";
-import type { AgentContext, AssistEvent, AssistTurn, BuilderPort, LibraryEntry } from "./types.js";
+import {
+  applyHeldPlacements,
+  heldBlockingIssues,
+  mintHeldProposal,
+  requireHeldProposal,
+  resolveHeldSteps,
+  type HeldStep,
+  type LibraryLookup,
+} from "./held-proposal.js";
+import type {
+  AgentContext,
+  AssistEvent,
+  AssistTurn,
+  BuilderPort,
+  HoldOutcome,
+  LibraryEntry,
+} from "./types.js";
 
 const fail = {
   noDraft: (): ApiError => new ApiError("NOT_FOUND", 404, "This form has no draft to work on yet"),
@@ -110,6 +139,8 @@ const fail = {
     ),
   resultNotAllowlisted: (reason: string): ApiError =>
     new ApiError("ACTION_RESULT_NOT_ALLOWED", 400, reason),
+  /** The library or the draft moved since the turn held these steps; nothing was minted. */
+  heldRefused: (reason: string): ApiError => new ApiError("HELD_PROPOSAL_REFUSED", 409, reason),
   /** Names which question, since a proposal card can list several. */
   proposedQuestionRefused: (questionId: string, issues: readonly DefinitionRefusal[]): ApiError =>
     new ApiError(
@@ -198,7 +229,7 @@ async function buildScreenContext(args: {
   readonly viewerZone?: string | undefined;
   /** The screen's own form draft, resolved after its cell check, for the preamble. */
   readonly draft?: () => Promise<FormDefinition | undefined>;
-  /** The agent builder's ports, which only its form's own route builds. */
+  /** The builder's ports, which only its form's own route builds. */
   readonly builder?: () => Promise<BuilderPort>;
 }): Promise<AgentContext> {
   const screen = SCREENS[args.screen];
@@ -265,7 +296,7 @@ function builderTools(builder: BuilderPort | undefined): readonly AgentToolName[
 /**
  * The read tools this caller holds a cell for. The screen decides two things: a tool that
  * stages for the apply-draft card exists where that card does, since the builder is what runs
- * it, and the agent builder keeps to its own read set.
+ * it, and the builder keeps to its own read set.
  */
 function grantedReadTools(
   build: ScreenBuildInput,
@@ -274,7 +305,7 @@ function grantedReadTools(
 ): readonly AgentToolName[] {
   return AGENT_READ_TOOL_NAMES.filter((name) => {
     if (stagesForApplyDraft(name) && screen !== APPLY_DRAFT_SCREEN) return false;
-    // The agent builder reaches the form, its versions and the library: no response, link,
+    // The builder reaches the form, its versions and the library: no response, link,
     // webhook or erasure read, and no release change.
     if (screen === BUILDER_SCREEN && !BUILDER_READ_TOOLS.includes(name)) return false;
     if (isFixedTextTool(name)) return true;
@@ -339,6 +370,7 @@ function actionPorts(args: {
           savedDraft: (formId) => savedDraftsFor(args.deps, formId),
           subjectAllows: (request) => subjectAllows(args.build, request),
           questionIdTaken: (questionId) => questionIdTaken(args.deps, questionId),
+          questionWorkspace: (request) => questionWorkspace(args.deps, request),
           requireSecondApprover: await secondApproverFor(args.deps, {
             formId: screenForm,
             workspaceId,
@@ -346,6 +378,11 @@ function actionPorts(args: {
           productionEnvironment: PRODUCTION_ENVIRONMENT,
           formId: named,
           screenWorkspaceId: workspaceId,
+          // A form screen names no workspace of its own; the form's is where its new questions
+          // belong, and only where this caller holds it, so no other workspace's id is told.
+          formWorkspaceId: FORM_AUTHORING_SCREENS.includes(args.screen)
+            ? heldWorkspace(await formWorkspace(args.deps, screenForm), args.held)
+            : undefined,
           workspaceNames: (ids) =>
             workspaceNamesFor(
               args.deps,
@@ -356,6 +393,20 @@ function actionPorts(args: {
         }),
     },
   };
+}
+
+function heldWorkspace(
+  workspaceId: string | undefined,
+  held: readonly ResolvedMembership[],
+): string | undefined {
+  return held.some((membership) => membership.workspaceId === workspaceId)
+    ? workspaceId
+    : undefined;
+}
+
+async function formWorkspace(deps: Deps, formId: FormId | undefined): Promise<string | undefined> {
+  if (formId === undefined) return undefined;
+  return (await getForm(deps.databases.control, formId))?.workspaceId;
 }
 
 /**
@@ -438,6 +489,35 @@ async function subjectWorkspace(
   if ("workspaceId" in subject) return subject.workspaceId;
   if ("formId" in subject) return (await resolveForm(build, subject.formId)).workspaceId;
   return (await resolveQuestion(build, subject.questionId)).workspaceId;
+}
+
+/**
+ * Where a question step would write, for the propose-time pin gate: the workspace a
+ * create names, or the owner of the question a save or a new version names. Only the
+ * gate's own verdict is reported, so no workspace this caller lacks is named anywhere.
+ */
+async function questionWorkspace(
+  deps: Deps,
+  request: {
+    readonly workspaceId?: string | undefined;
+    readonly questionId?: string | undefined;
+  },
+): Promise<{ readonly workspaceId: string; readonly isShared: boolean } | undefined> {
+  const named = request.workspaceId ?? (await questionOwner(deps, request.questionId));
+  if (named === undefined) return undefined;
+  const workspace = await getWorkspace(deps.databases.control, named);
+  if (workspace === undefined) return undefined;
+  return { workspaceId: named, isShared: workspace.isShared };
+}
+
+async function questionOwner(
+  deps: Deps,
+  questionId: string | undefined,
+): Promise<string | undefined> {
+  if (questionId === undefined) return undefined;
+  const parsed = parseQuestionId(questionId);
+  if (!parsed.ok) return undefined;
+  return (await getQuestion(deps.databases.control, parsed.value))?.workspaceId;
 }
 
 /** R6's own question: an id used before is never reused, whatever its question's state. */
@@ -612,6 +692,15 @@ export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, 
     // builder, and a named screen has to be one of this form's subtree.
     const screen = requireScreen(body.screen ?? "/forms/[formId]");
     if (!isFormSubtreeScreen(screen)) throw fail.screenOutsideForm();
+    // The model reads a held proposal only once its token has vouched for every byte of it.
+    const held =
+      body.proposed === undefined || screen !== BUILDER_SCREEN
+        ? undefined
+        : await requireHeldProposal(deps, body.proposed, {
+            sub: callerOf(c).userId,
+            sid: c.get("adminPrincipal")?.sessionId,
+            formId,
+          });
 
     const controller = new AbortController();
 
@@ -652,6 +741,8 @@ export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, 
                     : (draftRow.appearance ?? null),
                 startRevision: draftRow?.revision ?? 0,
                 baseVersion: published?.version ?? 0,
+                held,
+                sessionId: c.get("adminPrincipal")?.sessionId,
               }),
           }
         : {}),
@@ -684,6 +775,10 @@ async function builderPort(args: {
   readonly appearance: unknown;
   readonly startRevision: number;
   readonly baseVersion: number;
+  /** The held proposal the browser sent, already checked against its hold token. */
+  readonly held?: readonly HeldStep[] | undefined;
+  /** The admin session the turn rides on, which a hold it signs is bound to. */
+  readonly sessionId?: string | undefined;
 }): Promise<BuilderPort> {
   const { workspaceId } = await requireForm(args.build);
   const membership = await membershipIn(args.build, workspaceId);
@@ -705,6 +800,7 @@ async function builderPort(args: {
   };
   return {
     ...port,
+    ...(args.held === undefined ? {} : { held: args.held }),
     ...(allows("write")
       ? {
           mintEdits: async (edits) =>
@@ -726,10 +822,88 @@ async function builderPort(args: {
             }),
         }
       : {}),
+    // A hold is bound to the session it was made in, so a request riding on none holds nothing.
+    ...(allows("write") && args.sessionId !== undefined
+      ? {
+          hold: (input: Parameters<NonNullable<BuilderPort["hold"]>>[0]) =>
+            holdLibrarySteps({
+              deps: args.deps,
+              sub: subject,
+              sid: args.sessionId ?? "",
+              formId: args.formId,
+              steps: input.steps,
+              draft: input.draft,
+            }),
+        }
+      : {}),
     ...(args.deps.databases.names.some((environment) => allows("publish", environment))
       ? { wizardReturnTo: `/forms/${args.formId}/build` }
       : {}),
   };
+}
+
+/** The stored versions of one question, oldest first, as the held steps are resolved against them. */
+export function libraryLookup(deps: Deps): LibraryLookup {
+  return async (questionId) =>
+    (await listQuestionVersions(deps.databases.control, questionId))
+      .map((row) => ({ version: row.version, status: row.status, definition: row.definition }))
+      .sort((a, b) => a.version - b.version);
+}
+
+/** The issues placing the held questions adds to the draft, which the hold is refused for. */
+async function placedIssues(
+  deps: Deps,
+  draft: FormDefinition,
+  placed: FormDefinition,
+  pending: readonly PendingQuestionVersion[],
+): Promise<readonly PublishIssue[]> {
+  const before = await validateDraft(deps, draft);
+  const after = await validateDraft(deps, placed, pending);
+  return heldBlockingIssues(after.issues, before.issues);
+}
+
+function stepLabel(n: number): string {
+  return `Step ${String(n + 1)}`;
+}
+
+/**
+ * The held proposal's own check, over the draft as the turn left it: each placement fits, and
+ * the placed draft validates with the held versions pending, unsaved pins aside. Then the hold
+ * is signed for the admin session's absolute lifetime.
+ */
+async function holdLibrarySteps(args: {
+  readonly deps: Deps;
+  readonly sub: string;
+  readonly sid: string;
+  readonly formId: FormId;
+  readonly steps: readonly Omit<HeldStep, "n">[];
+  readonly draft: FormDefinition;
+}): Promise<HoldOutcome> {
+  const steps = args.steps.map((step, n) => ({ ...step, n }));
+  const resolved = await resolveHeldSteps(steps, libraryLookup(args.deps));
+  if (!resolved.ok) return { ok: false, reason: `${stepLabel(resolved.n)}: ${resolved.reason}` };
+  const placed = applyHeldPlacements(args.draft, steps, resolved.targets);
+  if (!placed.ok) {
+    return { ok: false, reason: `${stepLabel(placed.n)}'s placement: ${placed.reason}` };
+  }
+  const blocking = await placedIssues(args.deps, args.draft, placed.definition, resolved.pending);
+  if (blocking.length > 0) {
+    return {
+      ok: false,
+      reason:
+        "With these questions placed, the draft has a problem: " +
+        `${blocking.map((issue) => issue.message).join(" ")} Fix the plan and propose it again.`,
+    };
+  }
+  const held = await mintHeldProposal(args.deps.config.keys.app, {
+    sub: args.sub,
+    sid: args.sid,
+    formId: args.formId,
+    steps: args.steps,
+    issuedAt: args.deps.clock.now(),
+    ttlMs: args.deps.config.adminSession.maxAgeMs,
+  });
+  return { ok: true, held, targets: resolved.targets };
 }
 
 function sseHeaders(): Record<string, string> {
@@ -965,6 +1139,106 @@ export function makeAcceptProposalHandler(
       },
       200,
     );
+  };
+}
+
+/**
+ * The card for a held proposal, minted outside any model turn from the hold token alone. It
+ * repeats every propose-time check against the library and the draft as they stand now, and
+ * returns an ordinary plan card and one edit token per placement. It writes nothing.
+ */
+export function makeHeldCardHandler(deps: Deps): RouteHandler<typeof heldCardRoute, ApiEnv> {
+  return async (c) => {
+    const parsedId = parseFormId(c.req.valid("param").id);
+    if (!parsedId.ok) throw fail.invalidId();
+    const formId: FormId = parsedId.value;
+    const principal = callerOf(c);
+    const steps = await requireHeldProposal(deps, c.req.valid("json").proposed, {
+      sub: principal.userId,
+      sid: c.get("adminPrincipal")?.sessionId,
+      formId,
+    });
+
+    const draftRow = await getDraft(deps.databases.control, formId);
+    if (draftRow === undefined) throw fail.noDraft();
+    const build = screenBuildInput({
+      deps,
+      principal,
+      environment: deps.databases.forRequest(c.get("requestEnvironment")).environment,
+      params: { formId },
+      conversationId: undefined,
+      visitId: undefined,
+    });
+    const held = await callerWorkspaces(build);
+    const propose = actionPorts({ deps, build, screen: BUILDER_SCREEN, held }).ports.propose;
+    if (propose === undefined) throw forbidden("This user may not save questions to the library.");
+    const outcome = await propose({
+      steps: steps.map(({ kind, args }) => ({ kind, args })),
+      proposalsThisTurn: 0,
+    });
+    if (!outcome.ok) throw fail.heldRefused(outcome.reason);
+
+    const resolved = await resolveHeldSteps(steps, libraryLookup(deps));
+    if (!resolved.ok) throw fail.heldRefused(`${stepLabel(resolved.n)}: ${resolved.reason}`);
+    const placed = applyHeldPlacements(draftRow.definition, steps, resolved.targets);
+    if (!placed.ok) {
+      throw fail.heldRefused(`${stepLabel(placed.n)}'s placement: ${placed.reason}`);
+    }
+    const blocking = await placedIssues(
+      deps,
+      draftRow.definition,
+      placed.definition,
+      resolved.pending,
+    );
+    if (blocking.length > 0) {
+      throw fail.heldRefused(blocking.map((issue) => issue.message).join(" "));
+    }
+
+    const published = await getLatestPublishedVersion(deps.databases.control, formId);
+    const appearance = draftRow.appearance ?? null;
+    const minted = await mintTurnEditTokens(deps.config.keys.app, {
+      sub: principal.userId,
+      formId,
+      baseVersion: published?.version ?? 0,
+      startRevision: draftRow.revision,
+      edits: await Promise.all(
+        placed.edits.map(async (edit) => ({
+          op: "question" as const,
+          post: await draftStateDigest({ definition: edit.definition, appearance }),
+        })),
+      ),
+      issuedAt: deps.clock.now(),
+    });
+
+    const body = {
+      proposal: outcome.proposal,
+      steps: steps.map((step) => step.n),
+      placements: {
+        formId,
+        turnId: minted.turnId,
+        edits: placed.edits.map((edit, index) => {
+          const target = resolved.targets.find((entry) => entry.n === edit.n);
+          return {
+            index,
+            op: "question" as const,
+            token: minted.tokens[index] ?? "",
+            definition: edit.definition,
+            step: edit.n,
+            added: steps.some(
+              (step) =>
+                step.n === edit.n && step.placement !== undefined && "stepId" in step.placement,
+            ),
+            questionId: target?.questionId ?? "",
+            version: target?.version ?? 0,
+          };
+        }),
+      },
+    };
+    // Serialised as the `plan` event is, which drops the members a card leaves unset.
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json", "cache-control": "no-store" },
+    });
   };
 }
 

@@ -24,7 +24,7 @@ Node LTS, pnpm, Turborepo, Zod, Hono, Next.js, Postgres, Drizzle, better-auth, `
 
 ## Core rules
 
-- **R1:** Published versions are immutable. A new session resolves the newest published version by default or an exact published version when its public or secure link pins one. The session stays pinned to that starting version.
+- **R1:** Published versions are immutable. A new session resolves the newest published version by default or an exact published version when its public or secure link pins one. The session stays pinned to that starting version. See ADR-45 for the one external input.
 - **R2:** BFF handlers manage sessions, credentials, and proxying only. Business logic belongs elsewhere.
 - **R3:** `@roonga/qcms-core` never imports the database. Answers are append-only. Erasure and retention purge are the only whole-session delete paths.
 - **R4:** API handlers remain Fetch API pure. Use WebCrypto, not Node-only APIs.

@@ -27,8 +27,8 @@ export const messages = {
 
   /** Put the page name first because tab strips truncate the right; keep the product name for bookmarks and history. */
   "app.pageTitle": "{page} - QCMS",
-  /** Use route identity for tab titles to avoid a second upstream read solely for metadata. */
-  "title.formSection": "{section}: {formId}",
+  /** Name the form, not its id: the read behind the name is the one the screen already makes. */
+  "title.formSection": "{section}: {subject}",
   "title.workspaceSection": "{section}: {workspace}",
   "title.builder": "Agent builder: {subject}",
 
@@ -551,6 +551,7 @@ export const messages = {
   "builder.preview.empty": "The draft's preview appears here.",
   "builder.preview.newForm": "There is nothing to preview until the form is created.",
   "builder.edit.op.question": "Changed a question",
+  "builder.edit.op.questionAdded": "Added a question to its step",
   "builder.edit.op.step": "Changed a step",
   "builder.edit.op.rule": "Changed a rule",
   "builder.edit.op.copy": "Changed the wording",
@@ -570,6 +571,46 @@ export const messages = {
   "builder.edit.announce.applied": "The assistant's edits are in the draft.",
   "builder.edit.announce.failed": "An edit was not applied.",
   "builder.edit.announce.undone": "The edit is undone.",
+  "builder.held.badge": "Proposed",
+  "builder.held.listLabel": "Proposed questions",
+  "builder.held.heading.one": "Proposed: 1 question",
+  "builder.held.heading.other": "Proposed: {count} questions",
+  "builder.held.kind.create": "New question",
+  "builder.held.kind.saveDraft": "Changed wording",
+  "builder.held.kind.newVersion": "New version",
+  "builder.held.stepGone": "Its step is gone",
+  "builder.held.discard": "Discard",
+  "builder.held.discardName": "Discard {label}",
+  "builder.held.bar.one": "1 proposed question is not in the question library yet.",
+  "builder.held.bar.other": "{count} proposed questions are not in the question library yet.",
+  "builder.held.bar.label": "Proposed questions",
+  "builder.held.bar.stepGone":
+    "A proposed question's step is no longer in the draft. Discard it to save the rest.",
+  "builder.held.refused":
+    "These proposed questions can no longer be saved. Discard them and ask the assistant again.",
+  "builder.held.save.one": "Save 1 question to the library",
+  "builder.held.save.other": "Save {count} questions to the library",
+  "builder.held.preparing": "Preparing the card",
+  "builder.held.discardAll": "Discard all",
+  "builder.held.keep": "Keep for later",
+  "builder.held.cancel": "Cancel",
+  "builder.held.cardTitle.one": "Save 1 question to the question library",
+  "builder.held.cardTitle.other": "Save {count} questions to the question library",
+  "builder.held.notPlaced.one":
+    "1 question is in the question library but was not placed on the form. Ask the assistant to place it.",
+  "builder.held.notPlaced.other":
+    "{count} questions are in the question library but were not placed on the form. Ask the assistant to place them.",
+  "builder.held.publish.title": "Save the proposed questions first?",
+  "builder.held.publish.body":
+    "Proposed questions are not in the question library, so the publish screen does not include them. Save them first, or discard them and publish the draft as it is.",
+  "builder.held.leave.title": "Leave with proposed questions?",
+  "builder.held.leave.body":
+    "Proposed questions live in this browser tab only. Save them to the question library, keep them here for when you come back, or discard them.",
+  "builder.held.announce.held": "Proposed questions are in the preview.",
+  "builder.held.announce.discarded": "The proposed question is discarded.",
+  "builder.held.announce.discardedAll": "The proposed questions are discarded.",
+  "builder.held.previewFailed": "The proposed questions could not be previewed: {message}",
+  "builder.held.onStep": "Proposed on this step: {labels}",
   "builder.preview.controls": "Preview controls",
   "builder.preview.device": "Device",
   "builder.preview.device.responsive": "Responsive",
@@ -1244,6 +1285,10 @@ export const messages = {
   "forms.error.unknownEnvironment":
     "This deployment serves no such environment. Pick one from the environment switcher.",
   "forms.error.unknown": "The request failed ({code}).",
+  "forms.error.proposedRefused":
+    "A proposed question no longer fits the question library, so the preview shows the saved draft. Ask the assistant to propose it again.",
+  "forms.error.heldRefused":
+    "The proposed questions no longer fit the question library or the draft, so nothing was saved. Ask the assistant to propose them again.",
 
   "forms.error.approverIsAuthor":
     "You froze this version, so another person with Publish forms in production publishes it.",
@@ -2968,6 +3013,7 @@ export const messages = {
   "audit.sentence.libraryMarked": "{actor} marked {workspace} as the shared question library",
   "audit.sentence.libraryUnmarked": "{actor} unmarked {workspace} as the shared question library",
   "audit.sentence.logoTakedown": "{actor} took down a logo, clearing it from {count} themes",
+  "audit.sentence.workspaceCreatedSite": "{actor} created the workspace {workspace}",
 
   "membership.audit.heading": "Audit",
   "membership.audit.tabs": "Audit",
@@ -3422,7 +3468,7 @@ export const messages = {
 
   "site.audit.title": "Site audit",
   "site.audit.intro":
-    "Every account act, every Site administrator act and every change to the shared question library. An act that affected one workspace is also recorded in that workspace's audit.",
+    "Every account act, every Site administrator act, every workspace created and every change to the shared question library. An act that affected one workspace is also recorded in that workspace's audit.",
   "site.audit.note": "Site administrators only. Rows cannot be changed or deleted.",
   "site.audit.loadFailed": "The Site audit could not be read: {message}",
   "site.audit.none": "Nothing recorded yet.",
@@ -3437,6 +3483,7 @@ export const messages = {
   "site.audit.kind.approval": "Approval requests",
   "site.audit.kind.library": "Shared question library",
   "site.audit.kind.logo": "Logo takedowns",
+  "site.audit.kind.workspace": "Workspaces",
 
   "site.workspaces.title": "Workspaces",
   "site.workspaces.new": "New workspace",

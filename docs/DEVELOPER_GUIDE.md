@@ -101,6 +101,55 @@ unset QCMS_ADMIN_PASSWORD
 and it was added to that list later than the rest: a container created before then
 publishes it only after `pnpm devcontainer rebuild`.
 
+**Starting that database over: `pnpm dev:admin:fresh`.** `pnpm dev:admin` and `pnpm dev:portal`
+share one Postgres per seat, the `docker-compose.dev.yml` project `qcms-dev` at seat 0 and
+`qcms-dev-s<N>` elsewhere. This command removes that project with its volume and brings it back
+empty, which is what the assistant review's `seed.reset: fresh` asks for
+(`scripts/agent-review/README.md`). It is the twin of `pnpm dev:fresh`, which resets the **solo
+Compose** stack (`qcms-local-stack*`) instead: two different stacks with two different databases,
+and neither command can reach the other's.
+
+**Name your own seat, and never a seat another lane is on.** The command refuses to guess one, but
+it cannot tell whose stack a seat holds: nothing stops you naming a seat someone else is working on,
+and it would take their database. Run `docker compose ls` first and read off which `qcms-dev-s<N>`
+projects exist.
+
+```sh
+# What it would remove. Writes nothing and runs no Docker command.
+QCMS_PORT_SEAT=7 pnpm dev:admin:fresh --dry-run
+
+# Do it. Stop `pnpm dev:admin` first: its API is holding connections to the database that goes.
+QCMS_PORT_SEAT=7 pnpm dev:admin:fresh
+
+# Seat 0, and only seat 0, takes a second yes: it is the developer's own stack.
+QCMS_PORT_SEAT=0 pnpm dev:admin:fresh --confirm-seat-0
+```
+
+It deletes a database, so each guard is a refusal rather than a warning:
+
+- **The seat is never defaulted**, in the primary checkout as much as in a worktree. That is
+  `assertTeardownSeatChosen`, the same rule `pnpm dev:down` uses (`docs/PORTS.md`).
+- **Seat 0 needs `--confirm-seat-0` as well as `QCMS_PORT_SEAT=0`.** An explicit seat 0 on its own
+  is refused, because it is the stack a developer lives in and the one holding an enrolled
+  authenticator. No other seat takes that flag: passing it elsewhere is refused too, so it never
+  becomes something you type by habit.
+- **The project has to be this seat's dev:admin project.** A `COMPOSE_PROJECT_NAME` naming anything
+  else is refused, and so is a `scripts/ports.mjs` that stops returning `qcms-dev` or
+  `qcms-dev-s<N>` for the seat.
+- **Only that project is ever named.** Both halves pass `--project-name`, so neither can reach
+  another seat, the solo stack or the e2e stack, whatever is running.
+- **Compose decides what `--volumes` removes.** The dry run prints the volumes
+  `docker-compose.dev.yml` declares for this project, read out of the file rather than written down
+  twice, and names any it declares `external`, which `down` leaves alone. It is the declaration, not
+  a reading of the daemon.
+
+**There is no in-use check, by the Code Owner's ruling.** A `pnpm dev:admin` left running on the
+seat keeps its connections to a database that is about to go, and the reset will not say so. Stop it
+yourself first, and check `docker compose ls` for the seat you are about to name.
+
+The database comes back with no schema and no account. `pnpm dev:admin` migrates and seeds it on the
+next start, and the first administrator comes from `pnpm qcms:create-admin` as above.
+
 `QCMS_ADMIN_AUTH_SECRET` is required here because `loadConfig` validates it, but for
 _this command_ it does **not** have to match the running API's: `create-admin` creates an
 account (salted password hash, secret-independent) and enrols no second factor, and it
@@ -431,10 +480,15 @@ In the primary checkout it requires `QCMS_PORT_SEAT` to be set.
 For the default stack, say so explicitly with `QCMS_PORT_SEAT=0 pnpm dev:down`.
 `dev:up` is unchanged.
 
-`pnpm dev:fresh` is `down` then `up` under one name: this seat's stack taken down with its
-database and brought back, which is what the assistant review's `seed.reset: fresh` asks
-for (`scripts/agent-review/README.md`). It removes volumes, so it carries the same refusal:
+`pnpm dev:fresh` is `down` then `up` under one name: this seat's solo stack taken down with
+its database and brought back. It removes volumes, so it carries the same refusal:
 `QCMS_PORT_SEAT=<0-9> pnpm dev:fresh`, and never a seat another lane is on.
+
+**It is not the command the assistant review resets with.** That review runs against
+`pnpm dev:admin`, whose database is the `qcms-dev` project this stack does not share, so
+`seed.reset: fresh` is `pnpm dev:admin:fresh` (earlier in this guide, and
+`scripts/agent-review/README.md`). This stack does not publish its API either, which is the
+other half of why `end-state.mjs` cannot read it.
 
 ### Sample data: `pnpm dev:seed`, `pnpm dev:seed:clear`, `pnpm dev:seed:reset`
 
@@ -855,6 +909,8 @@ pnpm verify:browser:stop <dir>
 **`stop` is the supported way to end a run early**, and it exists so nobody has to kill a gate by hand. It signals the runner pid the run recorded and nothing else, so the runner's own handler does the work: the suite's process group is stopped, the seat is released by port, and the rc file is written. It then waits for that rc file and says whether the seat actually came free, so a seat left occupied is reported rather than assumed. Exit 0 means the run stopped and the seat is released as far as it owned it; 79 means it was signalled but did not finish cleanly, and the lines above it name what is left. Two other shapes it handles: a run that has already finished is reported as nothing to stop, and a runner that was SIGKILLed (so it never trapped anything, and its suite and dev servers outlived it) has its **recorded suite group** signalled instead. Never `pkill -f` a gate command name, whatever the hurry: every lane on this host runs the same command names (issue #890).
 
 **One `wait` call is the entire wait for that slice** (issue #915). It blocks in the foreground for the whole slice, which is 540 seconds by default, so a single call fits inside a 10-minute command timeout; it prints each heartbeat line as that line arrives, so a blocked slice is not a silent one; and it returns 75 with the suite still running rather than a verdict. The loop is therefore: call it, read `rc`, call it again while `rc` is 75. Polling anything else between calls adds no information and costs a turn each: a lane on 2026-09-13 spent about 150 near-identical polls over an 18-minute run watching a background monitor instead of blocking here. If you do pipe it anyway, zsh spells the first element's code `$pipestatus[1]` (never the bash `${PIPESTATUS[0]}`, which is unset in zsh and falls through to a stale `$?`, issue #481).
+
+**`start` clears `apps/admin/.next-dev` and `apps/portal/.next-dev` first** (issue #1401). Starting the suite over a warm dev build made the first admin specs fail at sign-in, repeatably, and clearing those two folders by hand fixed it every time, so the clear is part of starting the run rather than a step to remember. It touches nothing else: `.next` beside each one holds the production build and is left alone, which is the same split issue #54 drew. **The folders belong to the checkout, not to the seat** - a seat partitions ports, not `dist` and not these - so a server at _any_ seat of this tree stops the clear: `start` checks every seat's admin and portal ports, dev servers and harness alike, and leaves both folders in place, naming the port and pid, whenever a holder **may** be serving from them. Two cases count as may. One is a holder whose own `/proc/<pid>/cwd` resolves to this checkout. The other is the fail-closed half: a live pid this scan could not attribute at all, which might be this checkout's own dev server behind an unreadable `/proc` entry, and the cost of guessing wrong is a recursive delete under a running server. A holder in another worktree is ignored, because that checkout has dev output of its own - which is also why the question here is the checkout rather than the `other-run` grounds the seat release turns on. **An occupied port with no readable pid at all is not a holder for this purpose**: it answers from another PID namespace, which a dev server started in this checkout never does, and on a shared host it is a neighbour's published container port - counting it would stop the clear on every multi-lane machine. So the one case that still needs a hand is the one you can see in the start output: stop the other run or dev server, or wait for it.
 
 The suite runs under `setsid`, in a session of its own, so killing the shell that asked for it does not reach it. Its pid, its log, a heartbeat line every 30 seconds and its final exit code go to this lane's `node scripts/agent-scratch.mjs` directory, one file each; the log and the rc file are the same two artifacts a foreground run would have produced, except that they survive the caller. The rc file is written by an atomic rename, so a reader never catches half a verdict.
 

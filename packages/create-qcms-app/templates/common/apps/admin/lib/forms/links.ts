@@ -4,7 +4,7 @@ import type { MessageKey } from "../i18n/en.ts";
 
 import type { FormAvailability, LinkState, MintedLink } from "./types.ts";
 
-/** Why the mint control is offered or withheld; the API refuses the last two whatever the screen shows. */
+/** Why the create-links control is offered or withheld; the API refuses the last two whatever the screen shows. */
 export type MintAvailability = "available" | "no-version" | "not-live";
 
 export function mintAvailability(form: {

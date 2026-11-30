@@ -15,7 +15,7 @@ interface ErrBody {
 }
 
 describe("links admin auth seam", () => {
-  it("rejects a mint with no admin session → 401 (before any handler)", async () => {
+  it("rejects a create with no admin session → 401 (before any handler)", async () => {
     const deps = makeDeps();
     const app = createApp(deps, ADMIN_ONLY, adminGroups);
     const res = await app.request("/admin/forms/frm_x/links", {

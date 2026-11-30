@@ -10,6 +10,7 @@ import { RulesScreen } from "@/components/forms/rules-screen";
 import { Alert } from "@/components/kit";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { formTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";
 import { formVerdict } from "@/lib/server/form-verdict";
 import { getForm, loadPinnableQuestions } from "@/lib/server/forms";
@@ -24,7 +25,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("rules", formId));
+  return pageMetadata(formSectionName("rules", await formTitleSubject(formId)));
 }
 
 /* Rule issue links need the rules route and fragment; a builder-only fragment cannot focus an unmounted

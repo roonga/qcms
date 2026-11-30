@@ -30,7 +30,9 @@ function propose(args: {
   readonly workspaceNames?: ProposeInput["workspaceNames"];
   readonly subjectAllows?: ProposeInput["subjectAllows"];
   readonly questionIdTaken?: ProposeInput["questionIdTaken"];
+  readonly questionWorkspace?: ProposeInput["questionWorkspace"];
   readonly screenWorkspaceId?: string;
+  readonly formWorkspaceId?: string;
   /** The builder by default, which is the one screen that may run a local kind. */
   readonly screen?: string;
 }) {
@@ -43,7 +45,9 @@ function propose(args: {
     ...(args.workspaceNames === undefined ? {} : { workspaceNames: args.workspaceNames }),
     ...(args.subjectAllows === undefined ? {} : { subjectAllows: args.subjectAllows }),
     ...(args.questionIdTaken === undefined ? {} : { questionIdTaken: args.questionIdTaken }),
+    ...(args.questionWorkspace === undefined ? {} : { questionWorkspace: args.questionWorkspace }),
     ...(args.screenWorkspaceId === undefined ? {} : { screenWorkspaceId: args.screenWorkspaceId }),
+    ...(args.formWorkspaceId === undefined ? {} : { formWorkspaceId: args.formWorkspaceId }),
     ...(args.proposedDraft === undefined ? {} : { proposedDraft: args.proposedDraft }),
     validate: args.validate ?? (() => Promise.resolve({ issues: [], warnings: [] })),
     subject: "user_1",
@@ -1371,6 +1375,183 @@ describe("buildProposal: the subject a step names is checked before its draft is
         },
       ],
       questionIdTaken: () => Promise.resolve(false),
+    });
+    expect(outcome.ok).toBe(true);
+  });
+
+  const freshCreate: ProposedStep = {
+    kind: "question.create",
+    args: {
+      slug: "fresh",
+      definition: {
+        questionId: "q_fresh",
+        type: "shortText",
+        label: { en: "Fresh" },
+        required: false,
+        constraints: {},
+      },
+    },
+  };
+
+  it("defaults a create on a form's screen to that form's workspace", async () => {
+    const outcome = await propose({ steps: [freshCreate], formWorkspaceId: "wsp_form" });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.proposal.steps[0]?.args["workspaceId"]).toBe("wsp_form");
+  });
+
+  it("takes no workspace for a create from the screen's own subject off a form's screens", async () => {
+    const outcome = await propose({
+      steps: [freshCreate],
+      screen: "/questions",
+      screenWorkspaceId: "wsp_screen",
+    });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.proposal.steps[0]?.args["workspaceId"]).toBeUndefined();
+  });
+
+  it("keeps a workspace the create names over the form's", async () => {
+    const outcome = await propose({
+      steps: [{ ...freshCreate, args: { ...freshCreate.args, workspaceId: "wsp_named" } }],
+      formWorkspaceId: "wsp_form",
+    });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.proposal.steps[0]?.args["workspaceId"]).toBe("wsp_named");
+  });
+});
+
+describe("buildProposal: a question step writes where the form may pin from", () => {
+  const WORKSPACES: Readonly<Record<string, boolean>> = {
+    wsp_form: false,
+    wsp_library: true,
+    wsp_other: false,
+  };
+
+  const questionWorkspace: ProposeInput["questionWorkspace"] = (request) => {
+    const named =
+      request.workspaceId ?? (request.questionId === "q_other" ? "wsp_other" : "wsp_form");
+    const isShared = WORKSPACES[named];
+    return Promise.resolve(isShared === undefined ? undefined : { workspaceId: named, isShared });
+  };
+
+  const definition = {
+    questionId: "q_fresh",
+    type: "shortText",
+    label: { en: "Fresh" },
+    required: false,
+    constraints: {},
+  };
+
+  function create(workspaceId?: string): ProposedStep {
+    return {
+      kind: "question.create",
+      args: { slug: "fresh", definition, ...(workspaceId === undefined ? {} : { workspaceId }) },
+    };
+  }
+
+  function refusal(outcome: Awaited<ReturnType<typeof propose>>): string {
+    return outcome.ok ? "" : outcome.reason;
+  }
+
+  it("proposes a create in the form's own workspace", async () => {
+    const outcome = await propose({
+      steps: [create("wsp_form")],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    expect(outcome.ok).toBe(true);
+  });
+
+  it("proposes a create in the shared question library", async () => {
+    const outcome = await propose({
+      steps: [create("wsp_library")],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    expect(outcome.ok).toBe(true);
+  });
+
+  it("refuses a create anywhere else, naming no workspace", async () => {
+    const outcome = await propose({
+      steps: [create("wsp_other")],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    expect(outcome.ok).toBe(false);
+    expect(refusal(outcome)).toContain("another workspace");
+    expect(refusal(outcome)).not.toContain("wsp_other");
+    expect(refusal(outcome)).not.toContain("wsp_form");
+  });
+
+  it("refuses a save and a new version of a question another workspace owns", async () => {
+    const save = await propose({
+      steps: [
+        { kind: "question.saveDraft", args: { questionId: "q_other", version: 1, definition } },
+      ],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    expect(save.ok).toBe(false);
+    expect(refusal(save)).toContain("another workspace");
+    expect(refusal(save)).not.toContain("wsp_other");
+    const version = await propose({
+      steps: [{ kind: "question.newVersion", args: { questionId: "q_other" } }],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    expect(version.ok).toBe(false);
+    expect(refusal(version)).toContain("another workspace");
+  });
+
+  it("proposes a save and a new version of the form's own workspace's question", async () => {
+    const save = await propose({
+      steps: [
+        { kind: "question.saveDraft", args: { questionId: "q_own", version: 1, definition } },
+      ],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    expect(save.ok).toBe(true);
+    const version = await propose({
+      steps: [{ kind: "question.newVersion", args: { questionId: "q_own" } }],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    expect(version.ok).toBe(true);
+  });
+
+  it("refuses a workspace that does not resolve in the same words as one that does", async () => {
+    const other = await propose({
+      steps: [create("wsp_other")],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    const absent = await propose({
+      steps: [create("wsp_absent")],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    expect(absent.ok).toBe(false);
+    expect(refusal(absent)).not.toContain("wsp_absent");
+    expect(refusal(absent)).toBe(refusal(other));
+  });
+
+  it("leaves a questionId that resolves to nothing to the reachability check", async () => {
+    const outcome = await propose({
+      steps: [{ kind: "question.newVersion", args: { questionId: "q_absent" } }],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace: () => Promise.resolve(undefined),
+    });
+    expect(outcome.ok).toBe(true);
+  });
+
+  it("asks nothing where no form names a workspace", async () => {
+    const outcome = await propose({
+      steps: [create("wsp_other")],
+      screen: "/questions",
+      questionWorkspace,
     });
     expect(outcome.ok).toBe(true);
   });

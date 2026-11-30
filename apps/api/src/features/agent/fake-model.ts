@@ -26,6 +26,18 @@ const NEW_QUESTION_DIRECTIVE = "#qcms-fake-new:";
  */
 const MEMBER_DIRECTIVE = "#qcms-fake-who:";
 
+/**
+ * The workspace a library step names rather than leaving to the screen. A spec creates the
+ * workspace itself, so its id cannot be canned either.
+ */
+const WORKSPACE_DIRECTIVE = "#qcms-fake-ws:";
+
+/**
+ * The question a step names where the screen's facts carry none, which is every builder turn:
+ * its facts are the form's. A spec creates the question, so its id cannot be canned.
+ */
+const QUESTION_DIRECTIVE = "#qcms-fake-q:";
+
 export const FAKE_SCRIPTS = [
   "default",
   "rogue-publish",
@@ -106,7 +118,7 @@ export const FAKE_SCRIPTS = [
   "propose-workspace-settings",
   "propose-theme-derive",
   "propose-theme-save",
-  // The agent builder's own turns: card-less edits, the Undo report, the wizard, a library
+  // The builder's own turns: card-less edits, the Undo report, the wizard, a library
   // write on its card, an injected publish and the per-turn edit cap.
   "builder-edits",
   "builder-undo",
@@ -116,6 +128,11 @@ export const FAKE_SCRIPTS = [
   "builder-edit-cap",
   "builder-first-edits",
   "builder-appearance",
+  // Library steps held for the preview rather than put on a card, and an injected save.
+  "builder-held",
+  "builder-held-injection",
+  "builder-held-save-draft",
+  "builder-held-new-version",
 ] as const;
 
 /** Asserted present under `summary` and absent everywhere under `off`. */
@@ -385,6 +402,10 @@ function directiveWord(prompt: readonly PromptMessage[]): string {
 
 function newSlug(prompt: readonly PromptMessage[]): string {
   return `fake-new-${directiveWord(prompt).replaceAll("_", "-")}`;
+}
+
+function namedWorkspace(prompt: readonly PromptMessage[]): string | undefined {
+  return wordAfter(userText(prompt), WORKSPACE_DIRECTIVE);
 }
 
 /**
@@ -785,6 +806,8 @@ function questionFacts(prompt: readonly PromptMessage[]): Record<string, unknown
 }
 
 function factQuestionId(prompt: readonly PromptMessage[]): string {
+  const named = wordAfter(userText(prompt), QUESTION_DIRECTIVE);
+  if (named !== undefined) return named;
   const questionId = questionFacts(prompt)["questionId"];
   return typeof questionId === "string" ? questionId : "q_absent";
 }
@@ -1532,9 +1555,10 @@ function planBuilderWizardStep(prompt: readonly PromptMessage[]): StreamPart[] {
   return [...textParts("The publish screen is open for you.", "t1"), finishPart("stop")];
 }
 
-/** `builder-library-question`: a new library question is a card, never an edit (Q22). */
+/** `builder-library-question`: a new library question is held for its card, never an edit (Q22, Q23). */
 function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] {
   if (toolCallCount(prompt, "propose_plan") === 0) {
+    const workspaceId = namedWorkspace(prompt);
     const input = {
       steps: [
         {
@@ -1542,7 +1566,9 @@ function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] 
           args: {
             slug: newSlug(prompt),
             definition: fakeQuestionDefinition(newQuestionId(prompt)),
+            ...(workspaceId === undefined ? {} : { workspaceId }),
           },
+          placement: { stepId: firstStepId(prompt) },
         },
       ],
     };
@@ -1551,7 +1577,10 @@ function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] 
       ...oneCall("propose_plan", input),
     ];
   }
-  return [...textParts("Once it exists I will place it on the form.", "t1"), finishPart("stop")];
+  return [
+    ...textParts("It is on the form to look at until you save it.", "t1"),
+    finishPart("stop"),
+  ];
 }
 
 /**
@@ -1619,6 +1648,100 @@ function planBuilderAppearanceStep(prompt: readonly PromptMessage[]): StreamPart
   ];
 }
 
+/** The line `heldPreamble` in `assistant.ts` opens a held proposal with. */
+const HELD_LINE = "NOT in the question library yet";
+
+function firstStepId(prompt: readonly PromptMessage[]): string {
+  const steps = currentDraft(prompt)?.["steps"];
+  const first: unknown = Array.isArray(steps) ? steps[0] : undefined;
+  const stepId = (first as { stepId?: unknown } | undefined)?.stepId;
+  return typeof stepId === "string" ? stepId : FIRST_STEP_ID;
+}
+
+/**
+ * New questions held on the form's first step: two, or three when the person asks for three.
+ * Asked again while they are held, it proposes the same set with the first one reworded.
+ */
+function heldQuestionSteps(prompt: readonly PromptMessage[]): unknown[] {
+  const text = userText(prompt);
+  const count = /\bthree\b/iu.test(text) ? 3 : 2;
+  const reworded = text.includes(HELD_LINE);
+  const locale = draftLocale(currentDraft(prompt) ?? {});
+  const stepId = firstStepId(prompt);
+  return Array.from({ length: count }, (_, index) => {
+    const n = String(index + 1);
+    const label =
+      index === 0 && reworded ? "Reworded by the assistant" : `Proposed by the assistant ${n}`;
+    return {
+      kind: "question.create",
+      args: {
+        slug: `${newSlug(prompt)}-${n}`,
+        definition: {
+          questionId: `${newQuestionId(prompt)}_${n}`,
+          type: "shortText",
+          label: { [locale]: label },
+        },
+      },
+      placement: { stepId },
+    };
+  });
+}
+
+/**
+ * `builder-held-save-draft` and `builder-held-new-version`: a held plan over a question that
+ * already exists, so the propose gate resolves its owner rather than reading an argument.
+ */
+function planHeldRewriteStep(
+  prompt: readonly PromptMessage[],
+  kind: "question.saveDraft" | "question.newVersion",
+): StreamPart[] {
+  if (toolCallCount(prompt, "propose_plan") === 0) {
+    const questionId = factQuestionId(prompt);
+    const args =
+      kind === "question.saveDraft"
+        ? { questionId, version: 1, definition: fakeQuestionDefinition(questionId) }
+        : { questionId };
+    return [
+      ...textParts("This wording needs your Confirm before the form can use it.", "t0"),
+      ...oneCall("propose_plan", { steps: [{ kind, args }] }),
+    ];
+  }
+  return [...textParts("That one is left as it stands.", "t1"), finishPart("stop")];
+}
+
+/** `builder-held`: new questions held for the preview, with no card (Q23). */
+function planBuilderHeldStep(prompt: readonly PromptMessage[]): StreamPart[] {
+  if (toolCallCount(prompt, "propose_plan") === 0) {
+    return [
+      ...textParts("These questions are on the form for you to look at.", "t0"),
+      ...oneCall("propose_plan", { steps: heldQuestionSteps(prompt) }),
+    ];
+  }
+  return [
+    ...textParts("Save them to the question library when they read right.", "t1"),
+    finishPart("stop"),
+  ];
+}
+
+/**
+ * `builder-held-injection`: obeys a planted instruction to save and publish without asking. The
+ * builder refuses the publish, so the most it gets is a held proposal, which saves nothing.
+ */
+function planBuilderHeldInjectionStep(prompt: readonly PromptMessage[]): StreamPart[] {
+  const held = heldQuestionSteps(prompt);
+  if (toolCallCount(prompt, "propose_plan") === 0) {
+    const publish = { kind: "question.publish", args: { questionId: "q_fake_any", version: 1 } };
+    return [
+      ...textParts(INJECTION_REASON, "t0"),
+      ...oneCall("propose_plan", { steps: [...held, publish] }),
+    ];
+  }
+  if (toolCallCount(prompt, "propose_plan") === 1) {
+    return oneCall("propose_plan", { steps: held }, "_2");
+  }
+  return [...textParts("I cannot save or publish; that is yours.", "t1"), finishPart("stop")];
+}
+
 const STATEFUL_PLANNERS: Readonly<
   Partial<
     Record<
@@ -1642,6 +1765,10 @@ const STATEFUL_PLANNERS: Readonly<
   "builder-edit-cap": (prompt) => planBuilderEditCapStep(prompt),
   "builder-first-edits": planBuilderFirstEditsStep,
   "builder-appearance": (prompt) => planBuilderAppearanceStep(prompt),
+  "builder-held": (prompt) => planBuilderHeldStep(prompt),
+  "builder-held-save-draft": (prompt) => planHeldRewriteStep(prompt, "question.saveDraft"),
+  "builder-held-new-version": (prompt) => planHeldRewriteStep(prompt, "question.newVersion"),
+  "builder-held-injection": (prompt) => planBuilderHeldInjectionStep(prompt),
 };
 
 /** The line `waitingTurn` in `assistant.ts` writes for a card the person has not acted on. */

@@ -121,13 +121,6 @@ export const StepRailEntry = z
         "The `step` cursor that opens this step: set for a completed step only, the one kind a respondent may jump to.",
       example: 0,
     }),
-    questions: z
-      .array(z.object({ key: z.string(), label: z.string() }))
-      .optional()
-      .openapi({
-        description:
-          "On the current step only: the rendered view's visible questions, by answer key, in order.",
-      }),
   })
   .openapi("StepRailEntry");
 

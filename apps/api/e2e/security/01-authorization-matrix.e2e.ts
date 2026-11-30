@@ -1946,6 +1946,7 @@ const UNMOUNTED_ROUTES = [
   "POST /admin/assist",
   "POST /admin/forms/{id}/draft/assist",
   "POST /admin/forms/{id}/draft/assist/accept",
+  "POST /admin/forms/{id}/draft/proposed/card",
 ] as const;
 
 const ADMINISTRATIVE_ROWS = ROUTE_POLICIES.filter(

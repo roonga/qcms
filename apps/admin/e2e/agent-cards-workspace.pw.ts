@@ -25,7 +25,7 @@ import { t } from "../lib/i18n/en.js";
 
 // Use an existing second account: the two-person rule can refuse a responses self-grant.
 // The fake may fall back to the first visible member when facts reach their row limit.
-// Turning the switch off is held for a second administrator, so the cleanup clears it directly.
+// Turning the switch off is held for a second administrator, so the reset clears that hold too.
 
 test.describe.configure({ mode: "serial" });
 
@@ -47,12 +47,10 @@ let totpSecret = "";
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
   await createTestAdmin(SUBJECT);
-  await clearSecondApprover();
 });
 
-// The held card leaves a pending request behind, and the next spec's Settings switch is
-// disabled while one stands, so the switch and its request are cleared together.
-async function clearSecondApprover(): Promise<void> {
+// A hold left pending disables the switch on every later spec's Settings screen.
+async function resetSecondApproval(): Promise<void> {
   const handle = openDbHandle(readFixtures().databaseUrl);
   try {
     await handle.query(
@@ -69,7 +67,7 @@ async function clearSecondApprover(): Promise<void> {
 }
 
 test.afterAll(async () => {
-  await clearSecondApprover();
+  await resetSecondApproval();
 });
 
 function naming(label: string): string {
@@ -219,22 +217,27 @@ test("Assistant actions reads that plan back in words, grouped and in order", as
   ).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Step" })).toHaveCount(0);
 
-  // The four steps ran as one plan, so one heading counts them. A page holds 50 rows of the
-  // whole workspace, so which of its steps share that page is not this screen's promise.
-  await expect(
-    page.getByTestId("qcms-agent-audit-plan").filter({
-      hasText: `Plan of 4 steps, confirmed by ${EMAIL}`,
-    }),
-  ).toHaveCount(1);
-
   const table = page.getByRole("table", { name: /assistant/iu });
-  await expect(table).toContainText(
-    /Created an access group|Granted an access group|Revoked an access group|Removed an access group/u,
-  );
-  await expect(table).toContainText("Access groups");
+  // The four steps ran as one plan, so one row group holds them under one heading. Every
+  // assertion below reads that group, not whichever of the workspace's rows share the page.
+  const plan = table.locator("tbody").filter({
+    hasText: `Plan of 4 steps, confirmed by ${EMAIL}`,
+  });
+  await expect(plan).toHaveCount(1);
+  await expect(plan.getByTestId("qcms-agent-audit-plan")).toHaveCount(1);
+
+  for (const act of [
+    "Created an access group",
+    "Granted an access group",
+    "Revoked an access group",
+    "Removed an access group",
+  ]) {
+    await expect(plan.getByRole("row").filter({ hasText: act })).toHaveCount(1);
+  }
+  await expect(plan).toContainText("Access groups");
   // A group this workspace no longer holds still reads as the group it was.
-  await expect(table).toContainText("Access group:");
-  await expect(table).toContainText("Removed since");
+  await expect(plan).toContainText("Access group:");
+  await expect(plan).toContainText("Removed since");
   await expect(table).not.toContainText(/\b(tm|frm|q)_[a-z0-9]/u);
   await expect(table).not.toContainText("access.groupCreate");
   await expect(table).not.toContainText("/workspaces/[workspaceId]/access-groups");
@@ -256,7 +259,7 @@ test("confirms the second-approver switch on its own screen", async ({ page }) =
   expect(auditDelta(before, await auditTally())).toEqual({
     "workspace.settings": 1,
   });
-  await clearSecondApprover();
+  await resetSecondApproval();
 });
 
 // Criterion 91: turning the rule off is held for an Approver, so the card holds the plan at
@@ -288,5 +291,5 @@ test("holds the card when turning the switch off waits for an Approver", async (
   await expect(twoPerson(page)).toBeChecked();
 
   expect(auditDelta(before, await auditTally())).toEqual({ "workspace.settings": 2 });
-  await clearSecondApprover();
+  await resetSecondApproval();
 });

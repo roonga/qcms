@@ -7,6 +7,7 @@ import { Alert } from "@/components/kit";
 import { moveDestinations } from "@/lib/forms/move";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { formTitleSubject } from "@/lib/server/form-title";
 import { getForm } from "@/lib/server/forms";
 import { readMyAccess } from "@/lib/server/membership";
 import { readMovePreview } from "@/lib/server/move-form";
@@ -20,7 +21,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("move", formId));
+  return pageMetadata(formSectionName("move", await formTitleSubject(formId)));
 }
 
 /* The destination is a query parameter so the preview is server-rendered: who gains and who

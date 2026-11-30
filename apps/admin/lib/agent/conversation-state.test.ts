@@ -234,13 +234,16 @@ describe("the stored conversation", () => {
   });
 });
 
-describe("the agent builder's conversation key", () => {
-  it("differs per user, per workspace and per form", () => {
+describe("the builder's conversation key", () => {
+  it("differs per user and per form, and not with the switcher, since a form has one workspace", () => {
     const base = builderConversationKey("usr_1", "ws_a", "frm_a");
     expect(builderConversationKey("usr_2", "ws_a", "frm_a")).not.toBe(base);
-    expect(builderConversationKey("usr_1", "ws_b", "frm_a")).not.toBe(base);
+    expect(builderConversationKey("usr_1", "ws_b", "frm_a")).toBe(base);
     expect(builderConversationKey("usr_1", "ws_a", "frm_b")).not.toBe(base);
     expect(builderConversationKey("usr_1", "ws_a", null)).not.toBe(base);
+    expect(builderConversationKey("usr_1", "ws_b", null)).not.toBe(
+      builderConversationKey("usr_1", "ws_a", null),
+    );
   });
 
   it("is never the dock's key, and cannot be forged into another entry by a separator", () => {
@@ -248,7 +251,7 @@ describe("the agent builder's conversation key", () => {
     expect(key).not.toBe(CONVERSATION_STORAGE_KEY);
     expect(key.startsWith(BUILDER_CONVERSATION_PREFIX)).toBe(true);
     expect(builderConversationKey("usr:1", "ws", "frm")).not.toBe(
-      builderConversationKey("usr", "1:ws", "frm"),
+      builderConversationKey("usr", "ws", "1:frm"),
     );
   });
 

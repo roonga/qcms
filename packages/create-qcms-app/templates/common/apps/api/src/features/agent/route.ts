@@ -11,6 +11,7 @@ import {
   makeAcceptProposalHandler,
   makeAgentChangesHandler,
   makeAssistHandler,
+  makeHeldCardHandler,
   makeScreenAssistHandler,
 } from "./handler.js";
 import {
@@ -18,6 +19,7 @@ import {
   AcceptProposalResponse,
   AgentChangesResponse,
   AssistBody,
+  HeldCardBody,
   ScreenAssistBody,
 } from "./schema.js";
 
@@ -106,6 +108,29 @@ export const screenAssistRoute = createRoute({
   ...withScopes("forms:read"),
 });
 
+export const heldCardRoute = createRoute({
+  method: "post",
+  path: "/forms/{id}/draft/proposed/card",
+  summary: "Mint the card that saves a held proposal to the question library (admin, flag-gated)",
+  description:
+    "Reads the builder's held proposal and the hold token a turn signed over it, bound to the " +
+    "caller and the form. Repeats every propose-time check against the library and the draft as " +
+    "they stand, then returns an ordinary plan card with a ten-minute proposal token and one " +
+    "draft edit token per placement. It runs nothing and writes nothing: the library writes run " +
+    "only from Confirm on that card, through the `question.*` routes.",
+  tags,
+  request: {
+    params: FormIdParam,
+    body: jsonBody(HeldCardBody),
+  },
+  responses: {
+    // No content schema: the card is the `plan` event's own shape, which the admin already reads.
+    200: { description: "The plan card and the placements' edit tokens; nothing has run" },
+    ...errorResponses(400, 401, 403, 404, 409, 429),
+  },
+  ...withScopes("forms:write"),
+});
+
 /** Mounted whatever the flag, so the wizard reads one shape; with the flag off no new change is recorded. */
 export const agentChangesRoute = createRoute({
   method: "get",
@@ -158,7 +183,10 @@ export const registerFormsAssist: SliceRegistrar = (group, deps: Deps): void => 
   const limiter = assistLimiter(deps);
   group.use("/forms/:id/draft/assist", limiter);
   group.use("/assist", limiter);
+  // It makes no provider call, but it mints a proposal token outside a turn, so it spends the turn budget.
+  group.use("/forms/:id/draft/proposed/card", limiter);
   group.openapi(assistRoute, makeAssistHandler(deps));
   group.openapi(screenAssistRoute, makeScreenAssistHandler(deps));
   group.openapi(acceptProposalRoute, makeAcceptProposalHandler(deps));
+  group.openapi(heldCardRoute, makeHeldCardHandler(deps));
 };

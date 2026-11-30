@@ -29,6 +29,7 @@ import type {
 } from "../forms/types.ts";
 import type { QuestionListItem } from "../questions/types.ts";
 
+import type { HeldProposalWire } from "../agent/held-proposal.ts";
 import { proposalHeaders, type AgentProposalRef } from "./agent-proposal.ts";
 import { adminApiFetch } from "./api.ts";
 import type { AssistConversationRelay, AssistParamsRelay } from "./assist-request.ts";
@@ -375,6 +376,8 @@ export function assist(
     readonly viewerToday?: string;
     readonly viewerNow?: string;
     readonly viewerZone?: string;
+    /** The builder's held proposal, which the API refuses unless its hold token vouches for it. */
+    readonly proposed?: HeldProposalWire;
   },
 ): Promise<Response> {
   return adminApiFetch(session, `/forms/${encodeURIComponent(formId)}/draft/assist`, {
@@ -523,12 +526,30 @@ function parseInstanceOutcomes(raw: unknown): readonly InstanceOutcome[] | undef
   return parsed;
 }
 
+/**
+ * The card that saves a held proposal, minted from its hold token. Nothing runs: Confirm on the
+ * card is what runs the library writes, and the placements are edits saved after it.
+ */
+export async function heldCard(
+  session: AdminSession,
+  formId: string,
+  proposed: HeldProposalWire,
+): Promise<ApiResult<unknown>> {
+  return read<unknown>(
+    await adminApiFetch(session, `/forms/${encodeURIComponent(formId)}/draft/proposed/card`, {
+      method: "POST",
+      body: { proposed },
+    }),
+  );
+}
+
 /** Preview the unsaved edit; walk-through answers are forwarded only, never logged, stored or echoed here. */
 export async function previewDraft(
   session: AdminSession,
   formId: string,
   request: {
     readonly definition: DraftForm;
+    readonly proposed?: HeldProposalWire;
     readonly answers: Readonly<Record<string, unknown>>;
     /** Preview has no session roster; mint hypothetical instance IDs from each group count and qualify answers with them. */
     readonly instances?: Readonly<Record<string, readonly string[]>>;

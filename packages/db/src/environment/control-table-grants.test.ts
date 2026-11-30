@@ -111,6 +111,10 @@ const LINK_KIND_MIGRATION = fileURLToPath(
   new URL("../../migrations/0014_access_audit_link_kind.sql", import.meta.url),
 );
 
+const WORKSPACE_KIND_MIGRATION = fileURLToPath(
+  new URL("../../migrations/0017_site_audit_workspace_kind.sql", import.meta.url),
+);
+
 describe("the `form_releases` grants", () => {
   const sql = readFileSync(MIGRATION, "utf8");
 
@@ -329,8 +333,8 @@ describe("the site audit's grants (criterion 112)", () => {
 
   it("pins the site kinds it shipped with and the access audit's eleven at the database", () => {
     expect(sql).toContain(`CONSTRAINT "${SITE_AUDIT_KIND_CHECK}"`);
-    // The fifth kind, `logo`, arrives with the takedown in 0012 and is asserted there.
-    for (const kind of SITE_AUDIT_KINDS.filter((name) => name !== "logo")) {
+    // `logo` arrives with the takedown in 0012 and `workspace` in 0017, each asserted there.
+    for (const kind of SITE_AUDIT_KINDS.filter((name) => name !== "logo" && name !== "workspace")) {
       expect(sql).toContain(`'${kind}'`);
     }
     // The twelfth access kind, `link`, arrives in 0014 and is asserted there.
@@ -390,7 +394,23 @@ describe("the logo takedown's function and the fifth site audit kind", () => {
 
   it("pins the fifth site audit kind at the database", () => {
     expect(sql).toContain(`CONSTRAINT "${SITE_AUDIT_KIND_CHECK}"`);
+    // `workspace` arrives in 0017 and is asserted there.
+    for (const kind of SITE_AUDIT_KINDS.filter((name) => name !== "workspace")) {
+      expect(sql).toContain(`'${kind}'`);
+    }
+  });
+});
+
+describe("the sixth site audit kind", () => {
+  const sql = readFileSync(WORKSPACE_KIND_MIGRATION, "utf8");
+
+  it("rebuilds the kind CHECK with every site kind, `workspace` included", () => {
+    expect(sql).toContain(`CONSTRAINT "${SITE_AUDIT_KIND_CHECK}"`);
     for (const kind of SITE_AUDIT_KINDS) expect(sql).toContain(`'${kind}'`);
+  });
+
+  it("changes no grant, because the control role already holds INSERT on the table", () => {
+    expect(sql).not.toMatch(/\b(GRANT|REVOKE)\b/);
   });
 });
 

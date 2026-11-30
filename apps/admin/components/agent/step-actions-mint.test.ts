@@ -83,7 +83,7 @@ beforeEach(() => {
   mintLinksAction.mockResolvedValue({ status: "minted", links: LINKS });
 });
 
-describe("the step that mints links", () => {
+describe("the step that creates links", () => {
   it("hands the card every address it produced", async () => {
     const card = await runMint();
 
@@ -124,7 +124,7 @@ describe("the step that mints links", () => {
     expect(card.steps[0]?.message).toBe(t("forms.links.notLiveHere"));
   });
 
-  it("reveals nothing when the mint produced nothing", async () => {
+  it("reveals nothing when the creation produced nothing", async () => {
     mintLinksAction.mockResolvedValue({ status: "minted", links: [] });
 
     const card = await runMint();

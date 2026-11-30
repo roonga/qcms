@@ -313,6 +313,22 @@ test("New workspace names its refusals, then opens with the four starter groups"
     await expect(groups.getByRole("row", { name: new RegExp(`^${group}`, "u") })).toBeVisible();
   }
   await expect(created.getByTestId("qcms-workspace-checklist").getByRole("link")).toHaveCount(3);
+
+  await open(page, "/site/audit?kind=workspace");
+  const siteAudit = page.getByTestId("qcms-site-audit-table");
+  await expect(
+    siteAudit
+      .getByRole("listitem")
+      .filter({ hasText: `created the workspace ${WORKSPACE_NAME}` })
+      .first(),
+  ).toContainText(`Also in ${WORKSPACE_NAME} audit`);
+  await expect(siteAudit).not.toContainText("workspace=created");
+  await expect(siteAudit).not.toContainText("name=");
+
+  await open(page, `/workspaces/${await workspaceIdOf(WORKSPACE_NAME)}/audit`);
+  await expect(page.getByTestId("qcms-access-audit")).toContainText(
+    "created this workspace with its starter groups",
+  );
 });
 
 test("a Workspace administrator's switch-off is held for an approver", async ({ page }) => {

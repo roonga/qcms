@@ -507,8 +507,10 @@ export interface CardFooterProps {
   readonly input: string;
   readonly onInput: (value: string) => void;
   readonly idBase: string;
-  /** Only the view the operator is looking at reports the outcome and pulls focus to it. */
+  /** Only the view the operator is looking at reports the outcome. */
   readonly reportsResult: boolean;
+  /** A card that has just settled takes focus to its outcome; a kept one reported it already. */
+  readonly focusesResult: boolean;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
   readonly onStop: () => void;
@@ -527,8 +529,8 @@ export function CardFooter(props: CardFooterProps): React.ReactElement {
   const resultRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    if (settled !== undefined && props.reportsResult) resultRef.current?.focus();
-  }, [props.reportsResult, settled]);
+    if (settled !== undefined && props.focusesResult) resultRef.current?.focus();
+  }, [props.focusesResult, settled]);
 
   return (
     <footer className="qcms-acard__foot">

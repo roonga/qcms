@@ -188,8 +188,6 @@ function evaluateOrThrow(
 
 interface RenderedQuestions {
   readonly visibleQuestions: string[];
-  /** Parallel to `visibleQuestions`. */
-  readonly questionIds: QuestionId[];
   readonly values: StepResponse["values"];
 }
 
@@ -210,7 +208,6 @@ function renderedQuestions(
   paginated: ReadonlySet<InstanceId>,
 ): RenderedQuestions {
   const visibleQuestions: string[] = [];
-  const questionIds: QuestionId[] = [];
   const values: Record<string, AnswerValue> = {};
   for (const entry of flow.visible) {
     if (entry.stepId !== view.stepId) continue;
@@ -226,11 +223,10 @@ function renderedQuestions(
     // qualified answer key can say which (ADR-42, ADR-43).
     const key = answerKey(entry.questionId, entry.instanceId);
     visibleQuestions.push(key);
-    questionIds.push(entry.questionId);
     const held = answers.get(key);
     if (held !== undefined) values[key] = held;
   }
-  return { visibleQuestions, questionIds, values };
+  return { visibleQuestions, values };
 }
 
 /**
@@ -359,7 +355,7 @@ function project(
   const { view, stepIndex } = renderTarget(flow, requestedIndex, unopened);
 
   let step: StepResponse["step"] = null;
-  let rendered: RenderedQuestions = { visibleQuestions: [], questionIds: [], values: {} };
+  let rendered: RenderedQuestions = { visibleQuestions: [], values: {} };
   // Both halves travel to the client in `view` below, so the renderer draws one instance
   // without deriving anything (R2).
   const group = view === null ? undefined : paginatingGroup(snapshot, view.stepId);
@@ -397,21 +393,19 @@ function project(
     // Views, not steps: a three-instance group is three pages and the indicator says
     // three (ADR-28).
     progress: { stepIndex, totalVisibleSteps: stepViewsOf(flow).length },
-    steps: stepRail(snapshot, flow, stepIndex, rendered, unopened),
+    steps: stepRail(snapshot, flow, stepIndex, unopened),
     progressMode: snapshot.appearance?.progress ?? "top-indicator",
   };
 }
 
 /**
  * Titles are authored text and states come from this session's own flow, so neither a
- * rule's condition nor another session's data can reach the rail. Question labels are
- * the rendered view's visible ones only.
+ * rule's condition nor another session's data can reach the rail.
  */
 function stepRail(
   snapshot: LoadedSnapshot,
   flow: FlowState,
   servedIndex: number,
-  rendered: RenderedQuestions,
   unopened?: UnopenedGroups,
 ): StepResponse["steps"] {
   const definition = snapshot.frozen.definition;
@@ -428,33 +422,13 @@ function stepRail(
   });
   return entries.map((entry, index) => {
     const step = definition.steps[index];
-    const base = {
+    return {
       stepId: entry.stepId,
       label: step === undefined ? "" : text(step.title),
       state: entry.state,
       cursor: entry.cursor,
     };
-    if (entry.state !== "current") return base;
-    return { ...base, questions: questionLabels(snapshot, rendered, text) };
   });
-}
-
-/** One entry per question: a repeated question's later instances add nothing to name. */
-function questionLabels(
-  snapshot: LoadedSnapshot,
-  rendered: RenderedQuestions,
-  text: (value: QuestionDefinition["label"]) => string,
-): { key: string; label: string }[] {
-  const seen = new Set<QuestionId>();
-  const labels: { key: string; label: string }[] = [];
-  rendered.questionIds.forEach((questionId, index) => {
-    const key = rendered.visibleQuestions[index];
-    const definition = snapshot.questionById.get(questionId);
-    if (seen.has(questionId) || key === undefined || definition === undefined) return;
-    seen.add(questionId);
-    labels.push({ key, label: text(definition.label) });
-  });
-  return labels;
 }
 
 /**

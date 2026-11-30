@@ -13,6 +13,7 @@ import { exportableVersions } from "@/lib/ops/export";
 import { clampedPage } from "@/lib/ops/paging";
 import { parseResponseQuery } from "@/lib/ops/response-filters";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { operationsTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";
 import { appLocale } from "@/lib/server/config";
 import { getForm } from "@/lib/server/forms";
@@ -28,7 +29,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("responses", formId));
+  return pageMetadata(formSectionName("responses", await operationsTitleSubject(formId)));
 }
 
 function UnavailableResponses({

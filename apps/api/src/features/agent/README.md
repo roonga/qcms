@@ -41,7 +41,7 @@ flag-gated, and streams rather than returning a modelled JSON body.
 | `contexts/`                             | The per-screen context builders, grouped by area, each checking its own SEC-3 cell before it reads anything.                                                                                                                             |
 | `contexts/reads.ts`                     | One read port per admin GET route, each taking the subject ids the call names and re-making that screen's own read check against the subject it resolved. A port that spans workspaces narrows to the ones the caller holds its cell in. |
 | `tools/registry.ts`                     | The frozen tool registry, the single dispatch door, and the provider tool set built from the list this caller's grants reach.                                                                                                            |
-| `tools/edit.ts`                         | The agent builder's four edit tools: each changes the turn's copy of the open draft and records one draft-scoped edit. Nothing is saved here.                                                                                            |
+| `tools/edit.ts`                         | The builder's four edit tools: each changes the turn's copy of the open draft and records one draft-scoped edit. Nothing is saved here.                                                                                                  |
 | `prompts/`                              | Every word the model is sent, as Markdown: the system prompt's sections, one file per tool description and one per action kind. `prompts.generated.ts` is built from them by `pnpm prompts:generate`.                                    |
 | `system-prompt.ts`                      | The versioned system prompt: the generated sections joined, with the kernel's own contracts filled in. Reviewed like code.                                                                                                               |
 | `assistant.ts`                          | The `streamText` tool loop, the stop-reason mapping, and the provider selector.                                                                                                                                                          |
@@ -71,7 +71,7 @@ operational state (`count_links`, `list_links`, `list_webhooks`,
 preview verbs (`project_draft`, `test_rule`) and the draft verbs
 (`propose_questions`, `propose_draft`, `validate_draft`). Beside them sits
 `propose_plan`, which executes nothing. There is no generic GET passthrough.
-Publish, erase, link minting, webhook configuration and every read of response
+Publish, erase, link creation, webhook configuration and every read of response
 **content** are absent from the module, so an agent cannot call them however it
 is prompted, jailbroken or swapped.
 
@@ -189,7 +189,7 @@ one card can be `form.create`, a `question.create` per new question, then
 `form.saveDraft` pinning them. Publishing stays a separate card.
 
 The digest binds the whole draft the card displayed, with one deliberate
-exclusion: the `formId` inside the definition is the create step's own minted
+exclusion: the `formId` inside the definition is the create step's own generated
 value and the model never names it, so the step's own `formId` argument binds the
 subject instead. `normaliseArgs` strips it on the propose side and
 `recomputeArgs` strips it from the request, so the two sides digest the same
@@ -377,7 +377,7 @@ puts that kind alone up for review: `propose-form-settings`,
 `propose-webhook-deactivate`, `propose-webhook-redeliver`,
 `propose-access-group-create`, `propose-access-group-remove`,
 `propose-access-grant`, `propose-access-revoke`, `propose-member-role`,
-`propose-workspace-settings`, and the agent builder's `builder-edits`,
+`propose-workspace-settings`, and the builder's `builder-edits`,
 `builder-undo`, `builder-open-wizard`, `builder-library-question`,
 `builder-injection`, `builder-edit-cap` and `builder-first-edits` (three edits on
 a new form's empty first draft, a step added first).
@@ -583,8 +583,8 @@ redirects, and the card shows a link to what it made, built from the kind's own 
 so it can never point at a route handler.
 
 One member of the request is unbound by the digest on purpose: `POST /admin/forms` carries
-a `formId` the admin derives from the slug with the function the screen uses, and the model
-never names it, so binding the slug binds everything a proposal can choose.
+a `formId` the admin derives from the identifier with the function the screen uses, and the model
+never names it, so binding the identifier binds everything a proposal can choose.
 
 ## A question definition travels in the arguments
 
@@ -613,7 +613,7 @@ have kept.
 
 ## A card-less builder edit carries a token, not a card
 
-Draft edits from the agent builder take no Confirm (Q14), so the save carries
+Draft edits from the builder take no Confirm (Q14), so the save carries
 what a card carried. The turn mints one token per op with `mintTurnEditTokens`,
 each bound to the user, the form, the turn, its index under the 25-a-turn cap,
 the op, the revision it applies to, the newest published version and the digest
@@ -632,7 +632,7 @@ edit (Q22): the token is refused on every route but the draft save. The
 wizard's read takes provenance from these rows alone, never from the draft's
 `agentAssisted` flag, which no request body sets.
 
-## The agent builder's tools
+## The builder's tools
 
 The builder's turn is `POST /admin/forms/:id/draft/assist` with the screen
 `/forms/[formId]/build`. Only that route builds the builder's port, because only it
@@ -652,9 +652,9 @@ act a Confirm card, and no edit tool or wizard.
   (`BUILDER_ACTION_KINDS`): a new or changed library question is a Confirm card with
   its own token and audit row, never an edit (Q22). A key-set test pins both and
   fails on a publish, release, link or webhook kind by name or by route.
-- **One mint per turn.** Each edit applies to the turn's working copy of the draft,
+- **One token set per turn.** Each edit applies to the turn's working copy of the draft,
   must still parse, and must change something; the 26th is refused. When the turn
-  ends cleanly the tokens are minted once, through `mintTurnEditTokens`, and one
+  ends cleanly the tokens are created once, through `mintTurnEditTokens`, and one
   `edits` event carries every edit in order with its token and the whole draft it
   leaves. The browser applies them through `PUT /admin/forms/{id}/draft`, the one
   save path, which writes their audit rows and refuses a body other than the one

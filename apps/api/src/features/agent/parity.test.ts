@@ -219,7 +219,7 @@ describe("what each role is offered, for each environment", () => {
   });
 });
 
-describe("the agent builder's own key sets", () => {
+describe("the builder's own key sets", () => {
   it("offers the library writes and the theme acts, and no publish, release, link or webhook kind", () => {
     const offered = ACTION_KIND_NAMES.filter((name) =>
       offeredFor({

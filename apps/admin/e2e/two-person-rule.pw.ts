@@ -29,8 +29,9 @@ let approverSecret = "";
 
 let proposalId = "";
 
-// Reset the shared switch even after failure: serial retries restart at the test that expects it off.
-async function resetSharedSwitch(): Promise<void> {
+// The first test reads the switch off and expects to be able to move it, so this spec owns that
+// starting state rather than inheriting whatever an earlier spec left in the shared workspace.
+async function resetWorkspaceRule(): Promise<void> {
   const handle = openDbHandle(readFixtures().databaseUrl);
   try {
     await handle.query(
@@ -41,25 +42,24 @@ async function resetSharedSwitch(): Promise<void> {
       `update control."organization" set "requireSecondApprover" = false where id = $1`,
       [WORKSPACE_ID],
     );
-    // Fail if no workspace row matched, or cleanup could report success while leaving the switch enabled.
+    // Fail if no workspace row matched, or the reset could report success while leaving the switch enabled.
     if (updated.rows.length === 0 && (updated as { rowCount?: number }).rowCount === 0) {
-      throw new Error(`the two-person cleanup matched no workspace for ${WORKSPACE_ID}`);
+      throw new Error(`the two-person reset matched no workspace for ${WORKSPACE_ID}`);
     }
   } finally {
     await handle.close();
   }
 }
 
-// Establish the precondition rather than inherit it: the workspace is shared, and a pending
-// request another spec left behind serves the Settings switch disabled.
 test.beforeAll(async () => {
   await createTestAdmin(PROPOSER);
   await createTestAdmin(APPROVER);
-  await resetSharedSwitch();
+  await resetWorkspaceRule();
 });
 
+// Reset the shared switch even after failure: serial retries restart at the test that expects it off.
 test.afterAll(async () => {
-  await resetSharedSwitch();
+  await resetWorkspaceRule();
 });
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -109,9 +109,8 @@ async function setTwoPersonSwitch(page: Page, on: boolean): Promise<void> {
   await page.goto(`/workspaces/${WORKSPACE_ID}/settings`);
   await waitForHydration(page);
   const control = twoPersonControl(page);
-  // Click the label: React Aria hides the checkbox input, so input-targeted actions cannot reach it.
   if ((await control.isChecked()) === on) return;
-  await page.getByText("Second approval in production", { exact: true }).click();
+  await twoPersonLabel(page).click();
   await expect(control).toBeChecked({ checked: on });
   await page.getByRole("button", { name: "Save settings" }).click();
 
@@ -135,6 +134,12 @@ function twoPersonControl(page: Page) {
     name: "Second approval in production",
     exact: true,
   });
+}
+
+// React Aria hides the checkbox input, so a click has to land on its own label; reaching that label
+// through the control keeps another screen's wording from making the text ambiguous.
+function twoPersonLabel(page: Page) {
+  return twoPersonControl(page).locator("xpath=ancestor::label[1]");
 }
 
 function pendingPanel(page: Page) {
@@ -320,7 +325,7 @@ test("the requester's own switch-off waits for an Approver, and they cannot deci
   await waitForHydration(page);
   await expect(twoPersonControl(page)).toBeChecked();
 
-  await page.getByText("Second approval in production", { exact: true }).click();
+  await twoPersonLabel(page).click();
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByTestId("qcms-second-approval-held")).toContainText(
     "waiting for an Approver",
@@ -349,6 +354,8 @@ test("the requester's own switch-off waits for an Approver, and they cannot deci
   await expect(requests).toContainText("asked to turn Second approval off.");
   await expect(requests).toContainText("You asked for this, so somebody else decides it.");
   await expect(requests.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
+
+  await expectNoHorizontalScroll(page, "the held request on the audit screen");
 
   await clearPendingRequests();
 });

@@ -132,11 +132,17 @@ export const EditAppearanceInput = z.strictObject({
   pageTint: z.boolean().optional().describe("Tint the page background with the brand colour."),
 });
 
-/** What the model learns of an edit: whether it applied, and the draft's advisory verdict after it. */
+/**
+ * What the model learns of an edit: whether it applied to the turn's working copy, that it
+ * is not saved, and the draft's advisory verdict after it. `saved` is false on every result
+ * an edit tool answers, accepted or refused, because the save happens after the turn.
+ */
 export const EditToolOutput = z.strictObject({
   accepted: z.boolean(),
   edit: z.number().int().optional(),
   reason: z.string().optional(),
+  saved: z.literal(false),
+  savedBy: z.literal("turn-end"),
   valid: z.boolean().optional(),
   issues: z.array(z.unknown()).optional(),
   warnings: z.array(z.unknown()).optional(),

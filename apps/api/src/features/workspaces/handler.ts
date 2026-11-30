@@ -14,6 +14,7 @@ import {
   renameWorkspace,
   setWorkspaceShared,
   writeAccessAuditRow,
+  writeSiteAuditRow,
   writeSiteAuditWithMirror,
 } from "@roonga/qcms-db";
 import type { ArchiveBlockers, Executor, WorkspaceRow } from "@roonga/qcms-db";
@@ -23,6 +24,7 @@ import { parseFormId, type FormId } from "@roonga/qcms-core";
 import type { Deps } from "../../deps.js";
 import { ApiError } from "../../errors.js";
 import type { ApiEnv } from "../../openapi.js";
+import { textField } from "../membership/audit-detail.js";
 import { holdsStatement } from "../membership/policy.js";
 import { decideInWorkspace, holdsInstallationClaim } from "../membership/resolver.js";
 import { holdWorkspaceRequest } from "../membership/two-person.js";
@@ -219,7 +221,7 @@ export function makeRenameWorkspaceHandler(
 
 /**
  * The route row admits a Site administrator only. The workspace, its first Workspace
- * administrator, the four starter groups and the audit row are one transaction.
+ * administrator, the four starter groups and both audit rows are one transaction.
  */
 export function makeCreateWorkspaceHandler(
   deps: Deps,
@@ -245,18 +247,27 @@ export function makeCreateWorkspaceHandler(
 
     let created: WorkspaceRow;
     try {
-      created = await exec.transaction(
-        async (tx) =>
-          (
-            await createWorkspaceWithStarterGroups(tx, {
-              name: body.name,
-              slug: body.slug,
-              firstAdministratorId,
-              actor: principal.userId,
-              occurredAt: deps.clock.now(),
-            })
-          ).workspace,
-      );
+      created = await exec.transaction(async (tx) => {
+        const occurredAt = deps.clock.now();
+        const { workspace } = await createWorkspaceWithStarterGroups(tx, {
+          name: body.name,
+          slug: body.slug,
+          firstAdministratorId,
+          actor: principal.userId,
+          occurredAt,
+        });
+        // The create already wrote this workspace's own row, so the site row names the
+        // workspace without a mirror of its own.
+        await writeSiteAuditRow(tx, {
+          actor: principal.userId,
+          subject: workspace.id,
+          workspaceId: workspace.id,
+          kind: "workspace",
+          detail: `workspace=created ${textField("name", workspace.name)}`,
+          occurredAt,
+        });
+        return workspace;
+      });
     } catch (err: unknown) {
       // The pre-read cannot close the race for the slug; the unique index does.
       if (isUniqueViolation(err)) throw fail.slugTaken(body.slug);
