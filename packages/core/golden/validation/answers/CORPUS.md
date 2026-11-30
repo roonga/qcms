@@ -52,7 +52,11 @@ is a flow concern (I9), and the submission half carries it.
 
 - `definition` - a whole `QuestionDefinition`, inline rather than a fixture
   reference, so a scenario is self-contained and a fixture edit can never change
-  what a frozen scenario means. `required` and `constraints` may be omitted.
+  what a frozen scenario means. `required` and `constraints` may be omitted. The
+  sibling half reaches the same end differently, carrying its own copies of the
+  forms and questions it pins under `../forms/` and `../questions/`, because a
+  `prepareSubmission` scenario needs a published form and an inline one would be
+  unreadable.
 - `value` - the **raw** value, handed over uncanonicalized, so NFC normalization
   and multi-choice deduplication stay part of the asserted surface.
 - `today` - **optional and absent from every scenario so far.** The resolution day

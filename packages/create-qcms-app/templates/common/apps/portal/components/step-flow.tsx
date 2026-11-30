@@ -338,9 +338,6 @@ export function StepFlow({
    * which fields it refused rather than leaving them to be re-derived.
    */
   const [submitMissing, setSubmitMissing] = useState<readonly string[]>([]);
-  // Set while a Submit refusal is landing, so the step-change effect leaves focus to
-  // the error summary instead of taking it to the step heading.
-  const refusalLandingRef = useRef(false);
   const prevReadyRef = useRef<boolean>(initial.flowState.readyToSubmit);
 
   // Keeps the ref the queued gate reads in step with the state.
@@ -620,19 +617,12 @@ export function StepFlow({
         // A count refusal has no field to show a message beside, so it gets a
         // page-level one.
         setCountRefused(refusal.countRefused);
-        // Always a round trip, never only when the refusal names another step: the
-        // snapshot this press submitted from is what the sweep just disagreed with, so
-        // a refusal on the rendered step needs the step re-read or the summary draws
-        // from a flow state that still believes the form is ready.
+        // Navigate only where there is somewhere to go. A refusal naming the rendered
+        // step is reported from the sweep's own set below instead, which is what the
+        // submit actually refused, where the flow state this press submitted from
+        // still believes the form is ready.
         const target = refusalTarget(snapshotRef.current.steps, refusal);
-        // Landing is the refusal's own, so the step-change effect leaves focus for the
-        // error summary rather than taking it to the heading (WCAG 3.3.1).
-        refusalLandingRef.current = true;
-        // A refusal this build cannot place still re-reads the rendered step, which is
-        // where the respondent is: there is nowhere better to take them.
-        const to = target.kind === "view" ? target.cursor : "current";
-        if ((await doNavigate(to)) === "failed") {
-          refusalLandingRef.current = false;
+        if (target.kind === "view" && (await doNavigate(target.cursor)) === "failed") {
           reportFailure({ kind: "advance" });
           return "ok";
         }
@@ -854,14 +844,10 @@ export function StepFlow({
     );
 
     // A different step lands focus at its heading, so keyboard and screen-reader users
-    // start at the top of it - unless a Submit refusal is what brought them here, in
-    // which case the error summary is the thing to land on (WCAG 3.3.1).
+    // start at the top of it. A Submit refusal's landing then moves focus on to the
+    // error summary, whose own effect runs after this one and is what that respondent
+    // has to read (WCAG 3.3.1).
     if (delta.stepChanged && previous !== undefined) {
-      if (refusalLandingRef.current) {
-        refusalLandingRef.current = false;
-        focusedAtUpdateRef.current = undefined;
-        return;
-      }
       const heading = container?.querySelector<HTMLElement>("h1, h2");
       if (heading) {
         heading.tabIndex = -1;
@@ -870,7 +856,6 @@ export function StepFlow({
       focusedAtUpdateRef.current = undefined;
       return;
     }
-    refusalLandingRef.current = false;
 
     const focused = focusedAtUpdateRef.current;
     focusedAtUpdateRef.current = undefined;

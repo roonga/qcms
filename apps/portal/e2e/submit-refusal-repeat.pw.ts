@@ -53,6 +53,9 @@ async function walkToNote(page: Page): Promise<string> {
   );
   await page.getByRole("button", { name: ADD }).click();
   expect((await added).status()).toBe(200);
+  // An Add on a paginated group appends a VIEW rather than redrawing this one, so the
+  // second instance is one Continue away.
+  await continueStep(page);
   await expect(page.getByRole("heading", { name: "Vehicle 2" })).toBeVisible();
   await fillPlate(page, "BBB222");
 
@@ -134,6 +137,9 @@ test("a Submit refusal on the RENDERED step says so instead of nothing", async (
   await expect(summary).toBeVisible();
   await expect(summary).toContainText(NOTE);
   await expect(page).not.toHaveURL(/\/done$/);
+  // Drawn from the sweep's own set rather than re-derived: the flow state this press
+  // submitted from still lists the note as answered, so re-deriving would say nothing.
+  await expect(summary).toBeFocused();
 });
 
 test.describe("without scripting", () => {
