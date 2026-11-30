@@ -6,6 +6,7 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import {
   type AnswerMap,
+  documentOrder,
   type FormDefinition,
   type FrozenSnapshot,
   parseSessionId,
@@ -136,10 +137,36 @@ function detectAbuse(
   return undefined;
 }
 
-/** The 422 detail carries question ids only, never answer content. */
-function toSubmissionDetail(errors: readonly SubmissionError[]): {
+/**
+ * Which step a refusal belongs to, so the portal can land the respondent on it
+ * (task 123). Read off the definition rather than the flow state: a question is
+ * pinned in exactly one step whatever a rule has shown.
+ */
+function stepOfRefusal(
+  positions: ReturnType<typeof documentOrder>,
+  error: SubmissionError,
+): string | undefined {
+  switch (error.code) {
+    case "REPEAT_COUNT_OUT_OF_RANGE":
+      return positions.find((position) => position.groupId === error.groupId)?.stepId;
+    case "MISSING_REQUIRED":
+    case "INVALID_ANSWER":
+      return positions.find((position) => position.questionId === error.questionId)?.stepId;
+    case "UNKNOWN_QUESTION":
+    case "FLOW_EVALUATION_FAILED":
+      // One names an id outside the snapshot, so no step holds it; the other names
+      // nothing at all. Neither moves the respondent.
+      return undefined;
+  }
+}
+
+/** The 422 detail carries question ids and step ids only, never answer content. */
+function toSubmissionDetail(
+  definition: FormDefinition,
+  errors: readonly SubmissionError[],
+): {
   missingRequired: QuestionId[];
-  errors: readonly SubmissionError[];
+  errors: readonly (SubmissionError & { stepId?: string })[];
 } {
   const missingRequired = errors
     .filter(
@@ -147,7 +174,14 @@ function toSubmissionDetail(errors: readonly SubmissionError[]): {
         e.code === "MISSING_REQUIRED",
     )
     .map((e) => e.questionId);
-  return { missingRequired, errors };
+  const positions = documentOrder(definition);
+  return {
+    missingRequired,
+    errors: errors.map((error) => {
+      const stepId = stepOfRefusal(positions, error);
+      return stepId === undefined ? error : { ...error, stepId };
+    }),
+  };
 }
 
 /**
@@ -215,7 +249,7 @@ export function makeSubmitHandler(deps: Deps): RouteHandler<typeof submitRoute, 
           "SUBMISSION_INVALID",
           422,
           "The submission has missing or invalid required answers",
-          toSubmissionDetail(prepared.error),
+          toSubmissionDetail(snapshot.definition, prepared.error),
         );
       }
       const locked = prepared.value;

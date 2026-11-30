@@ -58,6 +58,7 @@ import {
   DEFAULT_COMMIT_MOMENT,
 } from "@/lib/visible";
 import { rosterMap } from "@/lib/rosters";
+import { cursorForStep, readSubmitRefusal, type SubmitRefusal } from "@/lib/submit-refusal";
 import {
   focusAfterAdd,
   focusAfterRemoval,
@@ -87,22 +88,6 @@ async function readRefusal(res: Response): Promise<RefusalOutcome> {
 }
 
 type RoundTrip = "ok" | "failed" | "leaving";
-
-/**
- * A count refusal (ADR-42) has no field to hang a message on, so without this branch a
- * blocked Submit draws an empty error summary and says nothing.
- */
-function isCountRefusal(details: unknown): boolean {
-  if (typeof details !== "object" || details === null) return false;
-  const errors = (details as { errors?: unknown }).errors;
-  if (!Array.isArray(errors)) return false;
-  return errors.some(
-    (entry) =>
-      typeof entry === "object" &&
-      entry !== null &&
-      (entry as { code?: unknown }).code === "REPEAT_COUNT_OUT_OF_RANGE",
-  );
-}
 
 function branchAnnouncement(added: readonly string[], removed: readonly string[]): string {
   if (added.length > 0) {
@@ -578,6 +563,29 @@ export function StepFlow({
     setSummaryRequest((count) => count + 1);
   }, []);
 
+  /**
+   * Recorded against the value the server holds for each refused field, so the message
+   * lives exactly as long as that value does, as an answer-save refusal's does.
+   */
+  const showRefusedFields = useCallback((refusal: SubmitRefusal): void => {
+    if (refusal.invalid.length === 0) return;
+    const snap = snapshotRef.current;
+    const messages = messagesOf(snap.step as unknown as A2UIStepDocument | null);
+    updateRejected((previous) => {
+      let next = previous;
+      for (const entry of refusal.invalid) {
+        const authored = authorMessageFor(messages.get(entry.field), entry.constraint);
+        next = withRejection(
+          next,
+          entry.field,
+          snap.values[entry.field],
+          authored ?? defaultAnswerMessage(entry, t("answer.invalid")),
+        );
+      }
+      return next;
+    });
+  }, [updateRejected]);
+
   const doSubmit = useCallback(async (): Promise<RoundTrip> => {
     try {
       const res = await fetch(`${basePath}/s/${encodeURIComponent(sessionId)}/submit`, {
@@ -593,9 +601,18 @@ export function StepFlow({
       }
       if (res.status === 422) {
         noteSuccess({ kind: "submitRefused" });
+        const refusal = readSubmitRefusal(errorDetailsOf(await readJsonSafely(res)));
         // A count refusal has no field to show a message beside, so it gets a
         // page-level one.
-        setCountRefused(isCountRefusal(errorDetailsOf(await readJsonSafely(res))));
+        setCountRefused(refusal.countRefused);
+        // The failing question may be on an earlier step, which is where the
+        // respondent has to be for its message to be on screen at all.
+        const cursor = cursorForStep(snapshotRef.current.steps, refusal.stepId);
+        if (cursor !== undefined && (await doNavigate(cursor)) === "failed") {
+          reportFailure({ kind: "advance" });
+          return "ok";
+        }
+        showRefusedFields(refusal);
         requestSummary();
         return "ok";
       }

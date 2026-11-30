@@ -10,9 +10,11 @@ import {
   batchAnswers,
   getStep,
   submitSession,
+  type ApiRailStep,
   type BatchRejection,
   type StepResponse,
 } from "@/lib/server/api";
+import { cursorForStep, readSubmitRefusal } from "@/lib/submit-refusal";
 import {
   apiErrorResponse,
   isSameOriginPost,
@@ -100,23 +102,6 @@ function recordBatchRejection(
   );
   const constraint = firstAnswerRejection(rejection.details)?.constraint;
   if (constraint !== undefined) constraints[field] = constraint;
-}
-
-/**
- * A count refusal (ADR-42) is the one sweep entry with no field to report against, so
- * it becomes a page-level notice. The shape is read rather than trusted, because
- * `details` crosses the BFF boundary as `unknown`.
- */
-function isCountRefusal(details: unknown): boolean {
-  if (typeof details !== "object" || details === null) return false;
-  const errors = (details as { errors?: unknown }).errors;
-  if (!Array.isArray(errors)) return false;
-  return errors.some(
-    (entry) =>
-      typeof entry === "object" &&
-      entry !== null &&
-      (entry as { code?: unknown }).code === "REPEAT_COUNT_OUT_OF_RANGE",
-  );
 }
 
 function fieldKey(questionId: string, instanceId?: string): string {
@@ -247,18 +232,43 @@ export async function POST(
     await clearSessionToken();
     return NextResponse.redirect(new URL(`${await currentBasePath()}/done`, request.url), 303);
   } catch (error) {
-    // A count refusal has no field to hang a message on, so it needs the page-level
-    // notice or the press returns the same step in silence. The notice rides as a
-    // catalogue key, so a cookie from an earlier build cannot render a blank banner.
-    if (error instanceof ApiError && isCountRefusal(error.details)) {
-      await writeStepContext({
-        values,
-        errors: {},
-        constraints: {},
-        missingRequired: [],
-        notice: "step.countOutOfRange",
-      });
-    }
-    return await backToStep(request, sessionId);
+    if (!(error instanceof ApiError)) return await backToStep(request, sessionId);
+    return await backToRefusedStep(request, sessionId, values, error, projection.steps);
   }
+}
+
+/**
+ * A Submit refusal names the step holding the failing question, so the respondent
+ * lands there with the message beside the field rather than on a step that re-renders
+ * in silence. A count refusal has no field to hang a message on, so it keeps the
+ * page-level notice; the notice rides as a catalogue key, so a cookie from an earlier
+ * build cannot render a blank banner.
+ */
+async function backToRefusedStep(
+  request: Request,
+  sessionId: string,
+  values: Record<string, A2UIAnswerValue>,
+  error: ApiError,
+  steps: readonly ApiRailStep[],
+): Promise<NextResponse> {
+  const refusal = readSubmitRefusal(error.details);
+  if (!refusal.refused) return await backToStep(request, sessionId);
+
+  const errors: Record<string, string> = {};
+  const constraints: Record<string, string> = {};
+  for (const entry of refusal.invalid) {
+    errors[entry.field] = defaultAnswerMessage(entry, t("answer.invalid"));
+    if (entry.constraint !== undefined) constraints[entry.field] = entry.constraint;
+  }
+
+  await writeStepContext({
+    values,
+    errors,
+    constraints,
+    missingRequired: refusal.missing,
+    ...(refusal.countRefused ? { notice: "step.countOutOfRange" } : {}),
+  });
+  // Omitting the cursor serves the first incomplete step, which is where a refusal
+  // this build cannot place belongs (ADR-28).
+  return await backToStep(request, sessionId, cursorForStep(steps, refusal.stepId));
 }
