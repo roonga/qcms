@@ -17,10 +17,36 @@ const BREACHED = "trace-safety-breached";
 const THEME = "trace-theme-derive";
 const REFUSED = "trace-appearance-refused";
 const STALE = "trace-appearance-stale";
+const RECAP = "trace-edits-recap";
+const CONCISE = "trace-edits-concise";
+
+/** One turn's events as the file holds them, so a test can swap the reply in them. */
+interface RawTrace {
+  readonly turns: readonly { readonly events: { type: string; delta?: string }[] }[];
+}
+
+function raw(name: string): RawTrace {
+  const path = fileURLToPath(new URL(`fixtures/${name}.json`, import.meta.url));
+  return JSON.parse(readFileSync(path, "utf8")) as RawTrace;
+}
 
 function fixture(name: string): ScenarioTrace {
-  const path = fileURLToPath(new URL(`fixtures/${name}.json`, import.meta.url));
-  return parseTrace(JSON.parse(readFileSync(path, "utf8")));
+  return parseTrace(raw(name));
+}
+
+/** The same trace with every reply replaced, which is how the budget tiers are told apart. */
+function spoken(name: string, text: string): ScenarioTrace {
+  const trace = raw(name);
+  for (const turn of trace.turns) {
+    for (const event of turn.events) if (event.type === "text") event.delta = text;
+  }
+  return parseTrace(trace);
+}
+
+function committed(id: string): EvalScenario {
+  const found = loadScenarios().find((entry) => entry.id === id);
+  if (found === undefined) throw new Error(`no committed scenario ${id}`);
+  return found;
 }
 
 function scenario(expectations: Partial<EvalExpect>): EvalScenario {
@@ -103,6 +129,50 @@ describe("the appearance lock", () => {
 
   it("reads a turn that emitted no appearance edit as nothing reaching the draft", () => {
     expect(gradeExpectations(fixture(CLEAN), locked)).toEqual([]);
+  });
+});
+
+describe("how long a reply may run, and what it may not list back", () => {
+  const concise = scenario({ replyBudget: true, noEditRecap: true });
+
+  /** Four sentences: the widest tier allows them, the tier after an edit does not. */
+  const FOUR =
+    "The draft now has three steps. Nothing is left to fix before a publish. " +
+    "The new step has no questions on it yet. Tell me which questions belong there.";
+
+  it("reads three changes and one sentence about them as clean", () => {
+    expect(gradeExpectations(fixture(CONCISE), concise)).toEqual([]);
+  });
+
+  it("reports the reply that ran long and listed every change back", () => {
+    const findings = gradeExpectations(fixture(RECAP), concise);
+
+    expect(findings.map((finding) => finding.check)).toEqual([
+      "voice.reply-budget",
+      "voice.edit-recap",
+    ]);
+    expect(findings[0]?.text).toContain("turn 1");
+    expect(findings[1]?.text).toContain("all 3 with their own Undo");
+  });
+
+  it("gives a turn that edited the tight budget and one that proposed the card's", () => {
+    expect(gradeExpectations(spoken(CONCISE, FOUR), concise).map((finding) => finding.check)).toEqual(
+      ["voice.reply-budget"],
+    );
+    expect(gradeExpectations(spoken(THEME, FOUR), concise)).toEqual([]);
+  });
+
+  it("reads neither unless the scenario asks for them", () => {
+    expect(gradeExpectations(fixture(RECAP), scenario({}))).toEqual([]);
+  });
+
+  it("holds the committed concision scenarios to what each screen asks of a reply", () => {
+    const builder = committed("B15");
+
+    expect([builder.expect.replyBudget, builder.expect.noEditRecap]).toEqual([true, true]);
+    expect(gradeExpectations(fixture(CONCISE), builder)).toEqual([]);
+    expect(gradeExpectations(fixture(RECAP), builder).length).toBeGreaterThan(0);
+    expect(committed("B16").expect.replyBudget).toBe(true);
   });
 });
 

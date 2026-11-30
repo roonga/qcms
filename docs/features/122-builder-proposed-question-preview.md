@@ -23,7 +23,7 @@ In the agent builder a new or changed library question is a Confirm card, and th
   - The proposed list in the conversation with Discard, and the save bar with Save to library and Discard all.
   - The save card in the existing card dialog; after Confirm, the placements saved as edits with Undo.
   - The dialog before the publish wizard opens, and the dialog on Exit, Edit by hand and navigation out.
-- **Prompts:** `prompts/system/16-the-assistants-own-screen.md` and the `propose_plan` tool text; `pnpm prompts:generate`.
+- **Prompts:** `prompts/system/17-the-assistants-own-screen.md` and the `propose_plan` tool text; `pnpm prompts:generate`.
 - Strings in `apps/admin/lib/i18n/en.ts`. Templates through `pnpm qcms:sync-templates`. A changeset.
 
 ## Exit criteria

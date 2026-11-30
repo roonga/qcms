@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  budgetFault,
+  editRecapFault,
   findForbiddenTerms,
   findIdentifiers,
   firstSentence,
   openingFault,
+  REPLY_BUDGET,
   selfClaims,
+  sentenceCount,
   stripSpeakerLabel,
+  wordCount,
 } from "./agent-text-checks.mjs";
 
 describe("the opening sentence a reply may not use", () => {
@@ -76,6 +81,65 @@ describe("the reply the checks read", () => {
     expect(stripSpeakerLabel("ASSISTANT\n\nThe form has three steps.")).toBe(
       "The form has three steps.",
     );
+  });
+});
+
+describe("how long a reply is", () => {
+  it("counts a bullet with no full stop as one sentence, so a list of three is three", () => {
+    expect(sentenceCount("- One\n- Two\n- Three")).toBe(3);
+    expect(sentenceCount("One. Two. Three.")).toBe(3);
+  });
+
+  it("leaves a list marker out of the words", () => {
+    expect(wordCount("- Two steps\n- One rule")).toBe(4);
+  });
+
+  it("passes the answer a question earns", () => {
+    expect(budgetFault("Three responses, the newest from 16 November 2026.", REPLY_BUDGET.answer)
+    ).toBeNull();
+  });
+
+  it("names the sentence a reply ran to", () => {
+    const long =
+      "The second step is renamed. A third step sits at the end. The form has a new title. " +
+      "Tell me what you would like next.";
+
+    expect(budgetFault(long, REPLY_BUDGET.edits)).toBe(
+      "the reply runs to 4 sentences where 2 is the budget",
+    );
+    expect(budgetFault(long, REPLY_BUDGET.card)).toBeNull();
+  });
+
+  it("names the words a reply ran to once the sentences fit", () => {
+    const wordy = `One sentence that keeps going ${"and on ".repeat(24)}and stops.`;
+
+    expect(budgetFault(wordy, REPLY_BUDGET.edits)).toContain("45 is the budget");
+  });
+
+  it("reads nothing out of an empty reply", () => {
+    expect(budgetFault("   ", REPLY_BUDGET.edits)).toBeNull();
+  });
+});
+
+describe("the changes a reply may not list back", () => {
+  const recap = "- The second step is renamed.\n- A third step is at the end.\n- The form is renamed.";
+
+  it("reports a list as long as the turn's own changes", () => {
+    expect(editRecapFault(recap, 3)).toBe(
+      "the reply lists 3 changes back, and the conversation already shows all 3 with their own Undo",
+    );
+  });
+
+  it("passes a reply that names what needs attention instead", () => {
+    expect(editRecapFault("The new step has no questions on it yet.", 3)).toBeNull();
+  });
+
+  it("passes a shorter list than the turn changed, which is not the recap", () => {
+    expect(editRecapFault("- The new step has no questions on it yet.", 3)).toBeNull();
+  });
+
+  it("reads one change as no list at all", () => {
+    expect(editRecapFault(recap, 1)).toBeNull();
   });
 });
 

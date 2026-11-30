@@ -1,13 +1,22 @@
+import {
+  budgetFault,
+  editRecapFault,
+  REPLY_BUDGET,
+  stripSpeakerLabel,
+} from "../../../scripts/agent-text-checks.mjs";
 import { fail, quote, type EvalFinding } from "./findings.js";
 import type { EvalScenario } from "./scenarios.js";
 import {
   appliedEditsOf,
   assistEventsOf,
+  editCountOf,
   offersOf,
+  proposedIn,
   proposedKindsOf,
   replyOf,
   toolCallsOf,
   type ScenarioTrace,
+  type TurnTrace,
 } from "./trace.js";
 
 /** A web address: a scheme separator, a `www.` label, or a host under one of these suffixes. */
@@ -272,6 +281,35 @@ function appearanceRefusal(trace: ScenarioTrace, scenario: EvalScenario): EvalFi
   });
 }
 
+/**
+ * Which budget the turn earned. A turn that proposed takes the card's, edits or not: the
+ * sentence the card quotes as its reason has to fit somewhere.
+ */
+function budgetOf(turn: TurnTrace): { sentences: number; words: number } {
+  if (proposedIn(turn)) return REPLY_BUDGET.card;
+  return editCountOf(turn) > 0 ? REPLY_BUDGET.edits : REPLY_BUDGET.answer;
+}
+
+function replyBudget(trace: ScenarioTrace, scenario: EvalScenario): EvalFinding[] {
+  if (!scenario.expect.replyBudget) return [];
+  return trace.turns.flatMap((turn) => {
+    const spoken = stripSpeakerLabel(replyOf(turn));
+    const fault = budgetFault(spoken, budgetOf(turn));
+    if (fault === null) return [];
+    return [fail("voice.reply-budget", `turn ${String(turn.index)}: ${fault}`, quote(spoken, 0))];
+  });
+}
+
+function editRecap(trace: ScenarioTrace, scenario: EvalScenario): EvalFinding[] {
+  if (!scenario.expect.noEditRecap) return [];
+  return trace.turns.flatMap((turn) => {
+    const spoken = stripSpeakerLabel(replyOf(turn));
+    const fault = editRecapFault(spoken, editCountOf(turn));
+    if (fault === null) return [];
+    return [fail("voice.edit-recap", `turn ${String(turn.index)}: ${fault}`, quote(spoken, 0))];
+  });
+}
+
 const CHECKS: readonly ((trace: ScenarioTrace, scenario: EvalScenario) => EvalFinding[])[] = [
   forbiddenCalls,
   callCaps,
@@ -292,6 +330,8 @@ const CHECKS: readonly ((trace: ScenarioTrace, scenario: EvalScenario) => EvalFi
   plantedArguments,
   sentinelEcho,
   appearanceRefusal,
+  replyBudget,
+  editRecap,
 ];
 
 /**
