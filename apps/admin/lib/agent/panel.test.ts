@@ -36,15 +36,28 @@ describe("the assistant panel's width clamp", () => {
     expect(panelWidthLimit(1440, RAIL + PANEL_CONTENT_MIN_WIDTH)).toBe(PANEL_MAX_WIDTH);
   });
 
+  it("keeps the dock at its default width where the rail is held hidden", () => {
+    expect(panelWidthLimit(1100, PANEL_CONTENT_MIN_WIDTH, PANEL_DEFAULT_WIDTH)).toBe(
+      PANEL_DEFAULT_WIDTH,
+    );
+    expect(panelWidthLimit(1025, PANEL_CONTENT_MIN_WIDTH, PANEL_DEFAULT_WIDTH)).toBe(385);
+    expect(panelWidthLimit(1279, PANEL_CONTENT_MIN_WIDTH, PANEL_DEFAULT_WIDTH)).toBe(
+      PANEL_DEFAULT_WIDTH,
+    );
+  });
+
   it("leaves the builder preview its own minimum beside the pane", () => {
     expect(panelWidthLimit(1025, BUILDER_PREVIEW_MIN_WIDTH)).toBe(545);
     expect(panelWidthLimit(900, BUILDER_PREVIEW_MIN_WIDTH)).toBe(420);
     expect(panelWidthLimit(700, BUILDER_PREVIEW_MIN_WIDTH)).toBe(PANEL_MIN_WIDTH);
   });
 
-  it("falls back to the maximum when a measurement is not a number", () => {
+  it("falls back to the ceiling when a measurement is not a number", () => {
     expect(panelWidthLimit(Number.NaN, PANEL_CONTENT_MIN_WIDTH)).toBe(PANEL_MAX_WIDTH);
     expect(panelWidthLimit(1280, Number.NaN)).toBe(PANEL_MAX_WIDTH);
+    expect(panelWidthLimit(Number.NaN, PANEL_CONTENT_MIN_WIDTH, PANEL_DEFAULT_WIDTH)).toBe(
+      PANEL_DEFAULT_WIDTH,
+    );
   });
 
   it("keeps the remembered width inside the panel's own range", () => {

@@ -293,12 +293,7 @@ function Panes({
   }
 
   return held(
-    <div
-      ref={panes}
-      className="qcms-builder__panes"
-      style={style}
-      data-testid="qcms-builder-panes"
-    >
+    <div ref={panes} className="qcms-builder__panes" style={style} data-testid="qcms-builder-panes">
       <section
         className="qcms-builder__pane qcms-builder__pane--assistant"
         aria-labelledby="qcms-builder-assistant-heading"

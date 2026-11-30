@@ -4109,9 +4109,11 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   overflow: hidden;
 }
 .qcms-assistant__edge {
-  align-self: stretch;
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: 0;
   inline-size: 8px;
-  margin-inline-start: -8px;
 }
 /* The panel's resize handle, in the dock and in the builder pane: a thin hit area whose grip
    appears on hover and focus, so a still panel shows no furniture. */

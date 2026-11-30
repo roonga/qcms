@@ -25,8 +25,10 @@ import { screenWithFilters } from "@/lib/agent/screen-filters";
 import {
   ASSISTANT_BUTTON_ID,
   PANEL_CONTENT_MIN_WIDTH,
+  PANEL_DEFAULT_WIDTH,
   PANEL_ID,
   PANEL_MAX_WIDTH,
+  PANEL_RAIL_HELD_QUERY,
   clampPanelWidth,
   panelCookie,
   panelWidthLimit,
@@ -92,6 +94,7 @@ export function AssistantProvider({
   const [open, setOpen] = useState(initial.open);
   const [width, setWidth] = useState(initial.width);
   const [limit, setLimit] = useState(PANEL_MAX_WIDTH);
+  const [held, setHeld] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [working, setWorking] = useState(false);
@@ -113,7 +116,9 @@ export function AssistantProvider({
 
   useEffect(() => {
     const apply = (): void => {
-      hold(open && window.matchMedia("(min-width: 1024px) and (max-width: 1279.9px)").matches);
+      const inRange = window.matchMedia(PANEL_RAIL_HELD_QUERY).matches;
+      setHeld(inRange);
+      hold(open && inRange);
     };
     apply();
     window.addEventListener("resize", apply);
@@ -130,7 +135,9 @@ export function AssistantProvider({
     const measure = (): void => {
       const rail = document.querySelector<HTMLElement>(".qcms-rail");
       const reserve = (rail?.getBoundingClientRect().width ?? 0) + PANEL_CONTENT_MIN_WIDTH;
-      setLimit(panelWidthLimit(body.clientWidth, reserve));
+      setLimit(
+        panelWidthLimit(body.clientWidth, reserve, held ? PANEL_DEFAULT_WIDTH : PANEL_MAX_WIDTH),
+      );
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -140,7 +147,7 @@ export function AssistantProvider({
     return () => {
       watch.disconnect();
     };
-  }, [open, pathname]);
+  }, [held, open, pathname]);
 
   // Focus in the opening commit; a later task could overwrite the operator's intervening focus move.
   const grabbed = useRef(initial.open);
@@ -196,7 +203,19 @@ export function AssistantProvider({
       setWorking,
       announce: setAnnouncement,
     }),
-    [announcement, environment, expanded, limit, open, pathname, remember, search, sheet, shown, working],
+    [
+      announcement,
+      environment,
+      expanded,
+      limit,
+      open,
+      pathname,
+      remember,
+      search,
+      sheet,
+      shown,
+      working,
+    ],
   );
 
   const inBuilder = isBuilderPath(pathname);

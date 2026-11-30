@@ -76,8 +76,10 @@ describe("the assistant's Help control", () => {
       name: t("agent.width.tooWide", { label: t("agent.width.560") }),
     });
     expect(wide.getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByRole("menuitemradio", { name: t("agent.width.400") }).getAttribute("aria-disabled")).not.toBe(
-      "true",
-    );
+    expect(
+      screen
+        .getByRole("menuitemradio", { name: t("agent.width.400") })
+        .getAttribute("aria-disabled"),
+    ).not.toBe("true");
   });
 });

@@ -24,6 +24,12 @@ export const BUILDER_PREVIEW_MIN_WIDTH = 480;
 /** Below this the builder's assistant pane and preview become two tabs. */
 export const BUILDER_TABS_QUERY = "(max-width: 63.999rem)";
 
+/**
+ * Where an open panel holds the rail hidden, and the dock keeps its default width as a ceiling
+ * (Code Owner, 2026-10-24, issue #1133; `plan/agent-everywhere.md` section 4.2).
+ */
+export const PANEL_RAIL_HELD_QUERY = "(min-width: 1024px) and (max-width: 1279.9px)";
+
 export interface PanelState {
   readonly open: boolean;
   readonly width: number;
@@ -32,12 +38,18 @@ export interface PanelState {
 export const CLOSED_PANEL: PanelState = { open: false, width: PANEL_DEFAULT_WIDTH };
 
 /**
- * The widest the panel may be beside content that keeps `reserve` of the `available` space.
- * Never below the panel minimum: a window too narrow for both switches layout instead.
+ * The widest the panel may be beside content that keeps `reserve` of the `available` space, under
+ * `ceiling` where a layout rules one. Never below the panel minimum: a window too narrow for both
+ * switches layout instead.
  */
-export function panelWidthLimit(available: number, reserve: number): number {
-  if (!Number.isFinite(available) || !Number.isFinite(reserve)) return PANEL_MAX_WIDTH;
-  return Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, Math.floor(available - reserve)));
+export function panelWidthLimit(
+  available: number,
+  reserve: number,
+  ceiling: number = PANEL_MAX_WIDTH,
+): number {
+  const top = Math.min(PANEL_MAX_WIDTH, ceiling);
+  if (!Number.isFinite(available) || !Number.isFinite(reserve)) return top;
+  return Math.max(PANEL_MIN_WIDTH, Math.min(top, Math.floor(available - reserve)));
 }
 
 export function clampPanelWidth(width: number, limit: number = PANEL_MAX_WIDTH): number {
