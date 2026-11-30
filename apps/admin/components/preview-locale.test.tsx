@@ -55,6 +55,8 @@ const DRAFT_PREVIEW: DraftPreviewPayload = {
     visibleSteps: [STEP.stepId],
     visibleQuestions: ["q_born_on"],
     complete: false,
+    missingRequired: [],
+    refused: {},
     rosters: [],
   },
 };

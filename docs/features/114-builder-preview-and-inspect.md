@@ -11,7 +11,7 @@ The preview is the inline ADR-38 island with container-query breakpoints; no ifr
 
 - U2:
   - Preview pane toolbar, one row of equal-height controls: a Device menu button, a width-by-height readout, Rotate, a Zoom menu button, polarity and high contrast as one segmented control, Appearance, Inspect, a "Step N of M" readout and Reset answers.
-  - The form's own step navigation inside the preview: Back and Continue or Submit, with the portal's labels and theme. Submit stores nothing.
+  - The form's own step navigation inside the preview: Back and Continue or Submit, with the portal's labels and theme. Continue and Submit validate as the portal does: they hold back on a required question with no answer or an answer the portal would refuse, show inline errors and the portal's error summary, and focus it. Submit stores nothing.
   - The draft's appearance applied to the island; the environment default where the draft has none.
   - The portal's chrome around the step: the header's brand mark and step indicator, and the step rail or its narrow fold, by the appearance's progress mode.
   - The layout collector: measures in the browser and builds 111's layout fact, held for the next builder turn; no API route.
@@ -28,7 +28,7 @@ Spec criteria owned: none.
 
 ## Required tests
 
-- Playwright (X3): the toolbar's controls share one bottom edge and height and carry their accessible names; device switch and rotate change the container breakpoint; polarity and high contrast toggles; the form's own navigation steps the preview and Submit writes no session, answer or submission; Reset answers clears the preview; inspect selects a question and the fact carries only its id; the header and the rail or its fold follow the progress mode and the frame width; axe clean in light, dark and high contrast.
+- Playwright (X3): the toolbar's controls share one bottom edge and height and carry their accessible names; device switch and rotate change the container breakpoint; polarity and high contrast toggles; the form's own navigation holds back on an empty required question with the portal's error summary, steps the preview once it is answered, and Submit writes no session, answer or submission; Reset answers clears the preview; inspect selects a question and the fact carries only its id; the header and the rail or its fold follow the progress mode and the frame width; axe clean in light, dark and high contrast.
 - Vitest: the layout fact and selection fact pass 111's strict schemas; the wrapper attribute is present and absent from vendored files.
 
 ## Files and areas
@@ -66,6 +66,12 @@ Code Owner, 2026-11-30 (issue #1432):
 - Zoom is a compact menu button in the Device style, right after the width-by-height readout and Rotate.
 - The preview looks exactly like the final form: it renders the form's own step navigation and steps there. The toolbar carries no Previous or Next step buttons, only the "Step N of M" readout.
 - Open preview stays in the builder heading row, so the toolbar has no "open in a new tab" icon.
+
+Code Owner, 2026-12-01 (PR #1454): the preview validates like the final form.
+
+- Continue and Submit run the portal's required, format and constraint checks and block until valid; hidden-by-rule questions are not validated.
+- The draft preview route returns the portal's `missingRequired` and the first refusal per visible answer; the error summary and message wording are `@roonga/qcms-ui/step-errors`, shared with the portal.
+- Reset answers clears the errors with the answers. Submit still stores nothing.
 
 ## Out of scope
 

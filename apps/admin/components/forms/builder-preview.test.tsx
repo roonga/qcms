@@ -13,7 +13,7 @@ import type {
   DeriveThemeState,
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
-import type { DraftForm } from "@/lib/forms/types";
+import type { DraftForm, DraftPreview } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 import { shippedThemeOptions } from "@/lib/server/appearance-options";
 
@@ -141,5 +141,81 @@ describe("a confirmed derive card handed to the builder preview", () => {
     expect(await screen.findByTestId("qcms-appearance-drawer")).toBeTruthy();
     expect(screen.queryByTestId("qcms-appearance-derive-url")).toBeNull();
     expect(deriveTheme).not.toHaveBeenCalled();
+  });
+});
+
+describe("the preview's own Continue", () => {
+  const ROOT = (field: string, label: string) => ({
+    type: "Form",
+    children: [{ type: "TextField", props: { name: field, label } }],
+  });
+
+  const gated = (answers: Readonly<Record<string, unknown>>): DraftPreview => ({
+    documents: [
+      { stepId: "stp_a", root: ROOT("q_name", "Full name") },
+      { stepId: "stp_b", root: ROOT("q_city", "City") },
+    ],
+    compilerVersion: "0.1.0",
+    a2uiSpecVersion: "1.0.0",
+    flow: {
+      visibleSteps: ["stp_a", "stp_b"],
+      visibleQuestions: ["q_name", "q_city"],
+      complete: false,
+      missingRequired: answers["q_name"] === undefined ? ["q_name"] : [],
+      refused:
+        typeof answers["q_name"] === "string" && answers["q_name"].length > 5
+          ? { q_name: { constraint: "maxLength", message: "Use at most 5 characters." } }
+          : {},
+      rosters: [],
+    },
+  });
+
+  function gatedHost() {
+    return host({
+      preview: ({ answers }) => Promise.resolve({ status: "ok", preview: gated(answers) }),
+    });
+  }
+
+  it("holds back on an empty required question, names it, and steps once it is answered", async () => {
+    const user = userEvent.setup();
+    render(gatedHost());
+    const readout = await screen.findByTestId("qcms-builder-preview-step");
+    await screen.findByTestId("qcms-preview-primary");
+    expect(readout.textContent).toBe("Step 1 of 2");
+
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+
+    const summary = await screen.findByTestId("qcms-preview-error-summary");
+    expect(summary.textContent).toContain("Full name needs an answer.");
+    expect(readout.textContent).toBe("Step 1 of 2");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(summary);
+    });
+    expect(screen.getAllByText("This question needs an answer.").length).toBeGreaterThan(0);
+
+    await user.type(screen.getByRole("textbox", { name: /Full name/u }), "Ada");
+    await waitFor(() => {
+      expect(screen.queryByTestId("qcms-preview-error-summary")).toBeNull();
+    });
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+    await waitFor(() => {
+      expect(readout.textContent).toBe("Step 2 of 2");
+    });
+  });
+
+  it("shows the portal's message for a refused answer, and Reset answers clears it", async () => {
+    const user = userEvent.setup();
+    render(gatedHost());
+    await screen.findByTestId("qcms-preview-primary");
+    await user.type(screen.getByRole("textbox", { name: /Full name/u }), "Too long");
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+
+    const summary = await screen.findByTestId("qcms-preview-error-summary");
+    expect(summary.textContent).toContain("Full name: Use at most 5 characters.");
+
+    await user.click(screen.getByRole("button", { name: t("builder.preview.reset") }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("qcms-preview-error-summary")).toBeNull();
+    });
   });
 });

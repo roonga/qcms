@@ -16,6 +16,7 @@ import type {
   CompiledStep,
   DraftForm,
   DraftPreview,
+  PreviewRefusal,
   FormAvailability,
   FormDetail,
   FormPublishingWorkflow,
@@ -575,11 +576,25 @@ export async function previewDraft(
         visibleSteps: asStringList(flow["visibleSteps"]),
         visibleQuestions: asStringList(flow["visibleQuestions"]),
         complete: flow["complete"] === true,
+        missingRequired: asStringList(flow["missingRequired"]),
+        refused: parseRefusals(flow["refused"]),
         rosters: parseRosters(flow["rosters"]),
         ...(views === undefined ? {} : { visibleStepViews: views }),
       },
     },
   };
+}
+
+function parseRefusals(raw: unknown): Record<string, PreviewRefusal> {
+  const refused: Record<string, PreviewRefusal> = {};
+  if (typeof raw !== "object" || raw === null) return refused;
+  for (const [key, entry] of Object.entries(raw)) {
+    const { constraint, message } = (entry ?? {}) as { constraint?: unknown; message?: unknown };
+    if (typeof constraint === "string" && typeof message === "string") {
+      refused[key] = { constraint, message };
+    }
+  }
+  return refused;
 }
 
 /** Absent views means walk visible steps; empty views means no pages. Preserve the distinction for non-repeating drafts. */

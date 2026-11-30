@@ -164,7 +164,7 @@ every entry is absent and the routes answer 404.
 - The assistant pane sits beside a **live preview** of the draft as a respondent would see it: a
   device frame with widths, rotation, zoom, polarity and high contrast, Reset answers, and an
   Inspect mode that tells the assistant which question you picked. The preview shows the form's
-  own Back and Continue or Submit and you step through it there; Submit stores nothing.
+  own Back and Continue or Submit and you step through it there, held back by the same required and format checks the portal makes; Submit stores nothing.
   Authoring ignores the environment, so the builder has no environment selector.
 - The conversation here is the builder's own, held for the tab only, keyed to you and the form
   (so changing workspace in the switcher keeps it), and cleared at sign-out with the dock's. Nothing of it is stored on the server.

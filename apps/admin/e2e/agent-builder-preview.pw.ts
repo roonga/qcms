@@ -181,11 +181,11 @@ test.beforeAll(async () => {
 test("builds a two-step draft with an appearance", async ({ page }) => {
   test.setTimeout(300_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
-  await createDraft(page, TEXT_SLUG, "longText");
+  await createDraft(page, TEXT_SLUG, "longText", { required: true });
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
   await createDraft(page, CHOICE_SLUG, "singleChoice");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
-  await createDraft(page, SHORT_SLUG, "shortText");
+  await createDraft(page, SHORT_SLUG, "shortText", { maxLength: 5 });
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
   formId = await createForm(page, `e2e-preview-${RUN}`, "Builder preview intake");
@@ -423,12 +423,15 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   }
 });
 
-test("the form's own navigation steps the preview, and Submit stores nothing", async ({ page }) => {
+test("the form's own navigation holds back like the portal, steps the preview, and Submit stores nothing", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   await openBuilder(page);
   const readout = page.getByTestId("qcms-builder-preview-step");
   const primary = surface(page).getByTestId("qcms-preview-primary");
   const back = surface(page).getByTestId("qcms-preview-back");
+  const summary = surface(page).getByTestId("qcms-preview-error-summary");
 
   await expect(readout).toHaveText("Step 1 of 2");
   await expect(primary).toHaveText("Continue");
@@ -436,12 +439,31 @@ test("the form's own navigation steps the preview, and Submit stores nothing", a
   await axeClean(page, "the builder preview with the form's own actions");
 
   await primary.click();
+  await expect(summary).toBeFocused();
+  await expect(summary).toContainText(`${TEXT_LABEL} needs an answer.`);
+  await expect(surface(page).getByText("This question needs an answer.")).toBeVisible();
+  await expect(readout, "Continue holds back on an empty required question").toHaveText(
+    "Step 1 of 2",
+  );
+  await axeClean(page, "the builder preview with its error summary");
+
+  await surface(page).getByRole("textbox", { name: TEXT_LABEL }).fill("An answer");
+  await expect(summary, "the summary follows the answers").toHaveCount(0);
+  await primary.click();
   await expect(readout).toHaveText("Step 2 of 2");
   await expect(surface(page).getByText(SHORT_LABEL)).toBeVisible();
   await expect(primary).toHaveText("Submit");
   await expect(back).toBeVisible();
 
-  await surface(page).getByRole("textbox", { name: SHORT_LABEL }).fill("Never stored");
+  const short = surface(page).getByRole("textbox", { name: SHORT_LABEL });
+  await short.fill("Far too long");
+  await primary.click();
+  await expect(summary).toBeFocused();
+  await expect(summary).toContainText(SHORT_LABEL);
+  await expect(page.getByTestId("qcms-builder-preview-submitted")).toHaveCount(0);
+
+  await short.fill("Fits");
+  await expect(summary).toHaveCount(0);
   await primary.click();
   await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();
   await expect(readout, "Submit does not leave the step").toHaveText("Step 2 of 2");
@@ -454,6 +476,12 @@ test("the form's own navigation steps the preview, and Submit stores nothing", a
   await back.click();
   await expect(readout).toHaveText("Step 1 of 2");
   await expect(page.getByTestId("qcms-builder-preview-submitted")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Reset answers", exact: true }).click();
+  await primary.click();
+  await expect(summary).toBeVisible();
+  await page.getByRole("button", { name: "Reset answers", exact: true }).click();
+  await expect(summary, "Reset answers clears the errors").toHaveCount(0);
 });
 
 test("Reset answers clears the preview", async ({ page }) => {

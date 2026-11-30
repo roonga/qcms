@@ -55,11 +55,22 @@ export async function chooseType(page: Page, type: QuestionType): Promise<void> 
   await expect(picker).toContainText(label);
 }
 
-export async function createDraft(page: Page, slug: string, type: QuestionType): Promise<void> {
+export async function createDraft(
+  page: Page,
+  slug: string,
+  type: QuestionType,
+  options: { readonly required?: boolean; readonly maxLength?: number } = {},
+): Promise<void> {
   await page.goto("/questions/new");
   await fillStable(field(page, t("questions.create.slug")), slug);
   await chooseType(page, type);
   await fillStable(field(page, t("questions.editor.label")), draftLabel(type));
+  if (options.required === true) {
+    await page.getByText(t("questions.editor.required"), { exact: true }).click();
+  }
+  if (options.maxLength !== undefined) {
+    await fillStable(field(page, t("questions.constraint.maxLength")), String(options.maxLength));
+  }
   // Option IDs mint from labels, and the kernel requires at least one option before a choice question can be created.
   if (type === "singleChoice" || type === "multiChoice") {
     await addOption(page, "Yes, always");

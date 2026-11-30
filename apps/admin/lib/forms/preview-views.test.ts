@@ -22,6 +22,8 @@ const flow = (over: {
   visibleSteps: over.visibleSteps ?? DOCUMENTS.map((document) => document.stepId),
   visibleQuestions: [],
   complete: false,
+  missingRequired: [],
+  refused: {},
   rosters: [],
   ...(over.visibleStepViews === undefined ? {} : { visibleStepViews: over.visibleStepViews }),
 });
