@@ -119,6 +119,7 @@ async function openBuilder(page: Page): Promise<void> {
 }
 
 async function axeClean(page: Page, where: string): Promise<void> {
+  await page.waitForFunction(() => document.getAnimations().length === 0);
   const results = await new AxeBuilder({ page })
     .options({ runOnly: { type: "tag", values: TAGS } })
     .analyze();
