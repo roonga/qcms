@@ -207,9 +207,7 @@ function toSubmissionDetail(
       const stepId = stepOfRefusal(positions, error);
       if (stepId === undefined) return error;
       const viewOffset = viewOffsetOfRefusal(definition, rosters, error);
-      return viewOffset === undefined
-        ? { ...error, stepId }
-        : { ...error, stepId, viewOffset };
+      return viewOffset === undefined ? { ...error, stepId } : { ...error, stepId, viewOffset };
     }),
   };
 }
