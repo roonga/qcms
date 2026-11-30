@@ -185,7 +185,7 @@ test("builds a two-step draft with an appearance", async ({ page }) => {
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
   await createDraft(page, CHOICE_SLUG, "singleChoice");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
-  await createDraft(page, SHORT_SLUG, "shortText", { maxLength: 5 });
+  await createDraft(page, SHORT_SLUG, "shortText", { minLength: 5 });
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
   formId = await createForm(page, `e2e-preview-${RUN}`, "Builder preview intake");
@@ -304,6 +304,11 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("tab", { name: "Preview" }).click();
   await expect(stage).toBeVisible();
+  await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 30_000 });
+  // The tab's remount refetches the preview, and its loading line takes height from the stage while it runs.
+  const refetching = page.getByText("Loading the preview...");
+  await refetching.waitFor({ state: "visible", timeout: 3000 }).catch(() => undefined);
+  await expect(refetching).toHaveCount(0);
   expect(
     (await stageFrames(page, 60)).settled,
     "the stage holds still on the preview tab",
@@ -401,25 +406,31 @@ test("the toolbar is one row of named controls standing on one baseline", async 
       await previewTab.click();
     }
     await expect(bar, `the toolbar at ${width}px`).toBeVisible();
-    const rows = await bar.locator(".qcms-builder-preview__group").evaluateAll((nodes) => {
-      const clip = nodes[0]?.parentElement?.getBoundingClientRect().left ?? 0;
-      return nodes.map((node) => {
-        const box = node.getBoundingClientRect();
-        const offset = parseFloat(getComputedStyle(node, "::before").insetInlineStart);
-        return {
-          divided: node.classList.contains("qcms-builder-preview__group--divided"),
-          top: box.top,
-          shown: box.left + offset >= clip,
-        };
-      });
-    });
-    for (const [index, group] of rows.entries()) {
-      if (!group.divided) continue;
-      const startsRow = !rows.slice(0, index).some((other) => Math.abs(other.top - group.top) < 12);
-      expect(group.shown, `the divider before a group on a row's start shows at ${width}px`).toBe(
-        !startsRow,
-      );
-    }
+    await expect
+      .poll(
+        () =>
+          bar.locator(".qcms-builder-preview__group").evaluateAll((nodes) => {
+            const clip = nodes[0]?.parentElement?.getBoundingClientRect().left ?? 0;
+            const rows = nodes.map((node) => {
+              const box = node.getBoundingClientRect();
+              const offset = parseFloat(getComputedStyle(node, "::before").insetInlineStart);
+              return {
+                divided: node.classList.contains("qcms-builder-preview__group--divided"),
+                top: box.top,
+                shown: box.left + offset >= clip,
+              };
+            });
+            return rows.flatMap((group, index) => {
+              if (!group.divided) return [];
+              const startsRow = !rows
+                .slice(0, index)
+                .some((other) => Math.abs(other.top - group.top) < 12);
+              return group.shown === !startsRow ? [] : [index];
+            });
+          }),
+        { message: `a divider shows only between two groups on a row at ${String(width)}px` },
+      )
+      .toEqual([]);
   }
 });
 
@@ -456,13 +467,13 @@ test("the form's own navigation holds back like the portal, steps the preview, a
   await expect(back).toBeVisible();
 
   const short = surface(page).getByRole("textbox", { name: SHORT_LABEL });
-  await short.fill("Far too long");
+  await short.fill("Far");
   await primary.click();
   await expect(summary).toBeFocused();
   await expect(summary).toContainText(SHORT_LABEL);
   await expect(page.getByTestId("qcms-builder-preview-submitted")).toHaveCount(0);
 
-  await short.fill("Fits");
+  await short.fill("Fitting");
   await expect(summary).toHaveCount(0);
   await primary.click();
   await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();

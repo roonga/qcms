@@ -59,7 +59,7 @@ export async function createDraft(
   page: Page,
   slug: string,
   type: QuestionType,
-  options: { readonly required?: boolean; readonly maxLength?: number } = {},
+  options: { readonly required?: boolean; readonly minLength?: number } = {},
 ): Promise<void> {
   await page.goto("/questions/new");
   await fillStable(field(page, t("questions.create.slug")), slug);
@@ -68,8 +68,8 @@ export async function createDraft(
   if (options.required === true) {
     await page.getByText(t("questions.editor.required"), { exact: true }).click();
   }
-  if (options.maxLength !== undefined) {
-    await fillStable(field(page, t("questions.constraint.maxLength")), String(options.maxLength));
+  if (options.minLength !== undefined) {
+    await fillStable(field(page, t("questions.constraint.minLength")), String(options.minLength));
   }
   // Option IDs mint from labels, and the kernel requires at least one option before a choice question can be created.
   if (type === "singleChoice" || type === "multiChoice") {
