@@ -138,7 +138,7 @@ export function ApprovalRequestsPanel({
                 data-request-status={request.status}
                 className="flex min-w-0 flex-col gap-2 rounded-(--radius-card) border border-(--color-border) px-4 py-3"
               >
-                <p className="text-sm font-medium">{row.asked}</p>
+                <p className="text-sm font-medium wrap-anywhere">{row.asked}</p>
                 <p className="flex flex-wrap items-center gap-2 text-sm text-(--color-text-muted)">
                   <span className={STATUS_TONE[request.status] ?? "qcms-tag"}>
                     {approvalStatusLabel(request.status)}
@@ -154,13 +154,13 @@ export function ApprovalRequestsPanel({
                   {control.kind === "decide" && <span>{expiryWording(row.expiresInDays)}</span>}
                 </p>
                 {control.kind === "decided" && (
-                  <p className="text-sm text-(--color-text-muted)">
+                  <p className="text-sm wrap-anywhere text-(--color-text-muted)">
                     {endedText(row, day(request.expiresAt, ""))}
                   </p>
                 )}
                 {control.kind === "blocked" && (
                   <p
-                    className="text-sm text-(--color-text-muted)"
+                    className="text-sm wrap-anywhere text-(--color-text-muted)"
                     data-decision-blocked={control.reason}
                   >
                     {decisionBlockText(control.reason, day(request.expiresAt, ""))}
@@ -198,7 +198,7 @@ export function ApprovalRequestsPanel({
             setFailure(undefined);
           }}
         >
-          <p className="text-sm">{approving.asked}</p>
+          <p className="text-sm wrap-anywhere">{approving.asked}</p>
         </StepUpDialog>
       )}
     </div>
