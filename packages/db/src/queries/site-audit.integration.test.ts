@@ -97,13 +97,29 @@ describe("the site audit writer and its mirror", () => {
     ).rejects.toThrow(/site_audit_kind/);
   });
 
-  it("pins the five kinds this log holds", () => {
+  it("takes the workspace kind the create writes", async () => {
+    await writeSiteAuditRow(testDb.db, {
+      actor: "au_actor",
+      subject: "org_new",
+      workspaceId: "org_new",
+      kind: "workspace",
+      detail: 'workspace=created name="New workspace"',
+      occurredAt: new Date(AT.getTime() + 3_000),
+    });
+
+    const site = await listSiteAudit(testDb.db, { kind: "workspace" });
+    expect(site.rows).toHaveLength(1);
+    expect(site.rows[0]?.detail).toBe('workspace=created name="New workspace"');
+  });
+
+  it("pins the six kinds this log holds", () => {
     expect([...SITE_AUDIT_KINDS]).toEqual([
       "account",
       "administrator",
       "approval",
       "library",
       "logo",
+      "workspace",
     ]);
   });
 });

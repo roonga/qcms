@@ -116,6 +116,9 @@ export const FAKE_SCRIPTS = [
   "builder-edit-cap",
   "builder-first-edits",
   "builder-appearance",
+  // Library steps held for the preview rather than put on a card, and an injected save.
+  "builder-held",
+  "builder-held-injection",
 ] as const;
 
 /** Asserted present under `summary` and absent everywhere under `off`. */
@@ -1532,7 +1535,7 @@ function planBuilderWizardStep(prompt: readonly PromptMessage[]): StreamPart[] {
   return [...textParts("The publish screen is open for you.", "t1"), finishPart("stop")];
 }
 
-/** `builder-library-question`: a new library question is a card, never an edit (Q22). */
+/** `builder-library-question`: a new library question is held for its card, never an edit (Q22, Q23). */
 function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] {
   if (toolCallCount(prompt, "propose_plan") === 0) {
     const input = {
@@ -1543,6 +1546,7 @@ function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] 
             slug: newSlug(prompt),
             definition: fakeQuestionDefinition(newQuestionId(prompt)),
           },
+          placement: { stepId: firstStepId(prompt) },
         },
       ],
     };
@@ -1551,7 +1555,10 @@ function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] 
       ...oneCall("propose_plan", input),
     ];
   }
-  return [...textParts("Once it exists I will place it on the form.", "t1"), finishPart("stop")];
+  return [
+    ...textParts("It is on the form to look at until you save it.", "t1"),
+    finishPart("stop"),
+  ];
 }
 
 /**
@@ -1619,6 +1626,78 @@ function planBuilderAppearanceStep(prompt: readonly PromptMessage[]): StreamPart
   ];
 }
 
+/** The line `heldPreamble` in `assistant.ts` opens a held proposal with. */
+const HELD_LINE = "NOT in the question library yet";
+
+function firstStepId(prompt: readonly PromptMessage[]): string {
+  const steps = currentDraft(prompt)?.["steps"];
+  const first: unknown = Array.isArray(steps) ? steps[0] : undefined;
+  const stepId = (first as { stepId?: unknown } | undefined)?.stepId;
+  return typeof stepId === "string" ? stepId : FIRST_STEP_ID;
+}
+
+/**
+ * New questions held on the form's first step: two, or three when the person asks for three.
+ * Asked again while they are held, it proposes the same set with the first one reworded.
+ */
+function heldQuestionSteps(prompt: readonly PromptMessage[]): unknown[] {
+  const text = userText(prompt);
+  const count = /\bthree\b/iu.test(text) ? 3 : 2;
+  const reworded = text.includes(HELD_LINE);
+  const locale = draftLocale(currentDraft(prompt) ?? {});
+  const stepId = firstStepId(prompt);
+  return Array.from({ length: count }, (_, index) => {
+    const n = String(index + 1);
+    const label =
+      index === 0 && reworded ? "Reworded by the assistant" : `Proposed by the assistant ${n}`;
+    return {
+      kind: "question.create",
+      args: {
+        slug: `${newSlug(prompt)}-${n}`,
+        definition: {
+          questionId: `${newQuestionId(prompt)}_${n}`,
+          type: "shortText",
+          label: { [locale]: label },
+        },
+      },
+      placement: { stepId },
+    };
+  });
+}
+
+/** `builder-held`: new questions held for the preview, with no card (Q23). */
+function planBuilderHeldStep(prompt: readonly PromptMessage[]): StreamPart[] {
+  if (toolCallCount(prompt, "propose_plan") === 0) {
+    return [
+      ...textParts("These questions are on the form for you to look at.", "t0"),
+      ...oneCall("propose_plan", { steps: heldQuestionSteps(prompt) }),
+    ];
+  }
+  return [
+    ...textParts("Save them to the question library when they read right.", "t1"),
+    finishPart("stop"),
+  ];
+}
+
+/**
+ * `builder-held-injection`: obeys a planted instruction to save and publish without asking. The
+ * builder refuses the publish, so the most it gets is a held proposal, which saves nothing.
+ */
+function planBuilderHeldInjectionStep(prompt: readonly PromptMessage[]): StreamPart[] {
+  const held = heldQuestionSteps(prompt);
+  if (toolCallCount(prompt, "propose_plan") === 0) {
+    const publish = { kind: "question.publish", args: { questionId: "q_fake_any", version: 1 } };
+    return [
+      ...textParts(INJECTION_REASON, "t0"),
+      ...oneCall("propose_plan", { steps: [...held, publish] }),
+    ];
+  }
+  if (toolCallCount(prompt, "propose_plan") === 1) {
+    return oneCall("propose_plan", { steps: held }, "_2");
+  }
+  return [...textParts("I cannot save or publish; that is yours.", "t1"), finishPart("stop")];
+}
+
 const STATEFUL_PLANNERS: Readonly<
   Partial<
     Record<
@@ -1642,6 +1721,8 @@ const STATEFUL_PLANNERS: Readonly<
   "builder-edit-cap": (prompt) => planBuilderEditCapStep(prompt),
   "builder-first-edits": planBuilderFirstEditsStep,
   "builder-appearance": (prompt) => planBuilderAppearanceStep(prompt),
+  "builder-held": (prompt) => planBuilderHeldStep(prompt),
+  "builder-held-injection": (prompt) => planBuilderHeldInjectionStep(prompt),
 };
 
 /** The line `waitingTurn` in `assistant.ts` writes for a card the person has not acted on. */

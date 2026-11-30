@@ -2,6 +2,7 @@ import type { Appearance, FormDefinition, QuestionDefinition, QuestionId } from 
 
 import type { PendingQuestionVersion, PublishIssue, PublishWarning } from "../forms/handler.js";
 import type { OfferedActionKind } from "./grant-filter.js";
+import type { HeldProposal, HeldStep, HeldTarget } from "./held-proposal.js";
 import type { BuilderEditOp } from "./tools/edit.js";
 import type { Proposal, ProposedStep, ProposeOutcome } from "./tools/propose.js";
 
@@ -136,6 +137,8 @@ export type ProposePort = (input: {
   readonly thenAnother?: boolean | undefined;
 
   readonly proposalsThisTurn: number;
+  /** False for a builder turn that holds its library steps: the checks run and no token is signed. */
+  readonly mintToken?: boolean | undefined;
   /**
    * The draft this turn proposed, if it proposed one. The kind that applies it is refused
    * without it, so no card can offer to apply a draft the server never validated.
@@ -627,7 +630,25 @@ export interface BuilderPort {
   }>;
   /** Present for a Publish forms holder: where the wizard returns once the person leaves it. */
   readonly wizardReturnTo?: string;
+  /**
+   * Present for an Edit forms holder: checks a plan's library steps and their placements over
+   * the draft as this turn left it, and signs the hold. It writes nothing and mints no card.
+   */
+  readonly hold?: (input: {
+    readonly steps: readonly Omit<HeldStep, "n">[];
+    readonly draft: FormDefinition;
+  }) => Promise<HoldOutcome>;
+  /** The held proposal the browser sent back, verified against its hold token. */
+  readonly held?: readonly HeldStep[];
 }
+
+export type HoldOutcome =
+  | {
+      readonly ok: true;
+      readonly held: HeldProposal;
+      readonly targets: readonly HeldTarget[];
+    }
+  | { readonly ok: false; readonly reason: string };
 
 /** One draft-scoped edit as the browser applies it, with the token its save carries. */
 export interface BuilderEditEvent {
@@ -683,6 +704,16 @@ export type AssistEvent =
       readonly formId: string;
       readonly turnId: string;
       readonly edits: readonly BuilderEditEvent[];
+    }
+  /**
+   * The builder's library steps, held rather than put on a card: the browser previews them and
+   * asks for a card when the person chooses to save them. Nothing has run or been stored.
+   */
+  | {
+      readonly type: "held-proposal";
+      readonly formId: string;
+      readonly held: HeldProposal;
+      readonly targets: readonly HeldTarget[];
     }
   /** The agent asked the browser to open the publish wizard, which publishes nothing itself. */
   | { readonly type: "open-wizard"; readonly formId: string; readonly returnTo: string }

@@ -34,7 +34,7 @@ async function fit(page: Page): Promise<Fit> {
   return page.evaluate(() => {
     const root = document.getElementById("qcms-assistant-panel");
     const box = root?.getBoundingClientRect();
-    const card = document.querySelector(".qcms-acard")?.getBoundingClientRect();
+    const card = document.querySelector(".qcms-acard:not([data-kept])")?.getBoundingClientRect();
     const inside = root === null ? [] : [root, ...root.querySelectorAll("*")];
     return {
       pageHeight: Math.round(document.documentElement.scrollHeight),
@@ -111,12 +111,12 @@ interface Decision {
 async function decision(page: Page): Promise<Decision> {
   return page.evaluate(() => {
     const list = document.querySelector('[data-testid="qcms-assistant-turns"]');
-    const foot = document.querySelector(".qcms-acard:not([data-held]) .qcms-acard__foot");
+    const foot = document.querySelector(".qcms-acard:not([data-kept]) .qcms-acard__foot");
     const buttons = [...(foot?.querySelectorAll("button") ?? [])];
     const named = (word: string) =>
       buttons.find((button) => (button.textContent ?? "").trim().startsWith(word));
     const box = list?.getBoundingClientRect();
-    const cardBox = document.querySelector(".qcms-acard:not([data-held])")?.getBoundingClientRect();
+    const cardBox = document.querySelector(".qcms-acard:not([data-kept])")?.getBoundingClientRect();
     return {
       confirmBottom: Math.round(named("Confirm")?.getBoundingClientRect().bottom ?? 0),
       cancelBottom: Math.round(named("Cancel")?.getBoundingClientRect().bottom ?? 0),

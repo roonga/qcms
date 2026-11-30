@@ -19,9 +19,11 @@ import { AssistIconButton } from "@/components/forms/assist-icon-button";
 import { AssistMark } from "@/components/forms/assist-mark";
 import { PaneWidthMenu } from "@/components/agent/pane-width-menu";
 import { BuilderPreview, type BuilderPreviewSource } from "@/components/forms/builder-preview";
+import { HeldProvider } from "@/components/forms/builder-held";
 import { SelectedQuestion } from "@/components/forms/selected-question";
 import { ConversationProvider, useConversation } from "@/lib/agent/conversation";
 import { clearBuilderFacts } from "@/lib/agent/builder-facts-store";
+import { publishHeld } from "@/lib/agent/held-store";
 import { builderConversationKey } from "@/lib/agent/conversation-state";
 import {
   BUILDER_TABS_QUERY,
@@ -199,6 +201,7 @@ function Panes({
 
   const restart = (): void => {
     conversation.restart();
+    publishHeld(undefined);
     setAnnouncement(t("agent.new.announce"));
   };
 
@@ -230,8 +233,27 @@ function Panes({
     </p>
   );
 
+  const held = (body: ReactNode): ReactNode =>
+    formId === null ? (
+      body
+    ) : (
+      <HeldProvider
+        formId={formId}
+        userId={subject.userId}
+        draft={subject.draft}
+        card={subject.edits?.card}
+        builderPath={builderPath(formId)}
+        publishHref={builderPublishHref(formId)}
+        onShowAssistant={() => {
+          setSelected("assistant");
+        }}
+      >
+        {body}
+      </HeldProvider>
+    );
+
   if (narrow) {
-    return (
+    return held(
       <Tabs
         className="qcms-builder__tabs"
         selectedKey={selected}
@@ -255,11 +277,11 @@ function Panes({
         <TabPanel id="preview" className="qcms-builder__tabpanel qcms-builder__tabpanel--preview">
           <PreviewPane formId={formId} source={source} />
         </TabPanel>
-      </Tabs>
+      </Tabs>,
     );
   }
 
-  return (
+  return held(
     <div className="qcms-builder__panes" style={style} data-testid="qcms-builder-panes">
       <section
         className="qcms-builder__pane qcms-builder__pane--assistant"
@@ -290,7 +312,7 @@ function Panes({
         </h2>
         <PreviewPane formId={formId} source={source} />
       </section>
-    </div>
+    </div>,
   );
 }
 

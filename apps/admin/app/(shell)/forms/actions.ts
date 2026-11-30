@@ -11,6 +11,7 @@ import type {
   DeriveThemeState,
   DraftPreviewState,
   FormStatusState,
+  HeldCardState,
   MintLinksState,
   PreviewConditionState,
   PublishBatchState,
@@ -23,6 +24,8 @@ import type {
   StoredDraftState,
   ValidateDraftState,
 } from "@/lib/forms/builder-state";
+import { parseHeldCard } from "@/lib/agent/held-card";
+import type { HeldProposalWire } from "@/lib/agent/held-proposal";
 import type { NewWorkspaceTheme } from "@/lib/forms/appearance-edit";
 import { blankDraft, formIdFromSlug } from "@/lib/forms/draft";
 import { linkExpiryInstant } from "@/lib/forms/links";
@@ -41,6 +44,7 @@ import {
   getForm,
   saveDraftAppearance,
   getFormVersion,
+  heldCard,
   previewCondition,
   previewDraft,
   readStoredDraft,
@@ -676,6 +680,8 @@ function committedPublish(formId: string, outcome: BatchOutcome): PublishBatchSt
 
 interface DraftPreviewRequest {
   readonly draft: DraftForm;
+  /** The builder's held proposal, which the API compiles in memory and never stores. */
+  readonly proposed?: HeldProposalWire;
   readonly answers: Readonly<Record<string, unknown>>;
   readonly instances: Readonly<Record<string, readonly string[]>>;
 }
@@ -692,6 +698,7 @@ export async function previewDraftAction(
 
   const result = await previewDraft(session, formId, {
     definition: input.draft,
+    ...(input.proposed === undefined ? {} : { proposed: input.proposed }),
     answers: input.answers,
     instances: input.instances,
   });
@@ -699,9 +706,27 @@ export async function previewDraftAction(
     if (result.issues.length > 0) {
       return { status: "rejected", issues: result.issues, message: result.message };
     }
-    return { status: "error", message: result.message };
+    return { status: "error", code: result.code, message: result.message };
   }
   return { status: "ok", preview: result.data };
+}
+
+/** The card for a held proposal. It runs nothing: the card's Confirm is what writes to the library. */
+export async function heldCardAction(
+  formId: string,
+  proposed: HeldProposalWire,
+): Promise<HeldCardState> {
+  const session = await requireAdminSession();
+  if (!withinCap(proposed)) {
+    return { status: "error", code: MALFORMED_CODE, message: messageForFormCode(MALFORMED_CODE) };
+  }
+  const result = await heldCard(session, formId, proposed);
+  if (!result.ok) return { status: "error", code: result.code, message: result.message };
+  const card = parseHeldCard(result.data);
+  if (card === undefined) {
+    return { status: "error", code: MALFORMED_CODE, message: messageForFormCode(MALFORMED_CODE) };
+  }
+  return { status: "card", card };
 }
 
 /* Closing affects new sessions in one environment; existing sessions keep their pinned version and finish

@@ -319,12 +319,12 @@ Every new workspace is created with four starter groups. They are ordinary group
 
 Two append-only logs. For both, the application role holds `INSERT` and `SELECT` only, never `UPDATE` or `DELETE`. There is no auditor role.
 
-| Log             | Holds                                                                                          | Read by                                                        |
-| --------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Workspace audit | Response reads, exports and erasures; workspace access acts; assistant actions                 | That workspace's Workspace administrators; Site administrators |
-| Site audit      | Account and Site administrator acts; shared question library marking; appearance logo takedown | Site administrators                                            |
+| Log             | Holds                                                                                                              | Read by                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Workspace audit | Response reads, exports and erasures; workspace access acts; assistant actions                                     | That workspace's Workspace administrators; Site administrators |
+| Site audit      | Account and Site administrator acts; workspace creation; shared question library marking; appearance logo takedown | Site administrators                                            |
 
-- A site-level act that affects a workspace is mirrored into that workspace's audit.
+- A site-level act that affects a workspace is mirrored into that workspace's audit. **One exception, `workspace=created`** (Code Owner, 2026-11-30): the create's own transaction already writes that workspace's `grant` row, so the act is in the workspace's audit once and the site row carries `workspace_id` for the link alone.
 - Every one of these acts writes a row:
   - **Accounts:** create, disable, reactivate, credential or factor reset, any grant while unclaimed.
   - **Site administrators:** promote, demote, disable; approval request created, approved, rejected, expired.
@@ -341,8 +341,9 @@ Two append-only logs. For both, the application role holds `INSERT` and `SELECT`
 
 Settled in task 088.
 
-- The **site audit row** is `actor`, `subject` (the account, workspace or request the act was on), `workspace_id` (set only where the act affects one workspace, which is where the mirrored row goes), `kind`, `occurred_at` and a free-text `detail`. No foreign key, so a row never cascades away with the account it names, and no column carries a credential, an answer value or authored text.
-- **Site audit kinds**, five, with `detail` naming the act within its kind: `account` (create, disable, reactivate, credential or factor reset, a grant made while unclaimed), `administrator` (a Site administrator promoted or demoted), `approval` (a site approval request created, approved, rejected or expired), `library` (a workspace marked or unmarked as the shared question library), `logo` (a stored appearance logo taken down, which deletes the bytes site-wide; Code Owner, 2026-11-16). None of the first four names an act on stored media, and `library` is the question library's marking alone, so the takedown takes its own kind rather than overloading one.
+- The **site audit row** is `actor`, `subject` (the account, workspace or request the act was on), `workspace_id` (set only where the act affects one workspace, which is where the mirrored row goes, or, for `workspace=created`, the workspace whose own `grant` row already holds the act), `kind`, `occurred_at` and a free-text `detail`. No foreign key, so a row never cascades away with the account it names, and no column carries a credential, an answer value or authored text.
+- **Site audit kinds**, six, with `detail` naming the act within its kind: `account` (create, disable, reactivate, credential or factor reset, a grant made while unclaimed), `administrator` (a Site administrator promoted or demoted), `approval` (a site approval request created, approved, rejected or expired), `library` (a workspace marked or unmarked as the shared question library), `logo` (a stored appearance logo taken down, which deletes the bytes site-wide; Code Owner, 2026-11-16), `workspace` (a workspace created; Code Owner, 2026-11-29). None of the first four names an act on stored media, and `library` is the question library's marking alone, so the takedown takes its own kind rather than overloading one.
+- **A workspace created writes one `workspace` row** in the site audit, in the create's own transaction, with `subject` and `workspace_id` both the new workspace and the name it was given quoted in `detail` as `workspace=created name="<name>"`, so a later rename does not rewrite what the row says. It is **not mirrored**: the same transaction already writes that workspace's own `grant` row, which names the creation and the first Workspace administrator, so a mirror would say it twice. The install-time seed workspace is the installation creating itself and writes no site row, as the install-time Site administrator does not.
 - **Workspace audit kinds gained**, four beside the seven already stored: `group` (an access group created, renamed, deleted, or its roles or environments changed), `administrator` (a Workspace administrator appointed or removed), `approval` (a workspace approval request or a held `prod` draft publish created, approved, rejected, lapsed or expired), `account` (the mirror of a site-level account act into a workspace the account held something in).
 - **`link`**, a twelfth (Code Owner, 2026-11-16): a respondent link batch minted or one link revoked, written in the same transaction as the act, with `environment` and `form` filled in. The detail names the act and the link ids, and for a mint the count, `oneTime` and the expiry. It never carries a link URL or token, which is a bearer credential. A refused mint or a revoke that matched no link writes nothing. An assistant step also writes its `control.agent_actions` row, so the workspace audit holds every link act whichever surface made it.
 - A value a person typed (a group name) is written JSON-quoted in `detail`, so its text cannot read as a field. A reader takes the first of a repeated key, and takes `group=` as an act only when it opens the row. A row written before the quoting is read only up to its unquoted typed value, so what followed it is not shown: such a row reads as a plain grant without its hold or approver, a re-confirmation reads as a grant, a group change reads without its rename or scope, and a created group without its roles.
@@ -567,7 +568,7 @@ Each criterion is tested against the real policy code, service or route as its t
 
 ### Audit
 
-111. Each act listed in section 11 writes exactly one row in its log, and a site act affecting a workspace also writes a mirrored row there.
+111. Each act listed in section 11 writes exactly one row in its log, and a site act affecting a workspace also writes a mirrored row there. A workspace created is the one exception (Code Owner, 2026-11-30): it writes its one site row and no mirror, because the `grant` row written in the same transaction is already that workspace's record of the act.
 112. The application role cannot update or delete a row in either log.
 113. A Workspace administrator cannot read the site audit or another workspace's audit.
 
@@ -652,7 +653,7 @@ Request expiry (7 days), the `prod` rule with its exception for a site whose onl
 
 ### Ruled in task 088
 
-- **Audit kinds and the site audit's row shape are settled** (Q79), in section 11: four site kinds, four kinds added to the workspace audit, and a site row of `actor`, `subject`, `workspace_id`, `kind`, `occurred_at` and `detail`. A coarse kind per family with the act in `detail` follows the shape the seven existing kinds already have.
+- **Audit kinds and the site audit's row shape are settled** (Q79), in section 11, which carries the live list: four site kinds then, four kinds added to the workspace audit, and a site row of `actor`, `subject`, `workspace_id`, `kind`, `occurred_at` and `detail`. A coarse kind per family with the act in `detail` follows the shape the seven existing kinds already have.
 - **No environment role may insert into `control.site_audit`**: a site-level act is never performed on an environment pool, so its grant set is two statements where the other two audits have three.
 - **A refusal gets no kind** (the handover nit). Both logs record acts, so a refused act leaves no row: the refusal is already the answer the caller got, and a log of refusals would be a different log with a different readership. No refusal is recorded. The 2026-11-19 ruling above does not reopen this: an approval that finds what the request bound has moved ends the request, and the `lapsed` row records that **ending**, which is a request state like approval and rejection and is stored as one, not the refusal the caller received.
 

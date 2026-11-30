@@ -74,9 +74,6 @@ test.describe("side rail, scripted", () => {
     await expect(rail(page).locator("a[data-rail-state]")).toHaveCount(0);
     await expectNoAxeViolations(page, "side rail, first step");
 
-    await rail(page).getByRole("link", { name: KS.fullName, exact: true }).click();
-    await expect(page.getByRole("textbox", { name: KS.fullName })).toBeFocused();
-
     await fillText(page, KS.fullName, "Ada Lovelace");
     await enterDate(page, "05171990");
     await continueStep(page);
@@ -90,6 +87,10 @@ test.describe("side rail, scripted", () => {
       "Driving history": "completed",
       "Your cover": "current",
     });
+    await expect(
+      rail(page).locator("a:not([data-rail-state])"),
+      "the rail lists steps, with no question links under the current one",
+    ).toHaveCount(0);
 
     const served = stepServed(page);
     await rail(page)
@@ -149,6 +150,10 @@ test.describe("side rail, scripted", () => {
       "Driving history": "completed",
       "Your cover": "current",
     });
+    await expect(
+      list.locator("a:not([data-rail-state])"),
+      "the fold lists steps, with no question links under the current one",
+    ).toHaveCount(0);
     await expectNoAxeViolations(page, "narrow fold, open");
 
     const served = stepServed(page);

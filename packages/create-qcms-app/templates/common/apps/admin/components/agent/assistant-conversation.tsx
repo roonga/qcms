@@ -26,6 +26,7 @@ import {
   type WaitingProposalTurn,
 } from "@/lib/agent/conversation";
 import { screenIdentity, type ConversationScreen } from "@/lib/agent/screens";
+import { cappedKeptCards, keepsCard } from "@/lib/agent/kept-cards";
 import {
   actionResultTurn,
   canConfirm,
@@ -33,7 +34,6 @@ import {
   dismissReveal,
   expireCard,
   firstPendingStep,
-  holdsReveal,
   initialCard,
   requestStop,
   showsMarker,
@@ -47,6 +47,7 @@ import {
   useExpiryTick,
   type ProposalWindow,
 } from "@/lib/agent/proposal-window";
+import type { HeldProposalWire, HeldState } from "@/lib/agent/held-proposal";
 import { revealIn } from "@/lib/agent/panel-scroll";
 import { pinsDecision } from "@/lib/agent/pinned-confirm";
 import { runPlan } from "@/lib/agent/runner";
@@ -104,7 +105,26 @@ export interface BuilderTurnHooks {
   readonly renderEdits: (turnId: string) => ReactNode;
   readonly openWizard: (returnTo: string) => void;
   readonly onFormCreated?: (formId: string) => void;
+  /** A turn held its library steps for the preview: it replaces whatever was held before. */
+  readonly onHeld?: (held: HeldState) => void;
+  /** The held proposal each turn carries back, so the model reads what is proposed. */
+  readonly proposed?: () => HeldProposalWire | undefined;
+  /** The proposed questions in the conversation, after the last turn. */
+  readonly renderHeld?: () => ReactNode;
+  /** The save bar, above the composer while anything is proposed. */
+  readonly renderBar?: () => ReactNode;
+  /** Hands the builder a way to put a card up that no turn proposed: the held proposal's own. */
+  readonly bindPresenter?: (present: CardPresenter | undefined) => void;
 }
+
+/**
+ * Puts a card up as a turn's `plan` event would, opened in its dialog. Once its run settles,
+ * `onSettled` may answer with draft edits to save, which then show with their own Undo.
+ */
+export type CardPresenter = (
+  proposal: AgentProposal,
+  onSettled: (settled: AgentCardView) => Promise<BuilderEdits | undefined>,
+) => void;
 
 function createdFormId(plan: AgentProposal, settled: AgentCardView): string | undefined {
   const at = plan.steps.findIndex((step) => step.kind === "form.create");
@@ -126,14 +146,15 @@ interface OneCard {
   readonly card: AgentCardView;
 }
 
-/* `held` are settled cards kept on screen for a reveal alone, because a one-time value the next
-   proposal swept away could not be shown again. */
+/* `kept` are the cards the conversation holds above the live one: a card the person confirmed stays
+   as the record of that act, and a one-time value the next proposal swept away could not be shown
+   again, so the card holding one stays too. */
 interface CardsView {
   readonly open: OneCard | undefined;
-  readonly held: readonly OneCard[];
+  readonly kept: readonly OneCard[];
 }
 
-const NO_CARDS: CardsView = { open: undefined, held: [] };
+const NO_CARDS: CardsView = { open: undefined, kept: [] };
 
 function noop(): void {
   return undefined;
@@ -229,6 +250,10 @@ function ScreenConversation({
   const cardsRef = useRef<CardsView>(NO_CARDS);
   const proposal = cards.open?.proposal;
   const card = cards.open?.card;
+  const afterRun = useRef(
+    new Map<string, (settled: AgentCardView) => Promise<BuilderEdits | undefined>>(),
+  );
+  const [opensDialog, setOpensDialog] = useState<string | undefined>(undefined);
   const abortRef = useRef<AbortController | null>(null);
   const stoppedRef = useRef(false);
   const windowRef = useRef<ProposalWindow>({ startedAt: 0, totalMs: 0 });
@@ -350,17 +375,17 @@ function ScreenConversation({
     [changeCards],
   );
 
-  const dismissHeldReveal = useCallback(
+  const dismissKeptReveal = useCallback(
     (proposalId: string, index: number) => {
       changeCards((current) => ({
         ...current,
-        held: current.held
+        kept: current.kept
           .map((entry) =>
             entry.proposal.proposalId === proposalId
               ? { ...entry, card: dismissReveal(entry.card, index) }
               : entry,
           )
-          .filter((entry) => holdsReveal(entry.card)),
+          .filter((entry) => keepsCard(entry.card)),
       }));
     },
     [changeCards],
@@ -435,6 +460,13 @@ function ScreenConversation({
     settle(plan, settled);
     const created = createdFormId(plan, settled);
     if (created !== undefined) turnHooks?.onFormCreated?.(created);
+    const after = afterRun.current.get(plan.proposalId);
+    if (after !== undefined) {
+      afterRun.current.delete(plan.proposalId);
+      const edits = await after(settled);
+      if (edits !== undefined && edits.edits.length > 0) await settleBuilderTurn({ edits });
+      return;
+    }
     if (!ranCleanly(settled)) return;
     if (saved === undefined) {
       // The card the assistant said would follow this one: it gets the turn here, so the
@@ -458,11 +490,13 @@ function ScreenConversation({
   ): Promise<Response> => {
     const draftUpdatedAt = savedDraft ?? builder?.draftUpdatedAt;
     const sentAt = new Date();
+    const proposed = turnHooks?.proposed?.();
     return fetch(builder?.endpoint ?? "/assist", {
       method: "POST",
       headers: { "content-type": "application/json" },
       signal,
       body: JSON.stringify({
+        ...(proposed === undefined ? {} : { proposed }),
         conversation: postedTurns(conversation.current(), waitingCard),
         screen: on.screen,
         params: on.params,
@@ -481,39 +515,69 @@ function ScreenConversation({
       builderTurn.edits = event;
       return;
     }
+    if (event.type === "held-proposal") {
+      builderTurn.held = event.held;
+      return;
+    }
     if (event.type === "open-wizard") {
       builderTurn.wizard = event.returnTo;
       return;
     }
     if (event.type === "plan") {
-      const arriving = event.proposal;
-      windowRef.current = startedWindow(arriving);
-      boundTo.current = { where, environment };
-      const replaced = cardsRef.current.open;
-      // A card still waiting cannot be confirmed once this one takes its place, which is a cancellation
-      // and is recorded as one rather than left as a card that disappeared.
-      const abandoned =
-        replaced !== undefined && replaced.card.state === "proposed"
-          ? cancelCard(replaced.card, new Date().toISOString())
-          : undefined;
-      // A reveal cannot be produced again, so the card holding one stays until the person says otherwise.
-      changeCards((current) => ({
-        held:
-          current.open !== undefined && holdsReveal(current.open.card)
-            ? [...current.held, current.open]
-            : current.held,
-        open: { proposal: arriving, card: initialCard(arriving) },
-      }));
-      if (replaced !== undefined && abandoned !== undefined) record(replaced.proposal, abandoned);
-      onAnnounce(t("agent.launcher.toReview"));
+      openCard(event.proposal);
       return;
     }
     if (event.type === "tool-rejected") setFailure({ kind: "TOOL_REJECTED", tool: event.tool });
     if (event.type === "error") setFailure({ kind: event.code, message: event.message });
   };
 
+  const openCard = (arriving: AgentProposal): void => {
+    windowRef.current = startedWindow(arriving);
+    boundTo.current = { where, environment };
+    const replaced = cardsRef.current.open;
+    // A card still waiting cannot be confirmed once this one takes its place, which is a cancellation
+    // and is recorded as one rather than left as a card that disappeared.
+    const abandoned =
+      replaced !== undefined && replaced.card.state === "proposed"
+        ? cancelCard(replaced.card, new Date().toISOString())
+        : undefined;
+    // A card the person confirmed keeps its outcome in the conversation, and a card holding a
+    // reveal stays until the person says otherwise, because nothing can produce it again.
+    changeCards((current) => ({
+      kept:
+        current.open !== undefined && keepsCard(current.open.card)
+          ? cappedKeptCards([...current.kept, current.open])
+          : current.kept,
+      open: { proposal: arriving, card: initialCard(arriving) },
+    }));
+    if (replaced !== undefined && abandoned !== undefined) record(replaced.proposal, abandoned);
+    onAnnounce(t("agent.launcher.toReview"));
+  };
+
+  const present: CardPresenter = (arriving, onSettled) => {
+    afterRun.current.set(arriving.proposalId, onSettled);
+    followsNewest.current = true;
+    openCard(arriving);
+    setOpensDialog(arriving.proposalId);
+  };
+  const presentRef = useRef(present);
+  useEffect(() => {
+    presentRef.current = present;
+  });
+  const bindPresenter = turnHooks?.bindPresenter;
+  useEffect(() => {
+    if (bindPresenter === undefined) return undefined;
+    bindPresenter((arriving, onSettled) => {
+      presentRef.current(arriving, onSettled);
+    });
+    return () => {
+      bindPresenter(undefined);
+    };
+  }, [bindPresenter]);
+
   // Every save settles before the wizard opens, so it reviews the draft the edits left.
   const settleBuilderTurn = async (builderTurn: BuilderTurnEvents): Promise<void> => {
+    if (builderTurn.held !== undefined) turnHooks?.onHeld?.(builderTurn.held);
     const edits = builderTurn.edits;
     if (edits !== undefined && turnHooks !== undefined) {
       setShown((current) => capped([...current, { role: "edits", turnId: edits.turnId }]));
@@ -665,28 +729,29 @@ function ScreenConversation({
             </div>
           </li>
         )}
-        {cards.held.map((entry) => (
+        {cards.kept.map((entry) => (
           <li
-            key={`held-${entry.proposal.proposalId}`}
+            key={`kept-${entry.proposal.proposalId}`}
             className="qcms-assistant__turn"
             data-role="assistant"
           >
             <ActionCard
-              id={`${cardId}-held-${entry.proposal.proposalId}`}
+              id={`${cardId}-kept-${entry.proposal.proposalId}`}
               proposal={entry.proposal}
               card={entry.card}
               names={names}
-              held
+              kept
               remainingMs={0}
               onConfirm={noop}
               onCancel={noop}
               onStop={noop}
               onDismissReveal={(index) => {
-                dismissHeldReveal(entry.proposal.proposalId, index);
+                dismissKeptReveal(entry.proposal.proposalId, index);
               }}
             />
           </li>
         ))}
+        {turnHooks?.renderHeld?.()}
         {proposal !== undefined && card !== undefined && (
           <li className="qcms-assistant__turn" data-role="assistant" ref={openCardRef}>
             <ActionCard
@@ -694,7 +759,8 @@ function ScreenConversation({
               proposal={proposal}
               card={card}
               names={names}
-              reason={reason}
+              {...(opensDialog === proposal.proposalId ? {} : { reason })}
+              openOnArrival={opensDialog === proposal.proposalId}
               remainingMs={remainingWindowMs(windowRef.current, monotonicNow())}
               onConfirm={(typedInput) => void confirmCard(proposal, card, typedInput)}
               onCancel={() => settle(proposal, cancelCard(card, new Date().toISOString()))}
@@ -762,6 +828,7 @@ function ScreenConversation({
           <span>{messageForError(failure)}</span>
         </p>
       )}
+      {turnHooks?.renderBar?.()}
       <div className="qcms-assistant__composer">
         <label className="qcms-visually-hidden" htmlFor="qcms-assistant-composer">
           {t("agent.composer")}
@@ -954,6 +1021,7 @@ type ShownTurn =
 interface BuilderTurnEvents {
   edits?: BuilderEdits;
   wizard?: string;
+  held?: HeldState;
 }
 
 /** What is on screen follows the history's own cap, so the panel's note is true of both. */

@@ -1334,6 +1334,48 @@ describe("the agent audit is read exactly as the access audit is (SEC-17)", () =
     expect(mine[0]?.actorEmail).not.toBeNull();
   });
 
+  // A pinned clock ties every row of a run, which is what the e2e suite reads the screen under.
+  describe("rows confirmed in the same instant", () => {
+    const TIED_KIND = "form.settings";
+
+    async function tiedSteps(query: string): Promise<number[]> {
+      const res = await send(
+        "GET",
+        `/workspaces/${SEED_WORKSPACE_ID}/agent-actions?kind=${TIED_KIND}${query}`,
+      );
+      expect(res.status, await res.clone().text()).toBe(200);
+      const body = (await res.json()) as AgentAuditBody;
+      return body.rows.map((row) => row.stepIndex);
+    }
+
+    beforeAll(async () => {
+      const tied = new Date("2026-07-21T00:00:00.000Z");
+      for (const stepIndex of [0, 1, 2]) {
+        await writeAgentActionRow(testDb.db, {
+          proposalId: "prp_audit_tied",
+          stepIndex,
+          stepCount: 3,
+          actor: ownerId,
+          workspaceId: SEED_WORKSPACE_ID,
+          environment: "test",
+          kind: TIED_KIND,
+          screen: "/forms/[formId]",
+          proposedAt: tied,
+          confirmedAt: tied,
+        });
+      }
+    });
+
+    it("comes back in insertion order, newest first", async () => {
+      expect(await tiedSteps("")).toEqual([2, 1, 0]);
+    });
+
+    it("fills a page from that same order, so which rows a page holds is settled", async () => {
+      expect(await tiedSteps("&pageSize=2")).toEqual([2, 1]);
+      expect(await tiedSteps("&pageSize=2&page=2")).toEqual([0]);
+    });
+  });
+
   it("filters on the action kind, as the access audit filters on its own kind", async () => {
     const res = await send(
       "GET",
@@ -1653,14 +1695,19 @@ describe("the site audit (criteria 111 and 113)", () => {
     const res = await send("GET", "/site-audit");
     expect(res.status, await res.clone().text()).toBe(200);
     const body = (await res.json()) as SiteAuditBody;
-    expect(body.rows[0]).toMatchObject({
+    const newest = {
       kind: "account",
       subject: secondOwnerId,
       workspaceId: SEED_WORKSPACE_ID,
       detail: "act=reset scope=password",
-    });
-    expect(body.rows[1]).toMatchObject({ kind: "administrator", workspaceId: null });
+    };
+    expect(body.rows[0]).toMatchObject(newest);
     expect(body.rows[0]?.actorEmail).not.toBeNull();
+    // Workspaces this file creates write `workspace` rows of their own, at the same second
+    // as the `administrator` row below, so the pair's order is read on its own subject.
+    const seeded = body.rows.filter((row) => row.subject === secondOwnerId);
+    expect(seeded[0]).toMatchObject(newest);
+    expect(seeded[1]).toMatchObject({ kind: "administrator", workspaceId: null });
   });
 
   it("filters on the kind", async () => {
