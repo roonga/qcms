@@ -730,7 +730,20 @@ button {
   white-space: nowrap;
   color: var(--color-text-muted);
 }
+.qcms-builder-preview__size-width,
+.qcms-builder-preview__size-height {
+  display: inline-block;
+  inline-size: 4ch;
+}
+.qcms-builder-preview__size-width {
+  text-align: end;
+}
+.qcms-builder-preview__size-height {
+  text-align: start;
+}
 .qcms-builder-preview__steps {
+  min-inline-size: 13ch;
+  text-align: end;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -768,6 +781,23 @@ button {
 .qcms-builder-preview__control--ghost {
   border-color: transparent;
   background-color: transparent;
+}
+/* The menu buttons hold a fixed width, so changing a device or zoom never moves what follows them. */
+.qcms-builder-preview__control--device {
+  inline-size: 11rem;
+  justify-content: flex-start;
+}
+.qcms-builder-preview__control--zoom {
+  inline-size: 7.75rem;
+  justify-content: flex-start;
+  font-variant-numeric: tabular-nums;
+}
+.qcms-builder-preview__control-label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
 }
 .qcms-builder-preview__control--icon {
   inline-size: var(--admin-control-h);
@@ -811,7 +841,8 @@ button {
   gap: var(--space-1-5);
   /* Beats the global control floor, which would push each segment past the group holding it. */
   min-block-size: 0;
-  padding-inline: var(--space-3);
+  inline-size: var(--admin-control-h);
+  padding-inline: 0;
   border: 0;
   border-inline-end: 1px solid var(--color-border);
   background-color: transparent;
@@ -831,7 +862,6 @@ button {
 .qcms-builder-preview__segment[aria-pressed="true"] {
   background-color: var(--color-primary);
   color: var(--color-primary-foreground);
-  font-weight: 600;
 }
 .qcms-builder-preview__segment:focus-visible {
   outline: 2px solid var(--color-focus-ring);
@@ -850,6 +880,7 @@ button {
   list-style: disc;
 }
 .qcms-builder-preview__status {
+  min-block-size: 22px;
   font-size: 13px;
   color: var(--color-text-muted);
 }
@@ -890,6 +921,22 @@ button {
   border: 0;
   border-radius: 0;
   padding: 0;
+}
+/* The portal scales type by the page's root size, which the preview cannot change, so its type tokens
+   follow the surface's own size from a 1rem base that the form's text size then multiplies. */
+.qcms-builder-device {
+  font-size: 1rem;
+}
+.qcms-builder-device .qcms-preview-surface {
+  --text-xs: 0.75em;
+  --text-sm: 0.875em;
+  --text-lg: 1.125em;
+  --text-xl: 1.25em;
+  --text-2xl: 1.5em;
+  --type-body: 1em;
+  --type-label: 1em;
+  --type-hint: 0.875em;
+  --type-step-title: clamp(1.55em, 3.5vw, 1.85em);
 }
 .qcms-builder-device[data-inspecting] {
   cursor: crosshair;

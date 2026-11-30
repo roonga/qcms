@@ -23,7 +23,8 @@ import { t, type MessageKey } from "@/lib/i18n/en";
 const CONTROL = "qcms-builder-preview__control";
 const GHOST = `${CONTROL} qcms-builder-preview__control--ghost`;
 const ICON_ONLY = `${CONTROL} qcms-builder-preview__control--icon`;
-const MENU = menuClasses(CONTROL);
+const DEVICE_MENU = menuClasses(`${CONTROL} qcms-builder-preview__control--device`);
+const ZOOM_MENU = menuClasses(`${CONTROL} qcms-builder-preview__control--zoom`);
 
 const GLYPH = {
   viewBox: "0 0 24 24",
@@ -48,8 +49,11 @@ function DeviceGlyph() {
 function RotateGlyph() {
   return (
     <svg {...GLYPH}>
-      <path d="M20.5 12a8.5 8.5 0 1 1-2.9-6.4" />
-      <path d="M20.5 3.5v5h-5" />
+      <rect x="7.5" y="4" width="9" height="16" rx="1.75" transform="rotate(-45 12 12)" />
+      <path d="M15 2.6a9.6 9.6 0 0 1 6.4 6.4" />
+      <path d="M21.9 5.6l-.5 3.4-3.4-.5" />
+      <path d="M9 21.4A9.6 9.6 0 0 1 2.6 15" />
+      <path d="M2.1 18.4l.5-3.4 3.4.5" />
     </svg>
   );
 }
@@ -182,7 +186,6 @@ function Segment({
       onClick={onPress}
     >
       {children}
-      {pressed ? <span>{label}</span> : null}
     </button>
   );
 }
@@ -269,12 +272,14 @@ export function PreviewToolbar({
           trigger={
             <>
               <DeviceGlyph />
-              <span>{deviceName(frame.device)}</span>
+              <span className="qcms-builder-preview__control-label">
+                {deviceName(frame.device)}
+              </span>
               <Chevron />
             </>
           }
           menuLabel={t("builder.preview.device")}
-          classNames={MENU}
+          classNames={DEVICE_MENU}
           selectionMode="single"
           disallowEmptySelection
           selectedKeys={[frame.device]}
@@ -284,7 +289,9 @@ export function PreviewToolbar({
           items={deviceEntries()}
         />
         <p className="qcms-builder-preview__size" data-testid="qcms-builder-preview-size">
-          {t("builder.preview.size", { width: size.width, height: size.height })}
+          <span className="qcms-builder-preview__size-width">{size.width}</span>
+          {" × "}
+          <span className="qcms-builder-preview__size-height">{size.height}</span>
         </p>
         <IconControl
           label={t("builder.preview.rotate")}
@@ -300,12 +307,12 @@ export function PreviewToolbar({
           trigger={
             <>
               <ZoomGlyph />
-              <span>{zoomRow(frame.zoom)}</span>
+              <span className="qcms-builder-preview__control-label">{zoomRow(frame.zoom)}</span>
               <Chevron />
             </>
           }
           menuLabel={t("builder.preview.zoom")}
-          classNames={MENU}
+          classNames={ZOOM_MENU}
           selectionMode="single"
           disallowEmptySelection
           selectedKeys={[frame.zoom]}

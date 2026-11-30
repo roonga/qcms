@@ -212,7 +212,7 @@ test("device switch and rotate move the container across the portal's breakpoint
   await expect.poll(() => token(surface(page), "--space-section-pad")).toBe("1.75rem");
   await expect.poll(async () => (await layoutFact(page))["orientation"]).toBe("portrait");
 
-  await page.getByRole("button", { name: "Rotate" }).click();
+  await page.getByRole("button", { name: "Rotate device" }).click();
   await expect(size).toHaveText("896 × 414");
   await expect.poll(() => token(surface(page), "--space-section-pad")).toBe("3rem");
   const rotated = await layoutFact(page);
@@ -225,7 +225,7 @@ test("device switch and rotate move the container across the portal's breakpoint
   });
 
   await chooseFromMenu(controls(page), "Device", "Responsive");
-  await expect(page.getByRole("button", { name: "Rotate" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Rotate device" })).toBeDisabled();
 });
 
 test("holds the stage still at the responsive frame's own scale, and still scrolls a scaled preset", async ({
@@ -364,7 +364,7 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   const bar = controls(page);
 
   for (const name of [
-    "Rotate",
+    "Rotate device",
     "Light",
     "Dark",
     "High contrast",
@@ -432,6 +432,109 @@ test("the toolbar is one row of named controls standing on one baseline", async 
       )
       .toEqual([]);
   }
+});
+
+test("no toolbar interaction moves a control or the stage", async ({ page }) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const bar = controls(page);
+  const stage = page.getByTestId("qcms-builder-preview-stage");
+
+  const layout = async (): Promise<string> =>
+    bar.evaluate((node, stageTop) => {
+      const boxes = Array.from(
+        node.querySelectorAll(
+          ".qcms-builder-preview__control, .qcms-builder-preview__segment, .qcms-builder-preview__size, .qcms-builder-preview__steps",
+        ),
+      ).map((control) => {
+        const box = control.getBoundingClientRect();
+        return `${String(Math.round(box.left))}+${String(Math.round(box.width))}@${String(Math.round(box.top))}`;
+      });
+      return `${boxes.join(" ")} stage@${String(Math.round(document.querySelector(stageTop)?.getBoundingClientRect().top ?? 0))}`;
+    }, '[data-testid="qcms-builder-preview-stage"]');
+
+  for (const viewport of [
+    { width: 1547, height: 1048 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(stage).toBeVisible();
+    await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 30_000 });
+    const at = `${String(viewport.width)}x${String(viewport.height)}`;
+    const moved: string[] = [];
+    let baseline = "";
+    await expect
+      .poll(async () => {
+        const first = await layout();
+        await page.waitForTimeout(150);
+        const second = await layout();
+        baseline = second;
+        return first === second;
+      })
+      .toBe(true);
+    const check = async (what: string): Promise<void> => {
+      await page.waitForTimeout(150);
+      if ((await layout()) !== baseline) moved.push(what);
+    };
+
+    await bar.getByRole("button", { name: /^Device: / }).click();
+    const devices = await page.getByRole("menuitemradio").allTextContents();
+    await page.keyboard.press("Escape");
+    for (const device of devices) {
+      await chooseFromMenu(bar, "Device", device);
+      await check(`device ${device}`);
+      if (await page.getByRole("button", { name: "Rotate device" }).isEnabled()) {
+        await page.getByRole("button", { name: "Rotate device" }).click();
+        await check(`rotated ${device}`);
+        await page.getByRole("button", { name: "Rotate device" }).click();
+      }
+    }
+    await chooseFromMenu(bar, "Device", devices[0] ?? "Responsive");
+    await check("device back to the first option");
+
+    await bar.getByRole("button", { name: /^Zoom: / }).click();
+    const zooms = await page.getByRole("menuitemradio").allTextContents();
+    await page.keyboard.press("Escape");
+    for (const zoom of zooms) {
+      await chooseFromMenu(bar, "Zoom", zoom);
+      await check(`zoom ${zoom}`);
+    }
+    await chooseFromMenu(bar, "Zoom", zooms[0] ?? "Fit");
+
+    for (const name of ["Dark", "High contrast", "Light"]) {
+      await bar.getByRole("button", { name, exact: true }).click();
+      await check(`polarity ${name}`);
+    }
+    await bar.getByRole("button", { name: "High contrast", exact: true }).click();
+    await bar.getByRole("button", { name: "High contrast", exact: true }).click();
+
+    const inspect = bar.getByRole("button", { name: /^Inspect/ });
+    await inspect.click();
+    await check("inspect on");
+    await inspect.click();
+    await check("inspect off");
+
+    const appearance = bar.getByRole("button", { name: "Appearance", exact: true });
+    await appearance.click();
+    await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+    await page.getByRole("button", { name: "Close appearance" }).click();
+    await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
+    await check("appearance drawer closed");
+
+    await bar.getByRole("button", { name: "Reset answers", exact: true }).click();
+    await check("reset answers");
+
+    expect(moved, `nothing in the toolbar or the stage moves at ${at}`).toEqual([]);
+  }
+
+  const submit = surface(page).getByTestId("qcms-preview-primary");
+  await surface(page).getByRole("textbox", { name: TEXT_LABEL }).fill("An answer");
+  await submit.click();
+  await surface(page).getByRole("textbox", { name: SHORT_LABEL }).fill("Fitting");
+  const before = await layout();
+  await submit.click();
+  await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();
+  expect(await layout(), "Submit's notice moves nothing").toBe(before);
 });
 
 test("the form's own navigation holds back like the portal, steps the preview, and Submit stores nothing", async ({

@@ -130,19 +130,41 @@ function progressText(current: number, total: number, label: string | undefined)
   return t("builder.preview.portal.stepNamed", { current, total, label });
 }
 
-function useStageSize(): { readonly ref: (node: HTMLDivElement | null) => void; size: Size } {
+/* A scrollbar appearing or leaving changes the client box without always resizing the observed one, so the
+   box is also read again whenever `settle` changes, once the frame has been laid out at its new zoom. */
+function useStageSize(settle: unknown): {
+  readonly ref: (node: HTMLDivElement | null) => void;
+  size: Size;
+} {
   const [size, setSize] = useState<Size>(FALLBACK_PANE);
   const observer = useRef<ResizeObserver | undefined>(undefined);
-  const ref = useCallback((node: HTMLDivElement | null) => {
-    observer.current?.disconnect();
-    if (node === null) return;
-    const read = (): void => {
-      setSize({ width: node.clientWidth, height: node.clientHeight });
-    };
-    read();
-    observer.current = new ResizeObserver(read);
-    observer.current.observe(node);
+  const node = useRef<HTMLDivElement | null>(null);
+  const read = useCallback((): void => {
+    const current = node.current;
+    if (current === null) return;
+    const next = { width: current.clientWidth, height: current.clientHeight };
+    setSize((previous) =>
+      previous.width === next.width && previous.height === next.height ? previous : next,
+    );
   }, []);
+  const ref = useCallback(
+    (element: HTMLDivElement | null) => {
+      observer.current?.disconnect();
+      node.current = element;
+      if (element === null) return;
+      read();
+      observer.current = new ResizeObserver(read);
+      observer.current.observe(element);
+    },
+    [read],
+  );
+  useLayoutEffect(() => {
+    read();
+    const handle = requestAnimationFrame(read);
+    return () => {
+      cancelAnimationFrame(handle);
+    };
+  }, [read, settle]);
   return { ref, size };
 }
 
@@ -251,7 +273,7 @@ export function BuilderPreview({
   const setAnnouncement = useCallback((text: string) => {
     setAnnounced((previous) => ({ text, count: previous.count + 1 }));
   }, []);
-  const stage = useStageSize();
+  const stage = useStageSize(`${frame.device}:${frame.zoom}:${String(frame.rotated)}`);
   const frameRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const facts = useBuilderFacts();
