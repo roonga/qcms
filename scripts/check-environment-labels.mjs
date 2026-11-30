@@ -30,17 +30,42 @@ export const MINIMUM_SCANNED = 300;
 /** The two placeholder names the catalog fills with an environment. */
 export const PLACEHOLDERS = ["environment", "environments"];
 
+/**
+ * Messages that interpolate an environment under another parameter name. The catalog cannot
+ * say which of its placeholders hold one, so a message outside this map and outside
+ * {@link PLACEHOLDERS} is not judged.
+ *
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+export const NAMED_PLACEHOLDERS = {
+  "environment.switched": ["shown", "current"],
+};
+
 /** The argument index holding the parameter object, per message function. */
 const PARAMETER_INDEX = { t: 1, tPlural: 3 };
 
+/** Hops followed from a parameter argument to the object literals behind it. */
+const RESOLVE_DEPTH = 6;
+
 /**
- * A call this scan cannot read fails closed. An entry is `<file>:<key>`, claims that site
- * renders a labelled name through a shape the syntax tree does not show, and carries its
- * reason.
+ * A call whose parameters this scan cannot read fails closed. An entry is
+ * `<file>:<the call, whitespace collapsed>`, claims that call passes no environment or
+ * passes a labelled one, and carries its reason.
  *
  * @type {Readonly<Record<string, string>>}
  */
-export const ALLOWED = {};
+export const ALLOWED = {
+  "apps/admin/components/agent/action-card.tsx:t(chip.key, chip.params)":
+    "plan-state.ts builds every chip, and its parameters are step, count and ran only",
+  "apps/admin/components/agent/action-card.tsx:t(live.key, live.params)":
+    "plan-state.ts builds every live line, and its parameters are step, count and ran only",
+  "apps/admin/components/agent/card-dialog.tsx:t(chip.key, chip.params)":
+    "plan-state.ts builds every chip, and its parameters are step, count and ran only",
+  "apps/admin/components/agent/card-dialog.tsx:t(live.key, live.params)":
+    "plan-state.ts builds every live line, and its parameters are step, count and ran only",
+  "apps/admin/components/agent/card-parts.tsx:t(settled.key, settled.params)":
+    "plan-state.ts builds every settled result, and its parameters are step, count and ran only",
+};
 
 /**
  * @param {string} path
@@ -74,7 +99,8 @@ export function environmentMessages(catalogText) {
   const visit = (/** @type {ts.Node} */ node) => {
     if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name)) {
       const text = node.initializer.getText(source);
-      const carried = PLACEHOLDERS.filter((name) => text.includes(`{${name}}`));
+      const named = NAMED_PLACEHOLDERS[node.name.text] ?? [];
+      const carried = [...PLACEHOLDERS, ...named].filter((name) => text.includes(`{${name}}`));
       if (carried.length > 0) messages.set(node.name.text, carried);
     }
     ts.forEachChild(node, visit);
@@ -111,9 +137,10 @@ function propertyName(name) {
 
 /**
  * @param {ts.ObjectLiteralExpression} parameters
+ * @param {readonly string[]} names
  * @returns {{ placeholders: Map<string, ts.ObjectLiteralElementLike>; spread: boolean }}
  */
-function parameterShape(parameters) {
+function parameterShape(parameters, names) {
   /** @type {Map<string, ts.ObjectLiteralElementLike>} */
   const placeholders = new Map();
   let spread = false;
@@ -123,14 +150,140 @@ function parameterShape(parameters) {
       continue;
     }
     const name = property.name === undefined ? undefined : propertyName(property.name);
-    if (name !== undefined && PLACEHOLDERS.includes(name)) placeholders.set(name, property);
+    if (name !== undefined && names.includes(name)) placeholders.set(name, property);
   }
   return { placeholders, spread };
 }
 
 /**
- * @typedef {{ file: string; line: number; key: string; placeholder: string; why: string; shape: string }} Finding
+ * Every variable initializer and every returned expression in the file, by name. Name-bound and
+ * file-bound rather than scope-resolved, which can only widen what is judged.
+ *
+ * @param {ts.SourceFile} source
+ * @returns {{ initializers: Map<string, ts.Expression[]>; returns: Map<string, ts.Expression[]> }}
  */
+export function localBindings(source) {
+  /** @type {Map<string, ts.Expression[]>} */
+  const initializers = new Map();
+  /** @type {Map<string, ts.Expression[]>} */
+  const returns = new Map();
+
+  /**
+   * @param {Map<string, ts.Expression[]>} into
+   * @param {string} name
+   * @param {ts.Expression} expression
+   */
+  const add = (into, name, expression) => {
+    const bucket = into.get(name) ?? [];
+    bucket.push(expression);
+    into.set(name, bucket);
+  };
+
+  /**
+   * @param {ts.Node} body
+   * @param {string} name
+   */
+  const collectReturns = (body, name) => {
+    if (!ts.isBlock(body)) {
+      add(returns, name, /** @type {ts.Expression} */ (body));
+      return;
+    }
+    const walk = (/** @type {ts.Node} */ node) => {
+      // A nested function's returns are its own, not this one's.
+      if (
+        ts.isFunctionDeclaration(node) ||
+        ts.isFunctionExpression(node) ||
+        ts.isArrowFunction(node)
+      )
+        return;
+      if (ts.isReturnStatement(node) && node.expression !== undefined)
+        add(returns, name, node.expression);
+      ts.forEachChild(node, walk);
+    };
+    ts.forEachChild(body, walk);
+  };
+
+  const visit = (/** @type {ts.Node} */ node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+      const initializer = node.initializer;
+      if (initializer !== undefined) {
+        add(initializers, node.name.text, initializer);
+        if (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer)) {
+          collectReturns(initializer.body, node.name.text);
+        }
+      }
+    }
+    if (ts.isFunctionDeclaration(node) && node.name !== undefined && node.body !== undefined) {
+      collectReturns(node.body, node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  ts.forEachChild(source, visit);
+  return { initializers, returns };
+}
+
+/**
+ * @param {ts.Expression} expression
+ * @returns {ts.Expression}
+ */
+function unwrap(expression) {
+  if (
+    ts.isAsExpression(expression) ||
+    ts.isSatisfiesExpression(expression) ||
+    ts.isParenthesizedExpression(expression) ||
+    ts.isNonNullExpression(expression)
+  ) {
+    return unwrap(expression.expression);
+  }
+  return expression;
+}
+
+/**
+ * The object literals a parameter argument can be. A card's title is built in one function and
+ * rendered in another, so the literal that labels the name is never the argument itself.
+ *
+ * @param {ts.Expression} expression
+ * @param {ReturnType<typeof localBindings>} bindings
+ * @param {number} [depth]
+ * @param {Set<ts.Node>} [seen]
+ * @returns {ts.ObjectLiteralExpression[]}
+ */
+export function resolveParameters(expression, bindings, depth = RESOLVE_DEPTH, seen = new Set()) {
+  const node = unwrap(expression);
+  if (depth <= 0 || seen.has(node)) return [];
+  seen.add(node);
+
+  if (ts.isObjectLiteralExpression(node)) return [node];
+
+  /** @param {readonly ts.Expression[]} candidates */
+  const follow = (candidates) =>
+    candidates.flatMap((candidate) => resolveParameters(candidate, bindings, depth - 1, seen));
+
+  if (ts.isConditionalExpression(node)) return follow([node.whenTrue, node.whenFalse]);
+  if (ts.isIdentifier(node)) {
+    return follow([
+      ...(bindings.initializers.get(node.text) ?? []),
+      ...(bindings.returns.get(node.text) ?? []),
+    ]);
+  }
+  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+    return follow(bindings.returns.get(node.expression.text) ?? []);
+  }
+  return [];
+}
+
+/**
+ * @typedef {{ file: string; line: number; key: string; placeholder: string; why: string; shape: string; call: string }} Finding
+ */
+
+/**
+ * @param {ts.Node} node
+ * @param {ts.SourceFile} source
+ * @returns {string}
+ */
+function collapsed(node, source) {
+  return node.getText(source).replaceAll(/\s+/g, " ");
+}
 
 /**
  * Two directions, because either one shows a reader a raw name: a parameter that does not
@@ -143,8 +296,12 @@ function parameterShape(parameters) {
  */
 export function findingsIn(file, text, messages) {
   const source = parse(file, text);
+  const bindings = localBindings(source);
   /** @type {Finding[]} */
   const found = [];
+
+  /** @type {string} */
+  let callShape = "";
 
   /**
    * @param {ts.Node} node
@@ -160,7 +317,8 @@ export function findingsIn(file, text, messages) {
       key,
       placeholder,
       why,
-      shape: node.getText(source).replaceAll(/\s+/g, " ").slice(0, 120),
+      shape: collapsed(node, source).slice(0, 120),
+      call: callShape,
     });
   };
 
@@ -169,6 +327,7 @@ export function findingsIn(file, text, messages) {
     const callee = /** @type {ts.Identifier} */ (call.expression).text;
     const index = PARAMETER_INDEX[/** @type {"t" | "tPlural"} */ (callee)];
     if (index === undefined) return;
+    callShape = collapsed(call, source);
 
     const keyArguments = call.arguments.slice(0, callee === "t" ? 1 : 2);
     const literals = keyArguments
@@ -177,46 +336,62 @@ export function findingsIn(file, text, messages) {
     const key = literals.find((candidate) => messages.has(candidate));
     const label = key ?? literals[0] ?? "(key resolved at runtime)";
     const parameters = call.arguments[index];
+    const carried = key === undefined ? [] : (messages.get(key) ?? []);
+    const names = [...new Set([...PLACEHOLDERS, ...carried])];
 
-    if (parameters === undefined || !ts.isObjectLiteralExpression(parameters)) {
-      if (key === undefined) return;
-      for (const placeholder of messages.get(key) ?? []) {
+    if (parameters === undefined) {
+      for (const placeholder of carried) {
         report(
-          parameters ?? call,
-          key,
+          call,
+          key ?? label,
           placeholder,
-          parameters === undefined
-            ? "the message takes an environment and this call passes no parameters"
-            : "the parameters are not an object literal, so nothing here can be read",
+          "the message takes an environment and this call passes no parameters",
         );
       }
       return;
     }
 
-    const { placeholders, spread } = parameterShape(parameters);
-    for (const [placeholder, property] of placeholders) {
-      if (!ts.isPropertyAssignment(property)) {
-        report(property, label, placeholder, "a shorthand property passes the raw value");
-      } else if (!isLabelled(property.initializer)) {
-        report(
-          property.initializer,
-          label,
-          placeholder,
-          `the value never passes through ${LABEL_HELPER}()`,
-        );
-      }
-    }
-    if (key === undefined) return;
-    for (const placeholder of messages.get(key) ?? []) {
-      if (placeholders.has(placeholder)) continue;
+    // One syntactic literal is the whole parameter object; literals reached through a variable
+    // or a function may each fill part of it, so only the direct form can show one missing.
+    const direct = ts.isObjectLiteralExpression(unwrap(parameters));
+    const resolved = resolveParameters(parameters, bindings);
+
+    if (resolved.length === 0) {
       report(
         parameters,
-        key,
-        placeholder,
-        spread
-          ? "a spread hides what fills the placeholder"
-          : "no parameter fills the placeholder, so the reader sees it unreplaced",
+        label,
+        carried[0] ?? "environment",
+        "no object literal could be followed from these parameters, so nothing here can be read",
       );
+      return;
+    }
+
+    for (const literal of resolved) {
+      const { placeholders, spread } = parameterShape(literal, names);
+      for (const [placeholder, property] of placeholders) {
+        if (!ts.isPropertyAssignment(property)) {
+          report(property, label, placeholder, "a shorthand property passes the raw value");
+        } else if (!isLabelled(property.initializer)) {
+          report(
+            property.initializer,
+            label,
+            placeholder,
+            `the value never passes through ${LABEL_HELPER}()`,
+          );
+        }
+      }
+      if (!direct) continue;
+      for (const placeholder of carried) {
+        if (placeholders.has(placeholder)) continue;
+        report(
+          literal,
+          label,
+          placeholder,
+          spread
+            ? "a spread hides what fills the placeholder"
+            : "no parameter fills the placeholder, so the reader sees it unreplaced",
+        );
+      }
     }
   };
 
@@ -225,7 +400,15 @@ export function findingsIn(file, text, messages) {
     ts.forEachChild(node, visit);
   };
   ts.forEachChild(source, visit);
-  return found.filter((finding) => !Object.hasOwn(ALLOWED, `${finding.file}:${finding.key}`));
+  return found.filter((finding) => !Object.hasOwn(ALLOWED, allowanceKey(finding)));
+}
+
+/**
+ * @param {Pick<Finding, "file" | "call">} finding
+ * @returns {string}
+ */
+export function allowanceKey({ file, call }) {
+  return `${file}:${call}`;
 }
 
 /** @returns {string[]} */
@@ -254,10 +437,12 @@ export function checkEnvironmentLabels({ root = REPO_ROOT, files = scanned() } =
   return { findings, messages };
 }
 
-/** @returns {number} */
-export function main() {
-  const files = scanned();
-  const { findings, messages } = checkEnvironmentLabels({ files });
+/**
+ * @param {{ root?: string; files?: readonly string[] }} [options]
+ * @returns {number}
+ */
+export function main({ root = REPO_ROOT, files = scanned() } = {}) {
+  const { findings, messages } = checkEnvironmentLabels({ root, files });
 
   if (messages.size === 0) {
     console.error(
@@ -300,8 +485,12 @@ export function main() {
       "A request payload, a row mapping and a `data-environment` attribute carry the wire name",
       "on purpose and are not message arguments, so none of them is scanned.",
       "",
-      "If a site genuinely labels through a shape this scan cannot read, add `<file>:<key>` to",
-      "ALLOWED in this script with the reason. Do not widen the matcher until nothing fails.",
+      "If a call passes no environment, or a labelled one through a shape this scan cannot",
+      "follow, add its entry to ALLOWED in this script with the reason:",
+      "",
+      ...findings.map((finding) => `  "${allowanceKey(finding)}": "<why>",`),
+      "",
+      "Do not widen the matcher until nothing fails.",
     ].join("\n"),
   );
   return 1;

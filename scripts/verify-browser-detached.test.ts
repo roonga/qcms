@@ -1274,7 +1274,7 @@ describe("clearing the dev build output before a run", () => {
     ]);
     expect(removed).toEqual([]);
     expect(existsSync(join(root, DEV_BUILD_DIRECTORIES[0] ?? ""))).toBe(true);
-    expect(lines.join("\n")).toContain("this checkout still serves from them");
+    expect(lines.join("\n")).toContain("may be serving from them is up");
     expect(lines.join("\n")).toContain("4242");
   });
 
@@ -1295,18 +1295,46 @@ describe("clearing the dev build output before a run", () => {
     expect(asked).toEqual([false]);
   });
 
-  it("clears for a holder outside this checkout, which has dev output of its own", () => {
+  it("clears for a holder in another checkout, which has dev output of its own", () => {
     const root = tree();
-    for (const ownership of ["foreign-tree", "unattributable"] as const) {
-      const fresh = tree();
-      const result = clearDevBuilds({
-        repoRoot: fresh,
-        listeners: () => [{ port: 7040, pid: 99 }],
-        ownership: () => ownership,
-      });
-      expect(result.cleared, ownership).toEqual(DEV_BUILD_DIRECTORIES);
-    }
-    expect(existsSync(root)).toBe(true);
+    const result = clearDevBuilds({
+      repoRoot: root,
+      listeners: () => [{ port: 7040, pid: 99 }],
+      ownership: () => "foreign-tree",
+    });
+
+    expect(result.cleared).toEqual(DEV_BUILD_DIRECTORIES);
+  });
+
+  it("refuses for a live pid it could not attribute, which may be this checkout's own", () => {
+    const root = tree();
+    const removed: string[] = [];
+    const lines: string[] = [];
+    const result = clearDevBuilds({
+      repoRoot: root,
+      listeners: () => [{ port: 7040, pid: 99 }],
+      ownership: () => "unattributable",
+      remove: (path) => removed.push(path),
+      note: (line) => lines.push(line),
+    });
+
+    expect(result.blockedBy.map((listener) => listener.ownership)).toEqual(["unattributable"]);
+    expect(removed).toEqual([]);
+    expect(existsSync(join(root, DEV_BUILD_DIRECTORIES[0] ?? ""))).toBe(true);
+    expect(lines.join("\n")).toContain("may be serving");
+  });
+
+  it("clears past an occupied port with no readable pid, which answers from another namespace", () => {
+    // A neighbour's published container port: a dev server started in this checkout is always
+    // in this PID namespace, so an unreadable holder is not one.
+    const root = tree();
+    const result = clearDevBuilds({
+      repoRoot: root,
+      listeners: () => [{ port: 7040 }],
+      ownership: () => "unattributable",
+    });
+
+    expect(result.cleared).toEqual(DEV_BUILD_DIRECTORIES);
   });
 
   it("watches every seat's admin and portal ports, because the folders are per checkout", () => {

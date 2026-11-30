@@ -1,10 +1,6 @@
 #!/usr/bin/env node
 // @ts-check
-/**
- * `pnpm test` is two suites, and chaining them with `&&` let the first one's red hide the second entirely: a flaky Postgres start in the turbo half
- * skipped 1,700 tooling tests with no line saying so. Every suite runs whatever the one before it did, every verdict is reported, and a suite that
- * did not run is named as such.
- */
+/** Every suite runs whatever the one before it did, and one that did not run is named as such: a suite skipped by another's red is a silent gap in the gate. */
 
 import { spawnSync } from "node:child_process";
 import { argv, exit, stdout } from "node:process";
@@ -132,9 +128,12 @@ function report(results, code, out) {
   }
 
   const failed = results.filter((result) => !result.ran || result.code !== 0);
+  const skipped = results.filter((result) => !result.ran);
   out(
-    `[test] ${String(failed.length)} of ${String(results.length)} suites did not pass. ` +
-      "Every suite above was started, so a red one hid none of the others.",
+    `[test] ${String(failed.length)} of ${String(results.length)} suites did not pass.` +
+      (skipped.length === 0
+        ? " Every suite above was started, so a red one hid none of the others."
+        : ` ${String(skipped.length)} never started, so this run says nothing about them.`),
   );
   for (const result of failed) {
     out(`  re-run it alone with: ${result.suite.rerun}`);

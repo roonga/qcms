@@ -427,9 +427,21 @@ export function devServerPorts() {
 }
 
 /**
+ * A holder whose own process cannot be attributed may be this checkout's, so it refuses the clear. One with no readable pid at all cannot be: it
+ * answers from another PID namespace, which a dev server started here never does, and on a shared host that is a neighbour's published container port.
+ *
+ * @param {PortListener} listener
+ * @returns {boolean}
+ */
+function mayServeThisCheckout(listener) {
+  if (isOwnProcess(listener.ownership)) return true;
+  return listener.ownership === "unattributable" && listener.pid !== undefined;
+}
+
+/**
  * Starting a suite over a warm `.next-dev` fails the first admin specs at sign-in, so the dev output is cleared before the run, and refused rather
- * than forced while anything in this checkout still serves from it: another seat's run in this tree shares these folders. The question is the
- * checkout and nothing else, so `other-run` is not asked for here, a neighbouring worktree's run having `.next-dev` of its own.
+ * than forced while anything that may be serving from it is up: another seat's run in this tree shares these folders. The question is the checkout
+ * and nothing else, so `other-run` is not asked for here, a neighbouring worktree's run having `.next-dev` of its own.
  *
  * @param {{ repoRoot?: string; ports?: number[]; listeners?: (ports: number[]) => PortListener[]; ownership?: (pid: number | undefined, options?: { repoRoot?: string; isForeignSupervisor?: (pid: number) => boolean }) => PortOwnership; remove?: (path: string) => void; exists?: (path: string) => boolean; note?: (line: string) => void }} [options]
  * @returns {{ cleared: string[]; blockedBy: PortListener[] }}
@@ -450,12 +462,13 @@ export function clearDevBuilds({
       ...listener,
       ownership: ownership(listener.pid, { repoRoot, isForeignSupervisor: () => false }),
     }))
-    .filter((listener) => isOwnProcess(listener.ownership));
+    .filter((listener) => mayServeThisCheckout(listener));
 
   if (blockedBy.length > 0) {
     note(
-      `leaving ${DEV_BUILD_DIRECTORIES.join(" and ")} in place: this checkout still serves ` +
-        `from them (${blockedBy.map(describeForeignListener).join(", ")} as port:pid:grounds).`,
+      `leaving ${DEV_BUILD_DIRECTORIES.join(" and ")} in place: something that may be serving ` +
+        `from them is up (${blockedBy.map(describeForeignListener).join(", ")} as ` +
+        "port:pid:grounds).",
     );
     note("Stop that run or dev server first if the suite fails at sign-in.");
     return { cleared: [], blockedBy };

@@ -83,6 +83,19 @@ describe("running both halves of pnpm test", () => {
     expect(report).toContain("FAILED (SIGINT): first");
     expect(report).toContain("DID NOT RUN: second - the run was stopped by SIGINT");
     expect(report).toContain("2 suites did not pass");
+    // Claiming nothing was hidden would be false next to a suite that never started.
+    expect(report).toContain("1 never started, so this run says nothing about them");
+    expect(report).not.toContain("hid none of the others");
+  });
+
+  it("claims nothing was hidden only when every suite was started", () => {
+    const { lines } = collect((suite) => ({
+      code: suite.name === "first" ? 1 : 0,
+      signal: null,
+    }));
+
+    expect(lines.join("\n")).toContain("Every suite above was started, so a red one hid none");
+    expect(lines.join("\n")).not.toContain("never started");
   });
 
   it("treats a suite that could not be started as a failure, not a pass", () => {
