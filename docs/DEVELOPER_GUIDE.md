@@ -143,10 +143,9 @@ It deletes a database, so each guard is a refusal rather than a warning:
   twice, and names any it declares `external`, which `down` leaves alone. It is the declaration, not
   a reading of the daemon.
 
-What it does not check is whether anything is using that stack. A `pnpm dev:admin` left running on
-the seat keeps its connections to a database that is about to go, and the reset will not say so
-(ruled out deliberately: a liveness probe here would be a second, weaker copy of the browser
-harness's occupancy check). Stop it yourself first.
+**There is no in-use check, by the Code Owner's ruling.** A `pnpm dev:admin` left running on the
+seat keeps its connections to a database that is about to go, and the reset will not say so. Stop it
+yourself first, and check `docker compose ls` for the seat you are about to name.
 
 The database comes back with no schema and no account. `pnpm dev:admin` migrates and seeds it on the
 next start, and the first administrator comes from `pnpm qcms:create-admin` as above.

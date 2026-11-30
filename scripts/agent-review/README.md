@@ -58,7 +58,8 @@ volumes and removes nothing.
 
 Stop `pnpm dev:admin` before the reset and start it again afterwards: the API holds
 connections to the database that goes, and the restart is what migrates and seeds the empty
-one. Nothing checks for that running stack, so it is yours to stop. Then create the
+one. There is no in-use check, by the Code Owner's ruling, so that stack is yours to stop.
+Then create the
 administrator again (`docs/DEVELOPER_GUIDE.md`). **Not `pnpm dev:fresh`:** that resets the
 solo Compose stack (`qcms-local-stack*`), which is a different database and publishes no API
 for `end-state.mjs` to read.
