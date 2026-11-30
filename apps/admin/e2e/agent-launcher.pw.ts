@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
@@ -110,6 +110,23 @@ async function tracks(
       panel: width("#qcms-assistant-panel"),
     };
   });
+}
+
+async function sideways(page: Page): Promise<number> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+}
+
+async function dragEdge(page: Page, edge: Locator, by: number): Promise<void> {
+  const box = await edge.boundingBox();
+  if (box === null) throw new Error("the resize edge has no box to drag");
+  const y = box.y + box.height / 2;
+  const x = box.x + box.width / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + by, y, { steps: 8 });
+  await page.mouse.up();
 }
 
 async function open(page: Page): Promise<void> {
@@ -358,7 +375,7 @@ test("resizes the dock from the keyboard and from the width menu (exit criterion
   await edge.focus();
   await expect(edge).toHaveAttribute("aria-valuenow", "400");
   await edge.press("ArrowLeft");
-  await expect(edge, "one arrow press is 40px").toHaveAttribute("aria-valuenow", "440");
+  await expect(edge, "one arrow press is 16px").toHaveAttribute("aria-valuenow", "416");
   await edge.press("ArrowRight");
   await expect(edge).toHaveAttribute("aria-valuenow", "400");
   await edge.press("End");
@@ -380,6 +397,77 @@ test("resizes the dock from the keyboard and from the width menu (exit criterion
 
   await page.reload();
   await expect(page.getByTestId("qcms-assistant-edge")).toHaveAttribute("aria-valuenow", "560");
+});
+
+test("drags the dock's edge, and returns it to the default on a double-click (exit criterion 5)", async ({
+  page,
+}) => {
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/operations");
+  await open(page);
+
+  const edge = page.getByTestId("qcms-assistant-edge");
+  await edge.focus();
+  await edge.press("Home");
+  await expect(edge).toHaveAttribute("aria-valuenow", "320");
+
+  await dragEdge(page, edge, -64);
+  const dragged = Number(await edge.getAttribute("aria-valuenow"));
+  expect(dragged, "a drag away from the content widens the dock by what the pointer moved").toBe(
+    384,
+  );
+  expect((await tracks(page)).panel, "the track follows the drag").toBe(dragged);
+  expect(await sideways(page), "the drag leaves no sideways scroll").toBeLessThanOrEqual(0);
+
+  await dragEdge(page, edge, 400);
+  await expect(edge, "the clamp holds at the minimum through a drag").toHaveAttribute(
+    "aria-valuenow",
+    "320",
+  );
+  await dragEdge(page, edge, -400);
+  await expect(edge, "and at the maximum").toHaveAttribute("aria-valuenow", "560");
+
+  await edge.dblclick();
+  await expect(edge, "a double-click returns the dock to its default width").toHaveAttribute(
+    "aria-valuenow",
+    "400",
+  );
+});
+
+test("clamps the remembered width to the space the content column leaves (issue #1444)", async ({
+  page,
+}) => {
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await withPanelCookie(page, "open:560");
+  await page.setViewportSize({ width: 1025, height: 900 });
+  await page.goto("/operations");
+  await waitForHydration(page);
+  await expect(panel(page)).toBeVisible();
+
+  const edge = page.getByTestId("qcms-assistant-edge");
+  const now = async (): Promise<number> => Number(await edge.getAttribute("aria-valuenow"));
+  // The clamp counts the space actually available, so a classic scrollbar comes off the 385px ceiling.
+  const CEILING = 385;
+
+  expect(await now(), "the remembered width is clamped on load").toBeLessThanOrEqual(CEILING);
+  expect(await sideways(page), "and the page does not scroll sideways").toBeLessThanOrEqual(0);
+
+  await page.setViewportSize({ width: 1547, height: 900 });
+  await expect(edge, "a window with room again shows the remembered width").toHaveAttribute(
+    "aria-valuenow",
+    "560",
+  );
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+
+  await page.setViewportSize({ width: 1025, height: 900 });
+  expect(await now(), "narrowing the window clamps it again").toBeLessThanOrEqual(CEILING);
+  await edge.focus();
+  await edge.press("End");
+  expect(await now(), "End reaches the clamp, not the panel's maximum").toBeLessThanOrEqual(
+    CEILING,
+  );
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
 
 test("names the screen in the context chip, and keeps the conversation across a form's subtree (exit criteria 3, 9)", async ({

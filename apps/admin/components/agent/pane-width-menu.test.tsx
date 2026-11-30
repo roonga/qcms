@@ -2,17 +2,19 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { PANEL_MAX_WIDTH } from "@/lib/agent/panel";
 import { t } from "@/lib/i18n/en";
 
 import { PaneWidthMenu } from "./pane-width-menu";
 
 const SHORTCUT = "Alt+Shift+A opens or focuses the assistant.";
 
-function menu(header?: string) {
+function menu(header?: string, limit = PANEL_MAX_WIDTH) {
   return (
     <PaneWidthMenu
       menuLabel="Panel width"
       width={400}
+      limit={limit}
       testId="qcms-help"
       onResize={() => undefined}
       {...(header === undefined ? {} : { header })}
@@ -62,5 +64,20 @@ describe("the assistant's Help control", () => {
 
     await user.click(screen.getByRole("button", { name: t("agent.help") }));
     expect((await screen.findByRole("menu")).hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("keeps a width this window has no room for, as a row that says why", async () => {
+    const user = userEvent.setup();
+    render(menu(undefined, 400));
+
+    await user.click(screen.getByRole("button", { name: t("agent.help") }));
+    await screen.findByRole("menu");
+    const wide = screen.getByRole("menuitemradio", {
+      name: t("agent.width.tooWide", { label: t("agent.width.560") }),
+    });
+    expect(wide.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("menuitemradio", { name: t("agent.width.400") }).getAttribute("aria-disabled")).not.toBe(
+      "true",
+    );
   });
 });

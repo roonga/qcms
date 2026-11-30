@@ -38,12 +38,15 @@ function fromTrigger(event: { readonly currentTarget: Element; readonly target: 
 export function PaneWidthMenu({
   menuLabel,
   width,
+  limit,
   testId,
   header,
   onResize,
 }: {
   readonly menuLabel: string;
   readonly width: number;
+  /** The widest the panel may be here; a wider row is offered as unavailable, not hidden. */
+  readonly limit: number;
   readonly testId: string;
   /** A sentence above the rows, for a panel with a keyboard shortcut to name. */
   readonly header?: string;
@@ -52,6 +55,7 @@ export function PaneWidthMenu({
   const tip = useAssistTip();
   const [menuOpen, setMenuOpen] = useState(false);
   const headerId = useId();
+  const tooWide = PANEL_WIDTH_CHOICES.filter((choice) => choice > limit);
 
   return (
     <span
@@ -83,6 +87,7 @@ export function PaneWidthMenu({
         selectionMode="single"
         disallowEmptySelection
         selectedKeys={[String(width)]}
+        disabledKeys={tooWide.map(String)}
         {...(header === undefined
           ? {}
           : {
@@ -102,7 +107,10 @@ export function PaneWidthMenu({
         }}
         items={PANEL_WIDTH_CHOICES.map((choice) => ({
           id: String(choice),
-          label: widthLabel(choice),
+          label:
+            choice > limit
+              ? t("agent.width.tooWide", { label: widthLabel(choice) })
+              : widthLabel(choice),
         }))}
       />
       {tip.open && !menuOpen && <AssistTip text={t("agent.help")} />}

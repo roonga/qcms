@@ -9,7 +9,6 @@ import {
   useSyncExternalStore,
   useTransition,
   type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -18,6 +17,7 @@ import { Alert, Button, Tab, TabList, TabPanel, Tabs } from "@/components/kit";
 import { AssistIconButton } from "@/components/forms/assist-icon-button";
 import { AssistMark } from "@/components/forms/assist-mark";
 import { PaneWidthMenu } from "@/components/agent/pane-width-menu";
+import { ResizeEdge } from "@/components/agent/resize-edge";
 import { BuilderPreview, type BuilderPreviewSource } from "@/components/forms/builder-preview";
 import { HeldProvider } from "@/components/forms/builder-held";
 import { SelectedQuestion } from "@/components/forms/selected-question";
@@ -26,12 +26,12 @@ import { clearBuilderFacts } from "@/lib/agent/builder-facts-store";
 import { publishHeld } from "@/lib/agent/held-store";
 import { builderConversationKey } from "@/lib/agent/conversation-state";
 import {
+  BUILDER_PREVIEW_MIN_WIDTH,
   BUILDER_TABS_QUERY,
   PANEL_DEFAULT_WIDTH,
   PANEL_MAX_WIDTH,
-  PANEL_MIN_WIDTH,
-  PANEL_WIDTH_STEP,
   clampPanelWidth,
+  panelWidthLimit,
 } from "@/lib/agent/panel";
 import { builderPublishHref, editByHandHref, openPreviewHref } from "@/lib/forms/build-return";
 import type { StartDraftState } from "@/lib/forms/builder-state";
@@ -112,7 +112,12 @@ function AssistantPaneHead({
   readonly chipRef: RefObject<HTMLSpanElement | null>;
   /** Absent in the tabbed layout, where the pane has no width of its own to choose. */
   readonly paneWidth:
-    { readonly width: number; readonly onResize: (next: number) => void } | undefined;
+    | {
+        readonly width: number;
+        readonly limit: number;
+        readonly onResize: (next: number) => void;
+      }
+    | undefined;
   readonly onRestart: () => void;
 }) {
   return (
@@ -142,6 +147,7 @@ function AssistantPaneHead({
           <PaneWidthMenu
             menuLabel={t("builder.pane.width")}
             width={paneWidth.width}
+            limit={paneWidth.limit}
             testId="qcms-builder-assistant-help"
             onResize={paneWidth.onResize}
           />
@@ -187,16 +193,35 @@ function Panes({
   const formId = subject.formId;
   const conversation = useConversation();
   const chip = useRef<HTMLSpanElement>(null);
+  const panes = useRef<HTMLDivElement>(null);
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, notNarrowOnServer);
   const [selected, setSelected] = useState<PaneKey>("assistant");
   const [width, setWidth] = useState(PANEL_DEFAULT_WIDTH);
+  const [limit, setLimit] = useState(PANEL_MAX_WIDTH);
   const [announcement, setAnnouncement] = useState("");
+
+  // The preview keeps its own minimum, so the pane gives way rather than squeezing it.
+  useEffect(() => {
+    const element = panes.current;
+    if (element === null) return undefined;
+    const measure = (): void => {
+      setLimit(panelWidthLimit(element.clientWidth, BUILDER_PREVIEW_MIN_WIDTH));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(element);
+    return () => {
+      watch.disconnect();
+    };
+  }, [narrow]);
+
+  const shown = clampPanelWidth(width, limit);
   const style: CSSProperties & Record<"--qcms-builder-pane-w", string> = {
-    "--qcms-builder-pane-w": `${String(width)}px`,
+    "--qcms-builder-pane-w": `${String(shown)}px`,
   };
 
   const resize = (next: number): void => {
-    setWidth(clampPanelWidth(next));
+    setWidth(clampPanelWidth(next, limit));
   };
 
   const restart = (): void => {
@@ -205,25 +230,11 @@ function Panes({
     setAnnouncement(t("agent.new.announce"));
   };
 
-  // The pane sits at the inline start, so the arrow that points away from the preview widens it.
-  const onEdgeKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const next: Readonly<Record<string, number>> = {
-      ArrowRight: width + PANEL_WIDTH_STEP,
-      ArrowLeft: width - PANEL_WIDTH_STEP,
-      Home: PANEL_MIN_WIDTH,
-      End: PANEL_MAX_WIDTH,
-    };
-    const asked = next[event.key];
-    if (asked === undefined) return;
-    event.preventDefault();
-    resize(asked);
-  };
-
   const head = (withHelp: boolean) => (
     <AssistantPaneHead
       subject={subject}
       chipRef={chip}
-      paneWidth={withHelp ? { width, onResize: resize } : undefined}
+      paneWidth={withHelp ? { width: shown, limit, onResize: resize } : undefined}
       onRestart={restart}
     />
   );
@@ -282,7 +293,12 @@ function Panes({
   }
 
   return held(
-    <div className="qcms-builder__panes" style={style} data-testid="qcms-builder-panes">
+    <div
+      ref={panes}
+      className="qcms-builder__panes"
+      style={style}
+      data-testid="qcms-builder-panes"
+    >
       <section
         className="qcms-builder__pane qcms-builder__pane--assistant"
         aria-labelledby="qcms-builder-assistant-heading"
@@ -290,17 +306,13 @@ function Panes({
         {head(true)}
         <AssistantPane subject={subject} returnFocusTo={chip} />
         {live}
-        <div
+        <ResizeEdge
+          side="end"
+          width={shown}
+          limit={limit}
           className="qcms-builder__pane-edge"
-          role="separator"
-          tabIndex={0}
-          aria-orientation="vertical"
-          aria-label={t("builder.pane.widthSeparator")}
-          aria-valuenow={width}
-          aria-valuemin={PANEL_MIN_WIDTH}
-          aria-valuemax={PANEL_MAX_WIDTH}
-          data-testid="qcms-builder-pane-edge"
-          onKeyDown={onEdgeKeyDown}
+          testId="qcms-builder-pane-edge"
+          onResize={resize}
         />
       </section>
       <section
