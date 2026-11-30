@@ -5,7 +5,7 @@
 
 ## Context
 
-Every version move, every new corpus and every shared seam of the five-decision batch lands once, here, so that 124 to 129 **add corpus and golden files only**. They still edit shared files, which is where their rebase conflicts come from; what none of them touches is a version constant, a committed golden or the generation table. this task is what makes that true. Nothing user-visible ships from it except the portal's Submit-refusal routing, which is a defect fix the batch needs because every new check can fail at Submit.
+Every version move, every new corpus and every shared seam of the five-decision batch lands once, here, so that 124 to 129 **add corpus and golden files only**. They still edit shared files, which is where their rebase conflicts come from; what none of them touches is a version constant, a committed golden or the generation table, and this task is what makes that true. Nothing user-visible ships from it except the portal's Submit-refusal routing, which is a defect fix the batch needs because every new check can fail at Submit.
 
 ## Deliverables
 

@@ -12,7 +12,8 @@ One full vertical for "None of the above": an option that may not be ticked with
 - `ChoiceOption` gains `exclusive: z.literal(true).optional()`, absent on every existing definition.
 - Parse refusals: `EXCLUSIVE_OPTION_NOT_ALLOWED` on a `singleChoice` option, `MULTIPLE_EXCLUSIVE_OPTIONS` for a second one in a question.
 - `validateAnswer`: `EXCLUSIVE_OPTION_COMBINED`, constraint `exclusive`, on a deduplicated selection holding the exclusive option and any other.
-- **Both count bounds read ordinary options only** (Code Owner, 2026-11-30, PR #1436): the exclusive option ticked alone waives `minSelected` and `maxSelected` alike, and neither bound counts the standalone option.
+- **Both count bounds read ordinary options only** (Code Owner, 2026-11-30, PR #1436): neither bound counts the standalone option, and `validateAnswer` waives `minSelected` and `maxSelected` alike for the exclusive option ticked alone. The maximum's waiver is coded, not implied: `maxSelected` has no lower bound at parse, so `maxSelected: 0` reaches validation and a lone tick is one selection.
+- Parse is **not** tightened to make that unreachable: a minimum of 1 on `maxSelected` would stop a definition parsing that parses today.
 - The existing **parse** refusals `MIN_SELECTED_ABOVE_OPTION_COUNT` and `MAX_SELECTED_ABOVE_OPTION_COUNT` count the ordinary options once a question has an exclusive one, and their messages say which set they counted. No new code: the condition already has one, beside `MULTIPLE_EXCLUSIVE_OPTIONS` on the same question refinement.
 - `exclusive` joins `ValidationMessageKey`, the canonical key order, `AuthorMessagesSchema` and both apps' mirrored key lists, authorable only on a question that has such an option; the catalog default message in both `en.ts`.
 - Compiler: the marker in a wrapper prop on the group naming the option, and an `exclusive-option` corpus form added to `v5/`.
@@ -26,12 +27,12 @@ One full vertical for "None of the above": an option that may not be ticked with
 ## Exit criteria
 
 - A response ticking the exclusive option with any other is refused at answer save and again in the sweep, on both portal paths.
-- The exclusive option ticked alone passes a question whose `minSelected` is 2. The maximum's half of the ruling is a parse rule rather than a runtime one: a `maxSelected` above the ordinary count is refused, and no runtime case can test a waived maximum, a lone selection being within any maximum of 1 or more.
+- The exclusive option ticked alone passes a question whose `minSelected` is 2, **and one whose `maxSelected` is 0**, which is a definition that parses today and must keep parsing. Both waivers are coded in `validateAnswer` and each has its own test.
 - A rule reading the option is unchanged: `equals [opt_none]` and `contains opt_none` behave exactly as before, asserted against the evaluator corpus rather than reasoned about.
 
 ## Required tests
 
-- Core: the two new parse refusals, the validation failure, both bound waivers, and that the two existing count refusals now read the ordinary options while a question with no exclusive option parses exactly as before.
+- Core: the two new parse refusals; the validation failure; **one test per waiver** - the exclusive option alone against `minSelected: 2` and against `maxSelected: 0`, neither reporting `TOO_FEW_SELECTED` or `TOO_MANY_SELECTED`; and that the two existing count refusals read the ordinary options while a question with no exclusive option parses exactly as before, `maxSelected: 0` included.
 - Compiler: the corpus form, byte-compared.
 - Renderer: clearing in both directions, and one commit on group exit.
 - Portal: Playwright for the scripted clearing and for the no-JS refusal and its message.
