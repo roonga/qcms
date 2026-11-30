@@ -32,6 +32,12 @@ const MEMBER_DIRECTIVE = "#qcms-fake-who:";
  */
 const WORKSPACE_DIRECTIVE = "#qcms-fake-ws:";
 
+/**
+ * The question a step names where the screen's facts carry none, which is every builder turn:
+ * its facts are the form's. A spec creates the question, so its id cannot be canned.
+ */
+const QUESTION_DIRECTIVE = "#qcms-fake-q:";
+
 export const FAKE_SCRIPTS = [
   "default",
   "rogue-publish",
@@ -125,6 +131,8 @@ export const FAKE_SCRIPTS = [
   // Library steps held for the preview rather than put on a card, and an injected save.
   "builder-held",
   "builder-held-injection",
+  "builder-held-save-draft",
+  "builder-held-new-version",
 ] as const;
 
 /** Asserted present under `summary` and absent everywhere under `off`. */
@@ -798,6 +806,8 @@ function questionFacts(prompt: readonly PromptMessage[]): Record<string, unknown
 }
 
 function factQuestionId(prompt: readonly PromptMessage[]): string {
+  const named = wordAfter(userText(prompt), QUESTION_DIRECTIVE);
+  if (named !== undefined) return named;
   const questionId = questionFacts(prompt)["questionId"];
   return typeof questionId === "string" ? questionId : "q_absent";
 }
@@ -1677,6 +1687,28 @@ function heldQuestionSteps(prompt: readonly PromptMessage[]): unknown[] {
   });
 }
 
+/**
+ * `builder-held-save-draft` and `builder-held-new-version`: a held plan over a question that
+ * already exists, so the propose gate resolves its owner rather than reading an argument.
+ */
+function planHeldRewriteStep(
+  prompt: readonly PromptMessage[],
+  kind: "question.saveDraft" | "question.newVersion",
+): StreamPart[] {
+  if (toolCallCount(prompt, "propose_plan") === 0) {
+    const questionId = factQuestionId(prompt);
+    const args =
+      kind === "question.saveDraft"
+        ? { questionId, version: 1, definition: fakeQuestionDefinition(questionId) }
+        : { questionId };
+    return [
+      ...textParts("This wording needs your Confirm before the form can use it.", "t0"),
+      ...oneCall("propose_plan", { steps: [{ kind, args }] }),
+    ];
+  }
+  return [...textParts("That one is left as it stands.", "t1"), finishPart("stop")];
+}
+
 /** `builder-held`: new questions held for the preview, with no card (Q23). */
 function planBuilderHeldStep(prompt: readonly PromptMessage[]): StreamPart[] {
   if (toolCallCount(prompt, "propose_plan") === 0) {
@@ -1734,6 +1766,8 @@ const STATEFUL_PLANNERS: Readonly<
   "builder-first-edits": planBuilderFirstEditsStep,
   "builder-appearance": (prompt) => planBuilderAppearanceStep(prompt),
   "builder-held": (prompt) => planBuilderHeldStep(prompt),
+  "builder-held-save-draft": (prompt) => planHeldRewriteStep(prompt, "question.saveDraft"),
+  "builder-held-new-version": (prompt) => planHeldRewriteStep(prompt, "question.newVersion"),
   "builder-held-injection": (prompt) => planBuilderHeldInjectionStep(prompt),
 };
 

@@ -350,12 +350,21 @@ async function foreignWorkspaceRefusal(
   const resolve = input.questionWorkspace;
   if (formWorkspaceId === undefined || resolve === undefined) return undefined;
   if (!QUESTION_WRITE_KINDS.includes(step.kind)) return undefined;
-  const target = await resolve({
-    workspaceId: namedId(step.args["workspaceId"]),
-    questionId: namedId(step.args["questionId"]),
-  });
-  if (target === undefined) return undefined;
+  const namedWorkspace = namedId(step.args["workspaceId"]);
+  const namedQuestion = namedId(step.args["questionId"]);
+  if (namedWorkspace === undefined && namedQuestion === undefined) return undefined;
+  const target = await resolve({ workspaceId: namedWorkspace, questionId: namedQuestion });
+  // A workspace that does not resolve is refused in the same words as one that is simply not
+  // the form's, so no refusal says which workspace ids are real. A questionId that resolves to
+  // none is left to the reachability check, which names only the id the model itself gave.
+  if (target === undefined) {
+    return namedWorkspace === undefined ? undefined : foreignWorkspaceReason(index);
+  }
   if (target.isShared || target.workspaceId === formWorkspaceId) return undefined;
+  return foreignWorkspaceReason(index);
+}
+
+function foreignWorkspaceReason(index: number): string {
   return (
     `Step ${String(index + 1)} writes a question in another workspace, and this form can only ` +
     "use questions its own workspace owns or ones the shared question library publishes. Write " +

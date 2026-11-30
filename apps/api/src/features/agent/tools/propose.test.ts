@@ -1522,6 +1522,31 @@ describe("buildProposal: a question step writes where the form may pin from", ()
     expect(version.ok).toBe(true);
   });
 
+  it("refuses a workspace that does not resolve in the same words as one that does", async () => {
+    const other = await propose({
+      steps: [create("wsp_other")],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    const absent = await propose({
+      steps: [create("wsp_absent")],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace,
+    });
+    expect(absent.ok).toBe(false);
+    expect(refusal(absent)).not.toContain("wsp_absent");
+    expect(refusal(absent)).toBe(refusal(other));
+  });
+
+  it("leaves a questionId that resolves to nothing to the reachability check", async () => {
+    const outcome = await propose({
+      steps: [{ kind: "question.newVersion", args: { questionId: "q_absent" } }],
+      formWorkspaceId: "wsp_form",
+      questionWorkspace: () => Promise.resolve(undefined),
+    });
+    expect(outcome.ok).toBe(true);
+  });
+
   it("asks nothing where no form names a workspace", async () => {
     const outcome = await propose({
       steps: [create("wsp_other")],

@@ -162,7 +162,11 @@ function headersFor(caller: Caller, extra: Record<string, string> = {}): Record<
   };
 }
 
-async function seedPublishedQuestion(id: string, label: string): Promise<void> {
+async function seedPublishedQuestion(
+  id: string,
+  label: string,
+  workspaceId: string = SEED_WORKSPACE_ID,
+): Promise<void> {
   const questionId = QuestionId.parse(id);
   const parsed = parseQuestionDefinition({
     questionId: id,
@@ -171,7 +175,7 @@ async function seedPublishedQuestion(id: string, label: string): Promise<void> {
   });
   if (!parsed.ok) throw new Error(`fixture question ${id} did not parse`);
   await createQuestion(testDb.db, {
-    workspaceId: SEED_WORKSPACE_ID,
+    workspaceId,
     questionId,
     slug: id.replaceAll("_", "-"),
   });
@@ -905,6 +909,7 @@ describe("a held question step named against another workspace", () => {
       slug: "legal",
       firstAdministratorId: owner.userId,
     });
+    await seedPublishedQuestion("q_bld_benefits", "Benefits reference", alsoHeld.id);
   }, CONTAINER_BOOT_TIMEOUT_MS);
 
   async function heldFor(word: string, workspaceId: string): Promise<AssistEvent[]> {
@@ -945,6 +950,52 @@ describe("a held question step named against another workspace", () => {
       expect(answer?.proposed).toBe(false);
       expect(answer?.reason).toContain("another workspace");
       expect(answer?.reason).not.toContain(alsoHeld.id);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "is refused for a save and a new version of a question another workspace owns",
+    async () => {
+      const refusals: (string | undefined)[] = [];
+      for (const script of ["builder-held-save-draft", "builder-held-new-version"]) {
+        const from = providerCalls.length;
+        const events = await builderEvents(
+          editor,
+          `reword it #qcms-fake:${script} #qcms-fake-q:q_bld_benefits`,
+        );
+        expect(heldOf(events), script).toEqual([]);
+        expect(
+          events.some((event) => event.type === "plan"),
+          script,
+        ).toBe(false);
+        const answer = lastProposeAnswer(from);
+        expect(answer?.proposed, script).toBe(false);
+        expect(answer?.reason, script).toContain("another workspace");
+        expect(answer?.reason, script).not.toContain(alsoHeld.id);
+        refusals.push(answer?.reason);
+      }
+      // The owner lookup is the only route to this refusal for either kind, since neither
+      // step carries a workspace of its own.
+      expect(refusals[0]).toBe(refusals[1]);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "is refused for a workspace that does not exist, in the words an existing one gets",
+    async () => {
+      const existingFrom = providerCalls.length;
+      await heldFor("wsheld3", alsoHeld.id);
+      const existing = lastProposeAnswer(existingFrom)?.reason;
+      const from = providerCalls.length;
+      const absent = "org_0000000000000000000000000000dead";
+      const events = await heldFor("wsabsent", absent);
+      expect(heldOf(events)).toEqual([]);
+      const answer = lastProposeAnswer(from);
+      expect(answer?.proposed).toBe(false);
+      expect(answer?.reason).not.toContain(absent);
+      expect(answer?.reason, "a refusal must not say which workspace ids are real").toBe(existing);
     },
     CONTAINER_BOOT_TIMEOUT_MS,
   );
