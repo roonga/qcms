@@ -14,11 +14,9 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
-  type ReactNode,
-  type RefObject,
 } from "react";
 
-import { Alert, Button, Select } from "@/components/kit";
+import { Alert } from "@/components/kit";
 import { AppearanceDrawer, type FaceChoice } from "@/components/forms/appearance-drawer";
 import { usePreviewLocale } from "@/components/locale-context";
 import { PreviewSurface } from "@/components/preview-theme-island";
@@ -26,7 +24,9 @@ import {
   PreviewPortalChrome,
   type PreviewBrand,
   type PreviewProgressMode,
+  type PreviewStepNav,
 } from "@/components/forms/preview-portal-chrome";
+import { PreviewToolbar } from "@/components/forms/preview-toolbar";
 import type { NewWorkspaceTheme, ThemeOption } from "@/lib/forms/appearance-edit";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
 import type {
@@ -58,15 +58,10 @@ import {
   type PreviewLook,
 } from "@/lib/forms/preview-appearance";
 import {
-  DEVICE_PRESETS,
   INITIAL_FRAME,
   RESPONSIVE_DEVICE,
-  ZOOM_CHOICES,
-  canRotate,
   deviceKind,
   frameSize,
-  parseDevice,
-  parseZoom,
   zoomPercent,
   type FrameState,
   type Size,
@@ -80,7 +75,7 @@ import {
   previewViews,
 } from "@/lib/forms/preview-views";
 import type { DraftForm } from "@/lib/forms/types";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n/en";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
 import {
@@ -147,44 +142,6 @@ function useStageSize(): { readonly ref: (node: HTMLDivElement | null) => void; 
     observer.current.observe(node);
   }, []);
   return { ref, size };
-}
-
-function PressedButton({
-  pressed,
-  onPress,
-  isDisabled = false,
-  buttonRef,
-  children,
-}: {
-  readonly pressed?: boolean;
-  readonly onPress: () => void;
-  readonly isDisabled?: boolean;
-  readonly buttonRef?: RefObject<HTMLButtonElement | null>;
-  readonly children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      ref={buttonRef}
-      className="qcms-railtoggle qcms-builder-preview__toggle"
-      aria-pressed={pressed}
-      disabled={isDisabled}
-      onClick={onPress}
-    >
-      {children}
-    </button>
-  );
-}
-
-function deviceLabel(key: string): string {
-  if (key === RESPONSIVE_DEVICE) return t("builder.preview.device.responsive");
-  const preset = DEVICE_PRESETS.find((candidate) => candidate.key === key);
-  if (preset === undefined) return key;
-  return t("builder.preview.device.preset", {
-    name: t(`builder.preview.device.${key}` as MessageKey),
-    width: preset.width,
-    height: preset.height,
-  });
 }
 
 export interface BuilderPreviewSource {
@@ -279,6 +236,7 @@ export function BuilderPreview({
   const [look, setLook] = useState<PreviewLook>(INITIAL_LOOK);
   const [inspecting, setInspecting] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const [submitted, setSubmitted] = useState(false);
   const [hovered, setHovered] = useState<Outline>();
   const [selectedOutline, setSelectedOutline] = useState<Outline>();
   const [badges, setBadges] = useState<readonly ProposedMarker[]>([]);
@@ -485,10 +443,33 @@ export function BuilderPreview({
     setHovered(wrapper === undefined ? undefined : outlineOf(wrapper, frameNode, scale));
   };
 
+  const showStep = useCallback((cursor: number): void => {
+    setSubmitted(false);
+    setStepIndex(Math.max(0, cursor));
+  }, []);
+
   const reset = (): void => {
     clearAnswers();
-    setStepIndex(0);
+    showStep(0);
   };
+
+  const finalStep = views.length === 0 || index >= views.length - 1;
+  /* The preview is the form, so the form's own Back and Continue step it. Submit has nowhere to
+     post, and a press that does nothing reads as a broken button, so it says so instead. */
+  const nav: PreviewStepNav | undefined =
+    step === undefined
+      ? undefined
+      : {
+          canGoBack: index > 0,
+          isFinalStep: finalStep,
+          onBack: () => {
+            showStep(index - 1);
+          },
+          onAdvance: () => {
+            if (finalStep) setSubmitted(true);
+            else showStep(index + 1);
+          },
+        };
 
   /* At its own scale the responsive frame IS the stage, so CSS fills it rather than a
      measured size: a size read off the stage's client box adds a scrollbar, the scrollbar
@@ -514,132 +495,33 @@ export function BuilderPreview({
       data-testid="qcms-builder-preview-pane"
       data-qcms-layout-fact={facts.layout === undefined ? "" : JSON.stringify(facts.layout)}
     >
-      <div
-        className="qcms-builder-preview__toolbar"
-        role="group"
-        aria-label={t("builder.preview.controls")}
-      >
-        <div className="qcms-builder-preview__select">
-          <Select
-            label={t("builder.preview.device")}
-            value={frame.device}
-            items={[RESPONSIVE_DEVICE, ...DEVICE_PRESETS.map((preset) => preset.key)].map(
-              (key) => ({ label: deviceLabel(key), value: key }),
-            )}
-            onChange={(next) => {
-              setFrame((current) => ({ ...current, device: parseDevice(next), rotated: false }));
-            }}
-          />
-        </div>
-        <p className="qcms-builder-preview__size" data-testid="qcms-builder-preview-size">
-          {t("builder.preview.size", { width: size.width, height: size.height })}
-        </p>
-        <PressedButton
-          isDisabled={!canRotate(frame)}
-          onPress={() => {
-            setFrame((current) => ({ ...current, rotated: !current.rotated }));
-          }}
-        >
-          {t("builder.preview.rotate")}
-        </PressedButton>
-        <div className="qcms-builder-preview__select">
-          <Select
-            label={t("builder.preview.zoom")}
-            value={frame.zoom}
-            items={ZOOM_CHOICES.map((choice) => ({
-              label:
-                choice === "fit"
-                  ? t("builder.preview.zoom.fit", {
-                      percent: zoomPercent({ ...frame, zoom: "fit" }, size, stage.size),
-                    })
-                  : t("builder.preview.zoom.percent", { percent: choice }),
-              value: choice,
-            }))}
-            onChange={(next) => {
-              setFrame((current) => ({ ...current, zoom: parseZoom(next) }));
-            }}
-          />
-        </div>
-        <div
-          className="qcms-builder-preview__group"
-          role="group"
-          aria-label={t("builder.preview.polarity")}
-        >
-          <PressedButton
-            pressed={look.polarity === "light"}
-            onPress={() => {
-              setLook((current) => ({ ...current, polarity: "light" }));
-            }}
-          >
-            {t("builder.preview.light")}
-          </PressedButton>
-          <PressedButton
-            pressed={look.polarity === "dark"}
-            onPress={() => {
-              setLook((current) => ({ ...current, polarity: "dark" }));
-            }}
-          >
-            {t("builder.preview.dark")}
-          </PressedButton>
-          <PressedButton
-            pressed={look.highContrast}
-            onPress={() => {
-              setLook((current) => ({ ...current, highContrast: !current.highContrast }));
-            }}
-          >
-            {t("builder.preview.highContrast")}
-          </PressedButton>
-        </div>
-        <PressedButton
-          pressed={drawerOpen}
-          buttonRef={appearanceToggle}
-          onPress={() => {
-            setDrawerOpen((current) => !current);
-          }}
-        >
-          {t("appearance.drawer.open")}
-        </PressedButton>
-        <PressedButton
-          pressed={inspecting}
-          onPress={() => {
-            setInspecting((current) => !current);
-            setHovered(undefined);
-          }}
-        >
-          {t("builder.preview.inspect")}
-        </PressedButton>
-        <div className="qcms-builder-preview__steps">
-          <p data-testid="qcms-builder-preview-step">
-            {t("builder.preview.stepOf", { index: index + 1, total: Math.max(1, views.length) })}
-          </p>
-          <Button
-            variant="ghost"
-            size="sm"
-            isDisabled={index === 0}
-            onPress={() => {
-              setStepIndex(index - 1);
-            }}
-          >
-            {t("builder.preview.previous")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            isDisabled={index >= views.length - 1}
-            onPress={() => {
-              setStepIndex(index + 1);
-            }}
-          >
-            {t("builder.preview.next")}
-          </Button>
-        </div>
-        <Button variant="ghost" size="sm" onPress={reset}>
-          {t("builder.preview.reset")}
-        </Button>
-      </div>
+      <PreviewToolbar
+        frame={frame}
+        onFrame={setFrame}
+        size={size}
+        pane={stage.size}
+        look={look}
+        onLook={setLook}
+        appearanceOpen={drawerOpen}
+        appearanceRef={appearanceToggle}
+        onAppearance={() => {
+          setDrawerOpen((current) => !current);
+        }}
+        inspecting={inspecting}
+        onInspect={() => {
+          setInspecting((current) => !current);
+          setHovered(undefined);
+        }}
+        stepIndex={index + 1}
+        stepTotal={Math.max(1, views.length)}
+        onReset={reset}
+      />
 
       <div aria-live="polite" className="qcms-builder-preview__status">
         {inspecting && <p>{t("builder.preview.inspectHint")}</p>}
+        {submitted && (
+          <p data-testid="qcms-builder-preview-submitted">{t("builder.preview.notStored")}</p>
+        )}
         {announcement.text !== "" && (
           <p key={announcement.count} className="sr-only">
             {announcement.text}
@@ -714,7 +596,8 @@ export function BuilderPreview({
                   mode={mode}
                   progress={progress}
                   steps={rail}
-                  onJump={setStepIndex}
+                  nav={nav}
+                  onJump={showStep}
                 >
                   {state.preview !== undefined && step !== undefined && (
                     <>

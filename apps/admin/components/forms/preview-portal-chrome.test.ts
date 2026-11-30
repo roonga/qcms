@@ -13,6 +13,8 @@ const CHROME = read("./preview-portal-chrome.tsx");
 const ADMIN_CSS = read("../../app/globals.css");
 const PORTAL_SHELL = read("../../../portal/components/portal-shell.tsx");
 const PORTAL_RAIL = read("../../../portal/components/step-rail.tsx");
+const PORTAL_FLOW = read("../../../portal/components/step-flow.tsx");
+const PORTAL_UI = read("../../../portal/lib/ui.ts");
 const PORTAL_CSS = read("../../../portal/app/globals.css");
 const PORTAL_EN = read("../../../portal/lib/i18n/en.ts");
 const TAILWIND_THEME = readFileSync(
@@ -130,6 +132,23 @@ describe("the preview's portal chrome against the portal shell", () => {
     }
   });
 
+  it("gives the step's own actions the portal's button classes and action row", () => {
+    const base = /const BUTTON_BASE =\s*"([^"]+)"/u.exec(PORTAL_UI)?.[1] ?? "";
+    expect(base, "the portal's button base").not.toBe("");
+    expect(CHROME).toContain(base);
+
+    const variants = [...PORTAL_UI.matchAll(/\$\{BUTTON_BASE\} ([^`]+)`/gu)].map(
+      (match) => match[1] ?? "",
+    );
+    expect(variants, "a primary and a secondary variant").toHaveLength(2);
+    for (const variant of variants) expect(CHROME, variant).toContain(variant);
+
+    const row =
+      /<div className="(flex items-center justify-between[^"]*)">/u.exec(PORTAL_FLOW)?.[1] ?? "";
+    expect(row, "the portal's action row").not.toBe("");
+    expect(CHROME).toContain(row);
+  });
+
   it("words the chrome as the portal does", () => {
     const pairs: Readonly<Record<string, string>> = {
       "brand.defaultName": "builder.preview.portal.brand",
@@ -140,6 +159,9 @@ describe("the preview's portal chrome against the portal shell", () => {
       "rail.notNeeded": "builder.preview.portal.notNeeded",
       "rail.hint": "builder.preview.portal.hint",
       "rail.toggle": "builder.preview.portal.toggle",
+      "action.back": "builder.preview.portal.back",
+      "action.continue": "builder.preview.portal.continue",
+      "action.submit": "builder.preview.portal.submit",
     };
     for (const [portal, admin] of Object.entries(pairs)) {
       expect(messages[admin as keyof typeof messages], admin).toBe(portalMessage(portal));

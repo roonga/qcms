@@ -11,13 +11,16 @@ const SVG_PROPS = {
   "aria-hidden": true,
 } as const;
 
-const SUN_RAYS =
+/** The admin's own sun and moon geometry, shared with the preview toolbar's polarity segments. */
+export const SUN_RAYS =
   "M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21" +
   "M5.64 5.64 7.4 7.4M16.6 16.6l1.76 1.76M5.64 18.36 7.4 16.6M16.6 7.4l1.76-1.76";
 
+export const MOON_PATH = "M15 8 A5 5 0 1 0 15 16 A4 4 0 0 1 15 8 Z";
+
 function PolarityPaths({ polarity }: { readonly polarity: Polarity }) {
   if (polarity === "dark") {
-    return <path d="M15 8 A5 5 0 1 0 15 16 A4 4 0 0 1 15 8 Z" />;
+    return <path d={MOON_PATH} />;
   }
   if (polarity === "light") {
     return (

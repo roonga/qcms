@@ -10,7 +10,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
-import { addStep, chooseOption, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
+import { addStep, chooseFromMenu, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { confirmLifecycle, createDraft, draftLabel } from "./support/questions.js";
 
@@ -24,6 +24,9 @@ const TEXT_ID = `q_${TEXT_SLUG.replaceAll("-", "_")}`;
 const CHOICE_ID = `q_${CHOICE_SLUG.replaceAll("-", "_")}`;
 const TEXT_LABEL = draftLabel("longText");
 const CHOICE_LABEL = draftLabel("singleChoice");
+const SHORT_SLUG = `e2e-preview-short-${RUN}`;
+const SHORT_ID = `q_${SHORT_SLUG.replaceAll("-", "_")}`;
+const SHORT_LABEL = draftLabel("shortText");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -76,6 +79,37 @@ async function setAppearance(appearance: object | null): Promise<void> {
   }
 }
 
+/* The authoring environment's own data plane, scoped to this form so a spec running beside this
+   one cannot move the counts: a preview that stored anything would land here. */
+async function respondentRows(): Promise<Record<string, number>> {
+  const handle = openDbHandle(readFixtures().databaseUrl);
+  try {
+    const read = await handle.query<{
+      readonly sessions: number;
+      readonly answers: number;
+      readonly submissions: number;
+    }>(
+      `select
+         (select count(*)::int from data_test.sessions where form_id = $1) as sessions,
+         (select count(*)::int from data_test.answers a
+            join data_test.sessions s on s.session_id = a.session_id
+           where s.form_id = $1) as answers,
+         (select count(*)::int from data_test.submissions b
+            join data_test.sessions s on s.session_id = b.session_id
+           where s.form_id = $1) as submissions`,
+      [formId],
+    );
+    const row = read.rows[0];
+    return {
+      sessions: Number(row?.sessions ?? -1),
+      answers: Number(row?.answers ?? -1),
+      submissions: Number(row?.submissions ?? -1),
+    };
+  } finally {
+    await handle.close();
+  }
+}
+
 async function openBuilder(page: Page): Promise<void> {
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -85,6 +119,7 @@ async function openBuilder(page: Page): Promise<void> {
 }
 
 async function axeClean(page: Page, where: string): Promise<void> {
+  await page.waitForFunction(() => document.getAnimations().length === 0);
   const results = await new AxeBuilder({ page })
     .options({ runOnly: { type: "tag", values: TAGS } })
     .analyze();
@@ -143,18 +178,22 @@ test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
 });
 
-test("builds a two-question draft with an appearance", async ({ page }) => {
+test("builds a two-step draft with an appearance", async ({ page }) => {
   test.setTimeout(300_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
   await createDraft(page, TEXT_SLUG, "longText");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
   await createDraft(page, CHOICE_SLUG, "singleChoice");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
+  await createDraft(page, SHORT_SLUG, "shortText");
+  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
   formId = await createForm(page, `e2e-preview-${RUN}`, "Builder preview intake");
   await addStep(page, "About you");
   await pinQuestion(page, TEXT_ID, 1);
   await pinQuestion(page, CHOICE_ID, 1);
+  await addStep(page, "Your health");
+  await pinQuestion(page, SHORT_ID, 1);
   await waitForSaved(page);
   await setAppearance(APPEARANCE);
 });
@@ -167,7 +206,7 @@ test("device switch and rotate move the container across the portal's breakpoint
   const size = page.getByTestId("qcms-builder-preview-size");
   const frame = page.getByTestId("qcms-builder-device");
 
-  await chooseOption(controls(page), "Device", "iPhone XR, 414 × 896");
+  await chooseFromMenu(controls(page), "Device", "iPhone XR, 414 × 896");
   await expect(size).toHaveText("414 × 896");
   await expect(frame).toHaveAttribute("data-device", "phone");
   await expect.poll(() => token(surface(page), "--space-section-pad")).toBe("1.75rem");
@@ -185,7 +224,7 @@ test("device switch and rotate move the container across the portal's breakpoint
     orientation: "landscape",
   });
 
-  await chooseOption(controls(page), "Device", "Responsive");
+  await chooseFromMenu(controls(page), "Device", "Responsive");
   await expect(page.getByRole("button", { name: "Rotate" })).toBeDisabled();
 });
 
@@ -248,8 +287,8 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
   await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
   expect((await stageFrames(page, 60)).settled, "and again once it closes").toHaveLength(1);
 
-  await chooseOption(controls(page), "Device", "iPad Pro, 1024 × 1366");
-  await chooseOption(controls(page), "Zoom", "150%");
+  await chooseFromMenu(controls(page), "Device", "iPad Pro, 1024 × 1366");
+  await chooseFromMenu(controls(page), "Zoom", "150%");
   await expect
     .poll(() =>
       stage.evaluate((node) => ({
@@ -258,8 +297,8 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
       })),
     )
     .toEqual({ across: true, down: true });
-  await chooseOption(controls(page), "Device", "Responsive");
-  await chooseOption(controls(page), "Zoom", "Fit, 100%");
+  await chooseFromMenu(controls(page), "Device", "Responsive");
+  await chooseFromMenu(controls(page), "Zoom", "Fit, 100%");
 
   // The tabbed layout gives the preview the whole pane, at a width no preset matches.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -314,6 +353,109 @@ test("the draft's appearance applies, and polarity and high contrast switch its 
   );
 });
 
+test("the toolbar is one row of named controls standing on one baseline", async ({ page }) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const bar = controls(page);
+
+  for (const name of [
+    "Rotate",
+    "Light",
+    "Dark",
+    "High contrast",
+    "Appearance",
+    "Inspect: select a question in the preview",
+    "Reset answers",
+  ]) {
+    await expect(bar.getByRole("button", { name, exact: true }), name).toHaveCount(1);
+  }
+  await expect(bar.getByRole("button", { name: /^Device: /u })).toHaveCount(1);
+  await expect(bar.getByRole("button", { name: /^Zoom: /u })).toHaveCount(1);
+  await expect(page.getByTestId("qcms-builder-preview-step")).toHaveText("Step 1 of 2");
+
+  await expect(bar.getByRole("button", { name: "Previous step" })).toHaveCount(0);
+  await expect(bar.getByRole("button", { name: "Next step" })).toHaveCount(0);
+  await expect(bar.getByRole("button", { name: /new tab/u })).toHaveCount(0);
+
+  const boxes = await bar
+    .locator(".qcms-builder-preview__control, .qcms-builder-preview__segments")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        return { bottom: box.bottom, height: box.height };
+      }),
+    );
+  expect(boxes.length, "every toolbar control is measured").toBeGreaterThanOrEqual(7);
+  const first = boxes[0] ?? { bottom: 0, height: 0 };
+  for (const box of boxes) {
+    expect(Math.abs(box.bottom - first.bottom), "one bottom edge").toBeLessThanOrEqual(1);
+    expect(Math.abs(box.height - first.height), "one height").toBeLessThanOrEqual(1);
+  }
+
+  // A divider belongs to the group after it and sits left of it: it shows between two groups on a row
+  // and is clipped away where its group starts a row, so none is ever first or last on a line.
+  for (const width of [375, 639, 1025, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const previewTab = page.getByRole("tab", { name: "Preview" });
+    if (width < 1024 && (await previewTab.getAttribute("aria-selected")) !== "true") {
+      await previewTab.click();
+    }
+    await expect(bar, `the toolbar at ${width}px`).toBeVisible();
+    const rows = await bar.locator(".qcms-builder-preview__group").evaluateAll((nodes) => {
+      const clip = nodes[0]?.parentElement?.getBoundingClientRect().left ?? 0;
+      return nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        const offset = parseFloat(getComputedStyle(node, "::before").insetInlineStart);
+        return {
+          divided: node.classList.contains("qcms-builder-preview__group--divided"),
+          top: box.top,
+          shown: box.left + offset >= clip,
+        };
+      });
+    });
+    for (const [index, group] of rows.entries()) {
+      if (!group.divided) continue;
+      const startsRow = !rows.slice(0, index).some((other) => Math.abs(other.top - group.top) < 12);
+      expect(group.shown, `the divider before a group on a row's start shows at ${width}px`).toBe(
+        !startsRow,
+      );
+    }
+  }
+});
+
+test("the form's own navigation steps the preview, and Submit stores nothing", async ({ page }) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const readout = page.getByTestId("qcms-builder-preview-step");
+  const primary = surface(page).getByTestId("qcms-preview-primary");
+  const back = surface(page).getByTestId("qcms-preview-back");
+
+  await expect(readout).toHaveText("Step 1 of 2");
+  await expect(primary).toHaveText("Continue");
+  await expect(back, "no Back on the first step, as the portal has none").toHaveCount(0);
+  await axeClean(page, "the builder preview with the form's own actions");
+
+  await primary.click();
+  await expect(readout).toHaveText("Step 2 of 2");
+  await expect(surface(page).getByText(SHORT_LABEL)).toBeVisible();
+  await expect(primary).toHaveText("Submit");
+  await expect(back).toBeVisible();
+
+  await surface(page).getByRole("textbox", { name: SHORT_LABEL }).fill("Never stored");
+  await primary.click();
+  await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();
+  await expect(readout, "Submit does not leave the step").toHaveText("Step 2 of 2");
+  expect(await respondentRows(), "the preview wrote no session, answer or submission").toEqual({
+    sessions: 0,
+    answers: 0,
+    submissions: 0,
+  });
+
+  await back.click();
+  await expect(readout).toHaveText("Step 1 of 2");
+  await expect(page.getByTestId("qcms-builder-preview-submitted")).toHaveCount(0);
+});
+
 test("Reset answers clears the preview", async ({ page }) => {
   test.setTimeout(300_000);
   await openBuilder(page);
@@ -327,7 +469,10 @@ test("Reset answers clears the preview", async ({ page }) => {
 test("inspect selects a question, and the fact carries only its id", async ({ page }) => {
   test.setTimeout(300_000);
   await openBuilder(page);
-  const inspect = page.getByRole("button", { name: "Inspect", exact: true });
+  const inspect = page.getByRole("button", {
+    name: "Inspect: select a question in the preview",
+    exact: true,
+  });
   await inspect.click();
   await expect(inspect).toHaveAttribute("aria-pressed", "true");
 
@@ -384,7 +529,7 @@ test("the portal header and step rail frame the step, as the portal shows them",
     const brand = surface(page).getByTestId("qcms-preview-brand");
     await expect(brand).toHaveText(HARNESS_BRAND_NAME);
     await expect(brand.locator("img")).toHaveAttribute("src", HARNESS_BRAND_LOGO);
-    await expect(surface(page).getByTestId("qcms-preview-progress")).toHaveText("Step 1 of 1");
+    await expect(surface(page).getByTestId("qcms-preview-progress")).toHaveText("Step 1 of 2");
 
     await setAppearance({ ...APPEARANCE, progress: "side-rail" });
     await page.reload();
@@ -398,7 +543,7 @@ test("the portal header and step rail frame the step, as the portal shows them",
 
     const rail = surface(page).getByTestId("qcms-preview-step-rail");
     const fold = surface(page).getByTestId("qcms-preview-step-rail-fold");
-    await chooseOption(controls(page), "Device", "Rail edge, 1024 × 900");
+    await chooseFromMenu(controls(page), "Device", "Rail edge, 1024 × 900");
     await expect(rail).toBeVisible();
     await expect(fold).toBeHidden();
     await expect(rail.locator('[aria-current="step"]')).toContainText("About you");
@@ -408,10 +553,10 @@ test("the portal header and step rail frame the step, as the portal shows them",
     ).toHaveCount(0);
     await axeClean(page, "the builder preview with the side rail");
 
-    await chooseOption(controls(page), "Device", "iPhone XR, 414 × 896");
+    await chooseFromMenu(controls(page), "Device", "iPhone XR, 414 × 896");
     await expect(rail).toBeHidden();
     await expect(fold).toBeVisible();
-    await expect(fold).toContainText("Step 1 of 1");
+    await expect(fold).toContainText("Step 1 of 2");
     await axeClean(page, "the builder preview with the folded rail");
   } finally {
     await setAppearance(APPEARANCE);

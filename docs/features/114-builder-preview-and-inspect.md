@@ -10,7 +10,8 @@ The preview is the inline ADR-38 island with container-query breakpoints; no ifr
 ## Deliverables
 
 - U2:
-  - Preview pane: device presets, a width-by-height readout, rotate, zoom, light and dark polarity and high contrast, Reset answers.
+  - Preview pane toolbar, one row of equal-height controls: a Device menu button, a width-by-height readout, Rotate, a Zoom menu button, polarity and high contrast as one segmented control, Appearance, Inspect, a "Step N of M" readout and Reset answers.
+  - The form's own step navigation inside the preview: Back and Continue or Submit, with the portal's labels and theme. Submit stores nothing.
   - The draft's appearance applied to the island; the environment default where the draft has none.
   - The portal's chrome around the step: the header's brand mark and step indicator, and the step rail or its narrow fold, by the appearance's progress mode.
   - The layout collector: measures in the browser and builds 111's layout fact, held for the next builder turn; no API route.
@@ -27,7 +28,7 @@ Spec criteria owned: none.
 
 ## Required tests
 
-- Playwright (X3): device switch and rotate change the container breakpoint; polarity and high contrast toggles; Reset answers clears the preview; inspect selects a question and the fact carries only its id; the header and the rail or its fold follow the progress mode and the frame width; axe clean in light, dark and high contrast.
+- Playwright (X3): the toolbar's controls share one bottom edge and height and carry their accessible names; device switch and rotate change the container breakpoint; polarity and high contrast toggles; the form's own navigation steps the preview and Submit writes no session, answer or submission; Reset answers clears the preview; inspect selects a question and the fact carries only its id; the header and the rail or its fold follow the progress mode and the frame width; axe clean in light, dark and high contrast.
 - Vitest: the layout fact and selection fact pass 111's strict schemas; the wrapper attribute is present and absent from vendored files.
 
 ## Files and areas
@@ -59,6 +60,12 @@ Code Owner, round-1 review of PR #1359:
 - The respondent's own appearance menu in the portal header is not shown; the preview toolbar sets polarity and high contrast.
 - The header shows the deployment's brand (`QCMS_PORTAL_BRAND_NAME`, and `QCMS_PORTAL_BRAND_LOGO` when it is a `data:` image). A root-relative logo is a portal path the admin origin cannot load.
 - The draft's own logo is not shown: the admin has no read path to the logo store. Tracked in #1365.
+
+Code Owner, 2026-11-30 (issue #1432):
+
+- Zoom is a compact menu button in the Device style, right after the width-by-height readout and Rotate.
+- The preview looks exactly like the final form: it renders the form's own step navigation and steps there. The toolbar carries no Previous or Next step buttons, only the "Step N of M" readout.
+- Open preview stays in the builder heading row, so the toolbar has no "open in a new tab" icon.
 
 ## Out of scope
 

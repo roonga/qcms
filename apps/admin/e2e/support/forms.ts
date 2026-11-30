@@ -259,6 +259,16 @@ export async function chooseOption(scope: Locator, label: string, option: string
   await expect(trigger).toContainText(option);
 }
 
+/** A compact menu button that names its own current value, as the preview toolbar's do. */
+export async function chooseFromMenu(scope: Locator, label: string, option: string): Promise<void> {
+  await waitForHydration(scope.page());
+  const trigger = scope
+    .getByRole("button", { name: new RegExp(`^${escapeForName(label)}: `, "u") })
+    .first();
+  await trigger.click();
+  await scope.page().getByRole("menuitemradio", { name: option, exact: true }).click();
+}
+
 function escapeForName(label: string): string {
   return label.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
