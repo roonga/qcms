@@ -391,6 +391,29 @@ test("the toolbar is one row of named controls standing on one baseline", async 
     expect(Math.abs(box.bottom - first.bottom), "one bottom edge").toBeLessThanOrEqual(1);
     expect(Math.abs(box.height - first.height), "one height").toBeLessThanOrEqual(1);
   }
+
+  // A divider belongs to the group after it, so it may only show where a group precedes it on its row.
+  for (const width of [375, 639, 1025, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const previewTab = page.getByRole("tab", { name: "Preview" });
+    if (await previewTab.isVisible()) await previewTab.click();
+    await expect(bar).toBeVisible();
+    const rows = await bar.locator(".qcms-builder-preview__group").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        return {
+          divided: node.classList.contains("qcms-builder-preview__group--divided"),
+          top: box.top,
+          left: box.left,
+        };
+      }),
+    );
+    for (const [index, group] of rows.entries()) {
+      if (!group.divided) continue;
+      const before = rows.slice(0, index).some((other) => Math.abs(other.top - group.top) < 12);
+      expect(before, `a divided group starts a row at ${width}px`).toBe(true);
+    }
+  }
 });
 
 test("the form's own navigation steps the preview, and Submit stores nothing", async ({ page }) => {

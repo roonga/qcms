@@ -308,67 +308,67 @@ export function PreviewToolbar({
         />
       </div>
 
-      <span className="qcms-builder-preview__divider" aria-hidden="true" />
-
-      <div
-        className="qcms-builder-preview__segments"
-        role="group"
-        aria-label={t("builder.preview.polarity")}
-      >
-        <Segment
-          label={t("builder.preview.light")}
-          pressed={look.polarity === "light"}
-          onPress={() => {
-            onLook({ ...look, polarity: "light" });
-          }}
+      <div className="qcms-builder-preview__group qcms-builder-preview__group--divided">
+        <div
+          className="qcms-builder-preview__segments"
+          role="group"
+          aria-label={t("builder.preview.polarity")}
         >
-          <SunGlyph />
-        </Segment>
-        <Segment
-          label={t("builder.preview.dark")}
-          pressed={look.polarity === "dark"}
-          onPress={() => {
-            onLook({ ...look, polarity: "dark" });
-          }}
-        >
-          <MoonGlyph />
-        </Segment>
-        <Segment
-          label={t("builder.preview.highContrast")}
-          pressed={look.highContrast}
-          onPress={() => {
-            onLook({ ...look, highContrast: !look.highContrast });
-          }}
-        >
-          <ContrastGlyph />
-        </Segment>
+          <Segment
+            label={t("builder.preview.light")}
+            pressed={look.polarity === "light"}
+            onPress={() => {
+              onLook({ ...look, polarity: "light" });
+            }}
+          >
+            <SunGlyph />
+          </Segment>
+          <Segment
+            label={t("builder.preview.dark")}
+            pressed={look.polarity === "dark"}
+            onPress={() => {
+              onLook({ ...look, polarity: "dark" });
+            }}
+          >
+            <MoonGlyph />
+          </Segment>
+          <Segment
+            label={t("builder.preview.highContrast")}
+            pressed={look.highContrast}
+            onPress={() => {
+              onLook({ ...look, highContrast: !look.highContrast });
+            }}
+          >
+            <ContrastGlyph />
+          </Segment>
+        </div>
       </div>
 
-      <span className="qcms-builder-preview__divider" aria-hidden="true" />
+      <div className="qcms-builder-preview__group qcms-builder-preview__group--divided">
+        <button
+          type="button"
+          ref={appearanceRef}
+          className={GHOST}
+          aria-pressed={appearanceOpen}
+          onClick={onAppearance}
+        >
+          <SlidersGlyph />
+          {t("appearance.drawer.open")}
+        </button>
+        <IconControl label={t("builder.preview.inspect")} pressed={inspecting} onPress={onInspect}>
+          <InspectGlyph />
+        </IconControl>
+      </div>
 
-      <button
-        type="button"
-        ref={appearanceRef}
-        className={GHOST}
-        aria-pressed={appearanceOpen}
-        onClick={onAppearance}
-      >
-        <SlidersGlyph />
-        {t("appearance.drawer.open")}
-      </button>
-      <IconControl label={t("builder.preview.inspect")} pressed={inspecting} onPress={onInspect}>
-        <InspectGlyph />
-      </IconControl>
-
-      <span className="qcms-builder-preview__spacer" />
-
-      <p className="qcms-builder-preview__steps" data-testid="qcms-builder-preview-step">
-        {t("builder.preview.stepOf", { index: stepIndex, total: stepTotal })}
-      </p>
-      <button type="button" className={GHOST} onClick={onReset}>
-        <ResetGlyph />
-        {t("builder.preview.reset")}
-      </button>
+      <div className="qcms-builder-preview__group qcms-builder-preview__group--end">
+        <p className="qcms-builder-preview__steps" data-testid="qcms-builder-preview-step">
+          {t("builder.preview.stepOf", { index: stepIndex, total: stepTotal })}
+        </p>
+        <button type="button" className={GHOST} onClick={onReset}>
+          <ResetGlyph />
+          {t("builder.preview.reset")}
+        </button>
+      </div>
     </div>
   );
 }
