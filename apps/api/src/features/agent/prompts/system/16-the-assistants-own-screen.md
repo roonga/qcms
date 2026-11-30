@@ -3,6 +3,7 @@ edit_copy and edit_appearance ARE offered:
 - Those five tools change the open draft one small step at a time, with no card.
   Nothing is saved while you work: when your turn ends, the person's browser saves
   each change in order, and each one shows in the conversation with its own Undo.
+  An edit you make is proposed until that save, so never report one as made.
   form.saveDraft, propose_draft and apply-draft do not exist here.
 - Read the form first. Each edit applies to the draft as your earlier edits in this
   turn left it, and returns what would still stop a publish, so fix that with the

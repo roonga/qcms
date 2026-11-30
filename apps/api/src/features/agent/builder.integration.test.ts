@@ -9,6 +9,7 @@ import {
   getQuestion,
   insertWorkspace,
   publishQuestionVersion,
+  setWorkspaceShared,
 } from "@roonga/qcms-db";
 import { CONTAINER_BOOT_TIMEOUT_MS, startTestDb, type TestDb } from "@roonga/qcms-db/testing";
 import { MockLanguageModelV3 } from "ai/test";
@@ -26,6 +27,7 @@ import {
   makeDeps,
   recordingLogger,
   seedAdminSession,
+  seedGrants,
   validEnv,
 } from "../../test-support.js";
 import { registerForms } from "../forms/route.js";
@@ -38,7 +40,7 @@ import { fakeAssistantModel } from "./fake-model.js";
 import { registerAgentProvenance } from "./provenance-mount.js";
 import { PROPOSAL_HEADER, PROPOSAL_STEP_HEADER } from "./provenance.js";
 import { registerAgentChanges, registerFormsAssist } from "./route.js";
-import { AGENT_BUILDER_TOOL_NAMES, BUILDER_READ_TOOLS } from "./tools/registry.js";
+import { AGENT_BUILDER_TOOL_NAMES, BUILDER_READ_TOOLS, toolDataOf } from "./tools/registry.js";
 import type { AssistEvent } from "./types.js";
 
 /**
@@ -160,7 +162,11 @@ function headersFor(caller: Caller, extra: Record<string, string> = {}): Record<
   };
 }
 
-async function seedPublishedQuestion(id: string, label: string): Promise<void> {
+async function seedPublishedQuestion(
+  id: string,
+  label: string,
+  workspaceId: string = SEED_WORKSPACE_ID,
+): Promise<void> {
   const questionId = QuestionId.parse(id);
   const parsed = parseQuestionDefinition({
     questionId: id,
@@ -169,7 +175,7 @@ async function seedPublishedQuestion(id: string, label: string): Promise<void> {
   });
   if (!parsed.ok) throw new Error(`fixture question ${id} did not parse`);
   await createQuestion(testDb.db, {
-    workspaceId: SEED_WORKSPACE_ID,
+    workspaceId,
     questionId,
     slug: id.replaceAll("_", "-"),
   });
@@ -834,6 +840,180 @@ describe("a create on a screen naming a form in a workspace the caller does not 
         "question.create",
       ]);
       expect(plans[0]?.proposal.steps[0]?.args["workspaceId"]).toBeUndefined();
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+});
+
+/**
+ * The propose tool's own answer, read off the prompt the next provider call carried, which is
+ * the only place a refusal reaches: no event and no reply repeats it.
+ */
+function lastProposeAnswer(from: number): { proposed?: boolean; reason?: string } | undefined {
+  let answer: { proposed?: boolean; reason?: string } | undefined;
+  for (const call of providerCalls.slice(from)) {
+    const prompt = (call as { prompt?: unknown }).prompt;
+    if (!Array.isArray(prompt)) continue;
+    for (const message of prompt as { role?: unknown; content?: unknown }[]) {
+      if (message.role !== "tool" || !Array.isArray(message.content)) continue;
+      for (const part of message.content as {
+        type?: unknown;
+        toolName?: unknown;
+        output?: unknown;
+      }[]) {
+        if (part.type !== "tool-result" || part.toolName !== "propose_plan") continue;
+        const output = part.output as { value?: unknown } | undefined;
+        answer = toolDataOf(output?.value) as { proposed?: boolean; reason?: string };
+      }
+    }
+  }
+  return answer;
+}
+
+/**
+ * The builder's own half of ADR-41's pin gate: a question step is held or carded only for the
+ * form's own workspace or the shared library, so no plan proposes a question whose pin the
+ * publish gate would refuse.
+ */
+describe("a held question step named against another workspace", () => {
+  let library: { id: string };
+  let alsoHeld: { id: string };
+  let unheld: { id: string };
+
+  beforeAll(async () => {
+    library = await insertWorkspace(testDb.db, {
+      name: "Shared library",
+      slug: "shared-library",
+      firstAdministratorId: owner.userId,
+    });
+    await setWorkspaceShared(testDb.db, library.id, true);
+    await seedGrants(testDb.db, {
+      userId: editor.userId,
+      workspaceId: library.id,
+      grants: ["forms.editor"],
+      owner: false,
+    });
+    alsoHeld = await insertWorkspace(testDb.db, {
+      name: "Benefits",
+      slug: "benefits",
+      firstAdministratorId: owner.userId,
+    });
+    await seedGrants(testDb.db, {
+      userId: editor.userId,
+      workspaceId: alsoHeld.id,
+      grants: ["forms.editor"],
+      owner: false,
+    });
+    unheld = await insertWorkspace(testDb.db, {
+      name: "Legal",
+      slug: "legal",
+      firstAdministratorId: owner.userId,
+    });
+    await seedPublishedQuestion("q_bld_benefits", "Benefits reference", alsoHeld.id);
+  }, CONTAINER_BOOT_TIMEOUT_MS);
+
+  async function heldFor(word: string, workspaceId: string): Promise<AssistEvent[]> {
+    return builderEvents(
+      editor,
+      `add a nickname #qcms-fake:builder-library-question #qcms-fake-new:${word} #qcms-fake-ws:${workspaceId}`,
+    );
+  }
+
+  it(
+    "is held for the form's own workspace",
+    async () => {
+      const events = await heldFor("wsown", SEED_WORKSPACE_ID);
+      const [event] = heldOf(events);
+      expect(event?.held.steps[0]?.args["workspaceId"]).toBe(SEED_WORKSPACE_ID);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "is held for the shared question library, which every workspace may pin from",
+    async () => {
+      const events = await heldFor("wslib", library.id);
+      const [event] = heldOf(events);
+      expect(event?.held.steps[0]?.args["workspaceId"]).toBe(library.id);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "is refused for another workspace this caller holds, and nothing is held",
+    async () => {
+      const from = providerCalls.length;
+      const events = await heldFor("wsheld", alsoHeld.id);
+      expect(heldOf(events)).toEqual([]);
+      expect(events.some((event) => event.type === "plan")).toBe(false);
+      const answer = lastProposeAnswer(from);
+      expect(answer?.proposed).toBe(false);
+      expect(answer?.reason).toContain("another workspace");
+      expect(answer?.reason).not.toContain(alsoHeld.id);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "is refused for a save and a new version of a question another workspace owns",
+    async () => {
+      const refusals: (string | undefined)[] = [];
+      for (const script of ["builder-held-save-draft", "builder-held-new-version"]) {
+        const from = providerCalls.length;
+        const events = await builderEvents(
+          editor,
+          `reword it #qcms-fake:${script} #qcms-fake-q:q_bld_benefits`,
+        );
+        expect(heldOf(events), script).toEqual([]);
+        expect(
+          events.some((event) => event.type === "plan"),
+          script,
+        ).toBe(false);
+        const answer = lastProposeAnswer(from);
+        expect(answer?.proposed, script).toBe(false);
+        expect(answer?.reason, script).toContain("another workspace");
+        expect(answer?.reason, script).not.toContain(alsoHeld.id);
+        refusals.push(answer?.reason);
+      }
+      // The owner lookup is the only route to this refusal for either kind, since neither
+      // step carries a workspace of its own.
+      expect(refusals[0]).toBe(refusals[1]);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "is refused for a workspace that does not exist, in the words an existing one gets",
+    async () => {
+      const existingFrom = providerCalls.length;
+      await heldFor("wsheld3", alsoHeld.id);
+      const existing = lastProposeAnswer(existingFrom)?.reason;
+      const from = providerCalls.length;
+      const absent = "org_0000000000000000000000000000dead";
+      const events = await heldFor("wsabsent", absent);
+      expect(heldOf(events)).toEqual([]);
+      const answer = lastProposeAnswer(from);
+      expect(answer?.proposed).toBe(false);
+      expect(answer?.reason).not.toContain(absent);
+      expect(answer?.reason, "a refusal must not say which workspace ids are real").toBe(existing);
+    },
+    CONTAINER_BOOT_TIMEOUT_MS,
+  );
+
+  it(
+    "is refused for a workspace this caller does not hold, in the same words and without its id",
+    async () => {
+      const heldFrom = providerCalls.length;
+      await heldFor("wsheld2", alsoHeld.id);
+      const heldReason = lastProposeAnswer(heldFrom)?.reason;
+      const from = providerCalls.length;
+      const events = await heldFor("wsunheld", unheld.id);
+      expect(heldOf(events)).toEqual([]);
+      const answer = lastProposeAnswer(from);
+      expect(answer?.proposed).toBe(false);
+      expect(answer?.reason).not.toContain(unheld.id);
+      expect(answer?.reason).toBe(heldReason);
+      expect(await getQuestion(testDb.db, QuestionId.parse("q_fake_new_wsunheld"))).toBeUndefined();
     },
     CONTAINER_BOOT_TIMEOUT_MS,
   );

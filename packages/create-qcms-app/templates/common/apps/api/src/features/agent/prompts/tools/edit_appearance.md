@@ -5,3 +5,6 @@ colours are never written one by one: the engine derives them and moves any pair
 read. The logo is the person's own upload and is not yours to set. It applies to the
 draft as this turn's earlier edits left it, and nothing is saved until the turn ends, when the
 person's browser applies it with an Undo.
+The result carries `saved: false` even when it is accepted: an accepted edit is
+proposed on that working copy, and a workspace setting can still refuse it at the save, so
+never tell the person it is made.

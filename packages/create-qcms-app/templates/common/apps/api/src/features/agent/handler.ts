@@ -8,7 +8,7 @@ import {
   listQuestions,
   listWorkspaces,
 } from "@roonga/qcms-db";
-import { getForm, getWorkspace } from "@roonga/qcms-db";
+import { getForm, getQuestion, getWorkspace } from "@roonga/qcms-db";
 import type { QuestionRow, QuestionVersionRow } from "@roonga/qcms-db";
 import {
   Appearance,
@@ -370,6 +370,7 @@ function actionPorts(args: {
           savedDraft: (formId) => savedDraftsFor(args.deps, formId),
           subjectAllows: (request) => subjectAllows(args.build, request),
           questionIdTaken: (questionId) => questionIdTaken(args.deps, questionId),
+          questionWorkspace: (request) => questionWorkspace(args.deps, request),
           requireSecondApprover: await secondApproverFor(args.deps, {
             formId: screenForm,
             workspaceId,
@@ -488,6 +489,35 @@ async function subjectWorkspace(
   if ("workspaceId" in subject) return subject.workspaceId;
   if ("formId" in subject) return (await resolveForm(build, subject.formId)).workspaceId;
   return (await resolveQuestion(build, subject.questionId)).workspaceId;
+}
+
+/**
+ * Where a question step would write, for the propose-time pin gate: the workspace a
+ * create names, or the owner of the question a save or a new version names. Only the
+ * gate's own verdict is reported, so no workspace this caller lacks is named anywhere.
+ */
+async function questionWorkspace(
+  deps: Deps,
+  request: {
+    readonly workspaceId?: string | undefined;
+    readonly questionId?: string | undefined;
+  },
+): Promise<{ readonly workspaceId: string; readonly isShared: boolean } | undefined> {
+  const named = request.workspaceId ?? (await questionOwner(deps, request.questionId));
+  if (named === undefined) return undefined;
+  const workspace = await getWorkspace(deps.databases.control, named);
+  if (workspace === undefined) return undefined;
+  return { workspaceId: named, isShared: workspace.isShared };
+}
+
+async function questionOwner(
+  deps: Deps,
+  questionId: string | undefined,
+): Promise<string | undefined> {
+  if (questionId === undefined) return undefined;
+  const parsed = parseQuestionId(questionId);
+  if (!parsed.ok) return undefined;
+  return (await getQuestion(deps.databases.control, parsed.value))?.workspaceId;
 }
 
 /** R6's own question: an id used before is never reused, whatever its question's state. */
