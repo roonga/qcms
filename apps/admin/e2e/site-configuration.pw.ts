@@ -271,8 +271,12 @@ test("New workspace names its refusals, then opens with the four starter groups"
 }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, VIEWER, viewerSecret);
-  await open(page, "/site/administrators");
-  await page.getByTestId("qcms-site-rail").getByRole("link", { name: "New workspace" }).click();
+  // The rail lists the area's own screens, so New workspace is the Workspaces heading-row action.
+  await open(page, "/workspaces/all");
+  await expect(
+    page.getByTestId("qcms-site-rail").getByRole("link", { name: "New workspace" }),
+  ).toHaveCount(0);
+  await page.locator("main#main-content").getByRole("link", { name: "New workspace" }).click();
   await expect(page).toHaveURL(/\/workspaces\/new$/u);
   await waitForHydration(page);
   await expect(page.getByRole("heading", { level: 1, name: "New workspace" })).toBeVisible();
@@ -281,9 +285,10 @@ test("New workspace names its refusals, then opens with the four starter groups"
     "aria-current",
     "page",
   );
+  // The creating screen marks the section it was reached from.
   await expect(
-    page.getByTestId("qcms-site-rail").getByRole("link", { name: "New workspace" }),
-  ).toHaveText("New");
+    page.getByTestId("qcms-site-rail").locator('[data-rail-item="section:workspaces"]'),
+  ).toHaveAttribute("aria-current", "page");
 
   const name = page.getByRole("textbox", { name: /^Workspace name/u });
   const first = page.getByRole("textbox", { name: /^First Workspace administrator/u });

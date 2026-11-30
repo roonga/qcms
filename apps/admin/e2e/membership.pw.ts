@@ -170,7 +170,8 @@ test("the environment picker appears only for a role whose acts are bound to one
   await waitForHydration(page);
 
   const create = page.getByTestId("qcms-access-group-create");
-  await expect(create.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+  // The Preview speaks for a draft that could be saved, so the group is named first.
+  await create.getByRole("textbox", { name: "Name", exact: true }).fill(`Preview ${RUN}`);
 
   const heading = create.locator(".qcms-heading-row__actions");
   const nameField = create.getByRole("textbox", { name: "Name", exact: true });
