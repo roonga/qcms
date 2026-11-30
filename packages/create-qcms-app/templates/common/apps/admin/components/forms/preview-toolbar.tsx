@@ -376,12 +376,13 @@ export function PreviewToolbar({
         <button
           type="button"
           ref={appearanceRef}
-          className={GHOST}
+          className={ICON_ONLY}
+          aria-label={t("appearance.drawer.open")}
+          title={t("appearance.drawer.open")}
           aria-pressed={appearanceOpen}
           onClick={onAppearance}
         >
           <SlidersGlyph />
-          {t("appearance.drawer.open")}
         </button>
         <IconControl label={t("builder.preview.inspect")} pressed={inspecting} onPress={onInspect}>
           <InspectGlyph />

@@ -382,8 +382,17 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   await expect(bar.getByRole("button", { name: "Next step" })).toBeEnabled();
   await expect(bar.getByRole("button", { name: /new tab/u })).toHaveCount(0);
 
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(bar).toBeVisible();
+  const rowsAt = async (width: number): Promise<number> => {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(bar).toBeVisible();
+    return bar.evaluate((node) => {
+      const tops = Array.from(node.querySelectorAll(".qcms-builder-preview__control")).map(
+        (control) => Math.round(control.getBoundingClientRect().bottom / 12),
+      );
+      return new Set(tops).size;
+    });
+  };
+  await expect.poll(() => rowsAt(1440), "one row at 1440px").toBe(1);
   const boxes = await bar
     .locator(".qcms-builder-preview__control, .qcms-builder-preview__segments")
     .evaluateAll((nodes) =>
