@@ -1,6 +1,6 @@
 # 133 - Respondent text, phase 3: workspace text sets and deployment defaults
 
-**Status:** awaiting Code Owner rulings. Draft, not executable and not in the ledger. The decisions are section 10 of `plan/respondent-facing-content.md`. The number is provisional.
+**Status:** ruled 2026-12-01; design canvas gate (decision 27) before dispatch. The Code Owner accepted section 10 of `plan/respondent-facing-content.md` as recommended and made the work higher priority, ahead of the remaining engine batch work.
 **Stage:** 9 (Phase 4) · **Apps/packages:** `@roonga/qcms-core`, `@roonga/qcms-db`, `apps/api`, `apps/portal`, `apps/admin`, `apps/site`, `create-qcms-app` (templates) · **Depends on:** 132
 **References:** `plan/respondent-facing-content.md` sections 3.4, 3.8, 6.3 to 6.5 · ADR-05 · ADR-24 · ADR-27 · ADR-30 (Q4, held by value) · ADR-41 · SEC-3 · SEC-15 · SEC-17
 
@@ -65,8 +65,7 @@ Fable first round (security-sensitive: new routes, new action kinds); Sonnet del
 
 ## Human gates
 
-- **Rulings:** decisions 6, 7, 19, 20 and 21 of the plan in particular.
-- **Design gate:** the two settings screens on the design canvas before dispatch.
+- **Design gate (decision 27):** the two settings screens on the design canvas before dispatch.
 - **Walkthrough** on the PR head.
 
 ## Out of scope

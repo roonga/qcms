@@ -1,7 +1,7 @@
 # 132 - Respondent text, phase 2: the rest of the per-form catalogue
 
-**Status:** awaiting Code Owner rulings. Draft, not executable and not in the ledger. The decisions are section 10 of `plan/respondent-facing-content.md`. The number is provisional.
-**Stage:** 9 (Phase 4) · **Apps/packages:** `@roonga/qcms-core`, `@roonga/qcms-a2ui-compiler`, `@roonga/qcms-ui`, `apps/api`, `apps/portal`, `apps/admin`, `apps/site`, `create-qcms-app` (templates) · **Depends on:** 131; 130 (the engine batch closed, so the compiler and the validation key set are settled)
+**Status:** ruled 2026-12-01; design canvas gate (decision 27) before dispatch. The Code Owner accepted section 10 of `plan/respondent-facing-content.md` as recommended and made the work higher priority, ahead of the remaining engine batch work.
+**Stage:** 9 (Phase 4) · **Apps/packages:** `@roonga/qcms-core`, `@roonga/qcms-a2ui-compiler`, `@roonga/qcms-ui`, `apps/api`, `apps/portal`, `apps/admin`, `apps/site`, `create-qcms-app` (templates) · **Depends on:** 131; 123, a hard dependency for the compiler half only: 123 opens the golden generation this task appends its corpus form to and creates the validation corpus. 124 to 130 are not dependencies; a batch task that lands later adds its own validation key to the registry.
 **References:** `plan/respondent-facing-content.md` sections 3.5 to 3.7 and appendices A and B · ADR-18 · ADR-27 · ADR-32 · ADR-36 · ADR-43 · SEC-9 · SEC-17 · `docs/a2ui-mapping.md`
 
 ## Context
@@ -65,7 +65,7 @@ Fable first round (ADR-adjacent); Sonnet delta.
 
 ## Human gates
 
-- **Rulings:** decisions 8, 13, 14 and 29 of the plan in particular.
+- **Design gate (decision 27):** the tab's remaining groups on the design canvas before dispatch.
 - **Task 030:** the manual screen-reader pass repeats the announcement checks with overridden text.
 - **Walkthrough** on the PR head.
 

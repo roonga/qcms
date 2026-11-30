@@ -1,7 +1,7 @@
 # 131 - Respondent text, phase 1: header title, completion message, buttons
 
-**Status:** awaiting Code Owner rulings. Draft, not executable and not in the ledger. The decisions are section 10 of `plan/respondent-facing-content.md`; this draft assumes every recommendation there and changes with the rulings. The number is provisional.
-**Stage:** 9 (Phase 4) · **Apps/packages:** `@roonga/qcms-core`, `@roonga/qcms-ui`, `apps/api`, `apps/portal`, `apps/admin`, `apps/site`, `create-qcms-app` (templates) · **Depends on:** the rulings; 123 (the snapshot version constant); the design gate below
+**Status:** ruled 2026-12-01; design canvas gate (decision 27) before dispatch. The Code Owner accepted section 10 of `plan/respondent-facing-content.md` as recommended and made the work higher priority, ahead of the remaining engine batch work. First of 131 to 134.
+**Stage:** 9 (Phase 4) · **Apps/packages:** `@roonga/qcms-core`, `@roonga/qcms-ui`, `apps/api`, `apps/portal`, `apps/admin`, `apps/site`, `create-qcms-app` (templates) · **Depends on:** the design gate below. No code dependency on 123: this task needs nothing 123 builds. Both move `SNAPSHOT_SCHEMA_VERSION` as a constant only, so whichever lands second takes the next number and rebases that one line.
 **References:** `plan/respondent-facing-content.md` sections 3 to 6 and 8 · ADR-07 · ADR-11 · ADR-18 · ADR-27 · ADR-30 · SEC-9 · SEC-13 · SEC-17 · R1 · `docs/theming.md` "Completion page" · `docs/portal-constraints.md`
 
 ## Context
@@ -81,8 +81,7 @@ Fable first round (security-sensitive and ADR-adjacent); Sonnet delta.
 
 ## Human gates
 
-- **Rulings:** section 10 of the plan, before this becomes executable.
-- **Design gate (recommended, decision 27):** the Respondent text tab and the preview end state on the design canvas before dispatch.
+- **Design gate (decision 27):** the Respondent text tab and the preview end state on the design canvas before dispatch.
 - **Walkthrough:** a hands-on browser walkthrough on the PR head before it enters the merge queue.
 
 ## Out of scope

@@ -25,6 +25,11 @@ One person's sign-in to this QCMS site. An account holds nothing until somebody 
 Accounts are created by a [Site administrator](#site-administrator) and are never deleted; an account
 that should stop working is disabled instead, so the [audit](#audit) keeps its name.
 
+## Alignment
+
+Where a form sits on a wide screen: **Left**, **Centre** or **Wide**. It is part of the form's
+[appearance](#appearance). On a phone every form uses the full width whatever is chosen.
+
 ## Answer
 
 What a [respondent](#respondent) puts into one [question](#question). Answers are kept as a record of
@@ -103,6 +108,12 @@ A card's state is shown in words: Proposed, Running, Done, Failed, Pending appro
 Cancelled, Expired. Above the card the assistant also lists the steps it took to write it, which
 are its own work rather than the card's: those read In progress, Done, Failed, Tried again or
 Did not finish.
+
+## Completion message
+
+The title and the few sentences a [respondent](#respondent) reads after they [submit](#submit),
+above the time and the [reference](#reference). It is part of the form's
+[respondent text](#respondent-text): plain words, with no link and no answer in it.
 
 ## Condition
 
@@ -207,6 +218,13 @@ Putting somebody into an [access group](#access-group), which is how they get ac
 browsing of the people on the site.
 
 The opposite is [Revoke](#revoke).
+
+## Header title
+
+The name at the top of every page of a form, beside the logo, and in the browser tab. A form that
+sets none shows the name this QCMS site is configured with. It is part of the form's
+[respondent text](#respondent-text) and is not the form's own title, which only the people building
+the form see.
 
 ## Help text
 
@@ -398,6 +416,14 @@ The editor's wording is **An answer is required**.
 Somebody filling in a form. Respondents are not accounts, they do not sign in, and QCMS keeps no name
 for them beyond whatever a form itself asks.
 
+## Respondent text
+
+The wording around the questions that a [respondent](#respondent) reads: the
+[header title](#header-title), the buttons, the progress and error wording and the
+[completion message](#completion-message). It belongs to the form's [draft](#draft), so changing it is
+an edit like any other, and [publishing](#publish) freezes it into the [version](#version). Anything
+left unset shows the site's own wording.
+
 ## Response
 
 Everything one respondent gave to one form: their [answers](#answer), when they submitted, and which
@@ -513,6 +539,12 @@ stops granting anything until a [Workspace administrator](#workspace-administrat
 per workspace. Their other access is unaffected.
 
 Nobody re-confirms their own, and nor, normally, does whoever performed the reset.
+
+## Text set
+
+A named collection of [respondent text](#respondent-text) kept by a [workspace](#workspace), such as
+a house style for buttons and messages. Applying one copies its wording into the form's
+[draft](#draft); changing the set later changes no form.
 
 ## Theme
 

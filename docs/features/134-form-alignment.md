@@ -1,7 +1,7 @@
 # 134 - Form alignment in Appearance
 
-**Status:** awaiting Code Owner rulings. Draft, not executable and not in the ledger. The decisions are 23 to 25 and 27 in section 10 of `plan/respondent-facing-content.md`. The number is provisional.
-**Stage:** 9 (Phase 4) · **Apps/packages:** `@roonga/qcms-core`, `apps/api`, `apps/portal`, `apps/admin`, `apps/site`, `create-qcms-app` (templates) · **Depends on:** the rulings; the design gate below. Independent of 131 to 133.
+**Status:** ruled 2026-12-01; design canvas gate (decision 27) before dispatch. The Code Owner accepted decisions 23 to 25 and 27 in section 10 of `plan/respondent-facing-content.md` as recommended.
+**Stage:** 9 (Phase 4) · **Apps/packages:** `@roonga/qcms-core`, `apps/api`, `apps/portal`, `apps/admin`, `apps/site`, `create-qcms-app` (templates) · **Depends on:** the design gate below. Independent of 131 to 133 and of the engine batch.
 **References:** `plan/respondent-facing-content.md` section 7 · ADR-30 as amended · ADR-38 · `docs/theming.md` "Per-form appearance" · `docs/portal-constraints.md` · tasks 116, 118, 119
 
 ## Context
@@ -70,8 +70,7 @@ Opus first round; Sonnet delta.
 
 ## Human gates
 
-- **Rulings:** decisions 23 to 25.
-- **Design gate (recommended):** the drawer control and the three layouts by progress mode on the design canvas before dispatch.
+- **Design gate (decision 27):** the drawer control and the three layouts by progress mode on the design canvas before dispatch.
 - **Walkthrough** on the PR head.
 
 ## Out of scope
