@@ -397,8 +397,10 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   for (const width of [375, 639, 1025, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const previewTab = page.getByRole("tab", { name: "Preview" });
-    if (await previewTab.isVisible()) await previewTab.click();
-    await expect(bar).toBeVisible();
+    if (width < 1024 && (await previewTab.getAttribute("aria-selected")) !== "true") {
+      await previewTab.click();
+    }
+    await expect(bar, `the toolbar at ${width}px`).toBeVisible();
     const rows = await bar.locator(".qcms-builder-preview__group").evaluateAll((nodes) => {
       const clip = nodes[0]?.parentElement?.getBoundingClientRect().left ?? 0;
       return nodes.map((node) => {
