@@ -419,6 +419,23 @@ export function BuilderPreview({
     [formId, step, kind, size, setAnnouncement],
   );
 
+  const stopInspecting = useCallback((): void => {
+    setInspecting(false);
+    setHovered(undefined);
+    publishSelection(undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!inspecting) return;
+    const onEscape = (event: globalThis.KeyboardEvent): void => {
+      if (event.key === "Escape") stopInspecting();
+    };
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [inspecting, stopInspecting]);
+
   const onClickCapture = (event: MouseEvent<HTMLDivElement>): void => {
     if (!inspecting) return;
     event.preventDefault();
@@ -533,8 +550,8 @@ export function BuilderPreview({
         }}
         inspecting={inspecting}
         onInspect={() => {
-          setInspecting((current) => !current);
-          setHovered(undefined);
+          if (inspecting) stopInspecting();
+          else setInspecting(true);
         }}
         stepIndex={index + 1}
         stepTotal={Math.max(1, views.length)}

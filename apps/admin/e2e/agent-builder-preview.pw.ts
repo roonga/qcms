@@ -567,6 +567,25 @@ test("inspect selects a question, and the fact carries only its id", async ({ pa
   await page.keyboard.press("Enter");
   await expect(selection).toHaveCount(0);
   await expect(page.getByTestId("qcms-builder-assistant-subject")).toBeFocused();
+
+  const outline = page.getByTestId("qcms-builder-selected-outline");
+  const textbox = surface(page).getByRole("textbox", { name: TEXT_LABEL });
+  await expect(inspect).toHaveAttribute("aria-pressed", "true");
+  await textbox.click({ force: true });
+  await expect(selection).toBeVisible();
+  await expect(outline).toBeVisible();
+  await inspect.click();
+  await expect(inspect, "Inspect is a toggle").toHaveAttribute("aria-pressed", "false");
+  await expect(selection, "turning Inspect off clears the selection").toHaveCount(0);
+  await expect(outline, "and its highlight").toHaveCount(0);
+
+  await inspect.click();
+  await textbox.click({ force: true });
+  await expect(selection).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(inspect, "Escape turns Inspect off").toHaveAttribute("aria-pressed", "false");
+  await expect(selection).toHaveCount(0);
+  await expect(outline).toHaveCount(0);
 });
 
 test("the portal header and step rail frame the step, as the portal shows them", async ({

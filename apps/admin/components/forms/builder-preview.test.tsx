@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { builderFacts, clearBuilderFacts } from "@/lib/agent/builder-facts-store";
 import { ProposalSeamProvider, useProposalSeam } from "@/lib/agent/waiting";
 import {
   appearanceFromTheme,
@@ -222,6 +223,27 @@ describe("the preview's own Continue", () => {
 
     await user.click(previous);
     expect(readout.textContent).toBe("Step 1 of 2");
+  });
+
+  it("clears the selection when Inspect turns off, by its button or by Escape", async () => {
+    clearBuilderFacts();
+    const user = userEvent.setup();
+    render(gatedHost());
+    await screen.findByTestId("qcms-preview-primary");
+    const inspect = screen.getByRole("button", { name: /^Inspect/u });
+
+    for (const turnOff of [() => user.click(inspect), () => user.keyboard("{Escape}")]) {
+      await user.click(inspect);
+      expect(inspect.getAttribute("aria-pressed")).toBe("true");
+      await user.click(screen.getByRole("textbox", { name: /Full name/u }));
+      await waitFor(() => {
+        expect(builderFacts().selection).toBeDefined();
+      });
+
+      await turnOff();
+      expect(inspect.getAttribute("aria-pressed")).toBe("false");
+      expect(builderFacts().selection).toBeUndefined();
+    }
   });
 
   it("shows the portal's message for a refused answer, and Reset answers clears it", async () => {

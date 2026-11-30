@@ -73,6 +73,7 @@ Code Owner, 2026-12-01 (PR #1454): the preview validates like the final form.
 - The draft preview route returns the portal's `missingRequired` and the first refusal per visible answer; the error summary and message wording are `@roonga/qcms-ui/step-errors`, shared with the portal.
 - Reset answers clears the errors with the answers. Submit still stores nothing.
 - The toolbar carries Previous step and Next step buttons beside the "Step N of M" readout, disabled at the first and last step. They jump between steps without validating, as an author's navigation aid, and skip the steps rules hide as the form's own navigation does; the form's own Back, Continue and Submit validate.
+- Inspect is a toggle with `aria-pressed`. Turning it off, by its button or Escape, clears the selected question and its highlight.
 
 ## Out of scope
 
