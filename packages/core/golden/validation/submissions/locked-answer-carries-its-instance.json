@@ -1,6 +1,6 @@
 {
   "description": "A locked answer inside a group carries its instance; one outside every group has no such key",
-  "form": "golden/evaluator/forms/repeat-stacked.json",
+  "form": "golden/validation/forms/repeat-stacked.json",
   "answers": [
     {
       "questionId": "ins_p1/q_pax_dob",

@@ -35,7 +35,7 @@ sweep stays total rather than throwing.
 ```json
 {
   "description": "what this scenario pins down, in one sentence",
-  "form": "fixtures/forms/valid/insurance.json",
+  "form": "golden/validation/forms/insurance.json",
   "answers": [{ "questionId": "q_at_fault_accident", "value": true }],
   "expected": {
     "ok": false,
@@ -45,11 +45,17 @@ sweep stays total rather than throwing.
 ```
 
 - `form` - a path relative to `packages/core/`, published through the real
-  `compileDraft` path. Either a canonical fixture (`fixtures/forms/valid/...`) or
-  a frozen form of the evaluator corpus (`golden/evaluator/forms/...`), which is
-  reused rather than forked: both corpora are append-only, so neither can change
-  under the other. The question store is `fixtures/questions/valid/` plus
-  `golden/evaluator/questions/`.
+  `compileDraft` path, and **always under `golden/validation/forms/`** (Code Owner,
+  2026-12-01). This half carries its own copies of the forms it pins, and
+  `questions/` beside them is the only question store the runner builds, because
+  **`packages/core/fixtures/` is not guarded**: a canonical fixture stays editable, so
+  a scenario reading one could be reddened by an edit it may then never be amended to
+  match. The copies are byte-identical to the canonical forms they were taken from on
+  the day they were taken, and they are frozen from then on like every other file
+  here. Two tests hold the rule: one that no `form` ref leaves the prefix, and one
+  that runs every scenario against a tree whose `fixtures/` and `golden/evaluator/`
+  copies have a rule flipped and their constraints stripped, which passes only
+  because nothing reads them.
 - `answers` - the ledger's latest answers. A key is a bare `questionId` outside
   every repeating group and `instanceId/questionId` inside one (ADR-42). Each key
   may appear once.
@@ -70,10 +76,21 @@ sweep stays total rather than throwing.
 | Required means required in each live instance                   | `missing-required-names-its-instance` |
 | A locked answer inside a group carries its instance             | `locked-answer-carries-its-instance`  |
 
+## Layout
+
+```
+golden/validation/submissions/
+  CORPUS.md    this file
+  *.json       the golden scenario files - one scenario per file
+golden/validation/forms/      this half's own FormDefinitions
+golden/validation/questions/  the questions those forms pin
+```
+
 ## Adding a scenario
 
-1. Reuse a frozen form where one has the shape you need; add a new corpus form to
-   the evaluator corpus only if none has.
+1. Reuse a form under `../forms/` where one has the shape you need. If none has,
+   add the form there and its questions under `../questions/` - as new files, never
+   by editing one, and never by pointing a scenario outside the prefix.
 2. Derive `expected` **from `docs/DOMAIN_SCHEMA.md` and the sweep's documented
    order**, not from running it and pasting.
 3. `pnpm exec vitest run --project @roonga/qcms-core validation-corpus` must pass.

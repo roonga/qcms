@@ -435,6 +435,26 @@ describe("a Submit refusal lands on the step holding the failing question (task 
     expect(writtenContext().missingRequired).toEqual(["ins_p2/q_pax_dob"]);
   });
 
+  it("lands on the refused instance's own view, not the step's first", async () => {
+    refusedSubmit({
+      errors: [
+        {
+          code: "MISSING_REQUIRED",
+          questionId: "q_tsr_plate",
+          instanceId: "ins_v2",
+          stepId: "stp_about",
+          viewOffset: 1,
+        },
+      ],
+    });
+
+    const response = await postReadyStep();
+
+    // `stp_about`'s rail cursor is 0, its FIRST view; the second instance is one past it.
+    expect(response.headers.get("location")).toContain("?step=1");
+    expect(writtenContext().missingRequired).toEqual(["ins_v2/q_tsr_plate"]);
+  });
+
   it("moves no respondent for the two codes that name nothing routable", async () => {
     refusedSubmit({
       errors: [

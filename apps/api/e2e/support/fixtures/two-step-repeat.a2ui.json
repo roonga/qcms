@@ -1,0 +1,121 @@
+{
+  "documents": [
+    {
+      "stepId": "stp_tsr_vehicles",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h1",
+                  "size": "2xl",
+                  "weight": "bold"
+                },
+                "children": "Two-step vehicle inspection"
+              },
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Vehicles"
+              },
+              {
+                "type": "RepeatGroup",
+                "props": {
+                  "groupId": "grp_tsr_vehicles",
+                  "label": "Vehicles",
+                  "instanceLabel": "Vehicle {n}",
+                  "presentation": "perInstanceStep",
+                  "countSource": "open",
+                  "min": 1,
+                  "max": 3,
+                  "addLabel": "Add Vehicle",
+                  "removeLabel": "Remove {label}"
+                },
+                "children": [
+                  {
+                    "type": "TextField",
+                    "props": {
+                      "label": "Registration plate",
+                      "name": "q_tsr_plate",
+                      "isRequired": true,
+                      "minLength": 3,
+                      "maxLength": 8
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stepId": "stp_tsr_note",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Anything else"
+              },
+              {
+                "type": "TextField",
+                "props": {
+                  "label": "Inspection note",
+                  "name": "q_tsr_note",
+                  "isRequired": true,
+                  "minLength": 2,
+                  "maxLength": 40
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "compilerVersion": "0.4.0",
+  "a2uiSpecVersion": "1.0.0-preview.7"
+}

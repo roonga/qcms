@@ -16,6 +16,7 @@ import {
   seedKitchenSinkForm,
   seedRepeatFleetForm,
   seedRepeatTourForm,
+  seedTwoStepRepeatForm,
   seedRepeatTableForm,
   seedRailForm,
   seedUnpublishedPinForm,
@@ -102,6 +103,7 @@ export interface PortalFixtures {
   readonly authorMessagesSlug: string;
   readonly repeatFleetSlug: string;
   readonly repeatTourSlug: string;
+  readonly twoStepRepeatSlug: string;
   readonly repeatTableSlug: string;
   /** The kitchen sink as a side rail, and again with no progress shown. */
   readonly railSlug: string;
@@ -226,6 +228,7 @@ export async function startApiServer(): Promise<void> {
   const { slug: authorMessagesSlug } = await seedAuthorMessagesForm(testDb.db);
   const { slug: repeatFleetSlug } = await seedRepeatFleetForm(testDb.db);
   const { slug: repeatTourSlug } = await seedRepeatTourForm(testDb.db);
+  const { slug: twoStepRepeatSlug } = await seedTwoStepRepeatForm(testDb.db);
   const { slug: repeatTableSlug } = await seedRepeatTableForm(testDb.db);
   const { slug: railSlug } = await seedRailForm(testDb.db, {
     formId: "frm_rail",
@@ -316,6 +319,7 @@ export async function startApiServer(): Promise<void> {
     authorMessagesSlug,
     repeatFleetSlug,
     repeatTourSlug,
+    twoStepRepeatSlug,
     repeatTableSlug,
     railSlug,
     railNoneSlug,

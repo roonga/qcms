@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cursorForStep, readSubmitRefusal } from "./submit-refusal";
+import { readSubmitRefusal, refusalTarget } from "./submit-refusal";
 import type { ApiRailStep } from "./server/api";
 
 const rail = (
@@ -115,7 +115,47 @@ describe("readSubmitRefusal", () => {
   });
 });
 
-describe("cursorForStep", () => {
+describe("readSubmitRefusal view offset", () => {
+  it("reads the view offset beside the step it belongs to", () => {
+    const refusal = readSubmitRefusal(
+      detail([
+        {
+          code: "MISSING_REQUIRED",
+          questionId: "q_plate",
+          instanceId: "ins_v2",
+          stepId: "stp_vehicles",
+          viewOffset: 1,
+        },
+      ]),
+    );
+    expect(refusal.stepId).toBe("stp_vehicles");
+    expect(refusal.viewOffset).toBe(1);
+  });
+
+  it("takes the offset from the SAME entry the step came from", () => {
+    const refusal = readSubmitRefusal(
+      detail([
+        { code: "MISSING_REQUIRED", questionId: "q_a", stepId: "stp_one" },
+        { code: "MISSING_REQUIRED", questionId: "q_b", stepId: "stp_two", viewOffset: 2 },
+      ]),
+    );
+    // The first routable entry has no offset, so none is carried: taking the second
+    // entry's offset would land the respondent two views past the wrong step.
+    expect(refusal.stepId).toBe("stp_one");
+    expect(refusal.viewOffset).toBeUndefined();
+  });
+
+  it("ignores an offset that is not a whole count", () => {
+    for (const viewOffset of ["1", -1, 1.5, null, {}]) {
+      const refusal = readSubmitRefusal(
+        detail([{ code: "MISSING_REQUIRED", questionId: "q_a", stepId: "stp_one", viewOffset }]),
+      );
+      expect(refusal.viewOffset).toBeUndefined();
+    }
+  });
+});
+
+describe("refusalTarget", () => {
   const steps = rail([
     ["stp_one", "completed", 0],
     ["stp_two", "current", null],
@@ -124,20 +164,28 @@ describe("cursorForStep", () => {
   ]);
 
   it("gives the cursor of a completed step", () => {
-    expect(cursorForStep(steps, "stp_one")).toBe(0);
+    expect(refusalTarget(steps, { stepId: "stp_one" })).toBe(0);
   });
 
-  it("gives nothing for the rendered step, which needs no navigation", () => {
-    expect(cursorForStep(steps, "stp_two")).toBeUndefined();
+  it("adds the view offset, a completed step's cursor being its FIRST view", () => {
+    expect(refusalTarget(steps, { stepId: "stp_one", viewOffset: 2 })).toBe(2);
   });
 
-  it("gives nothing for a step Continue has not reached, which carries no cursor", () => {
-    expect(cursorForStep(steps, "stp_three")).toBeUndefined();
-    expect(cursorForStep(steps, "stp_hidden")).toBeUndefined();
+  it("re-reads the rendered step, which carries no cursor by design", () => {
+    expect(refusalTarget(steps, { stepId: "stp_two" })).toBe("current");
   });
 
-  it("gives nothing for an unknown step and for no step at all", () => {
-    expect(cursorForStep(steps, "stp_nowhere")).toBeUndefined();
-    expect(cursorForStep(steps, undefined)).toBeUndefined();
+  it("falls back to the first incomplete view for a step Continue has not reached", () => {
+    expect(refusalTarget(steps, { stepId: "stp_three" })).toBe("default");
+    expect(refusalTarget(steps, { stepId: "stp_hidden" })).toBe("default");
+  });
+
+  it("falls back for an unknown step and for a refusal naming none", () => {
+    expect(refusalTarget(steps, { stepId: "stp_nowhere" })).toBe("default");
+    expect(refusalTarget(steps, {})).toBe("default");
+  });
+
+  it("ignores an offset on the rendered step, which has no cursor to add it to", () => {
+    expect(refusalTarget(steps, { stepId: "stp_two", viewOffset: 3 })).toBe("current");
   });
 });

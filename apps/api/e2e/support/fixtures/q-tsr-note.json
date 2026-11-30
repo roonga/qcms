@@ -1,0 +1,7 @@
+{
+  "type": "shortText",
+  "questionId": "q_tsr_note",
+  "label": { "en": "Inspection note" },
+  "required": true,
+  "constraints": { "minLength": 2, "maxLength": 40 }
+}

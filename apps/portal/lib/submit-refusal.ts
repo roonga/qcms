@@ -23,6 +23,12 @@ export interface SubmitRefusal {
   readonly missing: readonly string[];
   /** The step holding the first routable refusal, or `undefined`. */
   readonly stepId?: string;
+  /**
+   * How far past that step's first view the refusal sits, for a step a
+   * `perInstanceStep` group paginates into one view per instance (ADR-28 as amended,
+   * Q22). Absent for every other presentation, whose instances share one view.
+   */
+  readonly viewOffset?: number;
   /** An instance count is the one refusal with no field to report against (ADR-42). */
   readonly countRefused: boolean;
 }
@@ -72,13 +78,19 @@ export function readSubmitRefusal(details: unknown): SubmitRefusal {
   const invalid: RefusedField[] = [];
   const missing: string[] = [];
   let stepId: string | undefined;
+  let viewOffset: number | undefined;
   let countRefused = false;
 
   for (const entry of entries) {
     // The first routable refusal wins, which is the earliest in document order
-    // because that is the order the sweep reports in.
+    // because that is the order the sweep reports in. Its view travels with it, so
+    // the two can never be taken from different entries.
     if (stepId === undefined && typeof entry.stepId === "string" && entry.stepId !== "") {
       stepId = entry.stepId;
+      const offset = entry.viewOffset;
+      if (typeof offset === "number" && Number.isInteger(offset) && offset >= 0) {
+        viewOffset = offset;
+      }
     }
     const field = fieldKeyOf(entry);
     switch (entry.code) {
@@ -103,19 +115,32 @@ export function readSubmitRefusal(details: unknown): SubmitRefusal {
     invalid,
     missing,
     ...(stepId === undefined ? {} : { stepId }),
+    ...(viewOffset === undefined ? {} : { viewOffset }),
     countRefused,
   };
 }
 
 /**
- * The cursor that opens a step, from the rail the API already sends. `undefined`
- * means stay put: the step is the rendered one, it is not in the rail, or it is one
- * Continue has not reached, which carries no cursor by design (ADR-28).
+ * Where to take the respondent, from the rail the API already sends.
+ *
+ * - a number is an explicit cursor: the refused step's first view plus the refused
+ *   instance's offset within it, so a paginated step lands on the right instance
+ *   rather than on its first (a completed step's rail cursor is its first view).
+ * - `"current"` means the refusal names the rendered step, which carries no cursor
+ *   by design (ADR-28), so the step is re-read rather than navigated to.
+ * - `"default"` means no cursor at all: nothing is routable, or the step is one
+ *   Continue has not reached. The cursor-less read serves the first incomplete view,
+ *   which is a better answer than any view this build could pick.
  */
-export function cursorForStep(
+export type RefusalTarget = number | "current" | "default";
+
+export function refusalTarget(
   steps: readonly ApiRailStep[],
-  stepId: string | undefined,
-): number | undefined {
-  if (stepId === undefined) return undefined;
-  return steps.find((step) => step.stepId === stepId)?.cursor ?? undefined;
+  refusal: Pick<SubmitRefusal, "stepId" | "viewOffset">,
+): RefusalTarget {
+  if (refusal.stepId === undefined) return "default";
+  const entry = steps.find((step) => step.stepId === refusal.stepId);
+  if (entry === undefined) return "default";
+  if (entry.cursor !== null) return entry.cursor + (refusal.viewOffset ?? 0);
+  return entry.state === "current" ? "current" : "default";
 }

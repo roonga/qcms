@@ -14,7 +14,7 @@ import {
   type BatchRejection,
   type StepResponse,
 } from "@/lib/server/api";
-import { cursorForStep, readSubmitRefusal } from "../../../../lib/submit-refusal";
+import { readSubmitRefusal, refusalTarget } from "../../../../lib/submit-refusal";
 import {
   apiErrorResponse,
   isSameOriginPost,
@@ -266,7 +266,10 @@ async function backToRefusedStep(
     missingRequired: refusal.missing,
     ...(refusal.countRefused ? { notice: "step.countOutOfRange" } : {}),
   });
-  // Omitting the cursor serves the first incomplete step, which is where a refusal
-  // this build cannot place belongs (ADR-28).
-  return await backToStep(request, sessionId, cursorForStep(steps, refusal.stepId));
+  const target = refusalTarget(steps, refusal);
+  // `current` and `default` both go back with no cursor, which is what served the
+  // first incomplete VIEW before this routing existed: the rendered step has no
+  // cursor to name, and for a refusal this build cannot place the API's own choice
+  // beats any view it could pick (ADR-28).
+  return await backToStep(request, sessionId, typeof target === "number" ? target : undefined);
 }

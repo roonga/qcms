@@ -1,6 +1,6 @@
 {
   "description": "Required means required in each live instance, and the refusal names the one that is unanswered",
-  "form": "golden/evaluator/forms/repeat-stacked.json",
+  "form": "golden/validation/forms/repeat-stacked.json",
   "answers": [
     {
       "questionId": "ins_p1/q_pax_dob",

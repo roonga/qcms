@@ -1,4 +1,13 @@
-import { readdirSync, readFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -125,18 +134,24 @@ function questionDefinition(file: string, raw: unknown): QuestionDefinition {
 }
 
 /**
- * The canonical question fixtures plus the evaluator corpus's own members, so a
- * submission scenario can pin either corpus's frozen forms rather than forking one.
+ * This corpus's own questions and nothing else. An unguarded fixture would stay
+ * editable under a frozen scenario, which is the one dependency a corpus may not
+ * have, so the canonical fixture set is deliberately not a root here.
  */
-function fixtureStore(): Pick<DraftInput, "resolveQuestion" | "publishedQuestionVersions"> {
+const QUESTION_ROOTS: readonly (readonly string[])[] = [["golden", "validation", "questions"]];
+
+/** The prefix every scenario's `form` ref sits under, for the same reason. */
+const GUARDED_REF_PREFIX = "golden/validation/";
+
+function questionStore(
+  root: string,
+): Pick<DraftInput, "resolveQuestion" | "publishedQuestionVersions"> {
   const byKey = new Map<string, QuestionVersionRecord>();
   const published = new Map<QuestionId, Set<number>>();
-  const dirs = [
-    path.join(PACKAGE_DIR, "fixtures", "questions", "valid"),
-    path.join(PACKAGE_DIR, "golden", "evaluator", "questions"),
-  ];
-  for (const dir of dirs) {
+  for (const segments of QUESTION_ROOTS) {
+    const dir = path.join(root, ...segments);
     for (const file of readdirSync(dir).sort()) {
+      if (!file.endsWith(".json")) continue;
       const definition = questionDefinition(file, readJson(path.join(dir, file)));
       for (const version of [1, 2]) {
         byKey.set(`${definition.questionId}@${String(version)}`, {
@@ -156,27 +171,34 @@ function fixtureStore(): Pick<DraftInput, "resolveQuestion" | "publishedQuestion
   };
 }
 
-const store = fixtureStore();
-const snapshotCache = new Map<string, FrozenSnapshot>();
-
-function snapshotFor(ref: string): FrozenSnapshot {
-  const cached = snapshotCache.get(ref);
-  if (cached !== undefined) return cached;
-  if (ref.includes("..")) {
-    throw new Error(`form ref ${ref} must stay inside packages/core`);
-  }
-  const form = parseFormDefinition(readJson(path.join(PACKAGE_DIR, ref)));
-  if (!form.ok) {
-    throw new Error(`corpus form ${ref} did not parse: ${JSON.stringify(form.error)}`);
-  }
-  const definition: FormDefinition = form.value;
-  const published = compileDraft({ definition, ...store });
-  if (!published.ok) {
-    throw new Error(`corpus form ${ref} did not publish: ${JSON.stringify(published.error)}`);
-  }
-  snapshotCache.set(ref, published.value.snapshot);
-  return published.value.snapshot;
+/**
+ * Rooted rather than fixed, so a test can run every scenario against a tree it
+ * controls and show the outcomes depend on nothing outside it.
+ */
+function snapshotLoader(root: string): (ref: string) => FrozenSnapshot {
+  const store = questionStore(root);
+  const cache = new Map<string, FrozenSnapshot>();
+  return (ref) => {
+    const cached = cache.get(ref);
+    if (cached !== undefined) return cached;
+    if (ref.includes("..") || !ref.startsWith(GUARDED_REF_PREFIX)) {
+      throw new Error(`form ref ${ref} must sit under ${GUARDED_REF_PREFIX}`);
+    }
+    const form = parseFormDefinition(readJson(path.join(root, ref)));
+    if (!form.ok) {
+      throw new Error(`corpus form ${ref} did not parse: ${JSON.stringify(form.error)}`);
+    }
+    const definition: FormDefinition = form.value;
+    const published = compileDraft({ definition, ...store });
+    if (!published.ok) {
+      throw new Error(`corpus form ${ref} did not publish: ${JSON.stringify(published.error)}`);
+    }
+    cache.set(ref, published.value.snapshot);
+    return published.value.snapshot;
+  };
 }
+
+const snapshotFor = snapshotLoader(PACKAGE_DIR);
 
 function checkAnswerScenario(file: string, scenario: z.infer<typeof AnswerScenario>): void {
   if (scenario.today !== undefined) {
@@ -207,6 +229,7 @@ function checkAnswerScenario(file: string, scenario: z.infer<typeof AnswerScenar
 async function checkSubmissionScenario(
   file: string,
   scenario: z.infer<typeof SubmissionScenario>,
+  load: (ref: string) => FrozenSnapshot = snapshotFor,
 ): Promise<void> {
   const answers = new Map<AnswerKey, AnswerValue>();
   for (const entry of scenario.answers) {
@@ -221,7 +244,7 @@ async function checkSubmissionScenario(
       ? undefined
       : new Map(scenario.rosters.map((entry) => [entry.groupId, entry.instances]));
 
-  const result = await prepareSubmission(snapshotFor(scenario.form), answers, rosters);
+  const result = await prepareSubmission(load(scenario.form), answers, rosters);
   if (scenario.expected.ok) {
     if (!result.ok) {
       throw new Error(`expected a locked submission, got ${JSON.stringify(result.error)}`);
@@ -278,6 +301,82 @@ describe("golden validation corpus - submissions (prepareSubmission)", () => {
       await checkSubmissionScenario(file, scenario);
     });
   }
+});
+
+/**
+ * The corpus is append-only, so every input a frozen scenario reads has to be frozen
+ * too. An unguarded canonical fixture is not: editing one would redden scenarios that
+ * may then never be edited to match.
+ */
+describe("the submissions half depends on nothing outside the guarded tree", () => {
+  it("resolves every form ref under the guarded prefix", () => {
+    const outside = submissionScenarios
+      .map(({ scenario }) => scenario.form)
+      .filter((ref) => !ref.startsWith(GUARDED_REF_PREFIX));
+    expect(outside).toEqual([]);
+  });
+
+  it("builds its question store from the guarded tree alone", () => {
+    const outside = QUESTION_ROOTS.filter(
+      (segments) => segments.join("/") !== "golden/validation/questions",
+    );
+    expect(outside).toEqual([]);
+  });
+
+  it("still passes when the canonical fixtures are poisoned", async () => {
+    // A real negative control: the whole corpus is run against a tree whose
+    // `fixtures/` and `golden/evaluator/` copies have had a rule flipped and the
+    // question definitions replaced. Anything reading them would change outcome.
+    const root = mkdtempSync(path.join(tmpdir(), "qcms-validation-corpus-"));
+    try {
+      cpSync(CORPUS_DIR, path.join(root, "golden", "validation"), { recursive: true });
+
+      const insurance = readJson(path.join(CORPUS_DIR, "forms", "insurance.json")) as Record<
+        string,
+        unknown
+      >;
+      const rules = insurance.rules as { when: { value: unknown } }[];
+      // The flip the review made by hand: the branch now opens on the other answer.
+      rules[0]!.when.value = false;
+      const poisonedForms = path.join(root, "fixtures", "forms", "valid");
+      mkdirSync(poisonedForms, { recursive: true });
+      writeFileSync(
+        path.join(poisonedForms, "insurance.json"),
+        JSON.stringify(insurance, null, 2),
+        "utf8",
+      );
+      cpSync(path.join(CORPUS_DIR, "forms"), path.join(root, "golden", "evaluator", "forms"), {
+        recursive: true,
+      });
+
+      for (const dir of [
+        path.join(root, "fixtures", "questions", "valid"),
+        path.join(root, "golden", "evaluator", "questions"),
+      ]) {
+        mkdirSync(dir, { recursive: true });
+        for (const file of readdirSync(path.join(CORPUS_DIR, "questions"))) {
+          const definition = readJson(path.join(CORPUS_DIR, "questions", file)) as Record<
+            string,
+            unknown
+          >;
+          // Required flipped and every constraint dropped: a store reading these
+          // would lose the MISSING_REQUIRED and INVALID_ANSWER outcomes outright.
+          writeFileSync(
+            path.join(dir, file),
+            JSON.stringify({ ...definition, required: false, constraints: {} }, null, 2),
+            "utf8",
+          );
+        }
+      }
+
+      const poisoned = snapshotLoader(root);
+      for (const { file, scenario } of submissionScenarios) {
+        await checkSubmissionScenario(file, scenario, poisoned);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 
 // The runner's own net: a corpus whose assertions pass whatever the scenario says

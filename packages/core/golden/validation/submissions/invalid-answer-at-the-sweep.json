@@ -1,6 +1,6 @@
 {
   "description": "The sweep re-validates a present visible answer and reports the full constraint list",
-  "form": "fixtures/forms/valid/insurance.json",
+  "form": "golden/validation/forms/insurance.json",
   "answers": [
     {
       "questionId": "q_at_fault_accident",

@@ -37,6 +37,9 @@ import {
   REPEAT_TABLE_DEF,
   REPEAT_TABLE_GOLDEN,
   REPEAT_TABLE_QUESTIONS,
+  TWO_STEP_REPEAT_DEF,
+  TWO_STEP_REPEAT_GOLDEN,
+  TWO_STEP_REPEAT_QUESTIONS,
   AUTHOR_MESSAGES_QUESTIONS,
   INSURANCE_DEF,
   INSURANCE_GOLDEN,
@@ -545,6 +548,39 @@ export async function seedRepeatTourForm(
     compiled: REPEAT_TOUR_GOLDEN as unknown as FormVersionInput["compiled"],
     compilerVersion: REPEAT_TOUR_GOLDEN.compilerVersion,
     a2uiSpecVersion: REPEAT_TOUR_GOLDEN.a2uiSpecVersion,
+    semanticsVersion: "1",
+  });
+  await releaseSeededVersion(db, formId, seeded.version);
+  return { formId, slug };
+}
+
+export async function seedTwoStepRepeatForm(
+  db: Db,
+  opts: { formId?: string; slug?: string } = {},
+): Promise<SeededForm> {
+  const formId = opts.formId ?? "frm_two_step_repeat";
+  const slug = opts.slug ?? "two-step-repeat";
+  for (const question of TWO_STEP_REPEAT_QUESTIONS) {
+    await seedQuestionVersion(
+      db,
+      question.questionId,
+      question.slug,
+      question.definition as QuestionVersionInput["definition"],
+    );
+  }
+  await createForm(db, {
+    workspaceId: SEED_WORKSPACE_ID,
+    formId: FormId.parse(formId),
+    slug,
+    defaultLocale: "en",
+  });
+  const seeded = await insertFormVersion(db, {
+    formId: FormId.parse(formId),
+    definition: TWO_STEP_REPEAT_DEF as FormVersionInput["definition"],
+    appearance: null,
+    compiled: TWO_STEP_REPEAT_GOLDEN as unknown as FormVersionInput["compiled"],
+    compilerVersion: TWO_STEP_REPEAT_GOLDEN.compilerVersion,
+    a2uiSpecVersion: TWO_STEP_REPEAT_GOLDEN.a2uiSpecVersion,
     semanticsVersion: "1",
   });
   await releaseSeededVersion(db, formId, seeded.version);

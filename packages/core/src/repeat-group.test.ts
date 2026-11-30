@@ -1193,12 +1193,14 @@ describe("publish: a definition built without the parser still reports by name",
 });
 
 describe("the version stamps (ADR-42's consequences)", () => {
-  it("stamps the live snapshot schema version and holds SEMANTICS_VERSION at 1", () => {
-    // The evaluator refuses any other stamp, so bumping this would fail every
-    // published snapshot.
+  it("holds SNAPSHOT_SCHEMA_VERSION at 3 and SEMANTICS_VERSION at 1", () => {
+    // Literal on both sides: the phase-4 engine batch moves the snapshot stamp once,
+    // for the whole batch, and the evaluator refuses any other semantics stamp, so
+    // bumping that one would fail every published snapshot rather than preserve it.
+    expect(SNAPSHOT_SCHEMA_VERSION).toBe(3);
     expect(SEMANTICS_VERSION).toBe(1);
     const { snapshot } = publish(build([["stp_pax", [PAX_GROUP]]], []));
-    expect(snapshot?.schemaVersion).toBe(SNAPSHOT_SCHEMA_VERSION);
+    expect(snapshot?.schemaVersion).toBe(3);
     expect(snapshot?.semanticsVersion).toBe(1);
   });
 });

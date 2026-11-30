@@ -1,6 +1,6 @@
 {
   "description": "An answer naming a question the form does not pin is drift, reported after the visible pass",
-  "form": "fixtures/forms/valid/minimal.json",
+  "form": "golden/validation/forms/minimal.json",
   "answers": [
     {
       "questionId": "q_full_name",

@@ -13,6 +13,9 @@ import {
   prepareSubmission,
   type QuestionId,
   type QuestionVersionRecord,
+  questionGroups,
+  repeatGroups,
+  type RosterMap,
   type SessionId,
   SNAPSHOT_SCHEMA_VERSION,
   type SubmissionError,
@@ -142,7 +145,7 @@ function detectAbuse(
  * off the definition rather than the flow state: a question is pinned in exactly one
  * step whatever a rule has shown.
  */
-function stepOfRefusal(
+export function stepOfRefusal(
   positions: ReturnType<typeof documentOrder>,
   error: SubmissionError,
 ): string | undefined {
@@ -160,13 +163,36 @@ function stepOfRefusal(
   }
 }
 
-/** The 422 detail carries question ids and step ids only, never answer content. */
+/**
+ * How far past that step's first view the refused instance sits. A `perInstanceStep`
+ * group paginates its step into one view per live instance, so the step alone would
+ * land the respondent on the first instance, where the refused field is not on the
+ * page at all. Absent for every other presentation, whose instances share one view.
+ */
+export function viewOffsetOfRefusal(
+  definition: FormDefinition,
+  rosters: RosterMap,
+  error: SubmissionError,
+): number | undefined {
+  if (error.code !== "MISSING_REQUIRED" && error.code !== "INVALID_ANSWER") return undefined;
+  const { instanceId } = error;
+  if (instanceId === undefined) return undefined;
+  const groupId = questionGroups(definition.steps).get(error.questionId);
+  if (groupId === undefined) return undefined;
+  const group = repeatGroups(definition.steps).find((entry) => entry.groupId === groupId);
+  if (group?.presentation !== "perInstanceStep") return undefined;
+  const index = rosters.get(groupId)?.indexOf(instanceId) ?? -1;
+  return index < 0 ? undefined : index;
+}
+
+/** The 422 detail carries question ids, step ids and view offsets, never answer content. */
 function toSubmissionDetail(
   definition: FormDefinition,
+  rosters: RosterMap,
   errors: readonly SubmissionError[],
 ): {
   missingRequired: QuestionId[];
-  errors: readonly (SubmissionError & { stepId?: string })[];
+  errors: readonly (SubmissionError & { stepId?: string; viewOffset?: number })[];
 } {
   const missingRequired = errors
     .filter(
@@ -179,7 +205,11 @@ function toSubmissionDetail(
     missingRequired,
     errors: errors.map((error) => {
       const stepId = stepOfRefusal(positions, error);
-      return stepId === undefined ? error : { ...error, stepId };
+      if (stepId === undefined) return error;
+      const viewOffset = viewOffsetOfRefusal(definition, rosters, error);
+      return viewOffset === undefined
+        ? { ...error, stepId }
+        : { ...error, stepId, viewOffset };
     }),
   };
 }
@@ -249,7 +279,7 @@ export function makeSubmitHandler(deps: Deps): RouteHandler<typeof submitRoute, 
           "SUBMISSION_INVALID",
           422,
           "The submission has missing or invalid required answers",
-          toSubmissionDetail(snapshot.definition, prepared.error),
+          toSubmissionDetail(snapshot.definition, rosters, prepared.error),
         );
       }
       const locked = prepared.value;
