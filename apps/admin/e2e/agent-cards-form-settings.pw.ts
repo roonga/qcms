@@ -15,6 +15,7 @@ import {
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import { addStep, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
+import { reopenSeedForm } from "./support/seed-form.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
@@ -33,6 +34,11 @@ let formId = "";
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
+  await reopenSeedForm();
+});
+
+test.afterAll(async () => {
+  await reopenSeedForm();
 });
 
 test("confirms a settings change alone, which the screen then reads back", async ({ page }) => {

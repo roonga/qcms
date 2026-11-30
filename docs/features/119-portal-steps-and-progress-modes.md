@@ -9,10 +9,12 @@ In this programme by Code Owner ruling (2026-11-13), but it may slip past the bu
 
 Serve-step progress is only `{stepIndex, totalVisibleSteps}`. The rail needs an ordered list of every step, with rule-hidden steps shown as "Not needed", and back-jumps to completed steps through the existing cursor. The progress mode is part of the version's appearance (107's schema, 108's column).
 
+**Amended 2026-11-30 by Code Owner ruling:** the step list shows steps only. The question links nested under the current step are gone from the portal and from the builder preview, which reuses the portal layout and stays identical to the final form, and serve-step no longer returns per-step question labels.
+
 ## Deliverables
 
 - A5:
-  - Serve-step returns an ordered `steps` list: label, state (completed, current, ahead, "Not needed"), and the current step's question labels; the progress mode from the pinned version's appearance.
+  - Serve-step returns an ordered `steps` list: label, state (completed, current, ahead, "Not needed"); the progress mode from the pinned version's appearance.
   - Back-jump to a completed step through the existing cursor; a forward jump refused.
   - OpenAPI regenerated.
 - P2:

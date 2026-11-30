@@ -17,6 +17,7 @@ import {
 } from "./edit-token.js";
 import { fakeAssistantModel } from "./fake-model.js";
 import { offeredActionKinds } from "./grant-filter.js";
+import { mintHeldProposal } from "./held-proposal.js";
 import { buildProposal } from "./tools/propose.js";
 import {
   AGENT_BUILDER_TOOL_NAMES,
@@ -89,6 +90,18 @@ function builderTurn(args: {
       });
     },
     ...(args.wizard === true ? { wizardReturnTo: `/forms/${FORM_ID}/build` } : {}),
+    hold: async ({ steps }) => ({
+      ok: true,
+      held: await mintHeldProposal(APP_KEY, {
+        sub: "usr_builder",
+        sid: "ses_a",
+        formId: FORM_ID,
+        steps,
+        issuedAt: ISSUED,
+        ttlMs: 60_000,
+      }),
+      targets: [],
+    }),
   };
   const offered = BUILDER_ACTION_KINDS.map((kind) => ({ kind, environments: ["test"] }));
   const tools: AgentToolName[] = [
@@ -279,14 +292,16 @@ describe("the open-wizard tool", () => {
   });
 });
 
-describe("a library write from the builder (Q22)", () => {
-  it("is a card, never a card-less edit", async () => {
+describe("a library write from the builder (Q22, Q23)", () => {
+  it("is held for the preview: no card, no card-less edit and no token to confirm", async () => {
     const events = await run(
       builderTurn({ message: "add a nickname #qcms-fake:builder-library-question", propose: true }),
     );
-    const plans = events.flatMap((event) => (event.type === "plan" ? [event.proposal] : []));
-    expect(plans.map((plan) => plan.steps.map((step) => step.kind))).toEqual([["question.create"]]);
-    expect(plans[0]?.token).toBeDefined();
+    expect(events.some((event) => event.type === "plan")).toBe(false);
+    const held = events.flatMap((event) => (event.type === "held-proposal" ? [event.held] : []));
+    expect(held.map((entry) => entry.steps.map((step) => step.kind))).toEqual([
+      ["question.create"],
+    ]);
     expect(editsOf(events)).toEqual([]);
   });
 });

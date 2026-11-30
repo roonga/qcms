@@ -13,6 +13,7 @@ import { HelpTip } from "@/components/help-tip";
 import { Alert, Button, NumberField } from "@/components/kit";
 import { usePreviewLocale } from "@/components/locale-context";
 import { IssueEntry } from "@/components/forms/validation-panel";
+import type { HeldProposalWire } from "@/lib/agent/held-proposal";
 import { PreviewThemeIsland } from "@/components/preview-theme-island";
 import {
   previewInstanceLabel,
@@ -31,6 +32,8 @@ const DEBOUNCE_MS = 250;
 
 export type DraftPreviewAction = (input: {
   readonly draft: DraftForm;
+  /** The builder's held proposal, which the API compiles in memory and never stores. */
+  readonly proposed?: HeldProposalWire;
   readonly answers: Readonly<Record<string, unknown>>;
   readonly instances: Readonly<Record<string, readonly string[]>>;
 }) => Promise<DraftPreviewState>;

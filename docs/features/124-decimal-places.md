@@ -37,7 +37,7 @@ One full vertical for a decimal-place scale on `number`: parser, server check, c
 
 ## Files and areas
 
-`packages/core/src/{question-definition,validate-answer,validation-message,publish-error}.ts`, `packages/core/golden/validation/answers/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/decimal-places.a2ui.json`, `packages/core/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,native-number-field.tsx,author-messages.ts}`, `apps/admin/lib/questions/`, `apps/admin/lib/i18n/en.ts`, `apps/portal/lib/i18n/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping,COMPONENT_GUIDELINES}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
+`packages/core/src/{question-definition,validate-answer,validation-message,publish-error}.ts`, `packages/core/golden/validation/answers/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/decimal-places.a2ui.json`, `packages/a2ui-compiler/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,native-number-field.tsx,author-messages.ts}`, `apps/admin/lib/questions/`, `apps/admin/lib/i18n/en.ts`, `apps/portal/lib/i18n/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping,COMPONENT_GUIDELINES}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
 
 ## Migration
 

@@ -17,6 +17,8 @@ export interface EditRecord {
   readonly undoToken?: string;
   readonly message?: string;
   readonly undoMessage?: string;
+  /** A saved proposed question placed on its step rather than a change to one already there. */
+  readonly added?: boolean;
 }
 
 /** The draft as the browser last knew it stored: both halves, because a token binds both. */
@@ -62,6 +64,7 @@ export async function applyTurnEdits(
     index: edit.index,
     op: edit.op,
     state: "applying",
+    ...(edit.added === true ? { added: true } : {}),
   }));
   onChange(records);
   let before: StoredDraft | undefined = await ports.readStored().catch(() => undefined);

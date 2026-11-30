@@ -26,7 +26,6 @@ import {
   PreviewPortalChrome,
   type PreviewBrand,
   type PreviewProgressMode,
-  type PreviewRailQuestion,
 } from "@/components/forms/preview-portal-chrome";
 import type { NewWorkspaceTheme, ThemeOption } from "@/lib/forms/appearance-edit";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
@@ -36,6 +35,9 @@ import type {
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
 import { useHeldHandOff } from "@/lib/agent/waiting";
+import { proposedMarkers, type ProposedMarker } from "@/lib/agent/held-markers";
+import { overlayDraft, proposedIds, type HeldState } from "@/lib/agent/held-proposal";
+import { publishHeld, useHeldSnapshot } from "@/lib/agent/held-store";
 import {
   derivedThemeFact,
   layoutFindings,
@@ -131,29 +133,6 @@ function progressText(current: number, total: number, label: string | undefined)
   return t("builder.preview.portal.stepNamed", { current, total, label });
 }
 
-function railQuestions(surface: HTMLElement): PreviewRailQuestion[] {
-  const seen = new Set<string>();
-  const questions: PreviewRailQuestion[] = [];
-  for (const wrapper of surface.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`)) {
-    const questionId = wrapper.getAttribute(QUESTION_ATTRIBUTE) ?? "";
-    const key = wrapper.getAttribute("data-qcms-field") ?? questionId;
-    if (seen.has(questionId)) continue;
-    seen.add(questionId);
-    questions.push({ key, label: labelOf(wrapper) });
-  }
-  return questions;
-}
-
-function sameQuestions(
-  a: readonly PreviewRailQuestion[],
-  b: readonly PreviewRailQuestion[],
-): boolean {
-  return (
-    a.length === b.length &&
-    a.every((entry, at) => entry.key === b[at]?.key && entry.label === b[at]?.label)
-  );
-}
-
 function useStageSize(): { readonly ref: (node: HTMLDivElement | null) => void; size: Size } {
   const [size, setSize] = useState<Size>(FALLBACK_PANE);
   const observer = useRef<ResizeObserver | undefined>(undefined);
@@ -229,6 +208,51 @@ export interface BuilderPreviewSource {
   readonly createTheme: (theme: NewWorkspaceTheme) => Promise<CreateThemeState>;
 }
 
+/** A hold the API refused itself, which no later preview can take either. */
+const HOLD_REFUSAL = /^AGENT_HOLD_/u;
+
+/**
+ * The stored draft with the held proposal placed on it, previewed with the proposal's own
+ * definitions. A preview the proposal cannot pass falls back to the stored draft and says why.
+ */
+function useHeldOverlay(
+  draft: DraftForm,
+  held: HeldState | undefined,
+  preview: DraftPreviewAction,
+) {
+  const key =
+    held === undefined
+      ? ""
+      : `${held.proposal.holdId}:${held.proposal.steps.map((step) => String(step.n)).join(",")}`;
+  const [failed, setFailed] = useState<{ readonly key: string; readonly message: string }>();
+  const usable =
+    held !== undefined && held.refused === undefined && failed?.key !== key ? held : undefined;
+  const shown = useMemo(
+    () => (usable === undefined ? draft : overlayDraft(draft, usable)),
+    [draft, usable],
+  );
+  const previewAction = useCallback<DraftPreviewAction>(
+    async (input) => {
+      if (usable === undefined) return preview(input);
+      const result = await preview({ ...input, proposed: usable.proposal });
+      if (result.status === "ok") return result;
+      if (HOLD_REFUSAL.test(result.code ?? "")) {
+        publishHeld({ ...usable, refused: result.message ?? "" });
+      }
+      setFailed({ key, message: result.message ?? "" });
+      return result;
+    },
+    [key, preview, usable],
+  );
+  const proposed = useMemo(() => proposedIds(usable), [usable]);
+  return {
+    shown,
+    previewAction,
+    proposed,
+    heldProblem: held !== undefined && failed?.key === key ? failed.message : undefined,
+  };
+}
+
 /** The builder's preview: the draft as a respondent sees it, in a device frame the toolbar drives. */
 export function BuilderPreview({
   formId,
@@ -242,7 +266,9 @@ export function BuilderPreview({
   const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
   const { createTheme } = source;
   const previewLocale = usePreviewLocale();
-  const { answers, state, handleChange, clearAnswers } = useDraftPreview(draft, preview);
+  const held = useHeldSnapshot();
+  const { shown, previewAction, heldProblem, proposed } = useHeldOverlay(draft, held, preview);
+  const { answers, state, handleChange, clearAnswers } = useDraftPreview(shown, previewAction);
   /* The drawer's changes render here before they are saved, which is what makes the preview
      live, and the stored draft re-seeds it when a turn's own edit or its Undo changes it. */
   const stored = useSeededAppearance(source.appearance);
@@ -255,6 +281,7 @@ export function BuilderPreview({
   const [stepIndex, setStepIndex] = useState(0);
   const [hovered, setHovered] = useState<Outline>();
   const [selectedOutline, setSelectedOutline] = useState<Outline>();
+  const [badges, setBadges] = useState<readonly ProposedMarker[]>([]);
   const [announcement, setAnnounced] = useState({ text: "", count: 0 });
   // A new node per announcement, so a repeat of the same words is still a change the region reads.
   const setAnnouncement = useCallback((text: string) => {
@@ -325,13 +352,12 @@ export function BuilderPreview({
   const index = views.length === 0 ? 0 : Math.min(stepIndex, views.length - 1);
   const step = views[index]?.step;
   const served = useMemo(() => rosterRecord(state.preview?.flow.rosters ?? []), [state.preview]);
-  const view = previewViewNarrowing(draft, views[index], served);
-  const instanceLabel = previewInstanceLabel(draft, served, view);
-  const rail = useMemo(() => previewRail(draft, views, index), [draft, views, index]);
+  const view = previewViewNarrowing(shown, views[index], served);
+  const instanceLabel = previewInstanceLabel(shown, served, view);
+  const rail = useMemo(() => previewRail(shown, views, index), [shown, views, index]);
   const mode: PreviewProgressMode = appearance?.progress ?? "top-indicator";
   const progress =
     step === undefined ? undefined : progressText(index + 1, views.length, instanceLabel);
-  const [questions, setQuestions] = useState<readonly PreviewRailQuestion[]>([]);
 
   const [scrolled, setScrolled] = useState(0);
   useEffect(() => {
@@ -363,6 +389,22 @@ export function BuilderPreview({
     setSelectedOutline(wrapper === undefined ? undefined : outlineOf(wrapper, frameNode, scale));
   }, [selected, scale, size.width, size.height, state.preview, index, look, scrolled]);
 
+  /* Drawn over the field's own wrapper rather than into the compiled document, so the preview
+     renders exactly what publish would and the marker is the admin's alone. */
+  useLayoutEffect(() => {
+    const frameNode = frameRef.current;
+    setBadges(
+      frameNode === null
+        ? []
+        : proposedMarkers(
+            frameNode,
+            proposed,
+            (wrapper) => outlineOf(wrapper, frameNode, scale),
+            labelOf,
+          ),
+    );
+  }, [proposed, scale, size.width, size.height, state.preview, index, look, scrolled, answers]);
+
   useEffect(() => {
     const surface = surfaceRef.current;
     if (surface === null || step === undefined) {
@@ -370,8 +412,6 @@ export function BuilderPreview({
       return undefined;
     }
     const handle = requestAnimationFrame(() => {
-      const shown = railQuestions(surface);
-      setQuestions((current) => (sameQuestions(current, shown) ? current : shown));
       const measured = measureStep(surface, scale);
       publishLayout(
         layoutReportFact({
@@ -443,16 +483,6 @@ export function BuilderPreview({
     if (!inspecting || frameNode === null) return;
     const wrapper = questionAt(event.target);
     setHovered(wrapper === undefined ? undefined : outlineOf(wrapper, frameNode, scale));
-  };
-
-  const focusQuestion = (key: string): void => {
-    const wrapper = Array.from(
-      surfaceRef.current?.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`) ?? [],
-    ).find((candidate) => candidate.getAttribute("data-qcms-field") === key);
-    const control = wrapper?.querySelector<HTMLElement>(
-      "input, textarea, select, button, [tabindex]",
-    );
-    control?.focus();
   };
 
   const reset = (): void => {
@@ -616,12 +646,22 @@ export function BuilderPreview({
           </p>
         )}
         {state.status === "loading" && <p>{t("builder.preview.loading")}</p>}
+        {heldProblem !== undefined && (
+          <p data-testid="qcms-builder-held-preview-failed">
+            {t("builder.held.previewFailed", { message: heldProblem })}
+          </p>
+        )}
+        {badges.length > 0 && (
+          <p className="sr-only">
+            {t("builder.held.onStep", { labels: badges.map((badge) => badge.label).join(", ") })}
+          </p>
+        )}
         {state.status === "rejected" && (
           <>
             <p>{t("builder.preview.unavailable")}</p>
             <ul className="qcms-builder-preview__issues" data-testid="qcms-builder-preview-issues">
               {(state.issues ?? []).map((issue, at) => (
-                <li key={`${issue.code}:${String(at)}`}>{messageForIssue(issue, draft)}</li>
+                <li key={`${issue.code}:${String(at)}`}>{messageForIssue(issue, shown)}</li>
               ))}
             </ul>
           </>
@@ -674,9 +714,7 @@ export function BuilderPreview({
                   mode={mode}
                   progress={progress}
                   steps={rail}
-                  questions={questions}
                   onJump={setStepIndex}
-                  onQuestion={focusQuestion}
                 >
                   {state.preview !== undefined && step !== undefined && (
                     <>
@@ -697,7 +735,7 @@ export function BuilderPreview({
                         headingLevelOffset={1}
                       />
                       {!hasVisibleQuestion(
-                        draft,
+                        shown,
                         step.stepId,
                         state.preview.flow.visibleQuestions,
                         view === undefined
@@ -720,6 +758,24 @@ export function BuilderPreview({
                   }}
                 />
               )}
+              {badges.map((badge) => (
+                <div
+                  key={badge.key}
+                  aria-hidden="true"
+                  className="qcms-builder-device__proposed"
+                  data-testid="qcms-builder-proposed-marker"
+                  style={{
+                    left: badge.left,
+                    top: badge.top,
+                    width: badge.width,
+                    height: badge.height,
+                  }}
+                >
+                  <span className="qcms-tag qcms-tag--info qcms-builder-device__proposed-tag">
+                    {t("builder.held.badge")}
+                  </span>
+                </div>
+              ))}
               {selectedOutline !== undefined && (
                 <div
                   aria-hidden="true"

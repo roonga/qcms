@@ -277,6 +277,16 @@ const OPEN_REQUEST_BODY_SCHEMAS: Record<string, string> = {
     "document did not tag as an answer control, so a closed body would refuse legitimate " +
     "submissions. It does NOT rest on the honeypot being secret: the field name is a compiler " +
     "constant already published in the respondent document and already in the served DOM.",
+  "PreviewDraftBody.proposed.steps[].args":
+    "One held library step's arguments, as the propose tool took them. Each is opaque here " +
+    "and bound byte for byte by the hold token, and the definition inside it is checked by " +
+    "the kernel exactly as QuestionDefinitionInput is.",
+  "AssistRequest.proposed.steps[].args":
+    "The same held step arguments the builder turn reads back, verified against the hold token " +
+    "before the model sees them.",
+  "HeldCardRequest.proposed.steps[].args":
+    "The same held step arguments, verified against the hold token before the card's own " +
+    "propose-time checks run on them.",
   "AcceptProposalBody.definition":
     "The proposed form definition, opaque exactly as FormDefinitionInput is; unnamed in the " +
     "document because the assist routes are flag-gated and must register no component into a " +
@@ -371,7 +381,7 @@ const allSurfaces = createApp(
 const WALKED: ReadonlyArray<readonly [string, OpenApiDocument, number]> = [
   ["respondent", readCommitted("respondent"), 6],
   ["admin", committedAdmin, 37],
-  ["all surfaces with every flag on", allSurfaces, 46],
+  ["all surfaces with every flag on", allSurfaces, 47],
 ];
 
 describe("every request body rejects unknown keys (issue #893)", () => {

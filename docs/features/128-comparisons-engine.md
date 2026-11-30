@@ -36,7 +36,7 @@ The kernel, compiler and portal half of form-level comparisons. It follows 127 r
 
 ## Files and areas
 
-`packages/core/src/{form-definition,prepare-submission,compile-draft,publish-error,ids}.ts`, `packages/core/fixtures/submissions/`, `packages/core/golden/validation/submissions/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/comparisons.a2ui.json`, `packages/core/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,author-messages.ts}`, `apps/api/src/features/responses/`, `apps/portal/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
+`packages/core/src/{form-definition,prepare-submission,compile-draft,publish-error,ids}.ts`, `packages/core/fixtures/submissions/`, `packages/core/golden/validation/submissions/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/comparisons.a2ui.json`, `packages/a2ui-compiler/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,author-messages.ts}`, `apps/api/src/features/responses/`, `apps/portal/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
 
 ## Migration
 

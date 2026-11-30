@@ -458,6 +458,20 @@ describe("focus and the live region", () => {
     expect(document.activeElement?.textContent).toBe("Cancelled by you. Nothing was sent.");
   });
 
+  it("reports the outcome on a kept card without taking focus to it again", () => {
+    const plan = proposal([step()]);
+    const done = settleStep(
+      startRun(initialCard(plan)),
+      0,
+      plan.steps[0] as AgentPlanStep,
+      { outcome: "done" },
+      PROPOSED_AT,
+    );
+    renderCard(plan, done, { kept: true });
+    expect(screen.getByText(t("agent.card.result.done.one", { count: 1 }))).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("announces progress in words through one polite region", () => {
     const plan = proposal([step(), step()]);
     const { container } = renderCard(plan, startRun(initialCard(plan)));

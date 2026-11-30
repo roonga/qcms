@@ -3,20 +3,20 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
-import { openDbHandle } from "../../api/e2e/support/index.js";
-import { readFixtures } from "../../portal/e2e/support/fixtures.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import {
   card,
   cardChip,
   confirm,
   confirmButton,
+  keptCard,
   openPanel,
   propose,
 } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
 import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
+import { reopenSeedForm, SEED_FORM_ID } from "./support/seed-form.js";
 import { t } from "../lib/i18n/en.js";
 
 /**
@@ -33,12 +33,6 @@ const EMAIL = uniqueAdminEmail("agentconversation1206");
 
 const RUN = Date.now().toString(36);
 
-/** The seeded insurance fixture, as the other agent specs address it. */
-const FORM_ID = "frm_auto_quote";
-
-/** The environment `TEST_ENVIRONMENT_STORAGE` puts every screen in. */
-const ENVIRONMENT = "test";
-
 /** Where the rail, the dock and the content column fit together. */
 const WIDE = 1280;
 
@@ -46,28 +40,6 @@ const WIDE = 1280;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 let totpSecret = "";
-
-// Reopen the shared seed before and after this file, even after a failure: the close below
-// leaves intake shut, which refuses the same close on a retry and on later specs.
-async function reopenSeedForm(): Promise<void> {
-  const handle = openDbHandle(readFixtures().databaseUrl);
-  try {
-    await handle.query(
-      `insert into control."form_releases"
-         (form_id, environment, version, sequence, from_environment, released_by, approved_by, closed)
-       select newest.form_id, newest.environment, newest.version, newest.sequence + 1, null,
-              newest.released_by, null, false
-         from (select * from control."form_releases"
-                where form_id = $1 and environment = $2
-                order by sequence desc
-                limit 1) as newest
-        where newest.closed`,
-      [FORM_ID, ENVIRONMENT],
-    );
-  } finally {
-    await handle.close();
-  }
-}
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -175,7 +147,7 @@ test("follows the operator from the library to a builder and on, naming each scr
   );
   await expect(chip(page)).toHaveText(t("agent.context.forms"));
 
-  await page.goto(`/forms/${FORM_ID}`);
+  await page.goto(`/forms/${SEED_FORM_ID}`);
   await waitForHydration(page);
   await expect(turns(page), "the builder keeps the same conversation").toContainText(
     "what can you see here",
@@ -237,20 +209,20 @@ test("expires a waiting card when the operator leaves the screen it was proposed
   await expect(turns(page), "the dialogue itself is untouched").toContainText("start a form here");
 });
 
-test("puts the promised second card up on its own once the first has run", async ({ page }) => {
+test("puts the promised second card up on its own, keeping the first act's outcome", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: WIDE, height: 900 });
   // Closing intake is a card of its own, and reopening it is the card that has to follow.
-  await page.goto(`/operations/forms/${FORM_ID}/availability`);
+  await page.goto(`/operations/forms/${SEED_FORM_ID}/availability`);
   await openPanel(page);
 
   await propose(page, "plan-then-another", "close intake here");
   // A plan of one step titles the card with that step, so the heading is where it reads.
   await expect(card(page)).toContainText(/Close Vehicle insurance quote to new responses/u);
 
-  // The promised card is proposed over this one as soon as that turn arrives, so its "Done."
-  // can be gone before it is read. The screen the close changed is what proves it ran.
   await confirmButton(page).click();
   await expect(page.getByRole("button", { name: /^Reopen in/u })).toBeVisible();
 
@@ -264,6 +236,13 @@ test("puts the promised second card up on its own once the first has run", async
     page.locator('.qcms-assistant__turn[data-role="user"]'),
     "the operator typed once and the second card still came",
   ).toHaveCount(1);
+
+  // The card the promised one was proposed over stays, so the close still reports that it ran.
+  await expect(keptCard(page)).toContainText(/Close Vehicle insurance quote to new responses/u);
+  await expect(
+    keptCard(page).locator(".qcms-acard__result"),
+    "the act the operator confirmed keeps its own outcome",
+  ).toHaveText(/^Done\./u);
 
   // The follow-up is still the person's to confirm: nothing ran on its own.
   await expect(card(page).locator(".qcms-acard__result")).toHaveCount(0);

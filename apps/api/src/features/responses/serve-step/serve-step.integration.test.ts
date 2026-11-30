@@ -988,7 +988,6 @@ interface RailBody extends StepBody {
     label: string;
     state: string;
     cursor: number | null;
-    questions?: { key: string; label: string }[];
   }[];
   progressMode: string;
 }
@@ -1104,11 +1103,10 @@ describe("the step rail and the cursor's back-jump (ADR-28, Q8)", () => {
       ["stp_count", "notNeeded", null],
       ["stp_name", "ahead", null],
     ]);
-    expect(body.steps[0]?.questions).toEqual([
-      { key: "q_at_fault_accident", label: "Any at-fault accident in the last 3 years?" },
-    ]);
-    expect(body.steps[1]?.questions).toBeUndefined();
-    expect(body.steps[2]?.questions).toBeUndefined();
+    expect(
+      body.steps.filter((step) => Object.hasOwn(step, "questions")),
+      "the rail carries steps, with no question labels",
+    ).toEqual([]);
   });
 
   it("refuses a forward jump, serving the first incomplete step instead", async () => {

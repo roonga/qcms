@@ -12,7 +12,8 @@ One full vertical for "None of the above": an option that may not be ticked with
 - `ChoiceOption` gains `exclusive: z.literal(true).optional()`, absent on every existing definition.
 - Parse refusals: `EXCLUSIVE_OPTION_NOT_ALLOWED` on a `singleChoice` option, `MULTIPLE_EXCLUSIVE_OPTIONS` for a second one in a question.
 - `validateAnswer`: `EXCLUSIVE_OPTION_COMBINED`, constraint `exclusive`, on a deduplicated selection holding the exclusive option and any other.
-- **Count bounds read ordinary options only:** the exclusive option ticked alone waives `minSelected`, and publish refuses a `minSelected` above the ordinary count with `MIN_SELECTED_ABOVE_ORDINARY_OPTIONS`, naming the minimum and the count.
+- **Both count bounds read ordinary options only** (Code Owner, 2026-11-30, PR #1436): the exclusive option ticked alone waives `minSelected` and `maxSelected` alike, and neither bound counts the standalone option.
+- The existing **parse** refusals `MIN_SELECTED_ABOVE_OPTION_COUNT` and `MAX_SELECTED_ABOVE_OPTION_COUNT` count the ordinary options once a question has an exclusive one, and their messages say which set they counted. No new code: the condition already has one, beside `MULTIPLE_EXCLUSIVE_OPTIONS` on the same question refinement.
 - `exclusive` joins `ValidationMessageKey`, the canonical key order, `AuthorMessagesSchema` and both apps' mirrored key lists, authorable only on a question that has such an option; the catalog default message in both `en.ts`.
 - Compiler: the marker in a wrapper prop on the group naming the option, and an `exclusive-option` corpus form added to `v5/`.
 - Renderer: clearing **both ways** over the group's controlled value, an exclusive tick clearing the others and an ordinary tick clearing a ticked exclusive one, with the ADR-31 commit moment unchanged, so one post on group exit.
@@ -25,12 +26,12 @@ One full vertical for "None of the above": an option that may not be ticked with
 ## Exit criteria
 
 - A response ticking the exclusive option with any other is refused at answer save and again in the sweep, on both portal paths.
-- The exclusive option ticked alone passes a question whose `minSelected` is 2.
+- The exclusive option ticked alone passes a question whose `minSelected` is 2. The maximum's half of the ruling is a parse rule rather than a runtime one: a `maxSelected` above the ordinary count is refused, and no runtime case can test a waived maximum, a lone selection being within any maximum of 1 or more.
 - A rule reading the option is unchanged: `equals [opt_none]` and `contains opt_none` behave exactly as before, asserted against the evaluator corpus rather than reasoned about.
 
 ## Required tests
 
-- Core: both parse refusals, the publish refusal, the validation failure, and the `minSelected` waiver.
+- Core: the two new parse refusals, the validation failure, both bound waivers, and that the two existing count refusals now read the ordinary options while a question with no exclusive option parses exactly as before.
 - Compiler: the corpus form, byte-compared.
 - Renderer: clearing in both directions, and one commit on group exit.
 - Portal: Playwright for the scripted clearing and for the no-JS refusal and its message.
@@ -38,7 +39,7 @@ One full vertical for "None of the above": an option that may not be ticked with
 
 ## Files and areas
 
-`packages/core/src/{question-definition,validate-answer,validation-message,compile-draft,publish-error}.ts`, `packages/core/golden/validation/answers/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/exclusive-option.a2ui.json`, `packages/core/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,author-messages.ts}`, `packages/ui/src/native-submit.ts` (the group's refusal re-render), `apps/admin/lib/questions/`, `apps/admin/lib/i18n/en.ts`, `apps/portal/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping,COMPONENT_GUIDELINES}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
+`packages/core/src/{question-definition,validate-answer,validation-message,compile-draft,publish-error}.ts`, `packages/core/golden/validation/answers/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/exclusive-option.a2ui.json`, `packages/a2ui-compiler/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,author-messages.ts}`, `packages/ui/src/native-submit.ts` (the group's refusal re-render), `apps/admin/lib/questions/`, `apps/admin/lib/i18n/en.ts`, `apps/portal/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping,COMPONENT_GUIDELINES}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
 
 ## Migration
 

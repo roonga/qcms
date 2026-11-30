@@ -5,7 +5,7 @@
 
 ## Context
 
-Every version move, every new corpus and every shared seam of the five-decision batch lands once, here, so that 124 to 129 only ever **add** files. No feature task touches a version constant, a committed golden or the generation table; this task is what makes that true. Nothing user-visible ships from it except the portal's Submit-refusal routing, which is a defect fix the batch needs because every new check can fail at Submit.
+Every version move, every new corpus and every shared seam of the five-decision batch lands once, here, so that 124 to 129 **add corpus and golden files only**. They still edit shared files, which is where their rebase conflicts come from; what none of them touches is a version constant, a committed golden or the generation table. this task is what makes that true. Nothing user-visible ships from it except the portal's Submit-refusal routing, which is a defect fix the batch needs because every new check can fail at Submit.
 
 ## Deliverables
 
@@ -24,7 +24,7 @@ Every version move, every new corpus and every shared seam of the five-decision 
 
 - `v5/` holds eleven documents that differ from `v4/` only in the compiler stamp, asserted rather than eyeballed.
 - The validation corpus guard fails on an edit to a committed scenario in either half.
-- A Submit refusal of every existing `SubmissionError` code reaches a step and a message on both portal paths.
+- Every `SubmissionError` code that names a pinned question or group reaches that question's step with its message, on both portal paths: `MISSING_REQUIRED`, `INVALID_ANSWER` and `REPEAT_COUNT_OUT_OF_RANGE`. The other two name nothing routable and are not routed: `FLOW_EVALUATION_FAILED` carries no question or group, and `UNKNOWN_QUESTION` names an id outside the snapshot, so both keep today's whole-form refusal on the Submit screen and neither moves the respondent.
 - No feature task that follows needs to touch a version constant, a committed golden or the generation table.
 
 ## Required tests

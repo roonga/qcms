@@ -10,7 +10,7 @@ One full vertical for a first-class consent: `requiredTrue` on `boolean`, presen
 ## Deliverables
 
 - `BooleanQuestion` gains `constraints: { requiredTrue?: true }`, absent on every existing definition and **not** `.prefault({})` (issue #1434, planner constraints).
-- Parse refusals: `REQUIRED_TRUE_WITHOUT_REQUIRED` without `required: true`, and `NO_LABEL_NOT_ALLOWED` for a `noLabel` on such a question.
+- Parse refusals: `REQUIRED_TRUE_WITHOUT_REQUIRED` without `required: true`, and `CONSENT_NO_LABEL_NOT_ALLOWED` for a `noLabel` on such a question.
 - Publish refusals: `CONSENT_LABEL_MISSING` for a missing `yesLabel`, and `CONSENT_COLUMN_NOT_ALLOWED` for a `requiredTrue` question pinned as a **table column**, whose message names the stacked presentation as the fix.
 - Publish warning `CONSENT_CONDITION_NEVER_MATCHES` for a rule condition `equals false` on such a question.
 - `validateAnswer`: `MUST_BE_TRUE`, constraint `requiredTrue`, on `false`.
@@ -41,7 +41,7 @@ One full vertical for a first-class consent: `requiredTrue` on `boolean`, presen
 
 ## Files and areas
 
-`packages/core/src/{question-definition,validate-answer,validation-message,compile-draft,publish-error,publish-warning}.ts`, `packages/core/golden/validation/{answers,submissions}/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/consent.a2ui.json`, `packages/core/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,author-messages.ts,native-submit.ts}`, `apps/admin/lib/questions/`, `apps/admin/lib/i18n/en.ts`, `apps/portal/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping,COMPONENT_GUIDELINES}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
+`packages/core/src/{question-definition,validate-answer,validation-message,compile-draft,publish-error,publish-warning}.ts`, `packages/core/golden/validation/{answers,submissions}/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/consent.a2ui.json`, `packages/a2ui-compiler/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,author-messages.ts,native-submit.ts}`, `apps/admin/lib/questions/`, `apps/admin/lib/i18n/en.ts`, `apps/portal/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping,COMPONENT_GUIDELINES}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
 
 ## Migration
 

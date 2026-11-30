@@ -47,9 +47,13 @@ V, D, B (`plan/work-order-sequence.md`, Gates).
 
 Fable first round (ADR-adjacent: the editor must not be able to compose what publish refuses); Sonnet delta.
 
+## Human gates
+
+- **The Checks list goes on the design canvas before this task is dispatched** (Code Owner, 2026-11-30, PR #1436). It is a new area of the form builder rather than a row on an existing panel, so it is design-gated as the builder tasks 113 to 117 were. 128, the engine and portal half, is unaffected and may be dispatched without it.
+
 ## Design gate
 
-None is named by issue #1434. **Recommendation on record, deciding nothing:** the Checks list is a new area of the form builder rather than a row on an existing panel, so the Code Owner may want it on the design canvas before dispatch, as the builder tasks 113 to 117 were. Until they say so it follows the design system's existing list and editor cards, and the browser walk in the PR body records what was checked against which card and at which widths.
+Yes: the Checks list and its editor on the design canvas, seen by the Code Owner before dispatch. The browser walk in the PR body then records what was checked against those cards and at which widths.
 
 ## Out of scope
 

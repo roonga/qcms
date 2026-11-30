@@ -402,7 +402,10 @@ test("the portal header and step rail frame the step, as the portal shows them",
     await expect(rail).toBeVisible();
     await expect(fold).toBeHidden();
     await expect(rail.locator('[aria-current="step"]')).toContainText("About you");
-    await expect(rail.getByRole("button", { name: TEXT_LABEL })).toBeVisible();
+    await expect(
+      rail.getByRole("button", { name: TEXT_LABEL }),
+      "the preview rail lists steps, with no question entries under the current one",
+    ).toHaveCount(0);
     await axeClean(page, "the builder preview with the side rail");
 
     await chooseOption(controls(page), "Device", "iPhone XR, 414 × 896");

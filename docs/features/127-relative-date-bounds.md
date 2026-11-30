@@ -43,7 +43,7 @@ One full vertical for a moving date bound, and the only one in the batch that ad
 
 ## Files and areas
 
-`packages/core/src/{question-definition,validate-answer,prepare-submission,compile-draft,publish-warning}.ts`, core's date arithmetic module, `packages/core/golden/validation/answers/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/relative-date-bounds.a2ui.json`, `packages/core/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,native-date-field.tsx}`, `apps/api/src/{clock.ts,env}`, `apps/api/src/features/responses/serve-step/handler.ts`, `apps/api/src/features/forms/handler.ts`, `apps/admin/lib/questions/panels.ts`, `apps/admin/lib/i18n/en.ts`, `apps/portal/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping,COMPONENT_GUIDELINES,operations}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
+`packages/core/src/{question-definition,validate-answer,prepare-submission,compile-draft,publish-warning}.ts`, core's date arithmetic module, `packages/core/golden/validation/answers/`, `packages/a2ui-compiler/src/`, `packages/a2ui-compiler/golden/v5/relative-date-bounds.a2ui.json`, `packages/a2ui-compiler/fixtures/corpus/forms/`, `packages/ui/src/{registry.tsx,native-date-field.tsx}`, `apps/api/src/clock.ts`, `apps/api/src/config.ts` (the typed registry), `apps/api/src/features/responses/serve-step/handler.ts`, `apps/api/src/features/forms/handler.ts`, `apps/admin/lib/questions/panels.ts`, `apps/admin/lib/i18n/en.ts`, `apps/portal/`, `docs/{DOMAIN_SCHEMA,a2ui-mapping,COMPONENT_GUIDELINES,operations}.md`, `apps/site/src/content/docs/concepts/glossary.mdx`, `docs/openapi/`.
 
 ## Migration
 
