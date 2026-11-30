@@ -1269,10 +1269,7 @@ interface RepeatBenchBody extends BenchBody {
 }
 
 interface RepeatPreviewBody extends PreviewBody {
-  flow: {
-    visibleSteps: string[];
-    visibleQuestions: string[];
-    complete: boolean;
+  flow: PreviewBody["flow"] & {
     rosters: { groupId: string; instances: string[] }[];
   };
 }
