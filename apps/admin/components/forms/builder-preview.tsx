@@ -538,6 +538,9 @@ export function BuilderPreview({
         }}
         stepIndex={index + 1}
         stepTotal={Math.max(1, views.length)}
+        onStep={(delta) => {
+          showStep(index + delta);
+        }}
         onReset={reset}
       />
 

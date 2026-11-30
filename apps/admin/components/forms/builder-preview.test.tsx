@@ -203,6 +203,27 @@ describe("the preview's own Continue", () => {
     });
   });
 
+  it("lets the toolbar's Next and Previous step without validating, and clears a shown error", async () => {
+    const user = userEvent.setup();
+    render(gatedHost());
+    const readout = await screen.findByTestId("qcms-builder-preview-step");
+    await screen.findByTestId("qcms-preview-primary");
+    const next = screen.getByRole("button", { name: "Next step" });
+    const previous = screen.getByRole("button", { name: "Previous step" });
+    expect((previous as HTMLButtonElement).disabled).toBe(true);
+
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+    await screen.findByTestId("qcms-preview-error-summary");
+
+    await user.click(next);
+    expect(readout.textContent).toBe("Step 2 of 2");
+    expect(screen.queryByTestId("qcms-preview-error-summary")).toBeNull();
+    expect((next as HTMLButtonElement).disabled).toBe(true);
+
+    await user.click(previous);
+    expect(readout.textContent).toBe("Step 1 of 2");
+  });
+
   it("shows the portal's message for a refused answer, and Reset answers clears it", async () => {
     const user = userEvent.setup();
     render(gatedHost());

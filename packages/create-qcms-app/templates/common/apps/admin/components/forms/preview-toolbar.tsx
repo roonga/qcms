@@ -117,6 +117,14 @@ function ResetGlyph() {
   );
 }
 
+function StepGlyph({ direction }: { readonly direction: "previous" | "next" }) {
+  return (
+    <svg {...GLYPH}>
+      <path d={direction === "previous" ? "M14.5 6l-6 6 6 6" : "M9.5 6l6 6-6 6"} />
+    </svg>
+  );
+}
+
 function Chevron() {
   return (
     <svg {...GLYPH} className="qcms-builder-preview__chevron">
@@ -220,6 +228,7 @@ export function PreviewToolbar({
   onInspect,
   stepIndex,
   stepTotal,
+  onStep,
   onReset,
 }: {
   readonly frame: FrameState;
@@ -237,6 +246,8 @@ export function PreviewToolbar({
   readonly onInspect: () => void;
   readonly stepIndex: number;
   readonly stepTotal: number;
+  /** Moves between steps without validating, as an author's navigation aid. */
+  readonly onStep: (delta: -1 | 1) => void;
   readonly onReset: () => void;
 }) {
   const zoomRow = (choice: string): string =>
@@ -358,9 +369,27 @@ export function PreviewToolbar({
       </div>
 
       <div className="qcms-builder-preview__group qcms-builder-preview__group--end">
+        <IconControl
+          label={t("forms.preview.previous")}
+          isDisabled={stepIndex <= 1}
+          onPress={() => {
+            onStep(-1);
+          }}
+        >
+          <StepGlyph direction="previous" />
+        </IconControl>
         <p className="qcms-builder-preview__steps" data-testid="qcms-builder-preview-step">
           {t("builder.preview.stepOf", { index: stepIndex, total: stepTotal })}
         </p>
+        <IconControl
+          label={t("forms.preview.next")}
+          isDisabled={stepIndex >= stepTotal}
+          onPress={() => {
+            onStep(1);
+          }}
+        >
+          <StepGlyph direction="next" />
+        </IconControl>
         <button type="button" className={GHOST} onClick={onReset}>
           <ResetGlyph />
           {t("builder.preview.reset")}

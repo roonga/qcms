@@ -10,7 +10,7 @@ The preview is the inline ADR-38 island with container-query breakpoints; no ifr
 ## Deliverables
 
 - U2:
-  - Preview pane toolbar, one row of equal-height controls: a Device menu button, a width-by-height readout, Rotate, a Zoom menu button, polarity and high contrast as one segmented control, Appearance, Inspect, a "Step N of M" readout and Reset answers.
+  - Preview pane toolbar, one row of equal-height controls: a Device menu button, a width-by-height readout, Rotate, a Zoom menu button, polarity and high contrast as one segmented control, Appearance, Inspect, Previous step and Next step buttons around a "Step N of M" readout, and Reset answers.
   - The form's own step navigation inside the preview: Back and Continue or Submit, with the portal's labels and theme. Continue and Submit validate as the portal does: they hold back on a required question with no answer or an answer the portal would refuse, show inline errors and the portal's error summary, and focus it. Submit stores nothing.
   - The draft's appearance applied to the island; the environment default where the draft has none.
   - The portal's chrome around the step: the header's brand mark and step indicator, and the step rail or its narrow fold, by the appearance's progress mode.
@@ -64,7 +64,7 @@ Code Owner, round-1 review of PR #1359:
 Code Owner, 2026-11-30 (issue #1432):
 
 - Zoom is a compact menu button in the Device style, right after the width-by-height readout and Rotate.
-- The preview looks exactly like the final form: it renders the form's own step navigation and steps there. The toolbar carries no Previous or Next step buttons, only the "Step N of M" readout.
+- The preview looks exactly like the final form: it renders the form's own step navigation and steps there.
 - Open preview stays in the builder heading row, so the toolbar has no "open in a new tab" icon.
 
 Code Owner, 2026-12-01 (PR #1454): the preview validates like the final form.
@@ -72,6 +72,7 @@ Code Owner, 2026-12-01 (PR #1454): the preview validates like the final form.
 - Continue and Submit run the portal's required, format and constraint checks and block until valid; hidden-by-rule questions are not validated.
 - The draft preview route returns the portal's `missingRequired` and the first refusal per visible answer; the error summary and message wording are `@roonga/qcms-ui/step-errors`, shared with the portal.
 - Reset answers clears the errors with the answers. Submit still stores nothing.
+- The toolbar carries Previous step and Next step buttons beside the "Step N of M" readout, disabled at the first and last step. They jump between steps without validating, as an author's navigation aid, and skip the steps rules hide as the form's own navigation does; the form's own Back, Continue and Submit validate.
 
 ## Out of scope
 

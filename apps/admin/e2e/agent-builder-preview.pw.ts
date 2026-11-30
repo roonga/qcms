@@ -378,8 +378,8 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   await expect(bar.getByRole("button", { name: /^Zoom: /u })).toHaveCount(1);
   await expect(page.getByTestId("qcms-builder-preview-step")).toHaveText("Step 1 of 2");
 
-  await expect(bar.getByRole("button", { name: "Previous step" })).toHaveCount(0);
-  await expect(bar.getByRole("button", { name: "Next step" })).toHaveCount(0);
+  await expect(bar.getByRole("button", { name: "Previous step" })).toBeDisabled();
+  await expect(bar.getByRole("button", { name: "Next step" })).toBeEnabled();
   await expect(bar.getByRole("button", { name: /new tab/u })).toHaveCount(0);
 
   const boxes = await bar
@@ -448,6 +448,17 @@ test("the form's own navigation holds back like the portal, steps the preview, a
   await expect(primary).toHaveText("Continue");
   await expect(back, "no Back on the first step, as the portal has none").toHaveCount(0);
   await axeClean(page, "the builder preview with the form's own actions");
+
+  const toolbar = controls(page);
+  await toolbar.getByRole("button", { name: "Next step" }).click();
+  await expect(readout, "the toolbar's Next moves past an empty required question").toHaveText(
+    "Step 2 of 2",
+  );
+  await expect(summary, "and shows no error").toHaveCount(0);
+  await expect(toolbar.getByRole("button", { name: "Next step" })).toBeDisabled();
+  await toolbar.getByRole("button", { name: "Previous step" }).click();
+  await expect(readout).toHaveText("Step 1 of 2");
+  await expect(summary).toHaveCount(0);
 
   await primary.click();
   await expect(summary).toBeFocused();
