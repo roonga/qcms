@@ -10,13 +10,9 @@ import {
   clearText,
 } from "./support/kitchen-sink.js";
 
-/**
- * The Submit sweep can refuse a question on a step the respondent left behind, and
- * before task 123 the portal had no route for it: the press returned an empty summary
- * on the last step and said nothing. Reached here the way a respondent reaches it,
- * with a second tab on the same session retracting an answer the first tab believes
- * it has - which is also how a bound relative to today refuses one at Submit.
- */
+// Reached the way a respondent reaches it: a second tab on the same session retracts
+// an answer the first tab believes it has, which is also how a bound relative to today
+// comes to refuse one at Submit.
 test("a Submit refusal lands on the step holding the failing question, scripted", async ({
   page,
   browserGuard,

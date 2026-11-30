@@ -48,8 +48,8 @@ const AnswerScenario = z.strictObject({
   value: z.unknown(),
   /**
    * The resolution day a relative bound reads (ADR-45). Declared from the day the
-   * format exists so a scenario carrying one is never silently reinterpreted; the
-   * runner refuses it until task 127 passes it through.
+   * format exists so a scenario carrying one is never silently reinterpreted, and
+   * refused by the runner until a caller passes it through.
    */
   today: z.string().optional(),
   expected: z.union([

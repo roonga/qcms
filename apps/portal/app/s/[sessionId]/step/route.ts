@@ -238,11 +238,9 @@ export async function POST(
 }
 
 /**
- * A Submit refusal names the step holding the failing question, so the respondent
- * lands there with the message beside the field rather than on a step that re-renders
- * in silence. A count refusal has no field to hang a message on, so it keeps the
- * page-level notice; the notice rides as a catalogue key, so a cookie from an earlier
- * build cannot render a blank banner.
+ * Lands the respondent on the step the refusal names, rather than on a step that
+ * re-renders in silence. A count refusal has no field to hang a message on, so it
+ * keeps the page-level notice, which rides as a catalogue key.
  */
 async function backToRefusedStep(
   request: Request,

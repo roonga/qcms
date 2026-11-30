@@ -2,15 +2,8 @@ import { INSTANCE_NAME_SEPARATOR } from "@roonga/qcms-ui/repeat-node";
 
 import type { ApiRailStep } from "./server/api";
 
-/**
- * Reads the API's Submit refusal (R2: its vocabulary, forwarded, never a portal
- * invention). Every code that names a pinned question or group carries the step that
- * holds it, so the respondent lands where the failing field is; the two that name
- * nothing routable carry none and leave the respondent where they are.
- *
- * Total over hostile input: the detail crosses the BFF boundary as `unknown`, so a
- * shape this does not recognise degrades to "refused, nothing to route".
- */
+// The API's Submit refusal, forwarded rather than interpreted (R2), and total over
+// hostile input: the detail crosses the BFF boundary as `unknown`.
 
 /** One refused field, keyed as the renderer names it (ADR-42's qualified name). */
 export interface RefusedField {

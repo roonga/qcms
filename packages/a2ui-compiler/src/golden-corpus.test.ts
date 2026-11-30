@@ -326,10 +326,9 @@ describe.each(RETAINED_GENERATIONS)(
 // The proof that each generation is additive. Byte equality covers the
 // `documents` member alone, the stamp being the one thing a generation moves.
 describe.each([
-  // v4 opened for the `RepeatGroup` template node (task 073).
+  // v4 opened for the `RepeatGroup` template node.
   { from: "v3", to: "v4", carried: 7 },
-  // v5 opened for the phase-4 engine batch (task 123), which adds no mapping of
-  // its own: every carried document is unchanged and only the stamp moves.
+  // v5 opened for the phase-4 engine batch, which adds no mapping of its own.
   { from: "v4", to: "v5", carried: 11 },
 ])("$to carries the $from corpus across byte-identically (case 5)", ({ from, to, carried }) => {
   const fromDir = fileURLToPath(new URL(`../golden/${from}/`, import.meta.url));

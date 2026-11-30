@@ -138,9 +138,9 @@ function detectAbuse(
 }
 
 /**
- * Which step a refusal belongs to, so the portal can land the respondent on it
- * (task 123). Read off the definition rather than the flow state: a question is
- * pinned in exactly one step whatever a rule has shown.
+ * Which step a refusal belongs to, so the portal can land the respondent on it. Read
+ * off the definition rather than the flow state: a question is pinned in exactly one
+ * step whatever a rule has shown.
  */
 function stepOfRefusal(
   positions: ReturnType<typeof documentOrder>,

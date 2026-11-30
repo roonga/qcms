@@ -398,7 +398,7 @@ describe("required-answer sweep (exit criterion 4)", () => {
       errors: { code: string; questionId?: string; stepId?: string }[];
     };
     expect(details.missingRequired).toContain("q_accident_count");
-    // The step holding it, so the portal can land the respondent there (task 123).
+    // The step holding it, so the portal can land the respondent there.
     expect(details.errors.find((error) => error.questionId === "q_accident_count")?.stepId).toBe(
       "stp_history",
     );
