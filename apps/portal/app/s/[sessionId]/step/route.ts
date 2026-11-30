@@ -271,5 +271,5 @@ async function backToRefusedStep(
   // first incomplete VIEW before this routing existed: the rendered step has no
   // cursor to name, and for a refusal this build cannot place the API's own choice
   // beats any view it could pick (ADR-28).
-  return await backToStep(request, sessionId, typeof target === "number" ? target : undefined);
+  return await backToStep(request, sessionId, target.kind === "view" ? target.cursor : undefined);
 }

@@ -75,6 +75,7 @@ const MULTI_VIEWPORT_SPECS = [
   "**/a11y-keyboard.pw.ts",
   "**/repeat-stacked.pw.ts",
   "**/submit-refusal.pw.ts",
+  "**/submit-refusal-repeat.pw.ts",
 ];
 
 export default defineConfig({

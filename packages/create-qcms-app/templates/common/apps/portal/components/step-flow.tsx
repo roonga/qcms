@@ -628,7 +628,10 @@ export function StepFlow({
         // Landing is the refusal's own, so the step-change effect leaves focus for the
         // error summary rather than taking it to the heading (WCAG 3.3.1).
         refusalLandingRef.current = true;
-        if ((await doNavigate(target === "default" ? "current" : target)) === "failed") {
+        // A refusal this build cannot place still re-reads the rendered step, which is
+        // where the respondent is: there is nowhere better to take them.
+        const to = target.kind === "view" ? target.cursor : "current";
+        if ((await doNavigate(to)) === "failed") {
           refusalLandingRef.current = false;
           reportFailure({ kind: "advance" });
           return "ok";

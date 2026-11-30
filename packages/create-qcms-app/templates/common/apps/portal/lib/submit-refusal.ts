@@ -71,76 +71,74 @@ function entriesOf(details: unknown): readonly Record<string, unknown>[] {
   );
 }
 
+/**
+ * The step and view of the first routable entry. The two travel together, so they can
+ * never be read from different entries: an offset taken from a later entry would land
+ * the respondent that many views past the wrong step.
+ */
+function placeOf(
+  entry: Record<string, unknown>,
+): { stepId: string; viewOffset?: number } | undefined {
+  if (typeof entry.stepId !== "string" || entry.stepId === "") return undefined;
+  const offset = entry.viewOffset;
+  const usable = typeof offset === "number" && Number.isInteger(offset) && offset >= 0;
+  return { stepId: entry.stepId, ...(usable ? { viewOffset: offset } : {}) };
+}
+
 export function readSubmitRefusal(details: unknown): SubmitRefusal {
   const entries = entriesOf(details);
   if (entries.length === 0) return NOTHING;
 
   const invalid: RefusedField[] = [];
   const missing: string[] = [];
-  let stepId: string | undefined;
-  let viewOffset: number | undefined;
+  let place: { stepId: string; viewOffset?: number } | undefined;
   let countRefused = false;
 
   for (const entry of entries) {
-    // The first routable refusal wins, which is the earliest in document order
-    // because that is the order the sweep reports in. Its view travels with it, so
-    // the two can never be taken from different entries.
-    if (stepId === undefined && typeof entry.stepId === "string" && entry.stepId !== "") {
-      stepId = entry.stepId;
-      const offset = entry.viewOffset;
-      if (typeof offset === "number" && Number.isInteger(offset) && offset >= 0) {
-        viewOffset = offset;
-      }
-    }
+    // The first routable refusal wins, which is the earliest in document order,
+    // because that is the order the sweep reports in.
+    place ??= placeOf(entry);
     const field = fieldKeyOf(entry);
-    switch (entry.code) {
-      case "INVALID_ANSWER":
-        if (field !== undefined) invalid.push({ field, ...firstNested(entry) });
-        break;
-      case "MISSING_REQUIRED":
-        if (field !== undefined) missing.push(field);
-        break;
-      case "REPEAT_COUNT_OUT_OF_RANGE":
-        countRefused = true;
-        break;
-      default:
-        // UNKNOWN_QUESTION and FLOW_EVALUATION_FAILED, and any code a later API
-        // adds: refused, with nothing this build knows how to show.
-        break;
+    if (entry.code === "REPEAT_COUNT_OUT_OF_RANGE") {
+      countRefused = true;
+    } else if (field !== undefined && entry.code === "INVALID_ANSWER") {
+      invalid.push({ field, ...firstNested(entry) });
+    } else if (field !== undefined && entry.code === "MISSING_REQUIRED") {
+      missing.push(field);
     }
+    // Anything else - UNKNOWN_QUESTION, FLOW_EVALUATION_FAILED, a code a later API
+    // adds - is refused with nothing this build knows how to show.
   }
 
-  return {
-    refused: true,
-    invalid,
-    missing,
-    ...(stepId === undefined ? {} : { stepId }),
-    ...(viewOffset === undefined ? {} : { viewOffset }),
-    countRefused,
-  };
+  return { refused: true, invalid, missing, ...place, countRefused };
 }
 
 /**
  * Where to take the respondent, from the rail the API already sends.
  *
- * - a number is an explicit cursor: the refused step's first view plus the refused
+ * - `view` carries an explicit cursor: the refused step's first view plus the refused
  *   instance's offset within it, so a paginated step lands on the right instance
  *   rather than on its first (a completed step's rail cursor is its first view).
- * - `"current"` means the refusal names the rendered step, which carries no cursor
- *   by design (ADR-28), so the step is re-read rather than navigated to.
- * - `"default"` means no cursor at all: nothing is routable, or the step is one
+ * - `current` means the refusal names the rendered step, which carries no cursor by
+ *   design (ADR-28), so the step is re-read rather than navigated to.
+ * - `default` means no cursor at all: nothing is routable, or the step is one
  *   Continue has not reached. The cursor-less read serves the first incomplete view,
  *   which is a better answer than any view this build could pick.
  */
-export type RefusalTarget = number | "current" | "default";
+export type RefusalTarget =
+  | { readonly kind: "view"; readonly cursor: number }
+  | { readonly kind: "current" }
+  | { readonly kind: "default" };
 
 export function refusalTarget(
   steps: readonly ApiRailStep[],
   refusal: Pick<SubmitRefusal, "stepId" | "viewOffset">,
 ): RefusalTarget {
-  if (refusal.stepId === undefined) return "default";
-  const entry = steps.find((step) => step.stepId === refusal.stepId);
-  if (entry === undefined) return "default";
-  if (entry.cursor !== null) return entry.cursor + (refusal.viewOffset ?? 0);
-  return entry.state === "current" ? "current" : "default";
+  const entry =
+    refusal.stepId === undefined ? undefined : steps.find((step) => step.stepId === refusal.stepId);
+  if (entry === undefined) return { kind: "default" };
+  if (entry.cursor !== null) {
+    return { kind: "view", cursor: entry.cursor + (refusal.viewOffset ?? 0) };
+  }
+  return entry.state === "current" ? { kind: "current" } : { kind: "default" };
 }

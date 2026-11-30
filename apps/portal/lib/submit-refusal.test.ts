@@ -164,28 +164,31 @@ describe("refusalTarget", () => {
   ]);
 
   it("gives the cursor of a completed step", () => {
-    expect(refusalTarget(steps, { stepId: "stp_one" })).toBe(0);
+    expect(refusalTarget(steps, { stepId: "stp_one" })).toEqual({ kind: "view", cursor: 0 });
   });
 
   it("adds the view offset, a completed step's cursor being its FIRST view", () => {
-    expect(refusalTarget(steps, { stepId: "stp_one", viewOffset: 2 })).toBe(2);
+    expect(refusalTarget(steps, { stepId: "stp_one", viewOffset: 2 })).toEqual({
+      kind: "view",
+      cursor: 2,
+    });
   });
 
   it("re-reads the rendered step, which carries no cursor by design", () => {
-    expect(refusalTarget(steps, { stepId: "stp_two" })).toBe("current");
+    expect(refusalTarget(steps, { stepId: "stp_two" })).toEqual({ kind: "current" });
   });
 
   it("falls back to the first incomplete view for a step Continue has not reached", () => {
-    expect(refusalTarget(steps, { stepId: "stp_three" })).toBe("default");
-    expect(refusalTarget(steps, { stepId: "stp_hidden" })).toBe("default");
+    expect(refusalTarget(steps, { stepId: "stp_three" })).toEqual({ kind: "default" });
+    expect(refusalTarget(steps, { stepId: "stp_hidden" })).toEqual({ kind: "default" });
   });
 
   it("falls back for an unknown step and for a refusal naming none", () => {
-    expect(refusalTarget(steps, { stepId: "stp_nowhere" })).toBe("default");
-    expect(refusalTarget(steps, {})).toBe("default");
+    expect(refusalTarget(steps, { stepId: "stp_nowhere" })).toEqual({ kind: "default" });
+    expect(refusalTarget(steps, {})).toEqual({ kind: "default" });
   });
 
   it("ignores an offset on the rendered step, which has no cursor to add it to", () => {
-    expect(refusalTarget(steps, { stepId: "stp_two", viewOffset: 3 })).toBe("current");
+    expect(refusalTarget(steps, { stepId: "stp_two", viewOffset: 3 })).toEqual({ kind: "current" });
   });
 });
