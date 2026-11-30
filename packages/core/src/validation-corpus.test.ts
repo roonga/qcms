@@ -11,6 +11,7 @@ import {
   GroupId,
   InstanceAnswerKey,
   InstanceId,
+  OptionId,
   parseFormDefinition,
   parseQuestionDefinition,
   prepareSubmission,
@@ -20,7 +21,6 @@ import {
   ValidationConstraint,
   ValidationErrorCode,
   type AnswerKey,
-  type AnswerMap,
   type DraftInput,
   type FormDefinition,
   type FrozenSnapshot,
@@ -103,7 +103,7 @@ function load<T extends z.ZodType>(half: string, file: string, schema: T): z.inf
   if (!parsed.success) {
     throw new Error(`scenario ${half}/${file} is malformed: ${z.prettifyError(parsed.error)}`);
   }
-  return parsed.data as z.infer<T>;
+  return parsed.data;
 }
 
 const answerScenarios = scenarioFiles("answers").map((file) => ({
@@ -196,9 +196,9 @@ function checkAnswerScenario(file: string, scenario: z.infer<typeof AnswerScenar
   if (result.ok) {
     throw new Error(`expected a refusal, got the canonical value ${JSON.stringify(result.value)}`);
   }
-  expect(
-    result.error.map((error) => ({ code: error.code, constraint: error.constraint })),
-  ).toEqual(scenario.expected.errors);
+  expect(result.error.map((error) => ({ code: error.code, constraint: error.constraint }))).toEqual(
+    scenario.expected.errors,
+  );
   for (const error of result.error) {
     expect(error.message.length).toBeGreaterThan(0);
   }
@@ -208,9 +208,9 @@ async function checkSubmissionScenario(
   file: string,
   scenario: z.infer<typeof SubmissionScenario>,
 ): Promise<void> {
-  const answers: AnswerMap = new Map<AnswerKey, AnswerValue>();
+  const answers = new Map<AnswerKey, AnswerValue>();
   for (const entry of scenario.answers) {
-    const key = entry.questionId as AnswerKey;
+    const key: AnswerKey = entry.questionId;
     if (answers.has(key)) {
       throw new Error(`scenario submissions/${file} answers ${entry.questionId} twice`);
     }
@@ -303,7 +303,7 @@ describe("the corpus runner refuses a wrong expectation", () => {
     expect(() => {
       checkAnswerScenario("mutated", {
         ...scenario,
-        expected: { ok: true, value: ["opt_alpha"] },
+        expected: { ok: true, value: AnswerValue.parse(["opt_alpha"]) },
       });
     }).toThrow();
   });
@@ -313,7 +313,12 @@ describe("the corpus runner refuses a wrong expectation", () => {
     expect(() => {
       checkAnswerScenario("mutated", {
         ...scenario,
-        expected: { ok: true, value: ["opt_alpha", "opt_alpha", "opt_beta"] },
+        // Built from branded ids rather than parsed, because parsing would
+        // deduplicate the very thing this mutation gets wrong.
+        expected: {
+          ok: true,
+          value: ["opt_alpha", "opt_alpha", "opt_beta"].map((id) => OptionId.parse(id)),
+        },
       });
     }).toThrow();
   });
@@ -332,7 +337,9 @@ describe("the corpus runner refuses a wrong expectation", () => {
         ...scenario,
         expected: {
           ok: false,
-          errors: [{ code: "MISSING_REQUIRED", questionId: QuestionId.parse("q_at_fault_accident") }],
+          errors: [
+            { code: "MISSING_REQUIRED", questionId: QuestionId.parse("q_at_fault_accident") },
+          ],
         },
       }),
     ).rejects.toThrow();

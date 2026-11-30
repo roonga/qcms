@@ -41,9 +41,7 @@ describe("readSubmitRefusal", () => {
         },
       ]),
     );
-    expect(refusal.invalid).toEqual([
-      { field: "q_dob", constraint: "max", message: "Too late" },
-    ]);
+    expect(refusal.invalid).toEqual([{ field: "q_dob", constraint: "max", message: "Too late" }]);
   });
 
   it("qualifies a field inside a repeating group with its instance", () => {

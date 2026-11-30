@@ -37,7 +37,7 @@ export function qcmsPropOf<T extends z.ZodType>(
   const value = propsOf({ props })?.[name];
   if (value === undefined) return undefined;
   const parsed = schema.safeParse(value);
-  return parsed.success ? (parsed.data as z.infer<T>) : undefined;
+  return parsed.success ? parsed.data : undefined;
 }
 
 /**
@@ -45,7 +45,8 @@ export function qcmsPropOf<T extends z.ZodType>(
  * An unknown prop is still refused, by the vendored schema that never saw the wrapper.
  */
 export function withQcmsProps(vendored: z.ZodType, schemas: QcmsPropSchemas): z.ZodType<unknown> {
-  const names = Object.keys(schemas);
+  const entries = Object.entries(schemas);
+  const names = entries.map(([name]) => name);
   return z.unknown().superRefine((node, ctx) => {
     // Re-issued as `custom` because zod's per-code issue types are not re-addable
     // verbatim across schemas.
@@ -55,11 +56,11 @@ export function withQcmsProps(vendored: z.ZodType, schemas: QcmsPropSchemas): z.
       }
     };
     const props = propsOf(node);
-    for (const name of names) {
+    for (const [name, schema] of entries) {
       const value = props?.[name];
       if (value === undefined) continue;
-      const parsed = schemas[name]?.safeParse(value);
-      if (parsed !== undefined && !parsed.success) reissue(parsed.error, ["props", name]);
+      const parsed = schema.safeParse(value);
+      if (!parsed.success) reissue(parsed.error, ["props", name]);
     }
     const upstream = vendored.safeParse(withoutQcmsProps(node, names));
     if (!upstream.success) reissue(upstream.error, []);

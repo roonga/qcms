@@ -17,9 +17,7 @@
       {
         "code": "INVALID_ANSWER",
         "questionId": "q_accident_count",
-        "codes": [
-          "NOT_AN_INTEGER"
-        ]
+        "codes": ["NOT_AN_INTEGER"]
       }
     ]
   }

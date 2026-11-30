@@ -27,16 +27,9 @@
       }
     ]
   },
-  "value": [
-    "opt_alpha",
-    "opt_alpha",
-    "opt_beta"
-  ],
+  "value": ["opt_alpha", "opt_alpha", "opt_beta"],
   "expected": {
     "ok": true,
-    "value": [
-      "opt_alpha",
-      "opt_beta"
-    ]
+    "value": ["opt_alpha", "opt_beta"]
   }
 }

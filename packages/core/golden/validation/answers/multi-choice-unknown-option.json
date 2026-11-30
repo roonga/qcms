@@ -27,11 +27,7 @@
       }
     ]
   },
-  "value": [
-    "opt_alpha",
-    "opt_delta",
-    "opt_epsilon"
-  ],
+  "value": ["opt_alpha", "opt_delta", "opt_epsilon"],
   "expected": {
     "ok": false,
     "errors": [

@@ -46,9 +46,7 @@ describe("withQcmsProps", () => {
   });
 
   it("refuses a named prop whose own shape is wrong, at its own path", () => {
-    const result = wrapped.safeParse(
-      node({ name: "q_a", label: "A", exclusive: { optionId: 7 } }),
-    );
+    const result = wrapped.safeParse(node({ name: "q_a", label: "A", exclusive: { optionId: 7 } }));
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.path)).toContainEqual([
       "props",
@@ -84,14 +82,16 @@ describe("withQcmsProps", () => {
 
 describe("qcmsPropOf", () => {
   it("round-trips a named prop", () => {
-    expect(qcmsPropOf({ exclusive: { optionId: "opt_none" } }, "exclusive", ExclusiveSchema)).toEqual(
-      { optionId: "opt_none" },
-    );
+    expect(
+      qcmsPropOf({ exclusive: { optionId: "opt_none" } }, "exclusive", ExclusiveSchema),
+    ).toEqual({ optionId: "opt_none" });
   });
 
   it("is undefined for an absent prop, a malformed one, and a props-less node", () => {
     expect(qcmsPropOf({}, "exclusive", ExclusiveSchema)).toBeUndefined();
-    expect(qcmsPropOf({ exclusive: { optionId: 7 } }, "exclusive", ExclusiveSchema)).toBeUndefined();
+    expect(
+      qcmsPropOf({ exclusive: { optionId: 7 } }, "exclusive", ExclusiveSchema),
+    ).toBeUndefined();
     expect(qcmsPropOf(undefined, "exclusive", ExclusiveSchema)).toBeUndefined();
   });
 });

@@ -30,11 +30,7 @@
       "maxSelected": 1
     }
   },
-  "value": [
-    "opt_alpha",
-    "opt_beta",
-    "opt_delta"
-  ],
+  "value": ["opt_alpha", "opt_beta", "opt_delta"],
   "expected": {
     "ok": false,
     "errors": [

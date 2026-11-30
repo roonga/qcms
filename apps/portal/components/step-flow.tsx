@@ -567,24 +567,27 @@ export function StepFlow({
    * Recorded against the value the server holds for each refused field, so the message
    * lives exactly as long as that value does, as an answer-save refusal's does.
    */
-  const showRefusedFields = useCallback((refusal: SubmitRefusal): void => {
-    if (refusal.invalid.length === 0) return;
-    const snap = snapshotRef.current;
-    const messages = messagesOf(snap.step as unknown as A2UIStepDocument | null);
-    updateRejected((previous) => {
-      let next = previous;
-      for (const entry of refusal.invalid) {
-        const authored = authorMessageFor(messages.get(entry.field), entry.constraint);
-        next = withRejection(
-          next,
-          entry.field,
-          snap.values[entry.field],
-          authored ?? defaultAnswerMessage(entry, t("answer.invalid")),
-        );
-      }
-      return next;
-    });
-  }, [updateRejected]);
+  const showRefusedFields = useCallback(
+    (refusal: SubmitRefusal): void => {
+      if (refusal.invalid.length === 0) return;
+      const snap = snapshotRef.current;
+      const messages = messagesOf(snap.step as unknown as A2UIStepDocument | null);
+      updateRejected((previous) => {
+        let next = previous;
+        for (const entry of refusal.invalid) {
+          const authored = authorMessageFor(messages.get(entry.field), entry.constraint);
+          next = withRejection(
+            next,
+            entry.field,
+            snap.values[entry.field],
+            authored ?? defaultAnswerMessage(entry, t("answer.invalid")),
+          );
+        }
+        return next;
+      });
+    },
+    [updateRejected],
+  );
 
   const doSubmit = useCallback(async (): Promise<RoundTrip> => {
     try {

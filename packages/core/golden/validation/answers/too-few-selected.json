@@ -30,9 +30,7 @@
       "minSelected": 2
     }
   },
-  "value": [
-    "opt_alpha"
-  ],
+  "value": ["opt_alpha"],
   "expected": {
     "ok": false,
     "errors": [

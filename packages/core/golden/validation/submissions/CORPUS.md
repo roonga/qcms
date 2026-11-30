@@ -37,7 +37,10 @@ sweep stays total rather than throwing.
   "description": "what this scenario pins down, in one sentence",
   "form": "fixtures/forms/valid/insurance.json",
   "answers": [{ "questionId": "q_at_fault_accident", "value": true }],
-  "expected": { "ok": false, "errors": [{ "code": "MISSING_REQUIRED", "questionId": "q_accident_count" }] }
+  "expected": {
+    "ok": false,
+    "errors": [{ "code": "MISSING_REQUIRED", "questionId": "q_accident_count" }]
+  }
 }
 ```
 
@@ -57,15 +60,15 @@ sweep stays total rather than throwing.
 
 ## Coverage
 
-| What it pins                                                    | Scenario                                |
-| --------------------------------------------------------------- | --------------------------------------- |
-| A hidden question's answer is neither validated nor locked (I6) | `hidden-answer-is-never-locked`         |
-| A required question a rule has just shown                       | `missing-required-shown-by-a-rule`      |
-| The sweep re-validates a present answer and lists its failures  | `invalid-answer-at-the-sweep`           |
-| Ledger drift: an answer the form does not pin                   | `unknown-question-is-ledger-drift`      |
-| An instance count outside the group's declared bounds           | `repeat-count-above-its-max`            |
-| Required means required in each live instance                   | `missing-required-names-its-instance`   |
-| A locked answer inside a group carries its instance              | `locked-answer-carries-its-instance`    |
+| What it pins                                                    | Scenario                              |
+| --------------------------------------------------------------- | ------------------------------------- |
+| A hidden question's answer is neither validated nor locked (I6) | `hidden-answer-is-never-locked`       |
+| A required question a rule has just shown                       | `missing-required-shown-by-a-rule`    |
+| The sweep re-validates a present answer and lists its failures  | `invalid-answer-at-the-sweep`         |
+| Ledger drift: an answer the form does not pin                   | `unknown-question-is-ledger-drift`    |
+| An instance count outside the group's declared bounds           | `repeat-count-above-its-max`          |
+| Required means required in each live instance                   | `missing-required-names-its-instance` |
+| A locked answer inside a group carries its instance             | `locked-answer-carries-its-instance`  |
 
 ## Adding a scenario
 

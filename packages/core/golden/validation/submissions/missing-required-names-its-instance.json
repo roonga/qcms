@@ -10,10 +10,7 @@
   "rosters": [
     {
       "groupId": "grp_pax",
-      "instances": [
-        "ins_p1",
-        "ins_p2"
-      ]
+      "instances": ["ins_p1", "ins_p2"]
     }
   ],
   "expected": {
