@@ -168,6 +168,7 @@ export function AgentCardDialog(props: AgentCardDialogProps): React.ReactElement
             required={props.required}
             idBase={props.idBase}
             reportsResult
+            focusesResult
             onConfirm={props.onConfirm}
             onCancel={props.onCancel}
             onStop={props.onStop}

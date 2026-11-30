@@ -26,6 +26,7 @@ import {
   type WaitingProposalTurn,
 } from "@/lib/agent/conversation";
 import { screenIdentity, type ConversationScreen } from "@/lib/agent/screens";
+import { cappedKeptCards, keepsCard } from "@/lib/agent/kept-cards";
 import {
   actionResultTurn,
   canConfirm,
@@ -33,7 +34,6 @@ import {
   dismissReveal,
   expireCard,
   firstPendingStep,
-  holdsReveal,
   initialCard,
   requestStop,
   showsMarker,
@@ -146,14 +146,15 @@ interface OneCard {
   readonly card: AgentCardView;
 }
 
-/* `held` are settled cards kept on screen for a reveal alone, because a one-time value the next
-   proposal swept away could not be shown again. */
+/* `kept` are the cards the conversation holds above the live one: a card the person confirmed stays
+   as the record of that act, and a one-time value the next proposal swept away could not be shown
+   again, so the card holding one stays too. */
 interface CardsView {
   readonly open: OneCard | undefined;
-  readonly held: readonly OneCard[];
+  readonly kept: readonly OneCard[];
 }
 
-const NO_CARDS: CardsView = { open: undefined, held: [] };
+const NO_CARDS: CardsView = { open: undefined, kept: [] };
 
 function noop(): void {
   return undefined;
@@ -374,17 +375,17 @@ function ScreenConversation({
     [changeCards],
   );
 
-  const dismissHeldReveal = useCallback(
+  const dismissKeptReveal = useCallback(
     (proposalId: string, index: number) => {
       changeCards((current) => ({
         ...current,
-        held: current.held
+        kept: current.kept
           .map((entry) =>
             entry.proposal.proposalId === proposalId
               ? { ...entry, card: dismissReveal(entry.card, index) }
               : entry,
           )
-          .filter((entry) => holdsReveal(entry.card)),
+          .filter((entry) => keepsCard(entry.card)),
       }));
     },
     [changeCards],
@@ -540,12 +541,13 @@ function ScreenConversation({
       replaced !== undefined && replaced.card.state === "proposed"
         ? cancelCard(replaced.card, new Date().toISOString())
         : undefined;
-    // A reveal cannot be produced again, so the card holding one stays until the person says otherwise.
+    // A card the person confirmed keeps its outcome in the conversation, and a card holding a
+    // reveal stays until the person says otherwise, because nothing can produce it again.
     changeCards((current) => ({
-      held:
-        current.open !== undefined && holdsReveal(current.open.card)
-          ? [...current.held, current.open]
-          : current.held,
+      kept:
+        current.open !== undefined && keepsCard(current.open.card)
+          ? cappedKeptCards([...current.kept, current.open])
+          : current.kept,
       open: { proposal: arriving, card: initialCard(arriving) },
     }));
     if (replaced !== undefined && abandoned !== undefined) record(replaced.proposal, abandoned);
@@ -727,24 +729,24 @@ function ScreenConversation({
             </div>
           </li>
         )}
-        {cards.held.map((entry) => (
+        {cards.kept.map((entry) => (
           <li
-            key={`held-${entry.proposal.proposalId}`}
+            key={`kept-${entry.proposal.proposalId}`}
             className="qcms-assistant__turn"
             data-role="assistant"
           >
             <ActionCard
-              id={`${cardId}-held-${entry.proposal.proposalId}`}
+              id={`${cardId}-kept-${entry.proposal.proposalId}`}
               proposal={entry.proposal}
               card={entry.card}
               names={names}
-              held
+              kept
               remainingMs={0}
               onConfirm={noop}
               onCancel={noop}
               onStop={noop}
               onDismissReveal={(index) => {
-                dismissHeldReveal(entry.proposal.proposalId, index);
+                dismissKeptReveal(entry.proposal.proposalId, index);
               }}
             />
           </li>

@@ -6,6 +6,7 @@ import {
   listAccessGroupHolders,
   listAccessGroups,
   listEnvironmentNames,
+  listSiteAudit,
   listWorkspaces,
   resolveMembership,
   starterGroups,
@@ -167,6 +168,12 @@ describe("createInitialAdmin against an empty database", () => {
         rows.filter((row) => row.detail?.includes(`group=${JSON.stringify(name)} `)),
       ).toHaveLength(1);
     }
+  });
+
+  it("writes no site audit row for the seed workspace, the installation creating itself", async () => {
+    const { rows, total } = await listSiteAudit(testDb.db, { limit: 200 });
+    expect(total).toBe(0);
+    expect(rows).toEqual([]);
   });
 
   it("gives a new account nothing: not a Site administrator, no workspace, no group (criterion 75)", async () => {

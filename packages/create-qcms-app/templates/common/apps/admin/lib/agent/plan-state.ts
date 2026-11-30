@@ -228,6 +228,11 @@ export function holdsReveal(card: AgentCardView): boolean {
   return card.steps.some((step) => step.revealed !== undefined);
 }
 
+/** A card the person confirmed, however its run ended: its outcome is the record of that act. */
+export function wasRun(card: AgentCardView): boolean {
+  return card.state === "done" || card.state === "stopped" || card.state === "pending-approval";
+}
+
 /* A reveal cannot be produced twice, so only the person may clear it: no proposal, run or reload
    decides when they have finished with it. */
 export function dismissReveal(card: AgentCardView, index: number): AgentCardView {

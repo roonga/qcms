@@ -547,9 +547,18 @@ export function siteAuditSentence(row: SiteAuditLine, names: AuditNames): Senten
         actor: who,
         count: f.get("themes") ?? "0",
       });
+    case "workspace": {
+      if (f.get("workspace") !== "created") break;
+      const named = f.get("name");
+      return sentence("audit.sentence.workspaceCreatedSite", {
+        actor: who,
+        workspace: named === undefined ? workspace(subject, names) : strong(named),
+      });
+    }
     default:
-      return sentence("audit.sentence.other", { actor: who });
+      break;
   }
+  return sentence("audit.sentence.other", { actor: who });
 }
 
 function accountsOf(row: SiteAuditLine): readonly string[] {

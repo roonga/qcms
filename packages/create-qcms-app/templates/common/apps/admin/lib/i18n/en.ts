@@ -3017,6 +3017,7 @@ export const messages = {
   "audit.sentence.libraryMarked": "{actor} marked {workspace} as the shared question library",
   "audit.sentence.libraryUnmarked": "{actor} unmarked {workspace} as the shared question library",
   "audit.sentence.logoTakedown": "{actor} took down a logo, clearing it from {count} themes",
+  "audit.sentence.workspaceCreatedSite": "{actor} created the workspace {workspace}",
 
   "membership.audit.heading": "Audit",
   "membership.audit.tabs": "Audit",
@@ -3471,7 +3472,7 @@ export const messages = {
 
   "site.audit.title": "Site audit",
   "site.audit.intro":
-    "Every account act, every Site administrator act and every change to the shared question library. An act that affected one workspace is also recorded in that workspace's audit.",
+    "Every account act, every Site administrator act, every workspace created and every change to the shared question library. An act that affected one workspace is also recorded in that workspace's audit.",
   "site.audit.note": "Site administrators only. Rows cannot be changed or deleted.",
   "site.audit.loadFailed": "The Site audit could not be read: {message}",
   "site.audit.none": "Nothing recorded yet.",
@@ -3486,6 +3487,7 @@ export const messages = {
   "site.audit.kind.approval": "Approval requests",
   "site.audit.kind.library": "Shared question library",
   "site.audit.kind.logo": "Logo takedowns",
+  "site.audit.kind.workspace": "Workspaces",
 
   "site.workspaces.title": "Workspaces",
   "site.workspaces.new": "New workspace",

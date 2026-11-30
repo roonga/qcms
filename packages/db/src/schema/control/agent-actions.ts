@@ -1,4 +1,4 @@
-import { integer, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, integer, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 import { controlSchema } from "../schemas.js";
 
@@ -39,6 +39,12 @@ export const agentActions = controlSchema.table(
      * environment name, a count, a role name. Never an answer, a secret or authored text.
      */
     detail: text("detail"),
+    /**
+     * Insertion order, so rows confirmed in the same instant still read back in one order.
+     * `GENERATED ALWAYS AS IDENTITY` rather than a sequence default: its sequence is internal,
+     * so the `INSERT`-only environment roles need no privilege on it.
+     */
+    seq: bigint("seq", { mode: "number" }).generatedAlwaysAsIdentity(),
   },
   (t) => [unique(AGENT_ACTIONS_STEP_UNIQUE).on(t.proposalId, t.stepIndex)],
 );

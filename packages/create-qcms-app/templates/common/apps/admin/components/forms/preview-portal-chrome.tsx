@@ -16,11 +16,6 @@ export interface PreviewBrand {
   readonly logoSrc: string | undefined;
 }
 
-export interface PreviewRailQuestion {
-  readonly key: string;
-  readonly label: string;
-}
-
 /** The form's own Back and Continue or Submit, which step the preview and store nothing. */
 export interface PreviewStepNav {
   readonly canGoBack: boolean;
@@ -31,7 +26,6 @@ export interface PreviewStepNav {
 
 interface RailNavigation {
   readonly onJump: (cursor: number) => void;
-  readonly onQuestion: (key: string) => void;
 }
 
 const MARKER =
@@ -144,34 +138,15 @@ function RailItem({
 function StepList({
   steps,
   navigation,
-  questions,
 }: {
   readonly steps: readonly PreviewRailStep[];
   readonly navigation: RailNavigation;
-  readonly questions: readonly PreviewRailQuestion[] | undefined;
 }) {
   return (
     <ol className="flex flex-col gap-1">
       {steps.map((step, index) => (
         <li key={step.stepId}>
           <RailItem step={step} position={index + 1} navigation={navigation} />
-          {questions !== undefined && step.state === "current" && questions.length > 1 ? (
-            <ul className="ms-12 mt-1 flex flex-col gap-0.5">
-              {questions.map((question) => (
-                <li key={question.key}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigation.onQuestion(question.key);
-                    }}
-                    className={`flex min-h-8 items-center rounded-(--radius-control) px-3 text-sm text-(--color-text-muted) underline-offset-4 hover:text-(--color-text) hover:underline ${BUTTON_RESET}`}
-                  >
-                    {question.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
         </li>
       ))}
     </ol>
@@ -181,11 +156,9 @@ function StepList({
 function SideRail({
   steps,
   navigation,
-  questions,
 }: {
   readonly steps: readonly PreviewRailStep[];
   readonly navigation: RailNavigation;
-  readonly questions: readonly PreviewRailQuestion[];
 }) {
   return (
     <nav
@@ -193,7 +166,7 @@ function SideRail({
       data-testid="qcms-preview-step-rail"
       className="hidden w-72 flex-none flex-col gap-4 qcms-cq-lg-flex"
     >
-      <StepList steps={steps} navigation={navigation} questions={questions} />
+      <StepList steps={steps} navigation={navigation} />
       <p className="px-3 text-xs leading-relaxed text-(--color-text-muted)">
         {t("builder.preview.portal.hint")}
       </p>
@@ -240,7 +213,7 @@ function RailFold({
         aria-label={t("builder.preview.portal.rail")}
         className="mx-auto w-full max-w-2xl px-2 pb-3"
       >
-        <StepList steps={steps} navigation={navigation} questions={undefined} />
+        <StepList steps={steps} navigation={navigation} />
       </nav>
     </details>
   );
@@ -304,10 +277,8 @@ export function PreviewPortalChrome({
   mode,
   progress,
   steps,
-  questions,
   nav,
   onJump,
-  onQuestion,
   children,
 }: {
   readonly brand: PreviewBrand;
@@ -315,16 +286,13 @@ export function PreviewPortalChrome({
   /** `undefined` while no step is shown. */
   readonly progress: string | undefined;
   readonly steps: readonly PreviewRailStep[];
-  /** The shown step's questions, which the side rail lists under it. */
-  readonly questions: readonly PreviewRailQuestion[];
   /** `undefined` while no step is shown, which is when the form has no actions either. */
   readonly nav: PreviewStepNav | undefined;
   readonly onJump: (cursor: number) => void;
-  readonly onQuestion: (key: string) => void;
   readonly children: ReactNode;
 }) {
   const sideRail = mode === "side-rail" && steps.length > 0;
-  const navigation = { onJump, onQuestion };
+  const navigation = { onJump };
   return (
     <div className="flex min-h-full flex-col" data-testid="qcms-preview-portal">
       <div className="border-b border-(--color-border) bg-(--color-surface)">
@@ -351,7 +319,7 @@ export function PreviewPortalChrome({
             <RailFold key={progress} steps={steps} navigation={navigation} summary={progress} />
           )}
           <div className="mx-auto flex w-full max-w-6xl flex-1 gap-8 px-4 py-6 qcms-cq-sm-py-10">
-            <SideRail steps={steps} navigation={navigation} questions={questions} />
+            <SideRail steps={steps} navigation={navigation} />
             <div className="min-w-0 flex-1">
               <StepCard nav={nav}>{children}</StepCard>
             </div>

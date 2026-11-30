@@ -91,7 +91,8 @@ export async function listProposalSteps(
 
 /**
  * One workspace's agent audit, newest first, read exactly as the access audit is read
- * (workspace owners and the installation administrator).
+ * (workspace owners and the installation administrator). Rows confirmed in the same instant
+ * fall back to insertion order, so one page of a frozen clock's rows has one order.
  */
 export async function listAgentActions(
   exec: Executor,
@@ -107,7 +108,7 @@ export async function listAgentActions(
     .select(actionColumns)
     .from(agentActions)
     .where(where)
-    .orderBy(desc(agentActions.confirmedAt), desc(agentActions.id))
+    .orderBy(desc(agentActions.confirmedAt), desc(agentActions.seq))
     .limit(options.limit ?? 50)
     .offset(options.offset ?? 0);
 
