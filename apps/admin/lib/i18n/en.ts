@@ -2840,8 +2840,12 @@ export const messages = {
   "membership.groups.createEnvironments": "Environments",
   "membership.groups.environmentsHelp":
     "Name every environment this group applies in. There is no value meaning all of them, so an environment added later is covered by no group until somebody adds it to one.",
-  "membership.groups.noEnvironmentPicker":
-    "View forms and Edit forms apply in every environment, so this group names none.",
+  "membership.groups.environmentsEmpty": "Choose environments",
+  /** The trigger's accessible name carries its visible label and its value; the chips alone are not a name. */
+  "membership.groups.environmentsChosen": "Environments: {environments}",
+  "membership.groups.environmentsNone": "Environments: none chosen",
+  "membership.groups.environmentsMenu": "Environments this group applies in",
+  "membership.groups.noEnvironmentPicker": "This group applies in every environment.",
   "membership.groups.createSubmit": "Create group",
   "membership.groups.created":
     "The access group {name} was created. It grants nobody anything until somebody is in it.",
@@ -2880,7 +2884,14 @@ export const messages = {
   "membership.groups.needsRole": "Choose at least one role.",
   "membership.groups.needsEnvironment":
     "Choose at least one environment for Publish forms, View responses or Erase responses.",
-  "membership.groups.previewFor": "People in this group: {count}. They gain and lose:",
+  "membership.groups.previewHeading": "Preview",
+  "membership.groups.previewGains": "People in this group will be able to: {changes}.",
+  "membership.groups.previewGainsMore": "People in this group will also be able to: {changes}.",
+  "membership.groups.previewLosses": "People in this group will no longer be able to: {changes}.",
+  "membership.groups.previewErase": "This cannot be undone.",
+  "membership.groups.previewPeopleOne": "1 person gains it.",
+  "membership.groups.previewPeople": "{count} people gain it.",
+  "membership.groups.previewNobody": "Nobody is in this group, so it grants nobody anything.",
   "membership.groups.selfApproval":
     "You are in this group and the change gives you a response role, or a new environment for one. With Second approval on, another Workspace administrator or a Site administrator approves it. The request lasts 7 days.",
   "membership.groups.selfApprovalNote":

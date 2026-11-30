@@ -59,7 +59,7 @@ export function NewGroupPanel({
         >
           {({ fields, actions, onSubmit }) => (
             <form
-              className="flex min-w-0 flex-col gap-4"
+              className="flex w-full min-w-0 flex-col gap-4"
               data-testid="qcms-group-form"
               noValidate
               onSubmit={onSubmit}

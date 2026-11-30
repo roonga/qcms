@@ -70,6 +70,15 @@ export function holdsForApproval(input: {
   );
 }
 
+/** What the people put into a group that does not exist yet would gain from it. */
+export function groupGains(after: GroupPayload, environments: readonly string[]): AccessDelta {
+  return accessDelta(
+    [],
+    [{ id: "", name: after.name, roles: after.roles, environments: after.environments }],
+    environments,
+  );
+}
+
 /** What the people in a group gain and lose when it changes from `before` to `after`. */
 export function groupChange(
   before: AccessGroup,
