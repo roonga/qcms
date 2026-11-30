@@ -104,7 +104,7 @@ describe("the route-to-cap table", () => {
   });
 });
 
-describe("the agent builder's two columns", () => {
+describe("the builder's two columns", () => {
   it("fill the viewport with no cap and no padding, on both build routes", () => {
     expect(measureFor("/forms/frm_auto_quote/build")).toBe("full");
     expect(measureFor("/forms/new/build")).toBe("full");

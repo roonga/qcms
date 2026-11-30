@@ -171,8 +171,8 @@ function tokenFromUrl(url: string): string {
   return url.slice(url.indexOf(marker) + marker.length);
 }
 
-describe("secure-link minting → 018 verification loop (exit criterion 1)", () => {
-  it("mints a link whose token starts a session pinned to the form", async () => {
+describe("secure-link creating → 018 verification loop (exit criterion 1)", () => {
+  it("creates a link whose token starts a session pinned to the form", async () => {
     const res = await mint(app, { expiresAt: FUTURE, oneTime: false });
     expect(res.status).toBe(201);
     const { links } = (await res.json()) as {
@@ -243,7 +243,7 @@ describe("secure-link minting → 018 verification loop (exit criterion 1)", () 
     expect((await revoke(FORM_ID, linkId)).status).toBe(200);
   });
 
-  it("mints a batch and rejects a count over the documented cap", async () => {
+  it("creates a batch and rejects a count over the documented cap", async () => {
     const res = await mint(app, { expiresAt: FUTURE, oneTime: true, count: 5 });
     expect(res.status).toBe(201);
     const { links } = (await res.json()) as { links: unknown[] };
@@ -346,7 +346,7 @@ describe("a publisher reads links only in its group's environments", () => {
 });
 
 describe("key rotation: old-key links still verify after prepending a new key (exit criterion 2)", () => {
-  it("a link minted under the old key verifies on an app whose key list prepends a new key", async () => {
+  it("a link created under the old key verifies on an app whose key list prepends a new key", async () => {
     const res = await mint(app, { expiresAt: FUTURE, oneTime: false });
     const { links } = (await res.json()) as { links: Array<{ linkId: string; url: string }> };
     const token = tokenFromUrl(links[0]!.url);
@@ -364,7 +364,7 @@ describe("key rotation: old-key links still verify after prepending a new key (e
   });
 });
 
-describe("minting is refused in an environment the form is not live in (#1323)", () => {
+describe("creating is refused in an environment the form is not live in (#1323)", () => {
   async function listIn(environment: string): Promise<string[]> {
     const res = await app.request(`/admin/forms/${FORM_ID}/links`, {
       headers: { ...adminHeaders(), [REQUEST_ENVIRONMENT_HEADER]: environment },
@@ -374,7 +374,7 @@ describe("minting is refused in an environment the form is not live in (#1323)",
     return links.map((link) => link.linkId);
   }
 
-  it("refuses a named environment with no release of the form, and mints nothing there", async () => {
+  it("refuses a named environment with no release of the form, and creates nothing there", async () => {
     const before = await listIn("test");
 
     const res = await mint(app, { environment: "test", expiresAt: FUTURE });
@@ -412,7 +412,7 @@ describe("minting is refused in an environment the form is not live in (#1323)",
     });
   });
 
-  it("mints as before in the environment the form is live in", async () => {
+  it("creates as before in the environment the form is live in", async () => {
     const res = await mint(app, { expiresAt: FUTURE });
 
     expect(res.status).toBe(201);
@@ -421,7 +421,7 @@ describe("minting is refused in an environment the form is not live in (#1323)",
     expect(links[0]?.environment).toBe(DEFAULT_TEST_ENVIRONMENT);
   });
 
-  it("mints once the form becomes live there", async () => {
+  it("creates once the form becomes live there", async () => {
     const formId = FormId.parse("frm_links_it_late");
     await createForm(testDb.db, {
       workspaceId: SEED_WORKSPACE_ID,
@@ -497,8 +497,8 @@ async function newAuditRows(act: () => Promise<Response>): Promise<{
   return { res, rows };
 }
 
-describe("link mints and revokes are audited in the workspace audit (#1272)", () => {
-  it("writes exactly one link row for a batch mint, naming every link it minted", async () => {
+describe("link creates and revokes are audited in the workspace audit (#1272)", () => {
+  it("writes exactly one link row for a batch create, naming every link it created", async () => {
     const agentBefore = await agentActionCount();
     const { res, rows } = await newAuditRows(() =>
       mint(app, { expiresAt: FUTURE, oneTime: true, count: 3 }),
@@ -542,7 +542,7 @@ describe("link mints and revokes are audited in the workspace audit (#1272)", ()
     expect(again.rows).toEqual([]);
   });
 
-  it("writes no row for a refused mint", async () => {
+  it("writes no row for a refused create", async () => {
     const refusals: Array<() => Promise<Response>> = [
       () => mint(app, { environment: "test", expiresAt: FUTURE }),
       () => mint(app, { expiresAt: "2020-01-01T00:00:00.000Z" }),
@@ -587,7 +587,7 @@ describe("link mints and revokes are audited in the workspace audit (#1272)", ()
       }
     }
 
-    it("mints no link when the audit row cannot be written", async () => {
+    it("creates no link when the audit row cannot be written", async () => {
       const before = await listStates(app);
       const res = await failingLinkAudit(() => mint(app, { expiresAt: FUTURE, count: 2 }));
       expect(res.status).toBe(500);
@@ -607,7 +607,7 @@ describe("link mints and revokes are audited in the workspace audit (#1272)", ()
 });
 
 describe("second approval does not cover links (criterion 29)", () => {
-  it("mints and revokes in prod with the rule on", async () => {
+  it("creates and revokes in prod with the rule on", async () => {
     await setRequireSecondApprover(testDb.db, SEED_WORKSPACE_ID, true);
     try {
       const minted = await mint(app, { expiresAt: FUTURE });

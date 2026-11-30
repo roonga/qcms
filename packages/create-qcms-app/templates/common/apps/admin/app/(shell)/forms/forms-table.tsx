@@ -16,7 +16,7 @@ export function FormsTable({
 }: {
   readonly rows: readonly FormListItem[];
   readonly canOperate: boolean;
-  /** Whether a row's form offers the agent builder. */
+  /** Whether a row's form offers the builder. */
   readonly canBuild?: (form: FormListItem) => boolean;
   readonly readOnly?: (form: FormListItem) => boolean;
 }) {

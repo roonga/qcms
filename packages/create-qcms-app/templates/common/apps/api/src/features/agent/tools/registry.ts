@@ -97,7 +97,7 @@ export const AGENT_PROPOSE_TOOL_NAMES = ["propose_plan"] as const;
 const PROPOSE: ReadonlySet<string> = new Set<string>(AGENT_PROPOSE_TOOL_NAMES);
 
 /**
- * The agent builder's own tools: the draft-scoped edits and the wizard opener. Each needs the
+ * The builder's own tools: the draft-scoped edits and the wizard opener. Each needs the
  * builder's port, which only its screen on its form's own route provides.
  */
 export const AGENT_BUILDER_TOOL_NAMES = [
@@ -121,7 +121,7 @@ export const BUILDER_EDIT_TOOLS: Readonly<Record<string, BuilderEditOp>> = Objec
 export const OPEN_WIZARD_TOOL: AgentToolName = "open_publish_wizard";
 
 /**
- * The read tools the agent builder offers: its form, that form's versions and the library.
+ * The read tools the builder offers: its form, that form's versions and the library.
  * The builder reaches no response, link, webhook or erasure, and changes no release.
  */
 export const BUILDER_READ_TOOLS: readonly AgentToolName[] = Object.freeze([
@@ -1016,6 +1016,13 @@ function questionRecipes(input: unknown): {
 }
 
 /**
+ * On every edit result, so the model is never told an edit applied without being told in the
+ * same breath that it is proposed: the browser saves the turn's edits once the turn ends,
+ * and a workspace setting can still refuse one there.
+ */
+const NOT_SAVED = { saved: false, savedBy: "turn-end" } as const;
+
+/**
  * One edit over the turn's working draft. A refusal is returned for the model to correct, and
  * an applied edit reports the draft's advisory verdict as it will stand after it.
  */
@@ -1029,10 +1036,11 @@ async function builderEdit(
   port(builder.mintEdits, `edit ${op}`);
   const before = state.workingDraft ?? builder.draft;
   const outcome = applyBuilderEdit(before, op, input, state.edits.length);
-  if (!outcome.ok) return { accepted: false, reason: outcome.reason };
+  if (!outcome.ok) return { ...NOT_SAVED, accepted: false, reason: outcome.reason };
   const unsaved = unsavedReference(before, outcome.definition, ctx, state);
   if (unsaved !== undefined) {
     return {
+      ...NOT_SAVED,
       accepted: false,
       reason:
         `${unsaved} is a proposed question, not yet in the question library, so no edit may ` +
@@ -1043,6 +1051,7 @@ async function builderEdit(
   state.edits.push(recordEdit(state, op, outcome.definition));
   const { issues, warnings } = await port(ctx.validate, `edit ${op}`)(outcome.definition);
   return {
+    ...NOT_SAVED,
     accepted: true,
     edit: state.edits.length,
     valid: issues.length === 0,
@@ -1102,10 +1111,10 @@ function appearanceEdit(
     input,
     state.edits.length,
   );
-  if (!outcome.ok) return { accepted: false, reason: outcome.reason };
+  if (!outcome.ok) return { ...NOT_SAVED, accepted: false, reason: outcome.reason };
   state.workingAppearance = outcome.appearance;
   state.edits.push(recordEdit(state, "appearance", state.workingDraft ?? builder.draft));
-  return { accepted: true, edit: state.edits.length };
+  return { ...NOT_SAVED, accepted: true, edit: state.edits.length };
 }
 
 /** Records the request and executes nothing: the browser opens the wizard once the turn ends. */

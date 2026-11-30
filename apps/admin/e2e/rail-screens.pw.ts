@@ -12,6 +12,8 @@ test.describe.configure({ mode: "serial" });
 const EMAIL = uniqueAdminEmail("rail561");
 
 const FORM_ID = "frm_auto_quote";
+/* The seeded draft's own title, which every form screen names in its tab in place of the id. */
+const FORM_NAME = "Vehicle insurance quote";
 const STEP_ID = "stp_history";
 const STEP_TITLE = "Driving history";
 
@@ -41,43 +43,43 @@ function screens(): readonly Screen[] {
       path: `/forms/${FORM_ID}`,
       current: "section:builder",
       children: true,
-      title: `Form details: ${FORM_ID} - QCMS`,
+      title: `Form details: ${FORM_NAME} - QCMS`,
     },
     {
       path: `/forms/${FORM_ID}/rules`,
       current: "section:rules",
       children: true,
-      title: `Rules: ${FORM_ID} - QCMS`,
+      title: `Rules: ${FORM_NAME} - QCMS`,
     },
     {
       path: `/forms/${FORM_ID}/preview`,
       current: "section:preview",
       children: true,
-      title: `Preview: ${FORM_ID} - QCMS`,
+      title: `Preview: ${FORM_NAME} - QCMS`,
     },
     {
       path: `/forms/${FORM_ID}/versions`,
       current: "section:versions",
       children: true,
-      title: `Versions: ${FORM_ID} - QCMS`,
+      title: `Versions: ${FORM_NAME} - QCMS`,
     },
     {
       path: `/forms/${FORM_ID}/publish`,
       current: "section:publish",
       children: true,
-      title: `Publish: ${FORM_ID} - QCMS`,
+      title: `Publish: ${FORM_NAME} - QCMS`,
     },
     {
       path: `/forms/${FORM_ID}/versions/1`,
       current: "section:versions",
       children: true,
-      title: `Version 1: ${FORM_ID} - QCMS`,
+      title: `Version 1: ${FORM_NAME} - QCMS`,
     },
     {
       path: `/forms/${FORM_ID}/move`,
       current: "section:move",
       children: true,
-      title: `Move form: ${FORM_ID} - QCMS`,
+      title: `Move form: ${FORM_NAME} - QCMS`,
       rowHidden: true,
     },
   ];

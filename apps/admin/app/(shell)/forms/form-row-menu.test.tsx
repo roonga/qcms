@@ -49,14 +49,14 @@ describe("the forms list row menu", () => {
     expect(screen.getByRole("menuitem", { name: t("forms.tab.builder") })).toBeTruthy();
   });
 
-  it("offers the agent builder only where the page says the caller may build", async () => {
+  it("offers the builder only where the page says the caller may build", async () => {
     await open(true, true);
     expect(
       screen.getByRole("menuitem", { name: "Edit with the agent builder" }).getAttribute("href"),
     ).toBe("/forms/frm_alpha/build");
   });
 
-  it("leaves the agent builder out when the flag is off or the caller may not edit", async () => {
+  it("leaves the builder out when the flag is off or the caller may not edit", async () => {
     await open(true, false);
     expect(screen.queryByRole("menuitem", { name: t("forms.menu.agentBuilder") })).toBeNull();
   });

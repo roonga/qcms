@@ -8,7 +8,7 @@ export const MEASURE_CLASS = {
   list: "max-w-measure-list",
   log: "max-w-measure-log",
   wide: "max-w-measure-wide",
-  /** The agent builder's two columns fill the viewport edge to edge, with no rail beside them. */
+  /** The builder's two columns fill the viewport edge to edge, with no rail beside them. */
   full: "max-w-none",
 } as const;
 

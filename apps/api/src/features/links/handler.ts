@@ -72,7 +72,7 @@ function newLinkId(): LinkId {
   return LinkId.parse(`lnk_${hex}`);
 }
 
-// Reuses `environmentPrefix` so a minted URL cannot disagree with the prefix the API
+// Reuses `environmentPrefix` so a created URL cannot disagree with the prefix the API
 // actually mounts its respondent groups under.
 function linkUrl(deps: Deps, token: string, environment: string): string {
   const prefix = environmentPrefix(environment);
@@ -99,7 +99,7 @@ export function makeMintLinksHandler(deps: Deps): RouteHandler<typeof mintLinksR
     const formId = requireFormId(c.req.valid("param").id);
     const { environment: named, expiresAt, oneTime, count } = c.req.valid("json");
     const now = deps.clock.now();
-    // From the body, not the switcher header: minting distributes a link, so the caller
+    // From the body, not the switcher header: creating distributes a link, so the caller
     // must state the environment rather than inherit it.
     const environment = requireEnvironment(deps, named);
     const actor = actorOf(c);
@@ -119,7 +119,7 @@ export function makeMintLinksHandler(deps: Deps): RouteHandler<typeof mintLinksR
 
     const expiresAtIso = expiry.toISOString();
     const site = agentStepSite(c);
-    // One transaction over the batch and its audit rows, so a mint that fails halfway mints no link and
+    // One transaction over the batch and its audit rows, so a create that fails halfway creates no link and
     // writes no audit row, and no link exists without its row.
     const links = await deps.databases.control.transaction(async (tx) => {
       const minted: Array<{ linkId: string; environment: string; url: string; expiresAt: string }> =

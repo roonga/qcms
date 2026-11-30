@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n/en";
 import { eraseUnavailable } from "@/lib/forms/role-states";
 import { mayEraseResponses } from "@/lib/ops/erasure";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
+import { operationsTitleSubject } from "@/lib/server/form-title";
 import { secureCookies } from "@/lib/server/config";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { getForm } from "@/lib/server/forms";
@@ -23,7 +24,7 @@ export async function generateMetadata({
   readonly params: Promise<{ formId: string }>;
 }): Promise<Metadata> {
   const { formId } = await params;
-  return pageMetadata(formSectionName("erase", formId));
+  return pageMetadata(formSectionName("erase", await operationsTitleSubject(formId)));
 }
 
 /**

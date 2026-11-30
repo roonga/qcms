@@ -208,7 +208,7 @@ export function AssistantProvider({
   );
 }
 
-/** The dock is not part of the agent builder, which carries its own assistant pane. */
+/** The dock is not part of the builder, which carries its own assistant pane. */
 export function AssistantButtonSlot() {
   const control = useAssistant();
   const pathname = usePathname();

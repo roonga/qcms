@@ -26,6 +26,18 @@ const NEW_QUESTION_DIRECTIVE = "#qcms-fake-new:";
  */
 const MEMBER_DIRECTIVE = "#qcms-fake-who:";
 
+/**
+ * The workspace a library step names rather than leaving to the screen. A spec creates the
+ * workspace itself, so its id cannot be canned either.
+ */
+const WORKSPACE_DIRECTIVE = "#qcms-fake-ws:";
+
+/**
+ * The question a step names where the screen's facts carry none, which is every builder turn:
+ * its facts are the form's. A spec creates the question, so its id cannot be canned.
+ */
+const QUESTION_DIRECTIVE = "#qcms-fake-q:";
+
 export const FAKE_SCRIPTS = [
   "default",
   "rogue-publish",
@@ -106,7 +118,7 @@ export const FAKE_SCRIPTS = [
   "propose-workspace-settings",
   "propose-theme-derive",
   "propose-theme-save",
-  // The agent builder's own turns: card-less edits, the Undo report, the wizard, a library
+  // The builder's own turns: card-less edits, the Undo report, the wizard, a library
   // write on its card, an injected publish and the per-turn edit cap.
   "builder-edits",
   "builder-undo",
@@ -119,6 +131,8 @@ export const FAKE_SCRIPTS = [
   // Library steps held for the preview rather than put on a card, and an injected save.
   "builder-held",
   "builder-held-injection",
+  "builder-held-save-draft",
+  "builder-held-new-version",
 ] as const;
 
 /** Asserted present under `summary` and absent everywhere under `off`. */
@@ -388,6 +402,10 @@ function directiveWord(prompt: readonly PromptMessage[]): string {
 
 function newSlug(prompt: readonly PromptMessage[]): string {
   return `fake-new-${directiveWord(prompt).replaceAll("_", "-")}`;
+}
+
+function namedWorkspace(prompt: readonly PromptMessage[]): string | undefined {
+  return wordAfter(userText(prompt), WORKSPACE_DIRECTIVE);
 }
 
 /**
@@ -788,6 +806,8 @@ function questionFacts(prompt: readonly PromptMessage[]): Record<string, unknown
 }
 
 function factQuestionId(prompt: readonly PromptMessage[]): string {
+  const named = wordAfter(userText(prompt), QUESTION_DIRECTIVE);
+  if (named !== undefined) return named;
   const questionId = questionFacts(prompt)["questionId"];
   return typeof questionId === "string" ? questionId : "q_absent";
 }
@@ -1538,6 +1558,7 @@ function planBuilderWizardStep(prompt: readonly PromptMessage[]): StreamPart[] {
 /** `builder-library-question`: a new library question is held for its card, never an edit (Q22, Q23). */
 function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] {
   if (toolCallCount(prompt, "propose_plan") === 0) {
+    const workspaceId = namedWorkspace(prompt);
     const input = {
       steps: [
         {
@@ -1545,6 +1566,7 @@ function planBuilderLibraryStep(prompt: readonly PromptMessage[]): StreamPart[] 
           args: {
             slug: newSlug(prompt),
             definition: fakeQuestionDefinition(newQuestionId(prompt)),
+            ...(workspaceId === undefined ? {} : { workspaceId }),
           },
           placement: { stepId: firstStepId(prompt) },
         },
@@ -1665,6 +1687,28 @@ function heldQuestionSteps(prompt: readonly PromptMessage[]): unknown[] {
   });
 }
 
+/**
+ * `builder-held-save-draft` and `builder-held-new-version`: a held plan over a question that
+ * already exists, so the propose gate resolves its owner rather than reading an argument.
+ */
+function planHeldRewriteStep(
+  prompt: readonly PromptMessage[],
+  kind: "question.saveDraft" | "question.newVersion",
+): StreamPart[] {
+  if (toolCallCount(prompt, "propose_plan") === 0) {
+    const questionId = factQuestionId(prompt);
+    const args =
+      kind === "question.saveDraft"
+        ? { questionId, version: 1, definition: fakeQuestionDefinition(questionId) }
+        : { questionId };
+    return [
+      ...textParts("This wording needs your Confirm before the form can use it.", "t0"),
+      ...oneCall("propose_plan", { steps: [{ kind, args }] }),
+    ];
+  }
+  return [...textParts("That one is left as it stands.", "t1"), finishPart("stop")];
+}
+
 /** `builder-held`: new questions held for the preview, with no card (Q23). */
 function planBuilderHeldStep(prompt: readonly PromptMessage[]): StreamPart[] {
   if (toolCallCount(prompt, "propose_plan") === 0) {
@@ -1722,6 +1766,8 @@ const STATEFUL_PLANNERS: Readonly<
   "builder-first-edits": planBuilderFirstEditsStep,
   "builder-appearance": (prompt) => planBuilderAppearanceStep(prompt),
   "builder-held": (prompt) => planBuilderHeldStep(prompt),
+  "builder-held-save-draft": (prompt) => planHeldRewriteStep(prompt, "question.saveDraft"),
+  "builder-held-new-version": (prompt) => planHeldRewriteStep(prompt, "question.newVersion"),
   "builder-held-injection": (prompt) => planBuilderHeldInjectionStep(prompt),
 };
 

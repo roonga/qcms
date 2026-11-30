@@ -8,7 +8,7 @@ import {
   listQuestions,
   listWorkspaces,
 } from "@roonga/qcms-db";
-import { getForm, getWorkspace } from "@roonga/qcms-db";
+import { getForm, getQuestion, getWorkspace } from "@roonga/qcms-db";
 import type { QuestionRow, QuestionVersionRow } from "@roonga/qcms-db";
 import {
   Appearance,
@@ -229,7 +229,7 @@ async function buildScreenContext(args: {
   readonly viewerZone?: string | undefined;
   /** The screen's own form draft, resolved after its cell check, for the preamble. */
   readonly draft?: () => Promise<FormDefinition | undefined>;
-  /** The agent builder's ports, which only its form's own route builds. */
+  /** The builder's ports, which only its form's own route builds. */
   readonly builder?: () => Promise<BuilderPort>;
 }): Promise<AgentContext> {
   const screen = SCREENS[args.screen];
@@ -296,7 +296,7 @@ function builderTools(builder: BuilderPort | undefined): readonly AgentToolName[
 /**
  * The read tools this caller holds a cell for. The screen decides two things: a tool that
  * stages for the apply-draft card exists where that card does, since the builder is what runs
- * it, and the agent builder keeps to its own read set.
+ * it, and the builder keeps to its own read set.
  */
 function grantedReadTools(
   build: ScreenBuildInput,
@@ -305,7 +305,7 @@ function grantedReadTools(
 ): readonly AgentToolName[] {
   return AGENT_READ_TOOL_NAMES.filter((name) => {
     if (stagesForApplyDraft(name) && screen !== APPLY_DRAFT_SCREEN) return false;
-    // The agent builder reaches the form, its versions and the library: no response, link,
+    // The builder reaches the form, its versions and the library: no response, link,
     // webhook or erasure read, and no release change.
     if (screen === BUILDER_SCREEN && !BUILDER_READ_TOOLS.includes(name)) return false;
     if (isFixedTextTool(name)) return true;
@@ -370,6 +370,7 @@ function actionPorts(args: {
           savedDraft: (formId) => savedDraftsFor(args.deps, formId),
           subjectAllows: (request) => subjectAllows(args.build, request),
           questionIdTaken: (questionId) => questionIdTaken(args.deps, questionId),
+          questionWorkspace: (request) => questionWorkspace(args.deps, request),
           requireSecondApprover: await secondApproverFor(args.deps, {
             formId: screenForm,
             workspaceId,
@@ -488,6 +489,35 @@ async function subjectWorkspace(
   if ("workspaceId" in subject) return subject.workspaceId;
   if ("formId" in subject) return (await resolveForm(build, subject.formId)).workspaceId;
   return (await resolveQuestion(build, subject.questionId)).workspaceId;
+}
+
+/**
+ * Where a question step would write, for the propose-time pin gate: the workspace a
+ * create names, or the owner of the question a save or a new version names. Only the
+ * gate's own verdict is reported, so no workspace this caller lacks is named anywhere.
+ */
+async function questionWorkspace(
+  deps: Deps,
+  request: {
+    readonly workspaceId?: string | undefined;
+    readonly questionId?: string | undefined;
+  },
+): Promise<{ readonly workspaceId: string; readonly isShared: boolean } | undefined> {
+  const named = request.workspaceId ?? (await questionOwner(deps, request.questionId));
+  if (named === undefined) return undefined;
+  const workspace = await getWorkspace(deps.databases.control, named);
+  if (workspace === undefined) return undefined;
+  return { workspaceId: named, isShared: workspace.isShared };
+}
+
+async function questionOwner(
+  deps: Deps,
+  questionId: string | undefined,
+): Promise<string | undefined> {
+  if (questionId === undefined) return undefined;
+  const parsed = parseQuestionId(questionId);
+  if (!parsed.ok) return undefined;
+  return (await getQuestion(deps.databases.control, parsed.value))?.workspaceId;
 }
 
 /** R6's own question: an id used before is never reused, whatever its question's state. */

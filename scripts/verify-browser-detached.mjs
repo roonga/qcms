@@ -16,6 +16,7 @@ import {
   readdirSync,
   readlinkSync,
   renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -25,10 +26,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { scratchPath } from "./agent-scratch.mjs";
 import {
+  MAX_PORT_SEAT,
+  MIN_PORT_SEAT,
   PORT_SEAT_ENV_VAR,
   assertPortSeatChosen,
+  harnessPort,
   harnessPorts,
   resolvePortSeat,
+  stablePort,
   withoutTrailingSlash,
 } from "./ports.mjs";
 
@@ -384,12 +389,110 @@ function sleep(ms) {
 }
 
 /**
+ * The dev-server output roots, and nothing else: `.next` beside each one holds a
+ * production build, which a clear must never discard.
+ */
+export const DEV_BUILD_DIRECTORIES = ["apps/admin/.next-dev", "apps/portal/.next-dev"];
+
+/**
+ * @param {string} repoRoot
+ * @param {string} relative
+ * @returns {string}
+ */
+export function devBuildPath(repoRoot, relative) {
+  const root = withoutTrailingSlash(repoRoot);
+  const path = join(root, relative);
+  if (root === "" || !path.startsWith(`${root}/`) || !path.endsWith("/.next-dev")) {
+    throw new Error(`refusing to clear ${path}: not a .next-dev directory inside ${root}`);
+  }
+  return path;
+}
+
+/**
+ * Every seat's admin and portal ports, dev servers and harness alike. `.next-dev` belongs
+ * to the checkout rather than to a seat, so a server at any seat of this tree is using the
+ * folders a clear would remove.
+ *
+ * @returns {number[]}
+ */
+export function devServerPorts() {
+  /** @type {number[]} */
+  const ports = [];
+  for (let seat = MIN_PORT_SEAT; seat <= MAX_PORT_SEAT; seat += 1) {
+    for (const service of /** @type {("admin" | "portal")[]} */ (["admin", "portal"])) {
+      ports.push(stablePort(service, seat), harnessPort(service, seat));
+    }
+  }
+  return [...new Set(ports)].sort((a, b) => a - b);
+}
+
+/**
+ * A holder whose own process cannot be attributed may be this checkout's, so it refuses the clear. One with no readable pid at all cannot be: it
+ * answers from another PID namespace, which a dev server started here never does, and on a shared host that is a neighbour's published container port.
+ *
+ * @param {PortListener} listener
+ * @returns {boolean}
+ */
+function mayServeThisCheckout(listener) {
+  if (isOwnProcess(listener.ownership)) return true;
+  return listener.ownership === "unattributable" && listener.pid !== undefined;
+}
+
+/**
+ * Starting a suite over a warm `.next-dev` fails the first admin specs at sign-in, so the dev output is cleared before the run, and refused rather
+ * than forced while anything that may be serving from it is up: another seat's run in this tree shares these folders. The question is the checkout
+ * and nothing else, so `other-run` is not asked for here, a neighbouring worktree's run having `.next-dev` of its own.
+ *
+ * @param {{ repoRoot?: string; ports?: number[]; listeners?: (ports: number[]) => PortListener[]; ownership?: (pid: number | undefined, options?: { repoRoot?: string; isForeignSupervisor?: (pid: number) => boolean }) => PortOwnership; remove?: (path: string) => void; exists?: (path: string) => boolean; note?: (line: string) => void }} [options]
+ * @returns {{ cleared: string[]; blockedBy: PortListener[] }}
+ */
+export function clearDevBuilds({
+  repoRoot = REPO_ROOT,
+  ports = devServerPorts(),
+  listeners = listenersOnPorts,
+  ownership = ownershipOf,
+  remove = (path) => {
+    rmSync(path, { recursive: true, force: true });
+  },
+  exists = existsSync,
+  note = () => {},
+} = {}) {
+  const blockedBy = listeners(ports)
+    .map((listener) => ({
+      ...listener,
+      ownership: ownership(listener.pid, { repoRoot, isForeignSupervisor: () => false }),
+    }))
+    .filter((listener) => mayServeThisCheckout(listener));
+
+  if (blockedBy.length > 0) {
+    note(
+      `leaving ${DEV_BUILD_DIRECTORIES.join(" and ")} in place: something that may be serving ` +
+        `from them is up (${blockedBy.map(describeForeignListener).join(", ")} as ` +
+        "port:pid:grounds).",
+    );
+    note("Stop that run or dev server first if the suite fails at sign-in.");
+    return { cleared: [], blockedBy };
+  }
+
+  /** @type {string[]} */
+  const cleared = [];
+  for (const relative of DEV_BUILD_DIRECTORIES) {
+    const path = devBuildPath(repoRoot, relative);
+    if (!exists(path)) continue;
+    remove(path);
+    cleared.push(relative);
+  }
+  if (cleared.length > 0) note(`cleared stale dev build output: ${cleared.join(", ")}`);
+  return { cleared, blockedBy: [] };
+}
+
+/**
  * `setsid` puts the run in a session of its own, which is what makes it survive the
  * harness killing the shell that asked for it. The supervisor runs there rather than the
  * suite itself, because the heartbeat, the rc file and the signal handler all need a
  * process that outlives the caller and knows the suite's process group.
  *
- * @param {{ command?: string[]; directory?: string; environment?: NodeJS.ProcessEnv; out?: (line: string) => void; repoRoot?: string; confirmMs?: number; platform?: NodeJS.Platform }} options
+ * @param {{ command?: string[]; directory?: string; environment?: NodeJS.ProcessEnv; out?: (line: string) => void; repoRoot?: string; confirmMs?: number; platform?: NodeJS.Platform; clearDev?: typeof clearDevBuilds }} options
  * @returns {Promise<{ code: number; directory: string; pid?: number }>}
  */
 export async function startDetached({
@@ -402,6 +505,7 @@ export async function startDetached({
   repoRoot = REPO_ROOT,
   confirmMs = START_CONFIRM_MS,
   platform = process.platform,
+  clearDev = clearDevBuilds,
 } = {}) {
   // Refused rather than ported: this needs a session of its own, a process group to
   // signal, and `/proc/<pid>/cwd`, and Windows has no equivalent of any of the three.
@@ -426,6 +530,8 @@ export async function startDetached({
     out(`Wait for it, or stop it with: pnpm verify:browser:stop ${laneDirectory}`);
     return { code: EXIT_USAGE, directory: laneDirectory };
   }
+
+  clearDev({ repoRoot, note: out });
 
   // `fresh`: the four files belong to this run, and the check above has just shown that no
   // live run owns the ones a finished run left behind.
@@ -1019,7 +1125,7 @@ function gitEntryExists(path) {
  * `other-run`. Nothing else is signalled.
  *
  * @param {number | undefined} pid
- * @param {{ ancestors?: Set<number>; repoRoot?: string; parent?: (pid: number) => number | undefined; workingDirectory?: (pid: number) => string | undefined; checkoutRoot?: (directory: string) => string | undefined }} options
+ * @param {{ ancestors?: Set<number>; repoRoot?: string; parent?: (pid: number) => number | undefined; workingDirectory?: (pid: number) => string | undefined; checkoutRoot?: (directory: string) => string | undefined; isForeignSupervisor?: (pid: number) => boolean }} options
  * @returns {PortOwnership}
  */
 export function ownershipOf(

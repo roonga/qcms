@@ -486,7 +486,7 @@ button {
   color: inherit;
 }
 
-/* The agent builder names its form beside the mode's title, and carries no rail to toggle. */
+/* The builder names its form beside the mode's title, and carries no rail to toggle. */
 .qcms-builderbar {
   max-inline-size: 100%;
 }
