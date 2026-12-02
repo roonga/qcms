@@ -345,6 +345,9 @@ test("an owner erases one response by its session id from the form's Erase scree
   await signInWithTotp(page, OPERATOR, operatorSecret);
   await chooseEnvironment(page, "prod");
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
+  // A tab is a client control, unlike the rail row it replaced: press it before the strip
+  // is listening and the press reaches nothing.
+  await waitForHydration(page);
 
   // The owner holds the erase cell in prod, so the tabs offer the screen beside Availability.
   await page
