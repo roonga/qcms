@@ -128,9 +128,12 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(crumbs.getByRole("link", { name: "Responses", exact: true })).toBeVisible();
     await expect(crumbs.locator('[aria-current="page"]')).toHaveText(revised);
-    const rail = page.getByTestId("qcms-operations-form-rail");
+    const rail = page.getByTestId("qcms-operations-rail");
     await expect(rail.locator("summary.qcms-rail__summary")).not.toBeEmpty();
-    await expect(rail.getByRole("link", { name: "All forms", exact: true })).toBeVisible();
+    await expect(
+      rail.locator(`[data-rail-item="form:${FORM_ID}"]`),
+      "the rail marks the form these responses belong to",
+    ).toHaveAttribute("aria-current", "page");
 
     await expect(page.getByRole("heading", { name: `Response ${revised}` })).toHaveCount(1);
 

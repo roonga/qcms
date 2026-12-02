@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { ErasureElsewhereOffer } from "@/components/ops/erasure-elsewhere";
+import { OperationsFormScreen } from "@/components/ops/operations-form-screen";
 import { ResponseActions } from "@/components/ops/response-actions";
 import { ResponseDetail } from "@/components/ops/response-detail";
 import { TombstoneCard } from "@/components/ops/tombstone-card";
@@ -79,41 +80,47 @@ export default async function ResponseDetailPage({
         : undefined;
     if (response.code === "RESPONSE_NOT_FOUND" && tombstone === undefined) notFound();
     return (
-      <div className="flex flex-col gap-6">
-        <FormPageHeader {...withStatus} />
-        <Link className="qcms-text-link" href={responsesHref(formId)}>
-          {t("ops.detail.back")}
-        </Link>
-        {tombstone === undefined ? (
-          <Alert variant="error">{t("ops.detail.loadFailed", { message: response.message })}</Alert>
-        ) : (
-          <TombstoneCard tombstone={tombstone} />
-        )}
-        <ErasureElsewhereOffer others={elsewhere} secureCookies={secureCookies()} />
-      </div>
+      <OperationsFormScreen formId={formId} current="responses">
+        <div className="flex flex-col gap-6">
+          <FormPageHeader {...withStatus} />
+          <Link className="qcms-text-link" href={responsesHref(formId)}>
+            {t("ops.detail.back")}
+          </Link>
+          {tombstone === undefined ? (
+            <Alert variant="error">
+              {t("ops.detail.loadFailed", { message: response.message })}
+            </Alert>
+          ) : (
+            <TombstoneCard tombstone={tombstone} />
+          )}
+          <ErasureElsewhereOffer others={elsewhere} secureCookies={secureCookies()} />
+        </div>
+      </OperationsFormScreen>
     );
   }
 
   const { pins, labels, failed } = await resolveLabels(session, formId, response.data.formVersion);
 
   return (
-    <div className="flex flex-col gap-6">
-      <FormPageHeader {...withStatus} actions={<ResponseActions offered={erasable} />} />
-      <Link className="qcms-text-link" href={responsesHref(formId)}>
-        {t("ops.detail.back")}
-      </Link>
-      <ErasureElsewhereOffer others={elsewhere} secureCookies={secureCookies()} />
-      <ResponseDetail
-        environment={shown ?? t("environment.unknown")}
-        detail={response.data}
-        pins={pins}
-        labels={labels}
-        labelsFailed={failed}
-        linksHref={`/operations/forms/${encodeURIComponent(formId)}/links`}
-        erase={eraseSessionAction.bind(null, formId, shown)}
-        unflag={unflagResponseAction.bind(null, formId, shown)}
-      />
-    </div>
+    <OperationsFormScreen formId={formId} current="responses">
+      <div className="flex flex-col gap-6">
+        <FormPageHeader {...withStatus} actions={<ResponseActions offered={erasable} />} />
+        <Link className="qcms-text-link" href={responsesHref(formId)}>
+          {t("ops.detail.back")}
+        </Link>
+        <ErasureElsewhereOffer others={elsewhere} secureCookies={secureCookies()} />
+        <ResponseDetail
+          environment={shown ?? t("environment.unknown")}
+          detail={response.data}
+          pins={pins}
+          labels={labels}
+          labelsFailed={failed}
+          linksHref={`/operations/forms/${encodeURIComponent(formId)}/links`}
+          erase={eraseSessionAction.bind(null, formId, shown)}
+          unflag={unflagResponseAction.bind(null, formId, shown)}
+        />
+      </div>
+    </OperationsFormScreen>
   );
 }
 

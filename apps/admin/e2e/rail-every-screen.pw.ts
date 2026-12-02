@@ -29,8 +29,8 @@ function screens(): readonly { readonly path: string; readonly testId: string }[
     { path: "/me/access", testId: "qcms-my-access-rail" },
     { path: "/operations", testId: "qcms-operations-rail" },
     // One operational screen of a form stands for the six its own sweep walks: they carry
-    // the other rail a form has.
-    { path: `/operations/forms/${FORM_ID}/responses`, testId: "qcms-operations-form-rail" },
+    // the area's rail, with the form's own screens in tabs.
+    { path: `/operations/forms/${FORM_ID}/responses`, testId: "qcms-operations-rail" },
     { path: "/responses", testId: "qcms-operations-rail" },
     { path: "/responses/erasures", testId: "qcms-erasures-rail" },
     { path: "/webhooks", testId: "qcms-webhooks-rail" },

@@ -5,7 +5,7 @@ import { t } from "../i18n/en.ts";
 
 import type { OperationsFormRow } from "./operations-forms.ts";
 
-/** The contexts a form has under Operations, in the order a rail offers them. */
+/** The contexts a form has under Operations, in the order its tabs offer them. */
 export const FORM_OPERATIONAL_CONTEXTS = [
   "responses",
   "links",
@@ -42,6 +42,16 @@ export function formContextHref(formId: string, context: FormContext): string {
 export function heldFormContexts(capabilities: readonly string[]): readonly FormContext[] {
   const held = new Set(capabilities);
   return FORM_OPERATIONAL_CONTEXTS.filter((context) => held.has(ADMITTING_CELL[context]));
+}
+
+/** The tabs one form's screens offer: what these cells admit, plus the screen being served. */
+export function offeredFormContexts(
+  current: FormContext,
+  held: readonly FormContext[],
+): readonly FormContext[] {
+  return FORM_OPERATIONAL_CONTEXTS.filter(
+    (context) => context === current || held.includes(context),
+  );
 }
 
 /** The contexts this row admits, in {@link FORM_OPERATIONAL_CONTEXTS} order. */

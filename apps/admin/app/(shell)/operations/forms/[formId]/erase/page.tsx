@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { KnownTargetErasure } from "@/components/ops/known-target-erasure";
+import { OperationsFormScreen } from "@/components/ops/operations-form-screen";
 import { environmentLabel, shownEnvironment } from "@/lib/environment";
 import { t } from "@/lib/i18n/en";
 import { eraseUnavailable } from "@/lib/forms/role-states";
@@ -53,24 +54,26 @@ export default async function FormErasePage({
   const header = { formId, section: "erase" } as const;
 
   return (
-    <div className="flex flex-col gap-6">
-      <FormPageHeader {...(form.ok ? { ...header, form: form.data } : header)} />
-      {erasable ? (
-        <>
-          <p className="text-sm text-(--color-text-muted)">
-            {t("ops.erase.known.intro", { environment: environmentLabel(environment) })}
-          </p>
-          <KnownTargetErasure
-            key={shown}
-            environment={environment}
-            lookup={erasureLookupAction.bind(null, formId, shown)}
-            erase={eraseSessionAction.bind(null, formId, shown)}
-            secureCookies={secureCookies()}
-          />
-        </>
-      ) : (
-        <Alert variant="info">{eraseUnavailable(environment)}</Alert>
-      )}
-    </div>
+    <OperationsFormScreen formId={formId} current="erase">
+      <div className="flex flex-col gap-6">
+        <FormPageHeader {...(form.ok ? { ...header, form: form.data } : header)} />
+        {erasable ? (
+          <>
+            <p className="text-sm text-(--color-text-muted)">
+              {t("ops.erase.known.intro", { environment: environmentLabel(environment) })}
+            </p>
+            <KnownTargetErasure
+              key={shown}
+              environment={environment}
+              lookup={erasureLookupAction.bind(null, formId, shown)}
+              erase={eraseSessionAction.bind(null, formId, shown)}
+              secureCookies={secureCookies()}
+            />
+          </>
+        ) : (
+          <Alert variant="info">{eraseUnavailable(environment)}</Alert>
+        )}
+      </div>
+    </OperationsFormScreen>
   );
 }

@@ -5342,14 +5342,17 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   }
 }
 
-/* The Audit screen's tabs carry the selected-row mark drawn horizontally: the edge at the block end, inside the row. */
-.qcms-audittabs {
+/* The horizontal selected-row mark: the edge at the block end, inside the row, so selecting it
+   shifts nothing. The Audit screen's tabs and one form's Operations tabs both draw it. */
+.qcms-audittabs,
+.qcms-tabstrip {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   border-block-end: 1px solid var(--color-border);
 }
-.qcms-audittab {
+.qcms-audittab,
+.qcms-selrow--h {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--admin-control-h);
@@ -5361,16 +5364,19 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   text-decoration: none;
   cursor: pointer;
 }
-.qcms-audittab[data-hovered] {
+.qcms-audittab[data-hovered],
+.qcms-selrow--h[data-hovered] {
   background-color: var(--color-surface-hover);
 }
-.qcms-audittab[aria-selected="true"] {
+.qcms-audittab[aria-selected="true"],
+.qcms-selrow--h[aria-selected="true"] {
   border-radius: 0;
   background-color: var(--color-info-subtle);
   box-shadow: inset 0 -3px 0 var(--color-primary);
   color: var(--color-primary);
 }
-.qcms-audittab[data-focus-visible] {
+.qcms-audittab[data-focus-visible],
+.qcms-selrow--h[data-focus-visible] {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }

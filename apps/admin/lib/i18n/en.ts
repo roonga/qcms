@@ -187,6 +187,8 @@ export const messages = {
 
   "operations.queue.deliveryFailures": "Delivery failures",
   "operations.queue.erasureLog": "Erasure log",
+  /** The strip of tabs at the top of one form's operational screens. */
+  "operations.form.tabs": "Form sections",
 
   "access.title": "My access",
 

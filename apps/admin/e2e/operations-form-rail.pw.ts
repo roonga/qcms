@@ -10,8 +10,9 @@ import { ERASE_ITEM, moreActions, submitResponse } from "./support/ops.js";
 const PROD_SHOWN = environmentLabel("prod");
 
 /**
- * One form's operational screens in a browser: their rail, their tabs, and the journey a
- * response viewer walks. The editor's rail is swept by `rail-screens.pw.ts` instead.
+ * One form's operational screens in a browser: the area's rail beside them, the tabs at the
+ * top of them, and the journey a response viewer walks. The editor's rail is swept by
+ * `rail-screens.pw.ts` instead.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -22,6 +23,9 @@ const FORM_ID = "frm_auto_quote";
 const SLUG = "auto";
 const ACCIDENT = "q_at_fault_accident";
 
+/** Every context a form has, none of which is a rail row any more. */
+const CONTEXTS = ["responses", "links", "webhooks", "availability", "erase"] as const;
+
 const OPERATOR = uniqueAdminEmail("opsrail");
 /** `responses.viewer` only: one context on every row, and nothing authoring. */
 const VIEWER = uniqueAdminEmail("opsviewer");
@@ -31,15 +35,15 @@ let viewerSecret = "";
 /** A production response, submitted through the real respondent routes. */
 let sessionId = "";
 
-/** One screen: its path, the rail row it marks, and the tab it names. */
+/** One screen: its path, the tab it marks, and the browser tab it names. */
 interface Screen {
   readonly path: string;
-  /** The `data-rail-item` key that should carry `aria-current`. */
+  /** The `data-tab-item` key that should carry `aria-selected`. */
   readonly current: string;
   readonly title: string;
 }
 
-/** All six of one form's operational screens, in the order the rail draws its rows. */
+/** All six of one form's operational screens, in the order the tabs draw them. */
 function screens(): readonly Screen[] {
   return [
     {
@@ -89,7 +93,7 @@ test.beforeAll(async ({ browser }) => {
   }
 });
 
-test("every operational screen of one form marks its own rail row and names its own tab", async ({
+test("every operational screen of one form marks the form in the rail and its own tab above it", async ({
   page,
 }) => {
   test.setTimeout(600_000);
@@ -103,15 +107,44 @@ test("every operational screen of one form marks its own rail row and names its 
 
     // Soft throughout, so one sweep reports all six verdicts rather than stopping at the
     // first screen that disagrees.
-    const rail = page.getByTestId("qcms-operations-form-rail");
-    await expect.soft(rail, `${screen.path} carries the Operations form rail`).toBeVisible();
+    const rail = page.getByTestId("qcms-operations-rail");
+    await expect.soft(rail, `${screen.path} carries the Operations rail`).toBeVisible();
     await expect.soft(page, `${screen.path} names its own browser tab`).toHaveTitle(screen.title);
     await expect
       .soft(
-        rail.locator(`.qcms-rail__link[data-rail-item="${screen.current}"]`),
-        `${screen.path} marks ${screen.current} as the current row`,
+        rail.locator(`.qcms-rail__link[data-rail-item="form:${FORM_ID}"]`),
+        `${screen.path} marks the form's own row as current`,
       )
       .toHaveAttribute("aria-current", "page");
+    await expect
+      .soft(rail.locator('[aria-current="page"]'), `${screen.path} marks one rail row`)
+      .toHaveCount(1);
+
+    // No sub-menu: a form's own screens are tabs, and the rail already lists the forms, so
+    // it needs no way back to the list either.
+    for (const context of CONTEXTS) {
+      await expect
+        .soft(
+          rail.locator(`[data-rail-item="section:${context}"]`),
+          `${screen.path} offers no ${context} rail row`,
+        )
+        .toHaveCount(0);
+    }
+    await expect
+      .soft(rail.locator(".qcms-rail__back"), `${screen.path} offers no back row`)
+      .toHaveCount(0);
+
+    const tabs = page.getByTestId("qcms-operations-form-tabs");
+    await expect
+      .soft(
+        tabs.locator(`[data-tab-item="${screen.current}"]`),
+        `${screen.path} selects ${screen.current}`,
+      )
+      .toHaveAttribute("aria-selected", "true");
+    await expect
+      .soft(tabs.locator('[aria-selected="true"]'), `${screen.path} selects one tab`)
+      .toHaveCount(1);
+
     // The editor's screens are not reachable from here: this mode's reads are one
     // environment's and authoring edits a draft that belongs to none.
     for (const authoring of ["builder", "rules", "preview", "versions", "publish"]) {
@@ -122,15 +155,36 @@ test("every operational screen of one form marks its own rail row and names its 
         )
         .toHaveCount(0);
     }
-    await expect
-      .soft(rail.getByRole("link", { name: "All forms" }), `${screen.path} offers all forms`)
-      .toBeVisible();
   }
 
   // An owner holds the erase cell on this form in prod through their member role, which no
   // named grant carries, so the door is there to find.
   await page.goto(`/operations/forms/${FORM_ID}/responses/${sessionId}`);
   await expect(moreActions(page)).toBeVisible();
+});
+
+test("the tabs walk with the arrow keys and open the one the operator chooses", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, OPERATOR, operatorSecret);
+  await chooseEnvironment(page, "prod");
+  await page.goto(`/operations/forms/${FORM_ID}/responses`);
+  await waitForHydration(page);
+
+  const tabs = page.getByTestId("qcms-operations-form-tabs");
+  await tabs.getByRole("tab", { selected: true }).focus();
+  await page.keyboard.press("ArrowRight");
+
+  // Manual activation: the arrow key moves the focus and leaves the screen alone.
+  await expect(tabs.locator('[data-tab-item="section:links"]')).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`/operations/forms/${FORM_ID}/responses$`, "u"));
+
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/operations/forms/${FORM_ID}/links$`, "u"));
+  await expect(
+    page.getByTestId("qcms-operations-form-tabs").locator('[data-tab-item="section:links"]'),
+  ).toHaveAttribute("aria-selected", "true");
 });
 
 test("a form closes and reopens one environment from the screen that owns it", async ({ page }) => {
@@ -203,14 +257,14 @@ test("a response viewer reaches Operations, a form's responses and one response"
   // the respondent harness submits into `prod`.
   await expect(page).toHaveURL(new RegExp(`/operations/forms/${FORM_ID}/responses$`, "u"));
   await expect(page.getByTestId("qcms-response-browser")).toBeVisible();
-  // The rail offers the one context this persona holds, the same rule the row applied.
-  const rail = page.getByTestId("qcms-operations-form-rail");
-  await expect(rail).toBeVisible();
-  await expect(rail.locator('[data-rail-item="section:responses"]')).toBeVisible();
+  // The tabs offer the one context this persona holds, the same rule the row applied.
+  const tabs = page.getByTestId("qcms-operations-form-tabs");
+  await expect(tabs).toBeVisible();
+  await expect(tabs.locator('[data-tab-item="section:responses"]')).toBeVisible();
   for (const absent of ["links", "webhooks", "availability", "erase"]) {
     await expect(
-      rail.locator(`[data-rail-item="section:${absent}"]`),
-      `the viewer's rail offers no ${absent} row`,
+      tabs.locator(`[data-tab-item="section:${absent}"]`),
+      `the viewer is offered no ${absent} tab`,
     ).toHaveCount(0);
   }
 
@@ -244,9 +298,11 @@ test("an owner erases one response by its session id from the form's Erase scree
   await chooseEnvironment(page, "prod");
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
 
-  // The owner holds the erase cell in prod, so the rail offers the screen beside Availability.
-  const rail = page.getByTestId("qcms-operations-form-rail");
-  await rail.locator('[data-rail-item="section:erase"]').click();
+  // The owner holds the erase cell in prod, so the tabs offer the screen beside Availability.
+  await page
+    .getByTestId("qcms-operations-form-tabs")
+    .locator('[data-tab-item="section:erase"]')
+    .click();
   await expect(page).toHaveURL(new RegExp(`/operations/forms/${FORM_ID}/erase$`, "u"));
   await waitForHydration(page);
 
@@ -274,16 +330,16 @@ test("an owner erases one response by its session id from the form's Erase scree
   await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
 });
 
-test("a response viewer is offered no Erase screen, and its address offers nothing", async ({
+test("a response viewer is offered no Erase tab, and its address offers nothing", async ({
   page,
 }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, VIEWER, viewerSecret, /\/operations$/u);
   await chooseEnvironment(page, "prod");
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
-  await expect(page.getByTestId("qcms-operations-form-rail")).toBeVisible();
+  await expect(page.getByTestId("qcms-operations-form-tabs")).toBeVisible();
   await expect(
-    page.getByTestId("qcms-operations-form-rail").locator('[data-rail-item="section:erase"]'),
+    page.getByTestId("qcms-operations-form-tabs").locator('[data-tab-item="section:erase"]'),
   ).toHaveCount(0);
 
   await page.goto(`/operations/forms/${FORM_ID}/erase`);

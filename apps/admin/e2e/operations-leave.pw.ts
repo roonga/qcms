@@ -103,8 +103,8 @@ test("moving inside Operations, its global queues and the avatar menu asks nothi
   await expect(leaveDialog(page)).toHaveCount(0);
 
   await page
-    .getByTestId("qcms-operations-form-rail")
-    .getByRole("link", { name: "All forms" })
+    .getByTestId("qcms-mode-header")
+    .getByRole("link", { name: "Operations", exact: true })
     .click();
   await expect(page).toHaveURL(/\/operations$/u);
   await page

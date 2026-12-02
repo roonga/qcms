@@ -109,9 +109,15 @@ permitted way on without naming the form or workspace behind it.
 
 **Each area keeps one left rail.** Its top-level items stay visible and the current
 item's own screens expand beneath it, two levels at most. Inside one form or question
-the rail becomes that item's context: a link back to the list, the item's name and its
-screens. The rail never repeats the page heading, and a breadcrumb line heads every
-screen with the area, the section and the item.
+under Questions or Forms the rail becomes that item's context: a link back to the list,
+the item's name and its screens. The rail never repeats the page heading, and a
+breadcrumb line heads every screen with the area, the section and the item.
+
+**Operations keeps the one rail throughout:** Delivery failures, Erasure log and the
+current workspace's forms, with the form you are inside marked. That form's own screens
+are tabs at the top of them instead, Responses, Links, Webhooks and Availability, plus
+Erase if you may erase responses. The Operations title in the top bar is the way back to
+the list of forms.
 
 The icon button at the start of the top bar, or `Alt+Shift+S` outside a text field,
 collapses the rail to a narrow strip. The choice is remembered per viewer. Below the

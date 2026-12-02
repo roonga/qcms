@@ -8,15 +8,19 @@ import { t, tPlural } from "@/lib/i18n/en";
 export function RailFilters({
   activeCount,
   clearHref,
+  action,
   children,
 }: {
   readonly activeCount: number;
   readonly clearHref: string;
+  /** Where Apply submits; the current address by default. */
+  readonly action?: string;
   readonly children: ReactNode;
 }) {
   return (
     <form
       method="get"
+      {...(action === undefined ? {} : { action })}
       role="search"
       aria-label={t("rail.filters")}
       className="qcms-filters qcms-rail__filters"

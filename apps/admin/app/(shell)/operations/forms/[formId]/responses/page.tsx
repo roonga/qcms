@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { responsesUnavailable } from "@/lib/forms/role-states";
+import { OperationsFormScreen } from "@/components/ops/operations-form-screen";
 import { ResponseBrowser } from "@/components/ops/response-browser";
 import { formatList } from "@/lib/i18n/format";
 import { t, tPlural } from "@/lib/i18n/en";
@@ -138,29 +139,33 @@ export default async function FormResponsesPage({
 
   if (!responses.ok && responses.code === "FORBIDDEN") {
     return (
-      <div className="flex flex-col gap-6">
-        {header}
-        <UnavailableResponses state={await unavailableHere(session, form?.workspaceId)} />
-      </div>
+      <OperationsFormScreen formId={formId} current="responses">
+        <div className="flex flex-col gap-6">
+          {header}
+          <UnavailableResponses state={await unavailableHere(session, form?.workspaceId)} />
+        </div>
+      </OperationsFormScreen>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {header}
-      {!responses.ok && (
-        <Alert variant="error">
-          {t("ops.responses.listFailed", { message: responses.message })}
-        </Alert>
-      )}
-      {ignoredNotice}
-      <ResponseBrowser
-        formId={formId}
-        page={readState(responses)}
-        versions={versions}
-        filters={applied}
-        hasFilters={hasFilters}
-      />
-    </div>
+    <OperationsFormScreen formId={formId} current="responses">
+      <div className="flex flex-col gap-6">
+        {header}
+        {!responses.ok && (
+          <Alert variant="error">
+            {t("ops.responses.listFailed", { message: responses.message })}
+          </Alert>
+        )}
+        {ignoredNotice}
+        <ResponseBrowser
+          formId={formId}
+          page={readState(responses)}
+          versions={versions}
+          filters={applied}
+          hasFilters={hasFilters}
+        />
+      </div>
+    </OperationsFormScreen>
   );
 }
