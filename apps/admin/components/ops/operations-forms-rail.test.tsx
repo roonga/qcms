@@ -14,12 +14,13 @@ const STATE: OperationsListState = {
   activeCount: 0,
 };
 
-function row(formId: string, displayName: string): OperationsFormRow {
+/** The list carries a title beside the slug, so a row naming the title would name the wrong thing. */
+function row(formId: string, slug: string): OperationsFormRow {
   return {
     formId,
-    slug: displayName,
+    slug,
     defaultLocale: "en",
-    displayName,
+    displayName: `The ${slug} form`,
     workspace: { workspaceId: "org_a", slug: "alpha", name: "Alpha" },
     hasRelease: true,
     release: { version: 1, releasedAt: "2026-02-01T00:00:00.000Z", closed: false },
@@ -40,6 +41,8 @@ function render(currentForm?: OperationsRailForm): string {
   );
 }
 
+const SERVED: OperationsRailForm = { formId: "frm_quote", name: "quote", inWorkspace: true };
+
 describe("the Operations rail", () => {
   it("lists the queues and the workspace's forms, and no screen of a form", () => {
     const html = render();
@@ -53,25 +56,40 @@ describe("the Operations rail", () => {
     }
   });
 
+  it("names a form the way its trail and its browser tab do, by its slug", () => {
+    const html = render();
+
+    expect(html).toContain(">intake<");
+    expect(html).not.toContain("The intake form");
+  });
+
   it("offers no way back to the list it already is, inside one form or beside it", () => {
     expect(render()).not.toContain("qcms-rail__back");
-    expect(render({ formId: "frm_intake", label: "intake" })).not.toContain("qcms-rail__back");
+    expect(render(SERVED)).not.toContain("qcms-rail__back");
   });
 
   it("marks the form whose screens are being served, and only that row", () => {
-    const html = render({ formId: "frm_quote", label: "quote" });
+    const html = render(SERVED);
 
     expect(html).toMatch(/data-rail-item="form:frm_quote"[^>]*aria-current="page"/u);
     expect(html.match(/aria-current="page"/gu)).toHaveLength(1);
   });
 
-  it("marks a form the list does not hold, so the rail names where the caller is", () => {
-    const html = render({ formId: "frm_hidden", label: "frm_hidden" });
+  it("adds a row for a form of this workspace the list left out, named the same way", () => {
+    const html = render({ formId: "frm_hidden", name: "hidden", inWorkspace: true });
 
     expect(html).toMatch(/data-rail-item="form:frm_hidden"[^>]*aria-current="page"/u);
+    expect(html).toContain(">hidden<");
+  });
+
+  it("adds none for a form of another workspace, so no row claims to be the one serving", () => {
+    const html = render({ formId: "frm_elsewhere", name: "elsewhere", inWorkspace: false });
+
+    expect(html).not.toContain('data-rail-item="form:frm_elsewhere"');
+    expect(html).not.toContain('aria-current="page"');
   });
 
   it("sends its filters to the list, whichever Operations screen it is drawn beside", () => {
-    expect(render({ formId: "frm_intake", label: "intake" })).toContain('action="/operations"');
+    expect(render(SERVED)).toContain('action="/operations"');
   });
 });

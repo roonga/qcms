@@ -210,7 +210,7 @@ test("one top bar: entering Operations moves neither the bar, the rail nor the h
 interface CrumbScreen {
   readonly path: string;
   readonly trail: readonly string[];
-  /** Only a screen inside one item has the way to its list; an area's rail has none. */
+  /** Only a screen whose rail is one item's own has the way to its list; an area's rail has none. */
   readonly context?: true;
 }
 
@@ -220,8 +220,9 @@ const CRUMB_SCREENS: readonly CrumbScreen[] = [
   { path: `/questions/${QUESTION_ID}`, trail: ["Questions", QUESTION_ID], context: true },
   { path: "/forms", trail: ["Forms"] },
   { path: `/forms/${FORM_ID}/versions`, trail: ["Forms", "", "Versions"], context: true },
-  // The top bar's Operations group names the area, so an Operations trail starts below it.
-  { path: `/operations/forms/${FORM_ID}/links`, trail: ["", "Links"], context: true },
+  // The top bar's Operations group names the area, so an Operations trail starts below it, and
+  // the rail beside it is the area's own: it lists the forms, so it needs no way back to them.
+  { path: `/operations/forms/${FORM_ID}/links`, trail: ["", "Links"] },
   { path: "/webhooks", trail: ["Delivery failures"] },
   // One workspace, so the area is singular and the rail offers no way back to a list.
   { path: `/workspaces/${WORKSPACE_ID}/members`, trail: ["Workspace", "", "Members"] },

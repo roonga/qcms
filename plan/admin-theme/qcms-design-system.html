@@ -722,14 +722,15 @@ footer .fnote{font-family:var(--font-mono); font-size:11.5px; max-width:70ch;}
     <div style="margin-top:40px;">
       <div class="block-title">The Operations rail</div>
       <p class="block-note" style="margin-top:8px;">A list rail holds the area's own destinations and its filters, and nothing else: no "All" row back to the screen it is on and no "New" row, because the list is already here and Operations creates nothing. Operations keeps its two installation-wide queues, then the current workspace's forms, then the filters.</p>
+      <p class="block-note" style="margin-top:14px;">Inside one form the rail is that same list with the form's row marked. The form's own screens, Responses, Links, Webhooks, Availability and Erase for a holder of Erase responses, are tabs at the top of the content column, carrying the selected-row mark drawn horizontally. The rail is one level throughout and a form from another workspace gets no row at all, since this list is one workspace's.</p>
       <div class="grid-2" style="margin-top:20px;">
         <div>
           <aside class="ds-rail" aria-label="Operations">
             <div class="ds-rail-row">Delivery failures</div>
             <div class="ds-rail-row">Erasure log</div>
             <div class="ds-rail-sep" aria-hidden="true"></div>
-            <div class="ds-rail-row ds-rail-row--current">Vehicle insurance</div>
-            <div class="ds-rail-row">Home contents</div>
+            <div class="ds-rail-row ds-rail-row--current">vehicle-insurance</div>
+            <div class="ds-rail-row">home-contents</div>
             <div class="ds-rail-filters">
               <div class="ds-rail-field"><span>Search</span><span class="ds-rail-input"></span></div>
               <div class="ds-rail-field"><span>Intake</span><span class="ds-rail-input"></span></div>
@@ -743,13 +744,15 @@ footer .fnote{font-family:var(--font-mono); font-size:11.5px; max-width:70ch;}
             <span class="chip">One current row: tint, weight 600, 3px accent edge</span>
             <span class="chip">Filters are a form named "Filters", with no visible title</span>
             <span class="chip">An area rail carries no back link and no title</span>
+            <span class="chip">A form's own screens are tabs, not rows</span>
+            <span class="chip">A row names a form by its slug, as the trail does</span>
           </div>
           <p class="block-note" style="margin-top:18px;">The trail in the content column starts below the area in Operations, because the group in the bar has already named it. The row is still drawn and still spends its line, so no column starts higher than another.</p>
         </div>
       </div>
     </div>
 
-    <p class="block-note" style="margin-top:28px;">Records: the rulings are in <span class="mono-ish">plan/admin-design-contracts.md</span> &sect;7.00 and &sect;7.01, and the as-built detail is in <span class="mono-ish">plan/environment-navigation-implementation.md</span>.</p>
+    <p class="block-note" style="margin-top:28px;">Records: the rulings are in <span class="mono-ish">plan/admin-design-contracts.md</span> &sect;7.00, &sect;7.01 and &sect;7.03, and the as-built detail is in <span class="mono-ish">plan/environment-navigation-implementation.md</span>.</p>
   </div>
 </section>
 

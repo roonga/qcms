@@ -6,6 +6,7 @@ import {
   operationsClearHref,
   operationsHref,
   operationsInEnvironment,
+  railListsForm,
   readOperationsListState,
   type OperationsFormRow,
 } from "./operations-forms.ts";
@@ -184,5 +185,21 @@ describe("intakeOf", () => {
 
   it("reports nothing when the caller holds no cell for the release", () => {
     expect(intakeOf({ ...ROW, release: null })).toBeUndefined();
+  });
+});
+
+describe("railListsForm", () => {
+  it("holds a row for a form of the workspace the rail lists", () => {
+    expect(railListsForm("org_a", "org_a")).toBe(true);
+  });
+
+  it("holds none for another workspace's form, which a deep link can still open", () => {
+    expect(railListsForm("org_a", "org_b")).toBe(false);
+  });
+
+  it("holds none where either workspace is unknown, rather than guessing one", () => {
+    expect(railListsForm(undefined, "org_a")).toBe(false);
+    expect(railListsForm("org_a", undefined)).toBe(false);
+    expect(railListsForm(undefined, undefined)).toBe(false);
   });
 });

@@ -2871,6 +2871,12 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   :root[data-sidebar="hidden"] .qcms-rail > * {
     visibility: hidden;
   }
+  /* With its contents hidden the strip must not scroll either: a scrollable region holding
+     nothing focusable offers the keyboard no way to reach its own scrollbar (axe
+     scrollable-region-focusable). It scrolls again as soon as it is expanded. */
+  :root[data-sidebar="hidden"] .qcms-shell-body > .qcms-rail {
+    overflow: hidden;
+  }
   /* The assistant's temporary hold gives the whole track to the panel rather than keeping the strip. */
   :root[data-sidebar-hold="hidden"] .qcms-shell-body:has(> .qcms-rail) {
     grid-template-columns: 0 1fr;

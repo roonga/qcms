@@ -18,11 +18,13 @@ import { OPERATIONS_PATH } from "@/lib/shell/modes";
 /* The rows are already the current workspace's, because the switcher in the top bar is the only chooser:
    the rail names forms, never workspaces. */
 
-/** The form whose screens are being served, which the rail marks whether or not the list holds it. */
+/** The form whose screens are being served. */
 export interface OperationsRailForm {
   readonly formId: string;
-  /** The form's name when this caller may read it, else its id. */
-  readonly label: string;
+  /** Its slug, which is what Operations calls a form, or its id where the form read was refused. */
+  readonly name: string;
+  /** Whether it belongs to the workspace this rail lists; a form from another one gets no row. */
+  readonly inWorkspace: boolean;
 }
 
 export function OperationsFormsRail({
@@ -40,16 +42,18 @@ export function OperationsFormsRail({
   const rows: RailTreeItem[] = forms.map((form) => ({
     key: `form:${form.formId}`,
     href: formContextHref(form.formId, "responses"),
-    label: form.displayName,
+    label: form.slug,
     current: form.formId === currentForm?.formId,
   }));
+  // A filter or a page boundary can leave the served form out of the rows above, and its row is
+  // the one the screen marks.
   const unlisted =
-    currentForm !== undefined && !rows.some((row) => row.current)
+    currentForm?.inWorkspace === true && !rows.some((row) => row.current)
       ? [
           {
             key: `form:${currentForm.formId}`,
             href: formContextHref(currentForm.formId, "responses"),
-            label: currentForm.label,
+            label: currentForm.name,
             current: true,
           },
         ]
@@ -60,7 +64,7 @@ export function OperationsFormsRail({
     <RailFrame
       subject={t("shell.mode.operations.name")}
       testId="qcms-operations-rail"
-      {...(currentForm === undefined ? {} : { crumbs: { form: currentForm.label } })}
+      {...(currentForm === undefined ? {} : { crumbs: { form: currentForm.name } })}
       {...(activeCount > 0
         ? { count: <RailCount>{activeFilterCount(activeCount)}</RailCount> }
         : {})}
@@ -70,7 +74,7 @@ export function OperationsFormsRail({
           activeCount={activeCount}
           clearHref={operationsClearHref(state)}
           // The rows these filters select are the area's, so applying them lands on the list
-          // whichever Operations screen the rail is drawn beside, as Clear filters already did.
+          // whichever Operations screen the rail is drawn beside.
           action={OPERATIONS_PATH}
         >
           {state.environment !== undefined && (

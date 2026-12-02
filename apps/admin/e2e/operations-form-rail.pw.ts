@@ -23,7 +23,7 @@ const FORM_ID = "frm_auto_quote";
 const SLUG = "auto";
 const ACCIDENT = "q_at_fault_accident";
 
-/** Every context a form has, none of which is a rail row any more. */
+/** Every context a form has, and the rail names none of them. */
 const CONTEXTS = ["responses", "links", "webhooks", "availability", "erase"] as const;
 
 const OPERATOR = uniqueAdminEmail("opsrail");
@@ -163,7 +163,7 @@ test("every operational screen of one form marks the form in the rail and its ow
   await expect(moreActions(page)).toBeVisible();
 });
 
-/** The widths the rail changes shape at, and the two either side of that boundary. */
+/** One width below the sidebar boundary, one just above it, and the two the rail is drawn for. */
 const WIDTHS = [375, 1025, 1280, 1440] as const;
 
 const SIDEBAR = 1024;
@@ -305,7 +305,7 @@ test("a response viewer reaches Operations, a form's responses and one response"
   // the respondent harness submits into `prod`.
   await expect(page).toHaveURL(new RegExp(`/operations/forms/${FORM_ID}/responses$`, "u"));
   await expect(page.getByTestId("qcms-response-browser")).toBeVisible();
-  // The tabs offer the one context this persona holds, the same rule the row applied.
+  // The tabs offer the one context this persona holds.
   const tabs = page.getByTestId("qcms-operations-form-tabs");
   await expect(tabs).toBeVisible();
   await expect(tabs.locator('[data-tab-item="section:responses"]')).toBeVisible();
@@ -345,8 +345,8 @@ test("an owner erases one response by its session id from the form's Erase scree
   await signInWithTotp(page, OPERATOR, operatorSecret);
   await chooseEnvironment(page, "prod");
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
-  // A tab is a client control, unlike the rail row it replaced: press it before the strip
-  // is listening and the press reaches nothing.
+  // A tab is a client control: press it before the strip is listening and the press reaches
+  // nothing.
   await waitForHydration(page);
 
   // The owner holds the erase cell in prod, so the tabs offer the screen beside Availability.
