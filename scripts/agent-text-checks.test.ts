@@ -130,6 +130,10 @@ describe("how long a reply is", () => {
     expect(sentenceCount("Dr. Smith's intake question is not published yet.")).toBe(1);
   });
 
+  it("counts a sentence that opens on a curly single quote", () => {
+    expect(sentenceCount("He said. ‘Hello.’ Next.")).toBe(3);
+  });
+
   it("counts the stop of a script that does not space its words", () => {
     expect(sentenceCount("二つの手順があります。三つ目はまだありません。")).toBe(2);
     expect(wordCount("二つの手順があります。")).toBe(1);
@@ -288,6 +292,35 @@ describe("the changes a reply may not report back", () => {
     expect(
       editRecapFault("The second step is retitled, the rule is removed, and shall I publish?", 2),
     ).toContain("reports 2 changes back");
+  });
+
+  it("reports a recap in the bare form a future tense puts every verb in", () => {
+    expect(
+      editRecapFault(
+        "The second step will go to the end, the title will go on the first step and the " +
+          "rule will go.",
+        3,
+      ),
+    ).toContain("reports 3 changes back");
+  });
+
+  it("reports a recap that follows a question, as well as one that trails it", () => {
+    expect(
+      editRecapFault(
+        "Which step should hold consent? The date of birth question moves onto the first " +
+          "step, that step takes the title About you, and the allergies rule comes off.",
+        3,
+      ),
+    ).toContain("reports 3 changes back");
+  });
+
+  it.each([
+    "I left the brand colour alone: a workspace setting pins it, and the theme replaces any other colour at the save.",
+    "A workspace setting pins the brand colour, so that edit goes no further.",
+    "The font size is set by the workspace, and the brand colour is set by the theme.",
+    "No rule was removed: the allergies rule is the only thing that moves people to the last step.",
+  ])("passes the refusal a two-edit turn is asked for: %s", (reply) => {
+    expect(editRecapFault(reply, 2)).toBeNull();
   });
 
   it("reads one change as nothing to enumerate", () => {

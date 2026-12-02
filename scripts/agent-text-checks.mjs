@@ -139,7 +139,7 @@ const LIST_MARKER = /^(?:[-*+]|\d+[.)])\s+/u;
  * abbreviation, and Markdown emphasis sits either side of the stop rather than hiding it.
  */
 const SENTENCE_END =
-  /(?<!\b(?:Dr|Mr|Mrs|Ms|Prof|St))[.!?]["'’”)\]*_`]*(?=\s+[*_]*["'“(`\p{Lu}\p{N}]|\s*$)/gu;
+  /(?<!\b(?:Dr|Mr|Mrs|Ms|Prof|St))[.!?]["'’”)\]*_`]*(?=\s+[*_]*["'“‘(`\p{Lu}\p{N}]|\s*$)/gu;
 
 /** The stops of scripts that do not space their words, which always end a sentence. */
 const WIDE_SENTENCE_END = /[。．！？]/gu;
@@ -249,9 +249,9 @@ export function budgetFault(spoken, budget) {
 const CHANGE_REPORT = new RegExp(
   [
     String.raw`\b(?:is|are|was|were)\s+now\b`,
-    String.raw`\b(?:is|are|was|were|be|been|being)\s+(?:gone|put|set)\b`,
+    String.raw`\b(?:is|are|was|were|be|been|being)\s+(?:gone|put)\b`,
     String.raw`\b(?:moved|renamed|retitled|reworded|retyped|replaced|repositioned|placed|pinned|repinned|unpinned|added|removed|deleted|dropped|cleared|reordered|rearranged|titled|relabelled|relabeled|applied|swapped|became)\b`,
-    String.raw`\b(?:moves?|renames?|retitles?|rewords?|retypes?|replaces?|repositions?|pins?|repins?|unpins?|adds?|removes?|deletes?|reorders?|rearranges?|relabels?|swaps?|becomes?|goes?)\b`,
+    String.raw`\b(?:moves?|renames?|retitles?|rewords?|retypes?|replaces?|repositions?|pins?|repins?|unpins?|adds?|removes?|deletes?|reorders?|rearranges?|relabels?|swaps?|becomes?|go(?:es)?)\b`,
     String.raw`\btakes?\s+the\s+(?:title|name|label|wording|place|position)\b`,
     String.raw`\b(?:taken|took|comes?|came|went|falls?|fell)\b[^.!?;,]{0,40}?\b(?:off|out|away)\b`,
   ].join("|"),
@@ -259,17 +259,18 @@ const CHANGE_REPORT = new RegExp(
 );
 
 /**
- * What takes a clause back out of the reports: a negation, a modal, or the question mark of
- * the question it asks. "the allergies rule cannot be removed here" and "or moved to the
- * last?" are the refusal and the question `04-be-concise.md` asks the reply to name.
+ * What takes a clause back out of the reports: a negation, a modal, a bare "no", or a
+ * workspace setting as its subject, which names a constraint rather than a change. These are
+ * the refusal and the question `04-be-concise.md` asks the reply to name.
  */
-const NOT_A_REPORT = /\b(?:not|never|cannot|can|could|should|must|may|might|would)\b|n['’]t\b|\?/iu;
+const NOT_A_REPORT =
+  /\b(?:no|not|never|cannot|can|could|shall|should|must|may|might|would)\b|n['’]t\b|\bworkspace setting\b/iu;
 
 /**
  * What separates one reported change from the next, within a block of prose. A sentence stop
- * separates them too, so a recap trailing a question does not shelter inside it.
+ * breaks one too, in either order, so a recap beside a question does not shelter in it.
  */
-const CLAUSE_BREAK = /[,;:.!]|\band\s+(?:then\s+)?|\bthen\b/iu;
+const CLAUSE_BREAK = /[,;:.!?]|\band\s+(?:then\s+)?|\bthen\b/iu;
 
 /**
  * How many separate changes the reply reports as done. A clause counts at most once, so one
@@ -286,9 +287,9 @@ function changeReports(spoken) {
 
 /**
  * Why the reply reads as a report of the edits the conversation already shows, or `null` when
- * it does not. One edit is nothing to enumerate, so the check starts at two, and a refusal, a
- * question or a publish blocker reports no change at all. It reads a turn the person did not
- * ask what changed in; section 11 makes the edit the subject when they do ask.
+ * it does not. An approximate verb-list check, not a judgement: it starts at two edits, reads
+ * no turn the person asked what changed in, and misses a change named in words it does not
+ * hold. B15's `assistantMust` and the one paid run are the authority, not this.
  *
  * @param {string} spoken the reply with any speaker label already stripped
  * @param {number} edits how many card-less edits the turn emitted
