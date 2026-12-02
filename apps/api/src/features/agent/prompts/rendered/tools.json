@@ -4704,7 +4704,7 @@
   },
   {
     "name": "edit_question",
-    "description": "Place, move or remove one library question on the open draft of the form this builder is about. pin adds a published library question to a step; repin changes the version a question is pinned at; move puts a question on another step or at another position; unpin takes it off the form. It applies to the draft as this turn's earlier edits left it and returns what would still stop a publish. Nothing is saved until the turn ends, when the person's browser saves each edit with an Undo. It never creates or changes a library question: that is a propose_plan card. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself: that is already in the conversation with its own Undo.",
+    "description": "Place, move or remove one library question on the open draft of the form this builder is about. pin adds a published library question to a step; repin changes the version a question is pinned at; move puts a question on another step or at another position; unpin takes it off the form. It applies to the draft as this turn's earlier edits left it and returns what would still stop a publish. Nothing is saved until the turn ends, when the person's browser saves each edit with an Undo. It never creates or changes a library question: that is a propose_plan card. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself unless the person asks what changed: that is already in the conversation with its own Undo.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
@@ -4750,7 +4750,7 @@
   },
   {
     "name": "edit_step",
-    "description": "Add, replace, move or remove one step of the open draft of the form this builder is about. replace carries the whole step, its title and items, repeating groups included. It applies to the draft as this turn's earlier edits left it and returns what would still stop a publish. Nothing is saved until the turn ends, when the person's browser saves each edit with an Undo. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself: that is already in the conversation with its own Undo.",
+    "description": "Add, replace, move or remove one step of the open draft of the form this builder is about. replace carries the whole step, its title and items, repeating groups included. It applies to the draft as this turn's earlier edits left it and returns what would still stop a publish. Nothing is saved until the turn ends, when the person's browser saves each edit with an Undo. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself unless the person asks what changed: that is already in the conversation with its own Undo.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
@@ -4995,7 +4995,7 @@
   },
   {
     "name": "edit_rule",
-    "description": "Add or replace one visibility rule of the open draft by its ruleId, or remove one. It applies to the draft as this turn's earlier edits left it and returns what would still stop a publish. Nothing is saved until the turn ends, when the person's browser saves each edit with an Undo. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself: that is already in the conversation with its own Undo.",
+    "description": "Add or replace one visibility rule of the open draft by its ruleId, or remove one. It applies to the draft as this turn's earlier edits left it and returns what would still stop a publish. Nothing is saved until the turn ends, when the person's browser saves each edit with an Undo. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself unless the person asks what changed: that is already in the conversation with its own Undo.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
@@ -6309,7 +6309,7 @@
   },
   {
     "name": "edit_copy",
-    "description": "Change the wording of the open draft: the form's title, a step's title, or a repeating group's label or instance label. Wording only. It applies to the draft as this turn's earlier edits left it. Nothing is saved until the turn ends, when the person's browser saves each edit with an Undo. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself: that is already in the conversation with its own Undo.",
+    "description": "Change the wording of the open draft: the form's title, a step's title, or a repeating group's label or instance label. Wording only. It applies to the draft as this turn's earlier edits left it. Nothing is saved until the turn ends, when the person's browser saves each edit with an Undo. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself unless the person asks what changed: that is already in the conversation with its own Undo.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
@@ -6356,7 +6356,7 @@
   },
   {
     "name": "edit_appearance",
-    "description": "Change how the open draft looks: a brand colour every mode's colours are derived from, the type face, the corners, the density, the progress style, the base text size, or the page tint. Name only what changes. A brand colour is required for a form that has no appearance yet. The colours are never written one by one: the engine derives them and moves any pair too faint to read. The logo is the person's own upload and is not yours to set. It applies to the draft as this turn's earlier edits left it, and nothing is saved until the turn ends, when the person's browser applies it with an Undo. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself: that is already in the conversation with its own Undo.",
+    "description": "Change how the open draft looks: a brand colour every mode's colours are derived from, the type face, the corners, the density, the progress style, the base text size, or the page tint. Name only what changes. A brand colour is required for a form that has no appearance yet. The colours are never written one by one: the engine derives them and moves any pair too faint to read. The logo is the person's own upload and is not yours to set. It applies to the draft as this turn's earlier edits left it, and nothing is saved until the turn ends, when the person's browser applies it with an Undo. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself unless the person asks what changed: that is already in the conversation with its own Undo.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",

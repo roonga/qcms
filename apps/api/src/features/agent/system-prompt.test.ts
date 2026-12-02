@@ -117,7 +117,7 @@ const VOICE_RULES: readonly { readonly rule: string; readonly phrases: readonly 
     phrases: [
       "Be concise. This is a firm rule rather than a preference",
       "ONE OR TWO SENTENCES after you edit",
-      "listing them back\n  gives the person nothing they cannot see",
+      "listing them back\n  unasked gives the person nothing they cannot see",
       "SHORT DIRECT ANSWER FIRST",
       "Shortness is never the reason to shorten a title",
       "Short and\ncomplete beats short",
@@ -127,7 +127,7 @@ const VOICE_RULES: readonly { readonly rule: string; readonly phrases: readonly 
     rule: "say the least the person cannot already see on its own screen",
     phrases: [
       "Say the least they cannot see for themselves",
-      "a reply listing the edits back is the one reply that tells\n  them nothing",
+      "a reply listing the edits back unasked is the one reply\n  that tells them nothing",
     ],
   },
   {
