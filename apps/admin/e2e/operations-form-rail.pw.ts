@@ -163,6 +163,54 @@ test("every operational screen of one form marks the form in the rail and its ow
   await expect(moreActions(page)).toBeVisible();
 });
 
+/** The widths the rail changes shape at, and the two either side of that boundary. */
+const WIDTHS = [375, 1025, 1280, 1440] as const;
+
+const SIDEBAR = 1024;
+
+test("one form's operational screen keeps its rail and its tabs at every width", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  await signInWithTotp(page, OPERATOR, operatorSecret);
+  await chooseEnvironment(page, "prod");
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/operations/forms/${FORM_ID}/links`);
+
+    const rail = page.getByTestId("qcms-operations-rail");
+    const tabs = page.getByTestId("qcms-operations-form-tabs");
+    await expect.soft(rail, `${width}: the Operations rail`).toBeVisible();
+    await expect.soft(tabs, `${width}: the form's own screens, in tabs`).toBeVisible();
+    await expect
+      .soft(tabs.locator('[data-tab-item="section:links"]'), `${width}: Links is the selected tab`)
+      .toHaveAttribute("aria-selected", "true");
+
+    if (width < SIDEBAR) {
+      const disclosure = page.locator("details.qcms-rail__disclosure");
+      await expect
+        .soft(disclosure, `${width}: the rail has settled`)
+        .toHaveAttribute("data-ready", "");
+      expect
+        .soft(
+          await disclosure.evaluate((element) => (element as HTMLDetailsElement).open),
+          `${width}: the rail is the shut Menu disclosure`,
+        )
+        .toBe(false);
+      await expect
+        .soft(page.locator("summary.qcms-rail__summary"), `${width}: named Menu`)
+        .toContainText("Menu");
+    }
+
+    // The tabs wrap rather than widen the page: a strip that scrolls sideways hides its end.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect.soft(overflow, `${width}: no horizontal page scroll`).toBeLessThanOrEqual(1);
+  }
+});
+
 test("the tabs walk with the arrow keys and open the one the operator chooses", async ({
   page,
 }) => {
