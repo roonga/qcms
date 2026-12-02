@@ -97,18 +97,25 @@ function projection(options: {
     readonly state: string;
     readonly cursor: number | null;
   }[];
+  readonly stepIndex?: number;
+  readonly view?: { readonly groupId: string | null; readonly instanceId: string | null };
+  readonly rosters?: readonly {
+    readonly groupId: string;
+    readonly instances: readonly string[];
+  }[];
 }) {
   return {
     step: null,
     values: {},
-    progress: { stepIndex: 0, totalVisibleSteps: 1 },
+    progress: { stepIndex: options.stepIndex ?? 0, totalVisibleSteps: 1 },
     a2uiSpecVersion: "1.0",
     flowState: {
       readyToSubmit: options.readyToSubmit ?? false,
       visibleQuestions: options.visibleQuestions ?? [],
       missingRequired: options.missingRequired ?? [],
     },
-    rosters: [],
+    view: options.view ?? { groupId: null, instanceId: null },
+    rosters: options.rosters ?? [],
     rejected: options.rejected ?? [],
     steps: options.steps ?? [],
   };
@@ -357,9 +364,14 @@ describe("a Submit refusal lands on the step holding the failing question (task 
   ] as const;
 
   /** A ready step whose submit the API refuses with `details`. */
-  function refusedSubmit(details: unknown): void {
+  function refusedSubmit(details: unknown, where?: Parameters<typeof projection>[0]): void {
     api.batchAnswers.mockResolvedValue(
-      projection({ readyToSubmit: true, visibleQuestions: ["q_cover"], steps: RAIL }),
+      projection({
+        readyToSubmit: true,
+        visibleQuestions: ["q_cover"],
+        steps: RAIL,
+        ...where,
+      }),
     );
     api.submitSession.mockRejectedValue(new FakeApiError(422, "SUBMISSION_INVALID", details));
   }
@@ -453,6 +465,36 @@ describe("a Submit refusal lands on the step holding the failing question (task 
     // `stp_about`'s rail cursor is 0, its FIRST view; the second instance is one past it.
     expect(response.headers.get("location")).toContain("?step=1");
     expect(writtenContext().missingRequired).toEqual(["ins_v2/q_tsr_plate"]);
+  });
+
+  it("lands on an earlier view of the step being rendered, which has no rail cursor", async () => {
+    refusedSubmit(
+      {
+        errors: [
+          {
+            code: "MISSING_REQUIRED",
+            questionId: "q_tsr_plate",
+            instanceId: "ins_t1",
+            stepId: "stp_cover",
+            viewOffset: 0,
+          },
+        ],
+      },
+      {
+        readyToSubmit: true,
+        visibleQuestions: ["q_cover"],
+        steps: RAIL,
+        stepIndex: 3,
+        view: { groupId: "grp_tour", instanceId: "ins_t3" },
+        rosters: [{ groupId: "grp_tour", instances: ["ins_t1", "ins_t2", "ins_t3"] }],
+      },
+    );
+
+    const response = await postReadyStep();
+
+    // Standing on the third view, cursor 3, so the step's first view is cursor 1.
+    expect(response.headers.get("location")).toContain("?step=1");
+    expect(writtenContext().missingRequired).toEqual(["ins_t1/q_tsr_plate"]);
   });
 
   it("moves no respondent for the two codes that name nothing routable", async () => {
