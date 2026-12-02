@@ -77,7 +77,7 @@ async function tick(scope: Locator, label: string): Promise<void> {
 
 /** The environment set is a multi-select: its menu holds the choices and stays open across them. */
 async function chooseEnvironment(page: Page, scope: Locator, name: string): Promise<void> {
-  await scope.getByRole("button", { name: /^Environments/u }).click();
+  await scope.getByRole("button", { name: /^(?:Environments:|Choose environments)/u }).click();
   await page.getByRole("menuitemcheckbox", { name, exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(scope.getByTestId("qcms-environment-chips")).toContainText(name);

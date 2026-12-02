@@ -5,7 +5,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 import { expectAxeClean } from "./support/agent-card.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
-import { chooseOption } from "./support/forms.js";
+import { chooseOption, openRail } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { suspendHold } from "./support/membership.js";
 
@@ -40,7 +40,7 @@ async function tick(scope: Locator, label: string, on: boolean): Promise<void> {
 
 /** The environment set is a multi-select: its menu holds the choices and stays open across them. */
 async function chooseEnvironment(page: Page, scope: Locator, name: string): Promise<void> {
-  await scope.getByRole("button", { name: /^Environments/u }).click();
+  await scope.getByRole("button", { name: /^(?:Environments:|Choose environments)/u }).click();
   await page.getByRole("menuitemcheckbox", { name, exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(scope.getByTestId("qcms-environment-chips")).toContainText(name);
@@ -143,9 +143,42 @@ test("a workspace's old address lands on its first section, and each section is 
   await expect(grantForm.getByRole("combobox")).toHaveCount(0);
 });
 
-test("one workspace draws no switcher, keeps the name in the crumb and has no list", async ({
+test("the Workspace rail lists its own screens at both widths, and the create actions are in the heading row", async ({
   page,
 }) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  const rail = page.getByTestId("qcms-workspaces-rail");
+
+  for (const width of [375, 1025]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [section, action, heading] of [
+      ["members", "Grant", "Grant"],
+      ["access-groups", "New access group", "New access group"],
+    ] as const) {
+      await page.goto(`/workspaces/${WORKSPACE_ID}/${section}`);
+      await openRail(page);
+      await expect(
+        rail.locator('[data-rail-item$=":grant"], [data-rail-item$=":new"]'),
+        `${width}px draws no create row`,
+      ).toHaveCount(0);
+
+      await page.locator("main#main-content").getByRole("link", { name: action }).click();
+      await expect(page.locator("main#main-content h1"), `${width}px opens ${heading}`).toHaveText(
+        heading,
+      );
+      await openRail(page);
+      await expect(
+        rail.locator(`[data-rail-item="section:${section}"]`),
+        `${width}px marks the section it came from`,
+      ).toHaveAttribute("aria-current", "page");
+      await expect(rail.locator('[aria-current="page"]')).toHaveCount(1);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("one workspace draws no switcher and keeps the name in the crumb", async ({ page }) => {
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto(`/workspaces/${WORKSPACE_ID}/members`);
 
@@ -158,8 +191,13 @@ test("one workspace draws no switcher, keeps the name in the crumb and has no li
   await expect(crumbs.nth(1)).toContainText("Default workspace");
   await expect(crumbs.nth(2)).toContainText("Members");
 
+  // The list is the only screen carrying New workspace, so a Site administrator reads it even at one.
   await page.goto("/workspaces/all");
-  await expect(page).toHaveURL(new RegExp(`/workspaces/${WORKSPACE_ID}/members$`));
+  await waitForHydration(page);
+  await expect(page).toHaveURL(/\/workspaces\/all$/u);
+  await expect(
+    page.locator("main#main-content").getByRole("link", { name: "New workspace" }),
+  ).toBeVisible();
 });
 
 test("the environment picker appears only for a role whose acts are bound to one", async ({
@@ -181,13 +219,17 @@ test("the environment picker appears only for a role whose acts are bound to one
   await expect(create.getByTestId("qcms-group-no-environments")).toHaveText(
     "This group applies in every environment.",
   );
-  await expect(create.getByRole("button", { name: /^Environments/u })).toHaveCount(0);
+  await expect(
+    create.getByRole("button", { name: /^(?:Environments:|Choose environments)/u }),
+  ).toHaveCount(0);
 
   // Revealing Environments must move nothing that was already on the screen.
   const before = { heading: await heading.boundingBox(), name: await nameField.boundingBox() };
   await tick(create, "Publish forms", true);
   await expect(create.getByTestId("qcms-group-no-environments")).toHaveCount(0);
-  await expect(create.getByRole("button", { name: "Environments: none chosen" })).toBeVisible();
+  await expect(
+    create.getByRole("button", { name: "Choose environments, none chosen" }),
+  ).toBeVisible();
   expect(await heading.boundingBox()).toEqual(before.heading);
   expect(await nameField.boundingBox()).toEqual(before.name);
 

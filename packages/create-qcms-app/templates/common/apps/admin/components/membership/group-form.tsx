@@ -129,14 +129,12 @@ export function GroupForm({
               setDraft((current) => ({ ...current, roles: toggleOne(current.roles, role, on) }));
             }}
           />
-          {description !== undefined && <HelpTip label={roleName(role)}>{description}</HelpTip>}
+          {description !== undefined && (
+            <HelpTip label={roleName(role)} {...(danger ? { id: eraseHelpId } : {})}>
+              {description}
+            </HelpTip>
+          )}
         </div>
-        {/* Erasure is permanent, so its constraint is on the page rather than behind the disc alone. */}
-        {danger && description !== undefined && (
-          <p id={eraseHelpId} className="qcms-group-role__note">
-            {description}
-          </p>
-        )}
       </div>
     );
   }
@@ -185,22 +183,27 @@ export function GroupForm({
         </fieldset>
 
         {wantsEnvironments && (
-          <div className="qcms-group-field" data-testid="qcms-group-environments">
-            <span className="qcms-group-label">
+          <fieldset
+            className="qcms-group-field"
+            disabled={pending}
+            data-testid="qcms-group-environments"
+          >
+            {/* A control in the first legend is exempt from the fieldset's disabled state, so help
+                on a field that is busy still explains it. */}
+            <legend className="qcms-group-label">
               {t("membership.groups.createEnvironments")}
               <HelpTip label={t("membership.groups.createEnvironments")}>
                 {t("membership.groups.environmentsHelp")}
               </HelpTip>
-            </span>
+            </legend>
             <EnvironmentSelect
               environments={environments}
               chosen={draft.environments}
-              isDisabled={pending}
               onChange={(next) => {
                 setDraft((current) => ({ ...current, environments: next }));
               }}
             />
-          </div>
+          </fieldset>
         )}
         {!wantsEnvironments && payload.roles.length > 0 && (
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-group-no-environments">

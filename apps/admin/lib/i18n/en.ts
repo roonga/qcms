@@ -2841,9 +2841,9 @@ export const messages = {
   "membership.groups.environmentsHelp":
     "Name every environment this group applies in. There is no value meaning all of them, so an environment added later is covered by no group until somebody adds it to one.",
   "membership.groups.environmentsEmpty": "Choose environments",
-  /** The trigger's accessible name carries its visible label and its value; the chips alone are not a name. */
+  /** The trigger draws chips, so its accessible name repeats their text (WCAG 2.5.3). */
   "membership.groups.environmentsChosen": "Environments: {environments}",
-  "membership.groups.environmentsNone": "Environments: none chosen",
+  "membership.groups.environmentsNone": "Choose environments, none chosen",
   "membership.groups.environmentsMenu": "Environments this group applies in",
   "membership.groups.noEnvironmentPicker": "This group applies in every environment.",
   "membership.groups.createSubmit": "Create group",
@@ -3290,7 +3290,6 @@ export const messages = {
   "access.results.previous": "Previous",
   "access.results.next": "Next",
 
-  /** A level-2 rail row's visible text; its accessible name is the full label. */
   "site.accounts.title": "Accounts",
   "site.accounts.new": "New account",
   "site.accounts.account": "Account",

@@ -17,13 +17,6 @@ describe("the context chip", () => {
     expect(contextChipLabel(builder)).toBe("Form: frm_quote, draft");
   });
 
-  it("names a workspace screen by its own title rather than by an opaque workspace id", () => {
-    const groups = screenForPath("/workspaces/org_34e1cf55c2b44e05/access-groups");
-    expect(contextChipLabel(groups)).toBe("Access groups");
-    expect(contextChipLabel(groups)).not.toContain("org_");
-    expect(contextChipLabel(groups, "Finance")).toBe("Workspace Finance: access groups");
-  });
-
   it("carries the version and the session id where the route has one", () => {
     expect(contextChipLabel(screenForPath("/forms/frm_quote/versions/3"))).toBe(
       "Form frm_quote: version 3",

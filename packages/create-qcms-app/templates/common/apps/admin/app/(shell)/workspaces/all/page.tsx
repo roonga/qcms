@@ -21,7 +21,8 @@ export function generateMetadata(): Metadata {
 
 /**
  * The whole list, which the area's own root never shows: it lands on the current workspace.
- * A caller with one workspace has no list to read, so this address lands on that workspace.
+ * A caller with one workspace and no way to add one has no list to read, so this address lands on
+ * that workspace instead.
  */
 export default async function AllWorkspacesPage() {
   const session = await requireAdminSession();
@@ -30,7 +31,10 @@ export default async function AllWorkspacesPage() {
     return <DeniedRecovery capabilities={capabilities} />;
   }
   const context = await currentWorkspaceContext(session);
-  if (!offersWorkspaceChoice(context) && context.current !== undefined) {
+  // A caller who may create a workspace has a list to read whatever its length: it is the only
+  // screen that carries New workspace.
+  const creating = capabilities.siteConfiguration;
+  if (!creating && !offersWorkspaceChoice(context) && context.current !== undefined) {
     redirect(workspaceHref(context.current.workspaceId));
   }
   const workspaces = await listWorkspaces(session);

@@ -87,7 +87,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 /** The environment set is a multi-select: its menu holds the choices and stays open across them. */
 async function chooseEnvironment(user: User, environment: string): Promise<void> {
-  await user.click(screen.getByRole("button", { name: /^Environments/u }));
+  await user.click(screen.getByRole("button", { name: /^(?:Environments:|Choose environments)/u }));
   await user.click(screen.getByRole("menuitemcheckbox", { name: environmentLabel(environment) }));
   await user.keyboard("{Escape}");
 }
@@ -151,12 +151,14 @@ describe("changing a group", () => {
     await user.click(screen.getByRole("button", { name: "Change" }));
     const form = screen.getByTestId("qcms-group-form");
     expect(within(form).getByTestId("qcms-group-no-environments")).toBeTruthy();
-    expect(within(form).queryByRole("button", { name: /^Environments/u })).toBeNull();
+    expect(
+      within(form).queryByRole("button", { name: /^(?:Environments:|Choose environments)/u }),
+    ).toBeNull();
 
     await user.click(within(form).getByRole("checkbox", { name: "View responses" }));
     expect(within(form).queryByTestId("qcms-group-no-environments")).toBeNull();
     expect(
-      within(form).getByRole("button", { name: "Environments: none chosen" }).textContent,
+      within(form).getByRole("button", { name: "Choose environments, none chosen" }).textContent,
     ).toBe("Choose environments");
     await user.click(within(form).getByRole("button", { name: "Save group" }));
     expect(within(form).getByRole("alert").textContent).toContain(

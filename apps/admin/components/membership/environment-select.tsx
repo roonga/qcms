@@ -8,16 +8,15 @@ import { t } from "@/lib/i18n/en";
 /**
  * A group's environment set: the chosen names as chips, and a menu of every environment the
  * installation has. There is no value meaning all of them, so nothing is chosen to begin with.
+ * A caller turns it off through the disabled fieldset it sits in, which the trigger inherits.
  */
 export function EnvironmentSelect({
   environments,
   chosen,
-  isDisabled,
   onChange,
 }: {
   readonly environments: readonly string[];
   readonly chosen: readonly string[];
-  readonly isDisabled: boolean;
   readonly onChange: (next: readonly string[]) => void;
 }) {
   const picked = environments.filter((environment) => chosen.includes(environment));
@@ -55,7 +54,6 @@ export function EnvironmentSelect({
       }}
       selectionMode="multiple"
       selectedKeys={[...picked]}
-      {...(isDisabled ? { disabledKeys: [...environments] } : {})}
       onSelectionChange={onChange}
       items={environments.map((environment) => ({
         id: environment,

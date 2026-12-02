@@ -174,6 +174,17 @@ describe("the workspace settings screen", () => {
     expect(isOff(screen.getByRole("button", { name: "Save settings" }))).toBe(true);
   });
 
+  it("points the Requests link at the Audit screen's Requests tab", () => {
+    renderPanel({
+      settings: settings({ requireSecondApprover: true }),
+      viewerId: "usr_1",
+      held: request(),
+    });
+    expect(
+      screen.getByRole("link", { name: "Requests, on the Audit screen" }).getAttribute("href"),
+    ).toBe("/workspaces/ws_1/audit?tab=requests");
+  });
+
   it("offers another administrator the decision on a held switch-off", async () => {
     const calls = renderPanel({
       settings: settings({ requireSecondApprover: true }),
