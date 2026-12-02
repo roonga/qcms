@@ -135,9 +135,8 @@ const LIST_MARKER = /^(?:[-*+]|\d+[.)])\s+/u;
 
 /**
  * A full stop that ends a sentence: one whose next word starts a new one, or the last in the
- * block. It is what keeps "e.g. a date of birth" one sentence, a lower-case word after the
- * stop being the mark of an abbreviation rather than of an ending. Markdown emphasis sits
- * either side of the stop rather than hiding it, and an abbreviated title ends no sentence.
+ * block. A lower-case word after the stop, or an abbreviated title before it, marks an
+ * abbreviation, and Markdown emphasis sits either side of the stop rather than hiding it.
  */
 const SENTENCE_END =
   /(?<!\b(?:Dr|Mr|Mrs|Ms|Prof|St))[.!?]["'’”)\]*_`]*(?=\s+[*_]*["'“(`\p{Lu}\p{N}]|\s*$)/gu;
@@ -243,10 +242,9 @@ export function budgetFault(spoken, budget) {
 }
 
 /**
- * A change spoken of as done, in whichever tense the reply reaches for: the past and the
- * perfect of what the five edit tools do, their present and bare forms, which a future
- * "will move onto the first step" reads as too, and the "is now" and "is gone" of a report
- * of the draft's new state. `apps/api/eval/README.md` has the rest.
+ * A change spoken of as done, in whichever tense the reply reaches for: the past, the
+ * perfect, the present and the bare form a future tense uses, and the "is now" and "is gone"
+ * of a report of the draft's new state. `apps/api/eval/README.md` has the rest.
  */
 const CHANGE_REPORT = new RegExp(
   [
@@ -288,10 +286,9 @@ function changeReports(spoken) {
 
 /**
  * Why the reply reads as a report of the edits the conversation already shows, or `null` when
- * it does not. One edit is nothing to enumerate, so the check starts at two, and a reply
- * naming a refusal, a question or what still blocks a publish reports no change at all. It
- * reads a turn the person did not ask what changed in; section 11 makes the edit the subject
- * when they do ask, and that reply is not what this measures.
+ * it does not. One edit is nothing to enumerate, so the check starts at two, and a refusal, a
+ * question or a publish blocker reports no change at all. It reads a turn the person did not
+ * ask what changed in; section 11 makes the edit the subject when they do ask.
  *
  * @param {string} spoken the reply with any speaker label already stripped
  * @param {number} edits how many card-less edits the turn emitted
