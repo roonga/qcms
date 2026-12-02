@@ -83,6 +83,15 @@ function renderPanel(
   return acts;
 }
 
+type User = ReturnType<typeof userEvent.setup>;
+
+/** The environment set is a multi-select: its menu holds the choices and stays open across them. */
+async function chooseEnvironment(user: User, environment: string): Promise<void> {
+  await user.click(screen.getByRole("button", { name: /^(?:Environments:|Choose environments)/u }));
+  await user.click(screen.getByRole("menuitemcheckbox", { name: environmentLabel(environment) }));
+  await user.keyboard("{Escape}");
+}
+
 describe("Access groups", () => {
   it("lists each group's roles, environments and people", () => {
     renderPanel(STARTERS);
@@ -142,20 +151,26 @@ describe("changing a group", () => {
     await user.click(screen.getByRole("button", { name: "Change" }));
     const form = screen.getByTestId("qcms-group-form");
     expect(within(form).getByTestId("qcms-group-no-environments")).toBeTruthy();
-    expect(within(form).queryByRole("checkbox", { name: environmentLabel("prod") })).toBeNull();
+    expect(
+      within(form).queryByRole("button", { name: /^(?:Environments:|Choose environments)/u }),
+    ).toBeNull();
 
     await user.click(within(form).getByRole("checkbox", { name: "View responses" }));
+    expect(within(form).queryByTestId("qcms-group-no-environments")).toBeNull();
     expect(
-      within(form).getByRole<HTMLInputElement>("checkbox", { name: environmentLabel("prod") })
-        .checked,
-    ).toBe(false);
+      within(form).getByRole("button", { name: "Choose environments, none chosen" }).textContent,
+    ).toBe("Choose environments");
     await user.click(within(form).getByRole("button", { name: "Save group" }));
     expect(within(form).getByRole("alert").textContent).toContain(
       "Choose at least one environment for Publish forms, View responses or Erase responses.",
     );
     expect(acts.update).not.toHaveBeenCalled();
 
-    await user.click(within(form).getByRole("checkbox", { name: environmentLabel("prod") }));
+    await chooseEnvironment(user, "prod");
+    expect(
+      within(form).getByRole("button", { name: `Environments: ${environmentLabel("prod")}` })
+        .textContent,
+    ).toBe(environmentLabel("prod"));
     const save = within(form).getByRole("button", { name: "Save group" });
     expect(save.closest(".qcms-sheet__head")).not.toBeNull();
     expect(
@@ -196,7 +211,12 @@ describe("changing a group", () => {
       acts: actions({ update: vi.fn(() => Promise.resolve(held)) }),
     });
     await user.click(screen.getByRole("button", { name: "Change" }));
-    await user.click(screen.getByRole("checkbox", { name: environmentLabel("prod") }));
+    await chooseEnvironment(user, "prod");
+    const preview = screen.getByTestId("qcms-group-preview").textContent ?? "";
+    expect(preview).toContain(
+      `People in this group will also be able to: Publish forms in ${environmentLabel("prod")}; View responses in ${environmentLabel("prod")}.`,
+    );
+    expect(preview).toContain("1 person gains it.");
     expect(screen.getByTestId("qcms-access-approval").textContent).toContain("Needs an Approver");
     await user.click(screen.getByRole("button", { name: "Request approval" }));
     expect(acts.update).toHaveBeenCalledOnce();
@@ -212,9 +232,12 @@ describe("changing a group", () => {
     const describedBy = row.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(describedBy)?.textContent).toContain("Erases responses");
     const erase = screen.getByRole("checkbox", { name: "Erase responses" });
-    expect(erase.closest(".qcms-role--danger")).not.toBeNull();
+    const tinted = erase.closest(".qcms-group-role--danger");
+    expect(tinted).not.toBeNull();
+    // A tag would say a third time what the tint and the sentence under the row already say.
+    expect(tinted?.querySelector(".qcms-tag")).toBeNull();
     expect(
-      screen.getByRole("checkbox", { name: "View responses" }).closest(".qcms-role--danger"),
+      screen.getByRole("checkbox", { name: "View responses" }).closest(".qcms-group-role--danger"),
     ).toBeNull();
   });
 

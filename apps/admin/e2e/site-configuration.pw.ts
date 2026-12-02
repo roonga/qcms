@@ -7,6 +7,7 @@ import { API_BASE_URL, FIXED_INTERNAL_TOKEN } from "../../portal/e2e/support/har
 
 import { createTestAdmin, TEST_PASSWORD, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, freshTotpCode, signInWithTotp } from "./support/flow.js";
+import { openRail } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 
 // Other specs add Site administrators to the same database, so every promotion here is held:
@@ -271,19 +272,41 @@ test("New workspace names its refusals, then opens with the four starter groups"
 }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, VIEWER, viewerSecret);
-  await open(page, "/site/administrators");
-  await page.getByTestId("qcms-site-rail").getByRole("link", { name: "New workspace" }).click();
+  // The rail lists the area's own screens, so New workspace is reached from the list's heading row.
+  for (const width of [375, 1025]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "/workspaces/all");
+    await openRail(page);
+    await expect(
+      page.getByTestId("qcms-site-rail").locator('[data-rail-item$=":new"]'),
+      `${width}px draws no create row`,
+    ).toHaveCount(0);
+    await page.locator("main#main-content").getByRole("link", { name: "New workspace" }).click();
+    await expect(page, `${width}px opens New workspace`).toHaveURL(/\/workspaces\/new$/u);
+    await waitForHydration(page);
+    await openRail(page);
+    await expect(
+      page.getByTestId("qcms-site-rail").locator('[data-rail-item="section:workspaces"]'),
+      `${width}px marks Workspaces`,
+    ).toHaveAttribute("aria-current", "page");
+
+    await open(page, "/site/accounts");
+    await page.locator("main#main-content").getByRole("link", { name: "New account" }).click();
+    await expect(page, `${width}px opens New account`).toHaveURL(/\/site\/accounts\/new$/u);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "/workspaces/new");
   await expect(page).toHaveURL(/\/workspaces\/new$/u);
-  await waitForHydration(page);
   await expect(page.getByRole("heading", { level: 1, name: "New workspace" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav.getByRole("link", { name: "Site configuration" })).toHaveAttribute(
     "aria-current",
     "page",
   );
+  // The creating screen marks the section it was reached from.
   await expect(
-    page.getByTestId("qcms-site-rail").getByRole("link", { name: "New workspace" }),
-  ).toHaveText("New");
+    page.getByTestId("qcms-site-rail").locator('[data-rail-item="section:workspaces"]'),
+  ).toHaveAttribute("aria-current", "page");
 
   const name = page.getByRole("textbox", { name: /^Workspace name/u });
   const first = page.getByRole("textbox", { name: /^First Workspace administrator/u });
@@ -352,7 +375,7 @@ test("a pending workspace request shows in its workspace's Requests row and unde
   test.setTimeout(300_000);
   const workspaceId = await workspaceIdOf(WORKSPACE_NAME);
   await signInWithTotp(page, VIEWER, viewerSecret);
-  await open(page, `/workspaces/${workspaceId}/audit`);
+  await open(page, `/workspaces/${workspaceId}/audit?tab=requests`);
   await expect(page.getByTestId("qcms-workspace-requests")).toContainText(
     "asked to turn Second approval off.",
   );

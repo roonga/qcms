@@ -12,7 +12,7 @@ import {
   personLabel,
   type HeldRequest,
 } from "@/lib/membership/approval-wording";
-import { workspaceSectionHref } from "@/lib/membership/sections";
+import { auditTabHref, workspaceSectionHref } from "@/lib/membership/sections";
 import type { MembershipActionState, WorkspaceSettings } from "@/lib/membership/types";
 
 /* The API refuses a turn-on nobody could approve and holds a switch-off for an Approver; the states
@@ -238,10 +238,7 @@ export function WorkspaceSettingsPanel({
                 </div>
               </>
             )}
-            <Link
-              className="qcms-text-link text-sm"
-              href={workspaceSectionHref(workspaceId, "audit")}
-            >
+            <Link className="qcms-text-link text-sm" href={auditTabHref(workspaceId, "requests")}>
               {t("membership.settings.requestsLink")}
             </Link>
           </div>

@@ -104,8 +104,9 @@ async function openMove(page: Page, formId: string, to?: string): Promise<void> 
   await waitForHydration(page);
 }
 
+/** Held requests are the Audit screen's Requests tab, not a panel above its rows. */
 async function openWorkspaceAudit(page: Page, workspaceId: string): Promise<void> {
-  await page.goto(`/workspaces/${workspaceId}/audit`);
+  await page.goto(`/workspaces/${workspaceId}/audit?tab=requests`);
   await waitForHydration(page);
 }
 

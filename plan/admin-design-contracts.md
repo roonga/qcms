@@ -962,6 +962,20 @@ These win over §7.0 where they disagree; the as-built record is phase 6 slice 5
   environment dropdown and Exit rather than filling separate reserved slots (§7.01), so nothing
   moves between Questions, Forms, Workspaces and Operations.
 
+### 7.02 Amendment, 2026-12-01 (Code Owner, #1460): a rail lists an area's own screens
+
+A sub-menu row goes to the body. This narrows §7.0 ruling 2.5's Actions part for the Workspace
+and Site configuration rails: a creating action there is a heading-row button, never a rail row.
+
+- **The level-2 creation rows are removed:** Grant under Members and New under Access groups on
+  the Workspace rail, New under Workspaces and New under Accounts on the Site configuration rail.
+- **Each create action is its screen's heading-row action**, primary under one-primary-per-region.
+  Grant, New access group, New workspace and New account were already there.
+- **On a creating screen the rail marks the section it was reached from** as the one current row,
+  and the breadcrumb still names the creating screen. Routes and accessible names are unchanged.
+- **The Audit screen's held approvals are a tab**, Requests, beside Access and Assistant, rather
+  than a panel above the rows.
+
 ### 7.01 Amendments, 2026-11-07 (Code Owner, #1208)
 
 The build is right and these records follow it. Each line wins over the passage it names.

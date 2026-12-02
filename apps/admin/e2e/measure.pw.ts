@@ -89,10 +89,12 @@ function screens(sessionId: string, accountId: string): readonly Screen[] {
     { path: "/site/shared-library", cap: "prose" },
     { path: "/webhooks", cap: "wide" },
 
-    /* Both routes redirect to the current workspace, so the cap read here is that landing's and
-       not the `ops` or `list` one each route declares for an installation with a choice. */
+    /* This route redirects to the current workspace, so the cap read here is that landing's and
+       not the `ops` one it declares for an installation with a choice. */
     { path: "/workspaces", cap: "log" },
-    { path: "/workspaces/all", cap: "log" },
+    /* The list is drawn for a caller who may add a workspace, whatever its length, so it reads its
+       own cap rather than a landing's. */
+    { path: "/workspaces/all", cap: "list" },
     { path: `/workspaces/${WORKSPACE_ID}/members`, cap: "log" },
     { path: `/workspaces/${WORKSPACE_ID}/access-groups`, cap: "log" },
     { path: `/workspaces/${WORKSPACE_ID}/settings`, cap: "log" },

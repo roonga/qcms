@@ -75,6 +75,14 @@ async function tick(scope: Locator, label: string): Promise<void> {
   await expect(scope.getByRole("checkbox", { name: label, exact: true })).toBeChecked();
 }
 
+/** The environment set is a multi-select: its menu holds the choices and stays open across them. */
+async function chooseEnvironment(page: Page, scope: Locator, name: string): Promise<void> {
+  await scope.getByRole("button", { name: /^(?:Environments:|Choose environments)/u }).click();
+  await page.getByRole("menuitemcheckbox", { name, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(scope.getByTestId("qcms-environment-chips")).toContainText(name);
+}
+
 async function grantGroupTo(page: Page, email: string): Promise<void> {
   await page.goto(`/workspaces/${workspace.workspaceId}/members?grant=1`);
   await waitForHydration(page);
@@ -109,7 +117,7 @@ test("an administrator's group and grant are written to this workspace's audit",
   const create = page.getByTestId("qcms-access-group-create");
   await create.getByRole("textbox", { name: "Name", exact: true }).fill(GROUP);
   await tick(create, "View responses");
-  await tick(create, "test");
+  await chooseEnvironment(page, create, "test");
   await create.getByRole("button", { name: "Create group" }).click();
   await expect(page.getByText(`The access group ${GROUP} was created`)).toBeVisible();
 
@@ -137,8 +145,16 @@ test("the Audit screen is one rail row with Access and Assistant tabs", async ({
   await openAudit(page);
   await expect(page.getByRole("heading", { level: 1, name: "Audit" })).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "Audit" });
-  await expect(tabs.getByRole("tab")).toHaveText(["Access", "Assistant"]);
+  await expect(tabs.getByRole("tab")).toHaveText(["Access", "Assistant", "Requests"]);
   await expect(tabs.getByRole("tab", { name: "Access" })).toHaveAttribute("aria-selected", "true");
+  // Requests is a tab of this screen, not a row of the rail.
+  await expect(page.getByTestId("qcms-workspace-requests")).toHaveCount(0);
+  await tabs.getByRole("tab", { name: "Requests" }).click();
+  await waitForHydration(page);
+  await expect(page).toHaveURL(/\/audit\?tab=requests$/u);
+  await expect(page.getByTestId("qcms-workspace-requests")).toBeVisible();
+  await page.goBack();
+  await waitForHydration(page);
 
   await openRail(page);
   const rail = page.getByTestId("qcms-workspaces-rail");

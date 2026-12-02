@@ -84,13 +84,25 @@ describe("an area's rail", () => {
     ).toEqual([
       null,
       "section:members",
-      "section:members:grant",
       "section:access-groups",
-      "section:access-groups:new",
       "section:settings",
       "section:audit",
       "section:archive",
     ]);
+  });
+
+  it("lists the area's own screens, so a creating screen marks the section it belongs to", () => {
+    render(
+      <WorkspacesRail
+        workspace={{ workspaceId: "org_a", name: "Alpha" }}
+        section="access-groups"
+        sub="new"
+      />,
+    );
+    const rail = screen.getByTestId("qcms-workspaces-rail");
+    expect(rail.querySelectorAll('[data-rail-item$=":new"]')).toHaveLength(0);
+    expect(rail.querySelectorAll('[data-rail-item$=":grant"]')).toHaveLength(0);
+    expect(within(rail).getByRole("link", { current: "page" }).textContent).toBe("Access groups");
   });
 
   it("offers the way back to the full list from inside one workspace", () => {

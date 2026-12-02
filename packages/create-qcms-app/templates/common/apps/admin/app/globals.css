@@ -5551,15 +5551,109 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border-color: var(--color-border-strong);
 }
 
-/* Erase responses is the one role that destroys data, so its row carries the danger tint. */
-.qcms-role--danger {
-  padding: var(--space-1) var(--space-2);
+/* The access group form. A role's Help disc sits beside its label, and Erase responses, the one role
+   that destroys data, carries the danger tint and is described by its own help text. */
+.qcms-group-field {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.qcms-group-label {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.qcms-group-role {
+  display: flex;
+  min-block-size: 36px;
+  min-inline-size: 0;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
   border-radius: var(--radius-control);
+}
+.qcms-group-role--danger {
   background-color: var(--color-danger-subtle);
   color: var(--color-danger-fg);
 }
-:root.hc .qcms-role--danger {
+:root.hc .qcms-group-role--danger {
   border: 2px solid var(--color-border-strong);
+}
+.qcms-group-preview,
+.qcms-group-approval {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-background-muted);
+}
+.qcms-group-approval {
+  border-color: var(--color-warning-fg);
+  background-color: var(--color-warning-subtle);
+  color: var(--color-warning-fg);
+}
+
+/* The environment set: the chosen names as chips in the trigger, each cut at 200px, and a menu whose rows
+   wrap because an environment name is written by whoever added it. */
+.qcms-envpick {
+  display: flex;
+  min-block-size: var(--admin-control-h);
+  min-inline-size: 0;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--admin-control-pad-x);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.qcms-envpick:hover {
+  background-color: var(--color-ghost-hover);
+}
+:root.hc .qcms-envpick {
+  border-width: 2px;
+}
+.qcms-envpick__value {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.qcms-envpick__chip {
+  overflow: hidden;
+  max-inline-size: 200px;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qcms-envpick__empty {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.qcms-menu__item--wrap {
+  block-size: auto;
+  min-block-size: 38px;
+  padding-block: var(--space-2);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 /* A screen's heading with its submit and Cancel beside it, wrapping under it when there is no room. */

@@ -1,10 +1,11 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
+import { expectAxeClean } from "./support/agent-card.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
-import { chooseOption } from "./support/forms.js";
+import { chooseOption, openRail } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { suspendHold } from "./support/membership.js";
 
@@ -35,6 +36,14 @@ async function tick(scope: Locator, label: string, on: boolean): Promise<void> {
   await expect(scope.getByRole("checkbox", { name: label, exact: true })).toBeChecked({
     checked: on,
   });
+}
+
+/** The environment set is a multi-select: its menu holds the choices and stays open across them. */
+async function chooseEnvironment(page: Page, scope: Locator, name: string): Promise<void> {
+  await scope.getByRole("button", { name: /^(?:Environments:|Choose environments)/u }).click();
+  await page.getByRole("menuitemcheckbox", { name, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(scope.getByTestId("qcms-environment-chips")).toContainText(name);
 }
 
 test("the membership area is reachable from the shell's navigation", async ({ page }) => {
@@ -92,16 +101,24 @@ test("a workspace's old address lands on its first section, and each section is 
     await expect(page.getByTestId("qcms-mode-exit")).toHaveCount(0);
   }
 
-  // Grant and New are level-2 rows beneath their section, each the one current row on its view.
-  for (const [row, heading] of [
-    ["section:members:grant", "Grant"],
-    ["section:access-groups:new", "New access group"],
+  // The rail lists the area's own screens: Grant and New access group are heading-row actions.
+  await expect(rail.locator('[data-rail-item="section:members:grant"]')).toHaveCount(0);
+  await expect(rail.locator('[data-rail-item="section:access-groups:new"]')).toHaveCount(0);
+
+  for (const [section, action, heading] of [
+    ["members", "Grant", "Grant"],
+    ["access-groups", "New access group", "New access group"],
   ] as const) {
-    await rail.locator(`[data-rail-item="${row}"]`).click();
+    await rail.locator(`[data-rail-item="section:${section}"]`).click();
+    await page.locator("main#main-content").getByRole("link", { name: action }).click();
     await expect(page.locator("main#main-content h1")).toHaveText(heading);
-    await expect(rail.locator(`[data-rail-item="${row}"]`)).toHaveAttribute("aria-current", "page");
+    // The section it was reached from stays the one current row.
+    await expect(rail.locator(`[data-rail-item="section:${section}"]`)).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     await expect(rail.locator('[aria-current="page"]')).toHaveCount(1);
-    // The level-2 screen names itself in the trail and the tab title, not only its section.
+    // The creating screen names itself in the trail and the tab title, not only its section.
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("listitem").last(),
     ).toHaveText(heading);
@@ -126,9 +143,42 @@ test("a workspace's old address lands on its first section, and each section is 
   await expect(grantForm.getByRole("combobox")).toHaveCount(0);
 });
 
-test("one workspace draws no switcher, keeps the name in the crumb and has no list", async ({
+test("the Workspace rail lists its own screens at both widths, and the create actions are in the heading row", async ({
   page,
 }) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  const rail = page.getByTestId("qcms-workspaces-rail");
+
+  for (const width of [375, 1025]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [section, action, heading] of [
+      ["members", "Grant", "Grant"],
+      ["access-groups", "New access group", "New access group"],
+    ] as const) {
+      await page.goto(`/workspaces/${WORKSPACE_ID}/${section}`);
+      await openRail(page);
+      await expect(
+        rail.locator('[data-rail-item$=":grant"], [data-rail-item$=":new"]'),
+        `${width}px draws no create row`,
+      ).toHaveCount(0);
+
+      await page.locator("main#main-content").getByRole("link", { name: action }).click();
+      await expect(page.locator("main#main-content h1"), `${width}px opens ${heading}`).toHaveText(
+        heading,
+      );
+      await openRail(page);
+      await expect(
+        rail.locator(`[data-rail-item="section:${section}"]`),
+        `${width}px marks the section it came from`,
+      ).toHaveAttribute("aria-current", "page");
+      await expect(rail.locator('[aria-current="page"]')).toHaveCount(1);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("one workspace draws no switcher and keeps the name in the crumb", async ({ page }) => {
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto(`/workspaces/${WORKSPACE_ID}/members`);
 
@@ -141,8 +191,13 @@ test("one workspace draws no switcher, keeps the name in the crumb and has no li
   await expect(crumbs.nth(1)).toContainText("Default workspace");
   await expect(crumbs.nth(2)).toContainText("Members");
 
+  // The list is the only screen carrying New workspace, so a Site administrator reads it even at one.
   await page.goto("/workspaces/all");
-  await expect(page).toHaveURL(new RegExp(`/workspaces/${WORKSPACE_ID}/members$`));
+  await waitForHydration(page);
+  await expect(page).toHaveURL(/\/workspaces\/all$/u);
+  await expect(
+    page.locator("main#main-content").getByRole("link", { name: "New workspace" }),
+  ).toBeVisible();
 });
 
 test("the environment picker appears only for a role whose acts are bound to one", async ({
@@ -153,16 +208,40 @@ test("the environment picker appears only for a role whose acts are bound to one
   await waitForHydration(page);
 
   const create = page.getByTestId("qcms-access-group-create");
-  await expect(create.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+  // The Preview speaks for a draft that could be saved, so the group is named first.
+  await create.getByRole("textbox", { name: "Name", exact: true }).fill(`Preview ${RUN}`);
+
+  const heading = create.locator(".qcms-heading-row__actions");
+  const nameField = create.getByRole("textbox", { name: "Name", exact: true });
 
   await tick(create, "View forms", true);
   await tick(create, "Edit forms", true);
-  await expect(create.getByTestId("qcms-group-no-environments")).toBeVisible();
-  await expect(create.getByRole("checkbox", { name: "test", exact: true })).toHaveCount(0);
+  await expect(create.getByTestId("qcms-group-no-environments")).toHaveText(
+    "This group applies in every environment.",
+  );
+  await expect(
+    create.getByRole("button", { name: /^(?:Environments:|Choose environments)/u }),
+  ).toHaveCount(0);
 
+  // Revealing Environments must move nothing that was already on the screen.
+  const before = { heading: await heading.boundingBox(), name: await nameField.boundingBox() };
   await tick(create, "Publish forms", true);
   await expect(create.getByTestId("qcms-group-no-environments")).toHaveCount(0);
-  await expect(create.getByRole("checkbox", { name: "test", exact: true })).toBeVisible();
+  await expect(
+    create.getByRole("button", { name: "Choose environments, none chosen" }),
+  ).toBeVisible();
+  expect(await heading.boundingBox()).toEqual(before.heading);
+  expect(await nameField.boundingBox()).toEqual(before.name);
+
+  // The chosen names are chips, and the Preview says what the group would give.
+  await chooseEnvironment(page, create, "test");
+  await expect(create.getByTestId("qcms-group-preview")).toContainText(
+    "People in this group will be able to: View forms; Edit forms; Publish forms in test.",
+  );
+  await expect(create.getByTestId("qcms-group-preview")).toContainText(
+    "Nobody is in this group, so it grants nobody anything.",
+  );
+  await expectAxeClean(page, "new access group", "[data-testid='qcms-access-group-create']");
 });
 
 test("the two-person switch states all three of its effects", async ({ page }) => {
@@ -196,7 +275,7 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
   // A response role names its environments, so the group cannot be saved until one is ticked.
   await create.getByRole("button", { name: "Create group" }).click();
   await expect(create.getByRole("alert")).toContainText("Choose at least one environment");
-  await tick(create, "test", true);
+  await chooseEnvironment(page, create, "test");
   await create.getByRole("button", { name: "Create group" }).click();
   await expect(page.getByText(`The access group ${GROUP_NAME} was created`)).toBeVisible();
 
@@ -251,7 +330,8 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
     form.locator(".qcms-sheet__head").getByRole("button", { name: "Save group" }),
   ).toBeVisible();
   await form.getByRole("textbox", { name: "Name", exact: true }).fill(RENAMED);
-  await expect(form.getByRole("checkbox", { name: "Production", exact: true })).not.toBeChecked();
+  // Renaming names no environment, so the chips still carry the set the group was saved with.
+  await expect(form.getByTestId("qcms-environment-chips")).toHaveText("test");
   await form.getByRole("button", { name: "Save group" }).click();
   await expect(page.getByText(`Saved ${RENAMED}.`)).toBeVisible();
   const renamed = page.locator(`[data-group-name="${RENAMED}"]`);
@@ -294,7 +374,7 @@ test("Re-confirm is never offered on your own suspended membership", async ({ pa
   const create = page.getByTestId("qcms-access-group-create");
   await create.getByRole("textbox", { name: "Name", exact: true }).fill(own);
   await tick(create, "View responses", true);
-  await tick(create, "test", true);
+  await chooseEnvironment(page, create, "test");
   await create.getByRole("button", { name: "Create group" }).click();
   await expect(page.getByText(`The access group ${own} was created`)).toBeVisible();
 

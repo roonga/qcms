@@ -347,7 +347,7 @@ test("the requester's own switch-off waits for an Approver, and they cannot deci
   await expectAxeClean(page, "the held switch-off");
   await expectNoHorizontalScroll(page, "the held switch-off");
 
-  await page.goto(`/workspaces/${WORKSPACE_ID}/audit`);
+  await page.goto(`/workspaces/${WORKSPACE_ID}/audit?tab=requests`);
   await waitForHydration(page);
   const requests = page.getByTestId("qcms-workspace-requests");
   await expect(requests).toContainText("1 pending");

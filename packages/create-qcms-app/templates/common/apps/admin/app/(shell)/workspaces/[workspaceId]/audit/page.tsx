@@ -89,9 +89,10 @@ export default async function WorkspaceAuditPage({
         hrefs={{
           access: auditTabHref(workspaceId, "access"),
           assistant: auditTabHref(workspaceId, "assistant"),
+          requests: auditTabHref(workspaceId, "requests"),
         }}
       >
-        {tab === "access" ? (
+        {tab === "access" && (
           <AccessTab
             session={session}
             workspaceId={workspaceId}
@@ -100,8 +101,12 @@ export default async function WorkspaceAuditPage({
             members={new Set(members.ok ? members.data.map((member) => member.userId) : [])}
             forms={forms}
           />
-        ) : (
+        )}
+        {tab === "assistant" && (
           <AssistantTab session={session} workspaceId={workspaceId} people={people} forms={forms} />
+        )}
+        {tab === "requests" && (
+          <RequestsTab session={session} workspaceId={workspaceId} people={people} />
         )}
       </AuditTabs>
     </WorkspaceScreenFrame>
@@ -124,21 +129,12 @@ async function AccessTab({
   readonly forms: ReadonlyMap<string, string>;
 }) {
   const filters = readAuditFilters(query);
-  const [audit, requests, workspaces] = await Promise.all([
+  const [audit, workspaces] = await Promise.all([
     readAuditPage(session, workspaceId, filters.kind, filters.actor, filters.page),
-    listWorkspaceRequests(session, workspaceId),
     listWorkspaces(session),
   ]);
   return (
     <>
-      <WorkspaceRequestsPanel
-        workspaceId={workspaceId}
-        requests={requests.ok ? heldRequests(requests.data.requests, new Date()) : undefined}
-        message={requests.ok ? undefined : requests.message}
-        viewerId={session.userId}
-        people={people}
-        decide={decideWorkspaceRequestAction}
-      />
       <AuditPanel
         audit={audit.ok ? audit.data : undefined}
         message={audit.ok ? undefined : audit.message}
@@ -155,6 +151,28 @@ async function AccessTab({
         }}
       />
     </>
+  );
+}
+
+async function RequestsTab({
+  session,
+  workspaceId,
+  people,
+}: {
+  readonly session: AdminSession;
+  readonly workspaceId: string;
+  readonly people: ReadonlyMap<string, string>;
+}) {
+  const requests = await listWorkspaceRequests(session, workspaceId);
+  return (
+    <WorkspaceRequestsPanel
+      workspaceId={workspaceId}
+      requests={requests.ok ? heldRequests(requests.data.requests, new Date()) : undefined}
+      message={requests.ok ? undefined : requests.message}
+      viewerId={session.userId}
+      people={people}
+      decide={decideWorkspaceRequestAction}
+    />
   );
 }
 
