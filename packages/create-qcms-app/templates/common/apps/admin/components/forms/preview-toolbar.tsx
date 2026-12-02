@@ -192,7 +192,7 @@ function Segment({
 const WIDTH_MARK = "";
 const HEIGHT_MARK = "";
 
-/** The localized readout with each number in a fixed-width span, so the separator never moves. */
+/** Fixed-width number spans keep the separator from moving. */
 function sizeParts(size: Size): ReactNode {
   const parts = t("builder.preview.size", { width: WIDTH_MARK, height: HEIGHT_MARK }).split(
     new RegExp(`([${WIDTH_MARK}${HEIGHT_MARK}])`, "u"),

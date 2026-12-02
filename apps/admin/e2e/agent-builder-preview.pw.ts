@@ -393,6 +393,13 @@ test("the toolbar is one row of named controls standing on one baseline", async 
     });
   };
   await expect.poll(() => rowsAt(1440), "one row at 1440px").toBe(1);
+  const zoomLabel = bar
+    .getByRole("button", { name: /^Zoom: /u })
+    .locator(".qcms-builder-preview__control-label");
+  expect(
+    await zoomLabel.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    "the zoom label shows in full",
+  ).toBe(true);
   const boxes = await bar
     .locator(".qcms-builder-preview__control, .qcms-builder-preview__segments")
     .evaluateAll((nodes) =>

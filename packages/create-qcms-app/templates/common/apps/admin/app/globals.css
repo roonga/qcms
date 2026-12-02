@@ -778,17 +778,13 @@ button {
   cursor: not-allowed;
   opacity: 0.5;
 }
-.qcms-builder-preview__control--ghost {
-  border-color: transparent;
-  background-color: transparent;
-}
 /* The menu buttons hold a fixed width, so changing a device or zoom never moves what follows them. */
 .qcms-builder-preview__control--device {
   inline-size: 11rem;
   justify-content: flex-start;
 }
 .qcms-builder-preview__control--zoom {
-  inline-size: 7rem;
+  inline-size: 9rem;
   justify-content: flex-start;
   font-variant-numeric: tabular-nums;
 }
