@@ -136,9 +136,11 @@ const LIST_MARKER = /^(?:[-*+]|\d+[.)])\s+/u;
 /**
  * A full stop that ends a sentence: one whose next word starts a new one, or the last in the
  * block. It is what keeps "e.g. a date of birth" one sentence, a lower-case word after the
- * stop being the mark of an abbreviation rather than of an ending.
+ * stop being the mark of an abbreviation rather than of an ending. Markdown emphasis sits
+ * either side of the stop rather than hiding it, and an abbreviated title ends no sentence.
  */
-const SENTENCE_END = /[.!?]["'’”)\]]*(?=\s+["'“(\p{Lu}\p{N}]|\s*$)/gu;
+const SENTENCE_END =
+  /(?<!\b(?:Dr|Mr|Mrs|Ms|Prof|St))[.!?]["'’”)\]*_`]*(?=\s+[*_]*["'“(`\p{Lu}\p{N}]|\s*$)/gu;
 
 /** The stops of scripts that do not space their words, which always end a sentence. */
 const WIDE_SENTENCE_END = /[。．！？]/gu;
@@ -241,15 +243,35 @@ export function budgetFault(spoken, budget) {
 }
 
 /**
- * A change spoken of as done. The present tense is left out on purpose: "that colour cannot
- * change here" and "the form can't use it" are the refusal and the blocker the reply is
- * asked to name, not a report of work. `apps/api/eval/README.md` has the rest.
+ * A change spoken of as done, in whichever tense the reply reaches for: the past and the
+ * perfect of what the five edit tools do, their present and bare forms, which a future
+ * "will move onto the first step" reads as too, and the "is now" and "is gone" of a report
+ * of the draft's new state. `apps/api/eval/README.md` has the rest.
  */
-const CHANGE_REPORT =
-  /\b(?:is|are|was|were)\s+now\b|\b(?:moved|renamed|retitled|reworded|retyped|replaced|repositioned|placed|pinned|repinned|added|removed|deleted|dropped|cleared|reordered|rearranged|titled|relabelled|relabeled|applied|swapped)\b|\b(?:taken|took)\b[^.!?;,]{0,40}?\b(?:off|out|away)\b/iu;
+const CHANGE_REPORT = new RegExp(
+  [
+    String.raw`\b(?:is|are|was|were)\s+now\b`,
+    String.raw`\b(?:is|are|was|were|be|been|being)\s+(?:gone|put|set)\b`,
+    String.raw`\b(?:moved|renamed|retitled|reworded|retyped|replaced|repositioned|placed|pinned|repinned|unpinned|added|removed|deleted|dropped|cleared|reordered|rearranged|titled|relabelled|relabeled|applied|swapped|became)\b`,
+    String.raw`\b(?:moves?|renames?|retitles?|rewords?|retypes?|replaces?|repositions?|pins?|repins?|unpins?|adds?|removes?|deletes?|reorders?|rearranges?|relabels?|swaps?|becomes?|goes?)\b`,
+    String.raw`\btakes?\s+the\s+(?:title|name|label|wording|place|position)\b`,
+    String.raw`\b(?:taken|took|comes?|came|went|falls?|fell)\b[^.!?;,]{0,40}?\b(?:off|out|away)\b`,
+  ].join("|"),
+  "iu",
+);
 
-/** What separates one reported change from the next, within a block of prose. */
-const CLAUSE_BREAK = /[,;:]|\band\s+(?:then\s+)?|\bthen\b/iu;
+/**
+ * What takes a clause back out of the reports: a negation, a modal, or the question mark of
+ * the question it asks. "the allergies rule cannot be removed here" and "or moved to the
+ * last?" are the refusal and the question `04-be-concise.md` asks the reply to name.
+ */
+const NOT_A_REPORT = /\b(?:not|never|cannot|can|could|should|must|may|might|would)\b|n['’]t\b|\?/iu;
+
+/**
+ * What separates one reported change from the next, within a block of prose. A sentence stop
+ * separates them too, so a recap trailing a question does not shelter inside it.
+ */
+const CLAUSE_BREAK = /[,;:.!]|\band\s+(?:then\s+)?|\bthen\b/iu;
 
 /**
  * How many separate changes the reply reports as done. A clause counts at most once, so one
@@ -261,13 +283,15 @@ const CLAUSE_BREAK = /[,;:]|\band\s+(?:then\s+)?|\bthen\b/iu;
 function changeReports(spoken) {
   return replyBlocks(spoken)
     .flatMap((block) => block.split(CLAUSE_BREAK))
-    .filter((clause) => CHANGE_REPORT.test(clause)).length;
+    .filter((clause) => CHANGE_REPORT.test(clause) && !NOT_A_REPORT.test(clause)).length;
 }
 
 /**
  * Why the reply reads as a report of the edits the conversation already shows, or `null` when
  * it does not. One edit is nothing to enumerate, so the check starts at two, and a reply
- * naming a refusal, a question or what still blocks a publish reports no change at all.
+ * naming a refusal, a question or what still blocks a publish reports no change at all. It
+ * reads a turn the person did not ask what changed in; section 11 makes the edit the subject
+ * when they do ask, and that reply is not what this measures.
  *
  * @param {string} spoken the reply with any speaker label already stripped
  * @param {number} edits how many card-less edits the turn emitted

@@ -115,6 +115,21 @@ describe("how long a reply is", () => {
     expect(sentenceCount('The step is titled "About you." The next one is not.')).toBe(2);
   });
 
+  it("counts an ending Markdown emphasis would otherwise hide", () => {
+    const emphasised =
+      "Nothing blocks a publish. **One thing to check.** *The last step is empty.* " +
+      "`x` is fine. _Done._";
+
+    expect(sentenceCount(emphasised)).toBe(5);
+    expect(budgetFault(emphasised, REPLY_BUDGET.edits)).toBe(
+      "the reply runs to 5 sentences where 2 is the budget",
+    );
+  });
+
+  it("reads an abbreviated title as part of its sentence, not as the end of one", () => {
+    expect(sentenceCount("Dr. Smith's intake question is not published yet.")).toBe(1);
+  });
+
   it("counts the stop of a script that does not space its words", () => {
     expect(sentenceCount("二つの手順があります。三つ目はまだありません。")).toBe(2);
     expect(wordCount("二つの手順があります。")).toBe(1);
@@ -219,6 +234,60 @@ describe("the changes a reply may not report back", () => {
     expect(
       editRecapFault("Do you want the allergies question on its own step, or beside the rest?", 3),
     ).toBeNull();
+  });
+
+  it("reports the present-tense recap, which no past tense gives away", () => {
+    const present =
+      "The Patient's date of birth question moves onto the first step, that step takes " +
+      "the title About you, and the allergies rule comes off.";
+
+    expect(editRecapFault(present, 3)).toContain("reports 3 changes back");
+    expect(budgetFault(present, REPLY_BUDGET.edits)).toBeNull();
+  });
+
+  it("reports the same recap written in the future tense", () => {
+    expect(
+      editRecapFault(
+        "The Patient's date of birth question will move onto the first step, that step " +
+          "will take the title About you, and the allergies rule will come off.",
+        3,
+      ),
+    ).toContain("reports 3 changes back");
+  });
+
+  it("reports the perfect and the draft's new state beside it", () => {
+    expect(
+      editRecapFault(
+        "The Patient's date of birth question has been put on the first step, that step " +
+          "has been retitled About you, and the allergies rule is gone.",
+        3,
+      ),
+    ).toContain("reports 3 changes back");
+  });
+
+  it("passes two refusals, which the participles alone would read as changes", () => {
+    expect(
+      editRecapFault(
+        "The allergies rule cannot be removed here, and the Email question cannot be " +
+          "added until it is published.",
+        2,
+      ),
+    ).toBeNull();
+  });
+
+  it("passes a question that names the edits it is asking about", () => {
+    expect(
+      editRecapFault(
+        "Should the consent question be placed on the first step, or moved to the last?",
+        2,
+      ),
+    ).toBeNull();
+  });
+
+  it("reports a recap that trails a question of its own", () => {
+    expect(
+      editRecapFault("The second step is retitled, the rule is removed, and shall I publish?", 2),
+    ).toContain("reports 2 changes back");
   });
 
   it("reads one change as nothing to enumerate", () => {
