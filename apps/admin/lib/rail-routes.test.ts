@@ -71,8 +71,8 @@ function slotSource(route: string): string {
   return readFileSync(`${SHELL}/@rail${route}/page.tsx`, "utf8");
 }
 
-function screenSource(route: string): string {
-  return readFileSync(`${SHELL}${route}/page.tsx`, "utf8");
+function operationsFormLayout(): string {
+  return readFileSync(`${SHELL}/operations/forms/[formId]/layout.tsx`, "utf8");
 }
 
 describe("every screen has a page in the slot, whether or not it has a rail", () => {
@@ -186,9 +186,10 @@ describe("which row of the section each screen marks", () => {
     }
   });
 
-  it("marks the context the screen is, and marks the detail route's parent context", () => {
+  it("draws one strip of tabs for every operational screen, read from the address", () => {
+    expect(operationsFormLayout()).toContain("OperationsFormTabs");
     for (const [route, context] of Object.entries(CURRENT_CONTEXT)) {
-      expect(screenSource(route), `${route} marks ${context}`).toContain(`current="${context}"`);
+      expect(route.split("/")[4], `${route} is the ${context} screen`).toBe(context);
     }
   });
 

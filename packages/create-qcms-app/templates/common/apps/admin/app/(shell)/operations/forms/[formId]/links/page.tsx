@@ -5,7 +5,6 @@ import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { PublicFormLink } from "@/components/forms/public-form-link";
 import { SecureLinks } from "@/components/forms/secure-links";
-import { OperationsFormScreen } from "@/components/ops/operations-form-screen";
 import { mintAvailability } from "@/lib/forms/links";
 import { publicFormLink } from "@/lib/forms/public-link";
 import { t } from "@/lib/i18n/en";
@@ -55,32 +54,30 @@ export default async function FormLinksPage({
   const publicLink = publicFormLink(form, portalBaseUrl());
 
   return (
-    <OperationsFormScreen formId={formId} current="links">
-      <div className="flex flex-col gap-6">
-        <FormPageHeader formId={form.formId} section="links" form={form} />
-        {/* The public /f/{slug} address serves production only; non-production access uses secure links. */}
-        {/* An unknown environment cannot support either address panel's claim about its destination. */}
-        {publicLink !== undefined && shown !== undefined && !isNonProd(shown) && (
-          <PublicFormLink url={publicLink} isClosed={form.status === "closed"} />
-        )}
-        {shown !== undefined && isNonProd(shown) && (
-          <Alert variant="info">
-            {t("forms.links.noPublicAddress", { environment: environmentLabel(shown) })}
-          </Alert>
-        )}
-        {!links.ok && (
-          <Alert variant="warning">{t("forms.links.listFailed", { message: links.message })}</Alert>
-        )}
-        <SecureLinks
-          formId={form.formId}
-          environment={environment}
-          links={readState(links)}
-          availability={mintAvailability(form)}
-          maxBatch={MAX_LINK_BATCH}
-          mint={mintLinksAction.bind(null, form.formId, shown)}
-          revoke={revokeLinkAction.bind(null, form.formId, shown)}
-        />
-      </div>
-    </OperationsFormScreen>
+    <div className="flex flex-col gap-6">
+      <FormPageHeader formId={form.formId} section="links" form={form} />
+      {/* The public /f/{slug} address serves production only; non-production access uses secure links. */}
+      {/* An unknown environment cannot support either address panel's claim about its destination. */}
+      {publicLink !== undefined && shown !== undefined && !isNonProd(shown) && (
+        <PublicFormLink url={publicLink} isClosed={form.status === "closed"} />
+      )}
+      {shown !== undefined && isNonProd(shown) && (
+        <Alert variant="info">
+          {t("forms.links.noPublicAddress", { environment: environmentLabel(shown) })}
+        </Alert>
+      )}
+      {!links.ok && (
+        <Alert variant="warning">{t("forms.links.listFailed", { message: links.message })}</Alert>
+      )}
+      <SecureLinks
+        formId={form.formId}
+        environment={environment}
+        links={readState(links)}
+        availability={mintAvailability(form)}
+        maxBatch={MAX_LINK_BATCH}
+        mint={mintLinksAction.bind(null, form.formId, shown)}
+        revoke={revokeLinkAction.bind(null, form.formId, shown)}
+      />
+    </div>
   );
 }

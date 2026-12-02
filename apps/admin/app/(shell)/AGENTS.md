@@ -22,8 +22,9 @@ running anything.
 
 The last two are **one place**, asked of whichever rail the screen sits beside. A screen
 about one form is either authoring or operational (Code Owner, 2026-11-02): the editor's rail
-nests the form's steps under its own row, and the Operations rail is the operational contexts the caller holds in the
-selected environment, so a row in the wrong sweep asserts a rail the screen does not have. A
+nests the form's steps under its own row, and the Operations rail marks the form itself while
+its own screens are tabs above them, so a row in the wrong sweep asserts a rail the screen
+does not have. A
 screen about no form is in neither, which is why the place is asked per route rather than
 waived per screen.
 
@@ -35,8 +36,9 @@ predicts.
 
 Those two current-row tables answer the same question for the two rails. `CURRENT_SECTION` is
 the editor's, whose slot pages say `current={{ kind: "section", section: "links" }}`;
-`CURRENT_CONTEXT` is Operations', whose slot pages say `current="links"`. A route in the wrong
-one fails on the assertions that read each slot's own source.
+`CURRENT_CONTEXT` is Operations', whose screens take their context from the address and draw
+it in the tabs that `operations/forms/[formId]/layout.tsx` puts above them all. A route in the
+wrong one fails on the assertions that read each rail's own source.
 
 **A moved address is not a screen.** `/forms/{formId}/responses`, `/links`, `/webhooks` and
 `/export` still arrive, as `redirects()` entries in `apps/admin/next.config.ts` rather than as
