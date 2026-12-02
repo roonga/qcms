@@ -58,7 +58,12 @@ import {
   DEFAULT_COMMIT_MOMENT,
 } from "@/lib/visible";
 import { rosterMap } from "@/lib/rosters";
-import { readSubmitRefusal, refusalTarget, type SubmitRefusal } from "@/lib/submit-refusal";
+import {
+  readSubmitRefusal,
+  refusalTarget,
+  renderedViewOffset,
+  type SubmitRefusal,
+} from "@/lib/submit-refusal";
 import {
   focusAfterAdd,
   focusAfterRemoval,
@@ -617,10 +622,14 @@ export function StepFlow({
         // A count refusal has no field to show a message beside, so it gets a
         // page-level one.
         setCountRefused(refusal.countRefused);
-        // Only where there is somewhere to go: a refusal naming the rendered step is
+        // Only where there is somewhere to go: a refusal naming the rendered view is
         // reported from the sweep's own set below, the flow state this press submitted
         // from still believing the form ready.
-        const target = refusalTarget(snapshotRef.current.steps, refusal);
+        const here = snapshotRef.current;
+        const target = refusalTarget(here.steps, refusal, {
+          cursor: here.progress.stepIndex,
+          viewOffset: renderedViewOffset(here.view, here.rosters),
+        });
         if (target.kind === "view" && (await doNavigate(target.cursor)) === "failed") {
           reportFailure({ kind: "advance" });
           return "ok";
