@@ -991,6 +991,24 @@ The build is right and these records follow it. Each line wins over the passage 
   no edge of its own. §10's 3px bar edge and the chip's `5.5rem` inline floor are retired, and
   §10's anatomy follows. The as-built record is `plan/environment-navigation-implementation.md`.
 
+### 7.03 Amendment, 2026-12-01 (Code Owner, #1460): no sub-menus in the Operations rail
+
+The Operations half of the ruling that sends a sub-menu row to the body; the Workspace and Site
+configuration half is recorded in its own amendment.
+
+- **The rail lists Delivery failures, Erasure log and the current workspace's forms**, plus
+  Filters. A form's own screens are no longer rows beneath it, so the Operations rail is one
+  level throughout.
+- **Responses, Links, Webhooks, Availability and Erase are tabs** at the top of that form's
+  Operations screens, carrying the horizontal selected-row mark (`.qcms-selrow--h`). Erase shows
+  only to a holder of Erase responses, and the screen being served is always offered, so a
+  refused cell read cannot leave the strip empty.
+- **The form's row stays marked current in the rail** and is the screen's one current row. The
+  rail keeps no "‹ All forms" back row, because it lists the forms already; the top bar's
+  Operations group is the way back to the list.
+- The rail's filters select the area's rows, so Apply lands on the list from any Operations
+  screen, as Clear filters already did. Routes and accessible names are unchanged.
+
 ### 7.0 Ruling, 2026-10-24 (Code Owner): one rail on every screen
 
 **This subsection governs the rail.** Where anything else in this document disagrees with it about the rail (the preamble, the rest of §7 and §7a included), this subsection wins; those passages are kept as history and rationale, and the sentences it reverses are marked "Superseded 2026-10-24" where they stand. The analysis and the screen-by-screen evidence are in `plan/left-rail-proposal.md`. Work: #1115 (this record), #1116 (frame), #1117 (every screen and list filters), #1118 (section filters), #1119 (hide toggle).

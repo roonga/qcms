@@ -160,6 +160,17 @@ export function operationsApiQuery(
   return query.toString();
 }
 
+/**
+ * Whether the rail can hold a row for a form. The list is one workspace's, so a form from
+ * another is one no filter would bring into view and no row of this rail can stand for.
+ */
+export function railListsForm(
+  workspaceId: string | undefined,
+  formWorkspaceId: string | undefined,
+): boolean {
+  return workspaceId !== undefined && formWorkspaceId === workspaceId;
+}
+
 export function intakeOf(row: OperationsFormRow): OperationsIntake | undefined {
   if (!row.hasRelease) return "unreleased";
   if (row.release === null) return undefined;

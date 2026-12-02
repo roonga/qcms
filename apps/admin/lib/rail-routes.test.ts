@@ -17,8 +17,8 @@ const CURRENT_SECTION: Readonly<Record<string, string>> = {
   "/forms/[formId]/move": "move",
 };
 
-// Operations' rail is a second rail, not this one on another root: its slot pages name a
-// row as `current="links"` where the editor's say `section: "links"`.
+// Operations' rail is the area's own on every one of its screens, so a form's context is
+// marked by the tabs the screen draws rather than by a row of the rail.
 const CURRENT_CONTEXT: Readonly<Record<string, string>> = {
   "/operations/forms/[formId]/responses": "responses",
   "/operations/forms/[formId]/responses/[sessionId]": "responses",
@@ -69,6 +69,10 @@ function formContextScreens(): string[] {
 
 function slotSource(route: string): string {
   return readFileSync(`${SHELL}/@rail${route}/page.tsx`, "utf8");
+}
+
+function operationsFormLayout(): string {
+  return readFileSync(`${SHELL}/operations/forms/[formId]/layout.tsx`, "utf8");
 }
 
 describe("every screen has a page in the slot, whether or not it has a rail", () => {
@@ -165,7 +169,7 @@ describe("which of the rail's rows each screen's section carries", () => {
       expect(slotSource(route), `${route} renders the shared form rail`).toContain("FormRailSlot");
     }
     for (const route of Object.keys(CURRENT_CONTEXT)) {
-      expect(slotSource(route), `${route} renders the Operations form rail`).toContain(
+      expect(slotSource(route), `${route} renders the Operations rail`).toContain(
         "OperationsFormRailSlot",
       );
       expect(slotSource(route)).not.toContain("interactiveSteps");
@@ -182,9 +186,10 @@ describe("which row of the section each screen marks", () => {
     }
   });
 
-  it("marks the context the screen is, and marks the detail route's parent context", () => {
+  it("draws one strip of tabs for every operational screen, read from the address", () => {
+    expect(operationsFormLayout()).toContain("OperationsFormTabs");
     for (const [route, context] of Object.entries(CURRENT_CONTEXT)) {
-      expect(slotSource(route), `${route} marks ${context}`).toContain(`current="${context}"`);
+      expect(route.split("/")[4], `${route} is the ${context} screen`).toBe(context);
     }
   });
 

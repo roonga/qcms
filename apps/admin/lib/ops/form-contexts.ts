@@ -5,7 +5,7 @@ import { t } from "../i18n/en.ts";
 
 import type { OperationsFormRow } from "./operations-forms.ts";
 
-/** The contexts a form has under Operations, in the order a rail offers them. */
+/** The contexts a form has under Operations, in the order its tabs offer them. */
 export const FORM_OPERATIONAL_CONTEXTS = [
   "responses",
   "links",
@@ -38,10 +38,27 @@ export function formContextHref(formId: string, context: FormContext): string {
   return `/operations/forms/${encodeURIComponent(formId)}/${context}`;
 }
 
+/** The context an address is on, or `undefined` where it is not one of a form's screens. */
+export function formContextOf(pathname: string | null): FormContext | undefined {
+  const segments = (pathname ?? "").split("/").filter((segment) => segment !== "");
+  if (segments[0] !== "operations" || segments[1] !== "forms") return undefined;
+  return FORM_OPERATIONAL_CONTEXTS.find((context) => context === segments[3]);
+}
+
 /** The contexts these cells admit, in {@link FORM_OPERATIONAL_CONTEXTS} order. */
 export function heldFormContexts(capabilities: readonly string[]): readonly FormContext[] {
   const held = new Set(capabilities);
   return FORM_OPERATIONAL_CONTEXTS.filter((context) => held.has(ADMITTING_CELL[context]));
+}
+
+/** The tabs one form's screens offer: what these cells admit, plus the screen being served. */
+export function offeredFormContexts(
+  current: FormContext,
+  held: readonly FormContext[],
+): readonly FormContext[] {
+  return FORM_OPERATIONAL_CONTEXTS.filter(
+    (context) => context === current || held.includes(context),
+  );
 }
 
 /** The contexts this row admits, in {@link FORM_OPERATIONAL_CONTEXTS} order. */
