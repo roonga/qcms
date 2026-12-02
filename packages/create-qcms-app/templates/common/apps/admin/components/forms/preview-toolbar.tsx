@@ -21,7 +21,6 @@ import {
 import { t, type MessageKey } from "@/lib/i18n/en";
 
 const CONTROL = "qcms-builder-preview__control";
-const GHOST = `${CONTROL} qcms-builder-preview__control--ghost`;
 const ICON_ONLY = `${CONTROL} qcms-builder-preview__control--icon`;
 const DEVICE_MENU = menuClasses(`${CONTROL} qcms-builder-preview__control--device`);
 const ZOOM_MENU = menuClasses(`${CONTROL} qcms-builder-preview__control--zoom`);
