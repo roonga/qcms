@@ -10,7 +10,7 @@ const PLATE = "Registration plate";
 const NOTE = "Inspection note";
 const ADD = "Add Vehicle";
 
-const { twoStepRepeatSlug } = readFixtures();
+const { twoStepRepeatSlug, repeatTourSlug } = readFixtures();
 
 function card(page: Page) {
   return page.locator("fieldset[data-qcms-instance]");
@@ -142,6 +142,45 @@ test("a Submit refusal on the RENDERED step says so instead of nothing", async (
   await expect(summary).toBeFocused();
 });
 
+/**
+ * The form whose ONLY step holds the paginated group, so the refused view and the
+ * rendered one belong to the step the rail gives no cursor for.
+ */
+test("a Submit refusal lands on another view of the step being rendered", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 422, url: /\/submit$/ });
+  await page.goto(`/f/${repeatTourSlug}`);
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.waitForURL(/\/s\/ses_/);
+  const sessionId = new URL(page.url()).pathname.split("/")[2] ?? "";
+  await waitForHydration(page);
+
+  // The group opens at its minimum of three, so every view exists from the start.
+  for (const [index, plate] of ["XAA111", "XBB222", "XCC333"].entries()) {
+    await expect(page.getByRole("heading", { name: `Vehicle ${String(index + 1)}` })).toBeVisible();
+    await fillPlate(page, plate);
+    if (index < 2) await continueStep(page);
+  }
+  await expect(page.getByTestId("primary-action")).toHaveText("Submit");
+
+  // Vehicle 1 is the step's FIRST view and the respondent stands on its third.
+  await retractInOtherTab(page, sessionId, 0, PLATE);
+
+  const refused = refusedSubmit(page);
+  await page.getByTestId("primary-action").click();
+  expect((await refused).status()).toBe(422);
+
+  await expect(page.getByTestId("progress")).toHaveText(/Vehicle 1/);
+  await expect(page.getByRole("heading", { name: "Vehicle 1" })).toBeVisible();
+  const summary = page.getByTestId("error-summary");
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText(PLATE);
+  await expect(summary).toBeFocused();
+  await expect(page).not.toHaveURL(/\/done$/);
+});
+
 test.describe("without scripting", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -172,7 +211,17 @@ test.describe("without scripting", () => {
     await submitStep(page);
     await expect(page.getByRole("heading", { name: "Anything else" })).toBeVisible();
     await page.getByLabel(NOTE).fill("All sound");
+
+    // The redirect itself, because the group's step is also the first incomplete view:
+    // without an explicit cursor the fallback would serve this very page, and every
+    // assertion below would pass on a build that routes nowhere.
+    const posted = page.waitForResponse(
+      (response) => response.request().method() === "POST" && response.status() === 303,
+    );
     await submitStep(page);
+    expect(new URL((await posted).headers().location, page.url()).searchParams.get("step")).toBe(
+      "0",
+    );
 
     await expect(page).not.toHaveURL(/\/done$/);
     await expect(page.getByTestId("step-notice")).toBeVisible();

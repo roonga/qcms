@@ -1042,3 +1042,46 @@ describe("the ADR-28 cursor indexes step views (task 076, Q22)", () => {
     expect(over.status).toBe(429);
   });
 });
+
+describe("a Submit refusal carries the step and the view on the wire", () => {
+  it("names the step and how far past its first view the refused instance sits", async () => {
+    const session = await newPerInstanceSession();
+    const live = instancesOf(await getStep(session), "grp_pi");
+    expect(live, "the group opens at its minimum of three").toHaveLength(3);
+
+    // Everything the sweep asks for except the LAST instance's required plate, so the
+    // refusal names a view two past the step's first.
+    const answered = await batch(session, [
+      { questionId: "q_rep_fleet_name", value: "Northern depot" },
+      { questionId: "q_rep_plate", instanceId: live[0], value: "AAA111" },
+      { questionId: "q_rep_plate", instanceId: live[1], value: "BBB222" },
+    ]);
+    expect(answered.status).toBe(200);
+
+    const res = await app.request(`/sessions/${session.sessionId}/submit`, {
+      method: "POST",
+      headers: headers(session),
+      body: JSON.stringify({}),
+    });
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as {
+      error: {
+        details: {
+          errors: readonly {
+            code: string;
+            questionId?: string;
+            instanceId?: string;
+            stepId?: string;
+            viewOffset?: number;
+          }[];
+        };
+      };
+    };
+    const refusal = body.error.details.errors.find(
+      (entry) => entry.questionId === "q_rep_plate" && entry.instanceId === live[2],
+    );
+    expect(refusal?.code).toBe("MISSING_REQUIRED");
+    expect(refusal?.stepId).toBe("stp_pi");
+    expect(refusal?.viewOffset).toBe(2);
+  });
+});

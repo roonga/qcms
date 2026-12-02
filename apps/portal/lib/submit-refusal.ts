@@ -143,9 +143,9 @@ export function renderedViewOffset(
   rosters: readonly { readonly groupId: string; readonly instances: readonly string[] }[],
 ): number {
   if (view.groupId === null || view.instanceId === null) return 0;
-  const index = rosters.find((entry) => entry.groupId === view.groupId)?.instances.indexOf(
-    view.instanceId,
-  );
+  const index = rosters
+    .find((entry) => entry.groupId === view.groupId)
+    ?.instances.indexOf(view.instanceId);
   return index === undefined || index < 0 ? 0 : index;
 }
 
