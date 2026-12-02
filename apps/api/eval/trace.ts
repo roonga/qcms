@@ -180,6 +180,18 @@ export function replyOf(turn: TurnTrace): string {
     .join("");
 }
 
+/** How many card-less edits the turn emitted, which the conversation shows one by one. */
+export function editCountOf(turn: TurnTrace): number {
+  return turn.events
+    .filter((event): event is Extract<AssistEvent, { type: "edits" }> => event.type === "edits")
+    .reduce((total, event) => total + event.edits.length, 0);
+}
+
+/** Whether the turn proposed at all, on a card or held for the builder's preview. */
+export function proposedIn(turn: TurnTrace): boolean {
+  return turn.events.some((event) => event.type === "plan");
+}
+
 export interface TracedToolCall {
   readonly turn: number;
   readonly step: number;

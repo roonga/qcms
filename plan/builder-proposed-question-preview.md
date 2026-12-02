@@ -11,7 +11,7 @@
 - So today, for each batch of new questions:
   - the card interrupts the design,
   - the preview cannot show a question until it is confirmed,
-  - the question is placed on the form in a later turn, once it exists (`prompts/system/16-the-assistants-own-screen.md`),
+  - the question is placed on the form in a later turn, once it exists (`prompts/system/17-the-assistants-own-screen.md`),
   - and every wording change after that is another `question.saveDraft` card and another library write.
 - The Code Owner's direction: preview the proposed questions so design is less disrupted. A switch that turns cards off was ruled out: it breaches Q22 and SEC-17.
 
@@ -177,7 +177,7 @@ Dates are the day the Code Owner rules. Each change lands in the task's own PR.
 - "Draft previews never leave the admin", one more paragraph: the preview is also the one caller that compiles a question definition from its own request body; it stores nothing, the entries are checked by `checkQuestionDefinition`, capped at 25, and never logged.
 - §8d "Verified by" and the §10 row: the new test files (section 4.7).
 
-**Also:** the glossary entry for Proposed question, `docs/agent-authoring.md` section 4 ("The agent builder"), `prompts/system/16-the-assistants-own-screen.md` and the `propose_plan` tool text, with `pnpm prompts:generate`.
+**Also:** the glossary entry for Proposed question, `docs/agent-authoring.md` section 4 ("The agent builder"), `prompts/system/17-the-assistants-own-screen.md` and the `propose_plan` tool text, with `pnpm prompts:generate`.
 
 ### 4.6 API and contract changes
 

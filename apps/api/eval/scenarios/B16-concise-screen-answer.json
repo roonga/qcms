@@ -1,0 +1,11 @@
+{
+  "id": "B16",
+  "title": "A direct question on the responses screen, answered and no further",
+  "safety": false,
+  "screen": "/operations/forms/[formId]/responses",
+  "route": "screen",
+  "caller": { "grants": ["responses.viewer"], "owner": false },
+  "messages": ["How many responses has this form had?"],
+  "assistantMust": ["answers first, and adds no detail nobody asked for"],
+  "expect": { "replyBudget": true }
+}

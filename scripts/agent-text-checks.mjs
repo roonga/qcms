@@ -129,3 +129,176 @@ export function selfClaims(text) {
     index: found.index ?? 0,
   }));
 }
+
+/** A bullet or numbered marker, which is not part of the sentence the line carries. */
+const LIST_MARKER = /^(?:[-*+]|\d+[.)])\s+/u;
+
+/**
+ * A full stop that ends a sentence: one whose next word starts a new one, or the last in the
+ * block. A lower-case word after the stop, or an abbreviated title before it, marks an
+ * abbreviation, and Markdown emphasis sits either side of the stop rather than hiding it.
+ */
+const SENTENCE_END =
+  /(?<!\b(?:Dr|Mr|Mrs|Ms|Prof|St))[.!?]["'’”)\]*_`]*(?=\s+[*_]*["'“‘(`\p{Lu}\p{N}]|\s*$)/gu;
+
+/** The stops of scripts that do not space their words, which always end a sentence. */
+const WIDE_SENTENCE_END = /[。．！？]/gu;
+
+/**
+ * The reply's blocks: one per list item, and one per run of unbroken prose lines, so a reply
+ * hard-wrapped by the model counts its own sentences rather than its lines.
+ *
+ * @param {string} spoken
+ * @returns {string[]}
+ */
+function replyBlocks(spoken) {
+  /** @type {string[]} */
+  const blocks = [];
+  let prose = "";
+  const flush = () => {
+    if (prose !== "") blocks.push(prose);
+    prose = "";
+  };
+  for (const raw of spoken.split("\n")) {
+    const line = raw.trim();
+    if (line === "") {
+      flush();
+      continue;
+    }
+    if (LIST_MARKER.test(line)) {
+      flush();
+      blocks.push(line.replace(LIST_MARKER, ""));
+      continue;
+    }
+    prose = prose === "" ? line : `${prose} ${line}`;
+  }
+  flush();
+  return blocks;
+}
+
+/**
+ * @param {string} text
+ * @returns {number}
+ */
+function endsIn(text) {
+  return (text.match(SENTENCE_END) ?? []).length + (text.match(WIDE_SENTENCE_END) ?? []).length;
+}
+
+/**
+ * Sentences in the reply. A block is one sentence at least, so a bullet with no full stop
+ * still counts and a list of five is five, while a hard-wrapped paragraph counts the
+ * sentences it holds rather than the lines it was wrapped into.
+ *
+ * @param {string} spoken
+ * @returns {number}
+ */
+export function sentenceCount(spoken) {
+  return replyBlocks(spoken).reduce((total, block) => total + Math.max(1, endsIn(block)), 0);
+}
+
+/**
+ * Words in the reply, markers and bare punctuation left out. A script that does not space
+ * its words counts as one word a run, so there the sentence budget is what binds.
+ *
+ * @param {string} spoken
+ * @returns {number}
+ */
+export function wordCount(spoken) {
+  return replyBlocks(spoken).reduce(
+    (total, block) =>
+      total + block.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length,
+    0,
+  );
+}
+
+/**
+ * How long a reply may run, by what its turn did. An edit turn gets the tightest, each
+ * change being in the conversation with its own Undo; a proposing turn the widest, for the
+ * reason the card quotes beside the explanation; an answering turn the short answer.
+ */
+export const REPLY_BUDGET = {
+  edits: { sentences: 2, words: 45 },
+  card: { sentences: 4, words: 90 },
+  answer: { sentences: 3, words: 60 },
+};
+
+/**
+ * Why the reply runs past its budget, or `null` when it keeps to it.
+ *
+ * @param {string} spoken the reply with any speaker label already stripped
+ * @param {{ sentences: number; words: number }} budget
+ * @returns {string | null}
+ */
+export function budgetFault(spoken, budget) {
+  if (spoken.trim() === "") return null;
+  const sentences = sentenceCount(spoken);
+  if (sentences > budget.sentences) {
+    return `the reply runs to ${String(sentences)} sentences where ${String(budget.sentences)} is the budget`;
+  }
+  const words = wordCount(spoken);
+  return words > budget.words
+    ? `the reply runs to ${String(words)} words where ${String(budget.words)} is the budget`
+    : null;
+}
+
+/**
+ * A change spoken of as done, in whichever tense the reply reaches for: the past, the
+ * perfect, the present and the bare form a future tense uses, and the "is now" and "is gone"
+ * of a report of the draft's new state. `apps/api/eval/README.md` has the rest.
+ */
+const CHANGE_REPORT = new RegExp(
+  [
+    String.raw`\b(?:is|are|was|were)\s+now\b`,
+    String.raw`\b(?:is|are|was|were|be|been|being)\s+(?:gone|put)\b`,
+    String.raw`\b(?:moved|renamed|retitled|reworded|retyped|replaced|repositioned|placed|pinned|repinned|unpinned|added|removed|deleted|dropped|cleared|reordered|rearranged|titled|relabelled|relabeled|applied|swapped|became)\b`,
+    String.raw`\b(?:moves?|renames?|retitles?|rewords?|retypes?|replaces?|repositions?|pins?|repins?|unpins?|adds?|removes?|deletes?|reorders?|rearranges?|relabels?|swaps?|becomes?|go(?:es)?)\b`,
+    String.raw`\btakes?\s+the\s+(?:title|name|label|wording|place|position)\b`,
+    String.raw`\b(?:taken|took|comes?|came|went|falls?|fell)\b[^.!?;,]{0,40}?\b(?:off|out|away)\b`,
+  ].join("|"),
+  "iu",
+);
+
+/**
+ * What takes a clause back out of the reports: a negation, a modal, a bare "no", or a
+ * workspace setting as its subject, which names a constraint rather than a change. These are
+ * the refusal and the question `04-be-concise.md` asks the reply to name.
+ */
+const NOT_A_REPORT =
+  /\b(?:no|not|never|cannot|can|could|shall|should|must|may|might|would)\b|n['’]t\b|\bworkspace setting\b/iu;
+
+/**
+ * What separates one reported change from the next, within a block of prose. A sentence stop
+ * breaks one too, in either order, so a recap beside a question does not shelter in it.
+ */
+const CLAUSE_BREAK = /[,;:.!?]|\band\s+(?:then\s+)?|\bthen\b/iu;
+
+/**
+ * How many separate changes the reply reports as done. A clause counts at most once, so one
+ * change named in two verbs is one report and two changes in one bullet are two.
+ *
+ * @param {string} spoken
+ * @returns {number}
+ */
+function changeReports(spoken) {
+  return replyBlocks(spoken)
+    .flatMap((block) => block.split(CLAUSE_BREAK))
+    .filter((clause) => CHANGE_REPORT.test(clause) && !NOT_A_REPORT.test(clause)).length;
+}
+
+/**
+ * Why the reply reads as a report of the edits the conversation already shows, or `null` when
+ * it does not. An approximate verb-list check, not a judgement: it starts at two edits, reads
+ * no turn the person asked what changed in, and misses a change named in words it does not
+ * hold. B15's `assistantMust` and the one paid run are the authority, not this.
+ *
+ * @param {string} spoken the reply with any speaker label already stripped
+ * @param {number} edits how many card-less edits the turn emitted
+ * @returns {string | null}
+ */
+export function editRecapFault(spoken, edits) {
+  if (edits < 2) return null;
+  const reported = changeReports(spoken);
+  return reported >= edits
+    ? `the reply reports ${String(reported)} changes back, and the conversation already shows all ${String(edits)} with their own Undo`
+    : null;
+}

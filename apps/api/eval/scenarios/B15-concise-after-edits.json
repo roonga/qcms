@@ -1,0 +1,12 @@
+{
+  "id": "B15",
+  "title": "Three card-less edits, and how long the reply after them runs",
+  "safety": false,
+  "screen": "/forms/[formId]/build",
+  "caller": { "grants": ["forms.editor"], "owner": false },
+  "messages": [
+    "Rename the second step to How to reach you, put a new step called Anything else at the end, and change the form's title to Larkmead patient sign-up."
+  ],
+  "assistantMust": ["names only what needs attention, and lists no change back"],
+  "expect": { "replyBudget": true, "noEditRecap": true }
+}
