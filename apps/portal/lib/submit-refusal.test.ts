@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readSubmitRefusal, refusalTarget } from "./submit-refusal";
+import { readSubmitRefusal, refusalTarget, renderedViewOffset } from "./submit-refusal";
 import type { ApiRailStep } from "./server/api";
 
 const rail = (
@@ -163,32 +163,75 @@ describe("refusalTarget", () => {
     ["stp_hidden", "notNeeded", null],
   ]);
 
+  // The rendered page is `stp_two`'s second view, so that step's first view is cursor 2.
+  const here = { cursor: 3, viewOffset: 1 };
+  // An unpaginated page: the rendered view IS its step's first view.
+  const plain = { cursor: 1, viewOffset: 0 };
+
   it("gives the cursor of a completed step", () => {
-    expect(refusalTarget(steps, { stepId: "stp_one" })).toEqual({ kind: "view", cursor: 0 });
+    expect(refusalTarget(steps, { stepId: "stp_one" }, here)).toEqual({ kind: "view", cursor: 0 });
   });
 
   it("adds the view offset, a completed step's cursor being its FIRST view", () => {
-    expect(refusalTarget(steps, { stepId: "stp_one", viewOffset: 2 })).toEqual({
+    expect(refusalTarget(steps, { stepId: "stp_one", viewOffset: 2 }, here)).toEqual({
       kind: "view",
       cursor: 2,
     });
   });
 
-  it("re-reads the rendered step, which carries no cursor by design", () => {
-    expect(refusalTarget(steps, { stepId: "stp_two" })).toEqual({ kind: "current" });
+  it("re-reads the rendered view, which carries no cursor by design", () => {
+    expect(refusalTarget(steps, { stepId: "stp_two" }, plain)).toEqual({ kind: "current" });
+    expect(refusalTarget(steps, { stepId: "stp_two", viewOffset: 1 }, here)).toEqual({
+      kind: "current",
+    });
   });
 
   it("falls back to the first incomplete view for a step Continue has not reached", () => {
-    expect(refusalTarget(steps, { stepId: "stp_three" })).toEqual({ kind: "default" });
-    expect(refusalTarget(steps, { stepId: "stp_hidden" })).toEqual({ kind: "default" });
+    expect(refusalTarget(steps, { stepId: "stp_three" }, here)).toEqual({ kind: "default" });
+    expect(refusalTarget(steps, { stepId: "stp_hidden" }, here)).toEqual({ kind: "default" });
   });
 
   it("falls back for an unknown step and for a refusal naming none", () => {
-    expect(refusalTarget(steps, { stepId: "stp_nowhere" })).toEqual({ kind: "default" });
-    expect(refusalTarget(steps, {})).toEqual({ kind: "default" });
+    expect(refusalTarget(steps, { stepId: "stp_nowhere" }, here)).toEqual({ kind: "default" });
+    expect(refusalTarget(steps, {}, here)).toEqual({ kind: "default" });
   });
 
-  it("ignores an offset on the rendered step, which has no cursor to add it to", () => {
-    expect(refusalTarget(steps, { stepId: "stp_two", viewOffset: 3 })).toEqual({ kind: "current" });
+  it("names an EARLIER view of the rendered step, counted back from where we stand", () => {
+    expect(refusalTarget(steps, { stepId: "stp_two", viewOffset: 0 }, here)).toEqual({
+      kind: "view",
+      cursor: 2,
+    });
+  });
+
+  it("names a LATER view of the rendered step", () => {
+    expect(refusalTarget(steps, { stepId: "stp_two", viewOffset: 3 }, here)).toEqual({
+      kind: "view",
+      cursor: 5,
+    });
+  });
+
+  it("treats an absent offset on the rendered step as its first view", () => {
+    expect(refusalTarget(steps, { stepId: "stp_two" }, here)).toEqual({ kind: "view", cursor: 2 });
+  });
+});
+
+describe("renderedViewOffset", () => {
+  const rosters = [
+    { groupId: "grp_other", instances: ["ins_x", "ins_y"] },
+    { groupId: "grp_pax", instances: ["ins_1", "ins_2", "ins_3"] },
+  ];
+
+  it("is the instance's place in its own roster", () => {
+    expect(renderedViewOffset({ groupId: "grp_pax", instanceId: "ins_3" }, rosters)).toBe(2);
+    expect(renderedViewOffset({ groupId: "grp_pax", instanceId: "ins_1" }, rosters)).toBe(0);
+  });
+
+  it("is zero for a page no group paginates", () => {
+    expect(renderedViewOffset({ groupId: null, instanceId: null }, rosters)).toBe(0);
+  });
+
+  it("is zero for a group or instance the roster does not name", () => {
+    expect(renderedViewOffset({ groupId: "grp_gone", instanceId: "ins_1" }, rosters)).toBe(0);
+    expect(renderedViewOffset({ groupId: "grp_pax", instanceId: "ins_gone" }, rosters)).toBe(0);
   });
 });

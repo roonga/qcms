@@ -336,7 +336,8 @@ describe("the submissions half depends on nothing outside the guarded tree", () 
         unknown
       >;
       const rules = insurance.rules as { when: { value: unknown } }[];
-      // The flip the review made by hand: the branch now opens on the other answer.
+      // The branch now opens on the other answer, so a scenario reading this copy would
+      // see a different visible set.
       rules[0]!.when.value = false;
       const poisonedForms = path.join(root, "fixtures", "forms", "valid");
       mkdirSync(poisonedForms, { recursive: true });

@@ -10,11 +10,14 @@ import {
   batchAnswers,
   getStep,
   submitSession,
-  type ApiRailStep,
   type BatchRejection,
   type StepResponse,
 } from "@/lib/server/api";
-import { readSubmitRefusal, refusalTarget } from "../../../../lib/submit-refusal";
+import {
+  readSubmitRefusal,
+  refusalTarget,
+  renderedViewOffset,
+} from "../../../../lib/submit-refusal";
 import {
   apiErrorResponse,
   isSameOriginPost,
@@ -233,7 +236,7 @@ export async function POST(
     return NextResponse.redirect(new URL(`${await currentBasePath()}/done`, request.url), 303);
   } catch (error) {
     if (!(error instanceof ApiError)) return await backToStep(request, sessionId);
-    return await backToRefusedStep(request, sessionId, values, error, projection.steps);
+    return await backToRefusedStep(request, sessionId, values, error, projection);
   }
 }
 
@@ -247,7 +250,7 @@ async function backToRefusedStep(
   sessionId: string,
   values: Record<string, A2UIAnswerValue>,
   error: ApiError,
-  steps: readonly ApiRailStep[],
+  projection: StepResponse,
 ): Promise<NextResponse> {
   const refusal = readSubmitRefusal(error.details);
   if (!refusal.refused) return await backToStep(request, sessionId);
@@ -266,8 +269,11 @@ async function backToRefusedStep(
     missingRequired: refusal.missing,
     ...(refusal.countRefused ? { notice: "step.countOutOfRange" } : {}),
   });
-  const target = refusalTarget(steps, refusal);
-  // No cursor is what served the first incomplete VIEW before this routing existed,
-  // and it still beats any view this build could pick for a refusal it cannot place.
+  const target = refusalTarget(projection.steps, refusal, {
+    cursor: projection.progress.stepIndex,
+    viewOffset: renderedViewOffset(projection.view, projection.rosters),
+  });
+  // A refusal this build cannot place keeps no cursor, which serves the first incomplete
+  // view: a guess would land the respondent on a page the refusal says nothing about.
   return await backToStep(request, sessionId, target.kind === "view" ? target.cursor : undefined);
 }

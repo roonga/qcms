@@ -116,23 +116,53 @@ export function readSubmitRefusal(details: unknown): SubmitRefusal {
 /**
  * Where to take the respondent, from the rail the API already sends. `view` is an
  * explicit cursor, the refused step's first view plus the refused instance's offset
- * within it; `current` is the rendered step, which carries no cursor by design
- * (ADR-28); `default` is no cursor, so the API serves the first incomplete view.
+ * within it; `current` is the rendered view itself; `default` is no cursor, so the API
+ * serves the first incomplete view.
  */
 export type RefusalTarget =
   | { readonly kind: "view"; readonly cursor: number }
   | { readonly kind: "current" }
   | { readonly kind: "default" };
 
+/**
+ * Where the respondent stands: the rendered view's own cursor, and how far that view
+ * sits past its step's first view. The rail gives the rendered step no cursor (ADR-28),
+ * so this is the only way to name a sibling view of the step being rendered.
+ */
+export interface RenderedView {
+  readonly cursor: number;
+  readonly viewOffset: number;
+}
+
+/**
+ * How far the rendered view sits past its step's first view, from the roster the API
+ * already sends. Zero for every page no `perInstanceStep` group paginates.
+ */
+export function renderedViewOffset(
+  view: { readonly groupId: string | null; readonly instanceId: string | null },
+  rosters: readonly { readonly groupId: string; readonly instances: readonly string[] }[],
+): number {
+  if (view.groupId === null || view.instanceId === null) return 0;
+  const index = rosters.find((entry) => entry.groupId === view.groupId)?.instances.indexOf(
+    view.instanceId,
+  );
+  return index === undefined || index < 0 ? 0 : index;
+}
+
 export function refusalTarget(
   steps: readonly ApiRailStep[],
   refusal: Pick<SubmitRefusal, "stepId" | "viewOffset">,
+  rendered: RenderedView,
 ): RefusalTarget {
   const entry =
     refusal.stepId === undefined ? undefined : steps.find((step) => step.stepId === refusal.stepId);
   if (entry === undefined) return { kind: "default" };
-  if (entry.cursor !== null) {
-    return { kind: "view", cursor: entry.cursor + (refusal.viewOffset ?? 0) };
-  }
-  return entry.state === "current" ? { kind: "current" } : { kind: "default" };
+  const offset = refusal.viewOffset ?? 0;
+  if (entry.cursor !== null) return { kind: "view", cursor: entry.cursor + offset };
+  if (entry.state !== "current") return { kind: "default" };
+  // A refusal on another view of the rendered step has to be named from where the
+  // respondent stands, the rail carrying no cursor to add the offset to.
+  return offset === rendered.viewOffset
+    ? { kind: "current" }
+    : { kind: "view", cursor: rendered.cursor - rendered.viewOffset + offset };
 }

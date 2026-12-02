@@ -54,8 +54,40 @@ function definitionWith(presentation: "stacked" | "perInstanceStep" | "table"): 
   return parsed.value;
 }
 
+/** One step, two `perInstanceStep` groups: only the first of them paginates it. */
+function definitionWithTwoPaginators(): FormDefinition {
+  const repeat = (groupId: string, questionId: string): unknown => ({
+    groupId,
+    label: { en: groupId },
+    instanceLabel: { en: "Item {n}" },
+    presentation: "perInstanceStep",
+    count: { source: "open", min: 1, max: 3 },
+    items: [{ questionId, version: 1 }],
+  });
+  const parsed = parseFormDefinition({
+    formId: "frm_two_paginators",
+    defaultLocale: "en",
+    title: { en: "Two" },
+    steps: [
+      {
+        stepId: "stp_both",
+        title: { en: "Both" },
+        items: [repeat("grp_first", "q_first"), repeat("grp_second", "q_second")],
+      },
+    ],
+    rules: [],
+  });
+  if (!parsed.ok) throw new Error(`fixture did not parse: ${JSON.stringify(parsed.error)}`);
+  return parsed.value;
+}
+
 const ROSTER: RosterMap = new Map([
   [group("grp_vehicles"), [instance("ins_v1"), instance("ins_v2"), instance("ins_v3")]],
+]);
+
+const TWO_ROSTER: RosterMap = new Map([
+  [group("grp_first"), [instance("ins_f1"), instance("ins_f2"), instance("ins_f3")]],
+  [group("grp_second"), [instance("ins_s1"), instance("ins_s2"), instance("ins_s3")]],
 ]);
 
 const missing = (questionId: string, instanceId?: string): SubmissionError => ({
@@ -149,6 +181,16 @@ describe("viewOffsetOfRefusal", () => {
   it("gives nothing for a question outside every group", () => {
     const definition = definitionWith("perInstanceStep");
     expect(viewOffsetOfRefusal(definition, ROSTER, missing("q_plain"))).toBeUndefined();
+  });
+
+  it("offsets only the group that paginates the step, not a second one beside it", () => {
+    const definition = definitionWithTwoPaginators();
+    expect(viewOffsetOfRefusal(definition, TWO_ROSTER, missing("q_first", "ins_f3"))).toBe(2);
+    // The step has three views, one per `grp_first` instance, so an offset of 2 taken
+    // from `grp_second`'s roster would have named `grp_first`'s third instance.
+    expect(
+      viewOffsetOfRefusal(definition, TWO_ROSTER, missing("q_second", "ins_s3")),
+    ).toBeUndefined();
   });
 
   it("gives nothing for a refusal naming no instance", () => {
