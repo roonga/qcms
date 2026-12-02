@@ -543,7 +543,6 @@ export const messages = {
   "builder.pane.assistant": "Assistant",
   "builder.pane.preview": "Preview",
   "builder.pane.width": "Pane width",
-  "builder.pane.widthSeparator": "Assistant pane width",
   "builder.assistant.subject": "Editing {name}",
   "builder.assistant.subjectNew": "Creating a new form",
   "builder.assistant.empty":
@@ -1832,11 +1831,13 @@ export const messages = {
   "agent.help": "Assistant help",
   "agent.help.shortcut": "Alt+Shift+A opens or focuses the assistant.",
   "agent.close": "Close the assistant",
-  "agent.width.separator": "Assistant panel width",
+  "agent.width.separator": "Resize assistant panel",
   "agent.width.legend": "Panel width",
   "agent.width.320": "Narrow",
   "agent.width.400": "Default",
   "agent.width.560": "Wide",
+  /** A width this window has no room for: the row stays, so the choice is visible and explained. */
+  "agent.width.tooWide": "{label} (needs a wider window)",
   "agent.context.none": "Nothing on this screen",
   "agent.context.forms": "Forms you can read",
   "agent.context.forms.new": "A new form, nothing saved yet",

@@ -528,6 +528,8 @@ button {
 }
 /* Narrow first: before hydration picks the tabs, a narrow screen shows the assistant pane alone. */
 .qcms-builder__panes {
+  --qcms-builder-preview-min: 480px;
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
@@ -538,7 +540,9 @@ button {
 }
 @variant sidebar {
   .qcms-builder__panes {
-    grid-template-columns: var(--qcms-builder-pane-w) minmax(0, 1fr);
+    grid-template-columns:
+      minmax(0, var(--qcms-builder-pane-w))
+      minmax(var(--qcms-builder-preview-min), 1fr);
   }
   .qcms-builder__panes > .qcms-builder__pane--preview {
     display: flex;
@@ -587,13 +591,7 @@ button {
   z-index: 1;
   inset-block: 0;
   inset-inline-end: 0;
-  inline-size: 6px;
-  cursor: col-resize;
-  background-color: transparent;
-}
-.qcms-builder__pane-edge:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
+  inline-size: 8px;
 }
 /* The pane body fills its pane so the assistant composer stays at the bottom of a short conversation. */
 .qcms-builder__pane-body {
@@ -4064,19 +4062,22 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
   display: grid;
-  grid-template-columns: minmax(var(--bp-compact), 1fr) auto;
+  grid-template-columns: minmax(var(--bp-compact), 1fr) minmax(0, auto);
 }
 @variant sidebar {
   .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
-    grid-template-columns: var(--admin-rail-w) minmax(var(--bp-compact), 1fr) auto;
+    grid-template-columns: var(--admin-rail-w) minmax(var(--bp-compact), 1fr) minmax(0, auto);
   }
   :root[data-sidebar="hidden"]
     .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
-    grid-template-columns: var(--admin-rail-collapsed-w) minmax(var(--bp-compact), 1fr) auto;
+    grid-template-columns:
+      var(--admin-rail-collapsed-w)
+      minmax(var(--bp-compact), 1fr)
+      minmax(0, auto);
   }
   :root[data-sidebar-hold="hidden"]
     .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
-    grid-template-columns: 0 minmax(var(--bp-compact), 1fr) auto;
+    grid-template-columns: 0 minmax(var(--bp-compact), 1fr) minmax(0, auto);
   }
   .qcms-shell-body:has(> .qcms-rail) > .qcms-assistant[data-mode="dock"] {
     grid-column: 3;
@@ -4087,6 +4088,11 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
    widening the document. */
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])) > #main-content {
   min-inline-size: 0;
+}
+/* The dock fills the track the content column leaves it, so its own width can never overflow. */
+.qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden]))
+  > .qcms-assistant[data-mode="dock"] {
+  max-inline-size: 100%;
 }
 .qcms-assistant[data-mode="expanded"],
 .qcms-assistant[data-mode="sheet"] {
@@ -4103,15 +4109,50 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   overflow: hidden;
 }
 .qcms-assistant__edge {
-  align-self: stretch;
-  inline-size: 6px;
-  margin-inline-start: -6px;
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 8px;
+}
+/* The panel's resize handle, in the dock and in the builder pane: a thin hit area whose grip
+   appears on hover and focus, so a still panel shows no furniture. */
+.qcms-resize-edge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: col-resize;
   background-color: transparent;
+  touch-action: none;
 }
-.qcms-assistant__edge:focus-visible {
+.qcms-resize-edge:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
+}
+.qcms-resize-edge__grip {
+  display: block;
+  inline-size: 2px;
+  block-size: 28px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-border-strong);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qcms-resize-edge__grip {
+    transition: opacity 120ms ease;
+  }
+}
+.qcms-resize-edge:hover .qcms-resize-edge__grip,
+.qcms-resize-edge:focus-visible .qcms-resize-edge__grip,
+:root[data-panel-resize] .qcms-resize-edge__grip {
+  opacity: 1;
+  background-color: var(--color-primary);
+}
+/* A drag that selected the text it passed over would leave the page highlighted behind the panel. */
+:root[data-panel-resize] {
+  cursor: col-resize;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .qcms-assistant__header {
   display: flex;

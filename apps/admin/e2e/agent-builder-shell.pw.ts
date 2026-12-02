@@ -194,10 +194,10 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
       .evaluate((node) => Math.round(node.getBoundingClientRect().width));
   expect(await paneWidth(), "the assistant pane opens at the panel's default width").toBe(400);
 
-  const edge = page.getByRole("separator", { name: "Assistant pane width" });
+  const edge = page.getByRole("separator", { name: "Resize assistant panel" });
   await edge.focus();
   await edge.press("ArrowRight");
-  expect(await paneWidth(), "an arrow key moves the pane one step wider").toBe(440);
+  expect(await paneWidth(), "an arrow key moves the pane one step wider").toBe(416);
   await edge.press("End");
   expect(await paneWidth(), "End reaches the clamp's maximum").toBe(560);
   await edge.press("ArrowRight");
@@ -206,6 +206,23 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   expect(await paneWidth(), "Home reaches the clamp's minimum").toBe(320);
   await edge.press("ArrowLeft");
   expect(await paneWidth(), "the clamp holds at the minimum").toBe(320);
+
+  const box = await edge.boundingBox();
+  if (box === null) throw new Error("the pane's resize edge has no box to drag");
+  const midY = box.y + box.height / 2;
+  const midX = box.x + box.width / 2;
+  await page.mouse.move(midX, midY);
+  await page.mouse.down();
+  await page.mouse.move(midX + 96, midY, { steps: 8 });
+  await page.mouse.up();
+  expect(await paneWidth(), "a drag toward the preview widens the pane by what moved").toBe(416);
+  const spill = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(spill, "the drag leaves no sideways scroll").toBeLessThanOrEqual(0);
+  await edge.dblclick();
+  expect(await paneWidth(), "a double-click returns the pane to its default width").toBe(400);
+  await edge.press("Home");
 
   const paneTop = () =>
     page

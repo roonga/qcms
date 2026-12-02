@@ -12,6 +12,8 @@ export interface AssistantControl {
   readonly open: boolean;
   readonly mode: AssistantMode;
   readonly width: number;
+  /** The widest the panel may be beside the content this viewport leaves it. */
+  readonly limit: number;
   readonly working: boolean;
   readonly announcement: string;
   readonly screen: ResolvedScreen | undefined;
