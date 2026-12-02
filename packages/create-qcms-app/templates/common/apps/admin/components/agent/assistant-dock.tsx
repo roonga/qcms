@@ -16,6 +16,7 @@ import { AssistMark } from "@/components/forms/assist-mark";
 import { AssistantButton } from "@/components/agent/assistant-button";
 import { AssistantConversation } from "@/components/agent/assistant-conversation";
 import { PaneWidthMenu } from "@/components/agent/pane-width-menu";
+import { ResizeEdge } from "@/components/agent/resize-edge";
 import { useSidebar } from "@/components/sidebar-toggle";
 import { useBuilderAssist } from "@/lib/agent/builder-assist-bridge";
 import { contextChipLabel } from "@/lib/agent/context-chip";
@@ -23,12 +24,14 @@ import { ConversationProvider, useConversation } from "@/lib/agent/conversation"
 import { screenWithFilters } from "@/lib/agent/screen-filters";
 import {
   ASSISTANT_BUTTON_ID,
+  PANEL_CONTENT_MIN_WIDTH,
+  PANEL_DEFAULT_WIDTH,
   PANEL_ID,
   PANEL_MAX_WIDTH,
-  PANEL_MIN_WIDTH,
-  PANEL_WIDTH_STEP,
+  PANEL_RAIL_HELD_QUERY,
   clampPanelWidth,
   panelCookie,
+  panelWidthLimit,
   type PanelState,
 } from "@/lib/agent/panel";
 import {
@@ -90,6 +93,8 @@ export function AssistantProvider({
   const search = useSearchParams();
   const [open, setOpen] = useState(initial.open);
   const [width, setWidth] = useState(initial.width);
+  const [limit, setLimit] = useState(PANEL_MAX_WIDTH);
+  const [held, setHeld] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [working, setWorking] = useState(false);
@@ -111,7 +116,9 @@ export function AssistantProvider({
 
   useEffect(() => {
     const apply = (): void => {
-      hold(open && window.matchMedia("(min-width: 1024px) and (max-width: 1279.9px)").matches);
+      const inRange = window.matchMedia(PANEL_RAIL_HELD_QUERY).matches;
+      setHeld(inRange);
+      hold(open && inRange);
     };
     apply();
     window.addEventListener("resize", apply);
@@ -120,6 +127,27 @@ export function AssistantProvider({
       hold(false);
     };
   }, [open, hold]);
+
+  // The content column keeps its minimum and the dock gives way, so no width can scroll the page sideways.
+  useEffect(() => {
+    const body = document.querySelector<HTMLElement>(".qcms-shell-body");
+    if (body === null) return undefined;
+    const measure = (): void => {
+      const rail = document.querySelector<HTMLElement>(".qcms-rail");
+      const reserve = (rail?.getBoundingClientRect().width ?? 0) + PANEL_CONTENT_MIN_WIDTH;
+      setLimit(
+        panelWidthLimit(body.clientWidth, reserve, held ? PANEL_DEFAULT_WIDTH : PANEL_MAX_WIDTH),
+      );
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(body);
+    const rail = document.querySelector<HTMLElement>(".qcms-rail");
+    if (rail !== null) watch.observe(rail);
+    return () => {
+      watch.disconnect();
+    };
+  }, [held, open, pathname]);
 
   // Focus in the opening commit; a later task could overwrite the operator's intervening focus move.
   const grabbed = useRef(initial.open);
@@ -140,11 +168,14 @@ export function AssistantProvider({
     [secureCookies],
   );
 
+  // Keep the remembered width as the operator chose it; a window too narrow for it only shows less.
+  const shown = clampPanelWidth(width, limit);
   const control = useMemo<AssistantControl>(
     () => ({
       open,
       mode: modeFor(sheet, expanded),
-      width,
+      width: shown,
+      limit,
       working,
       announcement,
       screen: screenWithFilters(screenForPath(pathname), search ?? undefined),
@@ -165,14 +196,27 @@ export function AssistantProvider({
         setExpanded((was) => !was);
       },
       resize: (next) => {
-        const clamped = clampPanelWidth(next);
+        const clamped = clampPanelWidth(next, limit);
         setWidth(clamped);
         remember({ open, width: clamped });
       },
       setWorking,
       announce: setAnnouncement,
     }),
-    [announcement, environment, expanded, open, pathname, remember, search, sheet, width, working],
+    [
+      announcement,
+      environment,
+      expanded,
+      limit,
+      open,
+      pathname,
+      remember,
+      search,
+      sheet,
+      shown,
+      width,
+      working,
+    ],
   );
 
   const inBuilder = isBuilderPath(pathname);
@@ -249,7 +293,7 @@ export function AssistantPanelSlot() {
   }, [modal]);
 
   if (control === undefined || inBuilder) return null;
-  const { mode, width } = control;
+  const { mode, width, limit } = control;
   // Keep the closed panel mounted and hidden so in-progress turns survive closing it.
   const closed = !control.open;
   const subject =
@@ -283,19 +327,6 @@ export function AssistantPanelSlot() {
     main.focus();
   };
 
-  const onSeparatorKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const next: Readonly<Record<string, number>> = {
-      ArrowLeft: width + PANEL_WIDTH_STEP,
-      ArrowRight: width - PANEL_WIDTH_STEP,
-      Home: PANEL_MIN_WIDTH,
-      End: PANEL_MAX_WIDTH,
-    };
-    const asked = next[event.key];
-    if (asked === undefined) return;
-    event.preventDefault();
-    control.resize(asked);
-  };
-
   return (
     <div
       id={PANEL_ID}
@@ -310,17 +341,13 @@ export function AssistantPanelSlot() {
       style={mode === "dock" ? { inlineSize: `${String(width)}px` } : undefined}
     >
       {mode === "dock" && (
-        <div
+        <ResizeEdge
+          side="start"
+          width={width}
+          limit={limit}
           className="qcms-assistant__edge"
-          role="separator"
-          tabIndex={0}
-          aria-orientation="vertical"
-          aria-label={t("agent.width.separator")}
-          aria-valuenow={width}
-          aria-valuemin={PANEL_MIN_WIDTH}
-          aria-valuemax={PANEL_MAX_WIDTH}
-          data-testid="qcms-assistant-edge"
-          onKeyDown={onSeparatorKeyDown}
+          testId="qcms-assistant-edge"
+          onResize={control.resize}
         />
       )}
       <div className="qcms-assistant__header">
@@ -361,6 +388,7 @@ export function AssistantPanelSlot() {
           <PaneWidthMenu
             menuLabel={t("agent.width.legend")}
             width={width}
+            limit={limit}
             testId="qcms-assistant-help"
             header={t("agent.help.shortcut")}
             onResize={control.resize}
