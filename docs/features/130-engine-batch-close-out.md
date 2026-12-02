@@ -10,7 +10,7 @@ The batch's single closing change. The Code Owner ruled that recipes and prompt 
 ## Deliverables
 
 - Thirteen recipes updated, each exactly as its record says: `date-of-birth`, `past-date`, `future-date` (ADR-45); `none-of-the-above`, `select-all-that-apply`, `voluntary-and-non-answer` (ADR-46); `consent-and-acknowledgement`, `declaration-and-signature` (the ADR-36 Note); `date-range`, `email-address`, `quantity`, `age-in-years` (ADR-47); `money-amount` (the ADR-32 Note). Each one's "Cannot be expressed" list loses only the lines the batch actually closes and keeps the rest.
-- System prompt section 18 (`18-a-complete-question-definition.md`) gains the new constraints; section 27 (`27-draft-shape.md`) gains `comparisons`.
+- System prompt section 19 (`19-a-complete-question-definition.md`) gains the new constraints; section 28 (`28-draft-shape.md`) gains `comparisons`.
 - One `SYSTEM_PROMPT_VERSION` bump, and the rendered prompts regenerated.
 - The builder edit op for comparisons, so the assistant can propose a check on 129's list through the existing op seam rather than a new path, with its SEC-17 sentinel and vocabulary coverage.
 - `docs/agent-question-recipes.md` updated to match the recipe files.
@@ -35,7 +35,7 @@ The batch's single closing change. The Code Owner ruled that recipes and prompt 
 
 ## Files and areas
 
-`apps/api/src/features/agent/prompts/recipes/`, `apps/api/src/features/agent/prompts/system/{18-a-complete-question-definition,27-draft-shape}.md`, `apps/api/src/features/agent/prompts/rendered/`, `apps/api/src/features/agent/system-prompt.ts`, `apps/api/src/features/agent/tools/edit.ts`, `docs/agent-question-recipes.md`, `docs/adr/{core.md,README.md}`, `apps/site/src/content/docs/`, `apps/api/e2e/`, `apps/portal/e2e/`, `apps/admin/e2e/`, `docs/features/README.md`.
+`apps/api/src/features/agent/prompts/recipes/`, `apps/api/src/features/agent/prompts/system/{19-a-complete-question-definition,28-draft-shape}.md`, `apps/api/src/features/agent/prompts/rendered/`, `apps/api/src/features/agent/system-prompt.ts`, `apps/api/src/features/agent/tools/edit.ts`, `docs/agent-question-recipes.md`, `docs/adr/{core.md,README.md}`, `apps/site/src/content/docs/`, `apps/api/e2e/`, `apps/portal/e2e/`, `apps/admin/e2e/`, `docs/features/README.md`.
 
 ## Migration
 

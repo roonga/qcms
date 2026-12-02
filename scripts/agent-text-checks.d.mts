@@ -49,5 +49,5 @@ export declare function wordCount(spoken: string): number;
 /** `null` when the reply keeps to the budget. */
 export declare function budgetFault(spoken: string, budget: ReplyBudget): string | null;
 
-/** `null` when the reply does not list the turn's own edits back. */
+/** `null` when the reply reports none of the turn's own edits back as done. */
 export declare function editRecapFault(spoken: string, edits: number): string | null;

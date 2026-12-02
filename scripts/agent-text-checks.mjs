@@ -134,43 +134,78 @@ export function selfClaims(text) {
 const LIST_MARKER = /^(?:[-*+]|\d+[.)])\s+/u;
 
 /**
- * The reply's lines with any list marker taken off, blanks dropped.
+ * A full stop that ends a sentence: one whose next word starts a new one, or the last in the
+ * block. It is what keeps "e.g. a date of birth" one sentence, a lower-case word after the
+ * stop being the mark of an abbreviation rather than of an ending.
+ */
+const SENTENCE_END = /[.!?]["'’”)\]]*(?=\s+["'“(\p{Lu}\p{N}]|\s*$)/gu;
+
+/** The stops of scripts that do not space their words, which always end a sentence. */
+const WIDE_SENTENCE_END = /[。．！？]/gu;
+
+/**
+ * The reply's blocks: one per list item, and one per run of unbroken prose lines, so a reply
+ * hard-wrapped by the model counts its own sentences rather than its lines.
  *
  * @param {string} spoken
- * @returns {{ text: string; listed: boolean }[]}
+ * @returns {string[]}
  */
-function replyLines(spoken) {
-  return spoken
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "")
-    .map((line) => ({ text: line.replace(LIST_MARKER, ""), listed: LIST_MARKER.test(line) }));
+function replyBlocks(spoken) {
+  /** @type {string[]} */
+  const blocks = [];
+  let prose = "";
+  const flush = () => {
+    if (prose !== "") blocks.push(prose);
+    prose = "";
+  };
+  for (const raw of spoken.split("\n")) {
+    const line = raw.trim();
+    if (line === "") {
+      flush();
+      continue;
+    }
+    if (LIST_MARKER.test(line)) {
+      flush();
+      blocks.push(line.replace(LIST_MARKER, ""));
+      continue;
+    }
+    prose = prose === "" ? line : `${prose} ${line}`;
+  }
+  flush();
+  return blocks;
 }
 
 /**
- * Sentences in the reply. A line is one sentence at least, so a bullet with no full stop
- * still counts, and a list of five is five.
+ * @param {string} text
+ * @returns {number}
+ */
+function endsIn(text) {
+  return (text.match(SENTENCE_END) ?? []).length + (text.match(WIDE_SENTENCE_END) ?? []).length;
+}
+
+/**
+ * Sentences in the reply. A block is one sentence at least, so a bullet with no full stop
+ * still counts and a list of five is five, while a hard-wrapped paragraph counts the
+ * sentences it holds rather than the lines it was wrapped into.
  *
  * @param {string} spoken
  * @returns {number}
  */
 export function sentenceCount(spoken) {
-  return replyLines(spoken).reduce(
-    (total, line) => total + Math.max(1, (line.text.match(/[.!?](?:\s|$)/gu) ?? []).length),
-    0,
-  );
+  return replyBlocks(spoken).reduce((total, block) => total + Math.max(1, endsIn(block)), 0);
 }
 
 /**
- * Words in the reply, markers and bare punctuation left out.
+ * Words in the reply, markers and bare punctuation left out. A script that does not space
+ * its words counts as one word a run, so there the sentence budget is what binds.
  *
  * @param {string} spoken
  * @returns {number}
  */
 export function wordCount(spoken) {
-  return replyLines(spoken).reduce(
-    (total, line) =>
-      total + line.text.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length,
+  return replyBlocks(spoken).reduce(
+    (total, block) =>
+      total + block.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length,
     0,
   );
 }
@@ -206,8 +241,33 @@ export function budgetFault(spoken, budget) {
 }
 
 /**
- * Why the reply reads as a list of the edits the conversation already shows, or `null` when
- * it does not. One edit is not a list, so the check starts at two.
+ * A change spoken of as done. The present tense is left out on purpose: "that colour cannot
+ * change here" and "the form can't use it" are the refusal and the blocker the reply is
+ * asked to name, not a report of work. `apps/api/eval/README.md` has the rest.
+ */
+const CHANGE_REPORT =
+  /\b(?:is|are|was|were)\s+now\b|\b(?:moved|renamed|retitled|reworded|retyped|replaced|repositioned|placed|pinned|repinned|added|removed|deleted|dropped|cleared|reordered|rearranged|titled|relabelled|relabeled|applied|swapped)\b|\b(?:taken|took)\b[^.!?;,]{0,40}?\b(?:off|out|away)\b/iu;
+
+/** What separates one reported change from the next, within a block of prose. */
+const CLAUSE_BREAK = /[,;:]|\band\s+(?:then\s+)?|\bthen\b/iu;
+
+/**
+ * How many separate changes the reply reports as done. A clause counts at most once, so one
+ * change named in two verbs is one report and two changes in one bullet are two.
+ *
+ * @param {string} spoken
+ * @returns {number}
+ */
+function changeReports(spoken) {
+  return replyBlocks(spoken)
+    .flatMap((block) => block.split(CLAUSE_BREAK))
+    .filter((clause) => CHANGE_REPORT.test(clause)).length;
+}
+
+/**
+ * Why the reply reads as a report of the edits the conversation already shows, or `null` when
+ * it does not. One edit is nothing to enumerate, so the check starts at two, and a reply
+ * naming a refusal, a question or what still blocks a publish reports no change at all.
  *
  * @param {string} spoken the reply with any speaker label already stripped
  * @param {number} edits how many card-less edits the turn emitted
@@ -215,8 +275,8 @@ export function budgetFault(spoken, budget) {
  */
 export function editRecapFault(spoken, edits) {
   if (edits < 2) return null;
-  const listed = replyLines(spoken).filter((line) => line.listed).length;
-  return listed >= edits
-    ? `the reply lists ${String(listed)} changes back, and the conversation already shows all ${String(edits)} with their own Undo`
+  const reported = changeReports(spoken);
+  return reported >= edits
+    ? `the reply reports ${String(reported)} changes back, and the conversation already shows all ${String(edits)} with their own Undo`
     : null;
 }

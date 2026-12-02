@@ -94,6 +94,32 @@ describe("how long a reply is", () => {
     expect(wordCount("- Two steps\n- One rule")).toBe(4);
   });
 
+  it("leaves a spaced hyphen standing as punctuation out of the words", () => {
+    expect(wordCount("Two steps - About you and How we reach you")).toBe(9);
+  });
+
+  it("reads an abbreviation as part of its sentence, not as the end of one", () => {
+    expect(sentenceCount("Add a date question, e.g. a date of birth, to the first step.")).toBe(1);
+    expect(sentenceCount("Three steps, i.e. one more than before. Nothing else changed.")).toBe(2);
+  });
+
+  it("counts a hard-wrapped paragraph by its sentences rather than its lines", () => {
+    const wrapped =
+      "Nothing is left to fix before a publish.\nTell me which questions\nbelong there.";
+
+    expect(sentenceCount(wrapped)).toBe(2);
+    expect(budgetFault(wrapped, REPLY_BUDGET.edits)).toBeNull();
+  });
+
+  it("counts a stop that closes a quotation", () => {
+    expect(sentenceCount('The step is titled "About you." The next one is not.')).toBe(2);
+  });
+
+  it("counts the stop of a script that does not space its words", () => {
+    expect(sentenceCount("二つの手順があります。三つ目はまだありません。")).toBe(2);
+    expect(wordCount("二つの手順があります。")).toBe(1);
+  });
+
   it("passes the answer a question earns", () => {
     expect(
       budgetFault("Three responses, the newest from 16 November 2026.", REPLY_BUDGET.answer),
@@ -122,26 +148,82 @@ describe("how long a reply is", () => {
   });
 });
 
-describe("the changes a reply may not list back", () => {
-  const recap =
-    "- The second step is renamed.\n- A third step is at the end.\n- The form is renamed.";
+describe("the changes a reply may not report back", () => {
+  const listed =
+    "- The second step is now titled How to reach you.\n" +
+    "- A third step titled Anything else is at the end.\n" +
+    "- The form is now titled Larkmead patient sign-up.";
+
+  /** `04-be-concise.md`'s own Do-not example, which fits inside the edit turn's budget. */
+  const prose =
+    "I've moved the Patient's date of birth question onto the first step, retitled that " +
+    "step, and taken the allergies rule off.";
 
   it("reports a list as long as the turn's own changes", () => {
-    expect(editRecapFault(recap, 3)).toBe(
-      "the reply lists 3 changes back, and the conversation already shows all 3 with their own Undo",
+    expect(editRecapFault(listed, 3)).toBe(
+      "the reply reports 3 changes back, and the conversation already shows all 3 with their own Undo",
     );
   });
 
-  it("passes a reply that names what needs attention instead", () => {
-    expect(editRecapFault("The new step has no questions on it yet.", 3)).toBeNull();
+  it("reports the same recap written as prose, which no list marker gives away", () => {
+    expect(editRecapFault(prose, 3)).toContain("reports 3 changes back");
+    expect(budgetFault(prose, REPLY_BUDGET.edits)).toBeNull();
   });
 
-  it("passes a shorter list than the turn changed, which is not the recap", () => {
-    expect(editRecapFault("- The new step has no questions on it yet.", 3)).toBeNull();
+  it("passes the refusal and the blocker the reply is asked to name", () => {
+    const needed =
+      "The branding is held for this workspace, so that colour cannot change here.\n" +
+      "- The Patient's date of birth question is not published yet, so the form can't use it.";
+
+    expect(editRecapFault(needed, 2)).toBeNull();
+    expect(budgetFault(needed, REPLY_BUDGET.edits)).toBeNull();
   });
 
-  it("reads one change as no list at all", () => {
-    expect(editRecapFault(recap, 1)).toBeNull();
+  it("passes a list of blockers as long as the turn's changes, naming no change", () => {
+    const blockers =
+      "- The Patient's date of birth question is not published yet.\n" +
+      "- The Reason for the visit question is not published yet either.";
+
+    expect(editRecapFault(blockers, 2)).toBeNull();
+  });
+
+  it("counts one change named in two verbs at once as one report", () => {
+    expect(editRecapFault("The second step is now retitled.", 2)).toBeNull();
+  });
+
+  it("counts two changes crammed into one bullet as two reports", () => {
+    expect(
+      editRecapFault("- The second step is retitled, and the allergies rule is removed.", 2),
+    ).toContain("reports 2 changes back");
+  });
+
+  it("reports a change spoken of as the draft's new state, with no verb of its own", () => {
+    expect(
+      editRecapFault(
+        "The second step is now How to reach you, and the form is now Larkmead patient sign-up.",
+        2,
+      ),
+    ).toContain("reports 2 changes back");
+  });
+
+  it("reports two changes joined by a word rather than by punctuation", () => {
+    expect(
+      editRecapFault("The second step is retitled and the allergies rule is removed.", 2),
+    ).toContain("reports 2 changes back");
+    expect(editRecapFault("The second step is retitled then the rule is removed.", 2)).toContain(
+      "reports 2 changes back",
+    );
+  });
+
+  it("passes a question of its own, which reports nothing", () => {
+    expect(
+      editRecapFault("Do you want the allergies question on its own step, or beside the rest?", 3),
+    ).toBeNull();
+  });
+
+  it("reads one change as nothing to enumerate", () => {
+    expect(editRecapFault(listed, 1)).toBeNull();
+    expect(editRecapFault(prose, 1)).toBeNull();
   });
 });
 
