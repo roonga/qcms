@@ -95,8 +95,16 @@ test("the directory lists, searches and filters accounts for a Site administrato
     "aria-current",
     "page",
   );
+  // The rail lists the area's own screens, so New account is the Accounts heading-row action.
   const rail = page.getByTestId("qcms-site-rail");
-  await expect(rail.getByRole("link", { name: "New account" })).toHaveText("New");
+  await expect(rail.getByRole("link", { name: "New account" })).toHaveCount(0);
+  await expect(
+    page.locator("main#main-content").getByRole("link", { name: "New account" }),
+  ).toBeVisible();
+  await expect(rail.locator('[data-rail-item="section:accounts"]')).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 
   await page.goto(`/site/accounts?q=${encodeURIComponent(UNCLAIMED)}`);
   const table = page.getByTestId("qcms-accounts-table");
