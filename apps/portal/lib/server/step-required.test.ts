@@ -98,6 +98,7 @@ function projection(options: {
     readonly cursor: number | null;
   }[];
   readonly stepIndex?: number;
+  readonly renderedStep?: string;
   readonly view?: { readonly groupId: string | null; readonly instanceId: string | null };
   readonly rosters?: readonly {
     readonly groupId: string;
@@ -105,7 +106,7 @@ function projection(options: {
   }[];
 }) {
   return {
-    step: null,
+    step: options.renderedStep === undefined ? null : { stepId: options.renderedStep, root: {} },
     values: {},
     progress: { stepIndex: options.stepIndex ?? 0, totalVisibleSteps: 1 },
     a2uiSpecVersion: "1.0",
@@ -485,6 +486,7 @@ describe("a Submit refusal lands on the step holding the failing question (task 
         visibleQuestions: ["q_cover"],
         steps: RAIL,
         stepIndex: 3,
+        renderedStep: "stp_cover",
         view: { groupId: "grp_tour", instanceId: "ins_t3" },
         rosters: [{ groupId: "grp_tour", instances: ["ins_t1", "ins_t2", "ins_t3"] }],
       },

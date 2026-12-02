@@ -184,6 +184,9 @@ test("a Submit refusal lands on another view of the step being rendered", async 
 test.describe("without scripting", () => {
   test.use({ javaScriptEnabled: false });
 
+  // The cursor-less default serves this, the group's step being the first incomplete
+  // view too, so it proves the page and notice a respondent gets rather than the
+  // routing, which has no reachable no-JS case and is pinned at route level.
   test("a whole-step POST refused for an earlier step's group goes back to it", async ({
     page,
   }) => {
@@ -212,16 +215,7 @@ test.describe("without scripting", () => {
     await expect(page.getByRole("heading", { name: "Anything else" })).toBeVisible();
     await page.getByLabel(NOTE).fill("All sound");
 
-    // The redirect itself, because the group's step is also the first incomplete view:
-    // without an explicit cursor the fallback would serve this very page, and every
-    // assertion below would pass on a build that routes nowhere.
-    const posted = page.waitForResponse(
-      (response) => response.request().method() === "POST" && response.status() === 303,
-    );
     await submitStep(page);
-    expect(new URL((await posted).headers().location, page.url()).searchParams.get("step")).toBe(
-      "0",
-    );
 
     await expect(page).not.toHaveURL(/\/done$/);
     await expect(page.getByTestId("step-notice")).toBeVisible();

@@ -627,6 +627,7 @@ export function StepFlow({
         // from still believing the form ready.
         const here = snapshotRef.current;
         const target = refusalTarget(here.steps, refusal, {
+          stepId: here.step?.stepId,
           cursor: here.progress.stepIndex,
           viewOffset: renderedViewOffset(here.view, here.rosters),
         });
