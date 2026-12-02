@@ -10,6 +10,8 @@ export const PREVIEW_PALETTE_KINDS = [
 export const PREVIEW_CORNERS: readonly string[] = ["sharp", "subtle", "rounded", "pill"];
 export const PREVIEW_DENSITIES: readonly string[] = ["compact", "comfortable", "spacious"];
 export const PREVIEW_PROGRESS_MODES: readonly string[] = ["side-rail", "top-indicator", "none"];
+/** The portal's default base size in px, which the form's own base is a ratio of. */
+export const PREVIEW_DEFAULT_TEXT_BASE = 16;
 export const PREVIEW_FACE = /^[a-z0-9]+$/u;
 const TOKEN = /^[a-z]+(?:-[a-z]+)*$/u;
 const HEX = /^#[0-9a-f]{6}$/iu;
@@ -55,7 +57,7 @@ export function paletteKind(look: PreviewLook): PaletteKind {
 
 /**
  * The carrier's classes, spelled as the portal's root spells them: mode, corners, face and
- * density. Subtle corners and Comfortable density are the base blocks and take no class.
+ * density, plus the text scale class that makes the form's base size apply. Subtle corners and Comfortable density are the base blocks and take no class.
  */
 export function surfaceClasses(look: PreviewLook, appearance: Appearance | null): string[] {
   const classes: string[] = [look.polarity];
@@ -64,18 +66,22 @@ export function surfaceClasses(look: PreviewLook, appearance: Appearance | null)
   if (appearance.corners !== "subtle") classes.push(`radius-${appearance.corners}`);
   classes.push(`font-${appearance.face}`);
   if (appearance.density !== "comfortable") classes.push(`density-${appearance.density}`);
+  classes.push("text-scale-100");
   return classes;
 }
 
-/** The draft's palette for this look as colour tokens; empty, so the theme's own apply, without one. */
+/** The draft's palette for this look as colour tokens and its text base as a ratio; empty, so the theme's own apply, without one. */
 export function surfaceTokens(
   look: PreviewLook,
   appearance: Appearance | null,
 ): Readonly<Record<`--${string}`, string>> {
   if (appearance === null) return {};
-  return Object.fromEntries(
-    Object.entries(appearance.palettes[paletteKind(look)]).map(
-      ([token, value]): [`--${string}`, string] => [`--color-${token}`, value.toLowerCase()],
+  return {
+    ...Object.fromEntries(
+      Object.entries(appearance.palettes[paletteKind(look)]).map(
+        ([token, value]): [`--${string}`, string] => [`--color-${token}`, value.toLowerCase()],
+      ),
     ),
-  );
+    "--text-base": String(appearance.textSize / PREVIEW_DEFAULT_TEXT_BASE),
+  };
 }

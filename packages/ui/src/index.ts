@@ -34,6 +34,25 @@ export type { AuthorMessages } from "./author-messages.ts";
 
 export { documentForVisible } from "./visible.ts";
 
+export {
+  authorMessageFor,
+  defaultAnswerMessage,
+  errorSummaryEntries,
+  firstAnswerRejection,
+  instanceLabels,
+  messagesOf,
+  missingOnStep,
+  missingRequiredEntries,
+  orderedEntries,
+  questionLabels,
+  questionMessages,
+  questionPositions,
+  refusalsOnStep,
+  requiredFieldErrors,
+  stepSummaryEntries,
+} from "./step-errors.ts";
+export type { AnswerRejection, ErrorSummaryEntry, ErrorSummaryText } from "./step-errors.ts";
+
 /** Public so an authoring surface can offer the rewrite rather than repair it per render. */
 export { compilesUnderV, toVSafePattern } from "./v-safe-pattern.ts";
 

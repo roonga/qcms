@@ -42,6 +42,8 @@ function previewBody(flow: Record<string, unknown>): Record<string, unknown> {
       visibleSteps: ["stp_pax"],
       visibleQuestions: [],
       complete: false,
+      missingRequired: [],
+      refused: {},
       rosters: [{ groupId: "grp_pax", instances: ["ins_p1", "ins_p2"] }],
       ...flow,
     },
@@ -92,6 +94,23 @@ describe("previewDraft reads the view list", () => {
         { stepId: "stp_pax", instanceId: "ins_p1" },
         { stepId: "stp_three", instanceId: null },
       ],
+    });
+  });
+});
+
+describe("previewDraft reads what the portal would hold back", () => {
+  it("keeps the missing required keys and the refusals, and drops a malformed refusal", async () => {
+    body = previewBody({
+      missingRequired: ["q_a", 3, "ins_p1/q_b"],
+      refused: {
+        q_c: { constraint: "maxLength", message: "At most 3 characters." },
+        q_d: { constraint: 4, message: "x" },
+        q_e: null,
+      },
+    });
+    expect(await readFlow()).toMatchObject({
+      missingRequired: ["q_a", "ins_p1/q_b"],
+      refused: { q_c: { constraint: "maxLength", message: "At most 3 characters." } },
     });
   });
 });

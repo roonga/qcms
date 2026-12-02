@@ -76,13 +76,27 @@ describe("the draft's appearance in the preview", () => {
       "radius-sharp",
       "font-merriweather",
       "density-spacious",
+      "text-scale-100",
     ]);
     expect(
       surfaceClasses(
         { polarity: "dark", highContrast: true },
         { ...APPEARANCE, corners: "subtle", density: "comfortable" },
       ),
-    ).toEqual(["dark", "hc", "font-merriweather"]);
+    ).toEqual(["dark", "hc", "font-merriweather", "text-scale-100"]);
+  });
+
+  it("carries each appearance control onto the surface", () => {
+    const classesOf = (change: Partial<Appearance>): string[] =>
+      surfaceClasses(INITIAL_LOOK, { ...APPEARANCE, ...change });
+    expect(classesOf({ corners: "pill" })).toContain("radius-pill");
+    expect(classesOf({ density: "compact" })).toContain("density-compact");
+    expect(classesOf({ face: "lexend" })).toContain("font-lexend");
+    expect(surfaceTokens(INITIAL_LOOK, { ...APPEARANCE, textSize: 20 })["--text-base"]).toBe(
+      "1.25",
+    );
+    expect(surfaceTokens(INITIAL_LOOK, { ...APPEARANCE, textSize: 16 })["--text-base"]).toBe("1");
+    expect(classesOf({ textSize: 20 })).toContain("text-scale-100");
   });
 
   it("previews the deployment's look when the draft has none", () => {
@@ -94,7 +108,7 @@ describe("the draft's appearance in the preview", () => {
     const look = { polarity: "dark", highContrast: true } as const;
     const tokens = surfaceTokens(look, APPEARANCE);
     const palette = APPEARANCE.palettes.darkHighContrast;
-    expect(Object.keys(tokens)).toHaveLength(Object.keys(palette).length);
+    expect(Object.keys(tokens)).toHaveLength(Object.keys(palette).length + 1);
     expect(tokens["--color-primary"]).toBe(palette.primary.toLowerCase());
     expect(tokens["--color-background"]).toBe(palette.background.toLowerCase());
   });

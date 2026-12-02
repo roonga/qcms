@@ -924,7 +924,13 @@ interface PreviewBody {
   documents: { stepId: string; root: unknown }[];
   compilerVersion: string;
   a2uiSpecVersion: string;
-  flow: { visibleSteps: string[]; visibleQuestions: string[]; complete: boolean };
+  flow: {
+    visibleSteps: string[];
+    visibleQuestions: string[];
+    complete: boolean;
+    missingRequired: string[];
+    refused: Record<string, { constraint: string; message: string }>;
+  };
 }
 
 async function preview(formId: string, body: unknown): Promise<Response> {
@@ -988,6 +994,71 @@ describe("draft preview: the dry-run compile the admin renders (034)", () => {
 
     // Publishing consumed the draft; the rest of the block needs one.
     await put(`/forms/${formId}/draft`, { definition });
+  });
+
+  it("reports what the portal would hold back: unanswered required questions and refused answers", async () => {
+    const validationFormId = "frm_preview_validation";
+    for (const [id, constraints, required] of [
+      ["q_pv_required", {}, true],
+      ["q_pv_short", { maxLength: 3 }, false],
+      ["q_pv_hidden", { maxLength: 3 }, false],
+    ] as const) {
+      const parsed = parseQuestionDefinition({
+        questionId: id,
+        type: "shortText",
+        label: { en: id },
+        required,
+        constraints,
+      });
+      if (!parsed.ok) throw new Error(`fixture question ${id} did not parse`);
+      await createQuestion(testDb.db, {
+        workspaceId: SEED_WORKSPACE_ID,
+        questionId: QuestionId.parse(id),
+        slug: id.replace(/_/g, "-"),
+      });
+      await createQuestionVersion(testDb.db, {
+        questionId: QuestionId.parse(id),
+        definition: parsed.value,
+      });
+      await publishQuestionVersion(testDb.db, { questionId: QuestionId.parse(id), version: 1 });
+    }
+    const validated = formDefinition(
+      validationFormId,
+      [["stp_pv_one", ["q_pv_required", "q_pv_short", "q_pv_hidden"]]],
+      [
+        {
+          ruleId: "rul_pv_hide",
+          when: { op: "equals", questionId: "q_pv_short", value: "hide" },
+          show: ["q_pv_hidden"],
+        },
+      ],
+      "Preview validation",
+    );
+    await post("/forms", {
+      formId: validationFormId,
+      slug: "preview-validation",
+      defaultLocale: "en",
+    });
+    await put(`/forms/${validationFormId}/draft`, { definition: validated });
+
+    const answered = await preview(validationFormId, {
+      definition: validated,
+      answers: { q_pv_short: "toolong", q_pv_hidden: "toolong", q_pv_required: "" },
+    });
+    expect(answered.status).toBe(200);
+    const flow = ((await answered.json()) as PreviewBody).flow;
+    expect(flow.missingRequired).toEqual(["q_pv_required"]);
+    expect(Object.keys(flow.refused)).toEqual(["q_pv_short"]);
+    expect(flow.refused["q_pv_short"]?.constraint).toBe("maxLength");
+    expect(flow.refused["q_pv_short"]?.message).not.toContain("toolong");
+
+    const clean = await preview(validationFormId, {
+      definition: validated,
+      answers: { q_pv_required: "ok", q_pv_short: "abc" },
+    });
+    const cleanFlow = ((await clean.json()) as PreviewBody).flow;
+    expect(cleanFlow.missingRequired).toEqual([]);
+    expect(cleanFlow.refused).toEqual({});
   });
 
   it("renders a pin onto an unpublished question version, which publish still refuses", async () => {
@@ -1198,10 +1269,7 @@ interface RepeatBenchBody extends BenchBody {
 }
 
 interface RepeatPreviewBody extends PreviewBody {
-  flow: {
-    visibleSteps: string[];
-    visibleQuestions: string[];
-    complete: boolean;
+  flow: PreviewBody["flow"] & {
     rosters: { groupId: string; instances: string[] }[];
   };
 }

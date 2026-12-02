@@ -7,6 +7,7 @@ import {
   answerKey,
   type AnswerMap,
   type AnswerValue,
+  type FlowState,
   type Appearance,
   canonicalJson,
   checkPalettes,
@@ -14,6 +15,7 @@ import {
   countBounds,
   type DraftInput,
   evaluateRules,
+  validateAnswer,
   type FormDefinition,
   type FormId,
   type FrozenSnapshot,
@@ -1508,6 +1510,38 @@ async function previewPending(
   return resolved.pending;
 }
 
+/** The identical per-instance projection the portal's serve-step sends. */
+function missingRequiredKeys(flow: FlowState): string[] {
+  const perInstance = flow.missingRequiredInstances;
+  if (perInstance === undefined) return [...flow.missingRequired];
+  return perInstance.map((entry) =>
+    String(answerKey(entry.questionId, entry.instanceId ?? undefined)),
+  );
+}
+
+/**
+ * The first refusal per visible answered cell, as the portal's answer route records it. A hidden question's
+ * answer is not on screen, so it is not validated.
+ */
+function refusedAnswers(
+  flow: FlowState,
+  answers: ReadonlyMap<AnswerKey, AnswerValue>,
+  resolve: ResolveQuestion,
+): Record<string, { constraint: string; message: string }> {
+  const refused: Record<string, { constraint: string; message: string }> = {};
+  for (const entry of flow.visible) {
+    const key = answerKey(entry.questionId, entry.instanceId);
+    const value = answers.get(key);
+    const definition = resolve(entry.questionId);
+    if (value === undefined || definition === undefined) continue;
+    const validated = validateAnswer(definition, value);
+    const first = validated.ok ? undefined : validated.error[0];
+    if (first !== undefined)
+      refused[String(key)] = { constraint: first.constraint, message: first.message };
+  }
+  return refused;
+}
+
 export function makePreviewDraftHandler(
   deps: Deps,
 ): RouteHandler<typeof previewDraftRoute, ApiEnv> {
@@ -1559,10 +1593,18 @@ export function makePreviewDraftHandler(
       "skip",
     );
     if (answers === undefined) throw fail.previewUnavailable();
-    const flow = evaluateRules(snapshot, answers, resolve, asked.rosters);
+    // The portal retracts an emptied control rather than storing it, so a blank answer is an unanswered
+    // question here too.
+    const present = new Map(
+      [...answers].filter(
+        ([, value]) => !(value === "" || (Array.isArray(value) && value.length === 0)),
+      ),
+    );
+    const flow = evaluateRules(snapshot, present, resolve, asked.rosters);
     // Unreachable after a clean validation; if it ever happens it fails as an evaluation
     // that could not run rather than as a rejection with an empty issue list.
     if (!flow.ok) throw fail.previewUnavailable();
+    const refused = refusedAnswers(flow.value, present, resolve);
 
     return c.json(
       {
@@ -1581,6 +1623,11 @@ export function makePreviewDraftHandler(
             String(answerKey(entry.questionId, entry.instanceId)),
           ),
           complete: flow.value.complete,
+          // The portal's `missingRequired`, the same per-instance keys.
+          missingRequired: missingRequiredKeys(flow.value),
+          // What the portal's answer route would refuse for the visible answers, with the kernel's
+          // constraint and message; never the value.
+          refused,
           rosters: asked.projection,
           // Forwarded rather than derived, and absent for a draft with no repeating group
           // exactly as the kernel leaves it.

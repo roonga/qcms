@@ -26,7 +26,9 @@ import {
   type PreviewProgressMode,
   type PreviewStepNav,
 } from "@/components/forms/preview-portal-chrome";
+import { PreviewErrorSummary } from "@/components/forms/preview-error-summary";
 import { PreviewToolbar } from "@/components/forms/preview-toolbar";
+import { usePreviewValidation } from "@/components/forms/use-preview-validation";
 import type { NewWorkspaceTheme, ThemeOption } from "@/lib/forms/appearance-edit";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
 import type {
@@ -128,19 +130,41 @@ function progressText(current: number, total: number, label: string | undefined)
   return t("builder.preview.portal.stepNamed", { current, total, label });
 }
 
-function useStageSize(): { readonly ref: (node: HTMLDivElement | null) => void; size: Size } {
+/* A scrollbar appearing or leaving changes the client box without always resizing the observed one, so the
+   box is also read again whenever `settle` changes, once the frame has been laid out at its new zoom. */
+function useStageSize(settle: unknown): {
+  readonly ref: (node: HTMLDivElement | null) => void;
+  size: Size;
+} {
   const [size, setSize] = useState<Size>(FALLBACK_PANE);
   const observer = useRef<ResizeObserver | undefined>(undefined);
-  const ref = useCallback((node: HTMLDivElement | null) => {
-    observer.current?.disconnect();
-    if (node === null) return;
-    const read = (): void => {
-      setSize({ width: node.clientWidth, height: node.clientHeight });
-    };
-    read();
-    observer.current = new ResizeObserver(read);
-    observer.current.observe(node);
+  const node = useRef<HTMLDivElement | null>(null);
+  const read = useCallback((): void => {
+    const current = node.current;
+    if (current === null) return;
+    const next = { width: current.clientWidth, height: current.clientHeight };
+    setSize((previous) =>
+      previous.width === next.width && previous.height === next.height ? previous : next,
+    );
   }, []);
+  const ref = useCallback(
+    (element: HTMLDivElement | null) => {
+      observer.current?.disconnect();
+      node.current = element;
+      if (element === null) return;
+      read();
+      observer.current = new ResizeObserver(read);
+      observer.current.observe(element);
+    },
+    [read],
+  );
+  useLayoutEffect(() => {
+    read();
+    const handle = requestAnimationFrame(read);
+    return () => {
+      cancelAnimationFrame(handle);
+    };
+  }, [read, settle]);
   return { ref, size };
 }
 
@@ -225,7 +249,10 @@ export function BuilderPreview({
   const previewLocale = usePreviewLocale();
   const held = useHeldSnapshot();
   const { shown, previewAction, heldProblem, proposed } = useHeldOverlay(draft, held, preview);
-  const { answers, state, handleChange, clearAnswers } = useDraftPreview(shown, previewAction);
+  const { answers, state, handleChange, clearAnswers, validate } = useDraftPreview(
+    shown,
+    previewAction,
+  );
   /* The drawer's changes render here before they are saved, which is what makes the preview
      live, and the stored draft re-seeds it when a turn's own edit or its Undo changes it. */
   const stored = useSeededAppearance(source.appearance);
@@ -237,6 +264,7 @@ export function BuilderPreview({
   const [inspecting, setInspecting] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<Outline>();
   const [selectedOutline, setSelectedOutline] = useState<Outline>();
   const [badges, setBadges] = useState<readonly ProposedMarker[]>([]);
@@ -245,7 +273,7 @@ export function BuilderPreview({
   const setAnnouncement = useCallback((text: string) => {
     setAnnounced((previous) => ({ text, count: previous.count + 1 }));
   }, []);
-  const stage = useStageSize();
+  const stage = useStageSize(`${frame.device}:${frame.zoom}:${String(frame.rotated)}`);
   const frameRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const facts = useBuilderFacts();
@@ -312,6 +340,11 @@ export function BuilderPreview({
   const served = useMemo(() => rosterRecord(state.preview?.flow.rosters ?? []), [state.preview]);
   const view = previewViewNarrowing(shown, views[index], served);
   const instanceLabel = previewInstanceLabel(shown, served, view);
+  const narrowings = useMemo(
+    () => views.map((candidate) => previewViewNarrowing(shown, candidate, served)),
+    [shown, views, served],
+  );
+  const validation = usePreviewValidation({ state, views, narrowings, index, served, validate });
   const rail = useMemo(() => previewRail(shown, views, index), [shown, views, index]);
   const mode: PreviewProgressMode = appearance?.progress ?? "top-indicator";
   const progress =
@@ -412,6 +445,23 @@ export function BuilderPreview({
     [formId, step, kind, size, setAnnouncement],
   );
 
+  const stopInspecting = useCallback((): void => {
+    setInspecting(false);
+    setHovered(undefined);
+    publishSelection(undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!inspecting) return;
+    const onEscape = (event: globalThis.KeyboardEvent): void => {
+      if (event.key === "Escape") stopInspecting();
+    };
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [inspecting, stopInspecting]);
+
   const onClickCapture = (event: MouseEvent<HTMLDivElement>): void => {
     if (!inspecting) return;
     event.preventDefault();
@@ -443,10 +493,46 @@ export function BuilderPreview({
     setHovered(wrapper === undefined ? undefined : outlineOf(wrapper, frameNode, scale));
   };
 
-  const showStep = useCallback((cursor: number): void => {
-    setSubmitted(false);
-    setStepIndex(Math.max(0, cursor));
-  }, []);
+  const focusQuestion = (key: string): void => {
+    const wrapper = Array.from(
+      surfaceRef.current?.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`) ?? [],
+    ).find((candidate) => candidate.getAttribute("data-qcms-field") === key);
+    const control = wrapper?.querySelector<HTMLElement>(
+      "input, textarea, select, button, [tabindex]",
+    );
+    control?.focus();
+  };
+
+  const { clear: clearProblems, reveal: revealProblems } = validation;
+  const pendingFocus = useRef<string | undefined>(undefined);
+  const showStep = useCallback(
+    (cursor: number): void => {
+      setSubmitted(false);
+      clearProblems();
+      setStepIndex(Math.max(0, cursor));
+    },
+    [clearProblems],
+  );
+
+  const jumpToQuestion = (entry: {
+    readonly questionId: string;
+    readonly viewIndex?: number;
+  }): void => {
+    if (entry.viewIndex !== undefined && entry.viewIndex !== index) {
+      pendingFocus.current = entry.questionId;
+      showStep(entry.viewIndex);
+      revealProblems();
+      return;
+    }
+    focusQuestion(entry.questionId);
+  };
+
+  useEffect(() => {
+    const key = pendingFocus.current;
+    if (key === undefined) return;
+    pendingFocus.current = undefined;
+    focusQuestion(key);
+  });
 
   const reset = (): void => {
     clearAnswers();
@@ -466,8 +552,13 @@ export function BuilderPreview({
             showStep(index - 1);
           },
           onAdvance: () => {
-            if (finalStep) setSubmitted(true);
-            else showStep(index + 1);
+            void validation.advance(
+              () => {
+                if (finalStep) setSubmitted(true);
+                else showStep(index + 1);
+              },
+              { wholeForm: finalStep },
+            );
           },
         };
 
@@ -509,11 +600,14 @@ export function BuilderPreview({
         }}
         inspecting={inspecting}
         onInspect={() => {
-          setInspecting((current) => !current);
-          setHovered(undefined);
+          if (inspecting) stopInspecting();
+          else setInspecting(true);
         }}
         stepIndex={index + 1}
         stepTotal={Math.max(1, views.length)}
+        onStep={(delta) => {
+          showStep(index + delta);
+        }}
         onReset={reset}
       />
 
@@ -601,7 +695,19 @@ export function BuilderPreview({
                 >
                   {state.preview !== undefined && step !== undefined && (
                     <>
+                      <PreviewErrorSummary
+                        entries={validation.entries}
+                        title={t(
+                          validation.wholeForm
+                            ? "builder.preview.validation.titleSubmit"
+                            : "builder.preview.validation.title",
+                        )}
+                        request={validation.summaryRequest}
+                        summaryRef={summaryRef}
+                        onField={jumpToQuestion}
+                      />
                       <A2UIStepRenderer
+                        errors={validation.problems.errors}
                         document={documentForVisible(
                           { stepId: step.stepId, root: step.root as A2UIStepDocument["root"] },
                           state.preview.flow.visibleQuestions,

@@ -23,6 +23,10 @@
       "types": "./dist/native-submit.d.ts",
       "default": "./dist/native-submit.js"
     },
+    "./step-errors": {
+      "types": "./dist/step-errors.d.ts",
+      "default": "./dist/step-errors.js"
+    },
     "./repeat-node": {
       "types": "./dist/repeat/repeat-node.d.ts",
       "default": "./dist/repeat/repeat-node.js"

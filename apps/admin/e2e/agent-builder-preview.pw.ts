@@ -181,11 +181,11 @@ test.beforeAll(async () => {
 test("builds a two-step draft with an appearance", async ({ page }) => {
   test.setTimeout(300_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
-  await createDraft(page, TEXT_SLUG, "longText");
+  await createDraft(page, TEXT_SLUG, "longText", { required: true });
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
   await createDraft(page, CHOICE_SLUG, "singleChoice");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
-  await createDraft(page, SHORT_SLUG, "shortText");
+  await createDraft(page, SHORT_SLUG, "shortText", { minLength: 5 });
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
   formId = await createForm(page, `e2e-preview-${RUN}`, "Builder preview intake");
@@ -212,7 +212,7 @@ test("device switch and rotate move the container across the portal's breakpoint
   await expect.poll(() => token(surface(page), "--space-section-pad")).toBe("1.75rem");
   await expect.poll(async () => (await layoutFact(page))["orientation"]).toBe("portrait");
 
-  await page.getByRole("button", { name: "Rotate" }).click();
+  await page.getByRole("button", { name: "Rotate device" }).click();
   await expect(size).toHaveText("896 × 414");
   await expect.poll(() => token(surface(page), "--space-section-pad")).toBe("3rem");
   const rotated = await layoutFact(page);
@@ -225,7 +225,7 @@ test("device switch and rotate move the container across the portal's breakpoint
   });
 
   await chooseFromMenu(controls(page), "Device", "Responsive");
-  await expect(page.getByRole("button", { name: "Rotate" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Rotate device" })).toBeDisabled();
 });
 
 test("holds the stage still at the responsive frame's own scale, and still scrolls a scaled preset", async ({
@@ -304,6 +304,11 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("tab", { name: "Preview" }).click();
   await expect(stage).toBeVisible();
+  await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 30_000 });
+  // The tab's remount refetches the preview, and its loading line takes height from the stage while it runs.
+  const refetching = page.getByText("Loading the preview...");
+  await refetching.waitFor({ state: "visible", timeout: 3000 }).catch(() => undefined);
+  await expect(refetching).toHaveCount(0);
   expect(
     (await stageFrames(page, 60)).settled,
     "the stage holds still on the preview tab",
@@ -359,7 +364,7 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   const bar = controls(page);
 
   for (const name of [
-    "Rotate",
+    "Rotate device",
     "Light",
     "Dark",
     "High contrast",
@@ -373,10 +378,28 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   await expect(bar.getByRole("button", { name: /^Zoom: /u })).toHaveCount(1);
   await expect(page.getByTestId("qcms-builder-preview-step")).toHaveText("Step 1 of 2");
 
-  await expect(bar.getByRole("button", { name: "Previous step" })).toHaveCount(0);
-  await expect(bar.getByRole("button", { name: "Next step" })).toHaveCount(0);
+  await expect(bar.getByRole("button", { name: "Previous step" })).toBeDisabled();
+  await expect(bar.getByRole("button", { name: "Next step" })).toBeEnabled();
   await expect(bar.getByRole("button", { name: /new tab/u })).toHaveCount(0);
 
+  const rowsAt = async (width: number): Promise<number> => {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(bar).toBeVisible();
+    return bar.evaluate((node) => {
+      const tops = Array.from(node.querySelectorAll(".qcms-builder-preview__control")).map(
+        (control) => Math.round(control.getBoundingClientRect().bottom / 12),
+      );
+      return new Set(tops).size;
+    });
+  };
+  await expect.poll(() => rowsAt(1440), "one row at 1440px").toBe(1);
+  const zoomLabel = bar
+    .getByRole("button", { name: /^Zoom: /u })
+    .locator(".qcms-builder-preview__control-label");
+  expect(
+    await zoomLabel.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    "the zoom label shows in full",
+  ).toBe(true);
   const boxes = await bar
     .locator(".qcms-builder-preview__control, .qcms-builder-preview__segments")
     .evaluateAll((nodes) =>
@@ -388,8 +411,11 @@ test("the toolbar is one row of named controls standing on one baseline", async 
   expect(boxes.length, "every toolbar control is measured").toBeGreaterThanOrEqual(7);
   const first = boxes[0] ?? { bottom: 0, height: 0 };
   for (const box of boxes) {
-    expect(Math.abs(box.bottom - first.bottom), "one bottom edge").toBeLessThanOrEqual(1);
     expect(Math.abs(box.height - first.height), "one height").toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(box.bottom - first.bottom),
+      "one row, one bottom edge at 1440px",
+    ).toBeLessThanOrEqual(1);
   }
 
   // A divider belongs to the group after it and sits left of it: it shows between two groups on a row
@@ -401,47 +427,239 @@ test("the toolbar is one row of named controls standing on one baseline", async 
       await previewTab.click();
     }
     await expect(bar, `the toolbar at ${width}px`).toBeVisible();
-    const rows = await bar.locator(".qcms-builder-preview__group").evaluateAll((nodes) => {
-      const clip = nodes[0]?.parentElement?.getBoundingClientRect().left ?? 0;
-      return nodes.map((node) => {
-        const box = node.getBoundingClientRect();
-        const offset = parseFloat(getComputedStyle(node, "::before").insetInlineStart);
-        return {
-          divided: node.classList.contains("qcms-builder-preview__group--divided"),
-          top: box.top,
-          shown: box.left + offset >= clip,
-        };
-      });
-    });
-    for (const [index, group] of rows.entries()) {
-      if (!group.divided) continue;
-      const startsRow = !rows.slice(0, index).some((other) => Math.abs(other.top - group.top) < 12);
-      expect(group.shown, `the divider before a group on a row's start shows at ${width}px`).toBe(
-        !startsRow,
-      );
-    }
+    await expect
+      .poll(
+        () =>
+          bar.locator(".qcms-builder-preview__group").evaluateAll((nodes) => {
+            const clip = nodes[0]?.parentElement?.getBoundingClientRect().left ?? 0;
+            const rows = nodes.map((node) => {
+              const box = node.getBoundingClientRect();
+              const offset = parseFloat(getComputedStyle(node, "::before").insetInlineStart);
+              return {
+                divided: node.classList.contains("qcms-builder-preview__group--divided"),
+                top: box.top,
+                shown: box.left + offset >= clip,
+              };
+            });
+            return rows.flatMap((group, index) => {
+              if (!group.divided) return [];
+              const startsRow = !rows
+                .slice(0, index)
+                .some((other) => Math.abs(other.top - group.top) < 12);
+              return group.shown === !startsRow ? [] : [index];
+            });
+          }),
+        { message: `a divider shows only between two groups on a row at ${String(width)}px` },
+      )
+      .toEqual([]);
   }
 });
 
-test("the form's own navigation steps the preview, and Submit stores nothing", async ({ page }) => {
+test("no toolbar interaction moves a control or the stage", async ({ page }) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const bar = controls(page);
+  const stage = page.getByTestId("qcms-builder-preview-stage");
+
+  const layout = async (): Promise<string> =>
+    bar.evaluate((node, stageTop) => {
+      const boxes = Array.from(
+        node.querySelectorAll(
+          ".qcms-builder-preview__control, .qcms-builder-preview__segment, .qcms-builder-preview__size, .qcms-builder-preview__steps",
+        ),
+      ).map((control) => {
+        const box = control.getBoundingClientRect();
+        return `${String(Math.round(box.left))}+${String(Math.round(box.width))}@${String(Math.round(box.top))}`;
+      });
+      return `${boxes.join(" ")} stage@${String(Math.round(document.querySelector(stageTop)?.getBoundingClientRect().top ?? 0))}`;
+    }, '[data-testid="qcms-builder-preview-stage"]');
+
+  for (const viewport of [
+    { width: 1547, height: 1048 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(stage).toBeVisible();
+    await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 30_000 });
+    const at = `${String(viewport.width)}x${String(viewport.height)}`;
+    const moved: string[] = [];
+    let baseline = "";
+    await expect
+      .poll(async () => {
+        const first = await layout();
+        await page.waitForTimeout(150);
+        const second = await layout();
+        baseline = second;
+        return first === second;
+      })
+      .toBe(true);
+    const check = async (what: string): Promise<void> => {
+      await page.waitForTimeout(150);
+      if ((await layout()) !== baseline) moved.push(what);
+    };
+
+    await bar.getByRole("button", { name: /^Device: / }).click();
+    const devices = await page.getByRole("menuitemradio").allTextContents();
+    await page.keyboard.press("Escape");
+    for (const device of devices) {
+      await chooseFromMenu(bar, "Device", device);
+      await check(`device ${device}`);
+      if (await page.getByRole("button", { name: "Rotate device" }).isEnabled()) {
+        await page.getByRole("button", { name: "Rotate device" }).click();
+        await check(`rotated ${device}`);
+        await page.getByRole("button", { name: "Rotate device" }).click();
+      }
+    }
+    await chooseFromMenu(bar, "Device", devices[0] ?? "Responsive");
+    await check("device back to the first option");
+
+    await bar.getByRole("button", { name: /^Zoom: / }).click();
+    const zooms = await page.getByRole("menuitemradio").allTextContents();
+    await page.keyboard.press("Escape");
+    for (const zoom of zooms) {
+      await chooseFromMenu(bar, "Zoom", zoom);
+      await check(`zoom ${zoom}`);
+    }
+    await chooseFromMenu(bar, "Zoom", zooms[0] ?? "Fit");
+
+    for (const name of ["Dark", "High contrast", "Light"]) {
+      await bar.getByRole("button", { name, exact: true }).click();
+      await check(`polarity ${name}`);
+    }
+    await bar.getByRole("button", { name: "High contrast", exact: true }).click();
+    await bar.getByRole("button", { name: "High contrast", exact: true }).click();
+
+    const inspect = bar.getByRole("button", { name: /^Inspect/ });
+    await inspect.click();
+    await check("inspect on");
+    await inspect.click();
+    await check("inspect off");
+
+    const appearance = bar.getByRole("button", { name: "Appearance", exact: true });
+    await appearance.click();
+    await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+    await page.getByRole("button", { name: "Close appearance" }).click();
+    await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
+    await check("appearance drawer closed");
+
+    await bar.getByRole("button", { name: "Reset answers", exact: true }).click();
+    await check("reset answers");
+
+    expect(moved, `nothing in the toolbar or the stage moves at ${at}`).toEqual([]);
+  }
+
+  const submit = surface(page).getByTestId("qcms-preview-primary");
+  await surface(page).getByRole("textbox", { name: TEXT_LABEL }).fill("An answer");
+  await submit.click();
+  await surface(page).getByRole("textbox", { name: SHORT_LABEL }).fill("Fitting");
+  const before = await layout();
+  await submit.click();
+  await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();
+  expect(await layout(), "Submit's notice moves nothing").toBe(before);
+});
+
+test("Submit holds the whole form to account, listing what is missing on any step", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const toolbar = controls(page);
+  const readout = page.getByTestId("qcms-builder-preview-step");
+  const primary = surface(page).getByTestId("qcms-preview-primary");
+  const summary = surface(page).getByTestId("qcms-preview-error-summary");
+
+  await toolbar.getByRole("button", { name: "Next step" }).click();
+  await expect(readout).toHaveText("Step 2 of 2");
+  await surface(page).getByRole("textbox", { name: SHORT_LABEL }).fill("Fitting");
+  await primary.click();
+  await expect(summary).toBeFocused();
+  await expect(summary).toContainText(`${TEXT_LABEL} needs an answer.`);
+  await expect(
+    page.getByTestId("qcms-builder-preview-submitted"),
+    "no notice that nothing was submitted while the form is incomplete",
+  ).toHaveCount(0);
+
+  await summary.getByRole("link", { name: new RegExp(TEXT_LABEL, "u") }).click();
+  await expect(readout, "the summary link steps to the question").toHaveText("Step 1 of 2");
+  await expect(surface(page).getByRole("textbox", { name: TEXT_LABEL })).toBeFocused();
+
+  await surface(page).getByRole("textbox", { name: TEXT_LABEL }).fill("An answer");
+  await primary.click();
+  await expect(readout).toHaveText("Step 2 of 2");
+  await primary.click();
+  await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();
+});
+
+test("the form's text size reaches the preview", async ({ page }) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const label = surface(page).getByText(TEXT_LABEL).first();
+  const fontSize = async (): Promise<number> =>
+    label.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  const before = await fontSize();
+
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+  await page
+    .getByRole("group", { name: "Text size preset" })
+    .getByRole("button", { name: "Large", exact: true })
+    .click();
+  await expect.poll(fontSize, "Large grows the preview's text").toBeGreaterThan(before);
+  await page.getByRole("button", { name: "Close appearance" }).click();
+});
+
+test("the form's own navigation holds back like the portal, steps the preview, and Submit stores nothing", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   await openBuilder(page);
   const readout = page.getByTestId("qcms-builder-preview-step");
   const primary = surface(page).getByTestId("qcms-preview-primary");
   const back = surface(page).getByTestId("qcms-preview-back");
+  const summary = surface(page).getByTestId("qcms-preview-error-summary");
 
   await expect(readout).toHaveText("Step 1 of 2");
   await expect(primary).toHaveText("Continue");
   await expect(back, "no Back on the first step, as the portal has none").toHaveCount(0);
   await axeClean(page, "the builder preview with the form's own actions");
 
+  const toolbar = controls(page);
+  await toolbar.getByRole("button", { name: "Next step" }).click();
+  await expect(readout, "the toolbar's Next moves past an empty required question").toHaveText(
+    "Step 2 of 2",
+  );
+  await expect(summary, "and shows no error").toHaveCount(0);
+  await expect(toolbar.getByRole("button", { name: "Next step" })).toBeDisabled();
+  await toolbar.getByRole("button", { name: "Previous step" }).click();
+  await expect(readout).toHaveText("Step 1 of 2");
+  await expect(summary).toHaveCount(0);
+
+  await primary.click();
+  await expect(summary).toBeFocused();
+  await expect(summary).toContainText(`${TEXT_LABEL} needs an answer.`);
+  await expect(surface(page).getByText("This question needs an answer.")).toBeVisible();
+  await expect(readout, "Continue holds back on an empty required question").toHaveText(
+    "Step 1 of 2",
+  );
+  await axeClean(page, "the builder preview with its error summary");
+
+  await surface(page).getByRole("textbox", { name: TEXT_LABEL }).fill("An answer");
+  await expect(summary, "the summary follows the answers").toHaveCount(0);
   await primary.click();
   await expect(readout).toHaveText("Step 2 of 2");
   await expect(surface(page).getByText(SHORT_LABEL)).toBeVisible();
   await expect(primary).toHaveText("Submit");
   await expect(back).toBeVisible();
 
-  await surface(page).getByRole("textbox", { name: SHORT_LABEL }).fill("Never stored");
+  const short = surface(page).getByRole("textbox", { name: SHORT_LABEL });
+  await short.fill("Far");
+  await primary.click();
+  await expect(summary).toBeFocused();
+  await expect(summary).toContainText(SHORT_LABEL);
+  await expect(page.getByTestId("qcms-builder-preview-submitted")).toHaveCount(0);
+
+  await short.fill("Fitting");
+  await expect(summary).toHaveCount(0);
   await primary.click();
   await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();
   await expect(readout, "Submit does not leave the step").toHaveText("Step 2 of 2");
@@ -454,6 +672,12 @@ test("the form's own navigation steps the preview, and Submit stores nothing", a
   await back.click();
   await expect(readout).toHaveText("Step 1 of 2");
   await expect(page.getByTestId("qcms-builder-preview-submitted")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Reset answers", exact: true }).click();
+  await primary.click();
+  await expect(summary).toBeVisible();
+  await page.getByRole("button", { name: "Reset answers", exact: true }).click();
+  await expect(summary, "Reset answers clears the errors").toHaveCount(0);
 });
 
 test("Reset answers clears the preview", async ({ page }) => {
@@ -517,6 +741,25 @@ test("inspect selects a question, and the fact carries only its id", async ({ pa
   await page.keyboard.press("Enter");
   await expect(selection).toHaveCount(0);
   await expect(page.getByTestId("qcms-builder-assistant-subject")).toBeFocused();
+
+  const outline = page.getByTestId("qcms-builder-selected-outline");
+  const textbox = surface(page).getByRole("textbox", { name: TEXT_LABEL });
+  await expect(inspect).toHaveAttribute("aria-pressed", "true");
+  await textbox.click({ force: true });
+  await expect(selection).toBeVisible();
+  await expect(outline).toBeVisible();
+  await inspect.click();
+  await expect(inspect, "Inspect is a toggle").toHaveAttribute("aria-pressed", "false");
+  await expect(selection, "turning Inspect off clears the selection").toHaveCount(0);
+  await expect(outline, "and its highlight").toHaveCount(0);
+
+  await inspect.click();
+  await textbox.click({ force: true });
+  await expect(selection).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(inspect, "Escape turns Inspect off").toHaveAttribute("aria-pressed", "false");
+  await expect(selection).toHaveCount(0);
+  await expect(outline).toHaveCount(0);
 });
 
 test("the portal header and step rail frame the step, as the portal shows them", async ({

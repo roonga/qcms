@@ -87,7 +87,30 @@ export function useDraftPreview(draft: DraftForm | null, preview: DraftPreviewAc
     setCounts({});
   }, []);
 
-  return { answers, state, counts, setCounts, groups, handleChange, clearAnswers };
+  /* Continue and Submit judge the answers as they are now, so they ask afresh rather than reading a
+     response the debounce has not yet replaced. */
+  const latest = useRef({ draft, answers, instances, preview });
+  latest.current = { draft, answers, instances, preview };
+  const validate = useCallback(async (): Promise<DraftPreviewState | undefined> => {
+    const current = latest.current;
+    if (current.draft === null) return undefined;
+    const id = requestId.current + 1;
+    requestId.current = id;
+    try {
+      const next = await current.preview({
+        draft: current.draft,
+        answers: current.answers,
+        instances: current.instances,
+      });
+      if (requestId.current === id) setState(next);
+      return next;
+    } catch {
+      if (requestId.current === id) setState({ status: "error", message: unexpected() });
+      return undefined;
+    }
+  }, []);
+
+  return { answers, state, counts, setCounts, groups, handleChange, clearAnswers, validate };
 }
 
 /* Positional ids are safe only for these unstored hypotheses; real session instance ids must never be

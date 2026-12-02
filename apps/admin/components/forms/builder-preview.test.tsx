@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { builderFacts, clearBuilderFacts } from "@/lib/agent/builder-facts-store";
 import { ProposalSeamProvider, useProposalSeam } from "@/lib/agent/waiting";
 import {
   appearanceFromTheme,
@@ -13,7 +14,7 @@ import type {
   DeriveThemeState,
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
-import type { DraftForm } from "@/lib/forms/types";
+import type { DraftForm, DraftPreview } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 import { shippedThemeOptions } from "@/lib/server/appearance-options";
 
@@ -141,5 +142,143 @@ describe("a confirmed derive card handed to the builder preview", () => {
     expect(await screen.findByTestId("qcms-appearance-drawer")).toBeTruthy();
     expect(screen.queryByTestId("qcms-appearance-derive-url")).toBeNull();
     expect(deriveTheme).not.toHaveBeenCalled();
+  });
+});
+
+describe("the preview's own Continue", () => {
+  const ROOT = (field: string, label: string) => ({
+    type: "Form",
+    children: [{ type: "TextField", props: { name: field, label } }],
+  });
+
+  const gated = (answers: Readonly<Record<string, unknown>>): DraftPreview => ({
+    documents: [
+      { stepId: "stp_a", root: ROOT("q_name", "Full name") },
+      { stepId: "stp_b", root: ROOT("q_city", "City") },
+    ],
+    compilerVersion: "0.1.0",
+    a2uiSpecVersion: "1.0.0",
+    flow: {
+      visibleSteps: ["stp_a", "stp_b"],
+      visibleQuestions: ["q_name", "q_city"],
+      complete: false,
+      missingRequired: answers["q_name"] === undefined ? ["q_name"] : [],
+      refused:
+        typeof answers["q_name"] === "string" && answers["q_name"].length > 5
+          ? { q_name: { constraint: "maxLength", message: "Use at most 5 characters." } }
+          : {},
+      rosters: [],
+    },
+  });
+
+  function gatedHost() {
+    return host({
+      preview: ({ answers }) => Promise.resolve({ status: "ok", preview: gated(answers) }),
+    });
+  }
+
+  it("holds back on an empty required question, names it, and steps once it is answered", async () => {
+    const user = userEvent.setup();
+    render(gatedHost());
+    const readout = await screen.findByTestId("qcms-builder-preview-step");
+    await screen.findByTestId("qcms-preview-primary");
+    expect(readout.textContent).toBe("Step 1 of 2");
+
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+
+    const summary = await screen.findByTestId("qcms-preview-error-summary");
+    expect(summary.textContent).toContain("Full name needs an answer.");
+    expect(readout.textContent).toBe("Step 1 of 2");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(summary);
+    });
+    expect(screen.getAllByText("This question needs an answer.").length).toBeGreaterThan(0);
+
+    await user.type(screen.getByRole("textbox", { name: /Full name/u }), "Ada");
+    await waitFor(() => {
+      expect(screen.queryByTestId("qcms-preview-error-summary")).toBeNull();
+    });
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+    await waitFor(() => {
+      expect(readout.textContent).toBe("Step 2 of 2");
+    });
+  });
+
+  it("lets the toolbar's Next and Previous step without validating, and clears a shown error", async () => {
+    const user = userEvent.setup();
+    render(gatedHost());
+    const readout = await screen.findByTestId("qcms-builder-preview-step");
+    await screen.findByTestId("qcms-preview-primary");
+    const next = screen.getByRole("button", { name: "Next step" });
+    const previous = screen.getByRole("button", { name: "Previous step" });
+    expect((previous as HTMLButtonElement).disabled).toBe(true);
+
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+    await screen.findByTestId("qcms-preview-error-summary");
+
+    await user.click(next);
+    expect(readout.textContent).toBe("Step 2 of 2");
+    expect(screen.queryByTestId("qcms-preview-error-summary")).toBeNull();
+    expect((next as HTMLButtonElement).disabled).toBe(true);
+
+    await user.click(previous);
+    expect(readout.textContent).toBe("Step 1 of 2");
+  });
+
+  it("makes Submit list what is missing on any step, and steps to it from the summary", async () => {
+    const user = userEvent.setup();
+    render(gatedHost());
+    const readout = await screen.findByTestId("qcms-builder-preview-step");
+    await screen.findByTestId("qcms-preview-primary");
+
+    await user.click(screen.getByRole("button", { name: "Next step" }));
+    expect(readout.textContent).toBe("Step 2 of 2");
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+
+    const summary = await screen.findByTestId("qcms-preview-error-summary");
+    expect(summary.textContent).toContain("Full name needs an answer.");
+    expect(screen.queryByTestId("qcms-builder-preview-submitted")).toBeNull();
+
+    await user.click(screen.getByRole("link", { name: /Full name needs an answer/u }));
+    await waitFor(() => {
+      expect(readout.textContent).toBe("Step 1 of 2");
+    });
+  });
+
+  it("clears the selection when Inspect turns off, by its button or by Escape", async () => {
+    clearBuilderFacts();
+    const user = userEvent.setup();
+    render(gatedHost());
+    await screen.findByTestId("qcms-preview-primary");
+    const inspect = screen.getByRole("button", { name: /^Inspect/u });
+
+    for (const turnOff of [() => user.click(inspect), () => user.keyboard("{Escape}")]) {
+      await user.click(inspect);
+      expect(inspect.getAttribute("aria-pressed")).toBe("true");
+      await user.click(screen.getByRole("textbox", { name: /Full name/u }));
+      await waitFor(() => {
+        expect(builderFacts().selection).toBeDefined();
+      });
+
+      await turnOff();
+      expect(inspect.getAttribute("aria-pressed")).toBe("false");
+      expect(builderFacts().selection).toBeUndefined();
+    }
+  });
+
+  it("shows the portal's message for a refused answer, and Reset answers clears it", async () => {
+    const user = userEvent.setup();
+    render(gatedHost());
+    await screen.findByTestId("qcms-preview-primary");
+    await user.type(screen.getByRole("textbox", { name: /Full name/u }), "Too long");
+    await user.click(screen.getByTestId("qcms-preview-primary"));
+
+    const summary = await screen.findByTestId("qcms-preview-error-summary");
+    expect(summary.textContent).toContain("Full name: Use at most 5 characters.");
+
+    await user.click(screen.getByRole("button", { name: t("builder.preview.reset") }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("qcms-preview-error-summary")).toBeNull();
+    });
   });
 });
