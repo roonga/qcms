@@ -270,7 +270,6 @@ async function backToRefusedStep(
     ...(refusal.countRefused ? { notice: "step.countOutOfRange" } : {}),
   });
   const target = refusalTarget(projection.steps, refusal, {
-    stepId: projection.step?.stepId,
     cursor: projection.progress.stepIndex,
     viewOffset: renderedViewOffset(projection.view, projection.rosters),
   });

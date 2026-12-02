@@ -164,9 +164,9 @@ describe("refusalTarget", () => {
   ]);
 
   // The rendered page is `stp_two`'s second view, so that step's first view is cursor 2.
-  const here = { stepId: "stp_two", cursor: 3, viewOffset: 1 };
+  const here = { cursor: 3, viewOffset: 1 };
   // An unpaginated page: the rendered view IS its step's first view.
-  const plain = { stepId: "stp_two", cursor: 1, viewOffset: 0 };
+  const plain = { cursor: 1, viewOffset: 0 };
 
   it("gives the cursor of a completed step", () => {
     expect(refusalTarget(steps, { stepId: "stp_one" }, here)).toEqual({ kind: "view", cursor: 0 });
@@ -210,17 +210,10 @@ describe("refusalTarget", () => {
     });
   });
 
-  it("treats an absent offset on the rendered step as its first view", () => {
-    expect(refusalTarget(steps, { stepId: "stp_two" }, here)).toEqual({ kind: "view", cursor: 2 });
-  });
-
-  it("falls back for a `current` step that is NOT the one rendered", () => {
-    // The rail marks whichever step the API would serve next `current`, which after a
-    // forward jump is behind the respondent: its views are not the ones being counted.
-    const elsewhere = { stepId: "stp_three", cursor: 9, viewOffset: 0 };
-    expect(refusalTarget(steps, { stepId: "stp_two", viewOffset: 0 }, elsewhere)).toEqual({
-      kind: "default",
-    });
+  it("stays on the rendered view for a refusal naming the step and no view", () => {
+    // A count refusal, or a question the paginating group does not hold, names the step
+    // alone: moving off the page the respondent is reading would say nothing there.
+    expect(refusalTarget(steps, { stepId: "stp_two" }, here)).toEqual({ kind: "current" });
   });
 });
 

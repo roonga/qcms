@@ -125,12 +125,11 @@ export type RefusalTarget =
   | { readonly kind: "default" };
 
 /**
- * Where the respondent stands: the rendered step, that view's own cursor, and how far
- * the view sits past its step's first. The rail gives the rendered step no cursor
- * (ADR-28), so this is the only way to name a sibling view of it.
+ * Where the respondent stands: the rendered view's own cursor, and how far it sits past
+ * its step's first. The rail gives the rendered step no cursor (ADR-28), so this is the
+ * only way to name a sibling view of it.
  */
 export interface RenderedView {
-  readonly stepId: string | undefined;
   readonly cursor: number;
   readonly viewOffset: number;
 }
@@ -158,13 +157,12 @@ export function refusalTarget(
   const entry =
     refusal.stepId === undefined ? undefined : steps.find((step) => step.stepId === refusal.stepId);
   if (entry === undefined) return { kind: "default" };
-  const offset = refusal.viewOffset ?? 0;
-  if (entry.cursor !== null) return { kind: "view", cursor: entry.cursor + offset };
-  // Only the step actually rendered can be counted from, and the rail marks a step
-  // `current` whenever the API would serve it next, which need not be this one: an
-  // offset measured against another step's views would land anywhere.
-  if (entry.stepId !== rendered.stepId) return { kind: "default" };
-  return offset === rendered.viewOffset
-    ? { kind: "current" }
-    : { kind: "view", cursor: rendered.cursor - rendered.viewOffset + offset };
+  const { viewOffset } = refusal;
+  if (entry.cursor !== null) return { kind: "view", cursor: entry.cursor + (viewOffset ?? 0) };
+  if (entry.state !== "current") return { kind: "default" };
+  // An offset names one view of the rendered step, counted from where the respondent
+  // stands; no offset names the step itself, which is the page already on screen, so a
+  // count refusal or a question outside the group is reported without moving anyone.
+  if (viewOffset === undefined || viewOffset === rendered.viewOffset) return { kind: "current" };
+  return { kind: "view", cursor: rendered.cursor - rendered.viewOffset + viewOffset };
 }

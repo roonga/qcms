@@ -619,22 +619,23 @@ export function StepFlow({
       if (res.status === 422) {
         noteSuccess({ kind: "submitRefused" });
         const refusal = readSubmitRefusal(errorDetailsOf(await readJsonSafely(res)));
-        // A count refusal has no field to show a message beside, so it gets a
-        // page-level one.
-        setCountRefused(refusal.countRefused);
-        // Only where there is somewhere to go: a refusal naming the rendered view is
-        // reported from the sweep's own set below, the flow state this press submitted
-        // from still believing the form ready.
         const here = snapshotRef.current;
         const target = refusalTarget(here.steps, refusal, {
-          stepId: here.step?.stepId,
           cursor: here.progress.stepIndex,
           viewOffset: renderedViewOffset(here.view, here.rosters),
         });
-        if (target.kind === "view" && (await doNavigate(target.cursor)) === "failed") {
-          reportFailure({ kind: "advance" });
-          return "ok";
+        // `default` has no cursor to ask for, which is how the API is asked for the
+        // first incomplete view, exactly as the no-JS route asks.
+        if (target.kind !== "current") {
+          const to = target.kind === "view" ? target.cursor : "current";
+          if ((await doNavigate(to)) === "failed") {
+            reportFailure({ kind: "advance" });
+            return "ok";
+          }
         }
+        // After the move, never before it: a navigation reports its own success, and
+        // that retires a count refusal as stale (ADR-42).
+        setCountRefused(refusal.countRefused);
         setSubmitMissing(refusal.missing);
         showRefusedFields(refusal);
         requestSummary();

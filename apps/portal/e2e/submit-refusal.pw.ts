@@ -5,9 +5,15 @@ import { waitForHydration } from "./support/hydration.js";
 import {
   KS,
   advanceToCoverStep,
+  checkOption,
   chooseFromSelect,
+  chooseRadio,
   chooseSingleChoice,
   clearText,
+  continueStep,
+  enterDate,
+  fillText,
+  startKitchenSink,
 } from "./support/kitchen-sink.js";
 
 // Reached the way a respondent reaches it: a second tab on the same session retracts
@@ -122,4 +128,52 @@ test("a Submit refusal carries the kernel's message to the field it names", asyn
   await expect(page.locator('[data-qcms-field="q_full_name"]')).toContainText(
     "Answer does not match the required format",
   );
+});
+
+// A refusal naming a step the rail calls not needed has no cursor to jump to, so it is
+// read back the way the no-JS route reads it: with no cursor at all, which is how the
+// API is asked for the first incomplete view.
+test("a Submit refusal on a step the rail calls not needed lands on it", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 422, url: /\/submit$/ });
+  const { railSlug } = readFixtures();
+
+  await startKitchenSink(page, railSlug);
+  await fillText(page, KS.fullName, "Ada Lovelace");
+  await enterDate(page, "05171990");
+  await continueStep(page);
+
+  // Yes takes "Your cover" out of the flow, so "Driving history" is the last step.
+  await chooseRadio(page, "Yes");
+  await fillText(page, "How many?", "1");
+  await checkOption(page, "Breakdown");
+  // Submit on this step is what says "Your cover" has left the flow.
+  await expect(page.getByTestId("primary-action")).toHaveText("Submit");
+
+  const sessionId = new URL(page.url()).pathname.split("/")[2] ?? "";
+  const other = await page.context().newPage();
+  try {
+    await other.goto(`/s/${sessionId}?step=1`);
+    await waitForHydration(other);
+    await chooseRadio(other, "No");
+  } finally {
+    await other.close();
+  }
+
+  const refused = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/submit"),
+  );
+  await page.getByTestId("primary-action").click();
+  expect((await refused).status()).toBe(422);
+
+  // The step the first tab believed was not needed, with what it is missing.
+  await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
+  const summary = page.getByTestId("error-summary");
+  await expect(summary).toBeVisible();
+  await expect(summary).toBeFocused();
+  await expect(page).not.toHaveURL(/\/done$/);
 });

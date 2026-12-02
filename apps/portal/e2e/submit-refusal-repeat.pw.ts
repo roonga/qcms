@@ -1,9 +1,15 @@
 import { test, expect } from "./support/gates.js";
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 
 import { readFixtures } from "./support/fixtures.js";
 import { waitForHydration } from "./support/hydration.js";
-import { answerPosted, blurActive, clearText, stepServed } from "./support/kitchen-sink.js";
+import {
+  answerPosted,
+  backStep,
+  blurActive,
+  clearText,
+  stepServed,
+} from "./support/kitchen-sink.js";
 import { stepSubmit, submitStep } from "./support/no-js.js";
 
 const PLATE = "Registration plate";
@@ -83,6 +89,14 @@ async function retractInOtherTab(
   } finally {
     await other.close();
   }
+}
+
+function rosterPosted(page: Page) {
+  return page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/roster"),
+  );
 }
 
 function refusedSubmit(page: Page) {
@@ -178,6 +192,96 @@ test("a Submit refusal lands on another view of the step being rendered", async 
   await expect(summary).toBeVisible();
   await expect(summary).toContainText(PLATE);
   await expect(summary).toBeFocused();
+  await expect(page).not.toHaveURL(/\/done$/);
+});
+
+/**
+ * A count refusal names its step and no view, and the view the respondent is reading is
+ * the one holding Add: moving them off it would hide the only control that fixes this.
+ */
+test("a count refusal on the rendered paginated step stays on the view holding Add", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 422, url: /\/submit$/ });
+  await page.goto(`/f/${repeatTourSlug}`);
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.waitForURL(/\/s\/ses_/);
+  await waitForHydration(page);
+
+  for (const [index, plate] of ["XAA111", "XBB222", "XCC333"].entries()) {
+    await expect(page.getByRole("heading", { name: `Vehicle ${String(index + 1)}` })).toBeVisible();
+    await fillPlate(page, plate);
+    if (index < 2) await continueStep(page);
+  }
+  await expect(page.getByTestId("primary-action")).toHaveText("Submit");
+
+  // Removing the rendered instance takes the group below its floor of three.
+  const removed = rosterPosted(page);
+  await page.locator('[data-qcms-repeat-action="remove"]').first().click();
+  expect((await removed).status()).toBe(200);
+
+  // Walk to the LAST remaining view, so the page being read is provably one past its
+  // step's first: a build that reads an absent offset as zero has somewhere to go wrong.
+  await backStep(page);
+  await expect(page.getByRole("heading", { name: "Vehicle 1" })).toBeVisible();
+  await continueStep(page);
+  await expect(page.getByRole("heading", { name: "Vehicle 2" })).toBeVisible();
+  await expect(page.getByRole("button", { name: ADD })).toBeVisible();
+
+  // The refusal is reported only once any move it asks for has landed, so by the time
+  // the notice is up a build that moves anyone has already asked for the view. A state
+  // assertion alone would race that request and read the page it is about to leave.
+  const jumps: string[] = [];
+  const watch = (request: Request): void => {
+    if (request.method() === "GET" && request.url().includes("/step?step=")) {
+      jumps.push(request.url());
+    }
+  };
+  page.on("request", watch);
+  const refused = refusedSubmit(page);
+  await page.getByTestId("primary-action").click();
+  expect((await refused).status()).toBe(422);
+  await expect(page.getByTestId("count-refusal")).toBeVisible();
+  page.off("request", watch);
+
+  expect(jumps, "a count refusal on this view must move nobody").toEqual([]);
+  await expect(page.getByTestId("progress")).toHaveText(/Vehicle 2/);
+  await expect(page.getByRole("heading", { name: "Vehicle 2" })).toBeVisible();
+  await expect(page.getByRole("button", { name: ADD })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/done$/);
+});
+
+test("a count refusal on a step the respondent has LEFT says so on that step", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 422, url: /\/submit$/ });
+  await start(page);
+  await waitForHydration(page);
+
+  // Empty the group, which takes its count below the floor, then walk past it.
+  const removed = rosterPosted(page);
+  await page.locator('[data-qcms-repeat-action="remove"]').first().click();
+  expect((await removed).status()).toBe(200);
+  await expect(card(page)).toHaveCount(0);
+
+  await continueStep(page);
+  await expect(page.getByRole("heading", { name: "Anything else" })).toBeVisible();
+  const posted = answerPosted(page);
+  await page.getByLabel(NOTE).fill("All sound");
+  await blurActive(page);
+  await posted;
+  await expect(page.getByTestId("primary-action")).toHaveText("Submit");
+
+  const refused = refusedSubmit(page);
+  await page.getByTestId("primary-action").click();
+  expect((await refused).status()).toBe(422);
+
+  // Back on the group's step, and saying why: the notice survives the navigation.
+  await expect(page.getByRole("button", { name: ADD })).toBeVisible();
+  await expect(page.getByTestId("count-refusal")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Anything else" })).toHaveCount(0);
   await expect(page).not.toHaveURL(/\/done$/);
 });
 
