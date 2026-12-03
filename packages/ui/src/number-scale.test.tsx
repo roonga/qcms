@@ -21,7 +21,7 @@ function scaledStep(step: number): A2UIStepDocument {
 }
 
 function displayed(name = "Amount"): string {
-  return (screen.getByRole("textbox", { name }) as HTMLInputElement).value;
+  return screen.getByRole<HTMLInputElement>("textbox", { name }).value;
 }
 
 function renderSeeded(document: A2UIStepDocument, values: A2UIValues, locale?: string): void {
@@ -67,14 +67,14 @@ describe("a scaled number field shows the whole scale", () => {
     );
     await user.type(screen.getByRole("textbox", { name: "Amount" }), "12,34");
     await user.tab();
-    expect(changes.latest("q_amount")).toBe(12.34);
+    expect(String(changes.latest("q_amount"))).toBe("12.34");
   });
 
   it("renders the corpus form's two-place question from the step its document carries", () => {
     const corpus = loadGoldenForms().find((f) => f.version === "v5" && f.form === "decimal-places");
     if (!corpus) throw new Error("decimal-places v5 golden not found");
     const [document] = corpus.compiled.documents;
-    renderSeeded(document!, { q_dp_amount: 1250.4 });
+    renderSeeded(document, { q_dp_amount: 1250.4 });
     expect(displayed("Amount payable, in dollars")).toBe("1,250.4");
   });
 });

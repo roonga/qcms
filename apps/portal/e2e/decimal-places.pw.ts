@@ -61,7 +61,7 @@ test("a scaled number refuses an off-scale answer in the author's words, and sto
     await accepted;
 
     await expect(page.getByText(AUTHORED)).toBeHidden();
-    expect((await db.latestAnswers(sessionId)).get("q_am_fuel")).toBe(12.34);
+    expect(String((await db.latestAnswers(sessionId)).get("q_am_fuel"))).toBe("12.34");
   } finally {
     await db.close();
   }
@@ -97,9 +97,7 @@ test.describe("without scripting", () => {
 
       await page.goto(`/s/${sessionId}`);
       await expect(page.getByTestId("error-summary")).toContainText(AUTHORED);
-      await expect(
-        page.locator('[data-qcms-field="q_am_fuel"]').getByText(AUTHORED),
-      ).toBeVisible();
+      await expect(page.locator('[data-qcms-field="q_am_fuel"]').getByText(AUTHORED)).toBeVisible();
     } finally {
       await db.close();
     }
@@ -117,7 +115,8 @@ test.describe("without scripting", () => {
         maxRedirects: 0,
       });
       expect(posted.status()).toBe(303);
-      expect((await db.latestAnswers(sessionId)).get("q_am_fuel")).toBe(12.5);
+      // Stored as typed: the string is the point, 12.50 being a different stored value.
+      expect(String((await db.latestAnswers(sessionId)).get("q_am_fuel"))).toBe("12.5");
 
       await page.goto(`/s/${sessionId}`);
       await expect(page.locator('input[name="q_am_fuel"]')).toHaveValue("12.5");

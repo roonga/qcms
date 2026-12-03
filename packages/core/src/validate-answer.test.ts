@@ -222,10 +222,10 @@ describe("validateAnswer - number", () => {
   describe("a decimal scale", () => {
     const scaled = question("number", { min: 0, max: 1000, decimalPlaces: 2 });
 
-    it("accepts a value on the scale, and one shorter than it", () => {
-      expect(valueOf(scaled, 12.34)).toBe(12.34);
-      expect(valueOf(scaled, 12.5)).toBe(12.5);
-      expect(valueOf(scaled, 12)).toBe(12);
+    it("accepts a value on the scale, and one shorter than it, unchanged", () => {
+      expect(String(valueOf(scaled, 12.34))).toBe("12.34");
+      expect(String(valueOf(scaled, 12.5))).toBe("12.5");
+      expect(String(valueOf(scaled, 12))).toBe("12");
     });
 
     it("off the scale alone → exactly TOO_MANY_DECIMAL_PLACES", () => {
@@ -240,7 +240,7 @@ describe("validateAnswer - number", () => {
     });
 
     it("leaves an unscaled question admitting any number of places", () => {
-      expect(valueOf(question("number", { min: 0 }), 12.3456789)).toBe(12.3456789);
+      expect(String(valueOf(question("number", { min: 0 }), 12.3456789))).toBe("12.3456789");
     });
   });
 });

@@ -199,10 +199,9 @@ type NumberFieldProps = NonNullable<NumberFieldNode["props"]>;
  * Capped at the 20 `Intl.NumberFormat` accepts, since a document could carry any step.
  */
 function decimalPlacesOfStep(step: number): number {
-  const [mantissa = "", exponent] = String(step).split("e");
+  const [mantissa = "", exponent = "0"] = String(step).split("e");
   const written = (mantissa.split(".")[1] ?? "").length;
-  const places = exponent === undefined ? written : written - Number(exponent);
-  return Math.min(20, Math.max(0, places));
+  return Math.min(20, Math.max(0, written - Number(exponent)));
 }
 
 /**

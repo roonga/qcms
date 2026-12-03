@@ -475,9 +475,9 @@ describe("a number's decimal scale", () => {
   }
 
   const decimalPlaces = (): HTMLInputElement =>
-    screen.getByRole("textbox", { name: "Decimal places" }) as HTMLInputElement;
+    screen.getByRole<HTMLInputElement>("textbox", { name: "Decimal places" });
   const wholeNumbers = (): HTMLInputElement =>
-    screen.getByRole("checkbox", { name: "Whole numbers only" }) as HTMLInputElement;
+    screen.getByRole<HTMLInputElement>("checkbox", { name: "Whole numbers only" });
 
   function type(field: HTMLElement, value: string): void {
     fireEvent.change(field, { target: { value } });
@@ -501,7 +501,7 @@ describe("a number's decimal scale", () => {
   });
 
   it("setting a scale unticks whole numbers only", async () => {
-    openEditor({ ...SCALED, constraints: { integer: true } } as QuestionDefinitionView);
+    openEditor({ ...SCALED, constraints: { integer: true } });
     expect(wholeNumbers().checked).toBe(true);
 
     type(decimalPlaces(), "2");
@@ -513,7 +513,7 @@ describe("a number's decimal scale", () => {
   });
 
   it("ticking whole numbers only clears the scale", async () => {
-    openEditor({ ...SCALED, constraints: { decimalPlaces: 2 } } as QuestionDefinitionView);
+    openEditor({ ...SCALED, constraints: { decimalPlaces: 2 } });
     expect(decimalPlaces().value).toBe("2");
 
     fireEvent.click(wholeNumbers());

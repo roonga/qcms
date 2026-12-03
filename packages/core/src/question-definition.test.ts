@@ -163,7 +163,8 @@ describe("invalid fixtures", () => {
         expect(scaled({ decimalPlaces }).ok).toBe(true);
       }
       const bare = scaled({});
-      expect(bare.ok && "decimalPlaces" in bare.value.constraints).toBe(false);
+      if (!bare.ok || bare.value.type !== "number") throw new Error("expected a number question");
+      expect("decimalPlaces" in bare.value.constraints).toBe(false);
     });
 
     it("refuses a scale outside one to six, zero being integer's spelling", () => {

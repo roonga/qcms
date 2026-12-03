@@ -331,7 +331,11 @@ describe("prepareSubmission - a decimal scale is enforced again at the sweep", (
       required: true,
       constraints: { min: 0, max: 1000, decimalPlaces: 2 },
     });
-    const record: QuestionVersionRecord = { questionId: question.questionId, version: 1, definition: question };
+    const record: QuestionVersionRecord = {
+      questionId: question.questionId,
+      version: 1,
+      definition: question,
+    };
     const compiled = compileDraft({
       definition: definition.value,
       resolveQuestion: (questionId, version) =>
