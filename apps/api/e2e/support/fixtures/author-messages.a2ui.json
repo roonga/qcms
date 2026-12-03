@@ -120,6 +120,19 @@
                 }
               },
               {
+                "type": "NumberField",
+                "props": {
+                  "label": "Fuel used on the last trip, in litres",
+                  "description": "To the nearest hundredth of a litre.",
+                  "name": "q_am_fuel",
+                  "messages": {
+                    "decimalPlaces": "Give litres to two decimal places, like 42.50"
+                  },
+                  "maxValue": 500,
+                  "step": 0.01
+                }
+              },
+              {
                 "type": "Honeypot",
                 "props": {
                   "name": "website",

@@ -52,7 +52,7 @@ authority.
 | ---------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `shortText`                  | `TextField` (`text-field`)                                                            | `label`, `description` (help), `name` = questionId                                                                                           | `isRequired`, `minLength`, `maxLength`, `pattern`                                                               |
 | `longText`                   | `TextArea` (`text-area`)                                                              | `label`, `description` (help), `name` = questionId                                                                                           | `isRequired`, `minLength`, `maxLength`                                                                          |
-| `number`                     | `NumberField` (`number-field`)                                                        | `label`, `description`, `name`                                                                                                               | `isRequired`, `minValue`, `maxValue`, `step: 1` when `integer`                                                  |
+| `number`                     | `NumberField` (`number-field`)                                                        | `label`, `description`, `name`                                                                                                               | `isRequired`, `minValue`, `maxValue`, `step`: `1` when `integer`, `10^-n` for a scale of `n` decimal places     |
 | `date`                       | `DatePicker` (`date-picker`)                                                          | `label`, `description`, `name`, `granularity: "day"`                                                                                         | `isRequired`, `minValue`, `maxValue` (canonical `YYYY-MM-DD` strings)                                           |
 | `boolean`                    | `RadioGroup` (`radio`) with two `Radio` children, values `"true"` / `"false"`         | `label`, `description`, `name`; child labels are the author's `yesLabel`/`noLabel` if set, else locale-resolved lexicon Yes/No text (ADR-36) | `isRequired`                                                                                                    |
 | `singleChoice` (≤ 7 options) | `RadioGroup` (`radio`) with one `Radio` per option, `value` = optionId                | `label`, `description`, `name`; child `label` from option label                                                                              | `isRequired`                                                                                                    |
@@ -85,6 +85,15 @@ authority.
   visible, one tap, best for the common short list); above 7, a `Select` keeps the step
   scannable. The threshold is a compiler constant (`SINGLE_CHOICE_SELECT_THRESHOLD = 7`)
   frozen into compiled output via `compilerVersion`.
+- **`number` decimal places → `step`, and no format (task 124, the decimals Note on ADR-32).**
+  A scale of `n` places compiles to `step: 10^-n` (`0.01` for two places), an existing prop
+  of the strict `NumberField` schema, so it needs no qcms wrapper prop. `formatOptions` is
+  **not** in that schema and is never compiled: `step` is the whole of what the document
+  says about the scale, and `@roonga/qcms-ui`'s adapter derives `maximumFractionDigits`
+  from it, which is what makes a scaled field show its own places instead of the
+  `Intl.NumberFormat` default of three. The maximum is stated rather than the minimum, so
+  a value shows as typed rather than padded, and the no-JS `<input type="number">` carries
+  the same `step` as an advisory browser check; the server stays authoritative.
 - **`multiChoice` min/maxSelected:** `CheckboxGroup` has no min/max-selected props;
   these constraints stay server-side only (they were always authoritative there). No local
   fork of the component to add them (ADR-22).
@@ -117,7 +126,8 @@ Each step compiles to one A2UI document:
   results. The `name` prop (= questionId) is the key the renderer uses to route errors.
 - **Author validation messages (`messages`, ADR-32, task 048):** a control node MAY carry
   one extra prop, `messages`, mapping a constraint key (`required`, `minLength`,
-  `maxLength`, `pattern`, `min`, `max`, `integer`, `minSelected`, `maxSelected`) to the
+  `maxLength`, `pattern`, `min`, `max`, `integer`, `decimalPlaces`, `minSelected`,
+  `maxSelected`) to the
   author's wording for that constraint, resolved for the active locale. Keys are emitted in
   `@roonga/qcms-core`'s canonical `VALIDATION_MESSAGE_KEYS` order rather than the authored object's
   own order, so the document is a function of content alone. The prop is **absent** unless

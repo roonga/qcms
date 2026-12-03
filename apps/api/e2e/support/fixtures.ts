@@ -110,7 +110,8 @@ export const KITCHEN_SINK_GOLDEN = readFixture(KITCHEN_SINK_COMPILED_PATH) as Co
  * A separate form rather than the kitchen sink, whose compiled golden's bytes staying still
  * proves both features additive. `q_am_vin` and `q_am_notes` carry a `minLength`, the only
  * length bound a browser can provoke, since `maxLength` is forwarded as the input's own
- * attribute. `q_am_notes` is optional, so the error summary still lists four questions.
+ * attribute. `q_am_notes` and `q_am_fuel` are optional, so the error summary still lists
+ * four questions.
  */
 export const AUTHOR_MESSAGES_DEF = readFixture(
   "apps/api/e2e/support/fixtures/author-messages-form.json",
@@ -145,6 +146,17 @@ export const AUTHOR_MESSAGES_QUESTIONS: readonly {
     questionId: "q_am_notes",
     slug: "am-notes",
     definition: readFixture("apps/api/e2e/support/fixtures/q-am-notes.json"),
+  },
+  /**
+   * Optional and scaled to two decimal places, and deliberately without a `min`: a
+   * question that admits fractions and cannot go negative is the one shape whose
+   * `inputMode` still differs between the server render and an Android client
+   * (issue #945), which would put a hydration mismatch on a seeded page.
+   */
+  {
+    questionId: "q_am_fuel",
+    slug: "am-fuel",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-am-fuel.json"),
   },
 ];
 

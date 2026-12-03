@@ -78,7 +78,7 @@ export function hasOptions(type: QuestionType): boolean {
 export const CONSTRAINT_FIELDS: Readonly<Record<QuestionType, readonly string[]>> = {
   shortText: ["minLength", "maxLength", "pattern"],
   longText: ["minLength", "maxLength"],
-  number: ["min", "max", "integer"],
+  number: ["min", "max", "integer", "decimalPlaces"],
   date: ["min", "max"],
   boolean: [],
   singleChoice: [],
@@ -104,6 +104,7 @@ const MESSAGE_BOUND_PARAM: Readonly<Partial<Record<ValidationMessageKey, "n" | "
   maxLength: "n",
   min: "bound",
   max: "bound",
+  decimalPlaces: "n",
   minSelected: "n",
   maxSelected: "n",
 };

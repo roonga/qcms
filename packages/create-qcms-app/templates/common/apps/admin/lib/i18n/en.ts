@@ -374,6 +374,9 @@ export const messages = {
   "questions.constraint.min": "Smallest value",
   "questions.constraint.max": "Largest value",
   "questions.constraint.integer": "Whole numbers only",
+  "questions.constraint.decimalPlaces": "Decimal places",
+  "questions.constraint.decimalPlacesHint":
+    "How many digits an answer may have after the decimal point, up to 6. An alternative to Whole numbers only: setting one clears the other.",
   "questions.constraint.earliest": "Earliest date",
   "questions.constraint.latest": "Latest date",
   "questions.constraint.minSelected": "Fewest selections",
@@ -391,6 +394,7 @@ export const messages = {
   "questions.message.label.min": "Message when the value is too small",
   "questions.message.label.max": "Message when the value is too large",
   "questions.message.label.integer": "Message when the answer is not a whole number",
+  "questions.message.label.decimalPlaces": "Message when the answer has too many decimal places",
   "questions.message.label.minSelected": "Message when too few options are selected",
   "questions.message.label.maxSelected": "Message when too many options are selected",
 
@@ -404,6 +408,7 @@ export const messages = {
   "questions.message.default.min": "Answer must be at least {bound}",
   "questions.message.default.max": "Answer must be at most {bound}",
   "questions.message.default.integer": "Answer must be a whole number",
+  "questions.message.default.decimalPlaces": "Answer must have at most {n} decimal place(s)",
   "questions.message.default.minSelected": "Select at least {n} option(s)",
   "questions.message.default.maxSelected": "Select at most {n} option(s)",
 
@@ -431,6 +436,7 @@ export const messages = {
   "questions.panel.constraintTo": "to {value}",
   "questions.panel.constraintPattern": "pattern",
   "questions.panel.constraintInteger": "whole numbers",
+  "questions.panel.constraintDecimalPlaces": "{value} decimal places",
 
   "questions.panel.previewDigest": "As a respondent sees it",
 
@@ -1964,6 +1970,7 @@ export const messages = {
   /** The shape itself is a regular expression, so the card words it and the whole definition carries it. */
   "forms.assist.definition.patternSet": "A checked format, in the whole definition below",
   "forms.assist.definition.field.integer": "Whole numbers only",
+  "forms.assist.definition.field.decimalPlaces": "Decimal places",
   "forms.assist.definition.field.min": "Lowest number",
   "forms.assist.definition.field.max": "Highest number",
   "forms.assist.definition.field.dateMin": "Earliest date",
