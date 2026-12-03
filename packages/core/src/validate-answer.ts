@@ -25,6 +25,7 @@ export const ValidationConstraint = z.enum([
   "min",
   "max",
   "integer",
+  "requiredTrue",
   "options",
   "minSelected",
   "maxSelected",
@@ -49,6 +50,7 @@ export const ValidationErrorCode = z.enum([
   "VALUE_BELOW_MIN",
   "VALUE_ABOVE_MAX",
   "NOT_AN_INTEGER",
+  "MUST_BE_TRUE",
   "UNKNOWN_OPTION",
   "TOO_FEW_SELECTED",
   "TOO_MANY_SELECTED",
@@ -61,6 +63,13 @@ export const ValidationError = z.object({
   message: z.string().min(1),
 });
 export type ValidationError = z.infer<typeof ValidationError>;
+
+/**
+ * One message for one state (ADR-36): an unticked consent box is absence and a
+ * posted `false` is this refusal, and the portal's catalogue repeats it verbatim
+ * for the first so the respondent reads the same sentence either way.
+ */
+export const CONSENT_REFUSAL_MESSAGE = "You must agree to continue.";
 
 function failure(
   code: ValidationErrorCode,
@@ -220,7 +229,16 @@ export function validateAnswer(
     }
     case "boolean": {
       const parsed = BooleanAnswerValue.safeParse(value);
-      return parsed.success ? ok(parsed.data) : err([encodingError(question)]);
+      if (!parsed.success) {
+        return err([encodingError(question)]);
+      }
+      // The ledger for a consent question holds `true` or a retraction and never
+      // `false` (ADR-36). The wording matches the portal's for an unticked box,
+      // because a respondent cannot tell the two states apart.
+      if (question.constraints?.requiredTrue === true && !parsed.data) {
+        return err([failure("MUST_BE_TRUE", "requiredTrue", CONSENT_REFUSAL_MESSAGE)]);
+      }
+      return ok(parsed.data);
     }
     case "singleChoice": {
       const parsed = SingleChoiceAnswerValue.safeParse(value);

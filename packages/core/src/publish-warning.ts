@@ -11,6 +11,7 @@ import { QuestionId, RuleId, StepId } from "./ids.js";
 export const PublishWarningCode = z.enum([
   "MULTICHOICE_SAME_STEP_TARGET",
   "PATTERN_CLASS_SET_AMBIGUOUS",
+  "CONSENT_CONDITION_NEVER_MATCHES",
 ]);
 export type PublishWarningCode = z.infer<typeof PublishWarningCode>;
 
@@ -34,6 +35,13 @@ export const PublishWarning = z.discriminatedUnion("code", [
     message,
     path: z.object({ question: QuestionId }),
   }),
+  // A consent answer is `true` or absent (ADR-36), so the condition is legal and
+  // can never match.
+  z.object({
+    code: z.literal("CONSENT_CONDITION_NEVER_MATCHES"),
+    message,
+    path: z.object({ rule: RuleId, question: QuestionId }),
+  }),
 ]);
 export type PublishWarning = z.infer<typeof PublishWarning>;
 
@@ -53,6 +61,8 @@ export function publishWarningLocation(warning: PublishWarning): string {
       return `rule "${warning.path.rule}" reading question "${warning.path.question}" and showing question "${warning.path.target}" in step "${warning.path.step}"`;
     case "PATTERN_CLASS_SET_AMBIGUOUS":
       return `pattern of question "${warning.path.question}"`;
+    case "CONSENT_CONDITION_NEVER_MATCHES":
+      return `question "${warning.path.question}" in rule "${warning.path.rule}"`;
     /* v8 ignore next 2 -- unreachable by construction */
     default:
       return assertNeverPublishWarning(warning);

@@ -1,0 +1,9 @@
+{
+  "description": "An unticked consent box is absence, so the sweep reports MISSING_REQUIRED rather than a false answer",
+  "form": "golden/validation/forms/consent.json",
+  "answers": [],
+  "expected": {
+    "ok": false,
+    "errors": [{ "code": "MISSING_REQUIRED", "questionId": "q_terms_agreed" }]
+  }
+}
