@@ -90,39 +90,51 @@ setting is empty.
 
 ## Navigating the admin
 
-The application navigation offers Questions, Forms, Workspaces and Operations, and shows
-only the areas your grants reach. Settings and My access are in the avatar menu; opening
-either from inside Operations keeps you in Operations.
+The top bar is the same in every area. It offers Questions, Forms, Workspace and Operations,
+plus Site configuration for a Site administrator, and shows only the areas your grants reach.
+My account and My access are in the avatar menu; opening either from inside Operations keeps
+you in Operations.
+
+**The workspace switcher in the top bar sets the workspace** that Questions, Forms, Workspace
+and Operations show. It is the only way to change it. A Site administrator creates and lists
+workspaces under Site configuration.
 
 **Operations is the one area that has an environment.** It carries the environment
-selector and an Exit control, and it is where a released form is operated. Every other
+menu and an Exit control, and it is where a released form is operated. Every other
 area works on shared authoring content and shows no environment. A link that leaves
 Operations asks first, naming where it goes and saying the selected environment does not
 apply there; Stay keeps you where you are and Exit Operations returns to the last place
-outside Operations this tab visited. Moving inside Operations, including to its global
+outside Operations this tab visited. Moving inside Operations, including to its
 Delivery failures and Erasure log screens, asks nothing.
 
 **Where you land depends on what you hold.** An account with only operational grants
-lands in Operations and is offered no authoring menu; an account that only manages
-workspaces lands in Workspaces. An address you may not open says so and offers a
+lands in Operations and is offered no authoring menu; an account that only administers a
+workspace lands in Workspace. An address you may not open says so and offers a
 permitted way on without naming the form or workspace behind it.
 
-**Each area keeps one left rail.** Its top-level items stay visible and the current
-item's own screens expand beneath it, two levels at most. Inside one form or question
-under Questions or Forms the rail becomes that item's context: a link back to the list,
-the item's name and its screens. The rail never repeats the page heading, and a
-breadcrumb line heads every screen with the area, the section and the item.
+**Each area has one left rail, and it does not change.** It lists the area's screens, the
+same rows on every screen of the area, and only the mark on the current row moves. Choosing a
+row changes the content beside it and nothing else. The rail holds no filters and no actions:
+a list's search and filters sit in a row above it, and New form, New question and the other
+actions sit in the heading row of the screen they act on.
 
-**Operations keeps the one rail throughout:** Delivery failures, Erasure log and the
-current workspace's forms, with the form you are inside marked. That form's own screens
-are tabs at the top of them instead, Responses, Links, Webhooks and Availability, plus
-Erase if you may erase responses. The Operations title in the top bar is the way back to
-the list of forms.
+**Inside one form, its screens are tabs** at the top of the content: Form details, Rules,
+Preview and Versions in Forms, and Responses, Links, Webhooks and Availability in Operations.
+The rail keeps the row you came from marked. A form's steps, and a question's versions, are
+listed inside their own screen.
+
+**A breadcrumb line heads every screen** with the area, the section and the item, and it is
+the way back to a list. The page heading below it is the screen's only title.
+
+The Operations rail is Forms, Delivery failures and Erasure log. The forms table is where you
+pick a form to operate.
 
 The icon button at the start of the top bar, or `Alt+Shift+S` outside a text field,
-collapses the rail to a narrow strip. The choice is remembered per viewer. Below the
-sidebar breakpoint the rail is a disclosure named Menu instead, and the toggle steps
-aside.
+collapses the rail to a narrow strip. The choice is remembered per browser. Below 1024px the
+rail is a disclosure named Menu instead, and the toggle steps aside.
+
+The agent builder is the one screen without a rail: its top bar group names it and the form
+and carries Exit.
 
 ## Sources
 
