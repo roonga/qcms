@@ -20,7 +20,7 @@ interface PendingLeave {
   readonly destination: LeaveDestination;
 }
 
-function areaName(destination: LeaveDestination, multipleWorkspaces: boolean): string {
+function areaName(destination: LeaveDestination): string {
   if (destination === "elsewhere") return t("shell.leave.area.elsewhere");
   if (destination === "workspaces") return t(workspaceAreaLabel());
   return t(`nav.${destination}`);
@@ -30,13 +30,7 @@ function areaName(destination: LeaveDestination, multipleWorkspaces: boolean): s
  * Asks before a link takes the operator out of Operations. Mounted only while the shell is
  * in Operations; the Exit control carries {@link LEAVE_EXEMPT_ATTRIBUTE} and is let through.
  */
-export function LeaveOperationsGuard({
-  environment,
-  multipleWorkspaces = true,
-}: {
-  readonly environment: string;
-  readonly multipleWorkspaces?: boolean;
-}) {
+export function LeaveOperationsGuard({ environment }: { readonly environment: string }) {
   const router = useRouter();
   const [pending, setPending] = useState<PendingLeave | null>(null);
   const origin = useRef<HTMLElement | null>(null);
@@ -107,7 +101,7 @@ export function LeaveOperationsGuard({
       <div className="flex flex-col gap-4" data-testid="qcms-leave-operations">
         <p className="text-sm text-(--color-text)">
           {t("shell.leave.goes", {
-            area: areaName(pending.destination, multipleWorkspaces),
+            area: areaName(pending.destination),
           })}
         </p>
         <p className="text-sm text-(--color-text)">

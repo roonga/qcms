@@ -7,7 +7,6 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import {
   createRailFixture,
-  RAIL_FORM_TITLE,
   RAIL_LONG_STEP_TITLE,
   RAIL_SHORT_STEP_TITLE,
 } from "./support/rail.js";

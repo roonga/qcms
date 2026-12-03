@@ -49,7 +49,6 @@ export function ShellChrome({
   environmentName,
   trailing,
   workspace,
-  multipleWorkspaces,
 }: {
   readonly capabilities: ShellCapabilities;
   readonly rememberedMode: ShellMode | undefined;
@@ -60,7 +59,6 @@ export function ShellChrome({
   readonly trailing: ReactNode;
   readonly workspace?: ReactNode;
   /** Whether this caller may open more than one workspace, which decides the area's name. */
-  readonly multipleWorkspaces: boolean;
 }) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
@@ -92,7 +90,6 @@ export function ShellChrome({
         ) : (
           <AdminNav
             capabilities={capabilities}
-            multipleWorkspaces={multipleWorkspaces}
             operationsGroup={
               inOperations ? (
                 <div
@@ -130,7 +127,6 @@ export function ShellChrome({
       {inOperations && (
         <LeaveOperationsGuard
           environment={environmentName}
-          multipleWorkspaces={multipleWorkspaces}
         />
       )}
       <span className="qcms-visually-hidden" role="status" data-testid="qcms-shell-mode-status">
