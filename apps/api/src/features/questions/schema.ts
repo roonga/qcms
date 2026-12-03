@@ -153,6 +153,17 @@ export const ListQuestionsResponse = z
   .openapi("ListQuestionsResponse");
 
 /**
+ * The server's own day (ADR-45). An admin screen draws what a bound relative to today
+ * resolves to from this, never from the browser clock, so a response carrying it is
+ * `no-store`.
+ */
+export const ServerToday = z.string().openapi({
+  description:
+    "The server's calendar date, YYYY-MM-DD, in the installation's QCMS_TIME_ZONE (ADR-45).",
+  example: "2026-12-04",
+});
+
+/**
  * `root` is opaque to the API, so `unknown` rather than a recursive schema the API would
  * have to keep in step with the compiler.
  */
@@ -165,6 +176,7 @@ export const QuestionPreviewResponse = z
     root: z.unknown(),
     a2uiSpecVersion: z.string().openapi({ example: "1.0.0-preview.7" }),
     compilerVersion: z.string().openapi({ example: "0.1.0" }),
+    today: ServerToday,
   })
   .openapi("QuestionPreviewResponse");
 
@@ -174,5 +186,6 @@ export const QuestionDetailResponse = z
     slug: z.string().openapi({ example: "favourite-colour" }),
     createdAt: z.iso.datetime(),
     versions: z.array(QuestionVersionView),
+    today: ServerToday,
   })
   .openapi("QuestionDetailResponse");
