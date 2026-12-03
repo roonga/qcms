@@ -1,0 +1,121 @@
+{
+  "documents": [
+    {
+      "stepId": "stp_cover",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h1",
+                  "size": "2xl",
+                  "weight": "bold"
+                },
+                "children": "An option that stands alone"
+              },
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Your cover"
+              },
+              {
+                "type": "CheckboxGroup",
+                "props": {
+                  "label": "Which cover do you want?",
+                  "description": "Pick as many as apply, or the last answer on its own",
+                  "name": "q_ex_cover",
+                  "isRequired": true,
+                  "messages": {
+                    "minSelected": "Pick at least two kinds of cover",
+                    "exclusive": "Pick None of these on its own"
+                  },
+                  "orientation": "vertical",
+                  "exclusive": {
+                    "optionId": "opt_none"
+                  }
+                },
+                "children": [
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_breakdown",
+                      "label": "Breakdown"
+                    }
+                  },
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_windscreen",
+                      "label": "Windscreen"
+                    }
+                  },
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_hire_car",
+                      "label": "Hire car"
+                    }
+                  },
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_none",
+                      "label": "None of these"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "CheckboxGroup",
+                "props": {
+                  "label": "Which extras are fitted?",
+                  "name": "q_ex_extras",
+                  "orientation": "vertical"
+                },
+                "children": [
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_tow_bar",
+                      "label": "Tow bar"
+                    }
+                  },
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_roof_rack",
+                      "label": "Roof rack"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "compilerVersion": "0.4.0",
+  "a2uiSpecVersion": "1.0.0-preview.7"
+}

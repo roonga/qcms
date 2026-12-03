@@ -91,6 +91,9 @@ const CORPUS: readonly {
   // Appended rather than a new generation: `minLength` on a `longText` is a
   // constraint no earlier corpus form could carry, so no committed output moved.
   { fixture: "long-text-minimum.json", golden: "long-text-minimum.a2ui.json", local: true },
+  // Appended rather than a new generation: the group's `exclusive` prop reaches only a
+  // question carrying a standalone option, which no earlier corpus form has.
+  { fixture: "exclusive-option.json", golden: "exclusive-option.a2ui.json", local: true },
 ];
 
 function readJson(...segments: string[]): unknown {

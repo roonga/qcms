@@ -21,6 +21,7 @@ export const AuthorMessagesSchema = z
     integer: z.string().optional(),
     minSelected: z.string().optional(),
     maxSelected: z.string().optional(),
+    exclusive: z.string().optional(),
   })
   .strict();
 

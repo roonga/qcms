@@ -2156,6 +2156,51 @@ exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/deep-n
 ]
 `;
 
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/exclusive-option/stp_cover and matches its accessibility tree 1`] = `
+[
+  {
+    "name": "An option that stands alone",
+    "role": "heading1",
+  },
+  {
+    "name": "Your cover",
+    "role": "heading2",
+  },
+  {
+    "name": "Which cover do you want?",
+    "role": "group",
+  },
+  {
+    "name": "Which extras are fitted?",
+    "role": "group",
+  },
+  {
+    "name": "Breakdown",
+    "role": "checkbox",
+  },
+  {
+    "name": "Windscreen",
+    "role": "checkbox",
+  },
+  {
+    "name": "Hire car",
+    "role": "checkbox",
+  },
+  {
+    "name": "None of these",
+    "role": "checkbox",
+  },
+  {
+    "name": "Tow bar",
+    "role": "checkbox",
+  },
+  {
+    "name": "Roof rack",
+    "role": "checkbox",
+  },
+]
+`;
+
 exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/insurance/stp_history and matches its accessibility tree 1`] = `
 [
   {

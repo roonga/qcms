@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { AuthorMessagesSchema, authorMessagesOf, withAuthorMessages } from "./author-messages.ts";
+import { withExclusiveOption } from "./exclusive-option.ts";
 import { qcmsPropOf, withQcmsProps } from "./qcms-props.ts";
 
 // A stand-in for a vendored props object: strict, so ADR-22's freeze is what the
@@ -111,5 +112,32 @@ describe("withAuthorMessages is one caller of the wrapper", () => {
       required: "Please answer",
     });
     expect(authorMessagesOf({ messages: { nonsense: "x" } })).toBeUndefined();
+  });
+});
+
+describe("wrappers compose, which is how the group carries both props", () => {
+  const wrapped = withExclusiveOption(withAuthorMessages(VendoredSchema));
+
+  it("accepts both QCMS props at once", () => {
+    const result = wrapped.safeParse(
+      node({
+        name: "q_a",
+        label: "A",
+        messages: { exclusive: "On its own, please" },
+        exclusive: { optionId: "opt_none" },
+      }),
+    );
+    expect(result.success).toBe(true);
+  });
+
+  it("still refuses an unknown prop through both layers", () => {
+    expect(wrapped.safeParse(node({ name: "q_a", label: "A", sparkle: 1 })).success).toBe(false);
+  });
+
+  it("refuses an unknown key inside the exclusive prop", () => {
+    expect(
+      wrapped.safeParse(node({ name: "q_a", label: "A", exclusive: { optionId: "o", at: 1 } }))
+        .success,
+    ).toBe(false);
   });
 });

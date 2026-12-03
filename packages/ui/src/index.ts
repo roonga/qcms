@@ -40,6 +40,15 @@ export type { AuthorMessages } from "./author-messages.ts";
 export { qcmsPropOf, withQcmsProps } from "./qcms-props.ts";
 export type { QcmsPropSchemas } from "./qcms-props.ts";
 
+export {
+  EXCLUSIVE_OPTION_PROP,
+  ExclusiveOptionSchema,
+  applyExclusiveSelection,
+  exclusiveOptionOf,
+  withExclusiveOption,
+} from "./exclusive-option.ts";
+export type { ExclusiveOption } from "./exclusive-option.ts";
+
 export { documentForVisible } from "./visible.ts";
 
 export {
