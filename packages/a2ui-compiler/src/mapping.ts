@@ -83,6 +83,20 @@ function baseControlProps(
   };
 }
 
+/**
+ * A decimal scale compiles to the matching power of ten, which the strict
+ * `NumberField` schema already carries; `formatOptions` is not in that schema and
+ * the renderer derives the format from this prop instead.
+ */
+function numberStep(constraints: {
+  readonly integer: boolean;
+  readonly decimalPlaces?: number | undefined;
+}): number | undefined {
+  if (constraints.integer) return 1;
+  const { decimalPlaces } = constraints;
+  return decimalPlaces === undefined ? undefined : Number(`1e-${String(decimalPlaces)}`);
+}
+
 function radioChild(value: string, label: string): A2UINode {
   return { type: "Radio", props: { value, label } };
 }
@@ -125,7 +139,7 @@ export function questionToNode(
           ...base,
           minValue: question.constraints.min,
           maxValue: question.constraints.max,
-          step: question.constraints.integer ? 1 : undefined,
+          step: numberStep(question.constraints),
         }),
       };
     case "date":

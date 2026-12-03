@@ -1,0 +1,18 @@
+{
+  "description": "Above about 2^46 the gap between doubles exceeds a hundredth, so a five-place value is the nearest double to a two-place one and the check cannot refuse it",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "decimalPlaces": 2
+    }
+  },
+  "value": 70368744177664.015625,
+  "expected": {
+    "ok": true,
+    "value": 70368744177664.015625
+  }
+}

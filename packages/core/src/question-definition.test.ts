@@ -144,6 +144,71 @@ describe("invalid fixtures", () => {
     }
   });
 
+  describe("a number's decimal scale", () => {
+    const scaled = (constraints: Record<string, unknown>) =>
+      parseQuestionDefinition({
+        type: "number",
+        questionId: "q_amount",
+        label: { en: "Amount" },
+        constraints,
+      });
+
+    const codesOf = (constraints: Record<string, unknown>): readonly string[] => {
+      const result = scaled(constraints);
+      return result.ok ? [] : result.error.map((error) => error.code);
+    };
+
+    it("accepts a scale of one to six places, and leaves it absent when unset", () => {
+      for (const decimalPlaces of [1, 2, 6]) {
+        expect(scaled({ decimalPlaces }).ok).toBe(true);
+      }
+      const bare = scaled({});
+      expect(bare.ok && "decimalPlaces" in bare.value.constraints).toBe(false);
+    });
+
+    it("refuses a scale outside one to six, zero being integer's spelling", () => {
+      expect(codesOf({ decimalPlaces: 0 })).toEqual(["INVALID_QUESTION_DEFINITION"]);
+      expect(codesOf({ decimalPlaces: 7 })).toEqual(["INVALID_QUESTION_DEFINITION"]);
+      expect(codesOf({ decimalPlaces: 1.5 })).toEqual(["INVALID_QUESTION_DEFINITION"]);
+    });
+
+    it("refuses a scale on a whole-number question", () => {
+      const result = scaled({ integer: true, decimalPlaces: 2 });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toEqual([
+          expect.objectContaining({
+            code: "DECIMAL_PLACES_WITH_INTEGER",
+            path: ["constraints", "decimalPlaces"],
+          }),
+        ]);
+      }
+    });
+
+    it("refuses a bound finer than the scale, naming each bound that is", () => {
+      const result = scaled({ min: 0.005, max: 10.999, decimalPlaces: 2 });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.map((error) => error.path)).toEqual([
+          ["constraints", "min"],
+          ["constraints", "max"],
+        ]);
+        expect(new Set(result.error.map((error) => error.code))).toEqual(
+          new Set(["BOUND_EXCEEDS_DECIMAL_PLACES"]),
+        );
+      }
+    });
+
+    it("accepts a bound on the scale or shorter than it", () => {
+      expect(scaled({ min: 0, max: 999999.99, decimalPlaces: 2 }).ok).toBe(true);
+      expect(scaled({ min: -10.5, decimalPlaces: 2 }).ok).toBe(true);
+    });
+
+    it("leaves a bound alone when the question carries no scale", () => {
+      expect(scaled({ min: 0.00001, max: 10.123456789 }).ok).toBe(true);
+    });
+  });
+
   it("rejects an unknown type discriminant with the structural code", () => {
     const result = parseQuestionDefinition({
       type: "rating",

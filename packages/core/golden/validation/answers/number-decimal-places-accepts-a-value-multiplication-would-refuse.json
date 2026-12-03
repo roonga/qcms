@@ -1,0 +1,18 @@
+{
+  "description": "0.57 is a two-place decimal, though 0.57 * 100 is 56.99999999999999",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "decimalPlaces": 2
+    }
+  },
+  "value": 0.57,
+  "expected": {
+    "ok": true,
+    "value": 0.57
+  }
+}

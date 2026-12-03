@@ -218,6 +218,31 @@ describe("validateAnswer - number", () => {
     expect(valueOf(constrained, 0)).toBe(0);
     expect(valueOf(constrained, 100)).toBe(100);
   });
+
+  describe("a decimal scale", () => {
+    const scaled = question("number", { min: 0, max: 1000, decimalPlaces: 2 });
+
+    it("accepts a value on the scale, and one shorter than it", () => {
+      expect(valueOf(scaled, 12.34)).toBe(12.34);
+      expect(valueOf(scaled, 12.5)).toBe(12.5);
+      expect(valueOf(scaled, 12)).toBe(12);
+    });
+
+    it("off the scale alone → exactly TOO_MANY_DECIMAL_PLACES", () => {
+      expectErrors(errorsOf(scaled, 12.345), [["TOO_MANY_DECIMAL_PLACES", "decimalPlaces"]]);
+    });
+
+    it("reports the scale beside a failed bound, never instead of it", () => {
+      expectErrors(errorsOf(scaled, 1000.001), [
+        ["VALUE_ABOVE_MAX", "max"],
+        ["TOO_MANY_DECIMAL_PLACES", "decimalPlaces"],
+      ]);
+    });
+
+    it("leaves an unscaled question admitting any number of places", () => {
+      expect(valueOf(question("number", { min: 0 }), 12.3456789)).toBe(12.3456789);
+    });
+  });
 });
 
 describe("validateAnswer - date", () => {
