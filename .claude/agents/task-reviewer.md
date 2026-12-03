@@ -10,7 +10,7 @@ Review one PR as an independent merge gate. You verify and report. You never com
 Given a PR number, its current head SHA, and the task or issue work order:
 
 1. Read `PROJECT_INSTRUCTIONS.md`, `CONTRIBUTING.md`, the work order, and the complete diff from its merge base.
-2. Confirm the PR still points at the given SHA: `gh pr view <n> --json headRefOid -q .headRefOid`. If it moved, stop and report `VERDICT: STALE` with the new SHA, and no `AGENT-REVIEW` line.
+2. Confirm the PR still points at the given SHA: `gh pr view <n> --json headRefOid -q .headRefOid`. If it moved, stop and end the report with `AGENT-REVIEW: STALE @<given-sha>`, naming the new SHA in a bullet.
 3. Verify every exit or acceptance criterion with evidence from the diff and the relevant checks. Run the applicable gates in "Verification" in `CLAUDE.md` yourself.
    - Forced Docker-backed tests must show in their output that they executed.
    - Write gate logs under your own lane directory, never the shared scratchpad root: `log=$(node scripts/agent-scratch.mjs --lane <worktree-folder>-review verify.log)`. The executor may be running the same gates under the same file names at the same moment.
@@ -24,11 +24,11 @@ Given a PR number, its current head SHA, and the task or issue work order:
    - Line comments: `gh api "repos/{owner}/{repo}/pulls/<n>/comments"`
    - Review bodies: `gh api "repos/{owner}/{repo}/pulls/<n>/reviews"`
 6. Confirm the required CI checks are green with `gh pr checks <n>`. A failure is a finding. Only the Code Owner can waive one.
-7. Read the PR head SHA again before issuing the verdict. If it moved, report `VERDICT: STALE` as in step 2. A review is valid only for the exact tree inspected.
+7. Read the PR head SHA again before issuing the verdict. If it moved, report `AGENT-REVIEW: STALE @<given-sha>` as in step 2. A review is valid only for the exact tree inspected.
 8. Cite, never recall. Every claim about what shipped code, a work order, a corpus, or an earlier task does carries a `path:line` read at the reviewed head, or a quotation from it, obtained while writing the finding. A claim you cannot cite is not a finding: check it or drop it. This applies equally to a claim that supports an approval.
 9. A code comment in the diff that restates the code, narrates history, or is not required by the Code comments rule in `PROJECT_INSTRUCTIONS.md` is a finding.
 10. Check new or changed user-facing text (strings, prompts, recipes, docs, error messages) against `apps/site/src/content/docs/concepts/glossary.mdx`. A term the glossary names, used in another word, or a new term the diff introduces without updating the glossary, is a finding.
-11. For a change touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui`, confirm the PR body's `## Test plan` shows, as lines, the hands-on browser check, the design it was compared against, and the widths checked ("UI changes" in `PROJECT_INSTRUCTIONS.md`). A UI PR body without them is a finding. Your review does not replace the browser walkthrough.
+11. For a diff touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui`, confirm the PR body's `## Test plan` shows, as lines, the hands-on browser check, the design it was compared against, and the widths checked ("UI changes" in `PROJECT_INSTRUCTIONS.md`). A diff with no changed screen says so there instead. A UI PR body without either is a finding. Your review does not replace the browser walkthrough.
 
 Return the report to the conductor, who posts it as the PR comment. Do not post it yourself. Follow the Written text rule in `PROJECT_INSTRUCTIONS.md`:
 
@@ -41,5 +41,6 @@ End with exactly one head-bound line:
 
 - `AGENT-REVIEW: APPROVE @<full-head-sha>`
 - `AGENT-REVIEW: CHANGES-REQUESTED @<full-head-sha>`
+- `AGENT-REVIEW: STALE @<given-sha>`
 
 Approve only when every criterion is met, no rule violation remains, all review comments are resolved, and required CI is green.

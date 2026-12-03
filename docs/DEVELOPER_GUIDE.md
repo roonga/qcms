@@ -392,7 +392,7 @@ cd ~/src/qcms-wt/<branch-slug>
 pnpm install --frozen-lockfile && pnpm build && pnpm verify
 ```
 
-**Docker Desktop is shared, so port seats are shared across both sides.** A seat is a machine-wide claim whichever side of the boundary asked for it, and the Windows and WSL views of the Docker daemon are the same daemon. Pick a seat from `docs/PORTS.md` the way a second lane on one host would, and never run `pnpm dev:down` while another seat is live. The occupancy half of the seat guard reads `/proc`, so it reports a collision only for the run that asked from the Linux side; a Windows run is refused outright rather than left unguarded.
+**Docker Desktop is shared, so port seats are shared across both sides.** A seat is a machine-wide claim whichever side of the boundary asked for it, and the Windows and WSL views of the Docker daemon are the same daemon. Pick a seat from `1` to `9` in `docs/PORTS.md` the way a second lane on one host would (seat 0 is the Code Owner's), and never run `pnpm dev:down` while another seat is live. The occupancy half of the seat guard reads `/proc`, so it reports a collision only for the run that asked from the Linux side; a Windows run is refused outright rather than left unguarded.
 
 **Every lane folder keeps its branch checked out: no detached lanes** (Code Owner, 2026-10-30). A lane directory is created with `git worktree add <dir> -b <branch> origin/main`, or on an existing branch, and it stays on that branch for its whole life. The reason is the sweep: a branch can be asked whether its PR merged, and a detached HEAD cannot, because a squash merge leaves the lane's tip outside `origin/main`'s history, so nothing distinguishes finished work from unfinished. A folder found detached is therefore unsweepable by merge status and falls back to the age rule below.
 
@@ -1144,16 +1144,16 @@ The package has to be built first (`pnpm --filter @roonga/qcms-db build`); the r
 
 ## Running work
 
-| You type             | What happens                                                                                                                              |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `/task 002`          | Claims one numbered task, delegates implementation, opens the PR, delegates exact-head review, and squash-merges the approved green head. |
-| `/next-task`         | Selects the next executable numbered task using the ledger and its ordering table.                                                        |
-| `/next-issue`        | Selects one actionable issue and uses the same executor, reviewer, and merge flow on `fix/NN-slug`.                                       |
-| `/next-work`         | Handles review findings and interrupted work first, then selects an eligible task or issue.                                               |
-| `/loop /next-work`   | Repeats single-seat work selection until nothing is executable or a real human or repository-wide blocker remains.                        |
-| `/loop /next-work 3` | Allows up to three pairwise-independent executors while keeping review and merge serialized.                                              |
+| You type             | What happens                                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/task 002`          | Claims one numbered task, delegates implementation, walks a UI change through, delegates exact-head review, and queues the approved green head. |
+| `/next-task`         | Selects the next executable numbered task using the ledger and its ordering table.                                                              |
+| `/next-issue`        | Selects one actionable issue and uses the same executor, reviewer, and merge flow on `fix/NN-slug`.                                             |
+| `/next-work`         | Handles review findings and interrupted work first, then selects an eligible task or issue.                                                     |
+| `/loop /next-work`   | Repeats single-seat work selection until nothing is executable or a real human or repository-wide blocker remains.                              |
+| `/loop /next-work 3` | Allows up to three pairwise-independent executors while keeping review and merge serialized.                                                    |
 
-Every task and issue PR requires an independent reviewer subagent. Its PR comment ends with `AGENT-REVIEW: APPROVE @<headRefOid>` or `AGENT-REVIEW: CHANGES-REQUESTED @<headRefOid>`. A push makes the verdict stale. The root conductor addresses findings, checks all comment surfaces and required CI, and performs serialized squash merges.
+Every task and issue PR requires an independent reviewer subagent. Its PR comment ends with `AGENT-REVIEW: APPROVE @<headRefOid>` or `AGENT-REVIEW: CHANGES-REQUESTED @<headRefOid>`, or `AGENT-REVIEW: STALE @<given-sha>` when the PR moved under the reviewer. A push makes the verdict stale. The executor opens the PR, and for a diff touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui` only after the conductor's browser walkthrough has passed. The root conductor returns findings to the executor, checks all comment surfaces and required CI, and adds approved PRs to the merge queue one at a time.
 
 **Never run two interactive sessions in one checkout.** If you want a second hands-on session, give it its own `git worktree add ../qcms-me main`.
 
@@ -1188,7 +1188,7 @@ The create response carries the comment it made, so `--jq .body` on the POST is 
 
 ### The merge queue
 
-**Approved PRs go into the queue, and nobody rebases by hand to merge** (Code Owner, 2026-11-17). `gh pr merge <n>` (or **Merge when ready**) adds a PR whose required checks are green to the queue. The queue builds a temporary `gh-readonly-queue/main/...` branch holding the PR on top of `main` plus everything queued ahead of it, `ci.yml` and `e2e.yml` run there through their `merge_group` trigger, and the entry squash-merges when `verify (node-24)`, `api-e2e`, `browser-e2e` and `full-stack-e2e` all pass. A failing entry is removed and the entries behind it are rebuilt without it. Merge `main` into a branch only to resolve a real conflict.
+**Approved PRs go into the queue, and nobody rebases by hand to merge.** `gh pr merge <n>` (or **Merge when ready**) adds a PR whose required checks are green to the queue. The queue builds a temporary `gh-readonly-queue/main/...` branch holding the PR on top of `main` plus everything queued ahead of it, `ci.yml` and `e2e.yml` run there through their `merge_group` trigger, and the entry squash-merges when `verify (node-24)`, `api-e2e`, `browser-e2e` and `full-stack-e2e` all pass. A failing entry is removed and the entries behind it are rebuilt without it. Merge `main` into a branch only to resolve a real conflict.
 
 Repository-side facts the queue depends on:
 
@@ -1307,4 +1307,4 @@ After changing `.claude/skills/` or `.claude/agents/`, restart running sessions.
 
 ## Conventions the agents follow (so you can spot violations)
 
-One task per PR/branch (`feat/NNN-slug`) · Conventional Commits with the task number · **no AI attribution trailers in commit messages** · green-or-clean, where green means **`pnpm verify`** (one command, a superset of CI's unit job; `pnpm verify:browser` adds the Playwright suite for portal/admin/`@roonga/qcms-ui` work) · never merge red · discoveries become issues (`phase-4` for cut-line itches), never scope creep · docs named in a task update in the same change.
+One task per PR/branch (`feat/NNN-slug`), with small same-area issues and small chores batched · Conventional Commits with the task number · no force-push on any branch · agent lanes on seats 1 to 9, never seat 0 · no UI PR before the browser walkthrough has passed · **no AI attribution trailers in commit messages** · green-or-clean, where green means **`pnpm verify`** (one command, a superset of CI's unit job; `pnpm check:plan` instead for a fast-lane diff; the detached `pnpm verify:browser:detached` adds the Playwright suite for portal/admin/`@roonga/qcms-ui` work) · never merge red · discoveries become issues (`phase-4` for cut-line itches), never scope creep · docs named in a task update in the same change.

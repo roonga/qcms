@@ -1,25 +1,42 @@
 ---
 name: task
-description: Execute one numbered QCMS task end to end. The conductor claims and coordinates; an executor implements; an independent reviewer verifies the exact PR head; the conductor merges only a current approved head.
+description: Execute one numbered QCMS task end to end. The conductor claims and coordinates; an executor implements and opens the PR; the conductor walks a UI change through; an independent reviewer verifies the exact PR head; the conductor queues only a current approved head.
 ---
 
-Orchestrate one numbered task from `docs/features/NNN-*.md`. The conductor coordinates and merges; subagents implement and review.
+Orchestrate one numbered task from `docs/features/NNN-*.md`. `CLAUDE.md` holds the rules; this is the order of work. `next-issue` runs steps 3 to 9 for an issue.
 
-1. **Pre-flight.** Read `PROJECT_INSTRUCTIONS.md`, the task file, the ledger, its ordering exceptions, `origin/main`, remote `feat/*` claims, and any open PR for the task. Refuse a completed task or an unmet dependency. If an authoritative human gate prevents autonomous progress, report it rather than simulating it. Every lane in this flow, the conductor included, writes logs and scratch files under its own directory from `node scripts/agent-scratch.mjs` and never the shared scratchpad root, and never reads a gate result back from a path it did not create in the same command that wrote it (issues #396, #602).
-2. **Claim or recover.** A new task is claimed by pushing `feat/NNN-slug` from current `origin/main`. Re-list remote claims to catch a race. For an existing claim, inspect its commits, `HANDOFF.md`, worktree registration, PR, comments, and latest `AGENT-REVIEW` verdict before acting. Never discard executor commits with `git reset --hard`.
-3. **Execute.** Spawn `task-executor` in an isolated worktree. Before assembling the brief, look for an open PR amending a contract the task cites: a ruling can be correct, agreed, and invisible at `main` while its amendment sits unmerged, so brief the pending version explicitly rather than letting the lane implement the superseded one. Record any ruling made during the lane as a comment on the task's issue or PR as well as in the amendment that makes it normative (issue #631, `CONTRIBUTING.md` "Ground rules"). On interruption or a decision, commit and push `HANDOFF.md`, remove the worktree, and report. Prepare only the human-review material explicitly required by the task.
-4. **Prepare the PR.** When implementation is done, run the applicable gates and push. Do not rebase to catch up with `origin/main`: the merge queue tests the PR against current `main`. Merge `main` in only to resolve a conflict, then rerun the gates. **A push is evidence only when the remote ref actually moved**, at every push in this flow: `git symbolic-ref -q HEAD` before it, and `git ls-remote origin <branch>` against `git rev-parse HEAD` after it, because a commit made on a detached HEAD leaves the branch ref behind while `git push` answers `Everything up-to-date` (issue #567). **A post-rebase push uses `git push --force-with-lease=<branch>:<the sha last pushed>`**, never a bare `--force`, and a refused lease means the remote moved and wants reading rather than overriding (issue #933). The executor never opens the PR (`.claude/agents/task-executor.md` rule 9): it leaves a body at `node scripts/agent-scratch.mjs pr-body.md`, with each `Fixes #NN` on its own line, and the conductor opens the PR from that file. That PR carries a Conventional Commit title and a Written text body (`PROJECT_INSTRUCTIONS.md`): `## Summary` bullets with any `Fixes #NN` line, and `## Test plan`. Add the PR number to the ledger row and append non-empty friction to `docs/RETRO.md` on the same branch, then push and wait for required CI.
-5. **Review the current head.** Spawn `task-reviewer` with the PR number, task file, and current `headRefOid`. Post its report as a PR comment: bullet findings, then the verdict line. The final line must be `AGENT-REVIEW: APPROVE @<sha>` or `AGENT-REVIEW: CHANGES-REQUESTED @<sha>`.
-6. **Fix findings.** On changes requested, send every finding and unresolved review comment to the executor. Merge `main` in only if there is a conflict, rerun applicable gates, push, wait for CI, and invoke a fresh reviewer for the new head. After two unsuccessful fix cycles, park with `HANDOFF.md` and ask the Code Owner.
-7. **Land.** Immediately before merging, confirm:
-   - the latest approval matches the current head;
-   - all issue comments, line comments, and review bodies are resolved;
+Every lane, the conductor included, writes logs under its own directory from `node scripts/agent-scratch.mjs` and never reads a gate result from a path it did not create in the same command that wrote it.
+
+1. **Pre-flight.** Read `PROJECT_INSTRUCTIONS.md`, the task file, the ledger and its ordering exceptions, remote `feat/*` claims, and any open PR for the task. Refuse a completed task or one with an unmet dependency. Report a human gate that blocks progress; never simulate it.
+2. **Claim or recover.**
+   - New task: push `feat/NNN-slug` from current `origin/main`, then list remote claims again to catch a race.
+   - Existing claim: read its commits, `HANDOFF.md`, worktree registration, PR, comments and latest `AGENT-REVIEW` verdict before acting. Never discard executor commits.
+   - A push counts only when the remote ref moved: `git symbolic-ref -q HEAD` before it, and `git ls-remote origin <branch>` equal to `git rev-parse HEAD` after it.
+3. **Brief and execute.** Spawn `task-executor` in an isolated worktree with the work order.
+   - First look for an open PR amending a contract the work order cites, and brief the pending version explicitly.
+   - Record a ruling made during the lane as a comment on the task's issue or PR as well as in the amendment that makes it normative (`CONTRIBUTING.md`, "Ground rules").
+   - Prepare only the human-review material the work order names.
+   - On an interruption or a decision, the executor commits and pushes `HANDOFF.md`; remove the worktree and report.
+4. **Walk a UI change through.** For a diff touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui` the executor stops and reports `ready for walkthrough`.
+   - Start the hot-reload server from the executor's worktree on a free seat, `QCMS_PORT_SEAT=<n> pnpm dev:admin` or `pnpm dev:portal`.
+   - Walk every changed screen in a browser at 375, 639, 641, 1023, 1025 and 1280 px wide, against the design and the executor's screenshots.
+   - For `ready for walkthrough: no screen changed`, confirm from the diff that no screen changed.
+   - Send every finding back to the executor and walk it again. Tell the executor the walkthrough passed only when it has.
+5. **PR.** The executor opens the PR: after step 4 for a UI change, once its gates are green otherwise.
+   - Check the Conventional Commit title and the `## Summary` and `## Test plan` body.
+   - Add the PR number to the ledger row and any recurring friction to `docs/RETRO.md` on the same branch, push, and wait for required CI.
+   - Never rebase or force-push. Merge `main` in only to resolve a conflict, then have the gates rerun.
+6. **Review the current head.** Spawn `task-reviewer` with the PR number, the work order and the current `headRefOid`. Post its report as a PR comment. Its last line is `AGENT-REVIEW: APPROVE @<sha>`, `AGENT-REVIEW: CHANGES-REQUESTED @<sha>` or `AGENT-REVIEW: STALE @<sha>`; on `STALE`, review the new head.
+7. **Fix findings.** On changes requested, send every finding and unresolved review comment to the executor. It reruns the gates and pushes; wait for CI and spawn a fresh reviewer for the new head. A fix that changes a screen repeats step 4. After two unsuccessful fix cycles, park with `HANDOFF.md` and ask the Code Owner.
+8. **Land.** Immediately before merging, confirm:
+   - the latest approval names the current head (any push makes it stale);
+   - issue comments, line comments and review bodies are all resolved;
    - required CI is green;
-   - every explicit human gate is complete;
-   - no open PR uses this branch as its base, or each child has been safely retargeted and rebased.
+   - every named human gate is complete;
+   - no open PR uses this branch as its base.
 
-   Any push or rebase makes the approval stale and requires a fresh review. Add it to the merge queue with `gh pr merge <n>`, which tests it on current `main` and squash-merges it preserving `Fixes #NN`; never rebase only to catch up. Delete the branch once it lands. Confirm the merge commit is green before landing more work.
+   Then `gh pr merge <n>` adds it to the merge queue. Delete the branch once it lands, and confirm the merge commit is green before landing more work.
 
-8. **Clean up.** Remove only this task's registered worktree, then run `node scripts/prune-worktrees.mjs` and read its report. It is the proof the rule above asks for: `git worktree list` is the registry, and the sweep removes only unregistered directories, keeping anything registered, anything without a `.git` file, anything with uncommitted work, and anything touched in the last day. Apply it with `--apply` when the report is what you expect. A parked branch remains the durable claim; a truly abandoned branch is deleted so the claim releases.
+9. **Clean up.** Remove only this task's registered worktree, then run `node scripts/prune-worktrees.mjs` and read its report; `--apply` when the report is what you expect. A parked branch stays as the claim. Delete an abandoned branch so the claim releases.
 
-Never merge red, skip the independent reviewer, widen scope, push `main`, or perform a human sign-off.
+Never merge red, skip the independent reviewer, widen scope, push `main`, force-push, or perform a human sign-off.

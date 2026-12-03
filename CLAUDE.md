@@ -7,9 +7,9 @@ QCMS is a TypeScript engine for questionnaires with conditional logic.
 
 ## Roles
 
-- The root session is the conductor. It selects and plans work, delegates, talks to the Code Owner, opens PRs, posts review verdicts and merges one PR at a time.
+- The root session is the conductor. It selects and plans work, delegates, talks to the Code Owner, walks UI changes through in a browser, posts review verdicts and merges one PR at a time.
 - The conductor delegates anything broad or likely to run longer than a few minutes:
-  - `task-executor` implements a numbered task or an issue;
+  - `task-executor` implements a numbered task or an issue and opens its PR;
   - `dev-task` does ad-hoc development, diagnostics and long-running checks;
   - `task-reviewer` reviews an exact PR head and never fixes it.
 - Choose the model per dispatch:
@@ -40,7 +40,7 @@ QCMS is a TypeScript engine for questionnaires with conditional logic.
 
 ## Verification
 
-`<n>` is a seat `0` to `9` that no other lane is using (`docs/PORTS.md`).
+`<n>` is a seat `1` to `9` that no other lane is using (`docs/PORTS.md`). Seat 0 is the Code Owner's stack: agent lanes never use it.
 
 - Every change: `pnpm verify`. A diff confined to the fast-lane paths (`CONTRIBUTING.md`, "The instruction and plan fast lane") runs `pnpm check:plan` instead.
 - `apps/portal`, `apps/admin` or `@roonga/qcms-ui`: also the browser gate, always detached. `QCMS_PORT_SEAT=<n> pnpm verify:browser:detached`, then `pnpm verify:browser:wait <dir>` again each time it exits 75. Never `pnpm verify:browser` in the foreground: it outlasts the harness timeout, and a kill at the cap looks like a red suite.
@@ -53,23 +53,24 @@ QCMS is a TypeScript engine for questionnaires with conditional logic.
 
 ## UI changes
 
-**No UI PR is opened until the change has been tested in a browser.** This applies to every change touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui`. Green CI and reviews do not replace it.
+**No UI PR is opened until the change has been tested in a browser.** This applies to every diff touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui`. Green CI and reviews do not replace it.
 
 1. The executor develops against the hot-reload server (`pnpm dev:admin` or `pnpm dev:portal`).
 2. The executor walks every changed screen by hand in a browser at 375, 639, 641, 1023, 1025 and 1280 px wide (phone, either side of the 640 and 1024 breakpoints, desktop) and saves a screenshot of each.
-3. The executor stops and reports `ready for walkthrough`.
-4. The conductor walks the same screens in a browser.
-5. Only then does the conductor tell the executor to open the PR.
+3. The executor stops and reports `ready for walkthrough`, or `ready for walkthrough: no screen changed` when the diff changes no screen.
+4. The conductor walks the same screens in a browser, or confirms from the diff that no screen changed.
+5. The executor opens the PR only after the conductor says the walkthrough passed.
 
 Design comparison and e2e coverage are in "UI changes" in `PROJECT_INSTRUCTIONS.md`.
 
 ## Change flow
 
-- One branch per task or issue, each in its own worktree: `feat/NNN-slug` for a numbered task, `fix/NN-slug` for an issue (closed by `Fixes #NN` in the PR), `docs/slug` or `chore/slug` otherwise.
-- Small chores that are neither a task nor an issue go together in one PR.
+- One branch per task or issue, each in its own worktree: `feat/NNN-slug` for a numbered task, `fix/NN-slug` for an issue, `docs/slug` or `chore/slug` otherwise.
+- Small same-area issues may share one branch and PR, each closed by its own `Fixes #NN` line. Small untracked chores are batched into one PR too.
 - Never share a worktree between sessions. Never push to `main`.
+- Never force-push any branch, `--force-with-lease` included. To take `main`, merge it in and push plainly, and only to resolve a conflict, never to catch up.
 - The pushed branch is the claim. Park unfinished work with a committed `HANDOFF.md` whose first line is `HANDOFF: AWAITING-HUMAN`, `HANDOFF: BLOCKED` or `HANDOFF: INTERRUPTED`. Nothing else freezes a live branch.
-- Cut the branch from `origin/main` and open the PR with the applicable gates green. Merge or rebase `main` in only to resolve a conflict, never to catch up.
-- A review covers the whole PR at its current head. Its PR comment ends `AGENT-REVIEW: APPROVE @<full-head-sha>` or `AGENT-REVIEW: CHANGES-REQUESTED @<full-head-sha>`. Any push makes the verdict stale.
+- The executor cuts the branch from `origin/main` and opens the PR with the applicable gates green; a UI change waits for the walkthrough above.
+- A review covers the whole PR at its current head. Its PR comment ends `AGENT-REVIEW: APPROVE @<full-head-sha>` or `AGENT-REVIEW: CHANGES-REQUESTED @<full-head-sha>`. A reviewer whose PR moved reports `AGENT-REVIEW: STALE @<given-sha>`. Any push makes a verdict stale.
 - Merge only when every review comment is addressed, the approval names the current head, required CI is green and every named human gate is complete.
-- Merge with `gh pr merge <n>`, which adds the PR to the merge queue; the queue tests it on current `main` and squash-merges it. Never force-push `main` or squash locally onto it.
+- Merge with `gh pr merge <n>`, which adds the PR to the merge queue; the queue tests it on current `main` and squash-merges it.
