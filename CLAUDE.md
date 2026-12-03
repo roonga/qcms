@@ -40,7 +40,7 @@ QCMS is a TypeScript engine for questionnaires with conditional logic.
 
 ## Verification
 
-`<n>` is a seat `1` to `9` that no other lane is using (`docs/PORTS.md`). Seat 0 is the Code Owner's stack: agent lanes never use it.
+`<n>` is a seat `1` to `9` that no other lane is using (`docs/PORTS.md`). Seat 0 is the Code Owner's stack: agent lanes never use it. The dev container publishes seat 0's ports for the Code Owner; a lane inside it still takes `1` to `9`.
 
 - Every change: `pnpm verify`. A diff confined to the fast-lane paths (`CONTRIBUTING.md`, "The instruction and plan fast lane") runs `pnpm check:plan` instead.
 - `apps/portal`, `apps/admin` or `@roonga/qcms-ui`: also the browser gate, always detached. `QCMS_PORT_SEAT=<n> pnpm verify:browser:detached`, then `pnpm verify:browser:wait <dir>` again each time it exits 75. Never `pnpm verify:browser` in the foreground: it outlasts the harness timeout, and a kill at the cap looks like a red suite.
@@ -55,11 +55,11 @@ QCMS is a TypeScript engine for questionnaires with conditional logic.
 
 **No UI PR is opened until the change has been tested in a browser.** This applies to every diff touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui`. Green CI and reviews do not replace it.
 
-1. The executor develops against the hot-reload server (`pnpm dev:admin` or `pnpm dev:portal`).
+1. The executor develops against the hot-reload server (`QCMS_PORT_SEAT=<1-9> pnpm dev:admin` or `QCMS_PORT_SEAT=<1-9> pnpm dev:portal`).
 2. The executor walks every changed screen by hand in a browser at 375, 639, 641, 1023, 1025 and 1280 px wide (phone, either side of the 640 and 1024 breakpoints, desktop) and saves a screenshot of each.
 3. The executor stops and reports `ready for walkthrough`, or `ready for walkthrough: no screen changed` when the diff changes no screen.
 4. The conductor walks the same screens in a browser, or confirms from the diff that no screen changed.
-5. The executor opens the PR only after the conductor says the walkthrough passed.
+5. When the walkthrough passes, the conductor resumes the same executor with SendMessage, so its context is intact, and only then does the executor open the PR.
 
 Design comparison and e2e coverage are in "UI changes" in `PROJECT_INSTRUCTIONS.md`.
 

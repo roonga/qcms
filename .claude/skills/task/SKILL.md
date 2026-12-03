@@ -18,10 +18,10 @@ Every lane, the conductor included, writes logs under its own directory from `no
    - Prepare only the human-review material the work order names.
    - On an interruption or a decision, the executor commits and pushes `HANDOFF.md`; remove the worktree and report.
 4. **Walk a UI change through.** For a diff touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui` the executor stops and reports `ready for walkthrough`.
-   - Start the hot-reload server from the executor's worktree on a free seat, `QCMS_PORT_SEAT=<n> pnpm dev:admin` or `pnpm dev:portal`.
+   - Start the hot-reload server from the executor's worktree on a free seat, `QCMS_PORT_SEAT=<1-9> pnpm dev:admin` or `QCMS_PORT_SEAT=<1-9> pnpm dev:portal`.
    - Walk every changed screen in a browser at 375, 639, 641, 1023, 1025 and 1280 px wide, against the design and the executor's screenshots.
    - For `ready for walkthrough: no screen changed`, confirm from the diff that no screen changed.
-   - Send every finding back to the executor and walk it again. Tell the executor the walkthrough passed only when it has.
+   - Send every finding back to the executor and walk it again. When it passes, resume the same executor with SendMessage so its context is intact, and tell it the walkthrough passed.
 5. **PR.** The executor opens the PR: after step 4 for a UI change, once its gates are green otherwise.
    - Check the Conventional Commit title and the `## Summary` and `## Test plan` body.
    - Add the PR number to the ledger row and any recurring friction to `docs/RETRO.md` on the same branch, push, and wait for required CI.

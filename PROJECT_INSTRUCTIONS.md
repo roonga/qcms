@@ -73,10 +73,10 @@ Applies to PR descriptions, PR and issue comments, review verdicts, issues and c
 
 **No UI PR is opened until the change has been tested in a browser.** Applies to every diff touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui`. Green CI and reviews do not replace it.
 
-- Develop against the local dev servers, not the Docker stack: `pnpm dev:admin` or `pnpm dev:portal` (`docs/DEVELOPER_GUIDE.md`), so changes hot-reload and you fix them as you go.
+- Develop against the local dev servers, not the Docker stack: `QCMS_PORT_SEAT=<1-9> pnpm dev:admin` or `QCMS_PORT_SEAT=<1-9> pnpm dev:portal` (`docs/DEVELOPER_GUIDE.md`), so changes hot-reload and you fix them as you go.
 - The executor walks every changed screen by hand in a browser at 375, 639, 641, 1023, 1025 and 1280 px wide and saves a screenshot of each. Passing tests are not a walkthrough.
 - The executor then stops and reports `ready for walkthrough`, or `ready for walkthrough: no screen changed` when the diff changes no screen.
-- The conductor walks the same screens in a browser. The executor opens the PR only after the conductor says the walkthrough passed.
+- The conductor walks the same screens in a browser, or confirms from the diff that no screen changed. The executor opens the PR only after the conductor says the walkthrough passed.
 - Record it as lines in the PR body's `## Test plan`: what was checked, against which design, and at which widths. No extra section.
 - An admin change follows the design concepts, C1 to C13 in `plan/admin-design-contracts.md`; section 7 holds the navigation concepts and the rail rows of each area.
 - Where a planned design exists, check the result against it: the screen's POC (`plan/admin-shell-poc/`), the design system artifact's cards, and the task's canvas. C1 sets the order where they disagree: the glossary for words, the plan or spec doc for behaviour, then the card; canvases and POCs are drawings. State any deviation in the PR body.

@@ -17,7 +17,7 @@ Which block something belongs in is decided by **lifetime and audience**, not by
 
 `S` is the **seat**: a single index, `QCMS_PORT_SEAT`, selecting both blocks together. Default **0**.
 
-**Seat 0 is the Code Owner's stack, and CI's.** An agent lane uses a seat from `1` to `9` that no other lane is using, and never seat 0.
+**Seat 0 is the Code Owner's stack, and CI's.** An agent lane uses a seat from `1` to `9` that no other lane is using, and never seat 0. The dev container's static publishes (`.devcontainer/devcontainer.json`) stay on seat 0 because they are the Code Owner's own stack; a lane running inside the container still takes `1` to `9`.
 
 That split is the judgement to apply to anything new. A long-running preview a human opens is 7xxx-shaped and takes a seat's stable block. A throwaway harness is 17xxx and takes a seat's harness block. Neither one gets a number picked because it looked free.
 
