@@ -161,7 +161,7 @@ describe("authorMessageFor", () => {
           },
         ],
       },
-    } as unknown as A2UIStepDocument);
+    });
     expect(authorMessageFor(scaled.get("q_fuel"), "decimalPlaces")).toBe(
       "Give litres to two decimal places",
     );
