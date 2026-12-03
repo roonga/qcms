@@ -13,8 +13,6 @@ const PLATE = "Registration plate";
 /** Verbatim from `apps/api/e2e/support/fixtures/q-am-fuel.json`. */
 const AUTHORED = "Give litres to two decimal places, like 42.50";
 
-const ANSWERS_URL = /\/answers$/;
-
 const OFF_SCALE = "12.345";
 
 async function startAuthorMessages(page: Page, slug: string): Promise<string> {
@@ -60,11 +58,11 @@ test("the scripted field snaps a typed value onto the scale, so nothing is refus
   }
 });
 
+// The crafted post leaves the page's own request log alone, so no browser request
+// failure is declared here: the refusal never reaches the document.
 test("an off-scale answer another client sends is refused, and stored nowhere", async ({
   page,
-  browserGuard,
 }) => {
-  browserGuard.expectRequestFailure({ status: 422, url: ANSWERS_URL });
   const { authorMessagesSlug, databaseUrl } = readFixtures();
   const db = await openDb(databaseUrl);
   try {
@@ -117,7 +115,9 @@ test.describe("without scripting", () => {
       expect(fuelRows(await db.answerRows(sessionId))).toEqual([]);
 
       await page.goto(`/s/${sessionId}`);
-      await expect(page.getByText(AUTHORED)).toBeVisible();
+      // The author's wording in both places the re-render carries it.
+      await expect(page.getByTestId("error-summary")).toContainText(AUTHORED);
+      await expect(page.getByText(AUTHORED, { exact: true })).toBeVisible();
     } finally {
       await db.close();
     }
