@@ -109,6 +109,7 @@ export {
   QUESTION_TYPES,
   type QuestionType,
   authoredMessageKeys,
+  exclusiveOptionIdOf,
   optionIdsOf,
   parseQuestionDefinition,
   parseQuestionVersionRecord,

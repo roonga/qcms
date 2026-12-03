@@ -1,0 +1,40 @@
+{
+  "description": "the standalone option selected on its own is a valid answer",
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_corpus_exclusive",
+    "label": {
+      "en": "Corpus multi choice with a standalone option"
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_none",
+        "label": {
+          "en": "opt_none"
+        },
+        "exclusive": true
+      }
+    ]
+  },
+  "value": [
+    "opt_none"
+  ],
+  "expected": {
+    "ok": true,
+    "value": [
+      "opt_none"
+    ]
+  }
+}

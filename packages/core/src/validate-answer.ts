@@ -10,7 +10,11 @@ import {
   type AnswerValue,
 } from "./answer-value.js";
 import { err, ok, type Result } from "./errors.js";
-import { optionIdsOf, type QuestionDefinition } from "./question-definition.js";
+import {
+  exclusiveOptionIdOf,
+  optionIdsOf,
+  type QuestionDefinition,
+} from "./question-definition.js";
 
 // `code` is the contract and `message` the built-in fallback. A message may
 // quote a constraint bound, which is definition content, but never the
@@ -28,6 +32,7 @@ export const ValidationConstraint = z.enum([
   "options",
   "minSelected",
   "maxSelected",
+  "exclusive",
 ]);
 export type ValidationConstraint = z.infer<typeof ValidationConstraint>;
 
@@ -52,6 +57,7 @@ export const ValidationErrorCode = z.enum([
   "UNKNOWN_OPTION",
   "TOO_FEW_SELECTED",
   "TOO_MANY_SELECTED",
+  "EXCLUSIVE_OPTION_COMBINED",
 ]);
 export type ValidationErrorCode = z.infer<typeof ValidationErrorCode>;
 
@@ -258,7 +264,26 @@ export function validateAnswer(
           ),
         );
       }
-      const { minSelected, maxSelected } = question.constraints;
+      const exclusiveId = exclusiveOptionIdOf(question);
+      const holdsExclusive = exclusiveId !== undefined && parsed.data.includes(exclusiveId);
+      if (holdsExclusive && parsed.data.length > 1) {
+        errors.push(
+          failure(
+            "EXCLUSIVE_OPTION_COMBINED",
+            "exclusive",
+            "That option has to be selected on its own",
+          ),
+        );
+      }
+      /*
+       * Both bounds count the ordinary options alone (ADR-46), so the standalone option
+       * on its own satisfies either. The maximum's half is written out rather than left
+       * to arithmetic: `maxSelected: 0` parses, and one tick would exceed it.
+       */
+      const standsAlone = holdsExclusive && parsed.data.length === 1;
+      const { minSelected, maxSelected } = standsAlone
+        ? { minSelected: undefined, maxSelected: undefined }
+        : question.constraints;
       if (minSelected !== undefined && parsed.data.length < minSelected) {
         errors.push(
           failure(

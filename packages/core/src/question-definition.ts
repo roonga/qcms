@@ -25,6 +25,8 @@ export const QuestionDefinitionErrorCode = z.enum([
   "MAX_SELECTED_ABOVE_OPTION_COUNT",
   "DUPLICATE_OPTION_ID",
   "OPTION_LABEL_EMPTY",
+  "EXCLUSIVE_OPTION_NOT_ALLOWED",
+  "MULTIPLE_EXCLUSIVE_OPTIONS",
 ]);
 export type QuestionDefinitionErrorCode = z.infer<typeof QuestionDefinitionErrorCode>;
 
@@ -48,6 +50,11 @@ export const ChoiceOption = z
   .object({
     optionId: OptionId,
     label: LocalizedText,
+    /**
+     * The standalone option of a `multiChoice` (ADR-46), at most one per question.
+     * Absent rather than `false`, so no existing definition changes.
+     */
+    exclusive: z.literal(true).optional(),
   })
   .superRefine((option, ctx) => {
     // Entries are non-empty strings, so one key is enough.
@@ -86,6 +93,10 @@ function checkUniqueOptionIds(options: readonly ChoiceOption[], ctx: z.core.$Ref
       seen.add(option.optionId);
     }
   });
+}
+
+function exclusiveIndexes(options: readonly ChoiceOption[]): readonly number[] {
+  return options.flatMap((option, index) => (option.exclusive === true ? [index] : []));
 }
 
 // Lexicographic order over the canonical date encoding is calendar order.
@@ -196,6 +207,15 @@ const SingleChoiceQuestion = QuestionBase.extend({
   options: z.array(ChoiceOption).min(1),
 }).superRefine((question, ctx) => {
   checkUniqueOptionIds(question.options, ctx);
+  // One choice is already exclusive of the others, so the marker would say nothing.
+  for (const index of exclusiveIndexes(question.options)) {
+    addCodedIssue(
+      ctx,
+      "EXCLUSIVE_OPTION_NOT_ALLOWED",
+      `options[${String(index)}] stands alone, which only a multiChoice option may`,
+      ["options", index, "exclusive"],
+    );
+  }
 });
 
 const MultiChoiceQuestion = QuestionBase.extend({
@@ -209,8 +229,22 @@ const MultiChoiceQuestion = QuestionBase.extend({
     .prefault({}),
 }).superRefine((question, ctx) => {
   const { minSelected, maxSelected } = question.constraints;
-  const optionCount = question.options.length;
+  const exclusive = exclusiveIndexes(question.options);
+  // A standalone option can never be part of a count, so neither bound counts it.
+  const optionCount = question.options.length - exclusive.length;
+  const counted =
+    exclusive.length === 0
+      ? "the number of options"
+      : "the number of options that may be selected together, which excludes the one that stands alone";
   checkUniqueOptionIds(question.options, ctx);
+  for (const index of exclusive.slice(1)) {
+    addCodedIssue(
+      ctx,
+      "MULTIPLE_EXCLUSIVE_OPTIONS",
+      `options[${String(index)}] stands alone, and a question may have only one such option`,
+      ["options", index, "exclusive"],
+    );
+  }
   checkMinMax(
     minSelected,
     maxSelected,
@@ -223,7 +257,7 @@ const MultiChoiceQuestion = QuestionBase.extend({
     addCodedIssue(
       ctx,
       "MAX_SELECTED_ABOVE_OPTION_COUNT",
-      "constraints.maxSelected must not exceed the number of options",
+      `constraints.maxSelected must not exceed ${counted}`,
       ["constraints", "maxSelected"],
     );
   }
@@ -232,7 +266,7 @@ const MultiChoiceQuestion = QuestionBase.extend({
     addCodedIssue(
       ctx,
       "MIN_SELECTED_ABOVE_OPTION_COUNT",
-      "constraints.minSelected must not exceed the number of options",
+      `constraints.minSelected must not exceed ${counted}`,
       ["constraints", "minSelected"],
     );
   }
@@ -292,6 +326,15 @@ export function optionIdsOf(definition: QuestionDefinition): readonly OptionId[]
   }
 }
 
+/**
+ * The id of the question's standalone option (ADR-46), or `undefined` where it has
+ * none. Parse admits at most one, and only on a `multiChoice`.
+ */
+export function exclusiveOptionIdOf(definition: QuestionDefinition): OptionId | undefined {
+  if (definition.type !== "multiChoice") return undefined;
+  return definition.options.find((option) => option.exclusive === true)?.optionId;
+}
+
 // `undefined`, or `false` for a boolean flag, means the constraint is inactive.
 // The `never` default makes a new question type decide its message keys.
 function constraintBag(
@@ -321,7 +364,7 @@ function constraintBag(
       return {};
     case "multiChoice": {
       const { minSelected, maxSelected } = definition.constraints;
-      return { minSelected, maxSelected };
+      return { minSelected, maxSelected, exclusive: exclusiveOptionIdOf(definition) };
     }
     /* v8 ignore next 2 -- unreachable by construction */
     default:

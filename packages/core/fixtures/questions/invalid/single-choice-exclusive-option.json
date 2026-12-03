@@ -1,0 +1,13 @@
+{
+  "description": "a singleChoice option may not stand alone: one choice already excludes the rest",
+  "expected": { "code": "EXCLUSIVE_OPTION_NOT_ALLOWED", "path": ["options", 1, "exclusive"] },
+  "definition": {
+    "type": "singleChoice",
+    "questionId": "q_coverage_level",
+    "label": { "en": "Which coverage level would you like?" },
+    "options": [
+      { "optionId": "opt_basic", "label": { "en": "Basic" } },
+      { "optionId": "opt_none", "label": { "en": "None of these" }, "exclusive": true }
+    ]
+  }
+}

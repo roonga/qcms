@@ -33,8 +33,8 @@ runner still asserts every refusal carries a non-empty one.
 
 `validateAnswer` reports **every** failed constraint rather than the first, so the
 order of the `errors` array is part of the contract: `minLength`, `maxLength`,
-`pattern` for text, bounds before `integer` for a number, and `options` before the
-count bounds for a multi choice.
+`pattern` for text, bounds before `integer` for a number, and `options` then
+`exclusive` before the count bounds for a multi choice.
 
 Presence is never pinned here. `validateAnswer` does not check `required`, which
 is a flow concern (I9), and the submission half carries it.
@@ -80,6 +80,7 @@ asserts rather than trusting this table.
 | The date bounds as calendar order, inclusive, over a leap day | `date-below-min`, `date-above-max`, `date-at-its-bounds-accepted`                                                                                       |
 | The option set and the count bounds                           | `single-choice-unknown-option`, `multi-choice-unknown-option`, `too-few-selected`, `too-many-selected`, `multi-choice-every-failed-constraint-reported` |
 | What the ledger stores for an accepted answer                 | `text-is-nfc-normalized`, `text-is-never-trimmed`, `multi-choice-is-deduplicated`                                                                       |
+| The standalone option, and the bounds it waives alone         | `exclusive-option-alone-is-the-answer`, `exclusive-option-combined-is-refused`, `exclusive-option-alone-waives-min-selected`, `exclusive-option-alone-waives-max-selected`, `exclusive-option-duplicated-stands-alone` |
 
 ## Adding a scenario
 
