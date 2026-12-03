@@ -138,10 +138,9 @@ test.describe("without JavaScript", () => {
       const sessionId = await start(page, consentSlug);
       const submit = page.getByTestId("step-card").locator('form button[type="submit"]').first();
 
-      // The marketing radio group keeps its native `required`, so leaving it blank would
-      // have the browser refuse the submit and nothing would post at all. The privacy box
-      // is left unticked on purpose: the server then refuses the step and the flow stays
-      // here, which is where the retraction has to be posted from.
+      // The marketing radios keep their native `required`, so a blank one has the browser
+      // refuse the submit and nothing posts. Privacy stays unticked on purpose: the server
+      // then refuses the step, and the flow stays here, where the retraction is posted.
       await toggle(page, "Yes, send me offers");
 
       await toggle(page, TERMS_BOX);
