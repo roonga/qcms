@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, fillStable, signInWithTotp, warmSignIn } from "./support/flow.js";
 import { createDraft, field, openPanel } from "./support/questions.js";
 
 test.describe.configure({ mode: "serial" });
@@ -35,6 +35,11 @@ async function openConstraints(page: Page, slug: string): Promise<void> {
   await createDraft(page, slug, "number");
   await openPanel(page, "constraints");
 }
+
+test("the sign-in screen is served before anything types into it", async ({ page }) => {
+  test.setTimeout(300_000);
+  await warmSignIn(page);
+});
 
 test("a scale and whole numbers exclude each other, and the scale survives a reload", async ({
   page,

@@ -60,10 +60,12 @@ test("the scripted field snaps a typed value onto the scale, so nothing is refus
 
 test("the scripted step shows the author's wording when the server refuses the scale", async ({
   page,
+  browserGuard,
 }) => {
   const { authorMessagesSlug, databaseUrl } = readFixtures();
   const db = await openDb(databaseUrl);
   try {
+    browserGuard.expectRequestFailure({ status: 422, url: /\/answers$/ });
     const sessionId = await startAuthorMessages(page, authorMessagesSlug);
     await waitForHydration(page);
 
