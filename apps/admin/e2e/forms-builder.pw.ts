@@ -44,6 +44,7 @@ import {
   optionIds,
   useRowMenu,
 } from "./support/questions.js";
+import { waitForHydration } from "./support/hydration.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
@@ -146,6 +147,7 @@ test("the builder's rules card reads, and every way out of it crosses to the rul
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto(`/forms/${insuranceFormId}`);
 
+  await waitForHydration(page);
   const lens = page.getByTestId("qcms-rules-lens");
   await expect(lens).toBeVisible();
 

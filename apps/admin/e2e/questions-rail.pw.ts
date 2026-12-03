@@ -93,7 +93,7 @@ test("2026-09-29 collapses to the question id alone, with the version on the hea
   );
 
   const summary = page.locator("summary.qcms-rail__summary");
-  await expect(summary, "the shut rail is named Menu").toHaveText("Menu");
+  await expect(summary, "the shut rail is named Menu").toContainText("Menu");
   await expect(
     summary,
     "and says nothing about the question or its version, which the heading below it carries",

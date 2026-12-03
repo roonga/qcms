@@ -119,7 +119,7 @@ async function columnStart(page: Page): Promise<{ readonly left: number; readonl
 }
 
 test.beforeAll(async () => {
-  await createTestAdmin(EMAIL);
+  await createTestAdmin(EMAIL, { siteAdministrator: true });
 });
 
 test("1117 gives every shell screen one rail, and the content column the same left edge at 1440", async ({
@@ -174,9 +174,17 @@ test("1479 draws the same rows on every screen of an area, moving only the curre
     const rows = new Set(Object.values(seen).map((entry) => entry.join(",")));
     expect([...rows], `${area} draws one set of rows: ${JSON.stringify(seen)}`).toHaveLength(1);
     expect(
-      new Set(marks).size,
-      `${area} moves the current mark: ${marks.join(" | ")}`,
-    ).toBeGreaterThan(1);
+      marks.filter((mark) => mark === ""),
+      `${area} marks a row on every screen: ${marks.join(" | ")}`,
+    ).toHaveLength(0);
+    // An area with one screen has one row, and the mark has nowhere else to go.
+    const rowCount = Object.values(seen)[0]?.length ?? 0;
+    if (rowCount > 1) {
+      expect(
+        new Set(marks).size,
+        `${area} moves the current mark: ${marks.join(" | ")}`,
+      ).toBeGreaterThan(1);
+    }
   }
 });
 

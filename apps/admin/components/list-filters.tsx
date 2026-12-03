@@ -25,7 +25,7 @@ export function ListFilters({
       {...(action === undefined ? {} : { action })}
       role="search"
       aria-label={t("filters.title")}
-      className="qcms-list-filters"
+      className="qcms-filters qcms-list-filters"
       data-testid="qcms-list-filters"
     >
       <PinnedDisclosure query="(min-width: 40rem)" className="qcms-list-filters__disclosure">

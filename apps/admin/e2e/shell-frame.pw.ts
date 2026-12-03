@@ -79,8 +79,8 @@ test("the rail toggle collapses the rail to a strip from the keyboard, and the c
 
   const toggle = page.getByTestId("qcms-rail-toggle");
   const rail = page.locator("aside.qcms-rail");
-  // A list rail carries its filters, so the first stop inside it is the search box.
-  const first = rail.getByRole("textbox", { name: "Search" });
+  // The rail is rows only, so the first stop inside it is its first row.
+  const first = rail.getByRole("link").first();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(toggle).toHaveAttribute("aria-controls", "qcms-rail-region");
   await expect(toggle).toHaveAccessibleName("Collapse sidebar");

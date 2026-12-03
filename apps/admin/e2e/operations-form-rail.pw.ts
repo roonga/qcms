@@ -112,8 +112,14 @@ test("every operational screen of one form marks the form in the rail and its ow
     await expect.soft(page, `${screen.path} names its own browser tab`).toHaveTitle(screen.title);
     await expect
       .soft(
-        rail.locator(`.qcms-rail__link[data-rail-item="form:${FORM_ID}"]`),
-        `${screen.path} marks the form's own row as current`,
+        rail.locator(`[data-rail-item="form:${FORM_ID}"]`),
+        `${screen.path} gives the form no rail row of its own`,
+      )
+      .toHaveCount(0);
+    await expect
+      .soft(
+        rail.locator('.qcms-rail__link[data-rail-item="section:forms"]'),
+        `${screen.path} marks the Forms row, which is the picker`,
       )
       .toHaveAttribute("aria-current", "page");
     await expect

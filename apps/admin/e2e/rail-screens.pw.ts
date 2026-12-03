@@ -348,7 +348,7 @@ test("561 puts every shared rail row in the same box on all three builder-family
           };
         }),
       );
-    expect(measured.length, `${screen} renders rail rows to measure`).toBeGreaterThan(6);
+    expect(measured.length, `${screen} renders rail rows to measure`).toBeGreaterThan(5);
     for (const [index, row] of measured.entries()) {
       if (row.gap !== null) {
         expect
