@@ -12,8 +12,8 @@ import {
 import type { DraftStep } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 
-/* The form's own screens stay rail rows until they become tabs inside the screen (issue #1479, Q1),
-   and its steps until the navigator moves into the builder (Q8). */
+/* The form's own screens stay rail rows until they become tabs inside the screen, and its steps
+   until the navigator moves into the builder. */
 export function FormSubtreeRail({
   formId,
   slug,

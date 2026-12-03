@@ -9,8 +9,7 @@ import type { QuestionPanel, QuestionPanelId } from "@/lib/questions/panels";
 import type { QuestionVersion } from "@/lib/questions/types";
 import { versionRailItems } from "@/lib/questions/version-rail";
 
-/* The question's versions and panels stay rail rows until the navigator moves into the screen
-   (issue #1479, Q1 and Q8). */
+/* The question's versions and panels stay rail rows until the navigator moves into the screen. */
 export function QuestionVersionsRail({
   questionId,
   versions,
