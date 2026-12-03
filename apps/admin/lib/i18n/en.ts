@@ -1980,7 +1980,8 @@ export const messages = {
   "forms.assist.definition.field.dateMax": "Latest date",
   "forms.assist.definition.field.minSelected": "Fewest answers to tick",
   "forms.assist.definition.field.maxSelected": "Most answers to tick",
-  "forms.assist.definition.field.exclusive": "Wording when the standalone answer is picked with another",
+  "forms.assist.definition.field.exclusive":
+    "Wording when the standalone answer is picked with another",
   "forms.assist.definition.optionStandsAlone": "stands alone",
   "forms.assist.definition.field.required": "Has to be answered",
   "forms.assist.definition.field.yesLabel": "Wording of the yes answer",

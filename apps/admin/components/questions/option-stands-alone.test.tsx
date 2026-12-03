@@ -26,7 +26,7 @@ function renderGrid(options: readonly ChoiceOptionView[], canStandAlone = true) 
 }
 
 function toggles(): HTMLInputElement[] {
-  return screen.getAllByRole("checkbox") as HTMLInputElement[];
+  return screen.getAllByRole<HTMLInputElement>("checkbox");
 }
 
 describe("the stands-alone toggle", () => {

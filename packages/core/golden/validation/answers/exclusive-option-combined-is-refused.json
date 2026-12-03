@@ -28,10 +28,7 @@
       }
     ]
   },
-  "value": [
-    "opt_alpha",
-    "opt_none"
-  ],
+  "value": ["opt_alpha", "opt_none"],
   "expected": {
     "ok": false,
     "errors": [

@@ -49,12 +49,11 @@ test("the whole-step post is refused, and the message lands on the group", async
 
     const summary = page.getByTestId("error-summary");
     await expect(summary).toBeVisible();
-    await expect(summary.getByRole("link", { hasText: AUTHORED_EXCLUSIVE })).toBeVisible();
+    await expect(summary.getByRole("link").filter({ hasText: AUTHORED_EXCLUSIVE })).toBeVisible();
 
-    expect(
-      (await db.latestAnswers(sessionId)).has(COVER),
-      "a refused answer stores nothing",
-    ).toBe(false);
+    expect((await db.latestAnswers(sessionId)).has(COVER), "a refused answer stores nothing").toBe(
+      false,
+    );
   } finally {
     await db.close();
   }

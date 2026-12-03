@@ -97,8 +97,9 @@ describe("the standalone option's compiled marker (ADR-46)", () => {
         { optionId: "opt_none", label: en("None of these"), exclusive: true },
       ],
     });
-    const children = group.children;
-    expect(Array.isArray(children) ? children.map((child) => child.props) : []).toEqual([
+    const children: readonly A2UINode[] =
+      group.children === undefined || typeof group.children === "string" ? [] : group.children;
+    expect(children.map((child) => child.props)).toEqual([
       { value: "opt_breakdown", label: "Breakdown" },
       { value: "opt_windscreen", label: "Windscreen" },
       { value: "opt_none", label: "None of these" },

@@ -188,9 +188,7 @@ export const EXCLUSIVE_OPTION_QUESTIONS: readonly {
 export const EXCLUSIVE_OPTION_COMPILED_PATH =
   "apps/api/e2e/support/fixtures/exclusive-option.a2ui.json";
 
-export const EXCLUSIVE_OPTION_GOLDEN = readFixture(
-  EXCLUSIVE_OPTION_COMPILED_PATH,
-) as CompiledForm;
+export const EXCLUSIVE_OPTION_GOLDEN = readFixture(EXCLUSIVE_OPTION_COMPILED_PATH) as CompiledForm;
 
 /**
  * `q_rf_plate` is required, which is what makes the Add button's `formnovalidate`

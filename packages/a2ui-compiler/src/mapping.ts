@@ -177,8 +177,7 @@ export function questionToNode(
         props: compact({
           ...base,
           orientation: "vertical",
-          exclusive:
-            exclusiveOptionId === undefined ? undefined : { optionId: exclusiveOptionId },
+          exclusive: exclusiveOptionId === undefined ? undefined : { optionId: exclusiveOptionId },
         }),
         children: question.options.map((option) =>
           checkboxChild(option.optionId, resolve(option.label)),

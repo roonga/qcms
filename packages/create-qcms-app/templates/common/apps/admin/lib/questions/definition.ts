@@ -191,10 +191,10 @@ export function setExclusiveOption(
   stands: boolean,
 ): readonly ChoiceOptionView[] {
   if (index < 0 || index >= options.length) return options;
-  const cleared = options.map(({ exclusive, ...rest }) => {
-    void exclusive;
-    return rest;
-  });
+  const cleared: ChoiceOptionView[] = options.map((option) => ({
+    optionId: option.optionId,
+    label: option.label,
+  }));
   if (!stands) return cleared;
   const marked = cleared.map((option, at) =>
     at === index ? { ...option, exclusive: true as const } : option,

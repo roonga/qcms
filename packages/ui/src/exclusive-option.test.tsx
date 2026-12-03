@@ -10,16 +10,15 @@ import type { A2UIStepDocument } from "./A2UIStepRenderer.tsx";
 
 const COVER = "q_ex_cover";
 
-const form = loadGoldenForms().find((f) => f.version === "v5" && f.form === "exclusive-option");
-if (!form) throw new Error("exclusive-option v5 golden not found");
-
 function isChecked(name: string): boolean {
-  return (screen.getByRole("checkbox", { name }) as HTMLInputElement).checked;
+  return screen.getByRole<HTMLInputElement>("checkbox", { name }).checked;
 }
 
 function coverStep(): A2UIStepDocument {
-  const step = form!.compiled.documents[0];
-  if (step === undefined) throw new Error("no compiled step");
+  const form = loadGoldenForms().find((f) => f.version === "v5" && f.form === "exclusive-option");
+  if (!form) throw new Error("exclusive-option v5 golden not found");
+  const [step] = form.compiled.documents;
+  if (!step) throw new Error("no compiled step");
   return step;
 }
 

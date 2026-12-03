@@ -31,13 +31,9 @@
       "maxSelected": 0
     }
   },
-  "value": [
-    "opt_none"
-  ],
+  "value": ["opt_none"],
   "expected": {
     "ok": true,
-    "value": [
-      "opt_none"
-    ]
+    "value": ["opt_none"]
   }
 }

@@ -31,14 +31,9 @@
       "minSelected": 2
     }
   },
-  "value": [
-    "opt_none",
-    "opt_none"
-  ],
+  "value": ["opt_none", "opt_none"],
   "expected": {
     "ok": true,
-    "value": [
-      "opt_none"
-    ]
+    "value": ["opt_none"]
   }
 }
