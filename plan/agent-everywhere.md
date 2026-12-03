@@ -1,5 +1,7 @@
 # The agent on every admin screen
 
+> Navigation in this paper is superseded by the concepts in `plan/admin-design-contracts.md` section 7; its pointers to sections 7.0 to 7.03, 7a and 7b name subsections that no longer exist.
+
 **Status:** **ruled 2026-10-19 by the Code Owner; decided, not built.** Written against `origin/main` at `1cd3bdf7`.
 **The principle that governs the agent is `docs/agent-principle.md`** (Code Owner, 2026-10-19). This document does not restate it; it implements it. ADR-25 (`docs/adr/admin.md`) records that the decision is governed by that file, and SEC-17 (`docs/SECURITY_DESIGN.md`) is the control.
 This document is the working record behind them: the architecture, the screen inventory, the phasing and the test strategy.

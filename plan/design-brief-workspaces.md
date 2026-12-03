@@ -1,5 +1,7 @@
 # Design brief: the Workspaces area
 
+> Navigation in this paper is superseded by the concepts in `plan/admin-design-contracts.md` section 7; its pointers to sections 7.0 to 7.03, 7a and 7b name subsections that no longer exist.
+
 Workspace access is specified in [`docs/WORKSPACE_ACCESS.md`](../docs/WORKSPACE_ACCESS.md); where this brief differs, that document holds.
 
 ## Problem

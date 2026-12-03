@@ -33,8 +33,8 @@ flowchart TD
   releasing a previously published version to production.
 
 Publishing a draft and publishing an existing version both run through the publish wizard
-at `/forms/{formId}/publish`, reached from the Publish entry on the form's Versions
-screen. The wizard takes a source (the shared draft, or an existing version), the
+at `/forms/{formId}/publish`, reached from Publish in the form's heading
+row. The wizard takes a source (the shared draft, or an existing version), the
 destinations, and one confirmation; it writes nothing before that confirmation and then
 publishes to every destination or to none of them. It lists only the environments the
 operator may publish this form to, and says why an environment it cannot use is not
@@ -50,7 +50,7 @@ production, a draft publishes to production. The review step shows what freezes 
 destination, the version that environment serves now and the version it will serve. A
 test release does not itself prove that manual testing passed. The diagram assumes
 the form is open in both environments. Draft editing belongs to no environment, so the
-Operations selector never decides where a draft is released.
+Operations environment menu never decides where a draft is released.
 
 Publishing from the agent builder (`plan/agent-builder-decisions.md` Q14 and Q16; tasks 113
 and 115) goes through this same wizard and no other path.
@@ -67,7 +67,7 @@ and 115) goes through this same wizard and no other path.
   and lists the steps the assistant made beside it, from the audit rows alone.
 
 After a release, the Operations table is where a released form is operated, and it is the
-only place those screens live. Its environment is the Operations header's own selector, and
+only place those screens live. Its environment is the Operations group's own environment menu, and
 each row offers the contexts the operator holds a read for on that form in that
 environment: its Responses, its Links, its Webhooks and its Availability. A row offers no context
 the operator's grants do not reach, so an account that may only read responses reaches the

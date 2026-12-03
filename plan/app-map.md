@@ -119,4 +119,4 @@ The specs for each step are listed in `apps/admin/e2e/` and `apps/portal/e2e/`. 
 | `/responses`, `/responses/erasures`, `/webhooks`, `/workspaces`, `/workspaces/[id]` | none | `no-section`                                                     | -                                                                   |
 | `/settings`                                                                         | yes  | `nav.qcms-rail.qcms-settings-rail` (`settings-section-rail.tsx`) | panel buttons                                                       |
 
-Contract: `plan/admin-design-contracts.md` §7 (form subtree, plus the question-rail amendments) and §7a (Settings as a written exception). The shared chrome is `components/rail-frame.tsx` and `rail-disclosure.tsx`. The CSS is in `app/globals.css`, near the `.qcms-rail__summary` rules.
+Contract: `plan/admin-design-contracts.md` section 7, the navigation concepts; the table above records the rails as walked, before them. The shared chrome is `components/rail-frame.tsx` and `rail-disclosure.tsx`. The CSS is in `app/globals.css`, near the `.qcms-rail__summary` rules.

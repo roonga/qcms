@@ -137,7 +137,8 @@ One family, `qcms-table`:
 between the heading row and the list, in the order Search, status, type or other, sort. The
 URL carries the state, so a filtered list can be bookmarked and reloaded. Below
 `--bp-compact` the row collapses to a disclosure named "Filters".
-The filter form is a `<form role="search">` with the accessible name "Filters". No filter
+The filter form is a `<form role="search">` with the accessible name "Filters", and the row
+carries the count of active filters. No filter
 sits in the rail.
 
 ## 3. Empty state
@@ -264,7 +265,10 @@ open is absent, never disabled.
 
 - The rail is one frame (`apps/admin/components/rail-frame.tsx`): `<aside>` holding one
   `<nav>`, every row an anchor, 240px wide, under the top bar, sticky, viewport height,
-  scrolling on its own.
+  scrolling on its own. It is a sibling of the capped content column: a width cap governs the
+  content, and the rail is additional to it.
+- The rail is one element at both widths, a disclosure below `--bp-sidebar` and the open
+  column above it, never two copies.
 - A row carries the name its screen carries.
 - No rail row leaves its area, and none is a back row. The breadcrumb is the way back.
 
@@ -278,7 +282,9 @@ row the item was reached from as current. Tabs also switch alternative views of 
   one list is a filter.
 - A form's steps, and a question's versions and editor panels, are positions on one screen,
   not screens. They are a navigator at the start of that screen's content, with their issue
-  counts, their menus and "Add step". A step is a fragment on Form details, never a route.
+  counts, their menus and "Add step". A step is a fragment on Form details, never a route, and Validation is a selection on Form
+  details, not a route. A question's panel rows are derived from
+  `apps/admin/lib/questions/panels.ts`.
 
 **C6. One page header on every screen.** Breadcrumb row (area, section, item; names, not ids;
 last crumb is not a link), then the one heading with a one-line description, with actions at
@@ -386,7 +392,8 @@ does not remember its width across a reload.
   `--font-admin`; the portal keeps `--space-*`, `--type-*` and `--font-portal`. Neither is the
   other's fallback, a value differing between them needs no justification, and neither sheet
   names a counterpart token.
-- Admin headings use the `--admin-type-*` scale, never a raw rem literal.
+- The admin runs Tailwind's default type scale, not the portal's `--type-*` floors
+  (`docs/admin-constraints.md`).
 - A constraint proven for the portal does not transfer to the admin, and is not cited in an
   admin decision without being established for the admin on its own terms. Before citing a
   rule, find where it is stated and check what it is scoped to.
