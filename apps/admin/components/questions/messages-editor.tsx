@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n/en";
 import {
   authoredMessageKeys,
   defaultMessageFor,
+  isConsent,
   localizedDraft,
   messageLabelFor,
   textOf,
@@ -61,6 +62,8 @@ export function MessagesEditor({
   );
 }
 
+/* A consent question has one checkbox, so it has one label and the negative field is not
+   rendered: the kernel refuses a noLabel beside it outright (ADR-36). */
 export function BooleanLabelsEditor({
   definition,
   issues,
@@ -75,32 +78,39 @@ export function BooleanLabelsEditor({
     readonly noLabel?: LocalizedText | undefined;
   }) => void;
 }) {
+  const consent = isConsent(definition);
   return (
     <fieldset className="qcms-fieldset">
       <legend className="qcms-fieldset__legend">
-        {t("questions.editor.booleanLabels")} <HelpTip>{t("questions.booleanLabel.note")}</HelpTip>
+        {t(consent ? "questions.editor.consentLabel" : "questions.editor.booleanLabels")}{" "}
+        <HelpTip>
+          {t(consent ? "questions.consentLabel.note" : "questions.booleanLabel.note")}
+        </HelpTip>
       </legend>
       <div className="qcms-constraints">
         <TextField
-          label={t("questions.booleanLabel.yes")}
-          placeholder={t("questions.booleanLabel.defaultYes")}
+          label={t(consent ? "questions.consentLabel.yes" : "questions.booleanLabel.yes")}
+          placeholder={consent ? "" : t("questions.booleanLabel.defaultYes")}
           value={textOf(definition.yesLabel)}
+          isRequired={consent}
           isDisabled={isFrozen}
           {...fieldErrorProps(issues, "yesLabel")}
           onChange={(next) => {
             onChange({ yesLabel: localizedDraft(next) });
           }}
         />
-        <TextField
-          label={t("questions.booleanLabel.no")}
-          placeholder={t("questions.booleanLabel.defaultNo")}
-          value={textOf(definition.noLabel)}
-          isDisabled={isFrozen}
-          {...fieldErrorProps(issues, "noLabel")}
-          onChange={(next) => {
-            onChange({ noLabel: localizedDraft(next) });
-          }}
-        />
+        {!consent && (
+          <TextField
+            label={t("questions.booleanLabel.no")}
+            placeholder={t("questions.booleanLabel.defaultNo")}
+            value={textOf(definition.noLabel)}
+            isDisabled={isFrozen}
+            {...fieldErrorProps(issues, "noLabel")}
+            onChange={(next) => {
+              onChange({ noLabel: localizedDraft(next) });
+            }}
+          />
+        )}
       </div>
     </fieldset>
   );

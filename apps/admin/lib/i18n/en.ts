@@ -333,6 +333,9 @@ export const messages = {
   "questions.editor.label": "Label",
   "questions.editor.help": "Help text",
   "questions.editor.required": "An answer is required",
+  "questions.editor.consent": "Must be agreed to",
+  "questions.editor.consentNote":
+    "The respondent sees one checkbox instead of Yes and No, and they cannot continue until they tick it. Put the agreement itself in the yes label, a short pointer in the help text and any long notice in the step above the question. The stored answer is true or nothing: a refusal is never recorded, so use an ordinary yes-or-no question where you need to record one.",
   "questions.editor.save": "Save draft",
   "questions.editor.manualModel":
     "This editor does not save automatically. Leaving this page discards unsaved changes.",
@@ -385,6 +388,7 @@ export const messages = {
     "Optional. Leave a field blank and the respondent sees the default shown inside it. A field appears only for a constraint this question carries, so clearing the constraint clears its message too.",
 
   "questions.message.label.required": "Message when no answer is given",
+  "questions.message.label.requiredTrue": "Message when the respondent has not agreed",
   "questions.message.label.minLength": "Message when the answer is too short",
   "questions.message.label.maxLength": "Message when the answer is too long",
   "questions.message.label.pattern": "Message when the answer does not match the pattern",
@@ -398,6 +402,7 @@ export const messages = {
   "questions.message.label.date.max": "Message when the date is too late",
 
   "questions.message.default.required": "This question needs an answer.",
+  "questions.message.default.requiredTrue": "You must agree to continue.",
   "questions.message.default.minLength": "Answer must be at least {n} characters",
   "questions.message.default.maxLength": "Answer must be at most {n} characters",
   "questions.message.default.pattern": "Answer does not match the required format",
@@ -408,6 +413,10 @@ export const messages = {
   "questions.message.default.maxSelected": "Select at most {n} option(s)",
 
   "questions.editor.booleanLabels": "Yes and no labels",
+  "questions.editor.consentLabel": "Agreement",
+  "questions.consentLabel.note":
+    "Required. This is the wording beside the checkbox, so write it as the respondent's own words: \"I agree to the terms of service\". The question label names the group around it and is not the agreement.",
+  "questions.consentLabel.yes": "Wording beside the checkbox",
   "questions.booleanLabel.note":
     "Optional. Leave a field blank and the respondent sees the default shown inside it. Each label falls back on its own, so renaming one leaves the other alone. The stored answer is still true or false, so no rule, export or report changes meaning.",
   "questions.booleanLabel.yes": "Label for the affirmative choice",
@@ -418,12 +427,14 @@ export const messages = {
   /** Rail labels must reuse their panel names; digests are catalog phrases so translations can reorder bounds. */
   "questions.panel.content": "Content",
   "questions.panel.contentRequired": "Required",
+  "questions.panel.contentConsent": "Must be agreed to",
   "questions.panel.contentOptional": "Optional",
   "questions.panel.optionsDigestOne": "{count} option",
   "questions.panel.optionsDigest": "{count} options",
   "questions.panel.messagesDigestOne": "{count} message",
   "questions.panel.messagesDigest": "{count} messages",
   "questions.panel.constraintsNone": "None set",
+  "questions.panel.consentLabelNone": "Not written yet",
   "questions.panel.constraintMin": "min {value}",
   "questions.panel.constraintMax": "max {value}",
 
@@ -1266,6 +1277,10 @@ export const messages = {
     "This rule is shown once per {targetGroup} (up to {targetMax}) and reads all of {readGroup} (up to {readMax}) each time, which is {product} combinations every time anything is answered - above the engine's limit of {budget}. This is about this one rule's cost, not about either group's size: neither maximum is too large, and both groups publish fine without a rule that reads across them. Narrow the rule, or show it somewhere outside {targetGroup}.",
   "forms.issue.tableColumnType":
     "A table column cannot be this question's type. Change the group's presentation to stacked, or use a question of an allowed type.",
+  "forms.issue.consentLabelMissing":
+    "This question must be agreed to and has no wording beside its checkbox. Write the agreement in the question's yes label.",
+  "forms.issue.consentColumn":
+    "A question that must be agreed to cannot be a table column: a cell has no room for the notice or the agreement. Change the group's presentation to stacked.",
 
   /** Warnings do not block publication; keep that distinction from refusal issues. */
   "forms.warning.heading": "Worth a look",
@@ -1275,6 +1290,8 @@ export const messages = {
     "A Choose several answer is only counted once the respondent leaves the group, so a question revealed on the same step appears after they move on rather than as they tick. A target on a later step reveals when they continue.",
   "forms.warning.patternClassSet":
     "This pattern uses a character class the browser and the engine read differently, so it can accept different answers in each. Rewrite the class if the two characters were meant literally.",
+  "forms.warning.consentConditionNeverMatches":
+    "This rule fires when a question that must be agreed to is answered No, which can never happen: such a question stores agreement or nothing at all. Read it as not answered yet instead.",
 
   "forms.error.invalidId": "That is not a valid form ID.",
   "forms.error.invalidLocale": "That is not a locale the engine recognises.",

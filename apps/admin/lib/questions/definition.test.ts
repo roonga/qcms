@@ -237,6 +237,7 @@ describe("VALIDATION_MESSAGE_KEYS", () => {
   it("restates the kernel's canonical key order exactly", () => {
     expect([...VALIDATION_MESSAGE_KEYS]).toEqual([
       "required",
+      "requiredTrue",
       "minLength",
       "maxLength",
       "pattern",

@@ -1,7 +1,7 @@
 import { t, tPlural } from "../i18n/en.ts";
 import { DEFAULT_LOCALE, formatDay } from "../i18n/format.ts";
 
-import { CONSTRAINT_FIELDS, authoredMessageKeys, hasOptions, textOf } from "./definition.ts";
+import { CONSTRAINT_FIELDS, authoredMessageKeys, hasOptions, isConsent, textOf } from "./definition.ts";
 import { fieldPathOf } from "./errors.ts";
 import type { DefinitionIssue, QuestionDefinitionView } from "./types.ts";
 
@@ -48,6 +48,7 @@ export function questionPanels(
       "label",
       "help",
       "required",
+      "constraints.requiredTrue",
       "questionId",
     ]),
   ];
@@ -97,11 +98,15 @@ export function questionPanels(
   }
 
   if (definition.type === "boolean") {
+    // A consent question has one checkbox and so one label; its own panel name says so.
+    const consent = isConsent(definition);
     panels.push(
-      panel("booleanLabels", t("questions.editor.booleanLabels"), booleanDigest(definition), [
-        "yesLabel",
-        "noLabel",
-      ]),
+      panel(
+        "booleanLabels",
+        t(consent ? "questions.editor.consentLabel" : "questions.editor.booleanLabels"),
+        booleanDigest(definition),
+        consent ? ["yesLabel"] : ["yesLabel", "noLabel"],
+      ),
     );
   }
 
@@ -169,6 +174,7 @@ export function panelFromParams(
 }
 
 function contentDigest(definition: QuestionDefinitionView): string {
+  if (isConsent(definition)) return t("questions.panel.contentConsent");
   return definition.required === true
     ? t("questions.panel.contentRequired")
     : t("questions.panel.contentOptional");
@@ -212,6 +218,9 @@ function constraintPart(
 
 function booleanDigest(definition: QuestionDefinitionView): string {
   const yes = textOf(definition.yesLabel);
+  if (isConsent(definition)) {
+    return yes === "" ? t("questions.panel.consentLabelNone") : yes;
+  }
   const no = textOf(definition.noLabel);
   return `${yes === "" ? t("questions.booleanLabel.defaultYes") : yes} / ${
     no === "" ? t("questions.booleanLabel.defaultNo") : no
