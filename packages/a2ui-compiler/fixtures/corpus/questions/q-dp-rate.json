@@ -1,0 +1,6 @@
+{
+  "type": "number",
+  "questionId": "q_dp_rate",
+  "label": { "en": "Rate per kilometre, in dollars" },
+  "constraints": { "min": 0, "max": 9, "decimalPlaces": 6 }
+}

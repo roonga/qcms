@@ -1,0 +1,86 @@
+{
+  "documents": [
+    {
+      "stepId": "stp_amounts",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h1",
+                  "size": "2xl",
+                  "weight": "bold"
+                },
+                "children": "A claim with amounts on a scale"
+              },
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "The amounts"
+              },
+              {
+                "type": "NumberField",
+                "props": {
+                  "label": "Amount payable, in dollars",
+                  "description": "Cents are welcome, to two decimal places.",
+                  "name": "q_dp_amount",
+                  "isRequired": true,
+                  "messages": {
+                    "min": "An amount payable cannot be negative",
+                    "max": "Enter an amount below one million dollars",
+                    "decimalPlaces": "Give dollars and cents, like 1250.00"
+                  },
+                  "minValue": 0,
+                  "maxValue": 999999.99,
+                  "step": 0.01
+                }
+              },
+              {
+                "type": "NumberField",
+                "props": {
+                  "label": "Fuel used on the last trip, in litres",
+                  "name": "q_dp_litres",
+                  "maxValue": 500,
+                  "step": 0.1
+                }
+              },
+              {
+                "type": "NumberField",
+                "props": {
+                  "label": "Rate per kilometre, in dollars",
+                  "name": "q_dp_rate",
+                  "minValue": 0,
+                  "maxValue": 9,
+                  "step": 0.000001
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "compilerVersion": "0.4.0",
+  "a2uiSpecVersion": "1.0.0-preview.7"
+}

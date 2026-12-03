@@ -1,0 +1,13 @@
+{
+  "type": "number",
+  "questionId": "q_dp_amount",
+  "label": { "en": "Amount payable, in dollars" },
+  "help": { "en": "Cents are welcome, to two decimal places." },
+  "required": true,
+  "constraints": { "min": 0, "max": 999999.99, "decimalPlaces": 2 },
+  "messages": {
+    "min": { "en": "An amount payable cannot be negative" },
+    "max": { "en": "Enter an amount below one million dollars" },
+    "decimalPlaces": { "en": "Give dollars and cents, like 1250.00" }
+  }
+}
