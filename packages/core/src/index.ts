@@ -108,6 +108,7 @@ export {
   QuestionVersionRecord,
   QUESTION_TYPES,
   type BooleanQuestionDefinition,
+  type ConsentQuestionDefinition,
   type QuestionType,
   authoredMessageKeys,
   isConsentQuestion,

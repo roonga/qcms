@@ -1,4 +1,4 @@
-import { VALIDATION_MESSAGE_KEYS } from "@roonga/qcms-core";
+import { isConsentQuestion, VALIDATION_MESSAGE_KEYS } from "@roonga/qcms-core";
 import type { LocaleCode, LocalizedText, QuestionDefinition } from "@roonga/qcms-core";
 
 import type { A2UINode } from "./types.js";
@@ -19,6 +19,14 @@ export const SINGLE_CHOICE_SELECT_THRESHOLD = 7;
 /** The wire values a boolean question's two radios carry. */
 export const BOOLEAN_TRUE_VALUE = "true";
 export const BOOLEAN_FALSE_VALUE = "false";
+
+/**
+ * The QCMS-owned consent node (ADR-36): a group carrying the question's `label` as
+ * its name, its `help` as the description, and one checkbox labelled by `yesLabel`.
+ * The vendored `Checkbox` has a label and no description, and a vendored
+ * `CheckboxGroup` would be indistinguishable from a `multiChoice` (ADR-22).
+ */
+export const CONSENT_NODE_TYPE = "Consent";
 
 /**
  * The boolean child-label lexicon, by language subtag with an English fallback.
@@ -139,6 +147,17 @@ export function questionToNode(
         }),
       };
     case "boolean": {
+      if (isConsentQuestion(question)) {
+        // Publish refuses a consent question with no `yesLabel`, so the lexicon
+        // never stands in for an agreement nobody wrote.
+        return {
+          type: CONSENT_NODE_TYPE,
+          props: compact({
+            ...base,
+            yesLabel: question.yesLabel === undefined ? undefined : resolve(question.yesLabel),
+          }),
+        };
+      }
       const lexicon = affirmationFor(locale);
       const yes = question.yesLabel === undefined ? lexicon.yes : resolve(question.yesLabel);
       const no = question.noLabel === undefined ? lexicon.no : resolve(question.noLabel);

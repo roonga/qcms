@@ -284,10 +284,18 @@ export type QuestionType = QuestionDefinition["type"];
 
 export type BooleanQuestionDefinition = Extract<QuestionDefinition, { type: "boolean" }>;
 
-/** A consent question: a `boolean` whose answer must be `true` to be valid (ADR-36). */
+/**
+ * A consent question (ADR-36). An intersection rather than the `boolean` member
+ * itself, so the false branch of the guard below still narrows to a boolean.
+ */
+export type ConsentQuestionDefinition = BooleanQuestionDefinition & {
+  readonly constraints: { readonly requiredTrue: true };
+};
+
+/** A `boolean` whose answer must be `true` to be valid (ADR-36). */
 export function isConsentQuestion(
   definition: QuestionDefinition,
-): definition is BooleanQuestionDefinition {
+): definition is ConsentQuestionDefinition {
   return definition.type === "boolean" && definition.constraints?.requiredTrue === true;
 }
 

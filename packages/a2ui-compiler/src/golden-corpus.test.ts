@@ -91,6 +91,9 @@ const CORPUS: readonly {
   // Appended rather than a new generation: `minLength` on a `longText` is a
   // constraint no earlier corpus form could carry, so no committed output moved.
   { fixture: "long-text-minimum.json", golden: "long-text-minimum.a2ui.json", local: true },
+  // Appended rather than a new generation: only a `boolean` carrying
+  // `requiredTrue` reaches the consent node, and no earlier corpus form has one.
+  { fixture: "consent.json", golden: "consent.a2ui.json", local: true },
 ];
 
 function readJson(...segments: string[]): unknown {

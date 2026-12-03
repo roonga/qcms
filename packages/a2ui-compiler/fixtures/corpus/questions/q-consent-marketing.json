@@ -1,0 +1,8 @@
+{
+  "type": "boolean",
+  "questionId": "q_consent_marketing",
+  "label": { "en": "May we send you offers?" },
+  "required": true,
+  "yesLabel": { "en": "Yes, send me offers" },
+  "noLabel": { "en": "No, do not contact me" }
+}

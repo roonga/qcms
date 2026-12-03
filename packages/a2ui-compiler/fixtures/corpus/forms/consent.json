@@ -1,0 +1,17 @@
+{
+  "formId": "frm_consent",
+  "defaultLocale": "en",
+  "title": { "en": "Consent that must be agreed to" },
+  "steps": [
+    {
+      "stepId": "stp_agreements",
+      "title": { "en": "Before you start" },
+      "items": [
+        { "questionId": "q_consent_terms", "version": 1 },
+        { "questionId": "q_consent_privacy", "version": 1 },
+        { "questionId": "q_consent_marketing", "version": 1 }
+      ]
+    }
+  ],
+  "rules": []
+}
