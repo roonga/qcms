@@ -28,12 +28,20 @@ const samples: { raw: unknown; location: string }[] = [
     },
     location: 'pattern of question "q_policy_number"',
   },
+  {
+    raw: {
+      code: "DATE_BOUNDS_NOT_COMPARABLE",
+      message: "One bound is a fixed date and the other moves with today",
+      path: { question: "q_travel_date" },
+    },
+    location: 'date bounds of question "q_travel_date"',
+  },
 ];
 
 describe("PublishWarning", () => {
   it("codes and union variants stay in lockstep (compile-time)", () => {
     expect(codesInLockstep).toBe(true);
-    expect(PublishWarningCode.options).toHaveLength(2);
+    expect(PublishWarningCode.options).toHaveLength(3);
   });
 
   it("samples cover every code", () => {

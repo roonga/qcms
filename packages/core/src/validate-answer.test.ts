@@ -7,6 +7,7 @@ import {
   type AnswerValue,
   type QuestionDefinition,
   type ValidationConstraint,
+  type ValidationContext,
   type ValidationErrorCode,
 } from "./index.js";
 
@@ -48,8 +49,12 @@ function valueOf(definition: QuestionDefinition, value: unknown): AnswerValue {
   return result.value;
 }
 
-function errorsOf(definition: QuestionDefinition, value: unknown): readonly ValidationError[] {
-  const result = validateAnswer(definition, value);
+function errorsOf(
+  definition: QuestionDefinition,
+  value: unknown,
+  context?: ValidationContext,
+): readonly ValidationError[] {
+  const result = validateAnswer(definition, value, context);
   if (result.ok) {
     throw new Error("expected err, got ok");
   }
@@ -244,6 +249,53 @@ describe("validateAnswer - date", () => {
   it("bounds are inclusive", () => {
     expect(valueOf(constrained, "2000-01-01")).toBe("2000-01-01");
     expect(valueOf(constrained, "2020-12-31")).toBe("2020-12-31");
+  });
+
+  it("a literal bound ignores the supplied day entirely", () => {
+    const result = validateAnswer(constrained, "2010-06-15", { today: "1900-01-01" });
+    expect(result.ok && result.value).toBe("2010-06-15");
+  });
+});
+
+describe("validateAnswer - date bounds relative to today (ADR-45)", () => {
+  const notInTheFuture = question("date", { max: { relativeTo: "today" } });
+  const atLeastEighteen = question("date", {
+    max: { relativeTo: "today", offset: { unit: "years", amount: -18 } },
+  });
+  const notBeforeYesterday = question("date", {
+    min: { relativeTo: "today", offset: { unit: "days", amount: -1 } },
+  });
+
+  it("resolves the bound against the supplied day", () => {
+    const result = validateAnswer(notInTheFuture, "2026-12-04", { today: "2026-12-04" });
+    expect(result.ok && result.value).toBe("2026-12-04");
+    expectErrors(
+      errorsOf(notInTheFuture, "2026-12-05", { today: "2026-12-04" }),
+      [["VALUE_ABOVE_MAX", "max"]],
+    );
+  });
+
+  it("moves with the day, which is the whole point: the same answer flips overnight", () => {
+    expect(validateAnswer(notInTheFuture, "2026-12-05", { today: "2026-12-05" }).ok).toBe(true);
+    expect(validateAnswer(notInTheFuture, "2026-12-05", { today: "2026-12-04" }).ok).toBe(false);
+  });
+
+  it("quotes the resolved date in the built-in message, and never the answer", () => {
+    const [error] = errorsOf(atLeastEighteen, "2020-01-01", { today: "2026-12-04" });
+    expect(error?.message).toContain("2008-12-04");
+    expect(error?.message).not.toContain("2020-01-01");
+  });
+
+  it.each([
+    ["a max", notInTheFuture],
+    ["a min", notBeforeYesterday],
+  ])("%s relative bound with no day supplied is TODAY_NOT_SUPPLIED", (_label, definition) => {
+    expectErrors(errorsOf(definition, "2026-12-04"), [["TODAY_NOT_SUPPLIED", "today"]]);
+    expectErrors(errorsOf(definition, "2026-12-04", {}), [["TODAY_NOT_SUPPLIED", "today"]]);
+  });
+
+  it("refuses the encoding before it reaches the missing day", () => {
+    expectErrors(errorsOf(notInTheFuture, "04/12/2026"), [["INVALID_DATE_ANSWER", "encoding"]]);
   });
 });
 

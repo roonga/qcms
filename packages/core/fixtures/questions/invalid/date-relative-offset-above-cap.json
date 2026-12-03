@@ -1,0 +1,13 @@
+{
+  "description": "a relative date bound's offset must stay within 200 years of today",
+  "expected": {
+    "code": "DATE_OFFSET_ABOVE_CAP",
+    "path": ["constraints", "min", "offset", "amount"]
+  },
+  "definition": {
+    "type": "date",
+    "questionId": "q_dob",
+    "label": { "en": "Date of birth" },
+    "constraints": { "min": { "relativeTo": "today", "offset": { "unit": "days", "amount": -73051 } } }
+  }
+}
