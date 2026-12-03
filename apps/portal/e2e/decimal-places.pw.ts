@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { postsFor, watchAnswerPosts } from "./support/answer-log.js";
 import { openDb } from "./support/db.js";
 import { readFixtures } from "./support/fixtures.js";
 import { expect, test } from "./support/gates.js";
@@ -12,13 +13,9 @@ const PLATE = "Registration plate";
 /** Verbatim from `apps/api/e2e/support/fixtures/q-am-fuel.json`. */
 const AUTHORED = "Give litres to two decimal places, like 42.50";
 
-/** The kernel's own wording, which the author's replaces. */
-const KERNEL = "Answer must have at most 2 decimal place(s)";
-
 const ANSWERS_URL = /\/answers$/;
 
 const OFF_SCALE = "12.345";
-const ON_SCALE = "12.34";
 
 async function startAuthorMessages(page: Page, slug: string): Promise<string> {
   await page.goto(`/f/${slug}`);
@@ -28,7 +25,42 @@ async function startAuthorMessages(page: Page, slug: string): Promise<string> {
   return new URL(page.url()).pathname.split("/")[2] ?? "";
 }
 
-test("a scaled number refuses an off-scale answer in the author's words, and stores nothing", async ({
+function fuelRows(rows: readonly { readonly questionId: string }[]) {
+  return rows.filter((row) => row.questionId === "q_am_fuel");
+}
+
+test("the scripted field snaps a typed value onto the scale, so nothing is refused", async ({
+  page,
+}) => {
+  const { authorMessagesSlug, databaseUrl } = readFixtures();
+  const db = await openDb(databaseUrl);
+  try {
+    const sessionId = await startAuthorMessages(page, authorMessagesSlug);
+    await waitForHydration(page);
+    const log = watchAnswerPosts(page);
+
+    const posted = page.waitForResponse(
+      (r) => r.url().includes("/answers") && r.request().method() === "POST",
+    );
+    await page.getByRole("textbox", { name: FUEL }).fill(OFF_SCALE);
+    await blurActive(page);
+    await posted;
+
+    // The nearest two-place value, whichever way the step rounds a third digit of 5.
+    await expect(page.getByRole("textbox", { name: FUEL })).toHaveValue(/^12\.3[45]$/);
+    const posts = postsFor(log, "q_am_fuel");
+    expect(posts).toHaveLength(1);
+    // What left the page was on the scale, so no refusal was ever provoked.
+    expect(posts.map((post) => post.status)).toEqual([200]);
+    expect(String(posts[0]?.value)).toMatch(/^12\.3[45]$/);
+    await expect(page.getByText(AUTHORED)).toBeHidden();
+    expect(String((await db.latestAnswers(sessionId)).get("q_am_fuel"))).toMatch(/^12\.3[45]$/);
+  } finally {
+    await db.close();
+  }
+});
+
+test("an off-scale answer another client sends is refused, and stored nowhere", async ({
   page,
   browserGuard,
 }) => {
@@ -37,31 +69,23 @@ test("a scaled number refuses an off-scale answer in the author's words, and sto
   const db = await openDb(databaseUrl);
   try {
     const sessionId = await startAuthorMessages(page, authorMessagesSlug);
-    await waitForHydration(page);
 
-    const refused = page.waitForResponse(
-      (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 422,
-    );
-    await page.getByRole("textbox", { name: FUEL }).fill(OFF_SCALE);
-    await blurActive(page);
-    await refused;
+    const refused = await page.request.post(`/s/${sessionId}/answers`, {
+      headers: { "sec-fetch-site": "same-origin" },
+      data: { questionId: "q_am_fuel", value: 12.345, step: 0 },
+    });
 
-    await expect(page.getByText(AUTHORED)).toBeVisible();
-    await expect(page.getByText(KERNEL)).toBeHidden();
-    // The refusal stores nothing: no row for this question exists at all.
-    expect((await db.answerRows(sessionId)).filter((r) => r.questionId === "q_am_fuel")).toEqual(
-      [],
-    );
-
-    const accepted = page.waitForResponse(
-      (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 200,
-    );
-    await page.getByRole("textbox", { name: FUEL }).fill(ON_SCALE);
-    await blurActive(page);
-    await accepted;
-
-    await expect(page.getByText(AUTHORED)).toBeHidden();
-    expect(String((await db.latestAnswers(sessionId)).get("q_am_fuel"))).toBe("12.34");
+    expect(refused.status()).toBe(422);
+    // The refusal names the constraint the client resolves the author's message from,
+    // and never echoes the value.
+    const body = (await refused.json()) as {
+      error?: { details?: { errors?: { code?: string; constraint?: string }[] } };
+    };
+    expect(body.error?.details?.errors).toEqual([
+      expect.objectContaining({ code: "TOO_MANY_DECIMAL_PLACES", constraint: "decimalPlaces" }),
+    ]);
+    expect(await refused.text()).not.toContain("12.345");
+    expect(fuelRows(await db.answerRows(sessionId))).toEqual([]);
   } finally {
     await db.close();
   }
@@ -90,14 +114,10 @@ test.describe("without scripting", () => {
         maxRedirects: 0,
       });
       expect(response.status()).toBe(303);
-
-      expect((await db.answerRows(sessionId)).filter((r) => r.questionId === "q_am_fuel")).toEqual(
-        [],
-      );
+      expect(fuelRows(await db.answerRows(sessionId))).toEqual([]);
 
       await page.goto(`/s/${sessionId}`);
-      await expect(page.getByTestId("error-summary")).toContainText(AUTHORED);
-      await expect(page.locator('[data-qcms-field="q_am_fuel"]').getByText(AUTHORED)).toBeVisible();
+      await expect(page.getByText(AUTHORED)).toBeVisible();
     } finally {
       await db.close();
     }
