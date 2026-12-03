@@ -191,9 +191,15 @@ describe("refusalTarget", () => {
     expect(refusalTarget(steps, { stepId: "stp_hidden" }, here)).toEqual({ kind: "default" });
   });
 
-  it("falls back for an unknown step and for a refusal naming none", () => {
-    expect(refusalTarget(steps, { stepId: "stp_nowhere" }, here)).toEqual({ kind: "default" });
-    expect(refusalTarget(steps, {}, here)).toEqual({ kind: "default" });
+  it("moves nobody for a refusal naming no step, or one the rail does not hold", () => {
+    // `UNKNOWN_QUESTION` and `FLOW_EVALUATION_FAILED` name no step, and a cursor-less
+    // read of a flow with nothing left serves no view, so the whole-form refusal stands
+    // where it is rather than taking the respondent past the end of the form.
+    expect(refusalTarget(steps, {}, here)).toEqual({ kind: "current" });
+    expect(refusalTarget(steps, { stepId: "stp_nowhere" }, here)).toEqual({ kind: "current" });
+    expect(refusalTarget(steps, { stepId: "stp_nowhere", viewOffset: 2 }, here)).toEqual({
+      kind: "current",
+    });
   });
 
   it("names an EARLIER view of the rendered step, counted back from where we stand", () => {

@@ -116,8 +116,8 @@ export function readSubmitRefusal(details: unknown): SubmitRefusal {
 /**
  * Where to take the respondent, from the rail the API already sends. `view` is an
  * explicit cursor, the refused step's first view plus the refused instance's offset
- * within it; `current` is the rendered view itself; `default` is no cursor, so the API
- * serves the first incomplete view.
+ * within it; `current` is the page already on screen, so nobody moves; `default` is no
+ * cursor, so the API serves the first incomplete view.
  */
 export type RefusalTarget =
   | { readonly kind: "view"; readonly cursor: number }
@@ -156,7 +156,10 @@ export function refusalTarget(
 ): RefusalTarget {
   const entry =
     refusal.stepId === undefined ? undefined : steps.find((step) => step.stepId === refusal.stepId);
-  if (entry === undefined) return { kind: "default" };
+  // A refusal the rail cannot place, naming no step or one this version does not hold,
+  // moves nobody: there is no page it belongs to, and a cursor-less read of a flow with
+  // nothing left serves no view at all.
+  if (entry === undefined) return { kind: "current" };
   const { viewOffset } = refusal;
   if (entry.cursor !== null) return { kind: "view", cursor: entry.cursor + (viewOffset ?? 0) };
   if (entry.state !== "current") return { kind: "default" };
