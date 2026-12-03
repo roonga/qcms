@@ -2,38 +2,46 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-export function RailDisclosure({ children }: { readonly children: ReactNode }) {
+/** A disclosure held open, with an inert summary, at and above `query`. */
+export function PinnedDisclosure({
+  query,
+  className,
+  children,
+}: {
+  readonly query: string;
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
   const [open, setOpen] = useState(true);
   const [ready, setReady] = useState(false);
   const [pinned, setPinned] = useState(false);
 
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 64rem)");
+    const media = window.matchMedia(query);
     const sync = (): void => {
-      setPinned(query.matches);
+      setPinned(media.matches);
       // Recompute the default only when crossing the responsive boundary; ordinary rerenders must preserve the
       // reader's toggle.
-      setOpen(query.matches);
+      setOpen(media.matches);
       setReady(true);
     };
     sync();
-    query.addEventListener("change", sync);
+    media.addEventListener("change", sync);
     return () => {
-      query.removeEventListener("change", sync);
+      media.removeEventListener("change", sync);
     };
-  }, []);
+  }, [query]);
 
   return (
     <details
-      className="qcms-rail__disclosure"
+      className={className}
       open={open}
-      // Preserve the user's disclosure choice across builder rerenders; recomputing it on every edit would close
-      // the rail.
+      // Preserve the reader's choice across rerenders; recomputing it on every render would shut the disclosure.
       onToggle={(event) => {
         setOpen(event.currentTarget.open);
       }}
       // Preventing the summary click also covers Enter and Space, whose native action dispatches click. Only this
-      // disclosure own summary: nested accordions inside the rail must still toggle.
+      // disclosure's own summary: nested accordions must still toggle.
       onClickCapture={(event) => {
         if (!pinned) return;
         const summary = (event.target as HTMLElement).closest("summary");

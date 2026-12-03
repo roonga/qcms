@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { Alert, Card } from "@/components/kit";
-import { VersionLifecycleActions } from "@/components/questions/lifecycle-actions";
+import {
+  NewVersionAction,
+  VersionLifecycleActions,
+} from "@/components/questions/lifecycle-actions";
 import { QuestionEditor } from "@/components/questions/question-editor";
 import { QuestionPreview } from "@/components/questions/question-preview";
 import { QuestionSave } from "@/components/questions/question-save";
@@ -77,6 +80,12 @@ export default async function QuestionDetailPage({
    control. */}
         <div className="qcms-question-head__lifecycle">
           <HeadingMarker control={["question.save", "question.lifecycle"]}>
+            <NewVersionAction
+              action={lifecycleAction}
+              questionId={detail.data.questionId}
+              version={selected.version}
+              latestVersion={latestVersion}
+            />
             <VersionLifecycleActions
               action={lifecycleAction}
               questionId={detail.data.questionId}

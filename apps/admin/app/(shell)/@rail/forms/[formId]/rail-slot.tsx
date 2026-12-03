@@ -1,5 +1,4 @@
 import { FormSubtreeRail } from "@/components/forms/form-subtree-rail";
-import { RailAddStep } from "@/components/forms/rail-add-step";
 import { RailSteps } from "@/components/forms/rail-steps";
 import { RememberWorkspace } from "@/components/shell/shell-chrome";
 import type { RailCurrent, RailItem } from "@/lib/forms/subtree-rail";
@@ -33,7 +32,6 @@ export async function FormRailSlot({
         formId={rail.formId}
         slug={rail.slug}
         title={rail.title}
-        status={rail.status}
         steps={rail.steps}
         issueCounts={rail.issueCounts}
         current={current}
@@ -41,7 +39,6 @@ export async function FormRailSlot({
         renderSteps={(item: RailItem, steps: readonly RailItem[]) => (
           <RailSteps item={item} serverItems={steps} />
         )}
-        actions={<RailAddStep builderHref={`/forms/${encodeURIComponent(rail.formId)}`} />}
       />
     </>
   );

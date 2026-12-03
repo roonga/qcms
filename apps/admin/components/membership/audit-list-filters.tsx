@@ -1,5 +1,5 @@
 import { Select } from "@/components/kit";
-import { RailFilters } from "@/components/rail-filters";
+import { ListFilters } from "@/components/list-filters";
 import { t } from "@/lib/i18n/en";
 import {
   AUDIT_FILTER_KINDS,
@@ -9,8 +9,8 @@ import {
 } from "@/lib/membership/audit-filters";
 import type { AuditActor } from "@/lib/membership/types";
 
-/** The audit's own filters, in the rail's Filters form: the act the API narrows on, then the person. */
-export function AuditRailFilters({
+/** The audit's own filters, above its list: the act the API narrows on, then the person. */
+export function AuditListFilters({
   filters,
   actors,
   clearHref,
@@ -23,7 +23,7 @@ export function AuditRailFilters({
   const people = auditActorChoices(actors, filters.actor);
 
   return (
-    <RailFilters activeCount={filters.activeCount} clearHref={clearHref}>
+    <ListFilters activeCount={filters.activeCount} clearHref={clearHref}>
       <Select
         name="kind"
         label={t("membership.audit.filter.kind")}
@@ -53,6 +53,6 @@ export function AuditRailFilters({
           ]}
         />
       )}
-    </RailFilters>
+    </ListFilters>
   );
 }

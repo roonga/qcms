@@ -14,7 +14,7 @@ import { permitsPath, WORKSPACES_PATH } from "@/lib/shell/modes";
 
 /** Only a caller who manages no workspace ever renders this screen, so the area is singular here. */
 export function generateMetadata(): Metadata {
-  return pageMetadata(t(workspaceAreaLabel(false)));
+  return pageMetadata(t(workspaceAreaLabel()));
 }
 
 export default async function WorkspacesPage() {
@@ -31,7 +31,7 @@ export default async function WorkspacesPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <h1 className="text-xl font-semibold text-(--color-text)">{t(workspaceAreaLabel(false))}</h1>
+      <h1 className="text-xl font-semibold text-(--color-text)">{t(workspaceAreaLabel())}</h1>
 
       {!workspaces.ok && (
         <Alert variant="error">

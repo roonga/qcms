@@ -22,7 +22,7 @@ interface PendingLeave {
 
 function areaName(destination: LeaveDestination, multipleWorkspaces: boolean): string {
   if (destination === "elsewhere") return t("shell.leave.area.elsewhere");
-  if (destination === "workspaces") return t(workspaceAreaLabel(multipleWorkspaces));
+  if (destination === "workspaces") return t(workspaceAreaLabel());
   return t(`nav.${destination}`);
 }
 

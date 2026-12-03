@@ -4,11 +4,11 @@ export const messages = {
   /** Name the rail subject without repeating the navigation role a screen reader already announces. */
   "rail.sections": "{subject} sections",
 
-  "rail.filters": "Filters",
-  "rail.filters.activeOne": "1 active",
-  "rail.filters.active": "{count} active",
-  "rail.filters.apply": "Apply",
-  "rail.filters.clear": "Clear filters",
+  "filters.title": "Filters",
+  "filters.activeOne": "1 active",
+  "filters.active": "{count} active",
+  "filters.apply": "Apply",
+  "filters.clear": "Clear filters",
 
   "rail.collapse": "Collapse sidebar",
   "rail.expand": "Expand sidebar",
@@ -17,6 +17,7 @@ export const messages = {
   "rail.menu": "Menu",
   "help.label": "More information",
   "help.named": "Help: {label}",
+  /** The one row of each authoring area rail, which names the area's list. */
   "rail.allQuestions": "All questions",
   "rail.allForms": "All forms",
 

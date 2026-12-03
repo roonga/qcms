@@ -1,59 +1,46 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { RailCount, RailFrame } from "@/components/rail-frame";
+import { RailFrame } from "@/components/rail-frame";
 import {
   formDisplayName,
   formSubtreeRail,
   issueCountLabel,
-  railIssueTotal,
   type RailCurrent,
   type RailItem,
 } from "@/lib/forms/subtree-rail";
-import type { DraftStep, FormAvailability } from "@/lib/forms/types";
+import type { DraftStep } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 
+/* The form's own screens stay rail rows until they become tabs inside the screen (issue #1479, Q1),
+   and its steps until the navigator moves into the builder (Q8). */
 export function FormSubtreeRail({
   formId,
   slug,
   title,
-  status,
   steps,
   issueCounts,
   current,
   offersMove,
   renderSteps,
-  actions,
 }: {
   readonly formId: string;
   readonly slug: string;
   readonly title: string;
-  readonly status: FormAvailability;
   readonly steps: readonly DraftStep[];
   readonly issueCounts: ReadonlyMap<string, number>;
   readonly current: RailCurrent;
   /** Move form is a row only where there is another workspace to move to. */
   readonly offersMove: boolean;
   readonly renderSteps?: (item: RailItem, steps: readonly RailItem[]) => ReactNode;
-  readonly actions?: ReactNode;
 }) {
   const groups = formSubtreeRail({ formId, slug, title, steps, issueCounts, current, offersMove });
-  const issues = railIssueTotal(groups);
   const name = formDisplayName(title, slug);
 
   return (
     <RailFrame
-      subject={name}
-      context={{ href: "/forms", label: t("rail.allForms") }}
-      label={name}
+      subject={t("forms.title")}
       crumbs={{ form: name }}
-      tag={
-        <span className={`qcms-tag qcms-tag--form-${status}`} data-status={status}>
-          {t(`forms.status.${status}`)}
-        </span>
-      }
-      {...(issues > 0 ? { count: <RailCount>{issueCountLabel(issues)}</RailCount> } : {})}
-      {...(actions === undefined ? {} : { actions })}
       sections={
         <RailGroup
           label={t("forms.rail.sections")}

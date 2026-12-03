@@ -1,12 +1,7 @@
-import { QuestionsListRail } from "@/components/questions/questions-list-rail";
-import { readQuestionListFilters } from "@/lib/questions/list-filters";
+import { QuestionsAreaRail } from "@/components/area-rails";
 import { requireAdminSession } from "@/lib/server/session";
 
-export default async function QuestionsListRailSlot({
-  searchParams,
-}: {
-  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function QuestionsListRailSlot() {
   await requireAdminSession();
-  return <QuestionsListRail filters={readQuestionListFilters(await searchParams)} />;
+  return <QuestionsAreaRail />;
 }

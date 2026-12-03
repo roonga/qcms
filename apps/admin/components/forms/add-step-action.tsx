@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, Dialog, TextField } from "@/components/kit";
@@ -10,7 +9,8 @@ import { t } from "@/lib/i18n/en";
 
 export const ADD_STEP_HASH = "#new-step";
 
-export function RailAddStep({ builderHref }: { readonly builderHref: string }) {
+/** Add step, in the builder's heading row: it acts on the draft the screen holds. */
+export function AddStepAction() {
   const builder = useBuilderRail();
   const requests = useAddStepRequests();
   const [adding, setAdding] = useState(false);
@@ -36,13 +36,7 @@ export function RailAddStep({ builderHref }: { readonly builderHref: string }) {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }, []);
 
-  if (builder === undefined) {
-    return (
-      <Link href={`${builderHref}${ADD_STEP_HASH}`} className="qcms-rail__action-link">
-        {t("forms.steps.add")}
-      </Link>
-    );
-  }
+  if (builder === undefined) return null;
 
   return (
     <>

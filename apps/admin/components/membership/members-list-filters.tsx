@@ -1,10 +1,10 @@
 import { Select, TextField } from "@/components/kit";
-import { RailFilters } from "@/components/rail-filters";
+import { ListFilters } from "@/components/list-filters";
 import { t } from "@/lib/i18n/en";
 import { ACCESS_SEARCH_MAX_LENGTH } from "@/lib/membership/access-patterns";
 import { MEMBER_STATUSES, type MemberFilters } from "@/lib/membership/people";
 
-export function MembersRailFilters({
+export function MembersListFilters({
   filters,
   groups,
   clearHref,
@@ -15,7 +15,7 @@ export function MembersRailFilters({
 }) {
   const any = { label: t("access.filter.any"), value: "" };
   return (
-    <RailFilters activeCount={filters.activeCount} clearHref={clearHref}>
+    <ListFilters activeCount={filters.activeCount} clearHref={clearHref}>
       <TextField
         name="q"
         type="text"
@@ -57,6 +57,6 @@ export function MembersRailFilters({
           })),
         ]}
       />
-    </RailFilters>
+    </ListFilters>
   );
 }

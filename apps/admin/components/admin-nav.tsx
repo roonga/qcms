@@ -87,7 +87,7 @@ export function AdminNav({
           <li>
             <NavLink
               href={WORKSPACES_PATH}
-              label={t(workspaceAreaLabel(multipleWorkspaces))}
+              label={t(workspaceAreaLabel())}
               pathname={pathname}
               mode="workspaces"
             />
