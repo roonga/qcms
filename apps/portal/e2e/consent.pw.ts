@@ -22,6 +22,12 @@ function termsBox(page: Page) {
   return page.getByRole("group", { name: TERMS }).getByRole("checkbox", { name: TERMS_BOX });
 }
 
+/* The vendored Checkbox draws its box as a div over the input, so a click on the input is
+   intercepted. A respondent clicks the wording, which is what this does. */
+function toggle(page: Page, boxLabel: string) {
+  return page.getByText(boxLabel, { exact: true }).click();
+}
+
 test("a consent question is one checkbox inside a named group, never a Yes and No pair", async ({
   page,
 }) => {
@@ -50,14 +56,14 @@ test("ticking records true and unticking retracts it, never recording false", as
     const recorded = page.waitForResponse(
       (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 200,
     );
-    await termsBox(page).click();
+    await toggle(page, TERMS_BOX);
     await recorded;
     await expect(termsBox(page)).toBeChecked();
 
     const retracted = page.waitForResponse(
       (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 200,
     );
-    await termsBox(page).click();
+    await toggle(page, TERMS_BOX);
     await retracted;
     await expect(termsBox(page)).not.toBeChecked();
 
@@ -103,8 +109,8 @@ test.describe("without JavaScript", () => {
       // has agreed and then unticked unable to post the retraction (ADR-33).
       await expect(box).not.toHaveAttribute("required", "");
 
-      await page.getByRole("checkbox", { name: PRIVACY_BOX }).check();
-      await page.getByRole("radio", { name: "Yes, send me offers" }).check();
+      await toggle(page, PRIVACY_BOX);
+      await toggle(page, "Yes, send me offers");
       await page.getByTestId("step-card").locator('form button[type="submit"]').first().click();
 
       await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
@@ -132,12 +138,18 @@ test.describe("without JavaScript", () => {
       const sessionId = await start(page, consentSlug);
       const submit = page.getByTestId("step-card").locator('form button[type="submit"]').first();
 
-      await termsBox(page).check();
+      // The marketing radio group keeps its native `required`, so leaving it blank would
+      // have the browser refuse the submit and nothing would post at all. The privacy box
+      // is left unticked on purpose: the server then refuses the step and the flow stays
+      // here, which is where the retraction has to be posted from.
+      await toggle(page, "Yes, send me offers");
+
+      await toggle(page, TERMS_BOX);
       await submit.click();
       await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
       expect((await db.latestAnswers(sessionId)).get("q_cs_terms")).toBe(true);
 
-      await termsBox(page).uncheck();
+      await toggle(page, TERMS_BOX);
       await submit.click();
       await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
 
