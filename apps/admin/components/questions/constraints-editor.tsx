@@ -42,11 +42,18 @@ function ConstraintNumber({
   issues,
   isFrozen,
   step,
+  minValue,
+  maxValue,
+  patch,
 }: PanelProps & {
   readonly field: keyof ConstraintsView;
   readonly label: string;
   readonly value: number | undefined;
   readonly step?: number;
+  readonly minValue?: number;
+  readonly maxValue?: number;
+  /* What else changes when this field does, for a constraint that excludes another. */
+  readonly patch?: (next: number | undefined) => ConstraintsView;
 }) {
   return (
     <NumberField
@@ -54,9 +61,12 @@ function ConstraintNumber({
       isDisabled={isFrozen}
       value={numberOrNaN(value)}
       {...optionalProp("step", step)}
+      {...optionalProp("minValue", minValue)}
+      {...optionalProp("maxValue", maxValue)}
       {...fieldErrorProps(issues, `constraints.${field}`)}
       onChange={(next) => {
-        onChange({ ...constraints, [field]: numberOrUndefined(next) });
+        const value = numberOrUndefined(next);
+        onChange(patch === undefined ? { ...constraints, [field]: value } : patch(value));
       }}
     />
   );
@@ -243,6 +253,8 @@ function LongTextPanel(props: PanelProps) {
   );
 }
 
+/* Whole numbers and a decimal scale are two spellings of the same thing, and the kernel
+   refuses a definition carrying both, so choosing one here clears the other. */
 function NumberPanel(props: PanelProps) {
   const { constraints, onChange, isFrozen } = props;
   return (
@@ -259,13 +271,33 @@ function NumberPanel(props: PanelProps) {
         label={t("questions.constraint.max")}
         value={typeof constraints.max === "number" ? constraints.max : undefined}
       />
+      <FieldHelp help={t("questions.constraint.decimalPlacesHint")}>
+        <ConstraintNumber
+          {...props}
+          field="decimalPlaces"
+          label={t("questions.constraint.decimalPlaces")}
+          value={constraints.decimalPlaces}
+          step={1}
+          minValue={1}
+          maxValue={6}
+          patch={(next) => ({
+            ...constraints,
+            decimalPlaces: next,
+            ...(next === undefined ? {} : { integer: false }),
+          })}
+        />
+      </FieldHelp>
       <div className="qcms-constraints__wide">
         <Checkbox
           label={t("questions.constraint.integer")}
           isSelected={constraints.integer === true}
           isDisabled={isFrozen}
           onChange={(selected) => {
-            onChange({ ...constraints, integer: selected });
+            onChange({
+              ...constraints,
+              integer: selected,
+              ...(selected ? { decimalPlaces: undefined } : {}),
+            });
           }}
         />
       </div>

@@ -36,6 +36,8 @@ export interface ConstraintsView {
   readonly max?: number | string | undefined;
 
   readonly integer?: boolean | undefined;
+  // Mutually exclusive with integer: the kernel refuses a definition carrying both.
+  readonly decimalPlaces?: number | undefined;
 
   readonly minSelected?: number | undefined;
 
@@ -51,6 +53,7 @@ export const VALIDATION_MESSAGE_KEYS = [
   "min",
   "max",
   "integer",
+  "decimalPlaces",
   "minSelected",
   "maxSelected",
 ] as const;

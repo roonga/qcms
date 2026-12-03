@@ -39,6 +39,11 @@ describe("a scaled number field shows the whole scale", () => {
     expect(displayed()).toBe("0.1234");
   });
 
+  it("shows the deepest scale a question may carry", () => {
+    renderSeeded(scaledStep(0.000001), { q_amount: 0.123456 });
+    expect(displayed()).toBe("0.123456");
+  });
+
   it("shows a value as typed rather than padded to the scale", () => {
     renderSeeded(scaledStep(0.01), { q_amount: 12.5 });
     expect(displayed()).toBe("12.5");
