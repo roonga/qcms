@@ -34,6 +34,11 @@ export interface A2UIStepRendererProps {
   readonly onBlur?: (name: string) => void;
   /** BCP-47; compiled text is already resolved. */
   readonly locale?: string;
+  /**
+   * The server's calendar day, `YYYY-MM-DD`, from the step response (ADR-45).
+   * A date bound relative to today is drawn from it and never from the browser clock.
+   */
+  readonly today?: string;
   /** The document's `a2uiSpecVersion`, which selects the render generation. */
   readonly specVersion?: string;
   /** Render-time only; the stored document is never mutated (ADR-18). */
@@ -67,6 +72,7 @@ export function A2UIStepRenderer({
   onChange = noop,
   onBlur = noop,
   locale: requestedLocale = "en-US",
+  today,
   specVersion,
   nativeSubmit,
   headingLevelOffset = 0,
@@ -89,10 +95,11 @@ export function A2UIStepRenderer({
       onBlur,
       locale,
       native,
+      ...(today !== undefined ? { today } : {}),
       ...(formAction !== undefined ? { formAction } : {}),
       ...(formHiddenFields !== undefined ? { formHiddenFields } : {}),
     }),
-    [values, errors, onChange, onBlur, locale, native, formAction, formHiddenFields],
+    [values, errors, onChange, onBlur, locale, native, today, formAction, formHiddenFields],
   );
   // Render-time only (ADR-18). Order is load-bearing: the group label the expansion
   // emits must be in the tree before demotion, and demotion must see only the compiled

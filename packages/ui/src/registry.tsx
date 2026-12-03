@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ComponentProps, FocusEvent, ReactNode } from "react";
 import { FormContext } from "react-aria-components";
 
-import { withAuthorMessages } from "./author-messages.ts";
+import { AUTHOR_MESSAGES_PROP, AuthorMessagesSchema, withAuthorMessages } from "./author-messages.ts";
 import {
   Checkbox,
   CheckboxGroup,
@@ -28,12 +28,20 @@ import type { TextAreaNode } from "./components/a2ui/text-area/index.ts";
 import { TextField, TextFieldSchema } from "./components/a2ui/text-field/index.ts";
 import type { TextFieldNode } from "./components/a2ui/text-field/index.ts";
 import { SubmitButton, SubmitButtonSchema } from "./components/submit/index.ts";
+import {
+  DATE_BOUNDS_PROP,
+  DateBoundsSchema,
+  dateBoundsOf,
+  resolveRelativeDateBound,
+} from "./date-bounds.ts";
+import type { RelativeDateBound } from "./date-bounds.ts";
 import type { A2UIAnswerValue } from "./field-context.tsx";
-import { useQcmsField, useQcmsNativeSubmit } from "./field-context.tsx";
+import { useQcmsField, useQcmsNativeSubmit, useQcmsToday } from "./field-context.tsx";
 import { FormField } from "./form-field.tsx";
 import { Honeypot } from "./honeypot/Honeypot.tsx";
 import { HoneypotSchema } from "./honeypot/honeypot.schema.ts";
 import { NativeDateField } from "./native-date-field.tsx";
+import { withQcmsProps } from "./qcms-props.ts";
 import { NativeNumberField } from "./native-number-field.tsx";
 import { NativeSelectField } from "./native-select-field.tsx";
 import { RepeatCell } from "./repeat/RepeatCell.tsx";
@@ -270,12 +278,35 @@ function dateInputIsComplete(container: HTMLElement): boolean {
 type DatePickerProps = NonNullable<DatePickerNode["props"]>;
 
 /**
+ * The bounds the vendored control is given: the stored literal ones, with a
+ * relative bound resolved from the SERVER's day (ADR-45). With no day served a
+ * relative bound draws nothing rather than falling back on the browser clock,
+ * which is the one clock the respondent could set.
+ */
+function resolvedBounds(
+  props: Readonly<DatePickerProps>,
+  today: string | undefined,
+): { minValue?: string; maxValue?: string } {
+  const relative = dateBoundsOf(props);
+  const resolve = (bound: RelativeDateBound | undefined): string | undefined =>
+    bound === undefined || today === undefined ? undefined : resolveRelativeDateBound(bound, today);
+  const minValue = resolve(relative?.min) ?? props.minValue;
+  const maxValue = resolve(relative?.max) ?? props.maxValue;
+  return {
+    ...(minValue === undefined ? {} : { minValue }),
+    ...(maxValue === undefined ? {} : { maxValue }),
+  };
+}
+
+/**
  * The vendored DatePicker is JS-driven segments plus a `hidden required` input the browser cannot focus, so a
  * required date made the browser refuse the whole step's submit.
  */
 function DatePickerField(props: Readonly<DatePickerProps>) {
   const field = useQcmsField(props.name);
   const native = useQcmsNativeSubmit();
+  const today = useQcmsToday();
+  const bounds = resolvedBounds(props, today);
   // Remount only after an observed clear; uncontrolled react-aria state would otherwise redisplay the old date.
   const [clearedGeneration, setClearedGeneration] = useState(0);
 
@@ -301,8 +332,8 @@ function DatePickerField(props: Readonly<DatePickerProps>) {
           isRequired={props.isRequired}
           isDisabled={props.isDisabled}
           isReadOnly={props.isReadOnly}
-          minValue={props.minValue}
-          maxValue={props.maxValue}
+          minValue={bounds.minValue}
+          maxValue={bounds.maxValue}
           defaultValue={typeof field.value === "string" ? field.value : undefined}
           isInvalid={field.error != null}
           errorMessage={field.error}
@@ -324,6 +355,7 @@ function DatePickerField(props: Readonly<DatePickerProps>) {
       <DatePicker
         key={`${props.name}:${clearedGeneration}`}
         {...props}
+        {...bounds}
         {...modeProps}
         isInvalid={field.error != null}
         errorMessage={field.error}
@@ -480,7 +512,13 @@ function buildV1Registry(): ComponentRegistry {
       TextField: { component: TextFieldField, schema: withAuthorMessages(TextFieldSchema) },
       TextArea: { component: TextAreaField, schema: withAuthorMessages(TextAreaSchema) },
       NumberField: { component: NumberFieldField, schema: withAuthorMessages(NumberFieldSchema) },
-      DatePicker: { component: DatePickerField, schema: withAuthorMessages(DatePickerSchema) },
+      DatePicker: {
+        component: DatePickerField,
+        schema: withQcmsProps(DatePickerSchema, {
+          [AUTHOR_MESSAGES_PROP]: AuthorMessagesSchema,
+          [DATE_BOUNDS_PROP]: DateBoundsSchema,
+        }),
+      },
       RadioGroup: { component: RadioGroupField, schema: withAuthorMessages(RadioGroupSchema) },
       Radio: { component: Radio, schema: RadioSchema },
       CheckboxGroup: {

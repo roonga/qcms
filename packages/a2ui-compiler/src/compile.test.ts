@@ -13,7 +13,7 @@ import {
   type QuestionVersionRecord,
 } from "@roonga/qcms-core";
 import { parseNode } from "@a2ra/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { compileForm, compileFormWith } from "./compile.js";
 import { questionToNode, type TextResolver } from "./mapping.js";
@@ -413,6 +413,84 @@ describe("questionToNode (longText length bounds)", () => {
       name: "q_what_happened",
       minLength: 25,
     });
+  });
+});
+
+describe("questionToNode (date bounds relative to today, ADR-45)", () => {
+  const EN = localeOf("en");
+  const resolve: TextResolver = (text) => text[EN] ?? "";
+
+  function dateQuestion(constraints: Record<string, unknown>): QuestionDefinition {
+    const parsed = parseQuestionDefinition({
+      type: "date",
+      questionId: "q_travel_date",
+      label: { en: "Travel date" },
+      constraints,
+    });
+    if (!parsed.ok) {
+      throw new Error(`definition did not parse: ${JSON.stringify(parsed.error)}`);
+    }
+    return parsed.value;
+  }
+
+  it("stores a relative bound unresolved, in a QCMS wrapper prop", () => {
+    const node = questionToNode(
+      dateQuestion({
+        min: { relativeTo: "today" },
+        max: { relativeTo: "today", offset: { unit: "days", amount: 90 } },
+      }),
+      resolve,
+      EN,
+    );
+    expect(node.props).toEqual({
+      label: "Travel date",
+      name: "q_travel_date",
+      granularity: "day",
+      dateBounds: {
+        min: { relativeTo: "today" },
+        max: { relativeTo: "today", offset: { unit: "days", amount: 90 } },
+      },
+    });
+  });
+
+  it("leaves a literal bound on the vendored prop, and carries a mixed pair in both", () => {
+    const node = questionToNode(
+      dateQuestion({ min: "2000-01-01", max: { relativeTo: "today" } }),
+      resolve,
+      EN,
+    );
+    expect(node.props).toEqual({
+      label: "Travel date",
+      name: "q_travel_date",
+      granularity: "day",
+      minValue: "2000-01-01",
+      dateBounds: { max: { relativeTo: "today" } },
+    });
+  });
+
+  it("emits no wrapper prop for a question with only literal bounds", () => {
+    const node = questionToNode(dateQuestion({ min: "2000-01-01", max: "2100-12-31" }), resolve, EN);
+    expect(node.props).not.toHaveProperty("dateBounds");
+  });
+
+  it("compiles the same bytes on two different days, the compiler reading no clock", () => {
+    const question = dateQuestion({
+      max: { relativeTo: "today", offset: { unit: "years", amount: -18 } },
+    });
+    const days = ["2026-12-04T09:00:00.000Z", "2031-07-19T23:30:00.000Z"];
+    const outputs = days.map((day) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(day));
+      try {
+        return JSON.stringify(questionToNode(question, resolve, EN));
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+    expect(outputs[0]).toBe(outputs[1]);
+    expect(outputs[0]).toContain('"relativeTo":"today"');
+    expect(outputs[0]).not.toContain("2008-");
+    expect(outputs[0]).not.toContain("2013-");
   });
 });
 
