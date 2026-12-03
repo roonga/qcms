@@ -1,0 +1,10 @@
+{
+  "type": "multiChoice",
+  "questionId": "q_eo_extras",
+  "label": { "en": "Which extras are fitted?" },
+  "options": [
+    { "optionId": "opt_tow_bar", "label": { "en": "Tow bar" } },
+    { "optionId": "opt_roof_rack", "label": { "en": "Roof rack" } },
+    { "optionId": "opt_no_extras", "label": { "en": "No extras" }, "exclusive": true }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "description": "The sweep refuses the standalone option held with any other, as answer save does",
+  "form": "golden/validation/forms/exclusive-option.json",
+  "answers": [
+    {
+      "questionId": "q_cover_with_standalone",
+      "value": ["opt_breakdown", "opt_no_cover"]
+    }
+  ],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "INVALID_ANSWER",
+        "questionId": "q_cover_with_standalone",
+        "codes": ["EXCLUSIVE_OPTION_COMBINED"]
+      }
+    ]
+  }
+}

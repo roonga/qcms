@@ -1,0 +1,13 @@
+{
+  "formId": "frm_exclusive_option",
+  "defaultLocale": "en",
+  "title": { "en": "An option that stands alone" },
+  "steps": [
+    {
+      "stepId": "stp_only",
+      "title": { "en": "The only step" },
+      "items": [{ "questionId": "q_cover_with_standalone", "version": 1 }]
+    }
+  ],
+  "rules": []
+}

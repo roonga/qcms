@@ -75,6 +75,7 @@ sweep stays total rather than throwing.
 | An instance count outside the group's declared bounds           | `repeat-count-above-its-max`          |
 | Required means required in each live instance                   | `missing-required-names-its-instance` |
 | A locked answer inside a group carries its instance             | `locked-answer-carries-its-instance`  |
+| The standalone option, combined and alone, at the second moment | `exclusive-option-combined-at-the-sweep`, `exclusive-option-alone-passes-the-sweep` |
 
 ## Layout
 

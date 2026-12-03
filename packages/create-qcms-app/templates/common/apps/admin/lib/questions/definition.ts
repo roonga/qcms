@@ -73,6 +73,12 @@ export function hasOptions(type: QuestionType): boolean {
   return type === "singleChoice" || type === "multiChoice";
 }
 
+// Only a multiChoice may carry one, and the editor allows exactly one.
+export function exclusiveOptionIndex(definition: QuestionDefinitionView): number {
+  if (definition.type !== "multiChoice") return -1;
+  return (definition.options ?? []).findIndex((option) => option.exclusive === true);
+}
+
 // Share constraint ownership between inline error fields and wire pruning so one cannot silently drift.
 // Boolean and singleChoice accept no constraints object, including an empty one.
 export const CONSTRAINT_FIELDS: Readonly<Record<QuestionType, readonly string[]>> = {
@@ -93,6 +99,8 @@ export function authoredMessageKeys(
   const active = pruneConstraints(definition.constraints ?? {}, CONSTRAINT_FIELDS[definition.type]);
   return VALIDATION_MESSAGE_KEYS.filter((key) => {
     if (key === "required") return definition.required === true;
+    // Not a constraints field: the standalone option is the one that carries it.
+    if (key === "exclusive") return exclusiveOptionIndex(definition) >= 0;
     const value = active[key];
     // false clears the integer constraint and must not retain a message key.
     return value !== undefined && value !== false;
@@ -168,8 +176,32 @@ export function relabelOption(
   label: string,
 ): readonly ChoiceOptionView[] {
   return options.map((option, at) =>
-    at === index ? { optionId: option.optionId, label: localizedDraft(label) ?? {} } : option,
+    at === index ? { ...option, label: localizedDraft(label) ?? {} } : option,
   );
+}
+
+/**
+ * Moves the standalone marker onto one option and off every other, so the editor cannot
+ * author the second one the kernel refuses. A marked option goes last by default; the
+ * engine has no rule on position, so a later reorder stands.
+ */
+export function setExclusiveOption(
+  options: readonly ChoiceOptionView[],
+  index: number,
+  stands: boolean,
+): readonly ChoiceOptionView[] {
+  if (index < 0 || index >= options.length) return options;
+  const cleared = options.map(({ exclusive, ...rest }) => {
+    void exclusive;
+    return rest;
+  });
+  if (!stands) return cleared;
+  const marked = cleared.map((option, at) =>
+    at === index ? { ...option, exclusive: true as const } : option,
+  );
+  const target = marked[index];
+  if (target === undefined) return marked;
+  return [...marked.filter((_option, at) => at !== index), target];
 }
 
 // Swap whole records so a label cannot acquire a different permanent option id.
@@ -219,10 +251,15 @@ export function forWire(definition: QuestionDefinitionView): QuestionDefinitionV
   const trimmedHelp = trimLocalized(help);
   if (trimmedHelp !== undefined) wire["help"] = trimmedHelp;
   if (hasOptions(type)) {
-    wire["options"] = (options ?? []).map((option) => ({
-      optionId: option.optionId,
-      label: trimLocalized(option.label) ?? {},
-    }));
+    wire["options"] = (options ?? []).map((option) => {
+      const row: Record<string, unknown> = {
+        optionId: option.optionId,
+        label: trimLocalized(option.label) ?? {},
+      };
+      // The kernel refuses the marker on a singleChoice, so a type change drops it.
+      if (option.exclusive === true && type === "multiChoice") row["exclusive"] = true;
+      return row;
+    });
   }
   const owned = CONSTRAINT_FIELDS[type];
   if (owned.length > 0) wire["constraints"] = pruneConstraints(constraints ?? {}, owned);

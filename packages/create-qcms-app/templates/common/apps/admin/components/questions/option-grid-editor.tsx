@@ -6,7 +6,7 @@ import { HelpTip } from "@/components/help-tip";
 import { RowMenu } from "@/components/row-menu";
 import { announce } from "@/lib/announce";
 import { t } from "@/lib/i18n/en";
-import { relabelOption, removeOption } from "@/lib/questions/definition";
+import { relabelOption, removeOption, setExclusiveOption } from "@/lib/questions/definition";
 import { fieldError } from "@/lib/questions/errors";
 import {
   commitPendingRow,
@@ -58,11 +58,14 @@ export function OptionGridEditor({
   onChange,
   issues,
   isFrozen,
+  canStandAlone = false,
 }: {
   readonly options: readonly ChoiceOptionView[];
   readonly onChange: (options: readonly ChoiceOptionView[]) => void;
   readonly issues: ReadonlyMap<string, DefinitionIssue[]>;
   readonly isFrozen: boolean;
+  /** Only a multiChoice may carry a standalone answer, so the column is its alone. */
+  readonly canStandAlone?: boolean;
 }) {
   const [pending, setPending] = useState<PendingRow | undefined>(undefined);
   const [menuAt, setMenuAt] = useState<number | undefined>(undefined);
@@ -168,6 +171,18 @@ export function OptionGridEditor({
     const landed = moveBy(row, action === "moveUp" ? -1 : 1);
     setMenuAt(undefined);
     setFocusWant({ kind: "grip", index: landed ?? row.index });
+  }
+
+  function toggleStandsAlone(row: GridRow, stands: boolean): void {
+    const settled = settle();
+    const at = settled.at(row.index);
+    const name = nameOf(row, at + 1);
+    apply({ options: setExclusiveOption(settled.options, at, stands), pending: undefined });
+    announce(
+      stands
+        ? t("questions.options.standsAloneMoved", { row: name })
+        : t("questions.options.standsAloneCleared", { row: name }),
+    );
   }
 
   function removeAt(row: GridRow): void {
@@ -295,11 +310,16 @@ export function OptionGridEditor({
         {t("questions.options.legend")} <HelpTip>{t("questions.options.note")}</HelpTip>
       </legend>
 
-      <div className="qcms-opt-grid">
+      {canStandAlone && (
+        <p className="qcms-opt-grid-note">{t("questions.options.standsAloneNote")}</p>
+      )}
+
+      <div className={canStandAlone ? "qcms-opt-grid qcms-opt-grid--alone" : "qcms-opt-grid"}>
         <div className="qcms-opt-grid__head" aria-hidden="true">
           <div />
           <div>{t("questions.options.headLabel")}</div>
           <div>{t("questions.options.headId")}</div>
+          {canStandAlone && <div>{t("questions.options.headStandsAlone")}</div>}
         </div>
 
         <ul ref={bodyRef} className="qcms-opt-grid__body">
@@ -450,6 +470,24 @@ export function OptionGridEditor({
                     <span className="qcms-opt-id--pending">{t("questions.options.idPending")}</span>
                   )}
                 </div>
+
+                {canStandAlone && (
+                  <div className="qcms-opt-cell qcms-opt-cell--alone">
+                    {row.isPending ? null : (
+                      <input
+                        type="checkbox"
+                        className="qcms-opt-alone__checkbox"
+                        data-option-alone=""
+                        checked={options[row.index]?.exclusive === true}
+                        disabled={isFrozen}
+                        aria-label={t("questions.options.standsAlone", { row: rowName })}
+                        onChange={(event) => {
+                          toggleStandsAlone(row, event.target.checked);
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}
