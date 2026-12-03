@@ -2,5 +2,6 @@
   "type": "longText",
   "questionId": "q_eo_notes",
   "label": { "en": "Anything else about the vehicle?" },
+  "required": true,
   "constraints": { "maxLength": 200 }
 }

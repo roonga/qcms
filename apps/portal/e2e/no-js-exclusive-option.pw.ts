@@ -37,6 +37,7 @@ test("the whole-step post is refused, and the message lands on the group", async
     // No scripting, so nothing clears the others: the browser sends the combination.
     await page.getByText("Breakdown", { exact: true }).click();
     await page.getByText("None of these", { exact: true }).click();
+    await page.getByText("No extras", { exact: true }).click();
     await expect(boxes(page, COVER).nth(0)).toBeChecked();
     await expect(boxes(page, COVER).nth(3)).toBeChecked();
 
@@ -63,11 +64,12 @@ test("a group with no authored message shows the kernel's own", async ({ page })
   const { exclusiveOptionSlug } = readFixtures();
   await startWithoutJs(page, exclusiveOptionSlug);
 
+  await page.getByText("None of these", { exact: true }).click();
   await page.getByText("Tow bar", { exact: true }).click();
   await page.getByText("No extras", { exact: true }).click();
-  await page.getByText("None of these", { exact: true }).click();
   await submitStep(page);
 
+  await expect(page.getByRole("heading", { name: "Cover and extras" })).toBeVisible();
   const group = page.locator(`[data-qcms-field="${EXTRAS}"]`);
   await expect(group.getByText(KERNEL_EXCLUSIVE)).toBeVisible();
 });
@@ -81,6 +83,7 @@ test("the standalone answer on its own passes a minimum of two and the step adva
     const sessionId = await startWithoutJs(page, exclusiveOptionSlug);
 
     await page.getByText("None of these", { exact: true }).click();
+    await page.getByText("No extras", { exact: true }).click();
     await submitStep(page);
 
     await expect(page.getByRole("heading", { name: "Anything else" })).toBeVisible();

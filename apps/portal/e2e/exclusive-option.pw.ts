@@ -29,7 +29,8 @@ async function tickAndCommit(page: Page, labels: readonly string[]): Promise<voi
   const posted = page.waitForResponse(
     (r) => r.url().includes("/answers") && r.request().method() === "POST",
   );
-  for (const label of labels) await box(page, label).click();
+  // The input sits under its own indicator, so the label text is what a respondent hits.
+  for (const label of labels) await page.getByText(label, { exact: true }).click();
   await blurActive(page);
   await posted;
 }
@@ -90,6 +91,7 @@ test("the standalone answer on its own satisfies a minimum of two", async ({ pag
   await expect(page.getByText(AUTHORED_EXCLUSIVE)).toBeHidden();
   await expect(page.getByText("Select at least 2 option(s)")).toBeHidden();
 
+  await tickAndCommit(page, ["No extras"]);
   await page.getByTestId("primary-action").click();
   await expect(page.getByRole("heading", { name: "Anything else" })).toBeVisible();
 });

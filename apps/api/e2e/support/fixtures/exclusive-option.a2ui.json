@@ -81,6 +81,7 @@
                 "props": {
                   "label": "Which extras are fitted?",
                   "name": "q_eo_extras",
+                  "isRequired": true,
                   "orientation": "vertical",
                   "exclusive": {
                     "optionId": "opt_no_extras"
@@ -150,6 +151,7 @@
                 "props": {
                   "label": "Anything else about the vehicle?",
                   "name": "q_eo_notes",
+                  "isRequired": true,
                   "maxLength": 200
                 }
               },
