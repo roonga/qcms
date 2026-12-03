@@ -415,7 +415,7 @@ export const messages = {
   "questions.editor.booleanLabels": "Yes and no labels",
   "questions.editor.consentLabel": "Agreement",
   "questions.consentLabel.note":
-    "Required. This is the wording beside the checkbox, so write it as the respondent's own words: \"I agree to the terms of service\". The question label names the group around it and is not the agreement.",
+    'Required. This is the wording beside the checkbox, so write it as the respondent\'s own words: "I agree to the terms of service". The question label names the group around it and is not the agreement.',
   "questions.consentLabel.yes": "Wording beside the checkbox",
   "questions.booleanLabel.note":
     "Optional. Leave a field blank and the respondent sees the default shown inside it. Each label falls back on its own, so renaming one leaves the other alone. The stored answer is still true or false, so no rule, export or report changes meaning.",

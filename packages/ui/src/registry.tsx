@@ -421,7 +421,7 @@ type ConsentProps = NonNullable<ConsentNode["props"]>;
 /**
  * ARIA validation rather than native, so an unticked required box still submits: the
  * server is the authority, and a browser that refused the submit would leave a
- * respondent who has agreed and then untickes unable to post the retraction (ADR-33).
+ * respondent who has agreed and then unticks unable to post the retraction (ADR-33).
  */
 function ConsentField(props: Readonly<ConsentProps>) {
   const field = useQcmsField(props.name);

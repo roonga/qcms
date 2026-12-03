@@ -1,7 +1,13 @@
 import { t, tPlural } from "../i18n/en.ts";
 import { DEFAULT_LOCALE, formatDay } from "../i18n/format.ts";
 
-import { CONSTRAINT_FIELDS, authoredMessageKeys, hasOptions, isConsent, textOf } from "./definition.ts";
+import {
+  CONSTRAINT_FIELDS,
+  authoredMessageKeys,
+  hasOptions,
+  isConsent,
+  textOf,
+} from "./definition.ts";
 import { fieldPathOf } from "./errors.ts";
 import type { DefinitionIssue, QuestionDefinitionView } from "./types.ts";
 

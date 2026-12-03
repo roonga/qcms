@@ -175,9 +175,7 @@ describe("every required control renders the required marker (issue #99)", () =>
 
       // `legend` and `label` are here because a consent group is named by its legend and
       // its one checkbox by a wrapping label, neither of which needs an id to do it.
-      const labelled = wrapper.querySelector<HTMLElement>(
-        "[aria-labelledby], [id], legend, label",
-      );
+      const labelled = wrapper.querySelector<HTMLElement>("[aria-labelledby], [id], legend, label");
       expect(labelled).not.toBeNull();
       const named = Array.from(wrapper.querySelectorAll<HTMLElement>("*"))
         .map((el) => computeAccessibleName(el))

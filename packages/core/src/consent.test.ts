@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   authoredMessageKeys,
   compileDraft,
+  CONSENT_REFUSAL_MESSAGE,
   isConsentQuestion,
   parseFormDefinition,
   parseQuestionDefinition,
   publishErrorLocation,
   publishWarningLocation,
   validateAnswer,
-  type Condition,
   type DraftInput,
   type PublishError,
   type PublishWarning,
@@ -101,7 +101,9 @@ function stackedForm(presentation: string): Readonly<Record<string, unknown>> {
   };
 }
 
-function ruledForm(when: Condition): Readonly<Record<string, unknown>> {
+/* Conditions here are raw JSON on its way into the parser, so they are untyped: a branded
+   `Condition` would need QuestionId.parse on every literal and prove nothing extra. */
+function ruledForm(when: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
   return {
     formId: "frm_consent",
     defaultLocale: "en",
@@ -281,7 +283,7 @@ describe("CONSENT_CONDITION_NEVER_MATCHES", () => {
   });
 
   it("reaches equals false nested inside and, or and not", () => {
-    const nested: Condition = {
+    const nested = {
       op: "and",
       conditions: [
         { op: "or", conditions: [{ op: "equals", questionId: "q_terms_agreed", value: false }] },
@@ -296,7 +298,7 @@ describe("CONSENT_CONDITION_NEVER_MATCHES", () => {
     for (const when of [
       { op: "equals", questionId: "q_terms_agreed", value: true },
       { op: "answered", questionId: "q_terms_agreed" },
-    ] satisfies readonly Condition[]) {
+    ]) {
       expect(publish([parse(), DECLINE_REASON.value], ruledForm(when)).warnings).toEqual([]);
     }
   });
@@ -322,7 +324,7 @@ describe("MUST_BE_TRUE", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toEqual([
-      { code: "MUST_BE_TRUE", constraint: "requiredTrue", message: expect.any(String) },
+      { code: "MUST_BE_TRUE", constraint: "requiredTrue", message: CONSENT_REFUSAL_MESSAGE },
     ]);
   });
 

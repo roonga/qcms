@@ -377,10 +377,8 @@ function constraintBag(
 /**
  * The only keys an author-supplied message map may use (ADR-32), in canonical
  * order. Stricter than what the type permits: a constraint the question does
- * not carry can never produce its error, so publish reports such a key.
- *
- * On a consent question `requiredTrue` replaces `required`, one message covering
- * both the unticked box and a posted `false` (ADR-36).
+ * not carry can never produce its error, so publish reports such a key. On a
+ * consent question `requiredTrue` replaces `required` (ADR-36).
  */
 export function authoredMessageKeys(
   definition: QuestionDefinition,

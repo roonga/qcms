@@ -134,7 +134,7 @@ describe("ticking commits, unticking clears", () => {
   it("commits true on change", async () => {
     const onChange = vi.fn();
     const { container } = render(
-      <A2UIStepRenderer document={step} values={{} as never} onChange={onChange} />,
+      <A2UIStepRenderer document={step} values={{}} onChange={onChange} />,
     );
     await userEvent.click(box(container, TERMS));
     expect(onChange).toHaveBeenCalledWith(TERMS, true);
@@ -143,11 +143,7 @@ describe("ticking commits, unticking clears", () => {
   it("clears to undefined on unticking, which the host posts as a retraction", async () => {
     const onChange = vi.fn();
     const { container } = render(
-      <A2UIStepRenderer
-        document={step}
-        values={{ [TERMS]: true } as never}
-        onChange={onChange}
-      />,
+      <A2UIStepRenderer document={step} values={{ [TERMS]: true }} onChange={onChange} />,
     );
     await userEvent.click(box(container, TERMS));
     expect(onChange).toHaveBeenCalledWith(TERMS, undefined);

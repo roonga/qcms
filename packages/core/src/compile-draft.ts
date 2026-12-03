@@ -532,8 +532,6 @@ function equalsFalseReferences(condition: Condition): readonly QuestionId[] {
         node.conditions.forEach(walk);
         return;
       case "not":
-        walk(node.condition);
-        return;
       case "anyInstance":
       case "everyInstance":
         walk(node.condition);

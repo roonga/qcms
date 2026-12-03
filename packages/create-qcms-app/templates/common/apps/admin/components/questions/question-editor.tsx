@@ -419,7 +419,7 @@ function ContentPanel({
               isSelected={consent}
               isDisabled={isFrozen}
               onChange={(selected) => {
-                onPatch(withConsent(definition, selected));
+                onPatch(withConsent(selected));
               }}
             />
           </FieldHelp>
@@ -430,16 +430,12 @@ function ContentPanel({
 }
 
 /* Turning it on also requires an answer and drops the No label, which has nothing left to
-   name; turning it off leaves the question required and ordinary. */
-function withConsent(
-  definition: QuestionDefinitionView,
-  selected: boolean,
-): Partial<QuestionDefinitionView> {
-  const { requiredTrue, ...rest } = definition.constraints ?? {};
-  void requiredTrue;
+   name; turning it off leaves the question required and ordinary. A yes-or-no question
+   carries no other constraint, so the whole object is the switch. */
+function withConsent(selected: boolean): Partial<QuestionDefinitionView> {
   return selected
-    ? { required: true, noLabel: undefined, constraints: { ...rest, requiredTrue: true } }
-    : { constraints: rest };
+    ? { required: true, noLabel: undefined, constraints: { requiredTrue: true } }
+    : { constraints: {} };
 }
 
 /* Query each selector in priority order; a selector list would return the first DOM match instead. */

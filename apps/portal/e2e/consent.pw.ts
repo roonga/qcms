@@ -117,9 +117,9 @@ test.describe("without JavaScript", () => {
       const latest = await db.latestAnswers(sessionId);
       expect(latest.get("q_cs_privacy")).toBe(true);
       expect(latest.has("q_cs_terms")).toBe(false);
-      expect(
-        (await db.answerRows(sessionId)).some((r) => r.questionId === "q_cs_terms"),
-      ).toBe(false);
+      expect((await db.answerRows(sessionId)).some((r) => r.questionId === "q_cs_terms")).toBe(
+        false,
+      );
     } finally {
       await db.close();
     }

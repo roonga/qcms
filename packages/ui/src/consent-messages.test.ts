@@ -40,7 +40,7 @@ function document(authored?: string): A2UIStepDocument {
         },
       ],
     },
-  } as A2UIStepDocument;
+  };
 }
 
 const VISIBLE = ["q_terms", "q_at_fault"];
@@ -71,9 +71,7 @@ describe("an unticked consent box reads as a posted false does (ADR-36)", () => 
 
   it("leaves an ordinary required question on the required wording", () => {
     const entries = missingRequiredEntries(TEXT, document(), ["q_at_fault"], VISIBLE);
-    expect(entries).toEqual([
-      { questionId: "q_at_fault", message: "At fault? needs an answer." },
-    ]);
+    expect(entries).toEqual([{ questionId: "q_at_fault", message: "At fault? needs an answer." }]);
   });
 
   it("prefers the author's requiredTrue message when there is one", () => {

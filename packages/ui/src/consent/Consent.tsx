@@ -17,7 +17,7 @@ export function Consent({
   isDisabled,
   isReadOnly,
   yesLabel,
-}: NonNullable<ConsentNode["props"]>) {
+}: Readonly<NonNullable<ConsentNode["props"]>>) {
   const field = useQcmsField(name);
   const native = useQcmsNativeSubmit();
   // Never pre-ticked: the box reflects what the server holds and nothing else.
