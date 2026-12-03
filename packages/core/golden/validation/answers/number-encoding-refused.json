@@ -1,0 +1,20 @@
+{
+  "description": "A numeric string is not a number: the wire form is a JSON number",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    }
+  },
+  "value": "12",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "INVALID_NUMBER_ANSWER",
+        "constraint": "encoding"
+      }
+    ]
+  }
+}

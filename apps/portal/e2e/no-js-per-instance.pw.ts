@@ -103,6 +103,11 @@ test("a submit refused for the group's count carries a notice, without scripting
     "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
   );
   await expect(page).not.toHaveURL(/\/done$/);
+  // Landed on the step holding the refused group, with that step's own answer still on
+  // it: the whole-step POST follows the step the refusal names.
+  await expect(page.getByRole("heading", { name: "One vehicle at a time" })).toBeVisible();
+  await expect(page.getByLabel("Depot name")).toHaveValue("Northern depot");
+  await expect(page.getByRole("button", { name: ADD })).toHaveCount(1);
 });
 
 test("the Add on the last view grows the group and the walk gains a view", async ({ page }) => {

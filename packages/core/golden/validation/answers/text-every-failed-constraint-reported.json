@@ -1,0 +1,28 @@
+{
+  "description": "Every failed text constraint is reported, in minLength, maxLength, pattern order",
+  "definition": {
+    "type": "shortText",
+    "questionId": "q_corpus_short_text",
+    "label": {
+      "en": "Corpus short text"
+    },
+    "constraints": {
+      "minLength": 5,
+      "pattern": "^[0-9]+$"
+    }
+  },
+  "value": "ab",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "LENGTH_BELOW_MIN",
+        "constraint": "minLength"
+      },
+      {
+        "code": "PATTERN_MISMATCH",
+        "constraint": "pattern"
+      }
+    ]
+  }
+}

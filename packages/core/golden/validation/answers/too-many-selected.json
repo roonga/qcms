@@ -1,0 +1,43 @@
+{
+  "description": "maxSelected counts the deduplicated selection",
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_corpus_multi_choice",
+    "label": {
+      "en": "Corpus multi choice"
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_gamma",
+        "label": {
+          "en": "opt_gamma"
+        }
+      }
+    ],
+    "constraints": {
+      "maxSelected": 1
+    }
+  },
+  "value": ["opt_alpha", "opt_beta"],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "TOO_MANY_SELECTED",
+        "constraint": "maxSelected"
+      }
+    ]
+  }
+}

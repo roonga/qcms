@@ -393,8 +393,15 @@ describe("required-answer sweep (exit criterion 4)", () => {
     expect(res.status).toBe(422);
     const body = (await res.json()) as ErrBody;
     expect(body.error.code).toBe("SUBMISSION_INVALID");
-    const details = body.error.details as { missingRequired: string[] };
+    const details = body.error.details as {
+      missingRequired: string[];
+      errors: { code: string; questionId?: string; stepId?: string }[];
+    };
     expect(details.missingRequired).toContain("q_accident_count");
+    // The step holding it, so the portal can land the respondent there.
+    expect(details.errors.find((error) => error.questionId === "q_accident_count")?.stepId).toBe(
+      "stp_history",
+    );
 
     expect(await loadSubmission(sessionId)).toBeUndefined();
     expect(await sessionStatus(sessionId)).toBe("in_progress");
@@ -722,8 +729,10 @@ describe("the stored semanticsVersion at submit (ADR-16)", () => {
     expect(res.status).toBe(422);
     const body = (await res.json()) as ErrBody;
     expect(body.error.code).toBe("SUBMISSION_INVALID");
-    const details = body.error.details as { errors: { code: string }[] };
+    const details = body.error.details as { errors: { code: string; stepId?: string }[] };
     expect(details.errors.map((error) => error.code)).toContain("FLOW_EVALUATION_FAILED");
+    // It names nothing routable, so it carries no step and moves no respondent.
+    expect(details.errors.every((error) => error.stepId === undefined)).toBe(true);
     expect(await loadSubmission(sessionId)).toBeUndefined();
   });
 });

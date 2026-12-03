@@ -1,0 +1,23 @@
+{
+  "description": "minLength counts UTF-16 code units of the canonical string",
+  "definition": {
+    "type": "shortText",
+    "questionId": "q_corpus_short_text",
+    "label": {
+      "en": "Corpus short text"
+    },
+    "constraints": {
+      "minLength": 5
+    }
+  },
+  "value": "abc",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "LENGTH_BELOW_MIN",
+        "constraint": "minLength"
+      }
+    ]
+  }
+}

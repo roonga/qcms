@@ -1,0 +1,23 @@
+{
+  "description": "maxLength counts the same unit HTML maxlength does",
+  "definition": {
+    "type": "longText",
+    "questionId": "q_corpus_long_text",
+    "label": {
+      "en": "Corpus long text"
+    },
+    "constraints": {
+      "maxLength": 3
+    }
+  },
+  "value": "abcd",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "LENGTH_ABOVE_MAX",
+        "constraint": "maxLength"
+      }
+    ]
+  }
+}

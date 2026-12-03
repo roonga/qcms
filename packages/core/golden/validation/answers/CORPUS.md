@@ -1,0 +1,92 @@
+# Golden validation corpus - answers
+
+The regression net for `validateAnswer`, the first of the two enforcement moments
+(ADR-18's phase-4 batch Note, task 123). Each scenario describes _behaviour as
+data_: one question definition, one raw value, and the exact outcome the kernel
+must produce. The runner is `packages/core/src/validation-corpus.test.ts`, which
+walks this directory, so a feature task adds a file and nothing else.
+
+The sibling half, `../submissions/`, pins the second moment, the I9 submission
+sweep.
+
+## Append-only
+
+`pnpm check:golden-append-only` fails any change that modifies, deletes or renames
+a file under `packages/core/golden/validation/` in the diff against the default
+branch; adding a scenario is always allowed and is how the corpus grows. This file
+is exempt, because the rule is written here and any amendment has to be written
+here too.
+
+**There is no supersession mechanism.** The runner globs every file and asserts
+each, so an appended scenario cannot retire an existing one. A correction is an
+amendment in place under a hash-pinned exception in
+`scripts/check-golden-append-only.mjs`, recorded here, and that is a Code Owner
+decision. None has been granted.
+
+## What a scenario pins
+
+The failed **codes and constraints, in order**, or the **canonical value** of an
+accepted answer. Deliberately not the built-in message: a message is presentation
+content an author may override per constraint (ADR-32) and the catalogue
+localizes, so freezing English prose here would freeze the wrong contract. The
+runner still asserts every refusal carries a non-empty one.
+
+`validateAnswer` reports **every** failed constraint rather than the first, so the
+order of the `errors` array is part of the contract: `minLength`, `maxLength`,
+`pattern` for text, bounds before `integer` for a number, and `options` before the
+count bounds for a multi choice.
+
+Presence is never pinned here. `validateAnswer` does not check `required`, which
+is a flow concern (I9), and the submission half carries it.
+
+## Scenario format
+
+```json
+{
+  "description": "what this scenario pins down, in one sentence",
+  "definition": { "type": "number", "questionId": "q_corpus_number", "label": { "en": "…" } },
+  "value": 1.5,
+  "expected": { "ok": false, "errors": [{ "code": "NOT_AN_INTEGER", "constraint": "integer" }] }
+}
+```
+
+- `definition` - a whole `QuestionDefinition`, inline rather than a fixture
+  reference, so a scenario is self-contained and a fixture edit can never change
+  what a frozen scenario means. `required` and `constraints` may be omitted. The
+  sibling half reaches the same end differently, carrying its own copies of the
+  forms and questions it pins under `../forms/` and `../questions/`, because a
+  `prepareSubmission` scenario needs a published form and an inline one would be
+  unreadable.
+- `value` - the **raw** value, handed over uncanonicalized, so NFC normalization
+  and multi-choice deduplication stay part of the asserted surface.
+- `today` - **optional and absent from every scenario so far.** The resolution day
+  a bound relative to today reads (ADR-45); the format carries it from the day it
+  exists so a scenario cannot be silently reinterpreted later, and the runner
+  **refuses** a scenario carrying one until task 127 passes it through.
+- `expected` - either `{ "ok": true, "value": <canonical> }` or
+  `{ "ok": false, "errors": [...] }`.
+
+## Coverage
+
+Every member of `ValidationErrorCode` has at least one scenario, which the runner
+asserts rather than trusting this table.
+
+| What it pins                                                  | Scenario                                                                                                                                                |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Absence is refused, never rewritten into a retraction         | `empty-text-is-not-an-answer`, `empty-selection-is-not-an-answer`                                                                                       |
+| The encoding stage, one per question type                     | `text-`, `number-`, `date-`, `boolean-`, `single-choice-`, `multi-choice-encoding-refused`                                                              |
+| The text constraints and their order                          | `text-below-min-length`, `text-above-max-length`, `text-pattern-mismatch`, `text-every-failed-constraint-reported`                                      |
+| The number bounds, inclusive, and whole numbers               | `number-below-min`, `number-above-max`, `number-at-its-bounds-accepted`, `number-not-an-integer`                                                        |
+| The date bounds as calendar order, inclusive, over a leap day | `date-below-min`, `date-above-max`, `date-at-its-bounds-accepted`                                                                                       |
+| The option set and the count bounds                           | `single-choice-unknown-option`, `multi-choice-unknown-option`, `too-few-selected`, `too-many-selected`, `multi-choice-every-failed-constraint-reported` |
+| What the ledger stores for an accepted answer                 | `text-is-nfc-normalized`, `text-is-never-trimmed`, `multi-choice-is-deduplicated`                                                                       |
+
+## Adding a scenario
+
+1. Write the definition and the value, and derive `expected` **from
+   `docs/DOMAIN_SCHEMA.md` and the constraint's own rule** - not from running the
+   kernel and pasting its output.
+2. `pnpm exec vitest run --project @roonga/qcms-core validation-corpus` must pass.
+   If it fails, reconcile your reading of the rule before touching anything: a
+   genuine disagreement between the documented rule and the kernel is a defect in
+   one of them, not a corpus edit.

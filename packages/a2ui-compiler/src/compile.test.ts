@@ -241,7 +241,7 @@ describe("compileForm (kitchen-sink)", () => {
 
   it("stamps the compiler and A2UI-spec versions (ADR-18)", () => {
     const compiled = compileForm(snapshot, {});
-    expect(compiled.compilerVersion).toBe("0.3.0");
+    expect(compiled.compilerVersion).toBe("0.4.0");
     expect(compiled.a2uiSpecVersion).toBe("1.0.0-preview.7");
   });
 
@@ -435,6 +435,6 @@ describe("compileFormWith (step-resolver seam)", () => {
         root: { type: "Text", props: { as: "h2" }, children: "stub:stp_history" },
       },
     ]);
-    expect(compiled.compilerVersion).toBe("0.3.0");
+    expect(compiled.compilerVersion).toBe("0.4.0");
   });
 });

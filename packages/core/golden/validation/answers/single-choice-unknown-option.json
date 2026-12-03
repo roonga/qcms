@@ -1,0 +1,40 @@
+{
+  "description": "An option id the question does not offer is refused, and the id is not echoed",
+  "definition": {
+    "type": "singleChoice",
+    "questionId": "q_corpus_single_choice",
+    "label": {
+      "en": "Corpus single choice"
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_gamma",
+        "label": {
+          "en": "opt_gamma"
+        }
+      }
+    ]
+  },
+  "value": "opt_delta",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "UNKNOWN_OPTION",
+        "constraint": "options"
+      }
+    ]
+  }
+}

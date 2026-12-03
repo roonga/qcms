@@ -277,6 +277,38 @@ export const REPEAT_TOUR_COMPILED_PATH = "apps/api/e2e/support/fixtures/repeat-t
 export const REPEAT_TOUR_GOLDEN = readFixture(REPEAT_TOUR_COMPILED_PATH) as CompiledForm;
 
 /**
+ * Two steps, the first a `perInstanceStep` group: the only shape that can carry a Submit
+ * refusal naming both a step the respondent has left and a view that is not that step's
+ * first. `min: 1` mints one instance, so a second is one Add away and a removal takes the
+ * count below its floor from the step before Submit.
+ */
+export const TWO_STEP_REPEAT_DEF = readFixture(
+  "apps/api/e2e/support/fixtures/two-step-repeat-form.json",
+);
+
+export const TWO_STEP_REPEAT_QUESTIONS: readonly {
+  readonly questionId: string;
+  readonly slug: string;
+  readonly definition: unknown;
+}[] = [
+  {
+    questionId: "q_tsr_plate",
+    slug: "tsr-plate",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-tsr-plate.json"),
+  },
+  {
+    questionId: "q_tsr_note",
+    slug: "tsr-note",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-tsr-note.json"),
+  },
+];
+
+export const TWO_STEP_REPEAT_COMPILED_PATH =
+  "apps/api/e2e/support/fixtures/two-step-repeat.a2ui.json";
+
+export const TWO_STEP_REPEAT_GOLDEN = readFixture(TWO_STEP_REPEAT_COMPILED_PATH) as CompiledForm;
+
+/**
  * The one form `pnpm dev:seed` publishes, pinning every question that seed writes. Not
  * `kitchen-sink.json`, whose id and slug `pnpm dev:portal` publishes a different form under.
  * Health domain, so it sits outside the directory `check-fixture-domain.mjs` scans.
@@ -360,6 +392,13 @@ export const COMPILED_FIXTURES: readonly CompiledFixture[] = [
     regenerable: true,
     form: REPEAT_TOUR_DEF,
     questions: REPEAT_TOUR_QUESTIONS.map((question) => question.definition),
+  },
+  {
+    name: "two-step-repeat",
+    path: TWO_STEP_REPEAT_COMPILED_PATH,
+    regenerable: true,
+    form: TWO_STEP_REPEAT_DEF,
+    questions: TWO_STEP_REPEAT_QUESTIONS.map((question) => question.definition),
   },
   {
     name: "sample-library",

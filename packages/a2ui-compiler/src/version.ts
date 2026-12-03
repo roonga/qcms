@@ -9,7 +9,7 @@
  * generation and reshapes only what the compiler emits next (ADR-18).
  * {@link A2UI_SPEC_VERSION} does not move with it (ADR-43).
  */
-export const COMPILER_VERSION = "0.3.0";
+export const COMPILER_VERSION = "0.4.0";
 
 /**
  * The pinned `@a2ra/core` package version the output validates against. The

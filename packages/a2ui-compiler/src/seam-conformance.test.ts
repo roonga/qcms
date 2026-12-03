@@ -105,7 +105,7 @@ describe("StepResolver seam is implementable from the public surface", () => {
       { stepId: "stp_one", root: { type: "Text", props: { as: "h2" }, children: "first:One" } },
       { stepId: "stp_two", root: { type: "Text", props: { as: "h2" }, children: "rest:Two" } },
     ]);
-    expect(compiled.compilerVersion).toBe("0.3.0");
+    expect(compiled.compilerVersion).toBe("0.4.0");
     expect(compiled.a2uiSpecVersion).toBe("1.0.0-preview.7");
   });
 

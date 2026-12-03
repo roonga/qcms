@@ -1,0 +1,23 @@
+{
+  "description": "integer: true is the one spelling of a whole number",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "integer": true
+    }
+  },
+  "value": 1.5,
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "NOT_AN_INTEGER",
+        "constraint": "integer"
+      }
+    ]
+  }
+}

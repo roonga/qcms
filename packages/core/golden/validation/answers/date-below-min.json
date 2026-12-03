@@ -1,0 +1,23 @@
+{
+  "description": "A date compares lexicographically, which over its encoding is calendar order",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    },
+    "constraints": {
+      "min": "1900-01-01"
+    }
+  },
+  "value": "1899-12-31",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "VALUE_BELOW_MIN",
+        "constraint": "min"
+      }
+    ]
+  }
+}

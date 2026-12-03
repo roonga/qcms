@@ -6,12 +6,16 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import {
   type AnswerMap,
+  documentOrder,
   type FormDefinition,
   type FrozenSnapshot,
   parseSessionId,
   prepareSubmission,
   type QuestionId,
   type QuestionVersionRecord,
+  questionGroups,
+  isRepeatGroup,
+  type RosterMap,
   type SessionId,
   SNAPSHOT_SCHEMA_VERSION,
   type SubmissionError,
@@ -136,10 +140,67 @@ function detectAbuse(
   return undefined;
 }
 
-/** The 422 detail carries question ids only, never answer content. */
-function toSubmissionDetail(errors: readonly SubmissionError[]): {
+/**
+ * Which step a refusal belongs to, so the portal can land the respondent on it. Read
+ * off the definition rather than the flow state: a question is pinned in exactly one
+ * step whatever a rule has shown.
+ */
+export function stepOfRefusal(
+  positions: ReturnType<typeof documentOrder>,
+  error: SubmissionError,
+): string | undefined {
+  switch (error.code) {
+    case "REPEAT_COUNT_OUT_OF_RANGE":
+      return positions.find((position) => position.groupId === error.groupId)?.stepId;
+    case "MISSING_REQUIRED":
+    case "INVALID_ANSWER":
+      return positions.find((position) => position.questionId === error.questionId)?.stepId;
+    case "UNKNOWN_QUESTION":
+    case "FLOW_EVALUATION_FAILED":
+      // One names an id outside the snapshot, so no step holds it; the other names
+      // nothing at all. Neither moves the respondent.
+      return undefined;
+  }
+}
+
+/**
+ * How far past that step's first view the refused instance sits. A `perInstanceStep`
+ * group paginates its step into one view per live instance, so the step alone would
+ * land the respondent on the first instance, where the refused field is not on the
+ * page at all. Absent for every other presentation, whose instances share one view.
+ */
+export function viewOffsetOfRefusal(
+  definition: FormDefinition,
+  rosters: RosterMap,
+  error: SubmissionError,
+): number | undefined {
+  if (error.code !== "MISSING_REQUIRED" && error.code !== "INVALID_ANSWER") return undefined;
+  const { instanceId } = error;
+  if (instanceId === undefined) return undefined;
+  const groupId = questionGroups(definition.steps).get(error.questionId);
+  if (groupId === undefined) return undefined;
+  // Exactly one group paginates a step, the first `perInstanceStep` item in it, so an
+  // instance of any other group sits on a view no offset from this roster can name.
+  const step = definition.steps.find((entry) =>
+    entry.items.some((item) => isRepeatGroup(item) && item.groupId === groupId),
+  );
+  const paginating = step?.items.find(
+    (item) => isRepeatGroup(item) && item.presentation === "perInstanceStep",
+  );
+  if (paginating === undefined || !isRepeatGroup(paginating)) return undefined;
+  if (paginating.groupId !== groupId) return undefined;
+  const index = rosters.get(groupId)?.indexOf(instanceId) ?? -1;
+  return index < 0 ? undefined : index;
+}
+
+/** The 422 detail carries question ids, step ids and view offsets, never answer content. */
+function toSubmissionDetail(
+  definition: FormDefinition,
+  rosters: RosterMap,
+  errors: readonly SubmissionError[],
+): {
   missingRequired: QuestionId[];
-  errors: readonly SubmissionError[];
+  errors: readonly (SubmissionError & { stepId?: string; viewOffset?: number })[];
 } {
   const missingRequired = errors
     .filter(
@@ -147,7 +208,16 @@ function toSubmissionDetail(errors: readonly SubmissionError[]): {
         e.code === "MISSING_REQUIRED",
     )
     .map((e) => e.questionId);
-  return { missingRequired, errors };
+  const positions = documentOrder(definition);
+  return {
+    missingRequired,
+    errors: errors.map((error) => {
+      const stepId = stepOfRefusal(positions, error);
+      if (stepId === undefined) return error;
+      const viewOffset = viewOffsetOfRefusal(definition, rosters, error);
+      return viewOffset === undefined ? { ...error, stepId } : { ...error, stepId, viewOffset };
+    }),
+  };
 }
 
 /**
@@ -215,7 +285,7 @@ export function makeSubmitHandler(deps: Deps): RouteHandler<typeof submitRoute, 
           "SUBMISSION_INVALID",
           422,
           "The submission has missing or invalid required answers",
-          toSubmissionDetail(prepared.error),
+          toSubmissionDetail(snapshot.definition, rosters, prepared.error),
         );
       }
       const locked = prepared.value;

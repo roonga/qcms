@@ -1,0 +1,23 @@
+{
+  "description": "A pattern is matched with the u flag and reports one mismatch",
+  "definition": {
+    "type": "shortText",
+    "questionId": "q_corpus_short_text",
+    "label": {
+      "en": "Corpus short text"
+    },
+    "constraints": {
+      "pattern": "^[0-9]{4}$"
+    }
+  },
+  "value": "abcd",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "PATTERN_MISMATCH",
+        "constraint": "pattern"
+      }
+    ]
+  }
+}

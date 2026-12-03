@@ -1,0 +1,20 @@
+{
+  "description": "A well-formed but unreal calendar date is refused by the proleptic Gregorian check",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    }
+  },
+  "value": "2026-02-30",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "INVALID_DATE_ANSWER",
+        "constraint": "encoding"
+      }
+    ]
+  }
+}

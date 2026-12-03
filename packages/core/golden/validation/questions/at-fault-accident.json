@@ -1,0 +1,6 @@
+{
+  "type": "boolean",
+  "questionId": "q_at_fault_accident",
+  "label": { "en": "Any at-fault accident in the last 3 years?" },
+  "required": true
+}

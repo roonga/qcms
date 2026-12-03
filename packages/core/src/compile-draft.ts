@@ -36,7 +36,7 @@ import { CONDITION_MAX_DEPTH, conditionDepth } from "./visibility-rule.js";
  * snapshot. A stored snapshot is immutable (R1), so a reader interprets an old
  * row by this stamp rather than by migration.
  */
-export const SNAPSHOT_SCHEMA_VERSION = 2;
+export const SNAPSHOT_SCHEMA_VERSION = 3;
 
 /**
  * Resolves a pin to its stored question version. Must be a pure lookup over

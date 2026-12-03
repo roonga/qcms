@@ -59,6 +59,12 @@ import {
 } from "@/lib/visible";
 import { rosterMap } from "@/lib/rosters";
 import {
+  readSubmitRefusal,
+  refusalTarget,
+  renderedViewOffset,
+  type SubmitRefusal,
+} from "@/lib/submit-refusal";
+import {
   focusAfterAdd,
   focusAfterRemoval,
   instanceLabelTemplates,
@@ -87,22 +93,6 @@ async function readRefusal(res: Response): Promise<RefusalOutcome> {
 }
 
 type RoundTrip = "ok" | "failed" | "leaving";
-
-/**
- * A count refusal (ADR-42) has no field to hang a message on, so without this branch a
- * blocked Submit draws an empty error summary and says nothing.
- */
-function isCountRefusal(details: unknown): boolean {
-  if (typeof details !== "object" || details === null) return false;
-  const errors = (details as { errors?: unknown }).errors;
-  if (!Array.isArray(errors)) return false;
-  return errors.some(
-    (entry) =>
-      typeof entry === "object" &&
-      entry !== null &&
-      (entry as { code?: unknown }).code === "REPEAT_COUNT_OUT_OF_RANGE",
-  );
-}
 
 function branchAnnouncement(added: readonly string[], removed: readonly string[]): string {
   if (added.length > 0) {
@@ -347,6 +337,12 @@ export function StepFlow({
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
   const [countRefused, setCountRefused] = useState(false);
+  /**
+   * The sweep's own missing set, which outranks the rendered step's flow state for one
+   * render: the press submitted a snapshot the sweep disagreed with, and the API said
+   * which fields it refused rather than leaving them to be re-derived.
+   */
+  const [submitMissing, setSubmitMissing] = useState<readonly string[]>([]);
   const prevReadyRef = useRef<boolean>(initial.flowState.readyToSubmit);
 
   // Keeps the ref the queued gate reads in step with the state.
@@ -369,6 +365,9 @@ export function StepFlow({
       failureAfterSuccess(previous?.op, success) === undefined ? undefined : previous,
     );
     setCountRefused((previous) => countRefusalAfterSuccess(previous, success));
+    // An answer makes the sweep's set stale wholesale: whatever is still missing is in
+    // the fresh flow state that answer came back with.
+    if (success.kind === "answer") setSubmitMissing([]);
   }, []);
 
   // The page's server render owns the screen for a terminal refusal, so the wording for
@@ -578,6 +577,32 @@ export function StepFlow({
     setSummaryRequest((count) => count + 1);
   }, []);
 
+  /**
+   * Recorded against the value the server holds for each refused field, so the message
+   * lives exactly as long as that value does, as an answer-save refusal's does.
+   */
+  const showRefusedFields = useCallback(
+    (refusal: SubmitRefusal): void => {
+      if (refusal.invalid.length === 0) return;
+      const snap = snapshotRef.current;
+      const messages = messagesOf(snap.step as unknown as A2UIStepDocument | null);
+      updateRejected((previous) => {
+        let next = previous;
+        for (const entry of refusal.invalid) {
+          const authored = authorMessageFor(messages.get(entry.field), entry.constraint);
+          next = withRejection(
+            next,
+            entry.field,
+            snap.values[entry.field],
+            authored ?? defaultAnswerMessage(entry, t("answer.invalid")),
+          );
+        }
+        return next;
+      });
+    },
+    [updateRejected],
+  );
+
   const doSubmit = useCallback(async (): Promise<RoundTrip> => {
     try {
       const res = await fetch(`${basePath}/s/${encodeURIComponent(sessionId)}/submit`, {
@@ -593,9 +618,26 @@ export function StepFlow({
       }
       if (res.status === 422) {
         noteSuccess({ kind: "submitRefused" });
-        // A count refusal has no field to show a message beside, so it gets a
-        // page-level one.
-        setCountRefused(isCountRefusal(errorDetailsOf(await readJsonSafely(res))));
+        const refusal = readSubmitRefusal(errorDetailsOf(await readJsonSafely(res)));
+        const here = snapshotRef.current;
+        const target = refusalTarget(here.steps, refusal, {
+          cursor: here.progress.stepIndex,
+          viewOffset: renderedViewOffset(here.view, here.rosters),
+        });
+        // `default` has no cursor to ask for, which is how the API is asked for the
+        // first incomplete view, exactly as the no-JS route asks.
+        if (target.kind !== "current") {
+          const to = target.kind === "view" ? target.cursor : "current";
+          if ((await doNavigate(to)) === "failed") {
+            reportFailure({ kind: "advance" });
+            return "ok";
+          }
+        }
+        // After the move, never before it: a navigation reports its own success, and
+        // that retires a count refusal as stale (ADR-42).
+        setCountRefused(refusal.countRefused);
+        setSubmitMissing(refusal.missing);
+        showRefusedFields(refusal);
         requestSummary();
         return "ok";
       }
@@ -772,11 +814,14 @@ export function StepFlow({
 
   const stepVisibleQuestions = snapshot.flowState.visibleQuestions;
   const stepRefusals = refusalsOnStep(errors, stepVisibleQuestions);
+  // `missingOnStep` narrows to the rendered view, so a field the sweep named on another
+  // step or another instance drops out here rather than being reported where it is not.
+  const missingReported = [...new Set([...snapshot.flowState.missingRequired, ...submitMissing])];
   const summaryEntries = showSummary
     ? stepSummaryEntries(
         expandedStep,
         stepRefusals,
-        missingOnStep(snapshot.flowState.missingRequired, stepVisibleQuestions, stepRefusals),
+        missingOnStep(missingReported, stepVisibleQuestions, stepRefusals),
         stepVisibleQuestions,
       )
     : [];
@@ -809,7 +854,8 @@ export function StepFlow({
     );
 
     // A different step lands focus at its heading, so keyboard and screen-reader users
-    // start at the top of it.
+    // start at the top of it. A refusal's landing then moves it on to the error summary,
+    // whose own effect runs after this one (WCAG 3.3.1).
     if (delta.stepChanged && previous !== undefined) {
       const heading = container?.querySelector<HTMLElement>("h1, h2");
       if (heading) {

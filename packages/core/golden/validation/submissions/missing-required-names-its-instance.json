@@ -1,0 +1,26 @@
+{
+  "description": "Required means required in each live instance, and the refusal names the one that is unanswered",
+  "form": "golden/validation/forms/repeat-stacked.json",
+  "answers": [
+    {
+      "questionId": "ins_p1/q_pax_dob",
+      "value": "2026-01-01"
+    }
+  ],
+  "rosters": [
+    {
+      "groupId": "grp_pax",
+      "instances": ["ins_p1", "ins_p2"]
+    }
+  ],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "MISSING_REQUIRED",
+        "questionId": "q_pax_dob",
+        "instanceId": "ins_p2"
+      }
+    ]
+  }
+}

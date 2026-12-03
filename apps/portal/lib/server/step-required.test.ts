@@ -91,19 +91,34 @@ function projection(options: {
     readonly code: string;
     readonly details?: unknown;
   }[];
+  readonly steps?: readonly {
+    readonly stepId: string;
+    readonly label: string;
+    readonly state: string;
+    readonly cursor: number | null;
+  }[];
+  readonly stepIndex?: number;
+  readonly renderedStep?: string;
+  readonly view?: { readonly groupId: string | null; readonly instanceId: string | null };
+  readonly rosters?: readonly {
+    readonly groupId: string;
+    readonly instances: readonly string[];
+  }[];
 }) {
   return {
-    step: null,
+    step: options.renderedStep === undefined ? null : { stepId: options.renderedStep, root: {} },
     values: {},
-    progress: { stepIndex: 0, totalVisibleSteps: 1 },
+    progress: { stepIndex: options.stepIndex ?? 0, totalVisibleSteps: 1 },
     a2uiSpecVersion: "1.0",
     flowState: {
       readyToSubmit: options.readyToSubmit ?? false,
       visibleQuestions: options.visibleQuestions ?? [],
       missingRequired: options.missingRequired ?? [],
     },
-    rosters: [],
+    view: options.view ?? { groupId: null, instanceId: null },
+    rosters: options.rosters ?? [],
     rejected: options.rejected ?? [],
+    steps: options.steps ?? [],
   };
 }
 
@@ -340,5 +355,188 @@ describe("a required question left blank is reported, not silently reloaded (iss
     );
 
     expect((await readStepContext())?.missingRequired).toEqual(["q_dob"]);
+  });
+});
+
+describe("a Submit refusal lands on the step holding the failing question (task 123)", () => {
+  const RAIL = [
+    { stepId: "stp_about", label: "About you", state: "completed", cursor: 0 },
+    { stepId: "stp_cover", label: "Your cover", state: "current", cursor: null },
+  ] as const;
+
+  /** A ready step whose submit the API refuses with `details`. */
+  function refusedSubmit(details: unknown, where?: Parameters<typeof projection>[0]): void {
+    api.batchAnswers.mockResolvedValue(
+      projection({
+        readyToSubmit: true,
+        visibleQuestions: ["q_cover"],
+        steps: RAIL,
+        ...where,
+      }),
+    );
+    api.submitSession.mockRejectedValue(new FakeApiError(422, "SUBMISSION_INVALID", details));
+  }
+
+  async function postReadyStep(): Promise<Response> {
+    return await postStep([
+      ["__qk__q_cover", "string"],
+      ["q_cover", "opt_standard"],
+    ]);
+  }
+
+  it("takes an invalid answer back to its step, with its message and its constraint", async () => {
+    refusedSubmit({
+      errors: [
+        {
+          code: "INVALID_ANSWER",
+          questionId: "q_dob",
+          stepId: "stp_about",
+          errors: [{ code: "VALUE_ABOVE_MAX", constraint: "max", message: "Too late" }],
+        },
+      ],
+    });
+
+    const response = await postReadyStep();
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toContain("?step=0");
+    const context = writtenContext();
+    expect(context.errors).toEqual({ q_dob: "Too late" });
+    expect((context as { constraints?: unknown }).constraints).toEqual({ q_dob: "max" });
+    expect(context.notice).toBeUndefined();
+  });
+
+  it("takes a missing required answer back to its step", async () => {
+    refusedSubmit({
+      errors: [{ code: "MISSING_REQUIRED", questionId: "q_dob", stepId: "stp_about" }],
+    });
+
+    const response = await postReadyStep();
+
+    expect(response.headers.get("location")).toContain("?step=0");
+    expect(writtenContext().missingRequired).toEqual(["q_dob"]);
+    expect(writtenContext().errors).toEqual({});
+  });
+
+  it("takes a count refusal back to the group's step, with the page-level notice", async () => {
+    refusedSubmit({
+      errors: [
+        { code: "REPEAT_COUNT_OUT_OF_RANGE", groupId: "grp_pax", stepId: "stp_about", count: 0 },
+      ],
+    });
+
+    const response = await postReadyStep();
+
+    expect(response.headers.get("location")).toContain("?step=0");
+    expect(writtenContext().notice).toBe("step.countOutOfRange");
+  });
+
+  it("names the field of a refusal inside a repeating group by its instance", async () => {
+    refusedSubmit({
+      errors: [
+        {
+          code: "MISSING_REQUIRED",
+          questionId: "q_pax_dob",
+          instanceId: "ins_p2",
+          stepId: "stp_about",
+        },
+      ],
+    });
+
+    await postReadyStep();
+
+    expect(writtenContext().missingRequired).toEqual(["ins_p2/q_pax_dob"]);
+  });
+
+  it("lands on the refused instance's own view, not the step's first", async () => {
+    refusedSubmit({
+      errors: [
+        {
+          code: "MISSING_REQUIRED",
+          questionId: "q_tsr_plate",
+          instanceId: "ins_v2",
+          stepId: "stp_about",
+          viewOffset: 1,
+        },
+      ],
+    });
+
+    const response = await postReadyStep();
+
+    // `stp_about`'s rail cursor is 0, its FIRST view; the second instance is one past it.
+    expect(response.headers.get("location")).toContain("?step=1");
+    expect(writtenContext().missingRequired).toEqual(["ins_v2/q_tsr_plate"]);
+  });
+
+  it("lands on an earlier view of the step being rendered, which has no rail cursor", async () => {
+    refusedSubmit(
+      {
+        errors: [
+          {
+            code: "MISSING_REQUIRED",
+            questionId: "q_tsr_plate",
+            instanceId: "ins_t1",
+            stepId: "stp_cover",
+            viewOffset: 0,
+          },
+        ],
+      },
+      {
+        readyToSubmit: true,
+        visibleQuestions: ["q_cover"],
+        steps: RAIL,
+        stepIndex: 3,
+        renderedStep: "stp_cover",
+        view: { groupId: "grp_tour", instanceId: "ins_t3" },
+        rosters: [{ groupId: "grp_tour", instances: ["ins_t1", "ins_t2", "ins_t3"] }],
+      },
+    );
+
+    const response = await postReadyStep();
+
+    // Standing on the third view, cursor 3, so the step's first view is cursor 1.
+    expect(response.headers.get("location")).toContain("?step=1");
+    expect(writtenContext().missingRequired).toEqual(["ins_t1/q_tsr_plate"]);
+  });
+
+  it("moves no respondent for the two codes that name nothing routable", async () => {
+    refusedSubmit({
+      errors: [
+        { code: "FLOW_EVALUATION_FAILED" },
+        { code: "UNKNOWN_QUESTION", questionId: "q_gone" },
+      ],
+    });
+
+    const response = await postReadyStep();
+
+    expect(response.headers.get("location")).not.toContain("step=");
+    const context = writtenContext();
+    expect(context.errors).toEqual({});
+    expect(context.missingRequired).toEqual([]);
+    expect(context.notice).toBeUndefined();
+  });
+
+  it("stays on the rendered step when that is the step the refusal names", async () => {
+    refusedSubmit({
+      errors: [{ code: "MISSING_REQUIRED", questionId: "q_cover", stepId: "stp_cover" }],
+    });
+
+    const response = await postReadyStep();
+
+    // `stp_cover` is the rendered step, which carries no cursor by design (ADR-28).
+    expect(response.headers.get("location")).not.toContain("step=");
+    expect(writtenContext().missingRequired).toEqual(["q_cover"]);
+  });
+
+  it("writes no context for a refusal that is not the API's typed one", async () => {
+    api.batchAnswers.mockResolvedValue(
+      projection({ readyToSubmit: true, visibleQuestions: ["q_cover"], steps: RAIL }),
+    );
+    api.submitSession.mockRejectedValue(new Error("socket hang up"));
+
+    const response = await postReadyStep();
+
+    expect(response.status).toBe(303);
+    expect(cookieJar.get(STEP_CTX_COOKIE)).toBeUndefined();
   });
 });

@@ -1,0 +1,23 @@
+{
+  "description": "A number above its max fails",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "max": 200
+    }
+  },
+  "value": 201,
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "VALUE_ABOVE_MAX",
+        "constraint": "max"
+      }
+    ]
+  }
+}

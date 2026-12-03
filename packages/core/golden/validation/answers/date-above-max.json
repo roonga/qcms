@@ -1,0 +1,23 @@
+{
+  "description": "A date above its max fails on the same comparison",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    },
+    "constraints": {
+      "max": "2100-12-31"
+    }
+  },
+  "value": "2101-01-01",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "VALUE_ABOVE_MAX",
+        "constraint": "max"
+      }
+    ]
+  }
+}

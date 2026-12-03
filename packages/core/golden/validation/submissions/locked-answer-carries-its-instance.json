@@ -1,0 +1,26 @@
+{
+  "description": "A locked answer inside a group carries its instance; one outside every group has no such key",
+  "form": "golden/validation/forms/repeat-stacked.json",
+  "answers": [
+    {
+      "questionId": "ins_p1/q_pax_dob",
+      "value": "2026-01-01"
+    }
+  ],
+  "rosters": [
+    {
+      "groupId": "grp_pax",
+      "instances": ["ins_p1"]
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "answers": [
+      {
+        "questionId": "q_pax_dob",
+        "instanceId": "ins_p1",
+        "value": "2026-01-01"
+      }
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "description": "An unknown option and a count failure are both reported, in options then count order",
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_corpus_multi_choice",
+    "label": {
+      "en": "Corpus multi choice"
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_gamma",
+        "label": {
+          "en": "opt_gamma"
+        }
+      }
+    ],
+    "constraints": {
+      "maxSelected": 1
+    }
+  },
+  "value": ["opt_alpha", "opt_beta", "opt_delta"],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "UNKNOWN_OPTION",
+        "constraint": "options"
+      },
+      {
+        "code": "TOO_MANY_SELECTED",
+        "constraint": "maxSelected"
+      }
+    ]
+  }
+}

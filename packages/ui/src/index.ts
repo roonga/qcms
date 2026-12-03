@@ -29,8 +29,16 @@ export type {
 
 export { registryForSpecVersion } from "./registry.tsx";
 
-export { AuthorMessagesSchema, authorMessagesOf, withAuthorMessages } from "./author-messages.ts";
+export {
+  AUTHOR_MESSAGES_PROP,
+  AuthorMessagesSchema,
+  authorMessagesOf,
+  withAuthorMessages,
+} from "./author-messages.ts";
 export type { AuthorMessages } from "./author-messages.ts";
+
+export { qcmsPropOf, withQcmsProps } from "./qcms-props.ts";
+export type { QcmsPropSchemas } from "./qcms-props.ts";
 
 export { documentForVisible } from "./visible.ts";
 

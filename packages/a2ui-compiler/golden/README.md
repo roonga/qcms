@@ -74,12 +74,13 @@ Every `vN/` directory remains in the tree and rendered forever; a generation bum
 purely additive. The machinery to _select_ a version per stored snapshot is
 built when a real per-snapshot dispatch need arrives. Current generations on disk:
 
-| Generation | Compiler | What it added                                                                                                          |
-| ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `v1/`      | `0.0.0`  | The task-011 launch mapping.                                                                                           |
-| `v2/`      | `0.1.0`  | Task 026's `Honeypot` decoy, last in every step.                                                                       |
-| `v3/`      | `0.2.0`  | Issue #186: `size` and `weight` on every heading, so a form title and a step title stop rendering at the body default. |
-| `v4/`      | `0.3.0`  | Task 073 (ADR-42, ADR-43): the `RepeatGroup` template node, cloned per live instance by the renderer.                  |
+| Generation | Compiler | What it added                                                                                                             |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `v1/`      | `0.0.0`  | The task-011 launch mapping.                                                                                              |
+| `v2/`      | `0.1.0`  | Task 026's `Honeypot` decoy, last in every step.                                                                          |
+| `v3/`      | `0.2.0`  | Issue #186: `size` and `weight` on every heading, so a form title and a step title stop rendering at the body default.    |
+| `v4/`      | `0.3.0`  | Task 073 (ADR-42, ADR-43): the `RepeatGroup` template node, cloned per live instance by the renderer.                     |
+| `v5/`      | `0.4.0`  | Task 123 (ADR-18's phase-4 batch Note): the one generation of the five-decision engine batch, opened before its features. |
 
 New goldens are always a **fresh file add** - never a rename/move into a `vN/`
 directory (the append-only guard reads a rename as a deletion of the old path and
@@ -94,22 +95,26 @@ golden/
   v1/         one <form>.a2ui.json per corpus form, at generation v1
   v2/         the same forms as compiler 0.1.0 emitted them
   v3/         the same forms as compiler 0.2.0 emitted them
-  v4/         the current generation
+  v4/         the same forms as compiler 0.3.0 emitted them
+  v5/         the current generation
 ```
 
 Each corpus form has one `<form>.a2ui.json` per generation it existed for (the last
 two joined in task 048, so they have no `v1/` document):
 
-| Golden                         | Fixture                                           | What it pins                                                                                                          |
-| ------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `kitchen-sink.a2ui.json`       | `forms/valid/kitchen-sink.json`                   | Every question type across 3 steps; h1 on step 1, h2 on each; required/help/constraint props.                         |
-| `insurance.a2ui.json`          | `forms/valid/insurance.json`                      | The DOMAIN_SCHEMA §6 flow: boolean + number in one step.                                                              |
-| `minimal.a2ui.json`            | `forms/valid/minimal.json`                        | Smallest form: one step, one control.                                                                                 |
-| `constraints-heavy.a2ui.json`  | `forms/valid/constraints-heavy.json`              | Every constraint-bearing control in a single dense step.                                                              |
-| `deep-nesting-rules.a2ui.json` | `forms/valid/deep-nesting-rules.json`             | A depth-8 rule form; proves the compiled A2UI is a plain projection (rules apply at serve time, not in the document). |
-| `author-messages.a2ui.json`    | `../fixtures/corpus/forms/author-messages.json`   | Author-supplied validation messages (ADR-32). Appended in task 048, so `v2/` onwards.                                 |
-| `boolean-labels.a2ui.json`     | `../fixtures/corpus/forms/boolean-labels.json`    | Boolean label overrides (ADR-36). Appended in task 048, so `v2/` onwards.                                             |
-| `long-text-minimum.a2ui.json`  | `../fixtures/corpus/forms/long-text-minimum.json` | `minLength` on a `longText`: one with both bounds, one with the minimum alone. Appended, so `v4/` onwards.            |
+| Golden                           | Fixture                                              | What it pins                                                                                                          |
+| -------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `kitchen-sink.a2ui.json`         | `forms/valid/kitchen-sink.json`                      | Every question type across 3 steps; h1 on step 1, h2 on each; required/help/constraint props.                         |
+| `insurance.a2ui.json`            | `forms/valid/insurance.json`                         | The DOMAIN_SCHEMA §6 flow: boolean + number in one step.                                                              |
+| `minimal.a2ui.json`              | `forms/valid/minimal.json`                           | Smallest form: one step, one control.                                                                                 |
+| `constraints-heavy.a2ui.json`    | `forms/valid/constraints-heavy.json`                 | Every constraint-bearing control in a single dense step.                                                              |
+| `deep-nesting-rules.a2ui.json`   | `forms/valid/deep-nesting-rules.json`                | A depth-8 rule form; proves the compiled A2UI is a plain projection (rules apply at serve time, not in the document). |
+| `author-messages.a2ui.json`      | `../fixtures/corpus/forms/author-messages.json`      | Author-supplied validation messages (ADR-32). Appended in task 048, so `v2/` onwards.                                 |
+| `boolean-labels.a2ui.json`       | `../fixtures/corpus/forms/boolean-labels.json`       | Boolean label overrides (ADR-36). Appended in task 048, so `v2/` onwards.                                             |
+| `long-text-minimum.a2ui.json`    | `../fixtures/corpus/forms/long-text-minimum.json`    | `minLength` on a `longText`: one with both bounds, one with the minimum alone. Appended, so `v4/` onwards.            |
+| `repeat-open-group.a2ui.json`    | `../fixtures/corpus/forms/repeat-open-group.json`    | A `RepeatGroup` template for an `open` group (ADR-42). Appended in task 073, so `v4/` onwards.                        |
+| `repeat-count-sources.a2ui.json` | `../fixtures/corpus/forms/repeat-count-sources.json` | All three count sources, with `longText` and `multiChoice` inside a group. Appended in task 073, so `v4/` onwards.    |
+| `repeat-table-group.a2ui.json`   | `../fixtures/corpus/forms/repeat-table-group.json`   | The `table` presentation of a group (ADR-43). Appended in task 073, so `v4/` onwards.                                 |
 
 **`kitchen-sink` here is the HEALTH-domain form** (`q_preexisting_conditions`,
 `q_medical_history`), and it is the one the `@roonga/qcms-core`, `@roonga/qcms-a2ui-compiler`

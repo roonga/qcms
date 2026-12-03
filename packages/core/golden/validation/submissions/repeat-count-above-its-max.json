@@ -1,0 +1,73 @@
+{
+  "description": "An instance count outside the group's declared bounds is refused with no field to report against",
+  "form": "golden/validation/forms/repeat-stacked.json",
+  "answers": [
+    {
+      "questionId": "ins_p1/q_pax_dob",
+      "value": "2026-01-01"
+    },
+    {
+      "questionId": "ins_p2/q_pax_dob",
+      "value": "2026-01-01"
+    },
+    {
+      "questionId": "ins_p3/q_pax_dob",
+      "value": "2026-01-01"
+    },
+    {
+      "questionId": "ins_p4/q_pax_dob",
+      "value": "2026-01-01"
+    },
+    {
+      "questionId": "ins_p5/q_pax_dob",
+      "value": "2026-01-01"
+    },
+    {
+      "questionId": "ins_p6/q_pax_dob",
+      "value": "2026-01-01"
+    },
+    {
+      "questionId": "ins_p7/q_pax_dob",
+      "value": "2026-01-01"
+    },
+    {
+      "questionId": "ins_p8/q_pax_dob",
+      "value": "2026-01-01"
+    },
+    {
+      "questionId": "ins_p9/q_pax_dob",
+      "value": "2026-01-01"
+    },
+    {
+      "questionId": "ins_p10/q_pax_dob",
+      "value": "2026-01-01"
+    }
+  ],
+  "rosters": [
+    {
+      "groupId": "grp_pax",
+      "instances": [
+        "ins_p1",
+        "ins_p2",
+        "ins_p3",
+        "ins_p4",
+        "ins_p5",
+        "ins_p6",
+        "ins_p7",
+        "ins_p8",
+        "ins_p9",
+        "ins_p10"
+      ]
+    }
+  ],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "REPEAT_COUNT_OUT_OF_RANGE",
+        "groupId": "grp_pax",
+        "count": 10
+      }
+    ]
+  }
+}
