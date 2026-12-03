@@ -353,7 +353,7 @@ Settled in task 088.
 
 ## 12. Navigation and screens
 
-Navigation follows the concepts in `plan/admin-design-contracts.md` section 7: the top bar is app navigation with the workspace and environment choosers, and each area has one fixed rail. Access screens live in three homes:
+Navigation follows the concepts in `plan/admin-design-contracts.md` section 7: the top bar is app navigation with the workspace switcher and, in Operations only, the environment menu, and each area has one fixed rail. Access screens live in three homes:
 
 | Home                   | Screens                                                                                                          | Who                                           |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
