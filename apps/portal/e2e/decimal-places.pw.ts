@@ -58,6 +58,39 @@ test("the scripted field snaps a typed value onto the scale, so nothing is refus
   }
 });
 
+test("the scripted step shows the author's wording when the server refuses the scale", async ({
+  page,
+}) => {
+  const { authorMessagesSlug, databaseUrl } = readFixtures();
+  const db = await openDb(databaseUrl);
+  try {
+    const sessionId = await startAuthorMessages(page, authorMessagesSlug);
+    await waitForHydration(page);
+
+    // The field snaps what the respondent types, so only a rewritten body puts an
+    // off-scale value on the wire, which is what another client would send.
+    await page.route("**/answers", async (route) => {
+      const request = route.request();
+      if (request.method() !== "POST") return route.fallback();
+      const body = JSON.parse(request.postData() || "{}") as { questionId?: string };
+      if (body.questionId !== "q_am_fuel") return route.fallback();
+      await route.continue({ postData: { ...body, value: 12.345 } });
+    });
+
+    const refused = page.waitForResponse(
+      (r) => r.url().includes("/answers") && r.request().method() === "POST",
+    );
+    await page.getByRole("textbox", { name: FUEL }).fill("12.34");
+    await blurActive(page);
+    expect((await refused).status()).toBe(422);
+
+    await expect(page.getByText(AUTHORED, { exact: true })).toBeVisible();
+    expect(fuelRows(await db.answerRows(sessionId))).toEqual([]);
+  } finally {
+    await db.close();
+  }
+});
+
 // The crafted post leaves the page's own request log alone, so no browser request
 // failure is declared here: the refusal never reaches the document.
 test("an off-scale answer another client sends is refused, and stored nowhere", async ({

@@ -540,6 +540,41 @@ describe("a number's decimal scale", () => {
       expect(screen.queryByRole("textbox", { name: messageName })).toBeNull();
     });
   });
+
+  const smallest = (): HTMLInputElement =>
+    screen.getByRole<HTMLInputElement>("textbox", { name: "Smallest value" });
+  const largest = (): HTMLInputElement =>
+    screen.getByRole<HTMLInputElement>("textbox", { name: "Largest value" });
+
+  it("keeps a bound the question's own scale allows, at four places", async () => {
+    openEditor({ ...SCALED, constraints: { decimalPlaces: 4 } });
+
+    type(smallest(), "0.0005");
+
+    await waitFor(() => {
+      expect(smallest().value).toBe("0.0005");
+    });
+  });
+
+  it("keeps a bound at the deepest scale a question may carry", async () => {
+    openEditor({ ...SCALED, constraints: { decimalPlaces: 6 } });
+
+    type(largest(), "9.123456");
+
+    await waitFor(() => {
+      expect(largest().value).toBe("9.123456");
+    });
+  });
+
+  it("still allows three places where the question carries no scale", async () => {
+    openEditor();
+
+    type(smallest(), "0.125");
+
+    await waitFor(() => {
+      expect(smallest().value).toBe("0.125");
+    });
+  });
 });
 
 function RailStandIn({ selected }: { readonly selected: "content" | "constraints" }) {

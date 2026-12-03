@@ -44,6 +44,7 @@ function ConstraintNumber({
   step,
   minValue,
   maxValue,
+  formatOptions,
   patch,
 }: PanelProps & {
   readonly field: keyof ConstraintsView;
@@ -52,6 +53,7 @@ function ConstraintNumber({
   readonly step?: number;
   readonly minValue?: number;
   readonly maxValue?: number;
+  readonly formatOptions?: Intl.NumberFormatOptions;
   /* What else changes when this field does, for a constraint that excludes another. */
   readonly patch?: (next: number | undefined) => ConstraintsView;
 }) {
@@ -63,6 +65,7 @@ function ConstraintNumber({
       {...optionalProp("step", step)}
       {...optionalProp("minValue", minValue)}
       {...optionalProp("maxValue", maxValue)}
+      {...optionalProp("formatOptions", formatOptions)}
       {...fieldErrorProps(issues, `constraints.${field}`)}
       onChange={(next) => {
         const value = numberOrUndefined(next);
@@ -255,8 +258,15 @@ function LongTextPanel(props: PanelProps) {
 
 /* Whole numbers and a decimal scale are two spellings of the same thing, and the kernel
    refuses a definition carrying both, so choosing one here clears the other. */
+/* A bound has to be expressible on the question's own scale, and the field commits what it formats,
+   so a narrower format would silently round the author's bound away. */
+export function boundFormat(decimalPlaces: number | undefined): Intl.NumberFormatOptions {
+  return { maximumFractionDigits: Math.max(3, decimalPlaces ?? 3) };
+}
+
 function NumberPanel(props: PanelProps) {
   const { constraints, onChange, isFrozen } = props;
+  const bounds = boundFormat(constraints.decimalPlaces);
   return (
     <div className="qcms-constraints">
       <ConstraintNumber
@@ -264,12 +274,14 @@ function NumberPanel(props: PanelProps) {
         field="min"
         label={t("questions.constraint.min")}
         value={typeof constraints.min === "number" ? constraints.min : undefined}
+        formatOptions={bounds}
       />
       <ConstraintNumber
         {...props}
         field="max"
         label={t("questions.constraint.max")}
         value={typeof constraints.max === "number" ? constraints.max : undefined}
+        formatOptions={bounds}
       />
       <FieldHelp help={t("questions.constraint.decimalPlacesHint")}>
         <ConstraintNumber
