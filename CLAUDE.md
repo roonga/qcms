@@ -1,78 +1,75 @@
 # QCMS
 
-QCMS is a TypeScript engine for questionnaires with conditional logic. Start every session by reading `PROJECT_INSTRUCTIONS.md`. It is authoritative when instructions conflict.
+QCMS is a TypeScript engine for questionnaires with conditional logic.
 
-## Role
+- Read `PROJECT_INSTRUCTIONS.md` at the start of every session. It wins where instructions conflict.
+- Detail lives in `CONTRIBUTING.md` (coding, gates, git, PRs), `docs/DEVELOPER_GUIDE.md` (operator commands, WSL, the browser gate, worktree upkeep) and `.claude/skills/` (orchestration).
 
-This is a single-seat repository. The root session is the conductor: it plans, selects work, delegates implementation and review, communicates with the Code Owner, and serializes merges.
+## Roles
 
-- Use `task-executor` for numbered tasks and issue implementation.
-- Use `dev-task` for ad-hoc development, diagnostics, and long-running checks.
-- Use `task-reviewer` for an independent review of the exact PR head. A reviewer reports findings but never fixes them.
-- Keep the conductor responsive. Delegate work that is broad or expected to run for several minutes.
-- Subagents default to Opus (`.claude/agents/*.md`); the model is chosen per dispatch (Code Owner, 2026-10-24, issue #1146):
-  - **Sonnet** override: delta re-reviews that confirm a rebase or small fix changed nothing else, status and CI monitoring, comment and docs sweeps, rebases and renumbers, small design-system card edits, mechanical fixes. Every sweep PR still gets an independent review confirming only comments changed.
-  - **Opus** (default): implementation, first-round reviews, and anything not listed for Sonnet.
-  - **Fable** override: first-round reviews of security-sensitive or ADR-adjacent changes, and design calls the Code Owner will rule on.
-
-The Code Owner decides ADR changes, scope changes, explicit human gates, destructive operations, and ambiguous security acceptance. Prepare a recommendation and evidence, then ask. Never simulate a human decision.
+- The root session is the conductor. It selects and plans work, delegates, talks to the Code Owner, opens PRs, posts review verdicts and merges one PR at a time.
+- The conductor delegates anything broad or likely to run longer than a few minutes:
+  - `task-executor` implements a numbered task or an issue;
+  - `dev-task` does ad-hoc development, diagnostics and long-running checks;
+  - `task-reviewer` reviews an exact PR head and never fixes it.
+- Choose the model per dispatch:
+  - Sonnet: delta re-reviews after a rebase or small fix, status and CI monitoring, comment and docs sweeps, rebases and renumbers, small design-system card edits, mechanical fixes. A sweep PR still gets an independent review confirming only comments changed.
+  - Opus (the default): implementation, first-round reviews, anything not listed for Sonnet.
+  - Fable: first-round reviews of security-sensitive or ADR-adjacent changes, and design calls the Code Owner will rule on.
+- The Code Owner decides ADR changes, scope changes, explicit human gates, destructive operations and ambiguous security acceptance. Bring a recommendation and evidence, then ask. Never simulate a human decision.
 
 ## Planning and state
 
-- Trust `origin/main`, the ledger in `docs/features/README.md`, open issues, PRs, and `git log` over chat or snapshots.
-- Read the work order and its referenced documents before changing code.
-- Check plans involving external technology against current official documentation and record material sources in the artifact.
-- Flag conflicts with ADR or SEC decisions. A substantive plan change updates the decision record and every affected task or document in the same PR.
-- Keep work within the stated deliverables and exit criteria. Fix only same-area, small discoveries that need no new decision, dependency, or golden-corpus change. Report everything else.
-- Human gates and review artifacts apply only when an authoritative task or decision explicitly names them. Do not invent additional process artifacts.
+- Trust `origin/main`, the ledger in `docs/features/README.md`, open issues, PRs and `git log` over chat or memory.
+- Read the work order and every document it names before changing code, and stay within its deliverables and exit criteria.
+- A small same-area discovery may ride along only when it needs no new decision, dependency or golden-corpus change. Report everything else.
+- Check a plan that depends on external technology against its current official documentation, and record the sources in the plan.
+- Flag a conflict with an ADR or SEC decision. A substantive plan change updates the decision record and every affected task or document in the same PR.
+- A human gate or review artifact exists only where an authoritative task or decision names it. Do not invent others.
 
 ## Repository rules
 
-- Use **QCMS** in prose, titles, and UI. Use lowercase `qcms` only for repository, directory, and package identifiers.
-- The published npm scope is **`@roonga`**, and package names keep a `qcms-` prefix inside it: `@roonga/qcms-core`, `@roonga/qcms-db`, `@roonga/qcms-ui`, `@roonga/qcms-a2ui-compiler`, `@roonga/qcms-csv`, `@roonga/qcms-observability`. The scaffolding CLI is unscoped as `create-qcms-app`; the private apps are `qcms-api`, `qcms-portal`, `qcms-admin`. The scope applies to registry names only: the repository is `qcms`, the images are `ghcr.io/roonga/qcms-*`, and the `QCMS_` environment prefix and branded ID prefixes carry no scope. The `@qcms.test` and `@qcms.invalid` email domains in fixtures are product identifiers, not registry names.
-- User-facing text uses the terms in `apps/site/src/content/docs/concepts/glossary.mdx`: admin and portal strings, assistant prompts and recipes, the docs site, and error messages.
-- A new term, or a change to what an existing one means, updates the glossary in the same PR.
-- Do not use Unicode em dashes. Use punctuation or a spaced hyphen.
-- Refer to the human owner as **Code Owner** in committed content. Legal attribution in `LICENSE` and the README is exempt.
-- Use repo-relative paths in committed content. Do not commit personal names, machine-specific paths, real secrets, or AI attribution trailers.
-- **No AI attribution anywhere an agent writes**, and the rule above is only half of it. A commit takes no `Co-Authored-By` naming a model and no `Generated with` trailer; a pull request body, a PR comment, an issue and a review take none either. The tooling default is to add one, so this is a rule an agent has to apply rather than inherit (Code Owner, 2026-08-24).
-- Use pnpm only. Use Vitest below the browser and Playwright for browser tests.
+- Write **QCMS** in prose, titles and UI. Lowercase `qcms` is for repository, directory and package identifiers.
+- Registry names: published packages are `@roonga/qcms-*`, the scaffolding CLI is unscoped `create-qcms-app`, the private apps are `qcms-api`, `qcms-portal` and `qcms-admin`. The `@roonga` scope appears nowhere else: not in the repository name, the `ghcr.io/roonga/qcms-*` images, the `QCMS_` environment prefix, branded ID prefixes, or the `@qcms.test` and `@qcms.invalid` fixture domains.
+- pnpm only. Vitest below the browser, Playwright in it.
+- No Unicode em dash. Use punctuation or a spaced hyphen.
+- Committed content calls the human owner **Code Owner** (legal attribution in `LICENSE` and the README excepted), uses repo-relative paths, and carries no personal names, machine-specific paths or real secrets.
+- No AI attribution in anything an agent writes: commits, PR bodies, comments, issues, reviews. No `Co-Authored-By` naming a model, no `Generated with` line. The tooling adds one by default, so leave it out explicitly.
+- Text rules are in `PROJECT_INSTRUCTIONS.md`: "Written text" (PR bodies, comments, reviews, issues, commit bodies), "Code comments", and the glossary rule for user-facing terms.
 - Follow `docs/COMPONENT_GUIDELINES.md` when adding or changing an input control.
-- Follow `CONTRIBUTING.md` for dependencies, commits, PRs, and gates.
-
-## Writing style
-
-Code Owner, 2026-10-24; the full rules are "Code comments" and "Written text" in `PROJECT_INSTRUCTIONS.md`.
-
-- PR descriptions, PR and issue comments, reviews, issues and commit bodies: concise, short bullet points, no narrative, no restating the diff, no history.
-  - A PR body is `## Summary` (a few bullets, plus any `Fixes #NN` line) and `## Test plan` (gates run, one line each), nothing else unless a ruling or risk needs calling out.
-- Code comments: the default is no comment. Write one only when a reader needs something the code cannot say: a non-obvious why, a safety or security constraint, or an external-bug workaround. License headers and lint-disable or `as` justifications stay.
-  - JSDoc on exported package APIs stays, one short line or a few at most, saying what the name and types do not.
-  - Keep dependency versions in manifests, lockfiles and live documentation, not explanatory comments. Preserve machine-read annotations required by tooling, including GitHub Actions version annotations.
-  - Never restate the code. No history: no dates, rulings, "was X, now Y", or issue and PR numbers unless one is the only pointer to a non-obvious constraint.
 
 ## Verification
 
-- Run `pnpm verify` before landing a change.
-- Also run `QCMS_PORT_SEAT=<0-9> pnpm verify:browser` when the change affects `apps/portal`, `apps/admin`, or `@roonga/qcms-ui`.
-- Run that gate detached, never in the foreground: `QCMS_PORT_SEAT=<0-9> pnpm verify:browser:detached`, then `pnpm verify:browser:wait <dir>` in slices until it stops exiting 75. The suite outlasts every harness cap, and a kill at the cap is indistinguishable from a red suite (issue #846, `docs/DEVELOPER_GUIDE.md`).
-- Run `QCMS_PORT_SEAT=<0-9> pnpm up:e2e` for Docker, boot-environment, or cross-service changes. Do not run it concurrently with `verify:browser` on the same seat.
-- Force Docker-backed tests with `pnpm exec turbo run test --force` and confirm they executed rather than using cached output.
-- The forced run and `pnpm verify:browser` are mutually exclusive on one checkout, not only on one seat, because the forced build step rewrites `dist/` under the running harness; run them in sequence (issue #863).
-- Use `pnpm exec turbo run typecheck --filter=<pkg>` for a package-scoped typecheck.
-- UI changes follow "UI changes" in `PROJECT_INSTRUCTIONS.md` (local hot-reload dev server, hands-on browser check, design consistency, e2e coverage, responsive breakpoints).
-- Write gate logs under this lane's own directory, `node scripts/agent-scratch.mjs <name>`, never the shared scratchpad root, and never read a gate result back from a path you did not create in the same command that wrote it. The scratchpad is shared across sessions whatever the harness says (issues #396, #602).
-- `pnpm agent-loop:status` says whether the loop supervisor is running and current; `pnpm worktrees:prune` reports orphan worktree directories and `--apply` removes them.
+`<n>` is a seat `0` to `9` that no other lane is using (`docs/PORTS.md`).
+
+- Every change: `pnpm verify`. A diff confined to the fast-lane paths (`CONTRIBUTING.md`, "The instruction and plan fast lane") runs `pnpm check:plan` instead.
+- `apps/portal`, `apps/admin` or `@roonga/qcms-ui`: also the browser gate, always detached. `QCMS_PORT_SEAT=<n> pnpm verify:browser:detached`, then `pnpm verify:browser:wait <dir>` again each time it exits 75. Never `pnpm verify:browser` in the foreground: it outlasts the harness timeout, and a kill at the cap looks like a red suite.
+- Docker, boot-environment or cross-service changes: also `QCMS_PORT_SEAT=<n> pnpm up:e2e`.
+- Docker-backed tests: `pnpm exec turbo run test --force`, and confirm in the output that they executed and were not replayed from cache.
+- Never at the same time: the forced run and the browser gate in one checkout (the forced build rewrites `dist/` under the harness); the browser gate and `up:e2e` on one seat.
+- On Windows the browser and e2e gates are refused. Run them in WSL or the dev container, from a worktree on the Linux filesystem (`docs/DEVELOPER_GUIDE.md`, "Windows and WSL").
+- Write gate logs under the lane directory, `node scripts/agent-scratch.mjs <name>`, never the shared scratchpad root. Never read a gate result from a file you did not create in the same command that wrote it: the scratchpad is shared across sessions.
+- One package's typecheck: `pnpm exec turbo run typecheck --filter=<pkg>`.
+
+## UI changes
+
+**No UI PR is opened until the change has been tested in a browser.** This applies to every change touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui`. Green CI and reviews do not replace it.
+
+1. The executor develops against the hot-reload server (`pnpm dev:admin` or `pnpm dev:portal`).
+2. The executor walks every changed screen by hand in a browser at 375, 639, 641, 1023, 1025 and 1280 px wide (phone, either side of the 640 and 1024 breakpoints, desktop) and saves a screenshot of each.
+3. The executor stops and reports `ready for walkthrough`.
+4. The conductor walks the same screens in a browser.
+5. Only then does the conductor tell the executor to open the PR.
+
+Design comparison and e2e coverage are in "UI changes" in `PROJECT_INSTRUCTIONS.md`.
 
 ## Change flow
 
-- Work on one branch per task or issue in an isolated worktree. Never share a worktree between sessions and never push directly to `main`.
-- Numbered tasks use `feat/NNN-slug`; issues use `fix/NN-slug` and close through `Fixes #NN` in the PR.
-- The pushed branch is the claim. Park incomplete work with a committed `HANDOFF.md` whose first line states `HANDOFF: AWAITING-HUMAN`, `HANDOFF: BLOCKED`, or `HANDOFF: INTERRUPTED`. That file is the only freeze signal a seat can raise on a live branch; nothing else is honoured and there is no second lock (issue #589).
-- Combine small chores into one PR; avoid single-purpose micro PRs (Code Owner, 2026-10-29).
-- Open the PR from a branch cut from `origin/main` with the applicable gates green. Rebase or merge `main` in only to resolve a conflict.
-- Review the complete PR at its current head. Record `AGENT-REVIEW: APPROVE @<sha>` or `AGENT-REVIEW: CHANGES-REQUESTED @<sha>` in a PR comment. A verdict for an older SHA is stale.
-- Before merging, address every review comment, confirm the approval matches the current head, confirm required CI is green, and confirm any explicit human gate is complete.
-- Merge through the GitHub merge queue (`gh pr merge <n>`), which tests each entry on current `main` and squash-merges it. Never force-push `main` or create a local squash on `main`.
-
-The detailed orchestration lives in `.claude/skills/`; the operator guide is `docs/DEVELOPER_GUIDE.md`.
+- One branch per task or issue, each in its own worktree: `feat/NNN-slug` for a numbered task, `fix/NN-slug` for an issue (closed by `Fixes #NN` in the PR), `docs/slug` or `chore/slug` otherwise.
+- Small chores that are neither a task nor an issue go together in one PR.
+- Never share a worktree between sessions. Never push to `main`.
+- The pushed branch is the claim. Park unfinished work with a committed `HANDOFF.md` whose first line is `HANDOFF: AWAITING-HUMAN`, `HANDOFF: BLOCKED` or `HANDOFF: INTERRUPTED`. Nothing else freezes a live branch.
+- Cut the branch from `origin/main` and open the PR with the applicable gates green. Merge or rebase `main` in only to resolve a conflict, never to catch up.
+- A review covers the whole PR at its current head. Its PR comment ends `AGENT-REVIEW: APPROVE @<full-head-sha>` or `AGENT-REVIEW: CHANGES-REQUESTED @<full-head-sha>`. Any push makes the verdict stale.
+- Merge only when every review comment is addressed, the approval names the current head, required CI is green and every named human gate is complete.
+- Merge with `gh pr merge <n>`, which adds the PR to the merge queue; the queue tests it on current `main` and squash-merges it. Never force-push `main` or squash locally onto it.
