@@ -1,5 +1,4 @@
-import { WorkspacesRailSlot } from "@/components/membership/workspaces-rail-slot";
+import { NoRailSection } from "../../no-section";
 
-export default function AllWorkspacesRailPage() {
-  return <WorkspacesRailSlot />;
-}
+/* The list moved under Site configuration; this address only redirects. */
+export default NoRailSection;

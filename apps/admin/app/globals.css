@@ -1662,6 +1662,61 @@ button {
   margin-block-start: 0.5rem;
 }
 
+.qcms-list-filters {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  padding-inline: 0.75rem;
+  padding-block-start: 0.25rem;
+}
+:root.hc .qcms-list-filters {
+  border-color: var(--color-border-strong);
+}
+.qcms-list-filters__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  list-style: none;
+}
+.qcms-list-filters__summary::-webkit-details-marker {
+  display: none;
+}
+.qcms-list-filters__chevron {
+  display: inline-block;
+  color: var(--color-text-muted);
+}
+.qcms-list-filters__disclosure[open] > .qcms-list-filters__summary .qcms-list-filters__chevron {
+  transform: rotate(90deg);
+}
+@variant compact {
+  .qcms-list-filters__summary {
+    cursor: default;
+  }
+  .qcms-list-filters__chevron {
+    display: none;
+  }
+}
+.qcms-list-filters__row {
+  padding-block-end: 0.75rem;
+}
+.qcms-list-filters__apply {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+/* The server renders the row open; hide it below the boundary until the client has decided. */
+@media (width < 40rem) {
+  .qcms-list-filters__disclosure:not([data-ready]) .qcms-list-filters__row {
+    display: none;
+  }
+}
+
 .qcms-filters {
   display: flex;
   flex-direction: column;
@@ -3162,77 +3217,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-public-link__url:hover code {
   text-decoration: underline;
-}
-
-.qcms-rail__actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--admin-rail-row-gap);
-  padding-block: 0;
-  margin-block-start: var(--space-2);
-}
-.qcms-rail__actions > button {
-  flex: 1 1 auto;
-  justify-content: center;
-}
-.qcms-rail__action-link {
-  flex: 1 1 auto;
-  min-block-size: var(--admin-control-h);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-inline: 0.75rem;
-  padding-block: 0.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background-color: transparent;
-  color: var(--color-text);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.qcms-rail__action-link:hover {
-  background-color: var(--color-surface-hover);
-}
-
-.qcms-rail__filters {
-  padding-inline: 0.5rem;
-  padding-block-start: 0.75rem;
-  margin-block-start: 0.5rem;
-  border-block-start: 1px solid var(--color-border);
-}
-:root.hc .qcms-rail__filters {
-  border-color: var(--color-border-strong);
-}
-.qcms-rail__filters:first-child {
-  margin-block-start: 0;
-  border-block-start: 0;
-}
-.qcms-rail__filters-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text);
-}
-.qcms-rail__filters-title > .qcms-tag {
-  flex-shrink: 0;
-}
-.qcms-rail__filters-apply {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-}
-.qcms-rail__filters-apply > button {
-  justify-content: center;
-}
-.qcms-rail__filters-apply > a {
-  align-self: start;
-  font-size: 13px;
 }
 
 .qcms-rail-steps {

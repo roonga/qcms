@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Alert } from "@/components/kit";
 import { DeadLetters } from "@/components/ops/dead-letters";
+import { WebhookListFilters } from "@/components/ops/webhook-list-filters";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
 import { readState } from "@/lib/read-state";
@@ -27,7 +28,8 @@ export default async function WebhooksPage({
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await requireAdminSession();
-  const { formId } = readWebhookOpsFilters(await searchParams);
+  const webhookFilters = readWebhookOpsFilters(await searchParams);
+  const { formId } = webhookFilters;
   const [deadLetters, forms, resolved] = await Promise.all([
     listDeadLetters(session),
     listAllForms(session),
@@ -47,6 +49,13 @@ export default async function WebhooksPage({
       <div className="flex flex-col gap-1">
         <h1 className="sr-only">{t("ops.area.webhooks.title")}</h1>
       </div>
+
+      <WebhookListFilters
+        forms={
+          forms.ok ? forms.data.map((form) => ({ formId: form.formId, slug: form.slug })) : []
+        }
+        filters={webhookFilters}
+      />
 
       {!deadLetters.ok && (
         <Alert variant="error">

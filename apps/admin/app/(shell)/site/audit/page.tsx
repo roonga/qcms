@@ -4,6 +4,7 @@ import { ResultPager } from "@/components/access/access-filters";
 import { HelpTip } from "@/components/help-tip";
 import { Alert } from "@/components/kit";
 import { AuditLine } from "@/components/membership/audit-line";
+import { SiteAuditFilters } from "@/components/site/site-filters";
 import { loadSiteScreen } from "@/components/site/site-screen";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
@@ -50,6 +51,8 @@ export default async function SiteAuditPage({
         <HelpTip>{t("site.audit.intro")}</HelpTip>
       </div>
       <p className="text-sm text-(--color-text-muted)">{t("site.audit.note")}</p>
+
+      <SiteAuditFilters filters={filters} />
 
       {!audit.ok && (
         <Alert variant="error">{t("site.audit.loadFailed", { message: audit.message })}</Alert>
