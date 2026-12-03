@@ -3,8 +3,9 @@
 **C1. One list of concepts, one order of authority.** The glossary governs words; the spec or
 plan doc governs behaviour; the design system card illustrates it; canvases and POCs
 (`plan/admin-shell-poc/`, `environment-navigation-poc.html` included) are drawings; shipped
-code is evidence, not a ruling. WCAG 2.2 AA, ADR-27 and the SEC controls bind everything. A
-new ruling edits a concept in place; dated amendment stacks stop.
+code is evidence, not a ruling. ADR-27 and the SEC controls bind everything, and the admin aims
+for WCAG 2.2 AA (`docs/admin-constraints.md`). A new ruling edits a concept in place; dated
+amendment stacks stop.
 
 The admin requires JavaScript: without it `apps/admin/app/layout.tsx` shows one message and
 nothing else, and the auth screens stay plain forms posting to named server routes (ADR-35,
@@ -345,15 +346,16 @@ Screens inside one item are tabs (C5):
 
 Where the named sub-actions sit (C7):
 
-| Sub-action                                          | Sits in                                  |
-| --------------------------------------------------- | ---------------------------------------- |
-| New question, New form                              | the list's heading row                   |
-| New version                                         | the question's heading row               |
-| Add step                                            | the step navigator on Form details       |
-| Publish                                             | the form's heading row                   |
-| Grant, New access group, New workspace, New account | the section's heading row                |
-| Archive workspace                                   | "More actions" on Workspace Settings     |
-| Erase responses                                     | "More actions" on a form's Responses tab |
+| Sub-action                                          | Sits in                                           |
+| --------------------------------------------------- | ------------------------------------------------- |
+| New question, New form                              | the list's heading row                            |
+| New version                                         | the question's heading row                        |
+| Add step                                            | the step navigator on Form details                |
+| Publish                                             | the form's heading row                            |
+| Move form                                           | "More actions" in the heading row on Form details |
+| Grant, New access group, New workspace, New account | the section's heading row                         |
+| Archive workspace                                   | "More actions" on Workspace Settings              |
+| Erase responses                                     | "More actions" on a form's Responses tab          |
 
 - The Workspaces list and New workspace are Site configuration screens and keep its rail.
   There is no "All workspaces" row; everyone else changes workspace with the top bar switcher.
@@ -388,7 +390,8 @@ does not remember its width across a reload.
 - A constraint proven for the portal does not transfer to the admin, and is not cited in an
   admin decision without being established for the admin on its own terms. Before citing a
   rule, find where it is stated and check what it is scoped to.
-- Two floors bind both apps: WCAG 2.2 AA and ADR-27.
+- ADR-27 binds both apps. "Different apps" licenses no second accessibility standard: the
+  admin aims for WCAG 2.2 AA (`docs/admin-constraints.md`).
 
 **The content column and the top bar are left-anchored, not centred.** The capped content
 column is anchored to the left of its available space; where a rail is present the column
