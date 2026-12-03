@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { ResultPager } from "@/components/access/access-filters";
 import { GrantForm } from "@/components/membership/grant-form";
+import { MembersListFilters } from "@/components/membership/members-list-filters";
 import { MembersPanel } from "@/components/membership/members-panel";
 import {
   loadWorkspaceScreen,
@@ -107,6 +108,11 @@ export default async function WorkspaceMembersPage({
   const matching = everyone?.filter((row) => matchesMember(row, filters));
   return (
     <WorkspaceScreenFrame workspaceId={workspaceId} workspace={screen.workspace}>
+      <MembersListFilters
+        filters={filters}
+        groups={groupList}
+        clearHref={membersHref}
+      />
       <MembersPanel
         workspaceId={workspaceId}
         workspaceName={workspaceName}

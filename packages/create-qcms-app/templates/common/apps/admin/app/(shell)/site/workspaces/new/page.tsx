@@ -6,7 +6,7 @@ import { loadSiteScreen } from "@/components/site/site-screen";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
 
-import { createWorkspaceAction } from "../../site/actions";
+import { createWorkspaceAction } from "../../actions";
 
 export function generateMetadata(): Metadata {
   return pageMetadata(t("site.workspaces.new"));

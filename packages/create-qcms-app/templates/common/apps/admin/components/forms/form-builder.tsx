@@ -51,6 +51,7 @@ import { t } from "@/lib/i18n/en";
 import { textOf } from "@/lib/questions/definition";
 import type { ReadState } from "@/lib/read-state";
 
+import { AddStepAction } from "@/components/forms/add-step-action";
 import { AgentProvenanceTag } from "./agent-provenance-tag";
 import { FormSettingsPanel } from "./form-settings-panel";
 import { GroupPanel } from "./group-panel";
@@ -467,6 +468,10 @@ export function FormBuilder({
             <AgentProvenanceTag />
           </div>
         )}
+
+        <div className="flex flex-wrap justify-end gap-2">
+          <AddStepAction />
+        </div>
 
         {selection.kind === "form" && (
           <>

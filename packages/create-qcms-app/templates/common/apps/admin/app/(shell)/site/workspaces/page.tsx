@@ -1,43 +1,24 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/kit";
-import { DeniedRecovery } from "@/components/shell/denied-recovery";
+import { loadSiteScreen } from "@/components/site/site-screen";
 import { t } from "@/lib/i18n/en";
 import { workspaceHref } from "@/lib/membership/sections";
 import { pageMetadata } from "@/lib/page-title";
 import { listWorkspaces } from "@/lib/server/membership";
-import { navigableCapabilities, shellAccess } from "@/lib/server/shell";
-import { requireAdminSession } from "@/lib/server/session";
-import { currentWorkspaceContext } from "@/lib/server/workspace-context";
-import { NEW_WORKSPACE_PATH, permitsPath, WORKSPACES_PATH } from "@/lib/shell/modes";
-import { offersWorkspaceChoice } from "@/lib/shell/workspace-context";
+import { NEW_WORKSPACE_PATH } from "@/lib/site/workspaces";
 
 export function generateMetadata(): Metadata {
-  return pageMetadata(t("membership.workspace.allWorkspaces"));
+  return pageMetadata(t("site.workspaces.title"));
 }
 
-/**
- * The whole list, which the area's own root never shows: it lands on the current workspace.
- * A caller with one workspace and no way to add one has no list to read, so this address lands on
- * that workspace instead.
- */
-export default async function AllWorkspacesPage() {
-  const session = await requireAdminSession();
-  const capabilities = navigableCapabilities(await shellAccess(session));
-  if (!permitsPath(capabilities, WORKSPACES_PATH)) {
-    return <DeniedRecovery capabilities={capabilities} />;
-  }
-  const context = await currentWorkspaceContext(session);
-  // A caller who may create a workspace has a list to read whatever its length: it is the only
-  // screen that carries New workspace.
-  const creating = capabilities.siteConfiguration;
-  if (!creating && !offersWorkspaceChoice(context) && context.current !== undefined) {
-    redirect(workspaceHref(context.current.workspaceId));
-  }
-  const workspaces = await listWorkspaces(session);
+/** Every workspace on the installation. Changing the one being worked in is the top bar switcher's job. */
+export default async function WorkspacesListPage() {
+  const screen = await loadSiteScreen();
+  if (screen.kind === "denied") return screen.element;
+  const workspaces = await listWorkspaces(screen.session);
   const rows = workspaces.ok
     ? [...workspaces.data].sort((left, right) => left.name.localeCompare(right.name, "en"))
     : [];
@@ -45,16 +26,12 @@ export default async function AllWorkspacesPage() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div className="qcms-page-header">
-        <h1 className="text-xl font-semibold text-(--color-text)">
-          {t("membership.workspace.allWorkspaces")}
-        </h1>
-        {capabilities.siteConfiguration && (
-          <div className="qcms-page-header__actions">
-            <Link href={NEW_WORKSPACE_PATH} className="qcms-button-link">
-              {t("site.workspaces.new")}
-            </Link>
-          </div>
-        )}
+        <h1 className="text-xl font-semibold text-(--color-text)">{t("site.workspaces.title")}</h1>
+        <div className="qcms-page-header__actions">
+          <Link href={NEW_WORKSPACE_PATH} className="qcms-button-link">
+            {t("site.workspaces.new")}
+          </Link>
+        </div>
       </div>
 
       {!workspaces.ok && (
