@@ -192,7 +192,7 @@ test("one workspace draws no switcher and keeps the name in the crumb", async ({
   await expect(crumbs.nth(2)).toContainText("Members");
 
   // The list is the only screen carrying New workspace, so a Site administrator reads it even at one.
-  await page.goto("/workspaces/all");
+  await page.goto("/site/workspaces");
   await waitForHydration(page);
   await expect(page).toHaveURL(/\/workspaces\/all$/u);
   await expect(

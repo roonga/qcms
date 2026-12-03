@@ -157,12 +157,12 @@ const SCREENS: readonly ScreenRow[] = [
   {
     route: "app/(shell)/@rail/settings/page.tsx",
     model: "readonly",
-    why: "Navigation only. §7a gives the Settings rail no actions and no counts, so there is nothing on it to save.",
+    why: "Navigation only. The rail carries no actions and no counts, so there is nothing on it to save.",
   },
   {
     route: "app/(shell)/@rail/questions/[questionId]/page.tsx",
-    model: "action",
-    why: "Publish, deprecate and new version, each a discrete confirmed operation that reports its own outcome inside its dialog. The version rows beside them are navigation.",
+    model: "readonly",
+    why: "Navigation only. The version and panel rows are links; New version is a heading-row action on the screen itself.",
   },
 
   {

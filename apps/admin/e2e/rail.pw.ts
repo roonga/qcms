@@ -24,7 +24,6 @@ const SIDEBAR = 1024;
 let totpSecret = "";
 let formId = "";
 
-let railSlug = "";
 
 // An editor section, because this spec measures the editor's rail frame.
 function sectionPath(): string {
@@ -69,7 +68,6 @@ test("559 turns the rail into a 240px column at --bp-sidebar, and not one pixel 
   totpSecret = await enrollNewAdmin(page, EMAIL);
   const fixture = await createRailFixture(page, RUN);
   formId = fixture.formId;
-  railSlug = fixture.slug;
 
   await page.setViewportSize({ width: SIDEBAR, height: 900 });
   await page.goto(sectionPath());
@@ -144,14 +142,13 @@ test("the rail opens by default at --bp-sidebar and stays shut one pixel below i
   await expect(disclosure).toHaveAttribute("open", "");
 });
 
-test("559 names the form in the summary and keeps it on one line at 390", async ({ page }) => {
+test("559 names the shut rail Menu and keeps it on one line at 390", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(sectionPath());
 
-  await expect(page.locator(".qcms-rail__summary-text")).toHaveText(RAIL_FORM_TITLE);
-  await expect(page.locator(".qcms-rail__summary-text")).not.toHaveText(railSlug);
+  await expect(page.locator(".qcms-rail__summary-text")).toHaveText("Menu");
 
   const summary = await page.locator(".qcms-rail__summary-text").evaluate((element) => {
     const style = getComputedStyle(element);
@@ -162,7 +159,7 @@ test("559 names the form in the summary and keeps it on one line at 390", async 
       overflows: element.scrollWidth > element.clientWidth,
     };
   });
-  expect(summary.textOverflow, "§7's ellipsis").toBe("ellipsis");
+  expect(summary.textOverflow, "the Header elides rather than wraps").toBe("ellipsis");
   expect(summary.overflow).toBe("hidden");
   expect(summary.whiteSpace).toBe("nowrap");
 

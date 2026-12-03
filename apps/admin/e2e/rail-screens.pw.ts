@@ -337,7 +337,7 @@ test("561 puts every shared rail row in the same box on all three builder-family
     ).toBeVisible();
     const measured = await page
 
-      .locator("[data-rail-item], [data-rail-step-select], .qcms-rail__actions")
+      .locator("[data-rail-item], [data-rail-step-select]")
       .evaluateAll((nodes) =>
         nodes.map((node, index) => {
           const box = node.getBoundingClientRect();
@@ -345,7 +345,6 @@ test("561 puts every shared rail row in the same box on all three builder-family
           return {
             gap: previous === undefined ? null : Math.round(box.top - previous.bottom),
             height: Math.round(box.height),
-            isAdd: node.classList.contains("qcms-rail__actions"),
           };
         }),
       );
@@ -355,10 +354,6 @@ test("561 puts every shared rail row in the same box on all three builder-family
         expect
           .soft([2, 8], `${screen} row ${String(index)} sits on the rail's rhythm`)
           .toContain(row.gap);
-      }
-
-      if (row.isAdd) {
-        expect.soft(row.height, `${screen}'s actions part is one row tall`).toBe(40);
       }
     }
   }
@@ -380,17 +375,10 @@ test("1116 heads every form screen's rail the same way, with the breadcrumb abov
       const rail = page.getByTestId("qcms-rail");
       await expect.soft(rail, `${screen.path} at ${String(width)} carries the rail`).toBeVisible();
 
-      await expect
-        .soft(
-          rail.getByRole("link", { name: "All forms", exact: true }),
-          `${screen.path} at ${String(width)} offers the way to all forms`,
-        )
-        .toBeVisible();
-
       const summary = rail.locator("summary.qcms-rail__summary");
       await expect
-        .soft(summary, `${screen.path} at ${String(width)} names the form in its Header`)
-        .toBeVisible();
+        .soft(summary, `${screen.path} at ${String(width)} has the one Header`)
+        .toBeAttached();
       const name = ((await summary.textContent()) ?? "").trim();
       expect
         .soft(name.length, `${screen.path} at ${String(width)} has a Header with text in it`)
@@ -398,10 +386,10 @@ test("1116 heads every form screen's rail the same way, with the breadcrumb abov
       headers.push(`${screen.path} @${String(width)}: ${name}`);
       await expect
         .soft(
-          summary.locator(".qcms-tag[data-status]"),
-          `${screen.path} at ${String(width)} states the form's status once`,
+          summary.locator(".qcms-tag"),
+          `${screen.path} at ${String(width)} carries no tag of its own`,
         )
-        .toHaveCount(1);
+        .toHaveCount(0);
 
       await expect
         .soft(
