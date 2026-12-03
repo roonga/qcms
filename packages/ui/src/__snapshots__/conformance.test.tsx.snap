@@ -1961,6 +1961,47 @@ exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/boolea
 ]
 `;
 
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/consent/stp_agreements and matches its accessibility tree 1`] = `
+[
+  {
+    "name": "Consent that must be agreed to",
+    "role": "heading1",
+  },
+  {
+    "name": "Before you start",
+    "role": "heading2",
+  },
+  {
+    "name": "May we send you offers?",
+    "role": "radiogroup",
+  },
+  {
+    "name": "Yes, send me offers",
+    "role": "radio",
+  },
+  {
+    "name": "No, do not contact me",
+    "role": "radio",
+  },
+  {
+    "name": "Terms of service",
+    "role": "group",
+  },
+  {
+    "name": "Privacy notice",
+    "role": "group",
+  },
+  {
+    "name": "I agree to the terms of service",
+    "role": "checkbox",
+  },
+  {
+    "name": "I have read the privacy notice",
+    "role": "checkbox",
+  },
+]
+`;
+
 exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/constraints-heavy/stp_every_constraint and matches its accessibility tree 1`] = `
 [
   {

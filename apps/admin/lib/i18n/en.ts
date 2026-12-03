@@ -651,6 +651,7 @@ export const messages = {
   "builder.preview.validation.titleSubmit": "Please fix the following before submitting",
   "builder.preview.validation.missingRequired": "This question needs an answer.",
   "builder.preview.validation.missingRequiredNamed": "{label} needs an answer.",
+  "builder.preview.validation.consentRequired": "You must agree to continue.",
   "builder.preview.validation.positional": "Question {position}: {message}",
   "builder.preview.validation.namedCustom": "{label}: {message}",
   "builder.preview.validation.inInstance": "{instance}: {message}",

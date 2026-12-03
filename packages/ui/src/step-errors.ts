@@ -2,6 +2,7 @@ import { authorMessagesOf } from "./author-messages.ts";
 import type { AuthorMessages } from "./author-messages.ts";
 import type { A2UIStepDocument } from "./A2UIStepRenderer.tsx";
 import type { A2UIErrors } from "./field-context.tsx";
+import { CONSENT_NODE_TYPE } from "./consent/consent-node.ts";
 import { REPEAT_INSTANCE_NODE_TYPE } from "./repeat/repeat-node.ts";
 import { REPEAT_ROW_NODE_TYPE } from "./repeat/repeat-table-node.ts";
 
@@ -64,6 +65,26 @@ export function questionPositions(
     record(name);
   });
   return positions;
+}
+
+/**
+ * The questions whose missing answer is an unticked consent box. A respondent cannot
+ * tell that from a posted `false`, so both read the `requiredTrue` message (ADR-36).
+ */
+export function consentQuestions(document: A2UIStepDocument | null): ReadonlySet<string> {
+  const names = new Set<string>();
+  if (document === null) return names;
+  forEachNode(document.root, (node) => {
+    if (node.type !== CONSENT_NODE_TYPE) return;
+    const name = questionName(node);
+    if (name !== undefined) names.add(name);
+  });
+  return names;
+}
+
+/** The author-message key a missing answer reads, which consent moves off `required`. */
+function missingKeyFor(consent: ReadonlySet<string>, questionId: string): string {
+  return consent.has(questionId) ? "requiredTrue" : "required";
 }
 
 /** The author's messages, already resolved for the form's locale on each control node. */
@@ -137,6 +158,7 @@ export function defaultAnswerMessage(
 
 const AUTHORABLE_KEYS: Readonly<Record<keyof AuthorMessages, true>> = {
   required: true,
+  requiredTrue: true,
   minLength: true,
   maxLength: true,
   pattern: true,
@@ -170,6 +192,11 @@ export interface ErrorSummaryEntry {
 export interface ErrorSummaryText {
   readonly missingRequired: string;
   readonly missingRequiredNamed: (label: string) => string;
+  /**
+   * An unticked consent box, worded as the kernel words a posted `false`, so the
+   * respondent reads one sentence for the one state they can see (ADR-36).
+   */
+  readonly consentRequired: string;
   readonly positional: (position: number, message: string) => string;
   readonly namedCustom: (label: string, message: string) => string;
   readonly inInstance: (instance: string, message: string) => string;
@@ -208,20 +235,21 @@ export function missingRequiredEntries(
   const messages = messagesOf(document);
   const positions = questionPositions(document, visibleQuestions);
   const instances = instanceLabels(document);
+  const consent = consentQuestions(document);
   return missing.map((questionId) => {
     const label = labels?.get(questionId);
-    const authored = authorMessageFor(messages.get(questionId), "required");
+    const isConsent = consent.has(questionId);
+    const authored = authorMessageFor(messages.get(questionId), missingKeyFor(consent, questionId));
+    const body = authored ?? (isConsent ? text.consentRequired : text.missingRequired);
     let message: string;
     if (label === undefined) {
-      message = unlabelledMessage(
-        text,
-        positions.get(questionId),
-        authored ?? text.missingRequired,
-      );
-    } else if (authored === undefined) {
+      message = unlabelledMessage(text, positions.get(questionId), body);
+    } else if (authored === undefined && !isConsent) {
       message = text.missingRequiredNamed(label);
     } else {
-      message = text.namedCustom(label, authored);
+      // A consent entry reads as a refusal does, so the unticked box and a posted
+      // `false` produce the same sentence, prefix included.
+      message = text.namedCustom(label, body);
     }
     return { questionId, message: withInstance(text, instances, questionId, message) };
   });
@@ -263,15 +291,17 @@ export function missingOnStep(
 }
 
 export function requiredFieldErrors(
-  text: Pick<ErrorSummaryText, "missingRequired">,
+  text: Pick<ErrorSummaryText, "missingRequired" | "consentRequired">,
   document: A2UIStepDocument | null,
   missing: readonly string[],
 ): Readonly<Record<string, string>> {
   const messages = messagesOf(document);
+  const consent = consentQuestions(document);
   const resolved: Record<string, string> = {};
   for (const questionId of missing) {
     resolved[questionId] =
-      authorMessageFor(messages.get(questionId), "required") ?? text.missingRequired;
+      authorMessageFor(messages.get(questionId), missingKeyFor(consent, questionId)) ??
+      (consent.has(questionId) ? text.consentRequired : text.missingRequired);
   }
   return resolved;
 }

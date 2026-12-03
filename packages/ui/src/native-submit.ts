@@ -25,8 +25,11 @@ export const NATIVE_FIELD_ANSWERED_VALUE = "1";
 /**
  * Deliberately coarse: a serialization hint, not the question type. `radio` decodes
  * `"true"`/`"false"` to a JSON boolean and anything else to an OptionId string.
+ * `consent` is the lone checkbox of a consent question (ADR-36): a browser posts
+ * nothing at all for an unticked box, so only the answered marker tells a clear from an
+ * untouched field.
  */
-export type NativeFieldKind = "string" | "number" | "radio" | "multi" | "date";
+export type NativeFieldKind = "string" | "number" | "radio" | "multi" | "date" | "consent";
 
 export type DatePart = "day" | "month" | "year";
 

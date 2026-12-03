@@ -12,6 +12,9 @@ import {
   CheckboxSchema,
 } from "./components/a2ui/checkbox/index.ts";
 import type { CheckboxGroupNode } from "./components/a2ui/checkbox/index.ts";
+import { Consent } from "./consent/Consent.tsx";
+import { ConsentSchema } from "./consent/consent.schema.ts";
+import type { ConsentNode } from "./consent/consent.schema.ts";
 import { DatePicker, DatePickerSchema } from "./components/a2ui/date-picker/index.ts";
 import type { DatePickerNode } from "./components/a2ui/date-picker/index.ts";
 import { FormSchema } from "./components/a2ui/form/index.ts";
@@ -413,6 +416,29 @@ function CheckboxGroupField(props: CheckboxGroupProps) {
   );
 }
 
+type ConsentProps = NonNullable<ConsentNode["props"]>;
+
+/**
+ * ARIA validation rather than native, so an unticked required box still submits: the
+ * server is the authority, and a browser that refused the submit would leave a
+ * respondent who has agreed and then untickes unable to post the retraction (ADR-33).
+ */
+function ConsentField(props: Readonly<ConsentProps>) {
+  const field = useQcmsField(props.name);
+  const native = useQcmsNativeSubmit();
+  const consent = <Consent key={props.name} {...props} />;
+  return (
+    <FieldBlur name={props.name} onBlur={field.blur}>
+      {native ? (
+        <FormContext.Provider value={NATIVE_GROUP_VALIDATION}>{consent}</FormContext.Provider>
+      ) : (
+        consent
+      )}
+      {native ? <FieldMarkers name={props.name} kind="consent" /> : null}
+    </FieldBlur>
+  );
+}
+
 type SelectProps = NonNullable<SelectNode["props"]>;
 
 /**
@@ -488,6 +514,9 @@ function buildV1Registry(): ComponentRegistry {
         schema: withAuthorMessages(CheckboxGroupSchema),
       },
       Checkbox: { component: Checkbox, schema: CheckboxSchema },
+      // QCMS-owned: no vendored control carries a group name, a description and one
+      // checkbox label at once, and the vendored props are `.strict()` (ADR-22, ADR-36).
+      Consent: { component: ConsentField, schema: withAuthorMessages(ConsentSchema) },
       Select: { component: SelectField, schema: withAuthorMessages(SelectSchema) },
       Honeypot: { component: Honeypot, schema: HoneypotSchema },
       // `RepeatInstance` exists only after expansion clones the template, so stored bytes never carry one. Both are

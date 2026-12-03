@@ -48,6 +48,7 @@ const KINDS: ReadonlySet<string> = new Set<NativeFieldKind>([
   "radio",
   "multi",
   "date",
+  "consent",
 ]);
 
 const DATE_PARTS = Object.entries(NATIVE_DATE_PART_PREFIX) as readonly (readonly [
@@ -84,6 +85,12 @@ function decodeValue(
       if (raw === "true") return true;
       if (raw === "false") return false;
       return raw;
+    }
+    // A browser posts nothing at all for an unticked box, so there is no false to
+    // decode: the caller reads absence as a clear or as silence by the marker.
+    case "consent": {
+      const raw = raws[0];
+      return raw === undefined || raw === "" ? undefined : true;
     }
     case "string": {
       const raw = raws[0];
