@@ -1,0 +1,12 @@
+{
+  "type": "boolean",
+  "questionId": "q_cs_terms",
+  "label": { "en": "Terms of service" },
+  "help": { "en": "The full terms are set out above this question." },
+  "required": true,
+  "yesLabel": { "en": "I agree to the terms of service" },
+  "constraints": { "requiredTrue": true },
+  "messages": {
+    "requiredTrue": { "en": "We cannot start the quote until you agree to the terms" }
+  }
+}

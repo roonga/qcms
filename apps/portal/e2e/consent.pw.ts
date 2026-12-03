@@ -1,0 +1,154 @@
+import type { Page } from "@playwright/test";
+
+import { openDb } from "./support/db.js";
+import { readFixtures } from "./support/fixtures.js";
+import { expect, test } from "./support/gates.js";
+import { waitForHydration } from "./support/hydration.js";
+
+const TERMS = "Terms of service";
+const TERMS_BOX = "I agree to the terms of service";
+const PRIVACY_BOX = "I have read the privacy notice";
+const MARKETING = "May we send you offers?";
+
+async function start(page: Page, slug: string): Promise<string> {
+  await page.goto(`/f/${slug}`);
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.waitForURL(/\/s\/ses_/);
+  await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+  return new URL(page.url()).pathname.split("/")[2] ?? "";
+}
+
+function termsBox(page: Page) {
+  return page.getByRole("group", { name: TERMS }).getByRole("checkbox", { name: TERMS_BOX });
+}
+
+test("a consent question is one checkbox inside a named group, never a Yes and No pair", async ({
+  page,
+}) => {
+  const { consentSlug } = readFixtures();
+  await start(page, consentSlug);
+  await waitForHydration(page);
+
+  const group = page.getByRole("group", { name: TERMS });
+  await expect(group).toBeVisible();
+  await expect(group.getByRole("checkbox")).toHaveCount(1);
+  await expect(termsBox(page)).not.toBeChecked();
+  await expect(group).toContainText("The full terms are set out above this question.");
+
+  // The ordinary yes-or-no question on the same step still gets its radio pair.
+  const marketing = page.getByRole("radiogroup", { name: MARKETING });
+  await expect(marketing.getByRole("radio")).toHaveCount(2);
+});
+
+test("ticking records true and unticking retracts it, never recording false", async ({ page }) => {
+  const { consentSlug, databaseUrl } = readFixtures();
+  const db = await openDb(databaseUrl);
+  try {
+    const sessionId = await start(page, consentSlug);
+    await waitForHydration(page);
+
+    const recorded = page.waitForResponse(
+      (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 200,
+    );
+    await termsBox(page).click();
+    await recorded;
+    await expect(termsBox(page)).toBeChecked();
+
+    const retracted = page.waitForResponse(
+      (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 200,
+    );
+    await termsBox(page).click();
+    await retracted;
+    await expect(termsBox(page)).not.toBeChecked();
+
+    const rows = (await db.answerRows(sessionId)).filter((r) => r.questionId === "q_cs_terms");
+    expect(rows.map((r) => [r.value, r.retracted])).toEqual([
+      [true, false],
+      [null, true],
+    ]);
+    expect((await db.latestAnswers(sessionId)).has("q_cs_terms")).toBe(false);
+  } finally {
+    await db.close();
+  }
+});
+
+test("an unticked box blocks Continue and the summary carries the author's own wording", async ({
+  page,
+}) => {
+  const { consentSlug } = readFixtures();
+  await start(page, consentSlug);
+  await waitForHydration(page);
+
+  await page.getByTestId("primary-action").click();
+  const summary = page.getByTestId("error-summary");
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText("We cannot start the quote until you agree to the terms");
+  // The question with no authored message falls back on the kernel's sentence.
+  await expect(summary).toContainText("You must agree to continue.");
+  await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the box still submits unticked, and the server refuses the step", async ({ page }) => {
+    const { consentSlug, databaseUrl } = readFixtures();
+    const db = await openDb(databaseUrl);
+    try {
+      const sessionId = await start(page, consentSlug);
+
+      const box = termsBox(page);
+      await expect(box).toHaveAttribute("aria-required", "true");
+      // ARIA, not native: a browser that refused the submit would leave a respondent who
+      // has agreed and then unticked unable to post the retraction (ADR-33).
+      await expect(box).not.toHaveAttribute("required", "");
+
+      await page.getByRole("checkbox", { name: PRIVACY_BOX }).check();
+      await page.getByRole("radio", { name: "Yes, send me offers" }).check();
+      await page.getByTestId("step-card").locator('form button[type="submit"]').first().click();
+
+      await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+      const summary = page.getByTestId("error-summary");
+      await expect(summary).toBeVisible();
+      await expect(summary).toContainText("We cannot start the quote until you agree to the terms");
+
+      // Agreement is kept across the round trip, and the unticked one recorded nothing.
+      await expect(page.getByRole("checkbox", { name: PRIVACY_BOX })).toBeChecked();
+      const latest = await db.latestAnswers(sessionId);
+      expect(latest.get("q_cs_privacy")).toBe(true);
+      expect(latest.has("q_cs_terms")).toBe(false);
+      expect(
+        (await db.answerRows(sessionId)).some((r) => r.questionId === "q_cs_terms"),
+      ).toBe(false);
+    } finally {
+      await db.close();
+    }
+  });
+
+  test("unticking an agreed box posts a retraction rather than a false", async ({ page }) => {
+    const { consentSlug, databaseUrl } = readFixtures();
+    const db = await openDb(databaseUrl);
+    try {
+      const sessionId = await start(page, consentSlug);
+      const submit = page.getByTestId("step-card").locator('form button[type="submit"]').first();
+
+      await termsBox(page).check();
+      await submit.click();
+      await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+      expect((await db.latestAnswers(sessionId)).get("q_cs_terms")).toBe(true);
+
+      await termsBox(page).uncheck();
+      await submit.click();
+      await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+
+      const rows = (await db.answerRows(sessionId)).filter((r) => r.questionId === "q_cs_terms");
+      expect(rows.map((r) => [r.value, r.retracted])).toEqual([
+        [true, false],
+        [null, true],
+      ]);
+      expect(rows.some((r) => r.value === false)).toBe(false);
+    } finally {
+      await db.close();
+    }
+  });
+});
