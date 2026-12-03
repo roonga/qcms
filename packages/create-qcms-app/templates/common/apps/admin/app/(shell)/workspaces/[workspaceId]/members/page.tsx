@@ -108,7 +108,6 @@ export default async function WorkspaceMembersPage({
   const matching = everyone?.filter((row) => matchesMember(row, filters));
   return (
     <WorkspaceScreenFrame workspaceId={workspaceId} workspace={screen.workspace}>
-      <MembersListFilters filters={filters} groups={groupList} clearHref={membersHref} />
       <MembersPanel
         workspaceId={workspaceId}
         workspaceName={workspaceName}
@@ -131,6 +130,9 @@ export default async function WorkspaceMembersPage({
           reconfirm: reconfirmHolderAction,
           removeMember: removeMemberAction,
         }}
+        filters={
+          <MembersListFilters filters={filters} groups={groupList} clearHref={membersHref} />
+        }
       />
       {matching !== undefined && matching.length > 0 && (
         <ResultPager
