@@ -245,6 +245,7 @@ describe("VALIDATION_MESSAGE_KEYS", () => {
       "integer",
       "minSelected",
       "maxSelected",
+      "exclusive",
     ]);
   });
 });

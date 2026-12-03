@@ -285,6 +285,7 @@ function PanelBody(props: PanelBodyProps) {
           options={definition.options ?? []}
           issues={issues}
           isFrozen={isFrozen}
+          canStandAlone={definition.type === "multiChoice"}
           onChange={(options: readonly ChoiceOptionView[]) => {
             onPatch({ options });
           }}

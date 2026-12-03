@@ -20,6 +20,8 @@ export type LocalizedText = Readonly<Record<string, string>>;
 export interface ChoiceOptionView {
   readonly optionId: string;
   readonly label: LocalizedText;
+  // The one answer of a multiChoice that stands alone; absent rather than false.
+  readonly exclusive?: true | undefined;
 }
 
 // Explicit undefined represents a cleared controlled field under exactOptionalPropertyTypes.
@@ -53,6 +55,7 @@ export const VALIDATION_MESSAGE_KEYS = [
   "integer",
   "minSelected",
   "maxSelected",
+  "exclusive",
 ] as const;
 
 export type ValidationMessageKey = (typeof VALIDATION_MESSAGE_KEYS)[number];

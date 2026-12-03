@@ -1715,6 +1715,14 @@ button {
 
   /* Derived ids must wrap in full; truncation could conceal the identity being authored. */
   --admin-opt-id-col: 14rem;
+  --admin-opt-alone-col: 7rem;
+}
+
+.qcms-opt-grid-note {
+  margin-block-end: var(--space-2);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
 }
 
 /* Keep rounded corners without overflow clipping so row menus can escape the grid. */
@@ -1728,6 +1736,24 @@ button {
   grid-template-columns: 36px minmax(0, 1fr) var(--admin-opt-id-col);
   padding-block: var(--space-2);
   border-block-end: 1px solid var(--color-border-strong);
+}
+.qcms-opt-grid--alone .qcms-opt-grid__head,
+.qcms-opt-grid--alone .qcms-opt-row {
+  grid-template-columns:
+    36px minmax(0, 1fr) var(--admin-opt-id-col)
+    var(--admin-opt-alone-col);
+}
+.qcms-opt-cell--alone {
+  padding-block-start: var(--space-2);
+}
+.qcms-opt-alone__checkbox {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+.qcms-opt-alone__checkbox:disabled {
+  cursor: not-allowed;
 }
 .qcms-opt-grid__head > div {
   padding-inline: 0.75rem;
@@ -2455,11 +2481,22 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 
 @container (max-width: 30rem) {
   .qcms-opt-grid__head,
-  .qcms-opt-row {
+  .qcms-opt-row,
+  .qcms-opt-grid--alone .qcms-opt-grid__head,
+  .qcms-opt-grid--alone .qcms-opt-row {
     grid-template-columns: 32px 1fr;
   }
-  .qcms-opt-grid__head > div:last-child {
+  /* The id and the standalone box stack under the label, which carries its own name. */
+  .qcms-opt-grid__head > div:nth-child(n + 3) {
     display: none;
+  }
+  .qcms-opt-cell--alone {
+    grid-column: 2;
+    padding-block: 0 6px;
+    padding-inline: var(--space-4);
+  }
+  .qcms-opt-grid--alone .qcms-opt-cell--grip {
+    grid-row: 1 / 4;
   }
   .qcms-opt-cell--grip {
     grid-row: 1 / 3;
