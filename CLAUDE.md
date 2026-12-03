@@ -3,7 +3,7 @@
 QCMS is a TypeScript engine for questionnaires with conditional logic.
 
 - Read `PROJECT_INSTRUCTIONS.md` at the start of every session. It wins where instructions conflict.
-- Detail lives in `CONTRIBUTING.md` (coding, gates, git, PRs), `docs/DEVELOPER_GUIDE.md` (operator commands, WSL, the browser gate, worktree upkeep) and `.claude/skills/` (orchestration).
+- Detail lives in `CONTRIBUTING.md` (coding, dependencies, gates, git, PRs), `docs/DEVELOPER_GUIDE.md` (operator commands, WSL, the browser gate, worktree upkeep) and `.claude/skills/` (orchestration).
 
 ## Roles
 
