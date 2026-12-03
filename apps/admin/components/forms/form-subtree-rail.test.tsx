@@ -29,12 +29,10 @@ async function render(
       formId="frm_life"
       slug="life"
       title=""
-      status="open"
       steps={steps}
       issueCounts={issueCounts}
       current={current}
       offersMove
-      actions={<span data-testid="stub-actions" />}
     />,
   );
 }
@@ -42,48 +40,32 @@ async function render(
 const LINKS: RailCurrent = { kind: "section", section: "versions" };
 
 describe("the rail's markup", () => {
-  it("is an aside named for the form, holding a nav named for its sections", async () => {
+  it("is an aside named for the area, holding a nav named for its sections", async () => {
     const html = await render(LINKS);
-    expect(html).toContain('<aside id="qcms-rail-region" class="qcms-rail" aria-label="life"');
-    expect(html).toContain('<nav aria-label="life sections">');
+    expect(html).toContain('<aside id="qcms-rail-region" class="qcms-rail" aria-label="Forms"');
+    expect(html).toContain('<nav aria-label="Forms sections">');
     expect(html).not.toContain("qcms-rail--form");
   });
 
-  it("puts the five parts in the contract's order", async () => {
+  it("carries no back row, no item name, no tag and no count", async () => {
     const html = await render(LINKS);
-    const at = (needle: string): number => {
-      const index = html.indexOf(needle);
-      expect(index, `${needle} is in the rail`).toBeGreaterThan(-1);
-      return index;
-    };
-    expect(at('class="qcms-rail__back"')).toBeLessThan(at("<summary"));
-    expect(at("<summary")).toBeLessThan(at("<nav"));
-    expect(at("<nav")).toBeLessThan(at('class="qcms-rail__actions"'));
+    expect(html).not.toContain("qcms-rail__back");
+    expect(html).not.toContain("All forms");
+    expect(html).not.toContain("qcms-tag--form-open");
+    expect(html).not.toContain("qcms-rail-summary-count");
+    expect(html).toMatch(/<span class="qcms-rail__summary-text"[^>]*>Menu<\/span>/u);
   });
 
-  it("carries the way to all forms, and the form's status as its one tag", async () => {
+  it("leaves Add step to the builder's own screen", async () => {
     const html = await render(LINKS);
-    expect(html).toContain('href="/forms" class="qcms-rail__back"');
-    expect(html).toContain(">All forms</a>");
-    const summary = html.slice(html.indexOf("<summary"), html.indexOf("</summary>"));
-    expect(summary).toContain('class="qcms-tag qcms-tag--form-open" data-status="open"');
-    expect(summary).toContain(">Open</span>");
-  });
-
-  it("holds the Add step control it is handed, in the Actions part", async () => {
-    const html = await render(LINKS);
-    const actions = html.slice(html.indexOf('class="qcms-rail__actions"'));
-    expect(actions).toContain("stub-actions");
-    expect(html.indexOf("stub-actions")).toBeGreaterThan(
-      html.indexOf('data-rail-group="sections"'),
-    );
+    expect(html).not.toContain("qcms-rail__actions");
+    expect(html).not.toContain("Add step");
   });
 
   it("orders the tree with each step nested inside the Form row", async () => {
     const html = await render(LINKS);
     const anchors = [...html.matchAll(/<a href="([^"]+)"/gu)].map((match) => match[1]);
     expect(anchors).toStrictEqual([
-      "/forms",
       "/forms/frm_life",
       "/forms/frm_life#step-stp_about",
       "/forms/frm_life#step-stp_health",
@@ -128,17 +110,9 @@ describe("the rail's markup", () => {
   it("collapses into a native details, open, so the disclosure needs no script", async () => {
     const html = await render(LINKS);
     expect(html).toContain('<details class="qcms-rail__disclosure" open=""');
-    expect(html).toContain('<summary class="qcms-rail__summary">');
-  });
-
-  it("names the form in the Header, with the form's own issue total", async () => {
-    const onASection = await render(LINKS);
-    expect(onASection).toMatch(/<span class="qcms-rail__summary-text"[^>]*>life<\/span>/u);
-    expect(onASection).toMatch(/data-testid="qcms-rail-summary-count">2 issues</u);
-
-    const onAStep = await render({ kind: "step", stepId: "stp_health" });
-    expect(onAStep).toMatch(/<span class="qcms-rail__summary-text"[^>]*>life<\/span>/u);
-    expect(onAStep).toMatch(/data-testid="qcms-rail-summary-count">2 issues</u);
+    expect(html).toContain(
+      '<summary class="qcms-rail__summary qcms-rail__summary--area">',
+    );
   });
 
   it("leaves every step bare rather than badging a zero it was never given", async () => {
@@ -147,12 +121,6 @@ describe("the rail's markup", () => {
 
     const withVerdict = await render(LINKS, STEPS, new Map([["stp_health", 2]]));
     expect(withVerdict).toContain('data-rail-issues="2"');
-  });
-
-  it("drops the Header's count when the form has no issues at all", async () => {
-    const html = await render(LINKS, STEPS, new Map());
-    expect(html).toMatch(/<span class="qcms-rail__summary-text"[^>]*>life<\/span>/u);
-    expect(html).not.toContain("qcms-rail-summary-count");
   });
 
   it("renders no heading, so it cannot break heading order on the screen it precedes", async () => {

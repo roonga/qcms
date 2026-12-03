@@ -62,13 +62,13 @@ describe("the top bar", () => {
     expect(screen.getByTestId("qcms-mode-exit")).toBeTruthy();
   });
 
-  it("names the area in the singular when the caller may open one workspace", () => {
+  it("names the area Workspace, however many workspaces the caller may open", () => {
     const view = render(chrome());
-    expect(screen.getByRole("link", { name: "Workspaces" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Workspace" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Workspaces" })).toBeNull();
 
     view.rerender(chrome(false));
     expect(screen.getByRole("link", { name: "Workspace" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Workspaces" })).toBeNull();
   });
 
   it("remembers a query-only change outside Operations for Exit to return to", () => {

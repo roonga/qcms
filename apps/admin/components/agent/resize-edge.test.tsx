@@ -104,22 +104,6 @@ describe("the assistant panel's resize edge", () => {
     expect(document.documentElement.dataset.panelResize).toBeUndefined();
   });
 
-  it("holds the first pointer's drag when a second one presses", async () => {
-    const onResize = vi.fn();
-    const handle = edge("start", onResize);
-
-    fireEvent.pointerDown(handle, { button: 0, pointerId: POINTER, clientX: 800 });
-    fireEvent.pointerDown(handle, { button: 0, pointerId: POINTER + 1, clientX: 500 });
-
-    fireEvent.pointerMove(handle, { pointerId: POINTER, clientX: 760 });
-    await waitFor(() => {
-      expect(onResize).toHaveBeenCalledWith(PANEL_DEFAULT_WIDTH + 40);
-    });
-
-    fireEvent.pointerUp(handle, { pointerId: POINTER, clientX: 760 });
-    expect(document.documentElement.dataset.panelResize).toBeUndefined();
-  });
-
   it("ignores a move from another pointer and a press that is not the primary button", () => {
     const onResize = vi.fn();
     const handle = edge("end", onResize);

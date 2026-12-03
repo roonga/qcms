@@ -67,9 +67,9 @@ async function renderForms(searchParams: Record<string, string | string[]> = {})
   return renderToStaticMarkup(await Page({ searchParams: Promise.resolve(searchParams) }));
 }
 
-async function renderRail(searchParams: Record<string, string | string[]> = {}): Promise<string> {
+async function renderRail(): Promise<string> {
   const { default: Rail } = await import("./@rail/forms/page.tsx");
-  return renderToStaticMarkup(await Rail({ searchParams: Promise.resolve(searchParams) }));
+  return renderToStaticMarkup(await Rail());
 }
 
 function askedFor(): unknown {
@@ -115,24 +115,24 @@ describe("the form library sends its filters to the API rather than applying the
   });
 });
 
-describe("the rail's Filters part is a native GET form whose values come back from the URL", () => {
+describe("the list's Filters row is a native GET form whose values come back from the URL", () => {
   it("submits by navigation, so Apply needs no handler this screen hydrates", async () => {
-    const markup = await renderRail({});
+    const markup = await renderForms({});
 
     expect(markup).toMatch(/<form[^>]*method="get"/u);
     expect(markup).not.toMatch(/<form[^>]*\baction=/u);
   });
 
   it("is the search region the contract names, with the part's own title", async () => {
-    const markup = await renderRail({});
+    const markup = await renderForms({});
 
     expect(markup).toMatch(/<form[^>]*role="search"/u);
-    expect(markup).toContain("rail.filters");
-    expect(markup).toContain('data-testid="qcms-rail-filters"');
+    expect(markup).toContain("filters.title");
+    expect(markup).toContain('data-testid="qcms-list-filters"');
   });
 
   it("labels every control, in the ruled order", async () => {
-    const markup = await renderRail({});
+    const markup = await renderForms({});
 
     const order = ["forms.filter.search", "forms.filter.status", "forms.filter.sort"].map((key) =>
       markup.indexOf(key),
@@ -142,13 +142,13 @@ describe("the rail's Filters part is a native GET form whose values come back fr
   });
 
   it("restores the search term into the field it came from", async () => {
-    const markup = await renderRail({ q: "vehicle" });
+    const markup = await renderForms({ q: "vehicle" });
 
     expect(markup).toMatch(/value="vehicle"/u);
   });
 
   it("offers exactly the four orders the API guarantees", async () => {
-    const markup = await renderRail({});
+    const markup = await renderForms({});
 
     for (const key of ["slug-asc", "slug-desc", "published-desc", "published-asc"]) {
       expect(markup).toContain(`forms.filter.sort.${key}`);
@@ -156,18 +156,21 @@ describe("the rail's Filters part is a native GET form whose values come back fr
   });
 
   it("counts the filters in force, and does not count the sort among them", async () => {
-    expect(await renderRail({ sort: "published-asc" })).not.toContain("rail.filters.active");
-    expect(await renderRail({ q: "vehicle" })).toContain("rail.filters.activeOne");
-    expect(await renderRail({ q: "vehicle", status: "open" })).toContain("rail.filters.active");
+    expect(await renderForms({ sort: "published-asc" })).not.toContain("filters.active");
+    expect(await renderForms({ q: "vehicle" })).toContain("filters.activeOne");
+    expect(await renderForms({ q: "vehicle", status: "open" })).toContain("filters.active");
   });
 
   it("shows the clear link only once a filter is set", async () => {
-    expect(await renderRail({})).not.toContain("rail.filters.clear");
-    expect(await renderRail({ status: "open" })).toContain("rail.filters.clear");
+    expect(await renderForms({})).not.toContain("filters.clear");
+    expect(await renderForms({ status: "open" })).toContain("filters.clear");
   });
 
-  it("leaves the creating action to the content column's heading row", async () => {
-    expect(await renderRail({})).not.toContain('href="/forms/new"');
+  it("leaves the rail to the area's own screens, with no filters and no actions", async () => {
+    const rail = await renderRail();
+    expect(rail).not.toContain("qcms-list-filters");
+    expect(rail).not.toContain('href="/forms/new"');
+    expect(rail).toContain('data-rail-item="section:forms"');
     expect(await renderForms({})).toContain('href="/forms/new"');
   });
 });

@@ -86,22 +86,26 @@ function screens(sessionId: string, accountId: string): readonly Screen[] {
       marker: '[data-testid="qcms-approval-requests-screen"]',
     },
     { path: "/site/audit", cap: "log", marker: '[data-testid="qcms-site-audit-screen"]' },
+    /* The list is drawn for a caller who may add a workspace, whatever its length, so it reads its
+       own cap rather than a landing's. */
+    { path: "/site/workspaces", cap: "list" },
+    {
+      path: "/site/workspaces/new",
+      cap: "prose",
+      marker: 'form input[name="firstAdministrator"]',
+    },
     { path: "/site/shared-library", cap: "prose" },
     { path: "/webhooks", cap: "wide" },
 
     /* This route redirects to the current workspace, so the cap read here is that landing's and
        not the `ops` one it declares for an installation with a choice. */
     { path: "/workspaces", cap: "log" },
-    /* The list is drawn for a caller who may add a workspace, whatever its length, so it reads its
-       own cap rather than a landing's. */
-    { path: "/workspaces/all", cap: "list" },
     { path: `/workspaces/${WORKSPACE_ID}/members`, cap: "log" },
     { path: `/workspaces/${WORKSPACE_ID}/access-groups`, cap: "log" },
     { path: `/workspaces/${WORKSPACE_ID}/settings`, cap: "log" },
     { path: `/workspaces/${WORKSPACE_ID}/audit`, cap: "log" },
     { path: `/workspaces/${WORKSPACE_ID}/assistant-actions`, cap: "log" },
     { path: `/workspaces/${WORKSPACE_ID}/archive`, cap: "log" },
-    { path: "/workspaces/new", cap: "prose", marker: 'form input[name="firstAdministrator"]' },
   ];
 }
 

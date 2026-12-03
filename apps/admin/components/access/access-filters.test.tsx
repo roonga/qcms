@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { RailFilters } from "@/components/rail-filters";
+import { ListFilters } from "@/components/list-filters";
 import { environmentLabel } from "@/lib/environment";
 import { t } from "@/lib/i18n/en";
 import { readAccessFilters } from "@/lib/membership/access-patterns";
@@ -27,14 +27,14 @@ function optionLabels(name: string): readonly string[] {
   return [...nativeSelect(name).options].map((option) => option.textContent ?? "");
 }
 
-describe("the search and rail filter primitives", () => {
+describe("the search and list filter primitives", () => {
   it("offers search, role, environment and status, each with its full label", () => {
     render(
-      <RailFilters activeCount={0} clearHref="/workspaces/ws_1/members">
+      <ListFilters activeCount={0} clearHref="/workspaces/ws_1/members">
         <AccessFilterFields filters={readAccessFilters({}, OPTIONS)} {...OPTIONS} />
-      </RailFilters>,
+      </ListFilters>,
     );
-    const form = screen.getByRole("search", { name: t("rail.filters") });
+    const form = screen.getByRole("search", { name: t("filters.title") });
     const search = within(form).getByRole("textbox", { name: t("access.filter.search") });
     expect(search.getAttribute("name")).toBe("q");
     expect(search.getAttribute("placeholder")).toBe(t("access.filter.searchPlaceholder"));
@@ -85,16 +85,17 @@ describe("the search and rail filter primitives", () => {
   it("is keyboard reachable from the search box to Apply", async () => {
     const user = userEvent.setup();
     render(
-      <RailFilters activeCount={0} clearHref="/workspaces/ws_1/members">
+      <ListFilters activeCount={0} clearHref="/workspaces/ws_1/members">
         <AccessFilterFields filters={readAccessFilters({}, OPTIONS)} {...OPTIONS} />
-      </RailFilters>,
+      </ListFilters>,
     );
-    await user.tab();
-    expect(document.activeElement).toBe(
-      screen.getByRole("textbox", { name: t("access.filter.search") }),
-    );
-    const apply = screen.getByRole("button", { name: t("rail.filters.apply") });
-    for (let step = 0; step < 6 && document.activeElement !== apply; step += 1) {
+    const search = screen.getByRole("textbox", { name: t("access.filter.search") });
+    for (let step = 0; step < 4 && document.activeElement !== search; step += 1) {
+      await user.tab();
+    }
+    expect(document.activeElement).toBe(search);
+    const apply = screen.getByRole("button", { name: t("filters.apply") });
+    for (let step = 0; step < 8 && document.activeElement !== apply; step += 1) {
       await user.tab();
     }
     expect(document.activeElement).toBe(apply);

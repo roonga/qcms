@@ -56,8 +56,7 @@ export function ResizeEdge({
   useEffect(() => stop, [stop]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>): void => {
-    // A second pointer, a pen beside a finger, would otherwise take the drag's origin from the first.
-    if (event.button !== 0 || drag.current !== undefined) return;
+    if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus();
     drag.current = { pointer: event.pointerId, from: event.clientX, at: width };

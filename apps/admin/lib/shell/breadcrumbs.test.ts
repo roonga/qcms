@@ -52,7 +52,7 @@ describe("the breadcrumb", () => {
 
   it("names a workspace's section beneath the workspace", () => {
     expect(breadcrumbTrail("/workspaces/org_a/access-groups", { workspace: "Default" })).toEqual([
-      { label: "Workspaces", href: "/workspaces" },
+      { label: "Workspace", href: "/workspaces" },
       { label: "Default", href: "/workspaces/org_a/members" },
       { label: "Access groups" },
     ]);
@@ -148,10 +148,17 @@ describe("the rest of the Site configuration trail", () => {
     expect(labels(breadcrumbTrail("/site/audit"))).toEqual(["Site configuration", "Site audit"]);
   });
 
-  it("puts New workspace under Site configuration, its Workspaces crumb linking the list", () => {
-    expect(breadcrumbTrail("/workspaces/new")).toEqual([
+  it("names the workspaces list under Site configuration", () => {
+    expect(breadcrumbTrail("/site/workspaces")).toEqual([
       { label: "Site configuration" },
-      { label: "Workspaces", href: "/workspaces/all" },
+      { label: "Workspaces" },
+    ]);
+  });
+
+  it("puts New workspace under Site configuration, its Workspaces crumb linking the list", () => {
+    expect(breadcrumbTrail("/site/workspaces/new")).toEqual([
+      { label: "Site configuration" },
+      { label: "Workspaces", href: "/site/workspaces" },
       { label: "New workspace" },
     ]);
   });
