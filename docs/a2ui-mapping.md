@@ -55,6 +55,7 @@ authority.
 | `number`                     | `NumberField` (`number-field`)                                                        | `label`, `description`, `name`                                                                                                               | `isRequired`, `minValue`, `maxValue`, `step: 1` when `integer`                                                  |
 | `date`                       | `DatePicker` (`date-picker`)                                                          | `label`, `description`, `name`, `granularity: "day"`                                                                                         | `isRequired`, `minValue`, `maxValue` (canonical `YYYY-MM-DD` strings)                                           |
 | `boolean`                    | `RadioGroup` (`radio`) with two `Radio` children, values `"true"` / `"false"`         | `label`, `description`, `name`; child labels are the author's `yesLabel`/`noLabel` if set, else locale-resolved lexicon Yes/No text (ADR-36) | `isRequired`                                                                                                    |
+| `boolean` with `requiredTrue` | `Consent` (QCMS-owned), one checkbox inside a named group                            | `label` names the group, `description` (help), `name`, `yesLabel` labels the checkbox                                                       | `isRequired`                                                                                                    |
 | `singleChoice` (≤ 7 options) | `RadioGroup` (`radio`) with one `Radio` per option, `value` = optionId                | `label`, `description`, `name`; child `label` from option label                                                                              | `isRequired`                                                                                                    |
 | `singleChoice` (> 7 options) | `Select` (`select`) with `items` (`value` = optionId)                                 | `label`, `description`, `name`, `items`                                                                                                      | `isRequired`                                                                                                    |
 | `multiChoice`                | `CheckboxGroup` (`checkbox`) with one `Checkbox` child per option, `value` = optionId | `label`, `description`, `name`, `orientation: "vertical"`                                                                                    | `isRequired` (min/maxSelected have no upstream prop - server-only, surfaced in help text by authors if desired) |
@@ -81,6 +82,16 @@ authority.
   only: the wire values stay `"true"`/`"false"`, so no rule, export or report changes
   meaning, and content carrying no override compiles byte-identically (the golden corpus is
   the proof).
+- **A `boolean` carrying `requiredTrue` → `Consent`, the one exception to the rule above.**
+  Consent is the case where a lone checkbox is right, because the respondent is agreeing to
+  something rather than answering a question with two sides: "did not agree" is the absence
+  of agreement, and no refusal is recorded (ADR-36). `Consent` is a QCMS-owned node rather
+  than a vendored one: the vendored `Checkbox` carries a label and no description, and a
+  vendored `CheckboxGroup` would be indistinguishable from a `multiChoice` (ADR-22). It
+  compiles with no children, so the group name, the notice, the checkbox label and the error
+  association are all props the compiler owns. The checkbox posts `"true"` and posts nothing
+  when unticked; publish refuses a consent question with no `yesLabel`, so the lexicon never
+  stands in for an agreement nobody wrote.
 - **`singleChoice` threshold: 7.** Up to 7 options render as a `RadioGroup` (all options
   visible, one tap, best for the common short list); above 7, a `Select` keeps the step
   scannable. The threshold is a compiler constant (`SINGLE_CHOICE_SELECT_THRESHOLD = 7`)

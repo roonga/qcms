@@ -43,6 +43,9 @@ export const messages = {
   // an entry with neither a label nor a place on the page. Never an entry's whole name:
   // on its own it made every label-less entry byte-identical.
   "errorSummary.missingRequired": "This question needs an answer.",
+  // An unticked consent box and a posted false are one state to a respondent, so this
+  // repeats the kernel's wording for the second rather than saying something new.
+  "errorSummary.consentRequired": "You must agree to continue.",
   // No two questions share a position, so two label-less entries are distinct
   // structurally rather than because an author wrote distinct labels. "Question" is the
   // respondent's word for a field, matching the progress indicator's vocabulary.

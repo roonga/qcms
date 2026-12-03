@@ -138,7 +138,12 @@ const QuestionDefinition = z.discriminatedUnion("type", [
     type: z.literal("date"),
     constraints: z.object({ min: ISODate.optional(), max: ISODate.optional() }).prefault({}),
   }),
-  QuestionBase.extend({ type: z.literal("boolean") }),
+  QuestionBase.extend({
+    type: z.literal("boolean"),
+    yesLabel: LocalizedText.optional(),
+    noLabel: LocalizedText.optional(),
+    constraints: z.object({ requiredTrue: z.literal(true).optional() }).optional(),
+  }),
   QuestionBase.extend({ type: z.literal("singleChoice"), options: z.array(ChoiceOption).min(1) }),
   QuestionBase.extend({
     type: z.literal("multiChoice"),
@@ -154,6 +159,8 @@ const QuestionDefinition = z.discriminatedUnion("type", [
 ```
 
 Constraints objects use `.prefault({})` (Zod 4: `.default` returns its value verbatim, `.prefault` parses it so inner defaults like `integer: false` apply).
+
+**Consent (ADR-36).** `boolean` is the one type whose `constraints` object is optional rather than prefaulted, and it holds one key. `requiredTrue: true` says the answer must be `true` to be valid; absent is the only other state, so no existing definition gains the object and nothing dispatches on its presence. It needs `required: true` beside it (`REQUIRED_TRUE_WITHOUT_REQUIRED`), because presence stays `required`'s job and an unticked box is absence rather than a false answer, and it refuses a `noLabel` (`CONSENT_NO_LABEL_NOT_ALLOWED`), because the respondent is shown one checkbox labelled by `yesLabel` and there is no No answer to label. A posted `false` is refused by `validateAnswer` as `MUST_BE_TRUE`, so the ledger holds `true` or a retraction and never a recorded refusal. Publish refuses a consent question with no `yesLabel` (`CONSENT_LABEL_MISSING`) or in a table column (`CONSENT_COLUMN_NOT_ALLOWED`, §4.1), and warns on a rule whose condition tests such a question for `false` (`CONSENT_CONDITION_NEVER_MATCHES`). On a consent question `requiredTrue` replaces `required` as the authorable message key.
 
 **Cross-field refinements (task 003).** Parsing reports _all_ violations, each as a typed error with code and path: `minLength ≤ maxLength` (`MIN_LENGTH_ABOVE_MAX_LENGTH`) · `min ≤ max` for number and date (`MIN_ABOVE_MAX`) · `minSelected ≤ maxSelected ≤ options.length`, incl. the transitive `minSelected ≤ options.length` when `maxSelected` is absent (`MIN_SELECTED_ABOVE_MAX_SELECTED`, `MAX_SELECTED_ABOVE_OPTION_COUNT`, `MIN_SELECTED_ABOVE_OPTION_COUNT`) · unique `optionId`s within a question - across questions they may repeat, `optionId` is question-scoped (`DUPLICATE_OPTION_ID`) · option labels non-empty for at least one locale (`OPTION_LABEL_EMPTY`) · pattern safety below (`PATTERN_INVALID`, `PATTERN_UNSUPPORTED`). Structural failures carry `INVALID_QUESTION_DEFINITION`.
 

@@ -112,6 +112,23 @@ writes the whole thing back to you as a sentence.
 
 A condition can only read questions a respondent has already reached.
 
+## Consent
+
+A yes-or-no [question](#question) the respondent has to agree to, not just answer. The editor's
+wording is **Must be agreed to**.
+
+A consent question is shown as one checkbox inside a named group, never as a Yes and No pair. The
+question's label names the group, its help text describes it, and the **Agreement** is the wording
+beside the checkbox, written as the respondent's own words: "I agree to the terms of service". Put
+any long notice on the [step](#step) above the question rather than in the agreement itself.
+
+The box is never ticked for the respondent, and continuing without ticking it shows the question's
+[validation message](#validation-message). Only agreement is recorded: a respondent who unticks the
+box clears their [answer](#answer), and a refusal is never stored. Ask an ordinary yes-or-no question
+where you need to record a No.
+
+See also [Required](#required).
+
 ## Constraint
 
 A limit on what counts as an acceptable [answer](#answer): **Fewest characters** and **Most
@@ -392,6 +409,9 @@ A [question](#question) a respondent has to answer before they can continue. A q
 required when it is actually shown: a question a [rule](#rule) has hidden is never required.
 
 The editor's wording is **An answer is required**.
+
+Required asks for an answer, whatever it is. A [consent](#consent) question asks for one particular
+answer, and is the only question that does.
 
 ## Respondent
 
