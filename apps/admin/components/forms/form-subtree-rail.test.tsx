@@ -110,9 +110,7 @@ describe("the rail's markup", () => {
   it("collapses into a native details, open, so the disclosure needs no script", async () => {
     const html = await render(LINKS);
     expect(html).toContain('<details class="qcms-rail__disclosure" open=""');
-    expect(html).toContain(
-      '<summary class="qcms-rail__summary qcms-rail__summary--area">',
-    );
+    expect(html).toContain('<summary class="qcms-rail__summary qcms-rail__summary--area">');
   });
 
   it("leaves every step bare rather than badging a zero it was never given", async () => {

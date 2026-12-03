@@ -124,11 +124,7 @@ export function ShellChrome({
         )}
       </div>
       {!inBuilder && <div className="qcms-topbar__tools">{trailing}</div>}
-      {inOperations && (
-        <LeaveOperationsGuard
-          environment={environmentName}
-        />
-      )}
+      {inOperations && <LeaveOperationsGuard environment={environmentName} />}
       <span className="qcms-visually-hidden" role="status" data-testid="qcms-shell-mode-status">
         {focused === undefined ? "" : t(`shell.mode.${focused}.announce`)}
       </span>

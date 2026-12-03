@@ -103,9 +103,7 @@ describe("the question rail's markup", () => {
 
   it("is an aside named for the area, holding a nav named for its sections", () => {
     const html = render();
-    expect(html).toContain(
-      '<aside id="qcms-rail-region" class="qcms-rail" aria-label="Questions"',
-    );
+    expect(html).toContain('<aside id="qcms-rail-region" class="qcms-rail" aria-label="Questions"');
     expect(html).toContain('<nav aria-label="Questions sections">');
   });
 

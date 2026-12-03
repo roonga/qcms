@@ -46,8 +46,10 @@ describe("an area's rail", () => {
   it("marks Forms inside one form, because the forms table is the picker", () => {
     const { unmount } = render(<OperationsRail current="forms" showQueues form="auto" />);
     const inside = railRows("qcms-operations-rail");
-    expect(within(screen.getByTestId("qcms-operations-rail")).getByRole("link", { current: "page" })
-      .textContent).toBe("Forms");
+    expect(
+      within(screen.getByTestId("qcms-operations-rail")).getByRole("link", { current: "page" })
+        .textContent,
+    ).toBe("Forms");
     expect(inside.some((key) => key?.startsWith("form:") === true)).toBe(false);
     unmount();
 
@@ -135,7 +137,9 @@ describe("an area's rail", () => {
       "section:audit",
     ]);
     expect(
-      screen.getByTestId("qcms-site-rail").querySelector('[data-rail-item="section:workspaces"]')
+      screen
+        .getByTestId("qcms-site-rail")
+        .querySelector('[data-rail-item="section:workspaces"]')
         ?.getAttribute("href"),
     ).toBe("/site/workspaces");
     unmount();

@@ -51,9 +51,7 @@ export default async function WebhooksPage({
       </div>
 
       <WebhookListFilters
-        forms={
-          forms.ok ? forms.data.map((form) => ({ formId: form.formId, slug: form.slug })) : []
-        }
+        forms={forms.ok ? forms.data.map((form) => ({ formId: form.formId, slug: form.slug })) : []}
         filters={webhookFilters}
       />
 

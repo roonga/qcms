@@ -559,9 +559,7 @@ test("1479 badges the panel a refused save names, and states no total in the rai
   const rail = page.getByTestId("qcms-question-rail");
 
   await waitForHydration(page);
-  await expect(rail.locator("[data-rail-issues]"), "no badge before a refusal").toHaveCount(
-    0,
-  );
+  await expect(rail.locator("[data-rail-issues]"), "no badge before a refusal").toHaveCount(0);
 
   await openPanel(page, "constraints");
   await setNumericConstraint(page, t("questions.constraint.minLength"), "3");
@@ -581,7 +579,5 @@ test("1479 badges the panel a refused save names, and states no total in the rai
 
   await page.goto(detailPath());
   await waitForHydration(page);
-  await expect(rail.locator("[data-rail-issues]"), "and nothing here remembers it").toHaveCount(
-    0,
-  );
+  await expect(rail.locator("[data-rail-issues]"), "and nothing here remembers it").toHaveCount(0);
 });

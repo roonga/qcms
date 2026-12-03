@@ -5,6 +5,9 @@ export default async function ApprovalRequestsRailSlot() {
   const screen = await loadSiteScreen();
   if (screen.kind === "denied") return null;
   return (
-    <SiteRail current="approvalRequests" offersLibrary={await offersSharedLibrary(screen.session)} />
+    <SiteRail
+      current="approvalRequests"
+      offersLibrary={await offersSharedLibrary(screen.session)}
+    />
   );
 }

@@ -5,11 +5,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
-import {
-  createRailFixture,
-  RAIL_LONG_STEP_TITLE,
-  RAIL_SHORT_STEP_TITLE,
-} from "./support/rail.js";
+import { createRailFixture, RAIL_LONG_STEP_TITLE, RAIL_SHORT_STEP_TITLE } from "./support/rail.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
@@ -22,7 +18,6 @@ const SIDEBAR = 1024;
 
 let totpSecret = "";
 let formId = "";
-
 
 // An editor section, because this spec measures the editor's rail frame.
 function sectionPath(): string {

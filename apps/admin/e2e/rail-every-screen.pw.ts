@@ -168,18 +168,15 @@ test("1479 draws the same rows on every screen of an area, moving only the curre
       await expect(page.locator("aside.qcms-rail"), `${path} carries one rail`).toHaveCount(1);
       seen[path] = await railRows(page);
       const current = await currentRows(page);
-      expect
-        .soft(current.length, `${path} marks exactly one row current`)
-        .toBeLessThanOrEqual(1);
+      expect.soft(current.length, `${path} marks exactly one row current`).toBeLessThanOrEqual(1);
       marks.push(current[0] ?? "");
     }
     const rows = new Set(Object.values(seen).map((entry) => entry.join(",")));
+    expect([...rows], `${area} draws one set of rows: ${JSON.stringify(seen)}`).toHaveLength(1);
     expect(
-      [...rows],
-      `${area} draws one set of rows: ${JSON.stringify(seen)}`,
-    ).toHaveLength(1);
-    expect(new Set(marks).size, `${area} moves the current mark: ${marks.join(" | ")}`)
-      .toBeGreaterThan(1);
+      new Set(marks).size,
+      `${area} moves the current mark: ${marks.join(" | ")}`,
+    ).toBeGreaterThan(1);
   }
 });
 
