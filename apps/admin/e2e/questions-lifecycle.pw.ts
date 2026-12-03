@@ -830,3 +830,56 @@ test("the type picker is locked once the question exists", async ({ page }) => {
   await page.goto("/questions/new");
   await chooseType(page, "date");
 });
+
+test("the stands-alone toggle marks one option, moves it last and reaches the preview", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await createDraft(page, slugFor("alone"), "multiChoice");
+  await openPanel(page, "options");
+
+  await addOption(page, "Breakdown");
+  await addOption(page, "None of these");
+  const [first, second, breakdown, none] = await optionIds(page);
+  const last = 3;
+
+  const alone = page.locator("[data-option-index] [data-option-alone]");
+  await expect(alone, "one box per option, and only on a multi choice").toHaveCount(4);
+  const marked = page.locator("[data-option-index] [data-option-alone]:checked");
+
+  await alone.nth(2).check();
+  expect(await optionIds(page), "a marked option goes last").toEqual([
+    first,
+    second,
+    none,
+    breakdown,
+  ]);
+  await expect(marked).toHaveCount(1);
+
+  // The kernel refuses a second one, so marking another moves the mark rather than adding to it.
+  await alone.nth(2).check();
+  expect(await optionIds(page)).toEqual([first, second, breakdown, none]);
+  await expect(marked, "only one option may stand alone").toHaveCount(1);
+  await expect(alone.nth(last)).toBeChecked();
+
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.reload();
+  await openPanel(page, "options");
+  await expect(marked).toHaveCount(1);
+  await expect(alone.nth(last)).toBeChecked();
+
+  // The marker reaches the rendered control, which clears the rest when it is ticked.
+  await openPanel(page, "preview");
+  const preview = page.locator(".qcms-preview");
+  const standalone = preview.getByRole("checkbox", { name: "None of these", exact: true });
+  const ordinary = preview.getByRole("checkbox", { name: "Breakdown", exact: true });
+  await preview.getByText("Breakdown", { exact: true }).click();
+  await preview.getByText("None of these", { exact: true }).click();
+  await expect(standalone).toBeChecked();
+  await expect(ordinary).not.toBeChecked();
+  await preview.getByText("Breakdown", { exact: true }).click();
+  await expect(standalone).not.toBeChecked();
+  await expect(ordinary).toBeChecked();
+});
