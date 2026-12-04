@@ -1027,7 +1027,8 @@ describe("compileDraft - warnings (issue #123)", () => {
         max: { relativeTo: "today", offset: { unit: "days", amount: 90 } },
       },
     ],
-    ["a relative bound paired with an offsetless one",
+    [
+      "a relative bound paired with an offsetless one",
       {
         min: { relativeTo: "today" },
         max: { relativeTo: "today", offset: { unit: "months", amount: 3 } },

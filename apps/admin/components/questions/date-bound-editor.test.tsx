@@ -113,7 +113,8 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
     bound: "earliest" | "latest",
     option: string,
   ): Promise<void> {
-    const label = bound === "earliest" ? t("questions.constraint.earliest") : t("questions.constraint.latest");
+    const label =
+      bound === "earliest" ? t("questions.constraint.earliest") : t("questions.constraint.latest");
     await user.click(
       screen.getByRole("button", {
         name: new RegExp(`${label}: ${t("questions.constraint.boundMode")}$`, "u"),
@@ -185,7 +186,9 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
         name: new RegExp(`${t("questions.constraint.boundUnit")}$`, "u"),
       }),
     );
-    await user.click(screen.getByRole("option", { name: t("questions.constraint.boundUnitMonths") }));
+    await user.click(
+      screen.getByRole("option", { name: t("questions.constraint.boundUnitMonths") }),
+    );
 
     expect(onChange).toHaveBeenCalledWith({
       min: { relativeTo: "today", offset: { unit: "months", amount: -30 } },

@@ -269,10 +269,9 @@ describe("validateAnswer - date bounds relative to today (ADR-45)", () => {
   it("resolves the bound against the supplied day", () => {
     const result = validateAnswer(notInTheFuture, "2026-12-04", { today: "2026-12-04" });
     expect(result.ok && result.value).toBe("2026-12-04");
-    expectErrors(
-      errorsOf(notInTheFuture, "2026-12-05", { today: "2026-12-04" }),
-      [["VALUE_ABOVE_MAX", "max"]],
-    );
+    expectErrors(errorsOf(notInTheFuture, "2026-12-05", { today: "2026-12-04" }), [
+      ["VALUE_ABOVE_MAX", "max"],
+    ]);
   });
 
   it("moves with the day, which is the whole point: the same answer flips overnight", () => {

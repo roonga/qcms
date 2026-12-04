@@ -492,7 +492,12 @@ function checkDateBoundComparability(
     const minRelative = isRelativeDateBound(min);
     const maxRelative = isRelativeDateBound(max);
     if (minRelative !== maxRelative) {
-      warnings.push(notComparable(question.questionId, "one bound is a fixed date and the other moves with today"));
+      warnings.push(
+        notComparable(
+          question.questionId,
+          "one bound is a fixed date and the other moves with today",
+        ),
+      );
       continue;
     }
     if (

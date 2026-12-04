@@ -469,7 +469,11 @@ describe("questionToNode (date bounds relative to today, ADR-45)", () => {
   });
 
   it("emits no wrapper prop for a question with only literal bounds", () => {
-    const node = questionToNode(dateQuestion({ min: "2000-01-01", max: "2100-12-31" }), resolve, EN);
+    const node = questionToNode(
+      dateQuestion({ min: "2000-01-01", max: "2100-12-31" }),
+      resolve,
+      EN,
+    );
     expect(node.props).not.toHaveProperty("dateBounds");
   });
 

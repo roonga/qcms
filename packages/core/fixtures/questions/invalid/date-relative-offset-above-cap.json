@@ -8,6 +8,8 @@
     "type": "date",
     "questionId": "q_dob",
     "label": { "en": "Date of birth" },
-    "constraints": { "min": { "relativeTo": "today", "offset": { "unit": "days", "amount": -73051 } } }
+    "constraints": {
+      "min": { "relativeTo": "today", "offset": { "unit": "days", "amount": -73051 } }
+    }
   }
 }

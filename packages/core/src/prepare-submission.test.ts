@@ -339,7 +339,8 @@ describe("prepareSubmission - the day a relative date bound was judged on (ADR-4
           : undefined,
       publishedQuestionVersions: new Map([[DOB, new Set([1])]]),
     });
-    if (!compiled.ok) throw new Error(`test form did not compile: ${JSON.stringify(compiled.error)}`);
+    if (!compiled.ok)
+      throw new Error(`test form did not compile: ${JSON.stringify(compiled.error)}`);
     return compiled.value.snapshot;
   }
 

@@ -23,9 +23,7 @@ export const DATE_OFFSET_CAPS: Readonly<Record<DateOffsetUnit, number>> = {
   years: 200,
 };
 
-export const DateOffset = z
-  .object({ unit: DateOffsetUnit, amount: z.number().int() })
-  .strict();
+export const DateOffset = z.object({ unit: DateOffsetUnit, amount: z.number().int() }).strict();
 export type DateOffset = z.infer<typeof DateOffset>;
 
 /** One unit per bound, so no order of operations arises. */
@@ -56,7 +54,8 @@ function toDayNumber(year: number, month: number, day: number): number {
   const era = Math.floor(shifted / 400);
   const yearOfEra = shifted - era * 400;
   const dayOfYear = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
-  const dayOfEra = yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
+  const dayOfEra =
+    yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
   return era * 146_097 + dayOfEra - 719_468;
 }
 
@@ -65,7 +64,11 @@ function fromDayNumber(dayNumber: number): { year: number; month: number; day: n
   const era = Math.floor(shifted / 146_097);
   const dayOfEra = shifted - era * 146_097;
   const yearOfEra = Math.floor(
-    (dayOfEra - Math.floor(dayOfEra / 1460) + Math.floor(dayOfEra / 36_524) - Math.floor(dayOfEra / 146_096)) / 365,
+    (dayOfEra -
+      Math.floor(dayOfEra / 1460) +
+      Math.floor(dayOfEra / 36_524) -
+      Math.floor(dayOfEra / 146_096)) /
+      365,
   );
   const dayOfYear =
     dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));

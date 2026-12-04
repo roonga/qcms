@@ -169,10 +169,7 @@ function authed(token: string): Record<string, string> {
   };
 }
 
-async function getStep(
-  app: ReturnType<typeof createApp>,
-  session: StartBody,
-): Promise<Response> {
+async function getStep(app: ReturnType<typeof createApp>, session: StartBody): Promise<Response> {
   return app.request(`/sessions/${session.sessionId}/step`, {
     headers: authed(session.sessionToken),
   });

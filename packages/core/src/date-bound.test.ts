@@ -195,7 +195,10 @@ describe("resolveDateBound", () => {
 
   it("applies the offset to the supplied day", () => {
     expect(
-      resolveDateBound({ relativeTo: "today", offset: { unit: "years", amount: -18 } }, "2026-12-04"),
+      resolveDateBound(
+        { relativeTo: "today", offset: { unit: "years", amount: -18 } },
+        "2026-12-04",
+      ),
     ).toBe("2008-12-04");
   });
 });

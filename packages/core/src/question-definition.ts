@@ -206,14 +206,7 @@ function checkDateBounds(
     return;
   }
   if (isRelativeDateBound(min) && isRelativeDateBound(max) && comparableUnits(min, max)) {
-    checkMinMax(
-      dateOffsetAmount(min),
-      dateOffsetAmount(max),
-      ctx,
-      "MIN_ABOVE_MAX",
-      "min",
-      "max",
-    );
+    checkMinMax(dateOffsetAmount(min), dateOffsetAmount(max), ctx, "MIN_ABOVE_MAX", "min", "max");
   }
 }
 

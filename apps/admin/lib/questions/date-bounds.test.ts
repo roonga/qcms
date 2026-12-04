@@ -139,10 +139,8 @@ describe("the constraints panel digest", () => {
   });
 
   it("still formats a literal day beside a relative one", () => {
-    expect(
-      digestOf(
-        dateQuestion({ min: "2000-01-01", max: { relativeTo: "today" } }),
-      ),
-    ).toBe("from 1 Jan 2000, to today");
+    expect(digestOf(dateQuestion({ min: "2000-01-01", max: { relativeTo: "today" } }))).toBe(
+      "from 1 Jan 2000, to today",
+    );
   });
 });

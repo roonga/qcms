@@ -4,7 +4,11 @@ import { useState } from "react";
 import type { ComponentProps, FocusEvent, ReactNode } from "react";
 import { FormContext } from "react-aria-components";
 
-import { AUTHOR_MESSAGES_PROP, AuthorMessagesSchema, withAuthorMessages } from "./author-messages.ts";
+import {
+  AUTHOR_MESSAGES_PROP,
+  AuthorMessagesSchema,
+  withAuthorMessages,
+} from "./author-messages.ts";
 import {
   Checkbox,
   CheckboxGroup,
