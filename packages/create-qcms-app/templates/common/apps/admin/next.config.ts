@@ -40,6 +40,11 @@ export default function adminNextConfig(phase: string): NextConfig {
           permanent: false,
         },
         {
+          source: "/site",
+          destination: "/site/workspaces",
+          permanent: false,
+        },
+        {
           source: "/workspaces/all",
           destination: "/site/workspaces",
           permanent: false,

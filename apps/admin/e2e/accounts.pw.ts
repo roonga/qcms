@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import type { Locator, Page } from "@playwright/test";
 
 import { openDbHandle } from "../../api/e2e/support/admin-accounts.js";
@@ -18,6 +20,11 @@ import { waitForHydration } from "./support/hydration.js";
 // here; the email sent state is proven against Mailpit by the full-stack suite.
 
 test.describe.configure({ mode: "serial" });
+
+const RUN = randomBytes(3).toString("hex");
+const MEMBER_NAME = `Member Person ${RUN}`;
+const UNCLAIMED_NAME = `Unclaimed Person ${RUN}`;
+const TARGET_NAME = `Site Target ${RUN}`;
 
 const VIEWER = uniqueAdminEmail("accountsviewer");
 const SECOND_SITE_ADMIN = uniqueAdminEmail("accountssecond");
@@ -60,9 +67,9 @@ async function openAccount(page: Page, email: string): Promise<void> {
 test.beforeAll(async () => {
   await createTestAdmin(VIEWER, { siteAdministrator: true, name: "Accounts Viewer" });
   await createTestAdmin(SECOND_SITE_ADMIN, { siteAdministrator: true, name: "Second Site Admin" });
-  await createTestAdmin(SITE_TARGET, { siteAdministrator: true, name: "Site Target" });
-  await createTestAdmin(MEMBER, { name: "Member Person", owner: true });
-  await createTestAdmin(UNCLAIMED, { name: "Unclaimed Person", claimed: false });
+  await createTestAdmin(SITE_TARGET, { siteAdministrator: true, name: TARGET_NAME });
+  await createTestAdmin(MEMBER, { name: MEMBER_NAME, owner: true });
+  await createTestAdmin(UNCLAIMED, { name: UNCLAIMED_NAME, claimed: false });
   await createTestAdmin(WORKSPACE_ADMIN, { name: "Workspace Admin", owner: true });
 });
 
@@ -117,17 +124,17 @@ test("the directory lists, searches and filters accounts for a Site administrato
   await page.goto(`/site/accounts?q=${encodeURIComponent(UNCLAIMED)}`);
   const table = page.getByTestId("qcms-accounts-table");
   await expect(table.getByRole("row")).toHaveCount(2);
-  const row = table.getByRole("row", { name: /Unclaimed Person/u });
+  const row = table.getByRole("row", { name: UNCLAIMED_NAME });
   await expect(row).toContainText(UNCLAIMED);
   await expect(row).toContainText("Unclaimed: link sent");
 
   await page.goto(`/site/accounts?q=${encodeURIComponent("e2e.accounts")}&status=unclaimed`);
-  await expect(table.getByRole("row", { name: /Unclaimed Person/u })).toBeVisible();
-  await expect(table.getByRole("row", { name: /Member Person/u })).toHaveCount(0);
+  await expect(table.getByRole("row", { name: UNCLAIMED_NAME })).toBeVisible();
+  await expect(table.getByRole("row", { name: MEMBER_NAME })).toHaveCount(0);
 
   await page.goto(`/site/accounts?q=${encodeURIComponent("e2e.accounts")}&role=site-administrator`);
-  await expect(table.getByRole("row", { name: /Site Target/u })).toContainText("Yes");
-  await expect(table.getByRole("row", { name: /Member Person/u })).toHaveCount(0);
+  await expect(table.getByRole("row", { name: TARGET_NAME })).toContainText("Yes");
+  await expect(table.getByRole("row", { name: MEMBER_NAME })).toHaveCount(0);
   await expect(page.getByTestId("qcms-list-filters-count")).toContainText("2 active");
 
   await page.goto(`/site/accounts?q=${encodeURIComponent(NEVER_CREATED)}`);
@@ -167,11 +174,13 @@ test("an unclaimed account offers Resend link and Disable, and the resend is ref
 }) => {
   await signInAsViewer(page);
   await openAccount(page, UNCLAIMED);
-  await expect(page.getByRole("heading", { level: 1, name: "Unclaimed Person" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: UNCLAIMED_NAME })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reset sign-in" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Disable account" })).toBeEnabled();
   await page.getByRole("button", { name: "Resend link" }).click();
-  const dialog = page.getByRole("dialog", { name: "Resend the sign-in link to Unclaimed Person?" });
+  const dialog = page.getByRole("dialog", {
+    name: `Resend the sign-in link to ${UNCLAIMED_NAME}?`,
+  });
   await expect(dialog).toContainText("The earlier link stops working.");
   await dialog.getByRole("button", { name: "Resend link" }).click();
   await expect(dialog.getByRole("alert")).toHaveText(
@@ -191,7 +200,7 @@ test("disabling an account shows what it holds, ends it at once, and offers Reac
   await expect(holdings.getByRole("listitem").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Disable account" }).click();
-  const dialog = page.getByRole("dialog", { name: "Disable Member Person?" });
+  const dialog = page.getByRole("dialog", { name: `Disable ${MEMBER_NAME}?` });
   await expect(dialog.getByTestId("qcms-disable-holdings")).toBeVisible();
   await expect(dialog.getByTestId("qcms-step-up")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Disable account" }).click();
@@ -207,7 +216,7 @@ test("disabling an account shows what it holds, ends it at once, and offers Reac
   expect(row?.disabledAt).not.toBeNull();
 
   await page.getByRole("button", { name: "Reactivate account" }).click();
-  const reactivate = page.getByRole("dialog", { name: "Reactivate Member Person?" });
+  const reactivate = page.getByRole("dialog", { name: `Reactivate ${MEMBER_NAME}?` });
   await expect(reactivate).toContainText("not a Site administrator, even if it was one");
   await reactivate.getByRole("button", { name: "Reactivate account" }).click();
   await expect(reactivate.getByRole("alert")).toHaveText(
@@ -221,7 +230,7 @@ test("disabling a Site administrator takes a step-up, and a failed one sends not
   await signInAsViewer(page);
   await openAccount(page, SITE_TARGET);
   await page.getByRole("button", { name: "Disable account" }).click();
-  const dialog = page.getByRole("dialog", { name: "Disable Site Target?" });
+  const dialog = page.getByRole("dialog", { name: `Disable ${TARGET_NAME}?` });
   await expect(dialog).toContainText("Needs another Site administrator's approval.");
   const confirm = dialog.getByRole("button", { name: "Disable account" });
   await expect(confirm).toBeDisabled();
