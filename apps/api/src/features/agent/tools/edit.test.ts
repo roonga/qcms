@@ -161,7 +161,9 @@ describe("the builder's step, rule and copy edits", () => {
     const empty = { stepId: "stp_c", title: { en: "Anything else" }, items: [] };
 
     expect(
-      refusal(applyBuilderEdit(draft(), "step", { action: "add", stepId: "stp_c", step: empty }, 0)),
+      refusal(
+        applyBuilderEdit(draft(), "step", { action: "add", stepId: "stp_c", step: empty }, 0),
+      ),
     ).not.toBe("");
   });
 

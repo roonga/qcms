@@ -206,9 +206,7 @@ function replyBlocks(spoken) {
  */
 function endsIn(text) {
   const spoken = maskQuoted(text);
-  return (
-    (spoken.match(SENTENCE_END) ?? []).length + (spoken.match(WIDE_SENTENCE_END) ?? []).length
-  );
+  return (spoken.match(SENTENCE_END) ?? []).length + (spoken.match(WIDE_SENTENCE_END) ?? []).length;
 }
 
 /**
