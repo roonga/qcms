@@ -314,4 +314,29 @@ describe("the consent kind (a lone checkbox)", () => {
     const decoded = decodeStepForm(form(["__qk__q_terms", "consent"], ["q_terms", "false"]));
     expect(decoded.answers).toEqual([]);
   });
+
+  it("reads a repeated field pairing the box's value with another as not agreed", () => {
+    const decoded = decodeStepForm(
+      form(
+        ["__qk__q_terms", "consent"],
+        ["__qa__q_terms", "1"],
+        ["q_terms", "true"],
+        ["q_terms", "false"],
+      ),
+    );
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
+    expect(decoded.cleared).toEqual({ q_terms: "consent" });
+  });
+
+  it("reads a repeated field of the box's own value twice as not agreed", () => {
+    const decoded = decodeStepForm(
+      form(
+        ["__qk__q_terms", "consent"],
+        ["__qa__q_terms", "1"],
+        ["q_terms", "true"],
+        ["q_terms", "true"],
+      ),
+    );
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
+  });
 });

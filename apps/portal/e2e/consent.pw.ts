@@ -150,15 +150,25 @@ test.describe("without JavaScript", () => {
         if (name !== null) fields[name] = (await hidden.nth(i).getAttribute("value")) ?? "";
       }
       fields["q_cs_terms"] = "false";
+      // A genuine agreement on the other box in the same post. Without it a refusal by
+      // the origin belt would satisfy every assertion below without the decoder running.
+      fields["q_cs_privacy"] = "true";
 
       const posted = await page.request.post(new URL(action ?? "", page.url()).toString(), {
+        // The origin belt refuses a post carrying neither header, which would redirect
+        // ahead of the decoder this test exists to exercise.
+        headers: { origin: new URL(page.url()).origin },
         form: fields,
       });
       expect(posted.ok() || posted.status() === 422).toBe(true);
 
+      const latest = await db.latestAnswers(sessionId);
+      // The positive control: the post reached the decoder rather than being turned away.
+      expect(latest.get("q_cs_privacy")).toBe(true);
+
       const rows = (await db.answerRows(sessionId)).filter((r) => r.questionId === "q_cs_terms");
       expect(rows.some((r) => r.value === true)).toBe(false);
-      expect((await db.latestAnswers(sessionId)).has("q_cs_terms")).toBe(false);
+      expect(latest.has("q_cs_terms")).toBe(false);
     } finally {
       await db.close();
     }

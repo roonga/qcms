@@ -87,11 +87,13 @@ function decodeValue(
       if (raw === "false") return false;
       return raw;
     }
-    // Only the box's own wire value is agreement. A browser posts nothing at all for an
-    // unticked box, and a crafted post carrying anything else is not an agreement to
-    // record: the caller reads the absence as a clear or as silence by the marker.
+    // One checkbox posts one value, so exactly one value equal to the box's own is the
+    // only agreement. A browser posts nothing at all for an unticked box, and a crafted
+    // post carrying anything else, including a repeated field that pairs the true value
+    // with another, is not an agreement to record: the caller reads the absence as a
+    // clear or as silence by the marker.
     case "consent":
-      return raws[0] === CONSENT_TRUE_VALUE ? true : undefined;
+      return raws.length === 1 && raws[0] === CONSENT_TRUE_VALUE ? true : undefined;
     case "string": {
       const raw = raws[0];
       return raw === undefined || raw === "" ? undefined : raw;
