@@ -14,6 +14,7 @@ const RUN = Date.now().toString(36);
 const SCALE = "Decimal places";
 const WHOLE = "Whole numbers only";
 const SMALLEST = "Smallest value";
+const LARGEST = "Largest value";
 const MESSAGE = "Message when the answer has too many decimal places";
 
 let totpSecret = "";
@@ -95,6 +96,27 @@ test("a bound keeps the places the question's own scale allows", async ({ page }
   await fillStable(field(page, SMALLEST), "0.0005");
   await field(page, SMALLEST).blur();
   await expect(field(page, SMALLEST)).toHaveValue("0.0005");
+});
+
+test("a saved bound is shown in full after the scale beneath it is lowered", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await openConstraints(page, `e2e-dp-lowered-${RUN}`);
+
+  await fillStable(scale(page), "6");
+  await scale(page).blur();
+  await fillStable(field(page, SMALLEST), "0.000005");
+  await fillStable(field(page, LARGEST), "1000.1235");
+  await field(page, LARGEST).blur();
+
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  await fillStable(scale(page), "2");
+  await scale(page).blur();
+
+  await expect(field(page, SMALLEST)).toHaveValue("0.000005");
+  await expect(field(page, LARGEST)).toHaveValue("1,000.1235");
 });
 
 test("setting a scale offers its validation message", async ({ page }) => {

@@ -575,6 +575,23 @@ describe("a number's decimal scale", () => {
       expect(smallest().value).toBe("0.125");
     });
   });
+
+  it("shows a saved bound in full after the scale beneath it is lowered", async () => {
+    openEditor({
+      ...SCALED,
+      constraints: { decimalPlaces: 6, min: 0.000005, max: 1000.1235 },
+    });
+    expect(smallest().value).toBe("0.000005");
+    expect(largest().value).toBe("1,000.1235");
+
+    type(decimalPlaces(), "2");
+
+    await waitFor(() => {
+      expect(decimalPlaces().value).toBe("2");
+    });
+    expect(smallest().value).toBe("0.000005");
+    expect(largest().value).toBe("1,000.1235");
+  });
 });
 
 function RailStandIn({ selected }: { readonly selected: "content" | "constraints" }) {

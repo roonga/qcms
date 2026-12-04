@@ -199,7 +199,11 @@ function constraintPart(
   if (field === "pattern") return t("questions.panel.constraintPattern");
   if (field === "integer") return t("questions.panel.constraintInteger");
   if (field === "decimalPlaces") {
-    return t("questions.panel.constraintDecimalPlaces", { value: String(value) });
+    return tPlural(
+      "questions.panel.constraintDecimalPlacesOne",
+      "questions.panel.constraintDecimalPlaces",
+      Number(value),
+    );
   }
   // Format date bounds in UTC: canonical calendar dates parse at UTC midnight and would shift a day west of UTC.
   const isLower = field === "min" || field === "minLength" || field === "minSelected";

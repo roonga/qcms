@@ -436,7 +436,8 @@ export const messages = {
   "questions.panel.constraintTo": "to {value}",
   "questions.panel.constraintPattern": "pattern",
   "questions.panel.constraintInteger": "whole numbers",
-  "questions.panel.constraintDecimalPlaces": "{value} decimal places",
+  "questions.panel.constraintDecimalPlacesOne": "{count} decimal place",
+  "questions.panel.constraintDecimalPlaces": "{count} decimal places",
 
   "questions.panel.previewDigest": "As a respondent sees it",
 
