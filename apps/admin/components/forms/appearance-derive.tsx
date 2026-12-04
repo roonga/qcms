@@ -343,7 +343,7 @@ function offeredFrom(derived: DerivedTheme, candidates?: readonly string[]): Off
 
 export interface AppearanceDeriveProps {
   readonly locked: boolean;
-  /** `QCMS_FLAG_THEME_DERIVE`: off leaves the address row out and keeps the screenshot and the save. */
+  /** `QCMS_FLAG_THEME_DERIVE`: off leaves the address row out and keeps the screenshot. */
   readonly enabled: boolean;
   /** The lock sentence's id, which every disabled control here points at. */
   readonly describedBy: string | undefined;
@@ -595,16 +595,10 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
 
   const ready = isDerivableAddress(typed);
 
-  if (!enabled && !props.canSave) return null;
-
   return (
     <div className="qcms-adrawer__field qcms-aderive" data-testid="qcms-appearance-derive">
-      {(enabled || props.canSave) && (
-        <>
-          <hr className="qcms-adrawer__rule" />
-          <span className="qcms-adrawer__label">{t("appearance.derive.heading")}</span>
-        </>
-      )}
+      <hr className="qcms-adrawer__rule" />
+      <span className="qcms-adrawer__label">{t("appearance.derive.heading")}</span>
 
       {enabled && (
         <>
