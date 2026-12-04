@@ -71,22 +71,36 @@ test("a saved draft keeps the mode and the digest names the interval", async ({ 
   await createDraft(page, slugFor("saved"), "date");
   await openPanel(page, "constraints");
 
-  await chooseBoundMode(page, EARLIEST, t("questions.constraint.boundModeToday"));
-  await chooseBoundMode(page, LATEST, t("questions.constraint.boundModeOffset"));
+  await chooseBoundMode(page, EARLIEST, t("questions.constraint.boundModeOffset"));
   await setNumericConstraint(page, t("questions.constraint.boundAmount"), "90");
+  await chooseBoundMode(page, LATEST, t("questions.constraint.boundModeToday"));
 
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
   // The rail digest names the interval, never a resolved day, so a saved question reads the same tomorrow.
-  await expect(page.locator('[data-rail-panel="constraints"]')).toContainText("from today");
   await expect(page.locator('[data-rail-panel="constraints"]')).toContainText(
-    "to 90 years before today",
+    "from 90 years before today",
   );
+  await expect(page.locator('[data-rail-panel="constraints"]')).toContainText("to today");
 
   await page.reload();
   await openPanel(page, "constraints");
   await expect(resolvedLine(page)).toHaveCount(2);
+});
+
+test("an interval the wrong way round is held as an issue", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+
+  await createDraft(page, slugFor("order"), "date");
+  await openPanel(page, "constraints");
+
+  await chooseBoundMode(page, EARLIEST, t("questions.constraint.boundModeToday"));
+  await chooseBoundMode(page, LATEST, t("questions.constraint.boundModeOffset"));
+
+  // Today is after a year before today, and the rail says so without resolving either end.
+  await expect(page.locator('[data-rail-panel="constraints"]')).toContainText("1 issue");
 });
 
 test("a fixed date is still fillable through the same panel", async ({ page }) => {
