@@ -115,6 +115,18 @@ describe("the digest names the interval, never a resolved day", () => {
       relativeBoundDigest({ relativeTo: "today", offset: { unit: "days", amount: 90 } }, true),
     ).toBe("from 90 days after today");
   });
+
+  it("keeps the unit singular for an interval of one", () => {
+    expect(
+      relativeBoundDigest({ relativeTo: "today", offset: { unit: "years", amount: -1 } }, false),
+    ).toBe("to 1 year before today");
+    expect(
+      relativeBoundDigest({ relativeTo: "today", offset: { unit: "months", amount: 1 } }, true),
+    ).toBe("from 1 month after today");
+    expect(
+      relativeBoundDigest({ relativeTo: "today", offset: { unit: "days", amount: -1 } }, true),
+    ).toBe("from 1 day before today");
+  });
 });
 
 function dateQuestion(constraints: QuestionDefinitionView["constraints"]): QuestionDefinitionView {

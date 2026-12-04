@@ -99,8 +99,14 @@ test("an interval the wrong way round is held as an issue", async ({ page }) => 
   await chooseBoundMode(page, EARLIEST, t("questions.constraint.boundModeToday"));
   await chooseBoundMode(page, LATEST, t("questions.constraint.boundModeOffset"));
 
-  // Today is after a year before today, and the rail says so without resolving either end.
+  // The interval runs backwards from today, so the save is refused and the rail holds the issue.
+  await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.locator('[data-rail-panel="constraints"]')).toContainText("1 issue");
+  await expect(page.getByText("Draft saved.")).toHaveCount(0);
+  // Named as an interval either way: a refusal must not resolve a day the author never set.
+  await expect(page.locator('[data-rail-panel="constraints"]')).toContainText(
+    "from today, to 1 year before today",
+  );
 });
 
 test("a fixed date is still fillable through the same panel", async ({ page }) => {

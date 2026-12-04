@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, tPlural, type MessageKey } from "../i18n/en.ts";
 
 import {
   isRelativeDateBoundView,
@@ -58,10 +58,19 @@ export function offsetFromDraft(draft: OffsetDraft): DateOffsetView | undefined 
   };
 }
 
-const UNIT_WORD: Readonly<Record<DateOffsetUnit, MessageKey>> = {
-  days: "questions.panel.constraintUnitDays",
-  months: "questions.panel.constraintUnitMonths",
-  years: "questions.panel.constraintUnitYears",
+const UNIT_INTERVAL: Readonly<Record<DateOffsetUnit, { one: MessageKey; other: MessageKey }>> = {
+  days: {
+    one: "questions.panel.constraintUnitDays.one",
+    other: "questions.panel.constraintUnitDays.other",
+  },
+  months: {
+    one: "questions.panel.constraintUnitMonths.one",
+    other: "questions.panel.constraintUnitMonths.other",
+  },
+  years: {
+    one: "questions.panel.constraintUnitYears.one",
+    other: "questions.panel.constraintUnitYears.other",
+  },
 };
 
 const OFFSET_PHRASE: Readonly<Record<string, MessageKey>> = {
@@ -79,5 +88,7 @@ export function relativeBoundDigest(bound: RelativeDateBoundView, isLower: boole
   }
   const key = OFFSET_PHRASE[`${end}:${offset.amount < 0 ? "before" : "after"}`];
   if (key === undefined) return "";
-  return t(key, { amount: Math.abs(offset.amount), unit: t(UNIT_WORD[offset.unit]) });
+  const amount = Math.abs(offset.amount);
+  const words = UNIT_INTERVAL[offset.unit];
+  return t(key, { interval: tPlural(words.one, words.other, amount) });
 }
