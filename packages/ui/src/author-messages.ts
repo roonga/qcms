@@ -19,6 +19,7 @@ export const AuthorMessagesSchema = z
     min: z.string().optional(),
     max: z.string().optional(),
     integer: z.string().optional(),
+    decimalPlaces: z.string().optional(),
     minSelected: z.string().optional(),
     maxSelected: z.string().optional(),
   })

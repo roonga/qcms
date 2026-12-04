@@ -195,15 +195,24 @@ function TextAreaField(props: Readonly<TextAreaProps>) {
 type NumberFieldProps = NonNullable<NumberFieldNode["props"]>;
 
 /**
- * react-aria reads the format, not `step`, so its default admitted three fraction digits to an integer-only
- * question. It also settles a hydration mismatch: with fraction digits `inputMode` is `decimal` on touch but a
- * server render, having no `navigator`, emits `numeric`.
+ * The decimal places a finite step spells, in either notation: `0.01` and `1e-2` both give 2.
+ * Capped at the 20 `Intl.NumberFormat` accepts, since a document could carry any step.
  */
-const INTEGER_NUMBER_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
+function decimalPlacesOfStep(step: number): number {
+  const [mantissa = "", exponent = "0"] = String(step).split("e");
+  const written = (mantissa.split(".")[1] ?? "").length;
+  return Math.min(20, Math.max(0, written - Number(exponent)));
+}
 
-/** Missing or non-integral step represents a fractional question; integer constraints compile to step one. */
-export function numberFieldAdmitsFractions(step: number | undefined): boolean {
-  return step === undefined || !Number.isInteger(step);
+/**
+ * react-aria reads the format, not `step`, so its default admits three fraction digits whatever the
+ * question allows. An integer question states none, which also keeps `inputMode` the same either
+ * side of hydration, and a scaled one states its own scale as a maximum rather than a minimum, so a
+ * value shows as typed rather than padded.
+ */
+export function numberFieldFormat(step: number | undefined): Intl.NumberFormatOptions | undefined {
+  if (step === undefined || !Number.isFinite(step)) return undefined;
+  return { maximumFractionDigits: decimalPlacesOfStep(step) };
 }
 
 /**
@@ -247,7 +256,7 @@ function NumberFieldField(props: Readonly<NumberFieldProps>) {
         key={props.name}
         {...props}
         {...modeProps}
-        formatOptions={numberFieldAdmitsFractions(props.step) ? undefined : INTEGER_NUMBER_FORMAT}
+        formatOptions={numberFieldFormat(props.step)}
         isInvalid={field.error != null}
         errorMessage={field.error}
       />

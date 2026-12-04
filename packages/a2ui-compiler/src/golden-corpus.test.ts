@@ -91,6 +91,9 @@ const CORPUS: readonly {
   // Appended rather than a new generation: `minLength` on a `longText` is a
   // constraint no earlier corpus form could carry, so no committed output moved.
   { fixture: "long-text-minimum.json", golden: "long-text-minimum.a2ui.json", local: true },
+  // Appended for the same reason: a decimal scale compiles to a `step` no earlier
+  // corpus form could carry.
+  { fixture: "decimal-places.json", golden: "decimal-places.a2ui.json", local: true },
 ];
 
 function readJson(...segments: string[]): unknown {

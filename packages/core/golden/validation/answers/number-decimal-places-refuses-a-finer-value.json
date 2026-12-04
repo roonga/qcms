@@ -1,0 +1,23 @@
+{
+  "description": "A third decimal place is refused, never rounded away",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "decimalPlaces": 2
+    }
+  },
+  "value": 12.345,
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "TOO_MANY_DECIMAL_PLACES",
+        "constraint": "decimalPlaces"
+      }
+    ]
+  }
+}

@@ -115,11 +115,17 @@ A condition can only read questions a respondent has already reached.
 ## Constraint
 
 A limit on what counts as an acceptable [answer](#answer): **Fewest characters** and **Most
-characters**, a smallest and largest number, whole numbers only, an earliest and latest date, a
-checked format such as an email address or a postcode, or how many options may be selected.
+characters**, a smallest and largest number, whole numbers only, **Decimal places**, an earliest and
+latest date, a checked format such as an email address or a postcode, or how many options may be
+selected.
 
 A length is counted in characters everywhere it is shown, on the editor and on an
 [assistant](#assistant) [card](#card) alike, so the two read the same.
+
+**Decimal places** says how many digits an answer may have after the decimal point, up to six. It is
+the alternative to **Whole numbers only**, so a question carries one or the other, never both. A
+value is stored as it is given: an answer of 12.5 on a two-place question stays 12.5 everywhere it
+is shown, exported or reported.
 
 A constraint that is not met shows the question's [validation message](#validation-message). See
 also [Required](#required).
