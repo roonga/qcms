@@ -1,5 +1,6 @@
 import { t } from "../i18n/en.ts";
 
+import { relativeBoundDigest, relativeBoundOf } from "./date-bounds.ts";
 import {
   VALIDATION_MESSAGE_KEYS,
   type ChoiceOptionView,
@@ -113,6 +114,11 @@ function boundFor(
   key: ValidationMessageKey,
 ): string | number | undefined {
   const value = (constraints as Readonly<Record<string, unknown>>)[key];
+  const relative = relativeBoundOf(value);
+  // Name the interval: the resolved day belongs to the server at validation, not to a placeholder.
+  if (relative !== undefined) {
+    return relativeBoundDigest(relative, key === "min").replace(/^(from|to) /, "");
+  }
   return typeof value === "number" || typeof value === "string" ? value : undefined;
 }
 

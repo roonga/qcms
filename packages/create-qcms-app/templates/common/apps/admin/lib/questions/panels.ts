@@ -1,6 +1,7 @@
 import { t, tPlural } from "../i18n/en.ts";
 import { DEFAULT_LOCALE, formatDay } from "../i18n/format.ts";
 
+import { relativeBoundDigest, relativeBoundOf } from "./date-bounds.ts";
 import { CONSTRAINT_FIELDS, authoredMessageKeys, hasOptions, textOf } from "./definition.ts";
 import { fieldPathOf } from "./errors.ts";
 import type { DefinitionIssue, QuestionDefinitionView } from "./types.ts";
@@ -200,6 +201,9 @@ function constraintPart(
   if (field === "integer") return t("questions.panel.constraintInteger");
   // Format date bounds in UTC: canonical calendar dates parse at UTC midnight and would shift a day west of UTC.
   const isLower = field === "min" || field === "minLength" || field === "minSelected";
+  const relative = relativeBoundOf(value);
+  // Name the interval rather than a resolved day: a digest is read beside the saved question, not on a clock.
+  if (relative !== undefined) return relativeBoundDigest(relative, isLower);
   if (definition.type === "date" && typeof value === "string") {
     return t(isLower ? "questions.panel.constraintFrom" : "questions.panel.constraintTo", {
       value: formatDay(value, { locale, timeZone: "UTC" }, value),

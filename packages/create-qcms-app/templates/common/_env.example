@@ -384,3 +384,11 @@ QCMS_SESSION_KEYS=
 # still verified for the host.
 # (optional)
 # QCMS_THEME_DERIVE_PROXY=
+
+# IANA zone id whose calendar day resolves a date bound set relative to today,
+# for example Europe/London. One installation-wide day: respondents in other
+# zones are judged against it. Boot is refused if the id is unknown. Changing
+# it moves every relative bound by at most a day; stored answers and locked
+# submissions are untouched.
+# (optional, default UTC)
+# QCMS_TIME_ZONE=

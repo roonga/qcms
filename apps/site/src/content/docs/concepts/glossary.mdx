@@ -121,6 +121,14 @@ checked format such as an email address or a postcode, or how many options may b
 A length is counted in characters everywhere it is shown, on the editor and on an
 [assistant](#assistant) [card](#card) alike, so the two read the same.
 
+An earliest or latest date is either a fixed date or set **from today**: today itself, or an
+interval before or after it in days, months or years. A bound set from today moves with the day,
+so a form asking for a date in the next ninety days, or a driver at least eighteen, stays
+current without being republished. The day is the installation's own, set once by the operator,
+so every respondent is judged against the same one wherever they are. Where an interval has no
+matching day in the month it lands on, it takes that month's last day: one month before 31 March
+is 28 February, or 29 in a leap year.
+
 A constraint that is not met shows the question's [validation message](#validation-message). See
 also [Required](#required).
 
