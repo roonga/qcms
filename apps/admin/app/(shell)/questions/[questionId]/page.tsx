@@ -112,6 +112,7 @@ export default async function QuestionDetailPage({
               isFrozen={isFrozen}
               isDeprecated={selected.status === "deprecated"}
               addressedPanel={panel}
+              today={detail.data.today}
               // Compile preview server-side and pass the finished subtree into the client editor.
               preview={
                 preview.ok ? (

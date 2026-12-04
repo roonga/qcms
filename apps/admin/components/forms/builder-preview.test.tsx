@@ -152,6 +152,7 @@ describe("the preview's own Continue", () => {
   });
 
   const gated = (answers: Readonly<Record<string, unknown>>): DraftPreview => ({
+    today: "2026-12-04",
     documents: [
       { stepId: "stp_a", root: ROOT("q_name", "Full name") },
       { stepId: "stp_b", root: ROOT("q_city", "City") },
