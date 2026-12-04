@@ -1,5 +1,5 @@
 export const getDatePickerStyles = () => ({
-	root: "flex flex-col gap-2",
+	root: "flex flex-col gap-1",
 	label: "text-sm font-medium text-(--color-text)",
 	requiredIndicator: "text-(--color-danger)",
 	group: [

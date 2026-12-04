@@ -157,6 +157,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 [role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) > button {
   inline-size: var(--admin-control-h);
 }
+/* The kit's fields disagree about the gap between a name and the control under it, and ADR-22 keeps
+   them byte-for-byte as upstream ships them, so one field gap is set here instead: a select trigger
+   and a date box take the same as a text or number field, and labels in a row sit on one line. A
+   checkbox keeps its own, which is the space above its description rather than below a name. */
+[data-rac]:has(> button[aria-haspopup]):not([data-qcms-theme-scope] *),
+[data-rac]:has(> [role="group"][data-rac]):not([data-qcms-theme-scope] *) {
+  gap: var(--admin-stack);
+}
 
 /* The block minimum above applies to every button, which is what stretched small round controls into
    ovals. A control that must stay circular or square locks both axes here, once, rather than at each
