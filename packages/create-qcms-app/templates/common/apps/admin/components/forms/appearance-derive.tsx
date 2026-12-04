@@ -249,8 +249,8 @@ function FaceChoices({
               onPick(key);
             }}
           />
-          {/* The registry's own name for the face, which is the family the build route loads.
-              The theme scope attribute belongs to the preview island alone (task 058). */}
+          {/* The family itself, not the portal's scoped font class: the theme scope
+              attribute belongs to the preview island alone. */}
           <span className="qcms-aderive__facesample" style={faceStyle(faces, key)}>
             {faceLabel(faces, key)}
           </span>
