@@ -20,6 +20,8 @@ required multiChoice group), `apps/portal/e2e/no-js-number.pw.ts` (a number ques
 `apps/portal/e2e/no-js-select.pw.ts` (a singleChoice question above the compiler's option
 threshold), `apps/portal/e2e/no-js-retraction.pw.ts` (clearing an answer),
 `apps/portal/e2e/no-js-appearance.pw.ts` (issue #195),
+`apps/portal/e2e/no-js-exclusive-option.pw.ts` (an option that stands alone, sent in
+combination and refused by the server),
 `apps/portal/e2e/no-js-repeat.pw.ts` (a repeating group: adding an instance, removing one,
 and the whole walk to the receipt), the no-JS block of
 `apps/portal/e2e/repeat-table.pw.ts` (the same group presented as a table, at a width
@@ -28,7 +30,7 @@ above the card reflow, which is the layout the phone project never sees) and
 into one page per instance: three views, one button, no Back), and the no-JS block of
 `apps/portal/e2e/step-rail.pw.ts` (the side rail's completed steps as plain links, a refused
 post returning to the step it came from, and the narrow fold as a native disclosure). Read
-those eleven as the definition of the claim.
+those twelve as the definition of the claim.
 
 **All four of its qualifiers are gone, and each one was a control whose form value the
 respondent could not reach.** A form with a required date completed only from issue #920
@@ -195,6 +197,16 @@ limitation only until the second is read with it:
   CLEARED without scripting**, which the bullet above does not cover: unchecking every
   box submits, and the `__qa__` marker makes it an ADR-33 retraction the API accepts and
   then reports as missing (`no-js-multi-choice.pw.ts`).
+- **An option that stands alone is not cleared without scripting; the server refuses the
+  combination instead** (ADR-46). HTML has no "this box excludes the others" constraint,
+  and the clearing is a re-render, which is JavaScript, so the boxes behave as plain
+  checkboxes and the browser sends the combination. The whole-step POST is then refused
+  with `EXCLUSIVE_OPTION_COMBINED` on the group, and the step comes back with every tick
+  the respondent made still ticked, so what has to be undone is on the page rather than
+  remembered. The message lands both under the group and in the error summary
+  (`apps/portal/e2e/no-js-exclusive-option.pw.ts`). Both count bounds read the ordinary
+  options, so the standalone option on its own passes a minimum its ordinary neighbours
+  could not, and nothing on this path has to count for the respondent.
 - **A submission that gets past the browser is still refused, and now says so.** The API
   is authoritative either way: its answer endpoint refuses `""` and `[]` outright
   (`EMPTY_ANSWER_NOT_ALLOWED`) and its submission sweep refuses a session with a visible

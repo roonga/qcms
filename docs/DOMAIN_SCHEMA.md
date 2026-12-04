@@ -95,7 +95,7 @@ const LocalizedText = z.record(LocaleCode, z.string());
 const ChoiceOption = z.object({
   optionId: OptionId, // stable within the question; rules reference these
   label: LocalizedText,
-  exclusive: z.literal(true).optional(), // ADR-46: the one answer that stands alone
+  exclusive: z.literal(true).optional(), // ADR-46: the one option that stands alone
 });
 
 const QuestionBase = z.object({

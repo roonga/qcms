@@ -1746,6 +1746,20 @@ button {
 .qcms-opt-cell--alone {
   padding-block-start: var(--space-2);
 }
+.qcms-opt-alone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.qcms-opt-alone__name {
+  display: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
 .qcms-opt-alone__checkbox {
   inline-size: 1.125rem;
   block-size: 1.125rem;
@@ -1753,6 +1767,9 @@ button {
   cursor: pointer;
 }
 .qcms-opt-alone__checkbox:disabled {
+  cursor: not-allowed;
+}
+.qcms-opt-alone:has(.qcms-opt-alone__checkbox:disabled) {
   cursor: not-allowed;
 }
 .qcms-opt-grid__head > div {
@@ -2486,9 +2503,12 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   .qcms-opt-grid--alone .qcms-opt-row {
     grid-template-columns: 32px 1fr;
   }
-  /* The id and the standalone box stack under the label, which carries its own name. */
+  /* The id and the standalone box stack under the label; the box takes the vanished header's name. */
   .qcms-opt-grid__head > div:nth-child(n + 3) {
     display: none;
+  }
+  .qcms-opt-alone__name {
+    display: inline;
   }
   .qcms-opt-cell--alone {
     grid-column: 2;

@@ -52,6 +52,10 @@ test("the whole-step post is refused, and the message lands on the group", async
     await expect(summary).toBeVisible();
     await expect(summary.getByRole("link").filter({ hasText: AUTHORED_EXCLUSIVE })).toBeVisible();
 
+    // The refused step comes back with both ticks intact, so the respondent can see what to undo.
+    await expect(boxes(page, COVER).nth(0)).toBeChecked();
+    await expect(boxes(page, COVER).nth(3)).toBeChecked();
+
     expect((await db.latestAnswers(sessionId)).has(COVER), "a refused answer stores nothing").toBe(
       false,
     );

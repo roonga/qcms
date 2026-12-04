@@ -15,6 +15,11 @@ if (!kitchen) throw new Error("kitchen-sink v2 golden not found");
 const stepHealth = kitchen.compiled.documents.find((d) => d.stepId === "stp_history");
 if (!stepHealth) throw new Error("stp_history not found");
 
+const exclusive = loadGoldenForms().find((f) => f.version === "v5" && f.form === "exclusive-option");
+if (!exclusive) throw new Error("exclusive-option v5 golden not found");
+const [stepCover] = exclusive.compiled.documents;
+if (!stepCover) throw new Error("no compiled step on exclusive-option");
+
 // Use a file-level budget because rendering cost scales with runner CPU share.
 describe("kitchen-sink keyboard walkthrough", { timeout: 30_000 }, () => {
   it("Tab visits every control in document order and never the honeypot", async () => {
@@ -76,5 +81,30 @@ describe("kitchen-sink keyboard walkthrough", { timeout: 30_000 }, () => {
 
     await user.keyboard(" ");
     expect(isChecked(diabetes)).toBe(false);
+  });
+});
+
+describe("the standalone option from the keyboard", { timeout: 30_000 }, () => {
+  it("Space clears both ways and leaves focus where it was", async () => {
+    const user = userEvent.setup();
+    render(<ControlledHost document={stepCover} />);
+    const breakdown = screen.getByRole("checkbox", { name: "Breakdown" });
+    const none = screen.getByRole("checkbox", { name: "None of these" });
+
+    breakdown.focus();
+    await user.keyboard(" ");
+    expect(isChecked(breakdown)).toBe(true);
+
+    none.focus();
+    await user.keyboard(" ");
+    expect(isChecked(none)).toBe(true);
+    expect(isChecked(breakdown)).toBe(false);
+    expect(document.activeElement).toBe(none);
+
+    breakdown.focus();
+    await user.keyboard(" ");
+    expect(isChecked(breakdown)).toBe(true);
+    expect(isChecked(none)).toBe(false);
+    expect(document.activeElement).toBe(breakdown);
   });
 });

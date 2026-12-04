@@ -11,14 +11,14 @@ const OPTIONS: readonly ChoiceOptionView[] = [
   { optionId: "opt_none", label: { en: "None of these" } },
 ];
 
-function renderGrid(options: readonly ChoiceOptionView[], canStandAlone = true) {
+function renderGrid(options: readonly ChoiceOptionView[], canStandAlone = true, isFrozen = false) {
   const onChange = vi.fn<(next: readonly ChoiceOptionView[]) => void>();
   render(
     <OptionGridEditor
       options={options}
       onChange={onChange}
       issues={new Map()}
-      isFrozen={false}
+      isFrozen={isFrozen}
       canStandAlone={canStandAlone}
     />,
   );
@@ -34,6 +34,28 @@ describe("the stands-alone toggle", () => {
     renderGrid(OPTIONS);
     expect(toggles()).toHaveLength(3);
     expect(toggles()[2]?.getAttribute("aria-label")).toBe("None of these stands alone");
+  });
+
+  it("carries a visible name beside each box, for the width that drops the column header", () => {
+    renderGrid(OPTIONS);
+    const names = screen.getAllByText("Stands alone", { selector: ".qcms-opt-alone__name" });
+    expect(names).toHaveLength(3);
+    // WCAG 2.5.3: the visible name has to sit inside the accessible one.
+    for (const [index, name] of names.entries()) {
+      const label = toggles()[index]?.getAttribute("aria-label") ?? "";
+      expect(label.toLowerCase()).toContain((name.textContent ?? "").toLowerCase());
+    }
+  });
+
+  it("freezes every box on a published version", () => {
+    renderGrid(OPTIONS, true, true);
+    expect(toggles()).toHaveLength(3);
+    expect(toggles().every((box) => box.disabled)).toBe(true);
+  });
+
+  it("leaves every box live on a draft", () => {
+    renderGrid(OPTIONS);
+    expect(toggles().some((box) => box.disabled)).toBe(false);
   });
 
   it("is absent where the question is not a multi choice", () => {

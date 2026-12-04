@@ -474,17 +474,23 @@ export function OptionGridEditor({
                 {canStandAlone && (
                   <div className="qcms-opt-cell qcms-opt-cell--alone">
                     {row.isPending ? null : (
-                      <input
-                        type="checkbox"
-                        className="qcms-opt-alone__checkbox"
-                        data-option-alone=""
-                        checked={options[row.index]?.exclusive === true}
-                        disabled={isFrozen}
-                        aria-label={t("questions.options.standsAlone", { row: rowName })}
-                        onChange={(event) => {
-                          toggleStandsAlone(row, event.target.checked);
-                        }}
-                      />
+                      <label className="qcms-opt-alone">
+                        <input
+                          type="checkbox"
+                          className="qcms-opt-alone__checkbox"
+                          data-option-alone=""
+                          checked={options[row.index]?.exclusive === true}
+                          disabled={isFrozen}
+                          aria-label={t("questions.options.standsAlone", { row: rowName })}
+                          onChange={(event) => {
+                            toggleStandsAlone(row, event.target.checked);
+                          }}
+                        />
+                        {/* Below the stacked width the column header is gone, so the box carries its own name. */}
+                        <span className="qcms-opt-alone__name" aria-hidden="true">
+                          {t("questions.options.headStandsAlone")}
+                        </span>
+                      </label>
                     )}
                   </div>
                 )}

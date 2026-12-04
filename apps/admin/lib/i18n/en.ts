@@ -394,7 +394,7 @@ export const messages = {
   "questions.message.label.minSelected": "Message when too few options are selected",
   "questions.message.label.maxSelected": "Message when too many options are selected",
   "questions.message.label.exclusive":
-    "Message when the answer that stands alone is picked with another",
+    "Message when the option that stands alone is picked with another",
 
   "questions.message.label.date.min": "Message when the date is too early",
   "questions.message.label.date.max": "Message when the date is too late",
@@ -463,7 +463,7 @@ export const messages = {
   "questions.options.headStandsAlone": "Stands alone",
   "questions.options.standsAlone": "{row} stands alone",
   "questions.options.standsAloneNote":
-    "One answer may stand alone, such as None of these. A respondent who picks it cannot pick any other, the screen clears the rest, and the server refuses the combination. Both selection counts then read the other answers only. Marking an answer moves it last; you can move it again afterwards.",
+    "One option may stand alone, such as None of these. A respondent who picks it cannot pick any other, the screen clears the rest, and the server refuses the combination. Both selection counts then read the other options only. Marking an option moves it last; you can move it again afterwards.",
   "questions.options.standsAloneMoved": "{row} stands alone, and moved to the last position.",
   "questions.options.standsAloneCleared": "{row} no longer stands alone.",
 
@@ -1981,7 +1981,7 @@ export const messages = {
   "forms.assist.definition.field.minSelected": "Fewest answers to tick",
   "forms.assist.definition.field.maxSelected": "Most answers to tick",
   "forms.assist.definition.field.exclusive":
-    "Wording when the standalone answer is picked with another",
+    "Wording when the standalone option is picked with another",
   "forms.assist.definition.optionStandsAlone": "stands alone",
   "forms.assist.definition.field.required": "Has to be answered",
   "forms.assist.definition.field.yesLabel": "Wording of the yes answer",
