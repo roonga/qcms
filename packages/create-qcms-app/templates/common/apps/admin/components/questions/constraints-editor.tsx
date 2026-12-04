@@ -301,16 +301,21 @@ const BOUND_MODE_LABELS: Readonly<Record<DateBoundMode, MessageKey>> = {
   offset: "questions.constraint.boundModeOffset",
 };
 
-function boundForMode(
+/* A patch rather than a bound: one end's value is a day or a relative object, and a single
+   returned shape keeps the two out of one union. */
+function boundPatch(
+  field: "min" | "max",
   mode: DateBoundMode,
   draft: OffsetDraft,
   fixed: string | null,
-): string | RelativeDateBoundView | undefined {
-  if (mode === "none") return undefined;
-  if (mode === "fixed") return fixed ?? undefined;
-  if (mode === "today") return { relativeTo: "today" };
+): Partial<ConstraintsView> {
+  if (mode === "none") return { [field]: undefined };
+  if (mode === "fixed") return { [field]: fixed ?? undefined };
+  if (mode === "today") return { [field]: { relativeTo: "today" } };
   const offset = offsetFromDraft(draft);
-  return offset === undefined ? { relativeTo: "today" } : { relativeTo: "today", offset };
+  return {
+    [field]: offset === undefined ? { relativeTo: "today" } : { relativeTo: "today", offset },
+  };
 }
 
 /* The resolved day is the server's, passed in: resolving a bound on the browser's clock would show the
@@ -354,8 +359,8 @@ function DateBoundField({
   const fixed = fixedBoundOf(value);
   const relative = relativeBoundOf(value);
 
-  function write(next: string | RelativeDateBoundView | undefined): void {
-    onChange({ ...constraints, [field]: next });
+  function write(patch: Partial<ConstraintsView>): void {
+    onChange({ ...constraints, ...patch });
   }
 
   return (
@@ -368,7 +373,7 @@ function DateBoundField({
         onChange={(next) => {
           const chosen = next as DateBoundMode;
           setMode(chosen);
-          write(boundForMode(chosen, draft, fixed));
+          write(boundPatch(field, chosen, draft, fixed));
         }}
       />
       {mode === "fixed" && (
@@ -379,7 +384,7 @@ function DateBoundField({
           value={fixed}
           {...fieldErrorProps(issues, `constraints.${field}`)}
           onChange={(next) => {
-            write(next === "" ? undefined : next);
+            write({ [field]: next === "" ? undefined : next });
           }}
         />
       )}
@@ -394,7 +399,7 @@ function DateBoundField({
             value={numberOrNaN(draft.magnitude)}
             {...fieldErrorProps(issues, `constraints.${field}.offset.amount`)}
             onChange={(next) => {
-              write(boundForMode("offset", { ...draft, magnitude: next }, fixed));
+              write(boundPatch(field, "offset", { ...draft, magnitude: next }, fixed));
             }}
           />
           <Select
@@ -406,7 +411,7 @@ function DateBoundField({
               value: unit,
             }))}
             onChange={(next) => {
-              write(boundForMode("offset", { ...draft, unit: next as DateOffsetUnit }, fixed));
+              write(boundPatch(field, "offset", { ...draft, unit: next as DateOffsetUnit }, fixed));
             }}
           />
           <Select
@@ -422,7 +427,8 @@ function DateBoundField({
             ]}
             onChange={(next) => {
               write(
-                boundForMode(
+                boundPatch(
+                  field,
                   "offset",
                   { ...draft, direction: next === "before" ? "before" : "after" },
                   fixed,

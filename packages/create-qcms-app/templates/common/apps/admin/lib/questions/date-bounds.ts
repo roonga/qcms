@@ -64,18 +64,20 @@ const UNIT_WORD: Readonly<Record<DateOffsetUnit, MessageKey>> = {
   years: "questions.panel.constraintUnitYears",
 };
 
+const OFFSET_PHRASE: Readonly<Record<string, MessageKey>> = {
+  "min:before": "questions.panel.constraintFromOffsetBefore",
+  "min:after": "questions.panel.constraintFromOffsetAfter",
+  "max:before": "questions.panel.constraintToOffsetBefore",
+  "max:after": "questions.panel.constraintToOffsetAfter",
+};
+
 export function relativeBoundDigest(bound: RelativeDateBoundView, isLower: boolean): string {
   const { offset } = bound;
+  const end = isLower ? "min" : "max";
   if (offset === undefined) {
     return t(isLower ? "questions.panel.constraintFromToday" : "questions.panel.constraintToToday");
   }
-  const before = offset.amount < 0;
-  const key = isLower
-    ? before
-      ? "questions.panel.constraintFromOffsetBefore"
-      : "questions.panel.constraintFromOffsetAfter"
-    : before
-      ? "questions.panel.constraintToOffsetBefore"
-      : "questions.panel.constraintToOffsetAfter";
+  const key = OFFSET_PHRASE[`${end}:${offset.amount < 0 ? "before" : "after"}`];
+  if (key === undefined) return "";
   return t(key, { amount: Math.abs(offset.amount), unit: t(UNIT_WORD[offset.unit]) });
 }

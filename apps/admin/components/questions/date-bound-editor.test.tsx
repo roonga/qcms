@@ -89,10 +89,10 @@ describe("a date bound offers a fixed date, today, or an interval from today", (
 });
 
 describe("choosing a mode writes the bound the API will store", { timeout: 30_000 }, () => {
-  async function editor(constraints: ConstraintsView): Promise<{
+  function editor(constraints: ConstraintsView): {
     readonly user: ReturnType<typeof userEvent.setup>;
     readonly onChange: ReturnType<typeof vi.fn>;
-  }> {
+  } {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
@@ -123,7 +123,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
   }
 
   it("writes a bare today when today is chosen", async () => {
-    const { user, onChange } = await editor({});
+    const { user, onChange } = editor({});
 
     await chooseMode(user, "earliest", t("questions.constraint.boundModeToday"));
 
@@ -131,7 +131,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
   });
 
   it("writes an interval with a usable default when an interval is chosen", async () => {
-    const { user, onChange } = await editor({});
+    const { user, onChange } = editor({});
 
     await chooseMode(user, "latest", t("questions.constraint.boundModeOffset"));
 
@@ -141,7 +141,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
   });
 
   it("clears the bound when no bound is chosen, leaving no empty object behind", async () => {
-    const { user, onChange } = await editor({ min: { relativeTo: "today" } });
+    const { user, onChange } = editor({ min: { relativeTo: "today" } });
 
     await chooseMode(user, "earliest", t("questions.constraint.boundModeNone"));
 
@@ -149,7 +149,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
   });
 
   it("keeps the other bound untouched while one is changed", async () => {
-    const { user, onChange } = await editor({ min: "2026-01-01" });
+    const { user, onChange } = editor({ min: "2026-01-01" });
 
     await chooseMode(user, "latest", t("questions.constraint.boundModeToday"));
 
@@ -157,7 +157,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
   });
 
   it("flips the sign when the direction changes, keeping the unit and the amount", async () => {
-    const { user, onChange } = await editor({
+    const { user, onChange } = editor({
       max: { relativeTo: "today", offset: { unit: "months", amount: -6 } },
     });
 
@@ -176,7 +176,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
   });
 
   it("changes the unit while keeping how far and which way", async () => {
-    const { user, onChange } = await editor({
+    const { user, onChange } = editor({
       min: { relativeTo: "today", offset: { unit: "days", amount: -30 } },
     });
 
