@@ -1693,10 +1693,16 @@ button {
 .qcms-list-filters__disclosure[open] > .qcms-list-filters__summary .qcms-list-filters__chevron {
   transform: rotate(90deg);
 }
+/* Above the boundary the row is open and needs no title of its own; only the count still reads. */
 @variant compact {
   .qcms-list-filters__summary {
     cursor: default;
+    padding-block-end: 0;
   }
+  .qcms-list-filters__summary:not(:has(.qcms-tag)) {
+    display: none;
+  }
+  .qcms-list-filters__summary-text,
   .qcms-list-filters__chevron {
     display: none;
   }
