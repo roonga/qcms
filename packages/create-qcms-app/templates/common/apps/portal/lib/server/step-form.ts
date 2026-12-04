@@ -2,6 +2,7 @@
 // client components into a Server Component.
 import {
   assembleNativeDate,
+  CONSENT_TRUE_VALUE,
   NATIVE_DATE_PART_PREFIX,
   NATIVE_FIELD_ANSWERED_PREFIX,
   NATIVE_FIELD_KIND_PREFIX,
@@ -86,12 +87,11 @@ function decodeValue(
       if (raw === "false") return false;
       return raw;
     }
-    // A browser posts nothing at all for an unticked box, so there is no false to
-    // decode: the caller reads absence as a clear or as silence by the marker.
-    case "consent": {
-      const raw = raws[0];
-      return raw === undefined || raw === "" ? undefined : true;
-    }
+    // Only the box's own wire value is agreement. A browser posts nothing at all for an
+    // unticked box, and a crafted post carrying anything else is not an agreement to
+    // record: the caller reads the absence as a clear or as silence by the marker.
+    case "consent":
+      return raws[0] === CONSENT_TRUE_VALUE ? true : undefined;
     case "string": {
       const raw = raws[0];
       return raw === undefined || raw === "" ? undefined : raw;

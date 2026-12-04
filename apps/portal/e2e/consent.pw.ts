@@ -39,7 +39,7 @@ test("a consent question is one checkbox inside a named group, never a Yes and N
   await expect(group).toBeVisible();
   await expect(group.getByRole("checkbox")).toHaveCount(1);
   await expect(termsBox(page)).not.toBeChecked();
-  await expect(group).toContainText("The full terms are set out above this question.");
+  await expect(group).toContainText("Your data is kept for seven years and is never sold.");
 
   // The ordinary yes-or-no question on the same step still gets its radio pair.
   const marketing = page.getByRole("radiogroup", { name: MARKETING });
@@ -126,6 +126,39 @@ test.describe("without JavaScript", () => {
       expect((await db.answerRows(sessionId)).some((r) => r.questionId === "q_cs_terms")).toBe(
         false,
       );
+    } finally {
+      await db.close();
+    }
+  });
+
+  test("a crafted false is refused and never recorded as agreement", async ({ page }) => {
+    const { consentSlug, databaseUrl } = readFixtures();
+    const db = await openDb(databaseUrl);
+    try {
+      const sessionId = await start(page, consentSlug);
+
+      // The box's own wire value is the only agreement, so post the step as the browser
+      // would but with a forged one, carrying every hidden field the form renders.
+      const form = page.getByTestId("step-card").locator("form").first();
+      const action = await form.getAttribute("action");
+      expect(action, "the no-JS form posts to its own step").not.toBeNull();
+
+      const hidden = form.locator('input[type="hidden"]');
+      const fields: Record<string, string> = {};
+      for (let i = 0; i < (await hidden.count()); i += 1) {
+        const name = await hidden.nth(i).getAttribute("name");
+        if (name !== null) fields[name] = (await hidden.nth(i).getAttribute("value")) ?? "";
+      }
+      fields["q_cs_terms"] = "false";
+
+      const posted = await page.request.post(new URL(action ?? "", page.url()).toString(), {
+        form: fields,
+      });
+      expect(posted.ok() || posted.status() === 422).toBe(true);
+
+      const rows = (await db.answerRows(sessionId)).filter((r) => r.questionId === "q_cs_terms");
+      expect(rows.some((r) => r.value === true)).toBe(false);
+      expect((await db.latestAnswers(sessionId)).has("q_cs_terms")).toBe(false);
     } finally {
       await db.close();
     }

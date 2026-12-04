@@ -295,8 +295,23 @@ describe("the consent kind (a lone checkbox)", () => {
     expect(decoded.fields).toEqual(["q_terms"]);
   });
 
-  it("never decodes false: a browser has no wire spelling for an unticked box", () => {
+  it("reads a crafted false as not agreed, never as agreement", () => {
+    const decoded = decodeStepForm(
+      form(["__qk__q_terms", "consent"], ["__qa__q_terms", "1"], ["q_terms", "false"]),
+    );
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
+    expect(decoded.cleared).toEqual({ q_terms: "consent" });
+  });
+
+  it("reads a crafted value that is not the box's own as not agreed", () => {
+    const decoded = decodeStepForm(
+      form(["__qk__q_terms", "consent"], ["__qa__q_terms", "1"], ["q_terms", "on"]),
+    );
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
+  });
+
+  it("leaves a crafted false with no marker untouched rather than agreed", () => {
     const decoded = decodeStepForm(form(["__qk__q_terms", "consent"], ["q_terms", "false"]));
-    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: true }]);
+    expect(decoded.answers).toEqual([]);
   });
 });
