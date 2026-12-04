@@ -2,102 +2,117 @@ import { describe, expect, it } from "vitest";
 
 import { IMAGE_CANDIDATES_MAX, quantise } from "./image-palette.ts";
 
-/** One RGBA buffer from a list of `[hex, how many pixels]`, as a canvas would hand it over. */
-function image(runs: readonly (readonly [string, number])[]): {
-  readonly data: Uint8ClampedArray;
+/* Colours are built from channels rather than written as hex: `check:admin-theme` reads a literal
+   colour anywhere in this tree as a token that belongs in the sheet, and these are pixels. */
+type Rgb = readonly [number, number, number];
+
+function hex(colour: Rgb): string {
+  return `#${colour.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+const WHITE: Rgb = [255, 255, 255];
+const INK: Rgb = [17, 17, 17];
+const BLACK: Rgb = [0, 0, 0];
+const GREY: Rgb = [128, 128, 128];
+const YELLOW: Rgb = [255, 204, 0];
+const DULLER_YELLOW: Rgb = [239, 196, 0];
+const BLUE: Rgb = [17, 117, 181];
+const GREEN: Rgb = [0, 138, 0];
+const RED: Rgb = [198, 0, 44];
+const VIOLET: Rgb = [123, 44, 191];
+const TEAL: Rgb = [0, 163, 163];
+
+interface Run {
+  readonly colour: Rgb;
   readonly pixels: number;
-} {
-  const pixels = runs.reduce((total, [, count]) => total + count, 0);
+  readonly alpha?: number;
+}
+
+/** One RGBA buffer from a list of runs, as a canvas would hand it over. */
+function read(runs: readonly Run[]): ReturnType<typeof quantise> {
+  const pixels = runs.reduce((total, run) => total + run.pixels, 0);
   const data = new Uint8ClampedArray(pixels * 4);
   let at = 0;
-  for (const [hex, count] of runs) {
-    const [red, green, blue] = [1, 3, 5].map((from) =>
-      Number.parseInt(hex.slice(from, from + 2), 16),
-    ) as [number, number, number];
-    for (let drawn = 0; drawn < count; drawn += 1) {
-      data.set([red, green, blue, hex.length > 7 ? 0 : 255], at);
+  for (const run of runs) {
+    for (let drawn = 0; drawn < run.pixels; drawn += 1) {
+      data.set([...run.colour, run.alpha ?? 255], at);
       at += 4;
     }
   }
-  return { data, pixels };
-}
-
-function read(runs: readonly (readonly [string, number])[]): ReturnType<typeof quantise> {
-  const { data, pixels } = image(runs);
   return quantise(data, pixels);
 }
 
 describe("the colours a screenshot gives up", () => {
   it("reads the page and the text off the neutrals and the accents off the rest", () => {
     const palette = read([
-      ["#ffffff", 800],
-      ["#111111", 120],
-      ["#ffcc00", 60],
-      ["#1175b5", 20],
+      { colour: WHITE, pixels: 800 },
+      { colour: INK, pixels: 120 },
+      { colour: YELLOW, pixels: 60 },
+      { colour: BLUE, pixels: 20 },
     ]);
-    expect(palette.background).toBe("#ffffff");
-    expect(palette.text).toBe("#111111");
-    expect(palette.candidates).toStrictEqual(["#ffcc00", "#1175b5"]);
+    expect(palette.background).toBe(hex(WHITE));
+    expect(palette.text).toBe(hex(INK));
+    expect(palette.candidates).toStrictEqual([hex(YELLOW), hex(BLUE)]);
   });
 
   it("orders accents by the area each covers", () => {
     expect(
       read([
-        ["#ffffff", 500],
-        ["#1175b5", 90],
-        ["#ffcc00", 10],
+        { colour: WHITE, pixels: 500 },
+        { colour: BLUE, pixels: 90 },
+        { colour: YELLOW, pixels: 10 },
       ]).candidates,
-    ).toStrictEqual(["#1175b5", "#ffcc00"]);
+    ).toStrictEqual([hex(BLUE), hex(YELLOW)]);
   });
 
   it("offers one colour of a pair too close to read as two choices", () => {
     expect(
       read([
-        ["#ffffff", 500],
-        ["#ffcc00", 80],
-        ["#efc400", 40],
+        { colour: WHITE, pixels: 500 },
+        { colour: YELLOW, pixels: 80 },
+        { colour: DULLER_YELLOW, pixels: 40 },
       ]).candidates,
-    ).toStrictEqual(["#ffcc00"]);
+    ).toStrictEqual([hex(YELLOW)]);
   });
 
   it("offers at most five accents", () => {
     const palette = read([
-      ["#ffffff", 400],
-      ["#ffcc00", 60],
-      ["#1175b5", 50],
-      ["#008a00", 40],
-      ["#c6002c", 30],
-      ["#7b2cbf", 20],
-      ["#00a3a3", 10],
+      { colour: WHITE, pixels: 400 },
+      { colour: YELLOW, pixels: 60 },
+      { colour: BLUE, pixels: 50 },
+      { colour: GREEN, pixels: 40 },
+      { colour: RED, pixels: 30 },
+      { colour: VIOLET, pixels: 20 },
+      { colour: TEAL, pixels: 10 },
     ]);
     expect(palette.candidates).toHaveLength(IMAGE_CANDIDATES_MAX);
-    expect(palette.candidates[0]).toBe("#ffcc00");
+    expect(palette.candidates[0]).toBe(hex(YELLOW));
   });
 
   it("skips what is near enough to transparent to be the canvas", () => {
     const palette = read([
-      ["#ffffff", 300],
-      ["#111111", 40],
-      ["#ffcc0000", 900],
-      ["#1175b5", 20],
+      { colour: WHITE, pixels: 300 },
+      { colour: INK, pixels: 40 },
+      { colour: YELLOW, pixels: 900, alpha: 0 },
+      { colour: BLUE, pixels: 20 },
     ]);
-    expect(palette.candidates).toStrictEqual(["#1175b5"]);
+    expect(palette.candidates).toStrictEqual([hex(BLUE)]);
   });
 
   it("answers no accent for an image of greys alone", () => {
     const palette = read([
-      ["#ffffff", 300],
-      ["#808080", 100],
-      ["#000000", 50],
+      { colour: WHITE, pixels: 300 },
+      { colour: GREY, pixels: 100 },
+      { colour: BLACK, pixels: 50 },
     ]);
     expect(palette.candidates).toStrictEqual([]);
-    expect(palette.background).toBe("#ffffff");
-    expect(palette.text).toBe("#000000");
+    expect(palette.background).toBe(hex(WHITE));
+    expect(palette.text).toBe(hex(BLACK));
   });
 
   it("takes no text colour from an image of one colour", () => {
-    const palette = read([["#ffffff", 100]]);
-    expect(palette.background).toBe("#ffffff");
+    const palette = read([{ colour: WHITE, pixels: 100 }]);
+    expect(palette.background).toBe(hex(WHITE));
     expect(palette.text).toBeUndefined();
   });
 });

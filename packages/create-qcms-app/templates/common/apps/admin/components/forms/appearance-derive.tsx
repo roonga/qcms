@@ -310,6 +310,8 @@ interface Offered {
   readonly faceCandidates: readonly string[];
   readonly siteFont: string | null;
   readonly faceMatch: string;
+  /** The face the site itself led to, so a face chosen since is not reported as the site's. */
+  readonly face: string;
 }
 
 interface Chosen {
@@ -335,6 +337,7 @@ function offeredFrom(derived: DerivedTheme, candidates?: readonly string[]): Off
     faceCandidates: derived.faceCandidates,
     siteFont: derived.siteFont,
     faceMatch: derived.faceMatch,
+    face: derived.face,
   };
 }
 
@@ -466,7 +469,9 @@ function saveLabel(pending: boolean, naming: boolean): MessageKey {
 /** The sentence beside the face: what the site asked for and what it was matched to. */
 function faceSentence(offered: Offered, face: string, faces: readonly FaceChoice[]): string {
   const matched = faceLabel(faces, face);
-  if (offered.siteFont === null) return t("appearance.derive.face.chosen", { face: matched });
+  if (offered.siteFont === null || face !== offered.face) {
+    return t("appearance.derive.face.chosen", { face: matched });
+  }
   if (offered.faceMatch === "exact") {
     return t("appearance.derive.face.exact", { site: offered.siteFont, face: matched });
   }
@@ -638,14 +643,14 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
         </>
       )}
 
-      {props.canSave && (
-        <AppearanceImage
-          locked={locked}
-          describedBy={describedBy}
-          busy={pending}
-          onPalette={fromImage}
-        />
-      )}
+      {/* Offered whether or not the form has a look yet, and whatever the flag says: the
+          browser reads the colours and nothing is fetched. */}
+      <AppearanceImage
+        locked={locked}
+        describedBy={describedBy}
+        busy={pending}
+        onPalette={fromImage}
+      />
 
       {state?.status === "error" && (
         <div data-testid="qcms-appearance-derive-error">
