@@ -4,9 +4,20 @@ import { deriveAppearance } from "@roonga/qcms-core";
 import type { AppearanceSeed } from "@roonga/qcms-core";
 
 import { DeriveResult } from "../schema.js";
+import {
+  SCAN_LIMITS,
+  cssColor,
+  customProperty,
+  headingFontFamily,
+  rankCandidates,
+  rootDeclarations,
+  rulesOf,
+} from "./css-colors.js";
 import { BrandFetchRefused, LogoRefused } from "./port.js";
 import type { BeforeContact, BrandFetcher, LogoCodec, ReencodedLogo } from "./port.js";
 import { FETCH_LIMITS } from "./policy.js";
+
+export { SCAN_LIMITS, cssColor } from "./css-colors.js";
 
 /** The page held no colour to derive from; the fetch itself succeeded. */
 export class NothingToDerive extends Error {
@@ -22,25 +33,6 @@ export interface PageSignals {
   readonly stylesheets: readonly URL[];
   readonly logo: URL | undefined;
 }
-
-/**
- * Every scan is one forward pass over text already held to the F6 byte caps, and these
- * bound how much of it is examined, so a hostile page costs linear time and no more.
- */
-export const SCAN_LIMITS = {
-  /** A tag longer than this is skipped unread. */
-  maxTagLength: 8_192,
-  /** `<link>`, `<meta>` and `<style>` tags read, in document order. */
-  maxTags: 4_096,
-  /** CSS blocks read, counted at each closing brace. */
-  maxRules: 65_536,
-  /** Colour tokens counted for the most used chromatic colour. */
-  maxColorTokens: 16_384,
-  /** The longest `rgb()` token read. */
-  maxColorFunctionLength: 64,
-  /** The longest value a colour is read from. */
-  maxColorValueLength: 128,
-} as const;
 
 const isSpace = (char: string | undefined): boolean =>
   char !== undefined && " \t\n\r\f".includes(char);
@@ -226,136 +218,50 @@ export function scanPage(html: string, pageUrl: URL): PageSignals {
   return { themeColor, css, stylesheets, logo };
 }
 
-function hex2(value: number): string {
-  return Math.max(0, Math.min(255, Math.round(value)))
-    .toString(16)
-    .padStart(2, "0");
+/** What one page and its stylesheets offered, before the kernel turns it into palettes. */
+export interface BrandSeed {
+  readonly seed: AppearanceSeed;
+  /** Accent colours the site might mean as its own, best first. `seed.primary` is the first. */
+  readonly candidates: readonly string[];
 }
 
-/** A CSS colour as `#rrggbb`, or undefined for anything that is not a plain hex or `rgb()`. */
-export function cssColor(value: string | undefined): string | undefined {
-  const text = (value ?? "").slice(0, SCAN_LIMITS.maxColorValueLength).trim().toLowerCase();
-  const hex = /^#([0-9a-f]{3,8})\b/u.exec(text)?.[1];
-  if (hex !== undefined) {
-    if (hex.length === 3 || hex.length === 4)
-      return `#${[...hex.slice(0, 3)].map((c) => c + c).join("")}`;
-    if (hex.length === 6 || hex.length === 8) return `#${hex.slice(0, 6)}`;
-    return undefined;
-  }
-  const inner = /^rgba?\(([^)]*)\)/u.exec(text)?.[1];
-  if (inner === undefined) return undefined;
-  const channels = inner
-    .split(/[\s,/]+/u)
-    .filter((part) => part !== "")
-    .slice(0, 3)
-    .map(Number);
-  if (channels.length !== 3 || channels.some((c) => !Number.isInteger(c))) return undefined;
-  return `#${channels.map(hex2).join("")}`;
-}
-
-function chromatic(color: string): boolean {
-  const channels = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
-  return Math.max(...channels) - Math.min(...channels) >= 48;
-}
-
-interface Rule {
-  readonly selectors: readonly string[];
-  readonly declarations: readonly (readonly [string, string])[];
-}
-
-/** Innermost blocks only, so a rule inside `@media` reads as its own selector. */
-function rulesOf(css: string): Rule[] {
-  const rules: Rule[] = [];
-  let from = 0;
-  for (let read = 0; read < SCAN_LIMITS.maxRules; read += 1) {
-    const end = css.indexOf("}", from);
-    if (end === -1) break;
-    const piece = css.slice(from, end);
-    from = end + 1;
-    const open = piece.lastIndexOf("{");
-    if (open === -1) continue;
-    const head = piece.slice(0, open);
-    const selector = head.slice(Math.max(head.lastIndexOf("{"), head.lastIndexOf(";")) + 1);
-    rules.push({
-      selectors: selector.split(",").map((part) => part.trim().toLowerCase()),
-      declarations: piece
-        .slice(open + 1)
-        .split(";")
-        .map((declaration) => declaration.split(":"))
-        .filter((parts) => parts.length >= 2)
-        .map((parts) => [parts[0]!.trim().toLowerCase(), parts.slice(1).join(":").trim()] as const),
-    });
-  }
-  return rules;
-}
-
-function customProperty(rules: readonly Rule[], names: readonly string[]): string | undefined {
-  const declarations = rules.flatMap((rule) => rule.declarations);
-  for (const name of names) {
-    for (const [property, value] of declarations) {
-      if (property.startsWith("--") && property.includes(name)) {
-        const color = cssColor(value);
-        if (color !== undefined) return color;
-      }
-    }
-  }
-  return undefined;
-}
-
-const ROOT_SELECTORS = new Set(["html", "body", ":root"]);
-
-function rootDeclarations(rules: readonly Rule[]): Map<string, string> {
-  const declarations = new Map<string, string>();
-  for (const rule of rules) {
-    if (!rule.selectors.some((selector) => ROOT_SELECTORS.has(selector))) continue;
-    for (const [property, value] of rule.declarations) declarations.set(property, value);
-  }
-  return declarations;
-}
-
-/** Fixed-width alternatives with no nested quantifier: each start position costs a constant. */
-const COLOR_TOKEN = /#[0-9a-f]{3,8}\b|rgba?\(/giu;
-
-function mostFrequentChromatic(css: string): string | undefined {
-  const counts = new Map<string, number>();
-  let examined = 0;
-  // The next `)`, found once and reused until the scan passes it; -1 once there is none.
-  let close: number | undefined;
-  for (const match of css.matchAll(COLOR_TOKEN)) {
-    examined += 1;
-    if (examined > SCAN_LIMITS.maxColorTokens) break;
-    let token = match[0];
-    if (!token.startsWith("#")) {
-      const start = match.index;
-      if (close === undefined || (close !== -1 && close < start)) close = css.indexOf(")", start);
-      if (close === -1 || close - start >= SCAN_LIMITS.maxColorFunctionLength) continue;
-      token = css.slice(start, close + 1);
-    }
-    const color = cssColor(token);
-    if (color !== undefined && chromatic(color)) counts.set(color, (counts.get(color) ?? 0) + 1);
-  }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-}
-
-export function seedFrom(themeColor: string | undefined, css: string): AppearanceSeed {
+/**
+ * The accents a site offers, ranked by what each colour is doing rather than by how often it
+ * appears, with the page's own `theme-color` and the fetched logo's dominant colour weighed
+ * beside the stylesheet. The face is the heading face where the site sets one.
+ */
+export function brandSeedFrom(
+  themeColor: string | undefined,
+  css: string,
+  logoColor?: string,
+): BrandSeed {
   const rules = rulesOf(css);
   const root = rootDeclarations(rules);
-  const primary =
-    cssColor(themeColor) ??
-    customProperty(rules, ["primary", "brand", "accent"]) ??
-    mostFrequentChromatic(css);
+  const candidates = rankCandidates({ themeColor, rules, logoColor });
+  const primary = candidates[0];
   if (primary === undefined) throw new NothingToDerive();
   const secondary = customProperty(rules, ["secondary"]);
   const text = cssColor(root.get("color"));
   const background = cssColor(root.get("background-color") ?? root.get("background"));
-  const fontFamily = root.get("font-family")?.slice(0, 500);
+  const fontFamily = headingFontFamily(rules);
   return {
-    primary,
-    ...(secondary === undefined || secondary === primary ? {} : { secondary }),
-    ...(text === undefined ? {} : { text }),
-    ...(background === undefined ? {} : { background }),
-    ...(fontFamily === undefined ? {} : { fontFamily }),
+    candidates,
+    seed: {
+      primary,
+      ...(secondary === undefined || secondary === primary ? {} : { secondary }),
+      ...(text === undefined ? {} : { text }),
+      ...(background === undefined ? {} : { background }),
+      ...(fontFamily === undefined ? {} : { fontFamily }),
+    },
   };
+}
+
+export function seedFrom(
+  themeColor: string | undefined,
+  css: string,
+  logoColor?: string,
+): AppearanceSeed {
+  return brandSeedFrom(themeColor, css, logoColor).seed;
 }
 
 export interface DeriveDeps {
@@ -367,27 +273,31 @@ export interface DeriveDeps {
   readonly beforeContact?: BeforeContact;
   /** Told why a refused logo was left out of a derive that otherwise succeeds. */
   readonly onLogoDropped?: (reason: string) => void;
+  /**
+   * The face the site named, which is a string the page wrote and so never leaves in the
+   * strict {@link DeriveResult} (M1). The route answers it beside the result, for the person.
+   */
+  readonly onSiteFont?: (family: string | null) => void;
 }
 
 const UTF8 = new TextDecoder("utf-8", { fatal: false });
 
-async function deriveLogo(deps: DeriveDeps, url: URL): Promise<string | null> {
-  let logo: ReencodedLogo;
+/** Decoded and re-encoded but not yet stored, so a derive that finds no colour stores nothing. */
+async function readLogo(deps: DeriveDeps, url: URL): Promise<ReencodedLogo | null> {
   try {
     const fetched = await deps.fetcher.fetch(url, "logo", deps.beforeContact);
-    logo = await deps.codec.reencode(fetched.body);
+    return await deps.codec.reencode(fetched.body);
   } catch (err: unknown) {
     if (!(err instanceof BrandFetchRefused) && !(err instanceof LogoRefused)) throw err;
     deps.onLogoDropped?.(err.reason);
     return null;
   }
-  return deps.storeLogo(logo);
 }
 
 /**
  * The page, up to two of its stylesheets and one logo, each through the fetcher on its own
  * (F8). A refused page or stylesheet refuses the derive; a refused logo leaves it without
- * one. What leaves is the strict {@link DeriveResult}: colours, a registry face and a logo
+ * one. What leaves is the strict {@link DeriveResult}: colours, registry faces and a logo
  * key, and nothing the page wrote (M1).
  */
 export async function deriveTheme(deps: DeriveDeps, url: string): Promise<DeriveResult> {
@@ -398,13 +308,22 @@ export async function deriveTheme(deps: DeriveDeps, url: string): Promise<Derive
     const fetched = await deps.fetcher.fetch(sheet, "stylesheet", deps.beforeContact);
     sheets.push(UTF8.decode(fetched.body));
   }
-  const seed = seedFrom(signals.themeColor, sheets.join("\n"));
-  const logoKey = signals.logo === undefined ? null : await deriveLogo(deps, signals.logo);
+  const logo = signals.logo === undefined ? null : await readLogo(deps, signals.logo);
+  const brand = brandSeedFrom(
+    signals.themeColor,
+    sheets.join("\n"),
+    ...(logo?.dominant === undefined || logo.dominant === null ? [] : [logo.dominant]),
+  );
+  const logoKey = logo === null ? null : await deps.storeLogo(logo);
 
-  const derived = deriveAppearance(seed);
+  const derived = deriveAppearance(brand.seed);
+  deps.onSiteFont?.(derived.report.face.requested);
   return DeriveResult.parse({
     palettes: derived.palettes,
     face: derived.face,
+    faceCandidates: derived.report.face.candidates,
+    faceMatch: derived.report.face.kind,
+    candidates: brand.candidates,
     pageTint: derived.pageTint,
     logoKey,
     corrections: derived.report.corrections.map((c) => ({

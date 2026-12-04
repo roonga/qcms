@@ -15,7 +15,12 @@ import type { ReencodedLogo } from "./brand-fetcher/port.js";
 import { checkUrl } from "./brand-fetcher/policy.js";
 import { sha256Hex } from "./logo-digest.js";
 import { requireOpenWorkspace } from "./resolve.js";
-import { DeriveThemeBody, DeriveThemeResponse, WorkspaceIdParam } from "./schema.js";
+import {
+  DeriveThemeBody,
+  DeriveThemeResponse,
+  SiteFontName,
+  WorkspaceIdParam,
+} from "./schema.js";
 
 const fail = {
   noPrincipal: (): ApiError =>
@@ -100,6 +105,7 @@ export function makeDeriveThemeHandler(deps: Deps): RouteHandler<typeof deriveTh
       throw fail.refused();
     }
     try {
+      let siteFont: string | null = null;
       const derived = await deriveTheme(
         {
           fetcher: deps.brandFetcher,
@@ -115,10 +121,13 @@ export function makeDeriveThemeHandler(deps: Deps): RouteHandler<typeof deriveTh
             }),
           onLogoDropped: (reason) =>
             deps.logger.info("theme derive logo dropped", { reason, host }),
+          onSiteFont: (family) => {
+            siteFont = SiteFontName.safeParse(family).data ?? null;
+          },
         },
         url,
       );
-      return c.json({ derived }, 200);
+      return c.json({ derived, siteFont }, 200);
     } catch (err: unknown) {
       if (err instanceof NothingToDerive) throw fail.nothingFound();
       if (err instanceof BrandFetchRefused) {

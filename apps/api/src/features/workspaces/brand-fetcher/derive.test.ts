@@ -1,7 +1,12 @@
 import pngjs from "pngjs";
 import { describe, expect, it } from "vitest";
 
-import { APPEARANCE_COLOR_TOKENS, APPEARANCE_FACES, PALETTE_KINDS } from "@roonga/qcms-core";
+import {
+  APPEARANCE_COLOR_TOKENS,
+  APPEARANCE_FACES,
+  FACE_MATCH_KINDS,
+  PALETTE_KINDS,
+} from "@roonga/qcms-core";
 
 import { DeriveResult } from "../schema.js";
 import { NothingToDerive, cssColor, deriveTheme, scanPage, seedFrom } from "./derive.js";
@@ -135,7 +140,12 @@ describe("the derive (SEC-18 F8, M1, M2)", () => {
     expect(Object.keys(derived.palettes)).toStrictEqual([...PALETTE_KINDS]);
 
     const faces = new Set<string>(APPEARANCE_FACES.map((face) => face.key));
-    const enums = new Set<string>([...PALETTE_KINDS, ...APPEARANCE_COLOR_TOKENS, ...faces]);
+    const enums = new Set<string>([
+      ...PALETTE_KINDS,
+      ...APPEARANCE_COLOR_TOKENS,
+      ...FACE_MATCH_KINDS,
+      ...faces,
+    ]);
     for (const value of strings(derived)) {
       expect(
         /^#[0-9a-f]{6}$/iu.test(value) || /^[0-9a-f]{64}$/u.test(value) || enums.has(value),
