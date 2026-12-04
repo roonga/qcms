@@ -484,7 +484,7 @@ export function FormBuilder({
           )}
           <div className="flex flex-wrap items-center gap-2">
             <AddStepButton />
-            {formActions}
+            <div>{formActions}</div>
           </div>
           {/* Two help discs ride these lines; a tighter gap overlaps their 24px targets (WCAG 2.5.8). */}
           <div className="flex flex-col items-end gap-2">
