@@ -89,12 +89,20 @@ test("the directory lists, searches and filters accounts for a Site administrato
   viewerSecret = await enrollNewAdmin(page, VIEWER);
   const nav = page.getByRole("navigation", { name: "Primary" });
   await nav.getByRole("link", { name: "Site configuration" }).click();
-  await expect(page).toHaveURL(/\/site\/accounts$/u);
-  await expect(page.getByRole("heading", { level: 1, name: "Accounts" })).toBeVisible();
+  await expect(page).toHaveURL(/\/site\/workspaces$/u);
+  await expect(page.getByRole("heading", { level: 1, name: "Workspaces" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Site configuration" })).toHaveAttribute(
     "aria-current",
     "page",
   );
+  const siteRail = page.getByTestId("qcms-site-rail");
+  await expect(siteRail.locator('[data-rail-item="section:workspaces"]')).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await siteRail.locator('[data-rail-item="section:accounts"]').click();
+  await expect(page).toHaveURL(/\/site\/accounts$/u);
+  await expect(page.getByRole("heading", { level: 1, name: "Accounts" })).toBeVisible();
   // The rail lists the area's own screens, so New account is the Accounts heading-row action.
   const rail = page.getByTestId("qcms-site-rail");
   await expect(rail.getByRole("link", { name: "New account" })).toHaveCount(0);

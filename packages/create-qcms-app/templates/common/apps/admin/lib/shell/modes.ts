@@ -25,7 +25,7 @@ export const OPERATIONS_PATH = "/operations";
 export const WORKSPACES_PATH = "/workspaces";
 export const AUTHORING_PATH = "/questions";
 export const SITE_CONFIGURATION_PATH = "/site";
-export const SITE_CONFIGURATION_LANDING = "/site/accounts";
+export const SITE_CONFIGURATION_LANDING = "/site/workspaces";
 
 interface ModeDefinition {
   readonly mode: ShellMode;

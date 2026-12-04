@@ -51,7 +51,9 @@ describe("the Settings rail's markup", () => {
     expect(summary).toContain("qcms-rail__summary--area");
     expect(summary).not.toContain("My account");
     expect(summary).not.toContain("Two-factor authentication");
-    expect(html).not.toContain("qcms-rail__back");
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    expect(host.querySelector("a:not([data-rail-item])")).toBeNull();
   });
 
   it("carries every section's name as a row, in reading order", async () => {
