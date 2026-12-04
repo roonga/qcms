@@ -2712,14 +2712,13 @@ export const messages = {
   "forms.rail.stepPosition": "{position}.",
 
   /** Test response grants are grants on personal data, including real respondents. Access-group names are labels; role and scope fields alone authorize. */
-  "membership.area.title": "Workspaces",
   /** One workspace is the common installation, and the plural promises a choice it does not have. */
   "membership.area.titleOne": "Workspace",
   "membership.area.noWorkspaces":
     "You manage no workspace. Your own grants are on My access, in the account menu.",
   "membership.area.loadFailed": "The workspaces could not be read: {message}",
   "membership.workspace.notFound": "No such workspace, or you do not manage it.",
-  "membership.workspace.allWorkspaces": "All workspaces",
+  "membership.workspace.goToYours": "Go to your workspace",
   "membership.allWorkspaces.table": "Every workspace you can open, by name",
   "membership.allWorkspaces.column.name": "Workspace",
   "membership.allWorkspaces.column.forms": "Forms",

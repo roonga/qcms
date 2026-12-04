@@ -58,7 +58,6 @@ export function ShellChrome({
   readonly environmentName: string;
   readonly trailing: ReactNode;
   readonly workspace?: ReactNode;
-  /** Whether this caller may open more than one workspace, which decides the area's name. */
 }) {
   const pathname = usePathname();
   const search = useSearchParams().toString();

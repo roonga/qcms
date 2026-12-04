@@ -51,7 +51,7 @@ import { t } from "@/lib/i18n/en";
 import { textOf } from "@/lib/questions/definition";
 import type { ReadState } from "@/lib/read-state";
 
-import { AddStepButton, AddStepDialogHost } from "@/components/forms/add-step-action";
+import { AddStepAction } from "@/components/forms/add-step-action";
 import { AgentProvenanceTag } from "./agent-provenance-tag";
 import { FormSettingsPanel } from "./form-settings-panel";
 import { GroupPanel } from "./group-panel";
@@ -469,9 +469,6 @@ export function FormBuilder({
           </div>
         )}
 
-        <AddStepDialogHost />
-
-        {/* One heading row for the screen, whichever part of the draft is selected. */}
         {/* Wrap the server-rendered node: crossing the client boundary removes React's static-child marker and
    otherwise produces a keyless child. */}
         {/* The wrapper gives the server node a list position without introducing an empty flex item and its gap. */}
@@ -483,7 +480,7 @@ export function FormBuilder({
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <AddStepButton />
+            <AddStepAction />
             <div>{formActions}</div>
           </div>
           {/* Two help discs ride these lines; a tighter gap overlaps their 24px targets (WCAG 2.5.8). */}

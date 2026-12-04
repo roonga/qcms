@@ -3354,27 +3354,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   display: none;
 }
 
-.qcms-rail__id {
-  font-family: var(--font-mono);
-}
-
-.qcms-rail__back {
-  display: inline-flex;
-  align-items: center;
-  align-self: start;
-  gap: 0.25rem;
-  padding-inline: 0.5rem;
-  padding-block: 0.25rem;
-  margin-block-end: 0.5rem;
-  color: var(--color-primary);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.qcms-rail__back:hover {
-  text-decoration: underline;
-}
-
 .qcms-question-facts {
   display: flex;
   flex-wrap: wrap;

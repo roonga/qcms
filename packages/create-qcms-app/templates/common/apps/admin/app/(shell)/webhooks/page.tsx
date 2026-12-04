@@ -20,8 +20,8 @@ export function generateMetadata(): Metadata {
   return pageMetadata(t("ops.area.webhooks.title"));
 }
 
-/* The dead-letter endpoint is global and accepts no form filter; the rail narrows returned rows. Form names
-   come from the caller's own form read, so a form they cannot read shows its id. */
+/* The dead-letter endpoint is global and accepts no form filter; the filter row narrows returned rows. Form
+   names come from the caller's own form read, so a form they cannot read shows its id. */
 export default async function WebhooksPage({
   searchParams,
 }: {

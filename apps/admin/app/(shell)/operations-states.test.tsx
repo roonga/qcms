@@ -204,7 +204,7 @@ describe("the Operations forms table's states", () => {
 
     expect(html).toContain("operations.empty.title");
     expect(html).toContain("operations.empty.body");
-    expect(html).not.toContain("rail.filters.clear");
+    expect(html).not.toContain("filters.clear");
   });
 
   it("offers the clear link, and drops the explanation, when a filter matched nothing", async () => {

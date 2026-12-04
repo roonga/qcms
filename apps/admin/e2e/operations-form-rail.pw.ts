@@ -137,7 +137,10 @@ test("every operational screen of one form marks the form in the rail and its ow
         .toHaveCount(0);
     }
     await expect
-      .soft(rail.locator(".qcms-rail__back"), `${screen.path} offers no back row`)
+      .soft(
+        rail.locator("a:not([data-rail-item])"),
+        `${screen.path} offers no link that is not one of the area's rows`,
+      )
       .toHaveCount(0);
 
     const tabs = page.getByTestId("qcms-operations-form-tabs");

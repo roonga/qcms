@@ -82,23 +82,27 @@ describe("the search and list filter primitives", () => {
     expect(document.querySelector('select[name="status"]')).not.toBeNull();
   });
 
-  it("is keyboard reachable from the search box to Apply", async () => {
+  it("walks the Filters row in order, from its summary to Apply", async () => {
     const user = userEvent.setup();
     render(
       <ListFilters activeCount={0} clearHref="/workspaces/ws_1/members">
         <AccessFilterFields filters={readAccessFilters({}, OPTIONS)} {...OPTIONS} />
       </ListFilters>,
     );
+    const summary = document.querySelector("summary");
     const search = screen.getByRole("textbox", { name: t("access.filter.search") });
-    for (let step = 0; step < 4 && document.activeElement !== search; step += 1) {
-      await user.tab();
-    }
-    expect(document.activeElement).toBe(search);
     const apply = screen.getByRole("button", { name: t("filters.apply") });
-    for (let step = 0; step < 8 && document.activeElement !== apply; step += 1) {
+    // Each select's trigger stands where its field does: role, then environment, then status.
+    const [role, environment, status] = screen
+      .getAllByRole("button")
+      .filter((button) => button !== apply);
+
+    const visited: Element[] = [];
+    for (let step = 0; step < 6; step += 1) {
       await user.tab();
+      if (document.activeElement !== null) visited.push(document.activeElement);
     }
-    expect(document.activeElement).toBe(apply);
+    expect(visited).toEqual([summary, search, role, environment, status, apply]);
   });
 });
 

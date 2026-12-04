@@ -62,12 +62,9 @@ describe("the top bar", () => {
   });
 
   it("names the area Workspace, however many workspaces the caller may open", () => {
-    const view = render(chrome());
+    render(chrome());
     expect(screen.getByRole("link", { name: "Workspace" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Workspaces" })).toBeNull();
-
-    view.rerender(chrome());
-    expect(screen.getByRole("link", { name: "Workspace" })).toBeTruthy();
   });
 
   it("remembers a query-only change outside Operations for Exit to return to", () => {

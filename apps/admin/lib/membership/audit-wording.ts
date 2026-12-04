@@ -175,7 +175,7 @@ const SCREEN_LABELS: Readonly<Record<AgentScreen, MessageKey>> = {
   "/site/audit": "site.audit.title",
   "/site/shared-library": "site.library.title",
   "/webhooks": "operations.queue.deliveryFailures",
-  "/workspaces": "membership.area.title",
+  "/workspaces": "membership.area.titleOne",
   "/site/workspaces": "site.workspaces.title",
   "/site/workspaces/new": "site.workspaces.new",
   "/workspaces/[workspaceId]/members": "membership.members.heading",

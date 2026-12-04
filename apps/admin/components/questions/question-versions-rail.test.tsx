@@ -113,7 +113,6 @@ describe("the question rail's markup", () => {
 
   it("carries no back row, no count and no actions", () => {
     const html = render();
-    expect(html).not.toContain("qcms-rail__back");
     expect(html).not.toContain("All questions");
     expect(html).not.toContain("qcms-rail__actions");
     expect(html).not.toContain("qcms-rail-summary-count");

@@ -49,7 +49,6 @@ describe("the rail's markup", () => {
 
   it("carries no back row, no item name, no tag and no count", async () => {
     const html = await render(LINKS);
-    expect(html).not.toContain("qcms-rail__back");
     expect(html).not.toContain("All forms");
     expect(html).not.toContain("qcms-tag--form-open");
     expect(html).not.toContain("qcms-rail-summary-count");

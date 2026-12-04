@@ -8,20 +8,15 @@ vi.mock("@/lib/forms/builder-bridge", () => ({
   useBuilderRail: () => ({ add: vi.fn() }),
 }));
 
-const { AddStepButton, AddStepDialogHost } = await import("./add-step-action.tsx");
+const { AddStepAction } = await import("./add-step-action.tsx");
 
 afterEach(() => {
   requestAddStep();
 });
 
-describe("Add step, in the heading row and hosted outside it", () => {
-  it("opens its one dialog when the heading row asks for a step", async () => {
-    render(
-      <>
-        <AddStepDialogHost />
-        <AddStepButton />
-      </>,
-    );
+describe("Add step, in the builder's heading row", () => {
+  it("opens its one dialog when the heading row is pressed", async () => {
+    render(<AddStepAction />);
     expect(screen.queryByRole("dialog")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: t("forms.steps.add") }));
@@ -29,24 +24,25 @@ describe("Add step, in the heading row and hosted outside it", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
-  it("opens the same dialog when the step navigator asks, with no button beside it", async () => {
-    render(<AddStepDialogHost />);
-    expect(screen.queryByRole("button", { name: t("forms.steps.add") })).toBeNull();
+  it("opens the same dialog when the step navigator asks for a step", async () => {
+    render(<AddStepAction />);
 
     requestAddStep();
     expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
   it("opens nothing on a remount, because the request does not outlive the route", async () => {
-    const first = render(<AddStepDialogHost />);
+    const first = render(<AddStepAction />);
     requestAddStep();
     expect(await screen.findByRole("dialog")).toBeTruthy();
     first.unmount();
 
-    render(<AddStepDialogHost />);
+    render(<AddStepAction />);
     expect(
       screen.queryByRole("dialog"),
-      "a fresh host must not reopen a dialog the reader has left",
+      "a fresh control must not reopen a dialog the reader has left",
     ).toBeNull();
+    expect(screen.getByRole("button", { name: t("forms.steps.add") })).toBeTruthy();
   });
 });

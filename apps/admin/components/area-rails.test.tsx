@@ -80,7 +80,7 @@ describe("an area's rail", () => {
       within(rail).getByRole("link", { name: "Erasure log" }).hasAttribute("aria-expanded"),
     ).toBe(false);
     expect(screen.getByTestId("sub-items")).toBeTruthy();
-    expect(rail.querySelector(".qcms-rail__back")).toBeNull();
+    expect(rail.querySelector("a:not([data-rail-item])")).toBeNull();
   });
 
   it("carries no title of its own, so it never repeats the page's heading", () => {
@@ -105,8 +105,7 @@ describe("an area's rail", () => {
     const rail = screen.getByTestId("qcms-rail");
     expect(rail.querySelector("form")).toBeNull();
     expect(rail.querySelector("button")).toBeNull();
-    expect(rail.querySelector(".qcms-rail__actions")).toBeNull();
-    expect(rail.querySelector(".qcms-rail__back")).toBeNull();
+    expect(rail.querySelector("a:not([data-rail-item])")).toBeNull();
   });
 
   it("names each authoring area's list as its one row", () => {
