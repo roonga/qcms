@@ -131,7 +131,7 @@ test("the panel holds together either side of the compact breakpoint", async ({ 
   await openPanel(page, "constraints");
   await chooseBoundMode(page, EARLIEST, t("questions.constraint.boundModeOffset"));
 
-  for (const width of [390, 640, 1024, 1280]) {
+  for (const width of [390, 639, 641, 1023, 1025, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(resolvedLine(page)).toBeVisible();
     await expect(field(page, t("questions.constraint.boundAmount"))).toBeVisible();

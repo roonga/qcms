@@ -51,7 +51,7 @@ async function offeredDays(label: string): Promise<Record<string, boolean>> {
 }
 
 /* Opening a react-aria calendar renders a whole month grid beside four other date fields, which
-   under a loaded jsdom run sits near the default five seconds (issue #604). */
+   under a loaded jsdom run sits near the default five seconds. */
 describe("the renderer resolves a date bound from the served day", { timeout: 30_000 }, () => {
   it("offers the last day of the resolved window and refuses the day after", async () => {
     renderStep({ today: TODAY, values: { q_rdb_collection_date: "2027-03-01" } });
