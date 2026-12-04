@@ -162,6 +162,38 @@ export const AUTHOR_MESSAGES_COMPILED_PATH =
 export const AUTHOR_MESSAGES_GOLDEN = readFixture(AUTHOR_MESSAGES_COMPILED_PATH) as CompiledForm;
 
 /**
+ * Two consent questions and one ordinary yes-or-no question on one step, so a run can tell
+ * the consent control apart from the radio pair the same type would otherwise produce.
+ */
+export const CONSENT_DEF = readFixture("apps/api/e2e/support/fixtures/consent-form.json");
+
+export const CONSENT_QUESTIONS: readonly {
+  readonly questionId: string;
+  readonly slug: string;
+  readonly definition: unknown;
+}[] = [
+  {
+    questionId: "q_cs_terms",
+    slug: "cs-terms",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cs-terms.json"),
+  },
+  {
+    questionId: "q_cs_privacy",
+    slug: "cs-privacy",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cs-privacy.json"),
+  },
+  {
+    questionId: "q_cs_marketing",
+    slug: "cs-marketing",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cs-marketing.json"),
+  },
+];
+
+export const CONSENT_COMPILED_PATH = "apps/api/e2e/support/fixtures/consent.a2ui.json";
+
+export const CONSENT_GOLDEN = readFixture(CONSENT_COMPILED_PATH) as CompiledForm;
+
+/**
  * `q_rf_plate` is required, which is what makes the Add button's `formnovalidate`
  * load-bearing: a respondent who has not filled vehicle 1 must still be able to add
  * vehicle 2.
@@ -379,6 +411,13 @@ export const COMPILED_FIXTURES: readonly CompiledFixture[] = [
     regenerable: true,
     form: AUTHOR_MESSAGES_DEF,
     questions: AUTHOR_MESSAGES_QUESTIONS.map((question) => question.definition),
+  },
+  {
+    name: "consent",
+    path: CONSENT_COMPILED_PATH,
+    regenerable: true,
+    form: CONSENT_DEF,
+    questions: CONSENT_QUESTIONS.map((question) => question.definition),
   },
   {
     name: "repeat-fleet",

@@ -2,6 +2,7 @@
 // client components into a Server Component.
 import {
   assembleNativeDate,
+  CONSENT_TRUE_VALUE,
   NATIVE_DATE_PART_PREFIX,
   NATIVE_FIELD_ANSWERED_PREFIX,
   NATIVE_FIELD_KIND_PREFIX,
@@ -48,12 +49,22 @@ const KINDS: ReadonlySet<string> = new Set<NativeFieldKind>([
   "radio",
   "multi",
   "date",
+  "consent",
 ]);
 
 const DATE_PARTS = Object.entries(NATIVE_DATE_PART_PREFIX) as readonly (readonly [
   DatePart,
   string,
 ])[];
+
+/**
+ * One checkbox posts one value, so exactly one value equal to the box's own is the only
+ * agreement: a repeated field pairing it with another is crafted, not agreed.
+ */
+function decodeConsent(raws: readonly string[]): true | undefined {
+  if (raws.length !== 1) return undefined;
+  return raws[0] === CONSENT_TRUE_VALUE ? true : undefined;
+}
 
 /**
  * Coercion only, never a validity judgement. `undefined` means the field carried no
@@ -85,6 +96,8 @@ function decodeValue(
       if (raw === "false") return false;
       return raw;
     }
+    case "consent":
+      return decodeConsent(raws);
     case "string": {
       const raw = raws[0];
       return raw === undefined || raw === "" ? undefined : raw;

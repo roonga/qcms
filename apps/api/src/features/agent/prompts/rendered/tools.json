@@ -201,6 +201,7 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
@@ -295,6 +296,7 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
@@ -386,6 +388,7 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
@@ -482,6 +485,7 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
@@ -571,6 +575,7 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
@@ -619,6 +624,16 @@
                       "type": "string",
                       "minLength": 1
                     }
+                  },
+                  "constraints": {
+                    "type": "object",
+                    "properties": {
+                      "requiredTrue": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -667,6 +682,7 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
@@ -771,6 +787,7 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",

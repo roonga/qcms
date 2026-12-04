@@ -116,6 +116,7 @@ two joined in task 048, so they have no `v1/` document):
 | `repeat-count-sources.a2ui.json` | `../fixtures/corpus/forms/repeat-count-sources.json` | All three count sources, with `longText` and `multiChoice` inside a group. Appended in task 073, so `v4/` onwards.    |
 | `repeat-table-group.a2ui.json`   | `../fixtures/corpus/forms/repeat-table-group.json`   | The `table` presentation of a group (ADR-43). Appended in task 073, so `v4/` onwards.                                 |
 | `decimal-places.a2ui.json`       | `../fixtures/corpus/forms/decimal-places.json`       | A number's decimal scale as `step`, with the authored message for it. Appended, so `v5/` onwards.                     |
+| `consent.a2ui.json`              | `../fixtures/corpus/forms/consent.json`              | The `Consent` node for a `boolean` carrying `requiredTrue`, beside an ordinary one (ADR-36). Appended, `v5/` onwards. |
 
 **`kitchen-sink` here is the HEALTH-domain form** (`q_preexisting_conditions`,
 `q_medical_history`), and it is the one the `@roonga/qcms-core`, `@roonga/qcms-a2ui-compiler`

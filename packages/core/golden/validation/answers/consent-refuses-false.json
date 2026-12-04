@@ -1,0 +1,16 @@
+{
+  "description": "A consent answer of false is refused, so the ledger never holds one",
+  "definition": {
+    "type": "boolean",
+    "questionId": "q_corpus_consent",
+    "label": { "en": "Corpus consent" },
+    "required": true,
+    "yesLabel": { "en": "I agree" },
+    "constraints": { "requiredTrue": true }
+  },
+  "value": false,
+  "expected": {
+    "ok": false,
+    "errors": [{ "code": "MUST_BE_TRUE", "constraint": "requiredTrue" }]
+  }
+}

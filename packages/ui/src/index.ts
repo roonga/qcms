@@ -44,6 +44,7 @@ export { documentForVisible } from "./visible.ts";
 
 export {
   authorMessageFor,
+  consentQuestions,
   defaultAnswerMessage,
   errorSummaryEntries,
   firstAnswerRejection,
@@ -66,6 +67,9 @@ export { compilesUnderV, toVSafePattern } from "./v-safe-pattern.ts";
 
 export { HoneypotSchema } from "./honeypot/honeypot.schema.ts";
 export type { HoneypotNode } from "./honeypot/honeypot.schema.ts";
+
+export { CONSENT_NODE_TYPE, CONSENT_TRUE_VALUE, Consent, ConsentSchema } from "./consent/index.ts";
+export type { ConsentNode } from "./consent/index.ts";
 
 /**
  * The node vocabulary is also published on the React-free `./repeat-node` subpath,

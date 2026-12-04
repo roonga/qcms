@@ -109,6 +109,22 @@ const GOLDEN = readFixture(
   "insurance.a2ui.json",
 ) as Compiled;
 
+const CONSENT_DEF = readFixture(
+  "packages",
+  "a2ui-compiler",
+  "fixtures",
+  "corpus",
+  "forms",
+  "consent.json",
+) as VersionInput["definition"];
+const CONSENT_GOLDEN = readFixture(
+  "packages",
+  "a2ui-compiler",
+  "golden",
+  "v5",
+  "consent.a2ui.json",
+) as Compiled;
+
 let testDb: TestDb;
 let deps: Deps;
 let app: ReturnType<typeof createApp>;
@@ -1171,5 +1187,123 @@ describe("the step rail and the cursor's back-jump (ADR-28, Q8)", () => {
     const body = await railAt(sessionId, sessionToken);
     expect(body.progressMode).toBe("top-indicator");
     expect(states(body)).toEqual([["stp_history", "current", null]]);
+  });
+});
+
+// The whole point of `requiredTrue` is what the ledger may hold, so the assertion is here
+// and not only in the kernel: `true`, a tombstone, or nothing (ADR-36).
+describe("a consent question records agreement or nothing, never a refusal", () => {
+  beforeAll(async () => {
+    for (const [questionId, slug] of [
+      ["q_consent_terms", "consent-terms"],
+      ["q_consent_privacy", "consent-privacy"],
+      ["q_consent_marketing", "consent-marketing"],
+    ] as const) {
+      await createQuestion(testDb.db, {
+        workspaceId: SEED_WORKSPACE_ID,
+        questionId: QuestionId.parse(questionId),
+        slug,
+      });
+      await createQuestionVersion(testDb.db, {
+        questionId: QuestionId.parse(questionId),
+        definition: readFixture(
+          "packages",
+          "a2ui-compiler",
+          "fixtures",
+          "corpus",
+          "questions",
+          `${questionId.replaceAll("_", "-")}.json`,
+        ) as Parameters<typeof createQuestionVersion>[1]["definition"],
+      });
+    }
+    const formId = FormId.parse("frm_consent");
+    await createForm(testDb.db, {
+      workspaceId: SEED_WORKSPACE_ID,
+      formId,
+      slug: "consent",
+      defaultLocale: "en",
+    });
+    const version = await insertFormVersion(testDb.db, {
+      formId,
+      definition: CONSENT_DEF,
+      appearance: null,
+      compiled: CONSENT_GOLDEN as unknown as VersionInput["compiled"],
+      compilerVersion: CONSENT_GOLDEN.compilerVersion,
+      a2uiSpecVersion: CONSENT_GOLDEN.a2uiSpecVersion,
+      semanticsVersion: "1",
+    });
+    await insertFormRelease(testDb.db, {
+      formId,
+      environment: DEFAULT_TEST_ENVIRONMENT,
+      version: version.version,
+      releasedBy: "usr_fixture",
+    });
+  }, CONTAINER_BOOT_TIMEOUT_MS);
+
+  it("refuses false with MUST_BE_TRUE and appends nothing", async () => {
+    const { sessionId, sessionToken } = await startSession("consent", "198.51.100.20");
+    const sid = SessionId.parse(sessionId);
+
+    const res = await postAnswer(sessionId, sessionToken, "q_consent_terms", false);
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as ErrBody;
+    expect(body.error.code).toBe("INVALID_ANSWER");
+    const details = body.error.details as {
+      errors: { code: string; constraint: string; message: string }[];
+    };
+    expect(details.errors).toEqual([
+      {
+        code: "MUST_BE_TRUE",
+        constraint: "requiredTrue",
+        // The kernel's wording. The author's own is carried by the compiled document and
+        // substituted where the question renders, as for every other constraint.
+        message: "You must agree to continue.",
+      },
+    ]);
+    expect((await answerLedger(testDb.db, sid)) as unknown[]).toEqual([]);
+  });
+
+  it("accepts true, and a retraction over it leaves a tombstone and no false", async () => {
+    const { sessionId, sessionToken } = await startSession("consent", "198.51.100.21");
+    const sid = SessionId.parse(sessionId);
+
+    expect((await postAnswer(sessionId, sessionToken, "q_consent_terms", true)).status).toBe(200);
+    expect((await postAnswer(sessionId, sessionToken, "q_consent_terms", null)).status).toBe(200);
+
+    const ledger = (await answerLedger(testDb.db, sid)) as {
+      questionId: string;
+      value: unknown;
+      retracted: boolean;
+    }[];
+    expect(ledger.map((row) => [row.questionId, row.value, row.retracted])).toEqual([
+      ["q_consent_terms", true, false],
+      ["q_consent_terms", null, true],
+    ]);
+    expect(ledger.some((row) => row.value === false)).toBe(false);
+    const latest = await latestAnswers(testDb.db, sid);
+    expect(latest.has(QuestionId.parse("q_consent_terms"))).toBe(false);
+  });
+
+  it("leaves the question missing until it is agreed to", async () => {
+    const { sessionId, sessionToken } = await startSession("consent", "198.51.100.22");
+    const refused = await postAnswer(sessionId, sessionToken, "q_consent_privacy", false);
+    expect(refused.status).toBe(422);
+
+    const agreed = await postAnswer(sessionId, sessionToken, "q_consent_privacy", true);
+    const body = (await agreed.json()) as StepBody;
+    expect(body.flowState.missingRequired).toEqual(["q_consent_terms", "q_consent_marketing"]);
+    expect(body.flowState.readyToSubmit).toBe(false);
+  });
+
+  it("still records false for an ordinary yes-or-no question on the same step", async () => {
+    const { sessionId, sessionToken } = await startSession("consent", "198.51.100.23");
+    const sid = SessionId.parse(sessionId);
+
+    expect((await postAnswer(sessionId, sessionToken, "q_consent_marketing", false)).status).toBe(
+      200,
+    );
+    expect((await latestAnswers(testDb.db, sid)).get(QuestionId.parse("q_consent_marketing"))).toBe(
+      false,
+    );
   });
 });

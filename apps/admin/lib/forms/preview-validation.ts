@@ -27,6 +27,9 @@ export const SUMMARY_TEXT: ErrorSummaryText = {
     return t("builder.preview.validation.missingRequired");
   },
   missingRequiredNamed: (label) => t("builder.preview.validation.missingRequiredNamed", { label }),
+  get consentRequired() {
+    return t("builder.preview.validation.consentRequired");
+  },
   positional: (position, message) =>
     t("builder.preview.validation.positional", { position, message }),
   namedCustom: (label, message) => t("builder.preview.validation.namedCustom", { label, message }),

@@ -107,8 +107,11 @@ export {
   QuestionDefinitionErrorCode,
   QuestionVersionRecord,
   QUESTION_TYPES,
+  type BooleanQuestionDefinition,
+  type ConsentQuestionDefinition,
   type QuestionType,
   authoredMessageKeys,
+  isConsentQuestion,
   optionIdsOf,
   parseQuestionDefinition,
   parseQuestionVersionRecord,
@@ -207,6 +210,7 @@ export {
 } from "./compile-draft.js";
 
 export {
+  CONSENT_REFUSAL_MESSAGE,
   ValidationConstraint,
   ValidationErrorCode,
   ValidationError,

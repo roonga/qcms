@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n/en";
 import {
   blankDefinition,
   forWire,
+  isConsent,
   localizedDraft,
   questionIdFromSlug,
   textOf,
@@ -344,6 +345,7 @@ function ContentPanel({
   onType,
   onPatch,
 }: PanelBodyProps) {
+  const consent = isConsent(definition);
   return (
     <fieldset className="qcms-fieldset">
       <legend className="qcms-fieldset__legend">{panel.label}</legend>
@@ -403,14 +405,37 @@ function ContentPanel({
         <Checkbox
           label={t("questions.editor.required")}
           isSelected={definition.required === true}
-          isDisabled={isFrozen}
+          // A consent question must be answered by construction: the kernel refuses the
+          // constraint without it, so the switch below owns the flag while it is on.
+          isDisabled={isFrozen || consent}
           onChange={(selected) => {
             onPatch({ required: selected });
           }}
         />
+        {definition.type === "boolean" && (
+          <FieldHelp help={t("questions.editor.consentNote")}>
+            <Checkbox
+              label={t("questions.editor.consent")}
+              isSelected={consent}
+              isDisabled={isFrozen}
+              onChange={(selected) => {
+                onPatch(withConsent(selected));
+              }}
+            />
+          </FieldHelp>
+        )}
       </div>
     </fieldset>
   );
+}
+
+/* Turning it on also requires an answer and drops the No label, which has nothing left to
+   name; turning it off leaves the question required and ordinary. A yes-or-no question
+   carries no other constraint, so the whole object is the switch. */
+function withConsent(selected: boolean): Partial<QuestionDefinitionView> {
+  return selected
+    ? { required: true, noLabel: undefined, constraints: { requiredTrue: true } }
+    : { constraints: {} };
 }
 
 /* Query each selector in priority order; a selector list would return the first DOM match instead. */

@@ -168,13 +168,13 @@ ruling, 2026-09-13, issue #920). Two consequences follow, and the first reads as
 limitation only until the second is read with it:
 
 - **A required question cannot be CLEARED without scripting, except a multiChoice
-  group.** HTML `required` refuses the empty submit before the form leaves the page, so
+  group and a consent question.** HTML `required` refuses the empty submit before the form leaves the page, so
   emptying a required text field, date, number or single-choice select is blocked by the
   browser and only an optional one is clearable on this path. That is the ruling's intended behaviour, not a
   residue of it - the alternative was dropping `required` from the no-JS form and leaving
-  the respondent to discover the gap after a round trip. The group is the exception
-  because it carries no browser constraint at all; see the next bullet.
-- **A required multiChoice group is the one place browser validation is dropped**
+  the respondent to discover the gap after a round trip. Those two are the exceptions
+  because neither carries a browser constraint; see the next two bullets.
+- **A required multiChoice group is one of the two places browser validation is dropped**
   (**issue #974**, Code Owner ruling 2026-09-19). HTML has no "at least one of these"
   constraint. react-aria encodes the rule by putting native `required` on every checkbox
   in the group and taking it off the moment something is selected
@@ -191,10 +191,22 @@ limitation only until the second is read with it:
   nothing blocks the submit. A blank group is refused by the API and reported on the step
   through the missing-required path below. Every other control on the step keeps
   validating natively, which `packages/ui/src/native-multi-choice.test.tsx` asserts
-  directly. **A required group is therefore also the one required question that can be
-  CLEARED without scripting**, which the bullet above does not cover: unchecking every
-  box submits, and the `__qa__` marker makes it an ADR-33 retraction the API accepts and
-  then reports as missing (`no-js-multi-choice.pw.ts`).
+  directly. **A required group is therefore also one of the two required questions that
+  can be CLEARED without scripting**, which the bullet above does not cover: unchecking
+  every box submits, and the `__qa__` marker makes it an ADR-33 retraction the API accepts
+  and then reports as missing (`no-js-multi-choice.pw.ts`).
+- **A consent question is the other place, and here HTML could carry the rule** (ADR-36).
+  A consent question is a lone checkbox that must be ticked, which native `required`
+  expresses exactly, so this one is a choice about what the refusal would cost rather
+  than a gap in HTML. An unticked box is also how a respondent retracts an agreement they
+  have already given, so a browser that refused the submit would leave somebody who
+  agreed and then changed their mind with no way to post the retraction (ADR-33). The box
+  therefore carries `aria-required` rather than `required`, through the same
+  `validationBehavior` seam the group above uses, and the API is the authority: a blank
+  consent is refused and reported on the step through the missing-required path below.
+  **A required consent is therefore the other required question that can be CLEARED
+  without scripting**: unticking submits, and the `__qa__` marker makes it a retraction
+  that records no `false` (`consent.pw.ts`).
 - **A submission that gets past the browser is still refused, and now says so.** The API
   is authoritative either way: its answer endpoint refuses `""` and `[]` outright
   (`EMPTY_ANSWER_NOT_ALLOWED`) and its submission sweep refuses a session with a visible

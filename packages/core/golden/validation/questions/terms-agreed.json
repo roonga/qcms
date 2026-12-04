@@ -1,0 +1,9 @@
+{
+  "type": "boolean",
+  "questionId": "q_terms_agreed",
+  "label": { "en": "Terms of service" },
+  "help": { "en": "The full terms are above." },
+  "required": true,
+  "yesLabel": { "en": "I agree to the terms of service" },
+  "constraints": { "requiredTrue": true }
+}

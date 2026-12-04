@@ -18,6 +18,7 @@ export { missingOnStep, orderedEntries, refusalsOnStep };
 const TEXT: ErrorSummaryText = {
   missingRequired: t("errorSummary.missingRequired"),
   missingRequiredNamed: (label) => t("errorSummary.missingRequiredNamed", { label }),
+  consentRequired: t("errorSummary.consentRequired"),
   positional: (position, message) => t("errorSummary.positional", { position, message }),
   namedCustom: (label, message) => t("errorSummary.namedCustom", { label, message }),
   inInstance: (instance, message) => t("errorSummary.inInstance", { instance, message }),

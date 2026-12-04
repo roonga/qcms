@@ -42,11 +42,14 @@ export interface ConstraintsView {
   readonly minSelected?: number | undefined;
 
   readonly maxSelected?: number | undefined;
+
+  readonly requiredTrue?: true | undefined;
 }
 
 // Mirror the kernel's canonical validation-message order for stable field order and serialization.
 export const VALIDATION_MESSAGE_KEYS = [
   "required",
+  "requiredTrue",
   "minLength",
   "maxLength",
   "pattern",

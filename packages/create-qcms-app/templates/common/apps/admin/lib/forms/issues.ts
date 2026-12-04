@@ -68,9 +68,12 @@ const ISSUE_MESSAGES: Readonly<Record<string, MessageKey>> = {
   RULE_TARGETS_SPAN_SCOPES: "forms.issue.targetsSpanScopes",
   REPEAT_EVALUATION_BUDGET_EXCEEDED: "forms.issue.budgetExceeded",
   TABLE_COLUMN_TYPE_NOT_ALLOWED: "forms.issue.tableColumnType",
+  CONSENT_LABEL_MISSING: "forms.issue.consentLabelMissing",
+  CONSENT_COLUMN_NOT_ALLOWED: "forms.issue.consentColumn",
 
   MULTICHOICE_SAME_STEP_TARGET: "forms.warning.multiChoiceSameStep",
   PATTERN_CLASS_SET_AMBIGUOUS: "forms.warning.patternClassSet",
+  CONSENT_CONDITION_NEVER_MATCHES: "forms.warning.consentConditionNeverMatches",
 };
 
 // Scope-spanning rules require a split into separate rules with the same condition. When names are unavailable, IDs remain an honest fallback.

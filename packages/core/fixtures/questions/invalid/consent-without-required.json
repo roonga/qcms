@@ -1,0 +1,14 @@
+{
+  "description": "requiredTrue needs required: true, presence staying required's job",
+  "expected": {
+    "code": "REQUIRED_TRUE_WITHOUT_REQUIRED",
+    "path": ["constraints", "requiredTrue"]
+  },
+  "definition": {
+    "type": "boolean",
+    "questionId": "q_terms_agreed",
+    "label": { "en": "Terms of service" },
+    "yesLabel": { "en": "I agree to the terms of service" },
+    "constraints": { "requiredTrue": true }
+  }
+}

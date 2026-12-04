@@ -41,6 +41,8 @@ export const PublishErrorCode = z.enum([
   "RULE_READS_GROUP_WITHOUT_OPERATOR",
   "REPEAT_COUNT_INSIDE_GROUP",
   "TABLE_COLUMN_TYPE_NOT_ALLOWED",
+  "CONSENT_LABEL_MISSING",
+  "CONSENT_COLUMN_NOT_ALLOWED",
 ]);
 export type PublishErrorCode = z.infer<typeof PublishErrorCode>;
 
@@ -211,6 +213,16 @@ export const PublishError = z.discriminatedUnion("code", [
       type: z.string().min(1),
     }),
   }),
+  z.object({
+    code: z.literal("CONSENT_LABEL_MISSING"),
+    message,
+    path: z.object({ question: QuestionId }),
+  }),
+  z.object({
+    code: z.literal("CONSENT_COLUMN_NOT_ALLOWED"),
+    message,
+    path: z.object({ group: GroupId, question: QuestionId, step: StepId }),
+  }),
 ]);
 export type PublishError = z.infer<typeof PublishError>;
 
@@ -325,7 +337,10 @@ export function publishErrorLocation(error: PublishError): string {
     case "RULE_READS_GROUP_WITHOUT_OPERATOR":
       return `question "${error.path.question}" of group "${error.path.group}" in rule "${error.path.rule}"`;
     case "TABLE_COLUMN_TYPE_NOT_ALLOWED":
+    case "CONSENT_COLUMN_NOT_ALLOWED":
       return `column "${error.path.question}" of group "${error.path.group}" in step "${error.path.step}"`;
+    case "CONSENT_LABEL_MISSING":
+      return `question "${error.path.question}"`;
     /* v8 ignore next 2 -- unreachable by construction */
     default:
       return assertNeverPublishError(error);

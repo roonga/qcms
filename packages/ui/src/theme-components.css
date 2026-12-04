@@ -222,6 +222,36 @@
 
 /* Keep one input per row so hidden fields cannot split reading and tab order from visual order. */
 
+/* A borderless fieldset: the group is there for its name and its description, not as a
+   visible card, so it reads as one question beside the ordinary controls. */
+[data-qcms-theme-scope] .qcms-consent {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  display: flow-root;
+}
+
+/* Stays the fieldset's `<legend>`, and so its accessible name. */
+[data-qcms-theme-scope] .qcms-consent__legend {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 var(--space-stack);
+  font-size: var(--type-label);
+  font-weight: 600;
+}
+
+[data-qcms-theme-scope] .qcms-consent__required {
+  color: var(--color-danger);
+}
+
+[data-qcms-theme-scope] .qcms-consent__description {
+  margin: 0 0 var(--space-stack);
+  color: var(--color-text-muted);
+  font-size: var(--type-hint);
+}
+
 [data-qcms-theme-scope] .qcms-repeat {
   display: flex;
   flex-direction: column;

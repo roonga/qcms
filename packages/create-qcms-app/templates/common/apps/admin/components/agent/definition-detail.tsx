@@ -83,6 +83,7 @@ const FIELD_KEYS: ReadonlySet<string> = new Set([
   "minSelected",
   "maxSelected",
   "required",
+  "requiredTrue",
   "yesLabel",
   "noLabel",
 ]);
