@@ -256,14 +256,14 @@ function LongTextPanel(props: PanelProps) {
   );
 }
 
-/* Whole numbers and a decimal scale are two spellings of the same thing, and the kernel
-   refuses a definition carrying both, so choosing one here clears the other. */
 /* A bound has to be expressible on the question's own scale, and the field commits what it formats,
    so a narrower format would silently round the author's bound away. */
 export function boundFormat(decimalPlaces: number | undefined): Intl.NumberFormatOptions {
   return { maximumFractionDigits: Math.max(3, decimalPlaces ?? 3) };
 }
 
+/* Whole numbers and a decimal scale are two spellings of the same thing, and the kernel
+   refuses a definition carrying both, so choosing one here clears the other. */
 function NumberPanel(props: PanelProps) {
   const { constraints, onChange, isFrozen } = props;
   const bounds = boundFormat(constraints.decimalPlaces);
