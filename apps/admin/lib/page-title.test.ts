@@ -84,6 +84,8 @@ describe("every route titles its own browser tab", () => {
       "/site/approval-requests",
       "/site/audit",
       "/site/shared-library",
+      "/site/workspaces",
+      "/site/workspaces/new",
       "/two-factor/challenge",
       "/two-factor/enroll",
       "/two-factor/recovery",
@@ -97,8 +99,6 @@ describe("every route titles its own browser tab", () => {
       "/workspaces/[workspaceId]/audit",
       "/workspaces/[workspaceId]/members",
       "/workspaces/[workspaceId]/settings",
-      "/workspaces/all",
-      "/workspaces/new",
     ]);
   });
 

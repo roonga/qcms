@@ -4,11 +4,11 @@ export const messages = {
   /** Name the rail subject without repeating the navigation role a screen reader already announces. */
   "rail.sections": "{subject} sections",
 
-  "rail.filters": "Filters",
-  "rail.filters.activeOne": "1 active",
-  "rail.filters.active": "{count} active",
-  "rail.filters.apply": "Apply",
-  "rail.filters.clear": "Clear filters",
+  "filters.title": "Filters",
+  "filters.activeOne": "1 active",
+  "filters.active": "{count} active",
+  "filters.apply": "Apply",
+  "filters.clear": "Clear filters",
 
   "rail.collapse": "Collapse sidebar",
   "rail.expand": "Expand sidebar",
@@ -17,6 +17,7 @@ export const messages = {
   "rail.menu": "Menu",
   "help.label": "More information",
   "help.named": "Help: {label}",
+  /** The one row of each authoring area rail, which names the area's list. */
   "rail.allQuestions": "All questions",
   "rail.allForms": "All forms",
 
@@ -2719,14 +2720,13 @@ export const messages = {
   "forms.rail.stepPosition": "{position}.",
 
   /** Test response grants are grants on personal data, including real respondents. Access-group names are labels; role and scope fields alone authorize. */
-  "membership.area.title": "Workspaces",
   /** One workspace is the common installation, and the plural promises a choice it does not have. */
   "membership.area.titleOne": "Workspace",
   "membership.area.noWorkspaces":
     "You manage no workspace. Your own grants are on My access, in the account menu.",
   "membership.area.loadFailed": "The workspaces could not be read: {message}",
   "membership.workspace.notFound": "No such workspace, or you do not manage it.",
-  "membership.workspace.allWorkspaces": "All workspaces",
+  "membership.workspace.goToYours": "Go to your workspace",
   "membership.allWorkspaces.table": "Every workspace you can open, by name",
   "membership.allWorkspaces.column.name": "Workspace",
   "membership.allWorkspaces.column.forms": "Forms",

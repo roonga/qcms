@@ -48,7 +48,6 @@ const PANELS = questionPanels(DEFINITION);
 function render(
   selected = 3,
   versions: readonly QuestionVersion[] = VERSIONS,
-  actions: ReactNode = <span data-testid="stub-actions" />,
   panel: "content" | "constraints" | "messages" = "content",
 ): string {
   return renderToStaticMarkup(
@@ -58,7 +57,6 @@ function render(
       selected={selected}
       panels={PANELS}
       panel={panel}
-      actions={actions}
     />,
   );
 }
@@ -74,7 +72,6 @@ function renderedText(): string {
         selected={3}
         panels={PANELS}
         panel="content"
-        actions={<span data-testid="stub-actions" />}
       />,
     );
     const text = container.textContent ?? "";
@@ -95,43 +92,35 @@ describe("the question rail's markup", () => {
     expect(html).toContain('data-testid="qcms-question-rail"');
   });
 
-  it("is a real disclosure, open, with the question id as its summary", () => {
+  it("is a real disclosure, open, named for the area rather than the question", () => {
     const html = render();
     expect(html).toContain('<details class="qcms-rail__disclosure" open');
-    expect(html).toContain("<summary");
-    expect(html).toContain("q_smoking_status</span>");
-  });
-
-  it("collapses to the question id alone, with no version beside it", () => {
-    const html = render(2);
+    expect(html).toContain('<summary class="qcms-rail__summary qcms-rail__summary--area">');
+    expect(html).toMatch(/<span class="qcms-rail__summary-text"[^>]*>Menu<\/span>/u);
     const summary = html.slice(html.indexOf("<summary"), html.indexOf("</summary>"));
-    expect(summary).toContain("q_smoking_status");
-    expect(summary, "the version is the heading's job now").not.toContain("Version");
+    expect(summary, "the question id is the heading's job").not.toContain("q_smoking_status");
   });
 
-  it("is an aside named for the question, holding a nav named for its sections", () => {
+  it("is an aside named for the area, holding a nav named for its sections", () => {
     const html = render();
-    expect(html).toContain(
-      '<aside id="qcms-rail-region" class="qcms-rail" aria-label="q_smoking_status"',
-    );
-    expect(html).toContain('<nav aria-label="q_smoking_status sections">');
+    expect(html).toContain('<aside id="qcms-rail-region" class="qcms-rail" aria-label="Questions"');
+    expect(html).toContain('<nav aria-label="Questions sections">');
   });
 
   it("carries no heading, because the rail renders above the screen's h1", () => {
     expect(render()).not.toMatch(/<h[1-6]/u);
   });
 
-  it("puts the way to all questions at the top of the rail, outside the disclosure", () => {
+  it("carries no back row, no count and no actions", () => {
     const html = render();
-    expect(html.indexOf('href="/questions"')).toBeLessThan(html.indexOf("<details"));
-    expect(html).toContain('class="qcms-rail__back"');
-    expect(html).toContain("All questions");
+    expect(html).not.toContain("All questions");
+    expect(html).not.toContain("qcms-rail__actions");
+    expect(html).not.toContain("qcms-rail-summary-count");
   });
 
   it("makes every version row an anchor that goes somewhere", () => {
     const anchors = [...render().matchAll(/<a href="(\/[^"]*)"/gu)].map((match) => match[1]);
     expect(anchors).toStrictEqual([
-      "/questions",
       "/questions/q_smoking_status?v=3",
       "/questions/q_smoking_status?v=2",
       "/questions/q_smoking_status?v=1",
@@ -193,7 +182,7 @@ describe("the question rail's markup", () => {
   });
 
   it("marks one version row and one panel row current, and no more", () => {
-    const html = render(2, VERSIONS, <span data-testid="stub-actions" />, "constraints");
+    const html = render(2, VERSIONS, "constraints");
     expect([...html.matchAll(/aria-current="page"/gu)]).toHaveLength(2);
     expect(html).toContain('data-rail-version="2" aria-current="page"');
     expect(html).toContain('aria-current="page" data-rail-panel="constraints"');
@@ -210,13 +199,6 @@ describe("the question rail's markup", () => {
     const text = renderedText();
     expect(text).toContain("Published 14 May 2026");
     expect(text).toContain("Never published");
-  });
-
-  it("renders the actions it is handed, in the Actions part under the list", () => {
-    const withActions = render();
-    expect(withActions.indexOf("<nav")).toBeLessThan(withActions.indexOf("stub-actions"));
-    expect(withActions).toContain('<div class="qcms-rail__actions">');
-    expect(render(3, VERSIONS, null)).not.toContain("stub-actions");
   });
 
   it("badges no panel before a save has been refused", () => {

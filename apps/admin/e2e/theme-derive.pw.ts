@@ -57,6 +57,9 @@ function token(target: Locator, name: string): Promise<string> {
 }
 
 async function axeClean(page: Page, where: string): Promise<void> {
+  // Next streams a route's metadata, so the title can land after the screen is interactive.
+  // Wait for it and say so here: axe would otherwise report a race as `document-title`.
+  await expect(page, `${where} states its own browser tab`).not.toHaveTitle("");
   const results = await new AxeBuilder({ page })
     .options({ runOnly: { type: "tag", values: TAGS } })
     .analyze();

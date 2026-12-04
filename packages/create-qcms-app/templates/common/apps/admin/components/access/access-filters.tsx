@@ -11,7 +11,7 @@ import {
   type AccessStatus,
 } from "@/lib/membership/access-patterns";
 
-/** Search plus role, environment and status filters, for a rail's `RailFilters` form; an empty option list leaves its filter out. */
+/** Search plus role, environment and status filters, for a list's `ListFilters` row; an empty option list leaves its filter out. */
 export function AccessFilterFields({
   filters,
   roles = [],

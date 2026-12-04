@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { t } from "@/lib/i18n/en";
-import { ALL_WORKSPACES_PATH } from "@/lib/membership/sections";
+import { WORKSPACES_LIST_PATH } from "@/lib/site/workspaces";
 import { demoteAccount, promoteAccount, stepUp, type ActOutcome } from "@/lib/server/accounts";
 import type { ApiResult } from "@/lib/server/api-result";
 import { approveWorkspaceRequest, rejectWorkspaceRequest } from "@/lib/server/membership";
@@ -157,7 +157,7 @@ export async function createWorkspaceAction(
       if (result.code === "WORKSPACE_SLUG_TAKEN") continue;
       return fail(result.code);
     }
-    revalidatePath(ALL_WORKSPACES_PATH);
+    revalidatePath(WORKSPACES_LIST_PATH);
     revalidatePath("/", "layout");
     const groups = await readStarterGroups(session, result.data.workspaceId);
     return {

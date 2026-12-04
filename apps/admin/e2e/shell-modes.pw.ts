@@ -181,14 +181,17 @@ test("a caller holding only the claim gets the queues, no form rows and no names
   expect(body).not.toContain("frm_");
 });
 
-test("a rejected workspace bookmark still has All workspaces", async ({ page }) => {
+test("a rejected workspace bookmark still offers the way to a workspace", async ({ page }) => {
   await signInWithTotp(page, WORKSPACES_ONLY, workspacesSecret, /\/workspaces\/[^/]+\/members$/);
 
   await page.goto("/workspaces/ws_not_a_workspace");
 
   await expect(page).toHaveURL(/\/workspaces\/ws_not_a_workspace\/members$/);
   await expect(page.getByText("No such workspace, or you do not manage it")).toBeVisible();
-  await page.locator("main#main-content").getByRole("link", { name: "All workspaces" }).click();
+  await page
+    .locator("main#main-content")
+    .getByRole("link", { name: "Go to your workspace" })
+    .click();
   await expect(page).toHaveURL(/\/workspaces\/[^/]+\/members$/);
 });
 
@@ -216,7 +219,7 @@ test("the root restores the workspace a workspace-only caller was last on", asyn
   await expect(page).toHaveURL(new RegExp(`/workspaces/${WORKSPACE_ID}/members$`));
 });
 
-test("the root falls back to All workspaces when the remembered one is not permitted", async ({
+test("the root falls back to a permitted workspace when the remembered one is not", async ({
   page,
 }) => {
   await signInWithTotp(page, WORKSPACES_ONLY, workspacesSecret, /\/workspaces\/[^/]+\/members$/);

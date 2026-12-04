@@ -256,7 +256,7 @@ test("says something useful when the filters match nothing, and offers the way b
 
   await expect(page.getByText("No form matches this search.")).toBeVisible();
 
-  await page.getByRole("main").getByRole("link", { name: "Clear filters" }).click();
+  await page.getByTestId("qcms-forms-empty").getByRole("link", { name: "Clear filters" }).click();
   await expect(page).toHaveURL(/\/forms$/);
   await expect(page.getByRole("table", { name: "Form library" })).toBeVisible();
 });

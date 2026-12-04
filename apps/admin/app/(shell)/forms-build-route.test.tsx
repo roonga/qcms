@@ -179,6 +179,24 @@ vi.mock("./forms/new/create-form", () => ({
 vi.mock("@/components/kit", () => ({
   Alert: ({ children }: { children?: ReactNode }) => <div data-testid="qcms-alert">{children}</div>,
   Button: ({ children }: { children?: ReactNode }) => <button type="button">{children}</button>,
+  TextField: ({ name, label }: { name?: string; label?: string }) => (
+    <span>
+      <label htmlFor={name}>{label}</label>
+      <input id={name} name={name} />
+    </span>
+  ),
+  Select: ({ name, label }: { name?: string; label?: string }) => (
+    <span>
+      <label htmlFor={name}>{label}</label>
+      <select id={name} name={name} />
+    </span>
+  ),
+  Checkbox: ({ name, label }: { name?: string; label?: string }) => (
+    <span>
+      <label htmlFor={name}>{label}</label>
+      <input id={name} name={name} type="checkbox" />
+    </span>
+  ),
   Card: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
 

@@ -1,7 +1,13 @@
-import { Select } from "@/components/kit";
-import { RailFilters } from "@/components/rail-filters";
+import { Checkbox, Select, TextField } from "@/components/kit";
+import { ListFilters } from "@/components/list-filters";
 import { t } from "@/lib/i18n/en";
 import { APPROVAL_STATUSES } from "@/lib/membership/types";
+import {
+  ACCOUNT_SEARCH_MAX_LENGTH,
+  ACCOUNT_STATUSES,
+  ACCOUNTS_PATH,
+  type AccountFilters,
+} from "@/lib/site/accounts";
 import {
   APPROVAL_REQUESTS_PATH,
   approvalStatusLabel,
@@ -14,10 +20,41 @@ import {
   type SiteAuditFilters as AuditFilters,
 } from "@/lib/site/audit";
 
+export function AccountFilterFields({ filters }: { readonly filters: AccountFilters }) {
+  return (
+    <ListFilters activeCount={filters.activeCount} clearHref={ACCOUNTS_PATH}>
+      <TextField
+        name="q"
+        type="text"
+        label={t("access.filter.search")}
+        placeholder={t("access.filter.searchPlaceholder")}
+        defaultValue={filters.search}
+        maxLength={ACCOUNT_SEARCH_MAX_LENGTH}
+      />
+      <Select
+        name="status"
+        label={t("access.filter.status")}
+        defaultValue={filters.status ?? ""}
+        placeholder={t("access.filter.any")}
+        items={[
+          { label: t("access.filter.any"), value: "" },
+          ...ACCOUNT_STATUSES.map((value) => ({ label: t(`access.status.${value}`), value })),
+        ]}
+      />
+      <Checkbox
+        name="role"
+        value="site-administrator"
+        label={t("site.accounts.filter.siteAdministrators")}
+        defaultSelected={filters.siteAdministrators}
+      />
+    </ListFilters>
+  );
+}
+
 /** Pending is the list's default, so "Any status" is its own value rather than an empty one. */
 export function ApprovalRequestFilters({ filters }: { readonly filters: ApprovalFilters }) {
   return (
-    <RailFilters activeCount={filters.activeCount} clearHref={APPROVAL_REQUESTS_PATH}>
+    <ListFilters activeCount={filters.activeCount} clearHref={APPROVAL_REQUESTS_PATH}>
       <Select
         name="status"
         label={t("access.filter.status")}
@@ -38,13 +75,13 @@ export function ApprovalRequestFilters({ filters }: { readonly filters: Approval
           { label: t("site.requests.scope.workspace"), value: "workspace" },
         ]}
       />
-    </RailFilters>
+    </ListFilters>
   );
 }
 
 export function SiteAuditFilters({ filters }: { readonly filters: AuditFilters }) {
   return (
-    <RailFilters activeCount={filters.activeCount} clearHref={SITE_AUDIT_PATH}>
+    <ListFilters activeCount={filters.activeCount} clearHref={SITE_AUDIT_PATH}>
       <Select
         name="kind"
         label={t("membership.audit.filter.kind")}
@@ -55,6 +92,6 @@ export function SiteAuditFilters({ filters }: { readonly filters: AuditFilters }
           ...SITE_AUDIT_KINDS.map((value) => ({ label: siteAuditKindLabel(value), value })),
         ]}
       />
-    </RailFilters>
+    </ListFilters>
   );
 }

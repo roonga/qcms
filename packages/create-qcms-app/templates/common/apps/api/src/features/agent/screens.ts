@@ -42,9 +42,10 @@ export const SCREEN_IDS = [
   "/site/approval-requests",
   "/site/audit",
   "/site/shared-library",
+  "/site/workspaces",
+  "/site/workspaces/new",
   "/webhooks",
   "/workspaces",
-  "/workspaces/new",
   "/workspaces/[workspaceId]/members",
   "/workspaces/[workspaceId]/access-groups",
   "/workspaces/[workspaceId]/settings",
@@ -116,8 +117,9 @@ export const SCREENS: Readonly<Record<ScreenId, ScreenDef>> = Object.freeze({
   // The shared question library is chosen from the workspace list, which is its facts.
   "/site/shared-library": screen(administrationContexts.workspaces),
   "/webhooks": screen(operationsContexts.deadLetters),
+  "/site/workspaces": screen(administrationContexts.workspaces),
+  "/site/workspaces/new": screen(administrationContexts.workspaces),
   "/workspaces": screen(administrationContexts.workspaces),
-  "/workspaces/new": screen(administrationContexts.workspaces),
   // One workspace's sections share one set of facts. Which kinds each offers is the
   // caller's own grants now, so every section is the same context builder.
   "/workspaces/[workspaceId]/members": screen(administrationContexts.workspaceDetail),

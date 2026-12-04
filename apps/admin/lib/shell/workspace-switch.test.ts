@@ -14,7 +14,6 @@ describe("where a workspace switch lands", () => {
 
   it("lands on the first section where the address names none", () => {
     expect(target("/workspaces")).toBe("/workspaces/org_next/members");
-    expect(target("/workspaces/all")).toBe("/workspaces/org_next/members");
     expect(target("/workspaces/org_old/not-a-section")).toBe("/workspaces/org_next/members");
   });
 

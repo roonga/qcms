@@ -86,7 +86,6 @@ export default async function ShellLayout({
                   ) : undefined
                 }
                 capabilities={capabilities}
-                multipleWorkspaces={offersWorkspaceChoice(workspaces)}
                 rememberedMode={rememberedMode(cookieStore)}
                 secureCookies={secureCookies()}
                 environmentName={resolved.status === "known" ? resolved.environment : ""}

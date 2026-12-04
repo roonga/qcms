@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { RailFilters } from "@/components/rail-filters";
+import { ListFilters } from "@/components/list-filters";
 import { environmentLabel } from "@/lib/environment";
 import { t } from "@/lib/i18n/en";
 import { readAccessFilters } from "@/lib/membership/access-patterns";
@@ -27,14 +27,14 @@ function optionLabels(name: string): readonly string[] {
   return [...nativeSelect(name).options].map((option) => option.textContent ?? "");
 }
 
-describe("the search and rail filter primitives", () => {
+describe("the search and list filter primitives", () => {
   it("offers search, role, environment and status, each with its full label", () => {
     render(
-      <RailFilters activeCount={0} clearHref="/workspaces/ws_1/members">
+      <ListFilters activeCount={0} clearHref="/workspaces/ws_1/members">
         <AccessFilterFields filters={readAccessFilters({}, OPTIONS)} {...OPTIONS} />
-      </RailFilters>,
+      </ListFilters>,
     );
-    const form = screen.getByRole("search", { name: t("rail.filters") });
+    const form = screen.getByRole("search", { name: t("filters.title") });
     const search = within(form).getByRole("textbox", { name: t("access.filter.search") });
     expect(search.getAttribute("name")).toBe("q");
     expect(search.getAttribute("placeholder")).toBe(t("access.filter.searchPlaceholder"));
@@ -82,22 +82,27 @@ describe("the search and rail filter primitives", () => {
     expect(document.querySelector('select[name="status"]')).not.toBeNull();
   });
 
-  it("is keyboard reachable from the search box to Apply", async () => {
+  it("walks the Filters row in order, from its summary to Apply", async () => {
     const user = userEvent.setup();
     render(
-      <RailFilters activeCount={0} clearHref="/workspaces/ws_1/members">
+      <ListFilters activeCount={0} clearHref="/workspaces/ws_1/members">
         <AccessFilterFields filters={readAccessFilters({}, OPTIONS)} {...OPTIONS} />
-      </RailFilters>,
+      </ListFilters>,
     );
-    await user.tab();
-    expect(document.activeElement).toBe(
-      screen.getByRole("textbox", { name: t("access.filter.search") }),
-    );
-    const apply = screen.getByRole("button", { name: t("rail.filters.apply") });
-    for (let step = 0; step < 6 && document.activeElement !== apply; step += 1) {
+    const summary = document.querySelector("summary");
+    const search = screen.getByRole("textbox", { name: t("access.filter.search") });
+    const apply = screen.getByRole("button", { name: t("filters.apply") });
+    // Each select's trigger stands where its field does: role, then environment, then status.
+    const [role, environment, status] = screen
+      .getAllByRole("button")
+      .filter((button) => button !== apply);
+
+    const visited: Element[] = [];
+    for (let step = 0; step < 6; step += 1) {
       await user.tab();
+      if (document.activeElement !== null) visited.push(document.activeElement);
     }
-    expect(document.activeElement).toBe(apply);
+    expect(visited).toEqual([summary, search, role, environment, status, apply]);
   });
 });
 

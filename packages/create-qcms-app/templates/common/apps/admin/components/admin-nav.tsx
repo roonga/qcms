@@ -65,12 +65,10 @@ function NavLink({
 export function AdminNav({
   capabilities,
   operationsGroup,
-  multipleWorkspaces = true,
 }: {
   readonly capabilities: ShellCapabilities;
   /** Stands in for the Operations item while in Operations, so the area is named once. */
   readonly operationsGroup?: ReactNode;
-  readonly multipleWorkspaces?: boolean;
 }) {
   const pathname = usePathname();
   const items = ITEMS.filter((item) => capabilities[item.area]);
@@ -87,7 +85,7 @@ export function AdminNav({
           <li>
             <NavLink
               href={WORKSPACES_PATH}
-              label={t(workspaceAreaLabel(multipleWorkspaces))}
+              label={t(workspaceAreaLabel())}
               pathname={pathname}
               mode="workspaces"
             />

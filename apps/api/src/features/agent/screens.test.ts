@@ -140,7 +140,8 @@ describe("the screen registry", () => {
       "/site/administrators",
       "/site/approval-requests",
       "/site/audit",
-      "/workspaces/new",
+      "/site/workspaces",
+      "/site/workspaces/new",
     ]) {
       expect(isScreenId(id), id).toBe(true);
     }

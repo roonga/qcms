@@ -131,8 +131,8 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     const rail = page.getByTestId("qcms-operations-rail");
     await expect(rail.locator("summary.qcms-rail__summary")).not.toBeEmpty();
     await expect(
-      rail.locator(`[data-rail-item="form:${FORM_ID}"]`),
-      "the rail marks the form these responses belong to",
+      rail.locator('[data-rail-item="section:forms"]'),
+      "the rail marks the Forms row these responses were reached through",
     ).toHaveAttribute("aria-current", "page");
 
     await expect(page.getByRole("heading", { name: `Response ${revised}` })).toHaveCount(1);

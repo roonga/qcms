@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 
 import { AccessPreview } from "@/components/access/access-preview";
 import { ConfirmAct } from "@/components/access/confirm-act";
@@ -60,6 +60,7 @@ export function MembersPanel({
   grantHref,
   groupsHref,
   actions,
+  filters,
 }: {
   readonly workspaceId: string;
   readonly workspaceName: string;
@@ -74,6 +75,8 @@ export function MembersPanel({
   readonly grantHref: string;
   readonly groupsHref: string;
   readonly actions: MembersActions;
+  /** The list's own Filters row, drawn under the heading. */
+  readonly filters?: ReactNode;
 }) {
   const [state, setState] = useState<MembershipActionState>({ status: "idle" });
   const [pending, startTransition] = useTransition();
@@ -110,6 +113,8 @@ export function MembersPanel({
           {t("membership.grant.heading")}
         </Link>
       </div>
+
+      {filters}
 
       {people === undefined && (
         <Alert variant="error">
