@@ -143,25 +143,18 @@ button {
 input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-scope] *) {
   padding-block: calc((var(--admin-control-h) - var(--text-base--line-height) - 2px) / 2);
 }
-/* The `:has()` tests tell a control box from a checkbox group, which also carries `role="group"`. */
-[role="group"][data-rac]:is(:has(> input), :has([role="spinbutton"])):not(
-    [data-qcms-theme-scope] *
-  ) {
+/* The `:has()` test tells a control box, whose own input it holds, from a checkbox group, which also
+   carries `role="group"` but is a stack of option rows. */
+[role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) {
   block-size: var(--admin-control-h);
 }
-[role="group"][data-rac]:is(:has(> input), :has([role="spinbutton"])):not(
-    [data-qcms-theme-scope] *
-  )
-  > :is(button, input) {
+[role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) > :is(button, input) {
   block-size: auto;
   min-block-size: 0;
   padding-block: 0;
   align-self: stretch;
 }
-[role="group"][data-rac]:is(:has(> input), :has([role="spinbutton"])):not(
-    [data-qcms-theme-scope] *
-  )
-  > button {
+[role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) > button {
   inline-size: var(--admin-control-h);
 }
 
