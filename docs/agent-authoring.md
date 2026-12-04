@@ -148,7 +148,7 @@ The header's context chip names what the assistant can see from where you are, s
 
 ### The agent builder
 
-**A second screen, and a mode of its own**, like Operations (agent-builder Q13). The docked panel
+**A second screen, the one screen without a rail** (agent-builder Q13). The docked panel
 above is unchanged by it. Three entries open it, all behind the same flag: the New form screen
 offers "Build with the assistant" beside "Start blank", and a form's own menu and its Form details
 heading row offer "Edit with the agent builder". There is no top-bar entry, and with the flag off
@@ -165,7 +165,7 @@ every entry is absent and the routes answer 404.
   device frame with widths, rotation, zoom, polarity and high contrast, Reset answers, and an
   Inspect mode that tells the assistant which question you picked. The preview shows the form's
   own Back and Continue or Submit and you step through it there, held back by the same required and format checks the portal makes; Submit stores nothing.
-  Authoring ignores the environment, so the builder has no environment selector.
+  Authoring ignores the environment, so the builder has no environment menu.
 - The conversation here is the builder's own, held for the tab only, keyed to you and the form
   (so changing workspace in the switcher keeps it), and cleared at sign-out with the dock's. Nothing of it is stored on the server.
 - **Publishing stays in the publish wizard.** The assistant may open it, which is a navigation and

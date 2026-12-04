@@ -93,11 +93,11 @@ test("2026-09-29 collapses to the question id alone, with the version on the hea
   );
 
   const summary = page.locator("summary.qcms-rail__summary");
-  await expect(summary, "the summary is the question id").toContainText(fixture.questionId);
+  await expect(summary, "the shut rail is named Menu").toContainText("Menu");
   await expect(
     summary,
-    "and says nothing about the version, which the heading below it carries",
-  ).not.toContainText("Version");
+    "and says nothing about the question or its version, which the heading below it carries",
+  ).not.toContainText(fixture.questionId);
 
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toContainText(
     `Version ${String(fixture.publishedVersion)}`,
@@ -163,7 +163,7 @@ test("650 leaves the version list on this screen exactly once", async ({ page })
   await page.goto(detailPath());
 
   await expect(
-    page.getByRole("navigation", { name: `${fixture.questionId} sections` }),
+    page.getByRole("navigation", { name: "Questions sections" }),
     "one version navigation on the screen",
   ).toHaveCount(1);
   await expect(
@@ -172,31 +172,17 @@ test("650 leaves the version list on this screen exactly once", async ({ page })
   ).toHaveCount(0);
 });
 
-test("1116 keeps New version in the rail's Actions part, under the list", async ({ page }) => {
+test("1479 keeps every lifecycle act out of the rail", async ({ page }) => {
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
   const rail = page.getByTestId("qcms-question-rail");
+  await expect(rail.locator(".qcms-rail__actions")).toHaveCount(0);
+  await expect(rail.getByRole("button")).toHaveCount(0);
 
-  const actionsTop = await rail
-    .locator(".qcms-rail__actions")
-    .evaluate((element) => element.getBoundingClientRect().top);
-  const listBottom = await rail
-    // The selected version nests a panel group; the first group is the version list itself.
-    .locator(".qcms-rail__group")
-    .first()
-    .evaluate((element) => element.getBoundingClientRect().bottom);
-  expect(actionsTop).toBeGreaterThanOrEqual(listBottom);
-  await expect(rail.getByRole("button", { name: "New version" })).toBeVisible();
-
-  await expect(
-    rail.getByRole("button", { name: `Publish version ${String(fixture.draftVersion)}` }),
-  ).toHaveCount(0);
   await page.goto(detailPath(`?v=${String(fixture.publishedVersion)}`));
-  await expect(
-    rail.getByRole("button", { name: `Deprecate version ${String(fixture.publishedVersion)}` }),
-  ).toHaveCount(0);
+  await expect(rail.getByRole("button")).toHaveCount(0);
 });
 
 test("1116 offers Publish and Deprecate from the screen's heading row, beside Save", async ({
@@ -210,6 +196,7 @@ test("1116 offers Publish and Deprecate from the screen's heading row, beside Sa
   await expect(
     head.getByRole("button", { name: `Publish version ${String(fixture.draftVersion)}` }),
   ).toBeVisible();
+  await expect(head.getByRole("button", { name: "New version" })).toBeVisible();
   await expect(head.getByRole("button", { name: "Save draft" })).toBeVisible();
 
   await page.goto(detailPath(`?v=${String(fixture.publishedVersion)}`));
@@ -301,19 +288,19 @@ test("2026-09-27 states the question's details in the page body and the way to a
 
   await expect(page.getByRole("main")).not.toContainText(`${t("questions.detail.slug")}:`);
 
-  const back = rail.getByRole("link", { name: "All questions", exact: true });
-  await expect(back).toBeVisible();
-  const backBottom = await back.evaluate((element) => element.getBoundingClientRect().bottom);
-  const disclosureTop = await page
-    .locator("details.qcms-rail__disclosure")
-    .evaluate((element) => element.getBoundingClientRect().top);
-  expect(backBottom).toBeLessThanOrEqual(disclosureTop);
+  await expect(
+    rail.getByRole("link", { name: "All questions", exact: true }),
+    "the breadcrumb is the way back, so the rail carries no back row",
+  ).toHaveCount(0);
   await expect(
     page.getByRole("main").getByRole("link", { name: "Questions", exact: true }),
   ).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 900 });
-  await expect(back, "still the first thing on screen with the rail shut").toBeVisible();
+  await expect(
+    page.locator("summary.qcms-rail__summary"),
+    "the shut rail is the Menu disclosure and nothing else",
+  ).toContainText("Menu");
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
@@ -561,7 +548,7 @@ test("1117 leaves a modified click to the browser, so a panel row opens in a new
   await expect(page).not.toHaveURL(/panel=constraints/u);
 });
 
-test("1117 states the live document's issue total in the rail's Header, and nowhere else", async ({
+test("1479 badges the panel a refused save names, and states no total in the rail", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -570,21 +557,21 @@ test("1117 states the live document's issue total in the rail's Header, and nowh
   await page.goto(detailPath());
 
   const rail = page.getByTestId("qcms-question-rail");
-  const count = rail.getByTestId("qcms-rail-summary-count");
 
   await waitForHydration(page);
-  await expect(count, "no count on a document with no issues").toHaveCount(0);
+  await expect(rail.locator("[data-rail-issues]"), "no badge before a refusal").toHaveCount(0);
 
   await openPanel(page, "constraints");
   await setNumericConstraint(page, t("questions.constraint.minLength"), "3");
   await page.getByRole("main").getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("main").getByText("Draft saved.")).toBeVisible();
-  await expect(count, "an accepted save leaves no count behind").toHaveCount(0);
+  await expect(
+    rail.locator("[data-rail-issues]"),
+    "an accepted save leaves no badge behind",
+  ).toHaveCount(0);
 
   await setNumericConstraint(page, t("questions.constraint.maxLength"), "2");
   await page.getByRole("main").getByRole("button", { name: "Save draft" }).click();
-
-  await expect(count, "a refused save states the total in the Header").toHaveText("1 issue");
 
   await expect(rail.locator('[data-rail-panel="constraints"] [data-rail-issues]')).toHaveText(
     "1 issue",
@@ -592,6 +579,5 @@ test("1117 states the live document's issue total in the rail's Header, and nowh
 
   await page.goto(detailPath());
   await waitForHydration(page);
-  await expect(count, "and nothing here remembers it").toHaveCount(0);
-  await expect(rail.locator("[data-rail-issues]"), "nor does any row").toHaveCount(0);
+  await expect(rail.locator("[data-rail-issues]"), "and nothing here remembers it").toHaveCount(0);
 });

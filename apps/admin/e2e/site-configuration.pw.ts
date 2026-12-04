@@ -82,7 +82,7 @@ test("a Workspace administrator never reaches the new Site configuration screens
     "/site/administrators",
     "/site/approval-requests",
     "/site/audit",
-    "/workspaces/new",
+    "/site/workspaces/new",
   ]) {
     await page.goto(path);
     await expect(page.getByTestId("qcms-denied-recovery"), path).toBeVisible();
@@ -275,7 +275,7 @@ test("New workspace names its refusals, then opens with the four starter groups"
   // The rail lists the area's own screens, so New workspace is reached from the list's heading row.
   for (const width of [375, 1025]) {
     await page.setViewportSize({ width, height: 900 });
-    await open(page, "/workspaces/all");
+    await open(page, "/site/workspaces");
     await openRail(page);
     await expect(
       page.getByTestId("qcms-site-rail").locator('[data-rail-item$=":new"]'),
@@ -295,7 +295,7 @@ test("New workspace names its refusals, then opens with the four starter groups"
     await expect(page, `${width}px opens New account`).toHaveURL(/\/site\/accounts\/new$/u);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  await open(page, "/workspaces/new");
+  await open(page, "/site/workspaces/new");
   await expect(page).toHaveURL(/\/workspaces\/new$/u);
   await expect(page.getByRole("heading", { level: 1, name: "New workspace" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Primary" });

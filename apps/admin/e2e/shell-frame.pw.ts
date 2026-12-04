@@ -79,8 +79,8 @@ test("the rail toggle collapses the rail to a strip from the keyboard, and the c
 
   const toggle = page.getByTestId("qcms-rail-toggle");
   const rail = page.locator("aside.qcms-rail");
-  // A list rail carries its filters, so the first stop inside it is the search box.
-  const first = rail.getByRole("textbox", { name: "Search" });
+  // The rail is rows only, so the first stop inside it is its first row.
+  const first = rail.getByRole("link").first();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(toggle).toHaveAttribute("aria-controls", "qcms-rail-region");
   await expect(toggle).toHaveAccessibleName("Collapse sidebar");
@@ -109,9 +109,7 @@ test("the rail toggle collapses the rail to a strip from the keyboard, and the c
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("data-sidebar", "shown");
   await expect.poll(() => railWidth(page)).toBe(240);
-  await expect(
-    page.locator("aside.qcms-rail").getByRole("textbox", { name: "Search" }),
-  ).toBeVisible();
+  await expect(page.locator("aside.qcms-rail").getByRole("link").first()).toBeVisible();
 });
 
 test("the collapse animates over 200ms, and not at all under reduced motion", async ({ page }) => {
@@ -210,16 +208,14 @@ test("one top bar: entering Operations moves neither the bar, the rail nor the h
 interface CrumbScreen {
   readonly path: string;
   readonly trail: readonly string[];
-  /** Only a screen whose rail is one item's own has the way to its list; an area's rail has none. */
-  readonly context?: true;
 }
 
 const CRUMB_SCREENS: readonly CrumbScreen[] = [
   { path: "/questions", trail: ["Questions"] },
   { path: "/questions/new", trail: ["Questions", "New question"] },
-  { path: `/questions/${QUESTION_ID}`, trail: ["Questions", QUESTION_ID], context: true },
+  { path: `/questions/${QUESTION_ID}`, trail: ["Questions", QUESTION_ID] },
   { path: "/forms", trail: ["Forms"] },
-  { path: `/forms/${FORM_ID}/versions`, trail: ["Forms", "", "Versions"], context: true },
+  { path: `/forms/${FORM_ID}/versions`, trail: ["Forms", "", "Versions"] },
   // The top bar's Operations group names the area, so an Operations trail starts below it, and
   // the rail beside it is the area's own: it lists the forms, so it needs no way back to them.
   { path: `/operations/forms/${FORM_ID}/links`, trail: ["", "Links"] },
@@ -250,8 +246,8 @@ async function expectOneTitle(page: Page, screen: CrumbScreen): Promise<void> {
   const shown = (await label.isVisible()) ? ((await label.textContent()) ?? "").trim() : "";
   expect.soft(shown, `${screen.path} rail repeats no title`).not.toBe(title);
   await expect
-    .soft(page.getByTestId("qcms-rail-context"), `${screen.path} way to the list`)
-    .toHaveCount(screen.context === true ? 1 : 0);
+    .soft(page.getByTestId("qcms-rail-context"), `${screen.path} has no back row`)
+    .toHaveCount(0);
 }
 
 test("a breadcrumb heads every screen in one place, and the rail never repeats the title", async ({

@@ -116,6 +116,8 @@ describe("what a panel row says about itself", () => {
 
     expect(digest("number", { integer: false })).toBe("None set");
     expect(digest("number", { integer: true })).toBe("whole numbers");
+    expect(digest("number", { min: 0, decimalPlaces: 2 })).toBe("min 0, 2 decimal places");
+    expect(digest("number", { decimalPlaces: 1 })).toBe("1 decimal place");
 
     expect(digest("shortText", { pattern: "^[a-z]+$" })).toBe("pattern");
     expect(digest("shortText", { minLength: 2, maxLength: 40 })).toBe("min 2, max 40");

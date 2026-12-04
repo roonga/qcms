@@ -77,7 +77,7 @@ export function WorkspaceScreenFrame({
         <Alert variant="warning">
           {t("membership.workspace.notFound")}{" "}
           <Link className="qcms-text-link" href={WORKSPACES_PATH}>
-            {t("membership.workspace.allWorkspaces")}
+            {t("membership.workspace.goToYours")}
           </Link>
         </Alert>
       ) : (

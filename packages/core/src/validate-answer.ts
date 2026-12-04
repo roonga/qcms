@@ -10,6 +10,7 @@ import {
   type AnswerValue,
 } from "./answer-value.js";
 import { err, ok, type Result } from "./errors.js";
+import { hasAtMostDecimalPlaces } from "./internal/decimal-places.js";
 import { optionIdsOf, type QuestionDefinition } from "./question-definition.js";
 
 // `code` is the contract and `message` the built-in fallback. A message may
@@ -25,6 +26,7 @@ export const ValidationConstraint = z.enum([
   "min",
   "max",
   "integer",
+  "decimalPlaces",
   "requiredTrue",
   "options",
   "minSelected",
@@ -50,6 +52,7 @@ export const ValidationErrorCode = z.enum([
   "VALUE_BELOW_MIN",
   "VALUE_ABOVE_MAX",
   "NOT_AN_INTEGER",
+  "TOO_MANY_DECIMAL_PLACES",
   "MUST_BE_TRUE",
   "UNKNOWN_OPTION",
   "TOO_FEW_SELECTED",
@@ -211,10 +214,19 @@ export function validateAnswer(
       if (!parsed.success) {
         return err([encodingError(question)]);
       }
-      const { min, max, integer } = question.constraints;
+      const { min, max, integer, decimalPlaces } = question.constraints;
       const errors = checkBounds(parsed.data, min, max, (bound) => String(bound));
       if (integer && !Number.isInteger(parsed.data)) {
         errors.push(failure("NOT_AN_INTEGER", "integer", "Answer must be a whole number"));
+      }
+      if (decimalPlaces !== undefined && !hasAtMostDecimalPlaces(parsed.data, decimalPlaces)) {
+        errors.push(
+          failure(
+            "TOO_MANY_DECIMAL_PLACES",
+            "decimalPlaces",
+            `Answer must have at most ${String(decimalPlaces)} decimal place(s)`,
+          ),
+        );
       }
       return errors.length > 0 ? err(errors) : ok(parsed.data);
     }

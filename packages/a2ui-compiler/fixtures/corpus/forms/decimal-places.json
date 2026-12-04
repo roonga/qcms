@@ -1,0 +1,17 @@
+{
+  "formId": "frm_decimal_places",
+  "defaultLocale": "en",
+  "title": { "en": "A claim with amounts on a scale" },
+  "steps": [
+    {
+      "stepId": "stp_amounts",
+      "title": { "en": "The amounts" },
+      "items": [
+        { "questionId": "q_dp_amount", "version": 1 },
+        { "questionId": "q_dp_litres", "version": 1 },
+        { "questionId": "q_dp_rate", "version": 1 }
+      ]
+    }
+  ],
+  "rules": []
+}

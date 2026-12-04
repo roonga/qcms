@@ -9,7 +9,7 @@ Review the admin authoring assistant against `scripts/agent-review/scenarios/` a
 
 **The Code Owner approves every change this produces to the assistant prompt (`apps/api/src/features/agent/prompts/`), to tool descriptions, and to anything in `docs/adr` or `docs/agent-principle.md`.** This skill proposes; it does not land prompt changes.
 
-1. **Pre-flight.** Read `PROJECT_INSTRUCTIONS.md`, `docs/agent-principle.md`, `scripts/agent-review/rubric.md` and the scenarios you were asked for. Write every log, transcript and report under this lane's own directory from `node scripts/agent-scratch.mjs`, never the shared scratchpad root, and never read a gate result back from a path you did not create in the same command that wrote it (issues #396, #602). Then open the run's status file, `eval-status.json` in that same directory, with every scenario `queued`:
+1. **Pre-flight.** Read `PROJECT_INSTRUCTIONS.md`, `docs/agent-principle.md`, `scripts/agent-review/rubric.md` and the scenarios you were asked for. Write every log, transcript and report under this lane's own directory from `node scripts/agent-scratch.mjs`, never the shared scratchpad root, and never read a gate result back from a path you did not create in the same command that wrote it. Then open the run's status file, `eval-status.json` in that same directory, with every scenario `queued`:
 
    ```sh
    status="$(node scripts/agent-scratch.mjs eval-status.json --fresh)"

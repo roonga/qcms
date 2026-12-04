@@ -17,6 +17,7 @@ export const ValidationMessageKey = z.enum([
   "min",
   "max",
   "integer",
+  "decimalPlaces",
   "minSelected",
   "maxSelected",
 ]);

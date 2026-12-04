@@ -208,6 +208,7 @@
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected"
                       ]
@@ -302,6 +303,7 @@
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected"
                       ]
@@ -393,6 +395,7 @@
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected"
                       ]
@@ -426,6 +429,11 @@
                       "integer": {
                         "default": false,
                         "type": "boolean"
+                      },
+                      "decimalPlaces": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
                       }
                     },
                     "additionalProperties": false
@@ -484,6 +492,7 @@
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected"
                       ]
@@ -573,6 +582,7 @@
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected"
                       ]
@@ -679,6 +689,7 @@
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected"
                       ]
@@ -783,6 +794,7 @@
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected"
                       ]

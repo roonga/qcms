@@ -4,6 +4,7 @@ import { DateAnswerValue } from "./answer-value.js";
 import { QcmsError, err, ok, type Result } from "./errors.js";
 import { OptionId, QuestionId } from "./ids.js";
 import { addCodedIssue as addSharedCodedIssue, toCodedErrors } from "./internal/coded-issues.js";
+import { hasAtMostDecimalPlaces } from "./internal/decimal-places.js";
 import { LocalizedText } from "./localized-text.js";
 import { checkSafePattern } from "./safe-pattern.js";
 import {
@@ -20,6 +21,8 @@ export const QuestionDefinitionErrorCode = z.enum([
   "PATTERN_UNSUPPORTED",
   "MIN_LENGTH_ABOVE_MAX_LENGTH",
   "MIN_ABOVE_MAX",
+  "DECIMAL_PLACES_WITH_INTEGER",
+  "BOUND_EXCEEDS_DECIMAL_PLACES",
   "MIN_SELECTED_ABOVE_MAX_SELECTED",
   "MIN_SELECTED_ABOVE_OPTION_COUNT",
   "MAX_SELECTED_ABOVE_OPTION_COUNT",
@@ -151,17 +154,37 @@ const NumberQuestion = QuestionBase.extend({
       min: z.number().optional(),
       max: z.number().optional(),
       integer: z.boolean().default(false),
+      decimalPlaces: z.number().int().min(1).max(6).optional(),
     })
     .prefault({}),
 }).superRefine((question, ctx) => {
-  checkMinMax(
-    question.constraints.min,
-    question.constraints.max,
-    ctx,
-    "MIN_ABOVE_MAX",
-    "min",
-    "max",
-  );
+  const { min, max, integer, decimalPlaces } = question.constraints;
+  checkMinMax(min, max, ctx, "MIN_ABOVE_MAX", "min", "max");
+  if (decimalPlaces === undefined) return;
+  // `integer: true` stays the one spelling of a whole number (ADR-32).
+  if (integer) {
+    addCodedIssue(
+      ctx,
+      "DECIMAL_PLACES_WITH_INTEGER",
+      "constraints.decimalPlaces cannot be combined with constraints.integer",
+      ["constraints", "decimalPlaces"],
+    );
+  }
+  // The HTML step base is `min` when present, so an off-scale bound would make
+  // every on-scale value a step mismatch in the browser.
+  for (const [field, bound] of [
+    ["min", min],
+    ["max", max],
+  ] as const) {
+    if (bound !== undefined && !hasAtMostDecimalPlaces(bound, decimalPlaces)) {
+      addCodedIssue(
+        ctx,
+        "BOUND_EXCEEDS_DECIMAL_PLACES",
+        `constraints.${field} must have at most constraints.decimalPlaces decimal places`,
+        ["constraints", field],
+      );
+    }
+  }
 });
 
 const DateQuestion = QuestionBase.extend({
@@ -351,8 +374,8 @@ function constraintBag(
       return { minLength, maxLength };
     }
     case "number": {
-      const { min, max, integer } = definition.constraints;
-      return { min, max, integer };
+      const { min, max, integer, decimalPlaces } = definition.constraints;
+      return { min, max, integer, decimalPlaces };
     }
     case "date": {
       const { min, max } = definition.constraints;

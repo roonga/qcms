@@ -681,7 +681,10 @@ test("the list filters, and says something useful when it finds nothing", async 
 
   await expect(page).toHaveURL(/[?&]q=no-such-question/);
 
-  await page.getByRole("main").getByRole("link", { name: "Clear filters" }).click();
+  await page
+    .getByTestId("qcms-questions-empty")
+    .getByRole("link", { name: "Clear filters" })
+    .click();
   await expect(page.getByRole("table", { name: "Question library" })).toBeVisible();
 });
 

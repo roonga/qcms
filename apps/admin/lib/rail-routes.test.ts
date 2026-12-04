@@ -28,7 +28,7 @@ const CURRENT_CONTEXT: Readonly<Record<string, string>> = {
   "/operations/forms/[formId]/erase": "erase",
 };
 
-/* The builder is a mode with no rail (admin design contracts section 7b). */
+/* The agent builder is the one screen that goes without a rail. */
 const NO_SECTION: readonly string[] = ["/forms/[formId]/build", "/forms/new/build"];
 
 function routePatternsUnder(directory: string, prefix: string): string[] {
@@ -103,9 +103,9 @@ describe("every screen has a page in the slot, whether or not it has a rail", ()
       "/site/administrators",
       "/site/approval-requests",
       "/site/audit",
+      "/site/workspaces",
+      "/site/workspaces/new",
       "/workspaces",
-      "/workspaces/all",
-      "/workspaces/new",
       "/workspaces/[workspaceId]/members",
       "/workspaces/[workspaceId]/access-groups",
       "/workspaces/[workspaceId]/settings",

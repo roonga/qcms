@@ -4,11 +4,11 @@ export const messages = {
   /** Name the rail subject without repeating the navigation role a screen reader already announces. */
   "rail.sections": "{subject} sections",
 
-  "rail.filters": "Filters",
-  "rail.filters.activeOne": "1 active",
-  "rail.filters.active": "{count} active",
-  "rail.filters.apply": "Apply",
-  "rail.filters.clear": "Clear filters",
+  "filters.title": "Filters",
+  "filters.activeOne": "1 active",
+  "filters.active": "{count} active",
+  "filters.apply": "Apply",
+  "filters.clear": "Clear filters",
 
   "rail.collapse": "Collapse sidebar",
   "rail.expand": "Expand sidebar",
@@ -17,6 +17,7 @@ export const messages = {
   "rail.menu": "Menu",
   "help.label": "More information",
   "help.named": "Help: {label}",
+  /** The one row of each authoring area rail, which names the area's list. */
   "rail.allQuestions": "All questions",
   "rail.allForms": "All forms",
 
@@ -377,6 +378,9 @@ export const messages = {
   "questions.constraint.min": "Smallest value",
   "questions.constraint.max": "Largest value",
   "questions.constraint.integer": "Whole numbers only",
+  "questions.constraint.decimalPlaces": "Decimal places",
+  "questions.constraint.decimalPlacesHint":
+    "How many digits an answer may have after the decimal point, up to 6. An alternative to Whole numbers only: setting one clears the other.",
   "questions.constraint.earliest": "Earliest date",
   "questions.constraint.latest": "Latest date",
   "questions.constraint.minSelected": "Fewest selections",
@@ -395,6 +399,7 @@ export const messages = {
   "questions.message.label.min": "Message when the value is too small",
   "questions.message.label.max": "Message when the value is too large",
   "questions.message.label.integer": "Message when the answer is not a whole number",
+  "questions.message.label.decimalPlaces": "Message when the answer has too many decimal places",
   "questions.message.label.minSelected": "Message when too few options are selected",
   "questions.message.label.maxSelected": "Message when too many options are selected",
 
@@ -409,6 +414,7 @@ export const messages = {
   "questions.message.default.min": "Answer must be at least {bound}",
   "questions.message.default.max": "Answer must be at most {bound}",
   "questions.message.default.integer": "Answer must be a whole number",
+  "questions.message.default.decimalPlaces": "Answer must have at most {n} decimal place(s)",
   "questions.message.default.minSelected": "Select at least {n} option(s)",
   "questions.message.default.maxSelected": "Select at most {n} option(s)",
 
@@ -442,6 +448,8 @@ export const messages = {
   "questions.panel.constraintTo": "to {value}",
   "questions.panel.constraintPattern": "pattern",
   "questions.panel.constraintInteger": "whole numbers",
+  "questions.panel.constraintDecimalPlacesOne": "{count} decimal place",
+  "questions.panel.constraintDecimalPlaces": "{count} decimal places",
 
   "questions.panel.previewDigest": "As a respondent sees it",
 
@@ -1982,6 +1990,7 @@ export const messages = {
   /** The shape itself is a regular expression, so the card words it and the whole definition carries it. */
   "forms.assist.definition.patternSet": "A checked format, in the whole definition below",
   "forms.assist.definition.field.integer": "Whole numbers only",
+  "forms.assist.definition.field.decimalPlaces": "Decimal places",
   "forms.assist.definition.field.min": "Lowest number",
   "forms.assist.definition.field.max": "Highest number",
   "forms.assist.definition.field.dateMin": "Earliest date",
@@ -2729,14 +2738,13 @@ export const messages = {
   "forms.rail.stepPosition": "{position}.",
 
   /** Test response grants are grants on personal data, including real respondents. Access-group names are labels; role and scope fields alone authorize. */
-  "membership.area.title": "Workspaces",
   /** One workspace is the common installation, and the plural promises a choice it does not have. */
   "membership.area.titleOne": "Workspace",
   "membership.area.noWorkspaces":
     "You manage no workspace. Your own grants are on My access, in the account menu.",
   "membership.area.loadFailed": "The workspaces could not be read: {message}",
   "membership.workspace.notFound": "No such workspace, or you do not manage it.",
-  "membership.workspace.allWorkspaces": "All workspaces",
+  "membership.workspace.goToYours": "Go to your workspace",
   "membership.allWorkspaces.table": "Every workspace you can open, by name",
   "membership.allWorkspaces.column.name": "Workspace",
   "membership.allWorkspaces.column.forms": "Forms",

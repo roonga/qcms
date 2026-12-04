@@ -165,6 +165,7 @@ const AUTHORABLE_KEYS: Readonly<Record<keyof AuthorMessages, true>> = {
   min: true,
   max: true,
   integer: true,
+  decimalPlaces: true,
   minSelected: true,
   maxSelected: true,
 };

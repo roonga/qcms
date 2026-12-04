@@ -264,7 +264,7 @@ test("the authenticated shell states have zero violations", async ({ page }) => 
     "/responses/erasures",
     "/webhooks",
     "/workspaces",
-    "/workspaces/all",
+    "/site/workspaces",
     "/settings",
     "/site/accounts",
     "/site/accounts/new",
@@ -274,7 +274,7 @@ test("the authenticated shell states have zero violations", async ({ page }) => 
     "/site/approval-requests",
     "/site/approval-requests?status=all",
     "/site/audit",
-    "/workspaces/new",
+    "/site/workspaces/new",
     "/site/shared-library",
   ]) {
     await page.goto(path);

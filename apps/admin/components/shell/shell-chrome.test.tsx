@@ -23,7 +23,7 @@ const EVERYTHING: ShellCapabilities = {
   siteConfiguration: true,
 };
 
-function chrome(multipleWorkspaces = true) {
+function chrome() {
   return (
     <ShellChrome
       capabilities={EVERYTHING}
@@ -33,7 +33,6 @@ function chrome(multipleWorkspaces = true) {
       environmentName="test"
       trailing={<span data-testid="qcms-tools-stub">tools</span>}
       workspace={<span data-testid="qcms-workspace-switcher">Default</span>}
-      multipleWorkspaces={multipleWorkspaces}
     />
   );
 }
@@ -62,11 +61,8 @@ describe("the top bar", () => {
     expect(screen.getByTestId("qcms-mode-exit")).toBeTruthy();
   });
 
-  it("names the area in the singular when the caller may open one workspace", () => {
-    const view = render(chrome());
-    expect(screen.getByRole("link", { name: "Workspaces" })).toBeTruthy();
-
-    view.rerender(chrome(false));
+  it("names the area Workspace, however many workspaces the caller may open", () => {
+    render(chrome());
     expect(screen.getByRole("link", { name: "Workspace" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Workspaces" })).toBeNull();
   });

@@ -77,6 +77,7 @@ const FIELD_KEYS: ReadonlySet<string> = new Set([
   "maxLength",
   "pattern",
   "integer",
+  "decimalPlaces",
   "min",
   "max",
   "minSelected",

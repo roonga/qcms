@@ -502,10 +502,10 @@ describe.skipIf(!HAS_PROCFS)("agent-loop.sh second interrupt (issue #258)", () =
 });
 
 describe("agent-loop.sh port seat (R8)", () => {
-  it("defaults the single conductor to seat zero", () => {
+  it("defaults the single conductor to seat one", () => {
     const res = runWithStubbedClaude("done", "-m", "1");
 
-    expect(res.seat).toBe("0");
+    expect(res.seat).toBe("1");
   });
 
   it("lets --seat override the default", () => {

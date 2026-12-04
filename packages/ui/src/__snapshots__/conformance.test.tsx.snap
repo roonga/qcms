@@ -2095,6 +2095,31 @@ exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/constr
 ]
 `;
 
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/decimal-places/stp_amounts and matches its accessibility tree 1`] = `
+[
+  {
+    "name": "A claim with amounts on a scale",
+    "role": "heading1",
+  },
+  {
+    "name": "The amounts",
+    "role": "heading2",
+  },
+  {
+    "name": "Amount payable, in dollars",
+    "role": "textbox",
+  },
+  {
+    "name": "Fuel used on the last trip, in litres",
+    "role": "textbox",
+  },
+  {
+    "name": "Rate per kilometre, in dollars",
+    "role": "textbox",
+  },
+]
+`;
+
 exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/deep-nesting-rules/stp_source and matches its accessibility tree 1`] = `
 [
   {

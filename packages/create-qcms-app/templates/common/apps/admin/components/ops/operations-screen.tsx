@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/kit";
 import { OperationsFormsTable } from "@/components/ops/operations-forms-table";
+import { OperationsListFilters } from "@/components/ops/operations-list-filters";
 import { DeniedRecovery } from "@/components/shell/denied-recovery";
 import { shownEnvironment } from "@/lib/environment";
 import { t } from "@/lib/i18n/en";
@@ -60,6 +61,8 @@ export async function OperationsScreen({
     <div className="flex min-w-0 flex-col gap-6">
       <h1 className="sr-only">{t("shell.mode.operations.name")}</h1>
 
+      <OperationsListFilters state={state} />
+
       {environment === undefined && (
         <Alert variant="warning">{t("operations.environmentUnknown")}</Alert>
       )}
@@ -91,7 +94,7 @@ function NoForms({ state }: { readonly state: OperationsListState }) {
         testId="qcms-operations-empty"
         action={
           <Link href={operationsClearHref(state)} className="qcms-button-link">
-            {t("rail.filters.clear")}
+            {t("filters.clear")}
           </Link>
         }
       />

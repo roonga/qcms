@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { A2UIStepRenderer, type A2UIStepDocument } from "./A2UIStepRenderer.tsx";
-import { numberFieldAdmitsFractions } from "./registry.tsx";
+import { numberFieldFormat } from "./registry.tsx";
 
 // `useNumberField` chooses `inputMode` from the format and from platform detection that reads `navigator`, so a
 // server render disagreed. A server render is reproduced by removing `navigator`; react-aria skips memoizing
@@ -105,6 +105,14 @@ const FRACTIONAL_QUESTION = numberStep({
   maxValue: 30,
 });
 
+/** A two-place scale with no minimum: the shape a seeded fixture may safely carry. */
+const SCALED_QUESTION = numberStep({
+  label: "Litres at the last fill",
+  name: "q_litres",
+  maxValue: 500,
+  step: 0.01,
+});
+
 describe("a NumberField's inputMode survives hydration", () => {
   it("an integer question reports numeric from the server", () => {
     expect(serverAttributes(INTEGER_QUESTION).inputMode).toBe("numeric");
@@ -121,6 +129,12 @@ describe("a NumberField's inputMode survives hydration", () => {
       serverAttributes(INTEGER_QUESTION).inputMode,
     );
   });
+
+  it("a scaled question with no minimum reports the server's inputMode on an Android client", () => {
+    expect(clientAttributes(SCALED_QUESTION, { userAgent: ANDROID_USER_AGENT }).inputMode).toBe(
+      serverAttributes(SCALED_QUESTION).inputMode,
+    );
+  });
 });
 
 /**
@@ -129,7 +143,7 @@ describe("a NumberField's inputMode survives hydration", () => {
  * holds one assertion.
  */
 describe("the residuals that need an upstream passthrough (issue #945)", () => {
-  /** No fixture form has such a question, so no browser spec reaches it. */
+  /** It takes fraction digits AND a minimum of zero or more, which no fixture form carries. */
   it.fails("a question that admits fractions does NOT agree on inputMode yet", () => {
     expect(clientAttributes(FRACTIONAL_QUESTION, { userAgent: ANDROID_USER_AGENT }).inputMode).toBe(
       serverAttributes(FRACTIONAL_QUESTION).inputMode,
@@ -144,16 +158,23 @@ describe("the residuals that need an upstream passthrough (issue #945)", () => {
   });
 });
 
-// Only step survives compilation as an integer constraint.
+// `step` is the whole of what a compiled document says about a number's scale.
 
-describe("numberFieldAdmitsFractions", () => {
+describe("numberFieldFormat", () => {
   it.each([
-    { step: undefined, admits: true, why: "no step at all is the compiler's fractional shape" },
-    { step: 1, admits: false, why: "step 1 is what an integer constraint compiles to" },
-    { step: 5, admits: false, why: "any integral step reaches integers only" },
-    { step: 0.5, admits: true, why: "a fractional step admits fractions by construction" },
-    { step: Number.NaN, admits: true, why: "a non-finite step is not an integral one" },
-  ])("$why", ({ step, admits }) => {
-    expect(numberFieldAdmitsFractions(step)).toBe(admits);
+    { step: undefined, places: undefined, why: "no step at all leaves react-aria's own default" },
+    { step: Number.NaN, places: undefined, why: "a non-finite step states no format" },
+    { step: 1, places: 0, why: "step 1 is what an integer constraint compiles to" },
+    { step: 5, places: 0, why: "any integral step reaches integers only" },
+    { step: 0.1, places: 1, why: "one decimal place compiles to a tenth" },
+    { step: 0.01, places: 2, why: "two decimal places compile to a hundredth" },
+    { step: 0.000001, places: 6, why: "the deepest scale a question may carry" },
+    { step: 1e-7, places: 7, why: "a step JavaScript writes in exponential notation" },
+    { step: 0.5, places: 1, why: "a step that is not a power of ten states its own places" },
+    { step: 1e-30, places: 20, why: "a crafted step is capped where Intl refuses" },
+  ])("$why", ({ step, places }) => {
+    expect(numberFieldFormat(step)).toEqual(
+      places === undefined ? undefined : { maximumFractionDigits: places },
+    );
   });
 });

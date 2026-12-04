@@ -34,8 +34,8 @@ Keep tasks small enough for one executor. Tests ship with behavior, and named do
 2. Claim work by pushing its branch. A ledger edit is not a claim.
 3. Delegate implementation to an executor in an isolated worktree.
 4. Run the work order's checks and the repository gates in `CONTRIBUTING.md`.
-5. Open or update the PR. For numbered work, update the ledger only in the completing PR.
-6. Delegate an independent review of the exact current head. The root conductor posts the report with `AGENT-REVIEW: APPROVE @<full-head-sha>` or `AGENT-REVIEW: CHANGES-REQUESTED @<full-head-sha>`.
+5. The executor opens the PR. For a diff touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui` it first reports `ready for walkthrough`, and opens the PR only after the conductor's browser walkthrough has passed. For numbered work, update the ledger only in the completing PR.
+6. Delegate an independent review of the exact current head. The root conductor posts the report with `AGENT-REVIEW: APPROVE @<full-head-sha>` or `AGENT-REVIEW: CHANGES-REQUESTED @<full-head-sha>`. A reviewer whose PR moved reports `AGENT-REVIEW: STALE @<given-sha>`.
 7. A push invalidates the verdict. Resolve every current comment and repeat review when needed.
 8. Merge only a current approved head with required CI green and every explicit human gate complete. Add it to the merge queue, which serializes merges, tests each entry on current `main` and squash-merges it.
 

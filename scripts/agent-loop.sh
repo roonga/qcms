@@ -3,9 +3,9 @@
 # Run it inside the canonical dev container. Outside the container, use
 # the interactive fallback `/loop /next-work`.
 #
-# Usage:  bash scripts/agent-loop.sh [-p 3] [-r 30] [-m 100] [-s 010] [-S 0]
+# Usage:  bash scripts/agent-loop.sh [-p 3] [-r 30] [-m 100] [-s 010] [-S 1]
 #           -p, --parallel N          independent executor subagents per batch
-#           -S, --seat N              port seat 0-9 (default 0; docs/PORTS.md)
+#           -S, --seat N              port seat 1-9 (default 1; seat 0 is the Code Owner's; docs/PORTS.md)
 #           -r, --retry-minutes N     wait between retries when usage-limited / crashed
 #           -m, --max-iterations N    hard stop so a logic bug cannot loop forever
 #           -s, --stop-after-task ID  e.g. "010" - stop once this task lands
@@ -81,7 +81,7 @@ positive_int --max-iterations "$max_iterations"
 [ -z "$stop_after_task" ] || positive_int --stop-after-task "$stop_after_task"
 
 # One conductor owns the seat; its worktrees and subagents must inherit it.
-[ -n "$seat" ] || seat=0
+[ -n "$seat" ] || seat=1
 case "$seat" in
   [0-9]) ;;
   *) die "--seat must be a single digit 0-9 (got '$seat'); see docs/PORTS.md" ;;
