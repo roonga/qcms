@@ -115,6 +115,34 @@ describe("how long a reply is", () => {
     expect(sentenceCount('The step is titled "About you." The next one is not.')).toBe(2);
   });
 
+  it("reads a quoted example question as part of the sentence showing it", () => {
+    const example =
+      'The last step has no question. For example, "Is there anything else we should ' +
+      'know?" Tell me which to pin.';
+
+    expect(sentenceCount('Something like "Is there anything else?" Would that do?')).toBe(1);
+    expect(sentenceCount(example)).toBe(2);
+    expect(budgetFault(example, REPLY_BUDGET.edits)).toBeNull();
+  });
+
+  it("masks a quoted span's own stops, keeping the one against its closing quote", () => {
+    expect(sentenceCount('Add help text like "Enter your name. Use capitals." to that step.')).toBe(
+      1,
+    );
+    expect(sentenceCount('He asked "Why? When?" and left it there.')).toBe(1);
+  });
+
+  it("counts the reply's own stops around a quoted example", () => {
+    const three =
+      'The last step has no question. "Is there anything else?" is not in the library yet. ' +
+      "Tell me which to pin.";
+
+    expect(sentenceCount(three)).toBe(3);
+    expect(budgetFault(three, REPLY_BUDGET.edits)).toBe(
+      "the reply runs to 3 sentences where 2 is the budget",
+    );
+  });
+
   it("counts an ending Markdown emphasis would otherwise hide", () => {
     const emphasised =
       "Nothing blocks a publish. **One thing to check.** *The last step is empty.* " +

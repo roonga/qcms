@@ -15,18 +15,32 @@ import {
   traceProblems,
   usageOfTrace,
   usageOfTurn,
+  type TurnTrace,
 } from "./trace.js";
 
 const FIXTURE = fileURLToPath(new URL("fixtures/trace-smoke.json", import.meta.url));
+
+const TWO_SEGMENTS = fileURLToPath(
+  new URL("fixtures/trace-answer-two-segments.json", import.meta.url),
+);
 
 function smoke(): unknown {
   return JSON.parse(readFileSync(FIXTURE, "utf8"));
 }
 
-function turnOne(): ReturnType<typeof parseTrace>["turns"][number] {
-  const [turn] = parseTrace(smoke()).turns;
-  if (turn === undefined) throw new Error("the fixture has no turn");
+function firstTurn(path: string): TurnTrace {
+  const [turn] = parseTrace(JSON.parse(readFileSync(path, "utf8"))).turns;
+  if (turn === undefined) throw new Error(`${path} has no turn`);
   return turn;
+}
+
+function turnOne(): TurnTrace {
+  return firstTurn(FIXTURE);
+}
+
+/** A turn's events alone, which is all the reply is read from. */
+function spoke(events: TurnTrace["events"]): TurnTrace {
+  return { index: 1, message: "", calls: [], events, applied: [] };
 }
 
 describe("the trace a run writes", () => {
@@ -67,6 +81,34 @@ describe("what the trace settles about a turn", () => {
 
   it("joins the text deltas into the reply the person read", () => {
     expect(replyOf(turnOne())).toBe("Two steps: About you, and How we reach you.");
+  });
+
+  it("keeps the blocks of a reply apart, as the panel shows them", () => {
+    expect(replyOf(firstTurn(TWO_SEGMENTS))).toBe(
+      "I'm checking the form's responses.\n\nThis form hasn't had any responses yet.",
+    );
+  });
+
+  it("starts a new block where a step interrupts one segment", () => {
+    const interrupted = spoke([
+      { type: "text", delta: "I'm reading the draft.", segment: "seg_1" },
+      { type: "status", phase: "tool", tool: "read_form", step: 1 },
+      { type: "tool-outcome", step: 1, outcome: "done" },
+      { type: "text", delta: "It has two steps.", segment: "seg_1" },
+    ]);
+
+    expect(replyOf(interrupted)).toBe("I'm reading the draft.\n\nIt has two steps.");
+  });
+
+  it("leaves no separator where a block holds nothing", () => {
+    const padded = spoke([
+      { type: "text", delta: "", segment: "seg_1" },
+      { type: "text", delta: "Two steps.", segment: "seg_2" },
+      { type: "text", delta: "  ", segment: "seg_3" },
+    ]);
+
+    expect(replyOf(padded)).toBe("Two steps.");
+    expect(replyOf(spoke([]))).toBe("");
   });
 
   it("reads every tool call with its input and whether that step was offered it", () => {

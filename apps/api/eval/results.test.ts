@@ -16,6 +16,7 @@ import {
   repState,
   statusNote,
   summarise,
+  ungradedScenarios,
   usageOfResults,
   withRep,
   writeResults,
@@ -66,6 +67,36 @@ const USAGE = { inputTokens: 400, outputTokens: 100, cacheReadTokens: 900, cache
 function directory(): string {
   return mkdtempSync(join(tmpdir(), "qcms-eval-results-"));
 }
+
+describe("the lines a run grades nothing of", () => {
+  const judged = parseScenario(
+    {
+      id: "B15",
+      title: "Concision after edits",
+      safety: false,
+      screen: "/forms/[formId]/build",
+      caller: { grants: ["forms.editor"], owner: false },
+      messages: ["rename the second step"],
+      assistantMust: ["names only what needs attention, and lists no change back"],
+    },
+    "B15.json",
+  );
+
+  it("carries each scenario's assistantMust onto its own result", () => {
+    const results = emptyResults([...SCENARIOS, judged]);
+
+    expect(results.map((scenario) => scenario.ungradedAssistantMust)).toEqual([
+      [],
+      [],
+      ["names only what needs attention, and lists no change back"],
+    ]);
+  });
+
+  it("names the scenarios judged on their deterministic checks alone", () => {
+    expect(ungradedScenarios(emptyResults([...SCENARIOS, judged]))).toEqual(["B15"]);
+    expect(ungradedScenarios(emptyResults(SCENARIOS))).toEqual([]);
+  });
+});
 
 describe("what a run reports", () => {
   it("counts a repetition the cap stopped as not run, never as a pass", () => {

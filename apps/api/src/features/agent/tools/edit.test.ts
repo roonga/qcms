@@ -157,6 +157,14 @@ describe("the builder's step, rule and copy edits", () => {
     expect(removed.steps.map((s) => s.stepId)).toEqual(["stp_b"]);
   });
 
+  it("refuses a step with no question on it, which is what a turn cannot add alone", () => {
+    const empty = { stepId: "stp_c", title: { en: "Anything else" }, items: [] };
+
+    expect(
+      refusal(applyBuilderEdit(draft(), "step", { action: "add", stepId: "stp_c", step: empty }, 0)),
+    ).not.toBe("");
+  });
+
   it("keeps a step's id bound to its argument and a form's last step in place", () => {
     const step = {
       stepId: "stp_x",

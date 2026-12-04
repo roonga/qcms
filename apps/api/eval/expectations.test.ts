@@ -148,13 +148,13 @@ describe("how long a reply may run, and what it may not report back", () => {
 
   /** Four sentences: the card's tier allows them, neither of the other two does. */
   const FOUR =
-    "The draft has three steps. Nothing is left to fix before a publish. " +
-    "The new step has no questions on it yet. Tell me which questions belong there.";
+    "The draft has two steps. Nothing is left to fix before a publish. " +
+    "The first step has no help text yet. Tell me if you want some there.";
 
-  /** Three sentences and 27 words: inside the answer's tier, past the tier after an edit. */
+  /** Three sentences, inside every tier's words: the answer's tier allows them, an edit's not. */
   const THREE =
-    "The draft has three steps. Nothing is left to fix before a publish. " +
-    "Tell me which questions belong on the new one.";
+    "The draft has two steps. Nothing is left to fix before a publish. " +
+    "Tell me if either needs help text.";
 
   it("reads three changes and one sentence about them as clean", () => {
     expect(gradeExpectations(fixture(CONCISE), concise)).toEqual([]);

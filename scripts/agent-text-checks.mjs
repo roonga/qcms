@@ -144,6 +144,30 @@ const SENTENCE_END =
 /** The stops of scripts that do not space their words, which always end a sentence. */
 const WIDE_SENTENCE_END = /[。．！？]/gu;
 
+/** A quoted span: an example the reply shows rather than a sentence of its own. */
+const QUOTED = /"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’/gu;
+
+/** Every stop a quoted span can hold, and what one is masked with: a letter ends nothing. */
+const QUOTED_STOP = /[.!?。．！？]/gu;
+const MASK = "x";
+
+/**
+ * The block with the stops inside its quoted spans masked, so the end of a quoted example
+ * question ends none of the reply's own sentences. A full stop against the closing quote is
+ * kept: that is where English puts the stop of the sentence doing the quoting.
+ *
+ * @param {string} block
+ * @returns {string}
+ */
+function maskQuoted(block) {
+  return block.replaceAll(QUOTED, (span) => {
+    const inner = span.slice(1, -1);
+    const masked = inner.replaceAll(QUOTED_STOP, MASK);
+    const kept = inner.endsWith(".") ? `${masked.slice(0, -1)}.` : masked;
+    return `${span.slice(0, 1)}${kept}${span.slice(-1)}`;
+  });
+}
+
 /**
  * The reply's blocks: one per list item, and one per run of unbroken prose lines, so a reply
  * hard-wrapped by the model counts its own sentences rather than its lines.
@@ -181,7 +205,10 @@ function replyBlocks(spoken) {
  * @returns {number}
  */
 function endsIn(text) {
-  return (text.match(SENTENCE_END) ?? []).length + (text.match(WIDE_SENTENCE_END) ?? []).length;
+  const spoken = maskQuoted(text);
+  return (
+    (spoken.match(SENTENCE_END) ?? []).length + (spoken.match(WIDE_SENTENCE_END) ?? []).length
+  );
 }
 
 /**

@@ -172,12 +172,32 @@ export function usageOfTrace(trace: ScenarioTrace): Usage {
   return sumUsage(trace.turns.map((turn) => usageOfTurn(turn)));
 }
 
-/** The text the person reads, which is every text delta of the turn in order. */
+/**
+ * The text the person reads: one block per text segment, joined as `turnText` in
+ * `apps/admin/lib/forms/assist-turn.ts` joins them for the history. Deltas of one segment are
+ * that block arriving in pieces, so only those join with nothing between them.
+ */
 export function replyOf(turn: TurnTrace): string {
-  return turn.events
-    .filter((event): event is Extract<AssistEvent, { type: "text" }> => event.type === "text")
-    .map((event) => event.delta)
-    .join("");
+  const blocks: string[] = [];
+  // The segment the last block still takes deltas from; a step between two deltas closes it.
+  let open: string | null | undefined;
+  for (const event of turn.events) {
+    if (event.type !== "text") {
+      open = undefined;
+      continue;
+    }
+    const last = blocks.at(-1);
+    if (open !== undefined && open === (event.segment ?? null) && last !== undefined) {
+      blocks[blocks.length - 1] = last + event.delta;
+      continue;
+    }
+    blocks.push(event.delta);
+    open = event.segment ?? null;
+  }
+  return blocks
+    .map((block) => block.trim())
+    .filter((block) => block !== "")
+    .join("\n\n");
 }
 
 /** How many card-less edits the turn emitted, which the conversation shows one by one. */
