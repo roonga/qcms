@@ -7,7 +7,7 @@ const triggerBase =
 	"flex w-full min-w-40 min-h-11 cursor-pointer items-center justify-between gap-2 rounded border px-3 py-2 text-sm transition-colors"
 
 export const getSelectStyles = () => ({
-	field: "flex flex-col gap-1",
+	field: "flex flex-col gap-2",
 	label: "text-sm font-medium text-(--color-text)",
 	requiredIndicator: "text-(--color-danger)",
 	trigger({ isDisabled, isInvalid }: TriggerState) {

@@ -136,6 +136,35 @@ button {
   font-weight: 600;
 }
 
+/* The kit's fields are padded for the respondent's taller control, which left a text box standing
+   proud of the selects and buttons beside it. In the admin chrome one control is one height, and the
+   padding is whatever the token leaves around the text. A respondent preview keeps its own height,
+   so anything inside a theme scope is left alone. */
+input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-scope] *) {
+  padding-block: calc((var(--admin-control-h) - var(--text-base--line-height) - 2px) / 2);
+}
+/* The `:has()` tests tell a control box from a checkbox group, which also carries `role="group"`. */
+[role="group"][data-rac]:is(:has(> input), :has([role="spinbutton"])):not(
+    [data-qcms-theme-scope] *
+  ) {
+  block-size: var(--admin-control-h);
+}
+[role="group"][data-rac]:is(:has(> input), :has([role="spinbutton"])):not(
+    [data-qcms-theme-scope] *
+  )
+  > :is(button, input) {
+  block-size: auto;
+  min-block-size: 0;
+  padding-block: 0;
+  align-self: stretch;
+}
+[role="group"][data-rac]:is(:has(> input), :has([role="spinbutton"])):not(
+    [data-qcms-theme-scope] *
+  )
+  > button {
+  inline-size: var(--admin-control-h);
+}
+
 /* The block minimum above applies to every button, which is what stretched small round controls into
    ovals. A control that must stay circular or square locks both axes here, once, rather than at each
    call site. */
@@ -1711,10 +1740,7 @@ button {
   padding-block-end: 0.75rem;
 }
 .qcms-list-filters__apply {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 /* The server renders the row open; hide it below the boundary until the client has decided. */
 @media (width < 40rem) {
@@ -1736,6 +1762,18 @@ button {
 }
 .qcms-filters__row > *:not(button):not(a) {
   min-inline-size: 10rem;
+}
+/* A cell carrying no label line of its own still stands a control tall, so it ends on the row's own
+   bottom rather than floating inside it, on each wrapped line as well as the first. */
+.qcms-filters__cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--admin-control-h);
+}
+.qcms-filters__row > .qcms-filters__cell {
+  min-inline-size: 0;
 }
 
 .qcms-fieldset {
