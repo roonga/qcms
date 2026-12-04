@@ -4,10 +4,9 @@ import { brandSeedFrom, seedFrom } from "./derive.js";
 import { CANDIDATES_MAX, headingFontFamily, rankCandidates, rulesOf } from "./css-colors.js";
 
 /*
- * The ranking is about role, not frequency. A bank's stylesheet paints its link blue on every
- * anchor on every page and its brand colour on one header and one button, which is why counting
- * tokens read https://www.commbank.com.au as blue. This fixture is that shape, written here so
- * no test fetches a live site: the link blue outnumbers the yellow ten to one.
+ * A bank's stylesheet paints its link blue on every anchor and its brand on one header and one
+ * button, which is why counting tokens read https://www.commbank.com.au as blue. This fixture
+ * is that shape, written here so no test fetches a live site.
  */
 const BANK_CSS = `
 :root { --cba-black: #000000; --cba-white: #ffffff; }

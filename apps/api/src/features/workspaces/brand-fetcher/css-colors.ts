@@ -104,10 +104,9 @@ export function rulesOf(css: string): Rule[] {
 }
 
 /**
- * What a colour is doing where it was found. A brand colour is the one a site paints its
- * header, its navigation and its buttons with; the colour of body text and of links is
- * the one most sites repeat most often, which is why frequency alone reads a link blue
- * as the brand.
+ * What a colour is doing where it was found. A site paints its brand on headers, navigation
+ * and buttons; it repeats its text and link colours most, which is why frequency alone
+ * reads a link blue as the brand.
  */
 const ROLE_WEIGHTS = {
   logo: 11,
