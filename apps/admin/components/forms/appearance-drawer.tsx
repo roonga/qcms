@@ -14,11 +14,14 @@ import {
   themeSwatch,
   type DerivedTheme,
   type ThemeOption,
+  type FaceChoice,
+  type ThemeSeed,
 } from "@/lib/forms/appearance-edit";
 import { contrastFailureSentence } from "@/lib/forms/appearance-report";
 import type {
   CreateThemeState,
   DeriveThemeState,
+  ThemePaletteState,
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
 import {
@@ -44,10 +47,7 @@ import { t, type MessageKey } from "@/lib/i18n/en";
 
 import { AppearanceDerive } from "./appearance-derive";
 
-export interface FaceChoice {
-  readonly key: string;
-  readonly label: string;
-}
+export type { FaceChoice } from "@/lib/forms/appearance-edit";
 
 const LOCK_REASON_ID = "qcms-appearance-lock-reason";
 const UNSAVED_ID = "qcms-appearance-unsaved";
@@ -214,6 +214,7 @@ export function AppearanceDrawer({
   onThemeNameTaken,
   onDeriveDropped,
   onDerive,
+  onPalette,
   onCreateTheme,
   onPreview,
   onSave,
@@ -235,6 +236,8 @@ export function AppearanceDrawer({
   /** Dropping a derived look unpublishes it, so no stale colours stay on offer. */
   readonly onDeriveDropped: () => void;
   readonly onDerive: (url: string) => Promise<DeriveThemeState>;
+  /** Palettes for colours the person chose, from a swatch, an adjustment or a screenshot. */
+  readonly onPalette: (seed: ThemeSeed) => Promise<ThemePaletteState>;
   readonly onCreateTheme: (
     name: string,
     look: Appearance,
@@ -248,7 +251,7 @@ export function AppearanceDrawer({
   const sizeField = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<SaveAppearanceState | undefined>(undefined);
   const [typed, setTyped] = useState<string | undefined>(undefined);
-  const [unsaved, setUnsaved] = useState<{ readonly host: string } | undefined>(undefined);
+  const [unsaved, setUnsaved] = useState<{ readonly host: string | null } | undefined>(undefined);
   const [beforeDerive, setBeforeDerive] = useState<Appearance | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -532,12 +535,14 @@ export function AppearanceDrawer({
           locked={locked}
           enabled={deriveEnabled}
           describedBy={reason}
+          faces={faces}
           handedOff={handedOffAddress}
           handedOffName={handedOffThemeName}
           onTaken={onAddressTaken}
           onNameTaken={onThemeNameTaken}
           canSave={appearance !== null}
           onDerive={onDerive}
+          onPalette={onPalette}
           onCreateTheme={(name) =>
             appearance === null
               ? Promise.resolve<CreateThemeState>({
@@ -550,6 +555,9 @@ export function AppearanceDrawer({
           onApply={(derived: DerivedTheme, host) => {
             setBeforeDerive(appearance);
             setUnsaved({ host });
+            change(appearanceFromDerived(derived, appearance));
+          }}
+          onRefine={(derived: DerivedTheme) => {
             change(appearanceFromDerived(derived, appearance));
           }}
           onDiscard={() => {

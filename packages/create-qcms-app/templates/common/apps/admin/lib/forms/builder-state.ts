@@ -226,3 +226,8 @@ export interface RevokeLinkState {
 }
 
 export const IDLE_REVOKE: RevokeLinkState = { status: "idle" };
+
+/** One palette answered for colours the person chose, which nothing has saved yet. */
+export type ThemePaletteState =
+  | { readonly status: "derived"; readonly derived: DerivedTheme }
+  | { readonly status: "error"; readonly code: string; readonly message: string };

@@ -11,11 +11,13 @@ import {
   themeSwatch,
   type DerivedTheme,
   type ThemeOption,
+  type ThemeSeed,
 } from "@/lib/forms/appearance-edit";
 import type {
   CreateThemeState,
   DeriveThemeState,
   SaveAppearanceState,
+  ThemePaletteState,
 } from "@/lib/forms/builder-state";
 import { t } from "@/lib/i18n/en";
 import { shippedThemeOptions } from "@/lib/server/appearance-options";
@@ -53,6 +55,10 @@ const LIGHTER = accent("sand");
 const DERIVED: DerivedTheme = {
   palettes: PLUM.palettes,
   face: "lexend",
+  faceCandidates: ["lexend", "system"],
+  faceMatch: "nearest",
+  candidates: [SITE_COLOUR, DARKER, LIGHTER],
+  siteFont: "Gotham Narrow",
   pageTint: true,
   logoKey: "a".repeat(64),
   corrections: [
@@ -63,6 +69,16 @@ const DERIVED: DerivedTheme = {
 };
 
 const READ: DeriveThemeState = { status: "derived", derived: DERIVED, host: "www.example.org" };
+
+/* The palette route echoes one colour, so a refinement keeps the offer the derive made. */
+function palette(primary: string): ThemePaletteState {
+  return {
+    status: "derived",
+    derived: { ...DERIVED, candidates: [primary], corrections: [], tintDropped: [] },
+  };
+}
+
+const REFINED: ThemePaletteState = palette(DARKER);
 
 const KEPT: CreateThemeState = { status: "created", themeId: "thm_read", name: "Example" };
 
@@ -89,6 +105,7 @@ function drawer(
     readonly handedOffAddress?: { readonly url: string; readonly nonce: number };
     readonly handedOffThemeName?: { readonly name: string; readonly nonce: number };
     readonly onDerive?: (url: string) => Promise<DeriveThemeState>;
+    readonly onPalette?: (seed: ThemeSeed) => Promise<ThemePaletteState>;
     readonly onCreateTheme?: (
       name: string,
       look: Appearance,
@@ -113,6 +130,7 @@ function drawer(
       onThemeNameTaken={() => undefined}
       onDeriveDropped={overrides.onDeriveDropped ?? (() => undefined)}
       onDerive={overrides.onDerive ?? (() => Promise.resolve(READ))}
+      onPalette={overrides.onPalette ?? (() => Promise.resolve(REFINED))}
       onCreateTheme={overrides.onCreateTheme ?? (() => Promise.resolve(KEPT))}
       onPreview={overrides.onPreview ?? (() => undefined)}
       onSave={overrides.onSave ?? (() => Promise.resolve(SAVED))}
@@ -180,6 +198,7 @@ function HandOffHost({
           onThemeNameTaken={() => undefined}
           onDeriveDropped={() => undefined}
           onDerive={onDerive}
+          onPalette={() => Promise.resolve(REFINED)}
           onCreateTheme={() => Promise.resolve(KEPT)}
           onPreview={() => undefined}
           onSave={() => Promise.resolve(SAVED)}
@@ -458,6 +477,121 @@ describe("reading a theme from a website", () => {
     expect(onDeriveDropped).toHaveBeenCalledTimes(1);
   });
 
+  it("offers the accents the site gave, with the top pick taken", async () => {
+    render(drawer(APPLIED));
+    await userEvent.type(address(), "https://www.example.org/");
+    await userEvent.click(getTheme());
+    const offered = await screen.findByTestId("qcms-appearance-derive-candidates");
+    const picks = within(offered).getAllByRole<HTMLInputElement>("radio");
+    expect(picks.map((pick) => pick.value)).toStrictEqual([SITE_COLOUR, DARKER, LIGHTER]);
+    expect(picks.map((pick) => pick.checked)).toStrictEqual([true, false, false]);
+    for (const pick of picks) {
+      expect(within(pick.closest("label") as HTMLElement).getByText(pick.value)).toBeTruthy();
+    }
+  });
+
+  it("previews another accent the moment it is picked, and saves nothing", async () => {
+    const onPalette = vi.fn<(seed: ThemeSeed) => Promise<ThemePaletteState>>(() =>
+      Promise.resolve(palette(LIGHTER)),
+    );
+    const onPreview = vi.fn();
+    const onSave = vi.fn(() => Promise.resolve(SAVED));
+    render(drawer(APPLIED, { onPalette, onPreview, onSave }));
+    await userEvent.type(address(), "https://www.example.org/");
+    await userEvent.click(getTheme());
+    const offered = await screen.findByTestId("qcms-appearance-derive-candidates");
+    await userEvent.click(within(offered).getByRole("radio", { name: LIGHTER }));
+    await waitFor(() => {
+      expect(onPalette).toHaveBeenCalledTimes(1);
+    });
+    expect(onPalette.mock.calls[0]?.[0]).toMatchObject({ primary: LIGHTER, face: "lexend" });
+    expect(onPreview).toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("adjusts a chosen colour on a picker and a hex field that carry the same value", async () => {
+    const onPalette = vi.fn<(seed: ThemeSeed) => Promise<ThemePaletteState>>(() =>
+      Promise.resolve(palette(DARKER)),
+    );
+    render(drawer(APPLIED, { onPalette }));
+    await userEvent.type(address(), "https://www.example.org/");
+    await userEvent.click(getTheme());
+    const adjust = await screen.findByTestId("qcms-appearance-derive-adjust");
+    expect(adjust.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(adjust);
+    expect(adjust.getAttribute("aria-expanded")).toBe("true");
+
+    const hex = screen.getByTestId<HTMLInputElement>("qcms-appearance-derive-accent-hex");
+    const picker_ = screen.getByTestId<HTMLInputElement>("qcms-appearance-derive-accent-picker");
+    expect(hex.value.toLowerCase()).toBe(picker_.value.toLowerCase());
+    await userEvent.clear(hex);
+    await userEvent.paste(DARKER);
+    await waitFor(() => {
+      expect(onPalette).toHaveBeenCalled();
+    });
+    expect(onPalette.mock.calls.at(-1)?.[0]).toMatchObject({ primary: DARKER.toLowerCase() });
+    expect(screen.getByLabelText("Page as hex")).toBeTruthy();
+    expect(screen.getByLabelText("Text as hex")).toBeTruthy();
+  });
+
+  it("recomputes what was moved against the colour now chosen", async () => {
+    render(
+      drawer(APPLIED, {
+        onPalette: () =>
+          Promise.resolve<ThemePaletteState>({
+            status: "derived",
+            derived: {
+              ...DERIVED,
+              candidates: [LIGHTER],
+              corrections: [{ palette: "light", token: "primary", from: LIGHTER, to: DARKER }],
+              tintDropped: [],
+            },
+          }),
+      }),
+    );
+    await userEvent.type(address(), "https://www.example.org/");
+    await userEvent.click(getTheme());
+    const offered = await screen.findByTestId("qcms-appearance-derive-candidates");
+    await userEvent.click(within(offered).getByRole("radio", { name: LIGHTER }));
+    await waitFor(() => {
+      expect(screen.getByTestId("qcms-appearance-derive-corrections").textContent).toContain(
+        "One colour was moved",
+      );
+    });
+    const report = screen.getByTestId("qcms-appearance-derive-corrections");
+    expect(report.textContent).toContain(`${LIGHTER} became ${DARKER} in Light mode`);
+    expect(report.textContent).not.toContain("The page tint was left off");
+  });
+
+  it("says which font the site asked for, and offers the faces nearest it", async () => {
+    render(drawer(APPLIED));
+    await userEvent.type(address(), "https://www.example.org/");
+    await userEvent.click(getTheme());
+    expect((await screen.findByTestId("qcms-appearance-derive-face-note")).textContent).toBe(
+      "Gotham Narrow is not available. The closest face is Lexend.",
+    );
+    const offered = screen.getByTestId("qcms-appearance-derive-faces");
+    const picks = within(offered).getAllByRole<HTMLInputElement>("radio");
+    expect(picks.map((pick) => pick.value)).toStrictEqual(["lexend", "system"]);
+    expect(picks.map((pick) => pick.checked)).toStrictEqual([true, false]);
+    expect(within(offered).getByText("System default").className).toContain("font-system");
+  });
+
+  it("asks for a palette in the face picked beside it", async () => {
+    const onPalette = vi.fn<(seed: ThemeSeed) => Promise<ThemePaletteState>>(() =>
+      Promise.resolve(palette(SITE_COLOUR)),
+    );
+    render(drawer(APPLIED, { onPalette }));
+    await userEvent.type(address(), "https://www.example.org/");
+    await userEvent.click(getTheme());
+    const offered = await screen.findByTestId("qcms-appearance-derive-faces");
+    await userEvent.click(within(offered).getByRole("radio", { name: "System default" }));
+    await waitFor(() => {
+      expect(onPalette).toHaveBeenCalledTimes(1);
+    });
+    expect(onPalette.mock.calls[0]?.[0]).toMatchObject({ face: "system" });
+  });
+
   it("says why an address was refused and changes nothing", async () => {
     const onPreview = vi.fn();
     render(
@@ -569,11 +703,17 @@ describe("the derive flag decides whether a website row is offered at all", () =
     expect(getTheme()).toBeTruthy();
   });
 
-  it("offers no row with the flag off, because the route it calls is not mounted", () => {
+  it("offers no address with the flag off, because the route it calls is not mounted", () => {
     render(drawer(APPLIED, { deriveEnabled: false }));
-    expect(screen.queryByText("From your website")).toBeNull();
     expect(screen.queryByTestId("qcms-appearance-derive-url")).toBeNull();
     expect(screen.queryByTestId("qcms-appearance-derive-get")).toBeNull();
+  });
+
+  it("keeps the screenshot with the flag off, which makes no outbound fetch", () => {
+    render(drawer(APPLIED, { deriveEnabled: false }));
+    expect(screen.getByText("From your website")).toBeTruthy();
+    expect(screen.getByTestId("qcms-appearance-image")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose an image" })).toBeTruthy();
   });
 
   it("keeps the workspace theme save, which is not behind that flag", () => {
@@ -604,6 +744,7 @@ describe("the derive flag decides whether a website row is offered at all", () =
         onThemeNameTaken={() => undefined}
         onDeriveDropped={() => undefined}
         onDerive={onDerive}
+        onPalette={() => Promise.resolve(REFINED)}
         onCreateTheme={() => Promise.resolve(KEPT)}
         onPreview={() => undefined}
         onSave={() => Promise.resolve(SAVED)}
