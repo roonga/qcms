@@ -163,7 +163,7 @@ test("650 leaves the version list on this screen exactly once", async ({ page })
   await page.goto(detailPath());
 
   await expect(
-    page.getByRole("navigation", { name: `${fixture.questionId} sections` }),
+    page.getByRole("navigation", { name: "Questions sections" }),
     "one version navigation on the screen",
   ).toHaveCount(1);
   await expect(

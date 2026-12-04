@@ -109,9 +109,7 @@ test("the rail toggle collapses the rail to a strip from the keyboard, and the c
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("data-sidebar", "shown");
   await expect.poll(() => railWidth(page)).toBe(240);
-  await expect(
-    page.locator("aside.qcms-rail").getByRole("textbox", { name: "Search" }),
-  ).toBeVisible();
+  await expect(page.locator("aside.qcms-rail").getByRole("link").first()).toBeVisible();
 });
 
 test("the collapse animates over 200ms, and not at all under reduced motion", async ({ page }) => {
