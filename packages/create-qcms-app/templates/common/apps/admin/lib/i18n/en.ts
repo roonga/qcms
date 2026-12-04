@@ -17,9 +17,6 @@ export const messages = {
   "rail.menu": "Menu",
   "help.label": "More information",
   "help.named": "Help: {label}",
-  /** The one row of each authoring area rail, which names the area's list. */
-  "rail.allQuestions": "All questions",
-  "rail.allForms": "All forms",
 
   "breadcrumb.label": "Breadcrumb",
 

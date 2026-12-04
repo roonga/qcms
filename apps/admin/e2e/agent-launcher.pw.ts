@@ -201,7 +201,7 @@ test("opens with Alt+Shift+A, and leaves the chord alone while a page input has 
 
   await page.goto("/questions");
   await waitForHydration(page);
-  const title = page.getByTestId("qcms-list-filters").getByRole("textbox").first();
+  const title = page.getByTestId("qcms-rail-filters").getByRole("textbox").first();
   await expect(title).toBeVisible();
   await title.click();
   await expect(title).toBeFocused();

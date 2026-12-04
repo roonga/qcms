@@ -3225,6 +3225,33 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   text-decoration: underline;
 }
 
+.qcms-rail__filters {
+  padding-inline: 0.5rem;
+  padding-block-start: 0.75rem;
+}
+.qcms-rail__filters-count {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.qcms-rail__filters-count > .qcms-tag {
+  flex-shrink: 0;
+}
+.qcms-rail__filters-apply {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.qcms-rail__filters-apply > button {
+  justify-content: center;
+}
+.qcms-rail__filters-apply > a {
+  align-self: start;
+  font-size: 13px;
+}
+
 .qcms-rail-steps {
   display: flex;
   flex-direction: column;

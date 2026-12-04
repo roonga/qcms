@@ -2,16 +2,24 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { FormsAreaRail, QuestionsAreaRail } from "./area-rails.tsx";
+import { FormsListFilters } from "./forms/forms-list-filters.tsx";
 import { WorkspacesRail } from "./membership/workspaces-rail.tsx";
 import { OperationsRail } from "./ops/operations-rail.tsx";
-import { RailFrame, RailTree } from "./rail-frame.tsx";
+import { QuestionsListFilters } from "./questions/questions-list-filters.tsx";
+import { RailCrumbsOnly, RailFrame, RailTree } from "./rail-frame.tsx";
 import { SiteRail } from "./site/site-rail.tsx";
+import { readFormListFilters } from "../lib/forms/list-filters.ts";
+import { readQuestionListFilters } from "../lib/questions/list-filters.ts";
 import { operationsRailItems } from "../lib/shell/area-rails.ts";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => null,
 }));
+
+const formFilters = readFormListFilters({});
+
+const questionFilters = readQuestionListFilters({});
 
 function itemKeys(items: readonly { readonly key: string }[]): string[] {
   return items.map((item) => item.key);
@@ -95,7 +103,7 @@ describe("an area's rail", () => {
     expect(summary.closest("summary")?.className).toContain("qcms-rail__summary--area");
   });
 
-  it("holds no filters, no actions and no back row", () => {
+  it("holds no filters, no actions and no back row outside Forms and Questions", () => {
     render(
       <RailFrame
         subject="Operations"
@@ -108,21 +116,36 @@ describe("an area's rail", () => {
     expect(rail.querySelector("a:not([data-rail-item])")).toBeNull();
   });
 
-  it("names each authoring area's list as its one row", () => {
-    const { unmount } = render(<QuestionsAreaRail />);
-    expect(railRows("qcms-questions-rail")).toEqual(["section:questions"]);
-    expect(
-      within(screen.getByTestId("qcms-questions-rail")).getByRole("link", { current: "page" })
-        .textContent,
-    ).toBe("All questions");
+  it("gives Forms and Questions their list filters and no rows, the one rail exception", () => {
+    const { unmount } = render(
+      <QuestionsAreaRail filters={<QuestionsListFilters filters={questionFilters} />} />,
+    );
+    const questions = screen.getByTestId("qcms-questions-rail");
+    expect(railRows("qcms-questions-rail")).toEqual([]);
+    expect(questions.querySelector("nav")).toBeNull();
+    expect(within(questions).getByRole("search", { name: "Filters" }).getAttribute("method")).toBe(
+      "get",
+    );
+    expect(within(questions).getByLabelText("Search")).toBeTruthy();
+    expect(within(questions).getByRole("button", { name: "Apply" })).toBeTruthy();
     unmount();
 
-    render(<FormsAreaRail />);
-    expect(railRows("qcms-forms-rail")).toEqual(["section:forms"]);
-    expect(
-      within(screen.getByTestId("qcms-forms-rail")).getByRole("link", { current: "page" })
-        .textContent,
-    ).toBe("All forms");
+    render(<FormsAreaRail filters={<FormsListFilters filters={formFilters} />} />);
+    const forms = screen.getByTestId("qcms-forms-rail");
+    expect(railRows("qcms-forms-rail")).toEqual([]);
+    expect(forms.querySelector("nav")).toBeNull();
+    expect(within(forms).getByRole("search", { name: "Filters" })).toBeTruthy();
+  });
+
+  it("names the Forms and Questions disclosure for what it holds, not for a menu", () => {
+    render(<FormsAreaRail filters={<FormsListFilters filters={formFilters} />} />);
+    expect(screen.getByTestId("qcms-rail-label").textContent).toBe("Filters");
+  });
+
+  it("draws the breadcrumb and no rail where the area has nothing to show", () => {
+    render(<RailCrumbsOnly />);
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(document.querySelector(".qcms-crumbs")).toBeTruthy();
   });
 
   it("lists the workspaces under Site configuration, with the same rows on every screen", () => {

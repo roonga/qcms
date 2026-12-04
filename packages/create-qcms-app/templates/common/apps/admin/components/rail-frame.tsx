@@ -7,19 +7,26 @@ import { t } from "@/lib/i18n/en";
 import type { CrumbNames } from "@/lib/shell/breadcrumbs";
 import { RAIL_REGION_ID } from "@/lib/sidebar";
 
-/* The rail is the area's list of screens and nothing else: no title, no filters, no actions, no
-   sub-menus and no back rows. Those belong in the content column. */
+/* The rail is the area's list of screens, with no title, no actions, no sub-menus and no back rows.
+   Filters belong in the content column, except on Forms and Questions, whose list filters are the
+   area's own primary controls and are all their rails hold. */
 export function RailFrame({
   subject,
+  menu,
   sections,
   children,
+  filters,
   crumbs,
   testId = "qcms-rail",
 }: {
   /** The rail landmark's accessible name. */
   readonly subject: string;
+  /** The disclosure's name below the sidebar breakpoint, where the rail collapses. */
+  readonly menu?: string;
   readonly sections?: ReactNode;
   readonly children?: ReactNode;
+  /** Forms and Questions only: the list's own filters. */
+  readonly filters?: ReactNode;
   readonly crumbs?: CrumbNames;
   readonly testId?: string;
 }) {
@@ -29,7 +36,7 @@ export function RailFrame({
         <PinnedDisclosure query="(min-width: 64rem)" className="qcms-rail__disclosure">
           <summary className="qcms-rail__summary qcms-rail__summary--area">
             <span className="qcms-rail__summary-text" data-testid="qcms-rail-label">
-              {t("rail.menu")}
+              {menu ?? t("rail.menu")}
             </span>
             <span className="qcms-rail__chevron" aria-hidden="true">
               {"›"}
@@ -41,12 +48,18 @@ export function RailFrame({
               <nav aria-label={t("rail.sections", { subject })}>{sections}</nav>
             )}
             {children}
+            {filters}
           </div>
         </PinnedDisclosure>
       </aside>
       <ShellBreadcrumb {...(crumbs === undefined ? {} : { names: crumbs })} />
     </>
   );
+}
+
+/** A screen whose area has no rail rows and nothing to filter: the breadcrumb row, and no rail. */
+export function RailCrumbsOnly({ crumbs }: { readonly crumbs?: CrumbNames }) {
+  return <ShellBreadcrumb {...(crumbs === undefined ? {} : { names: crumbs })} />;
 }
 
 export interface RailTreeItem {
