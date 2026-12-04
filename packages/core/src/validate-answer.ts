@@ -276,11 +276,9 @@ export function validateAnswer(
         );
       }
       /*
-       * Both bounds count the ordinary ticks alone (ADR-46), combined selections included:
-       * a selection holding the standalone option is measured by its other options, and
-       * only the `exclusive` refusal names the standalone one. The lone standalone tick
-       * waives both outright, which the minimum needs, since counting its zero ordinary
-       * ticks would refuse the very answer the option exists to allow.
+       * Both bounds count the ordinary ticks alone (ADR-46), combined selections included.
+       * The lone standalone tick waives them outright, which the minimum needs: counting
+       * its zero ordinary ticks would refuse the very answer the option exists to allow.
        */
       const ordinaryCount = parsed.data.filter((optionId) => optionId !== exclusiveId).length;
       const standsAlone = holdsExclusive && parsed.data.length === 1;

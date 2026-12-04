@@ -15,7 +15,9 @@ if (!kitchen) throw new Error("kitchen-sink v2 golden not found");
 const stepHealth = kitchen.compiled.documents.find((d) => d.stepId === "stp_history");
 if (!stepHealth) throw new Error("stp_history not found");
 
-const exclusive = loadGoldenForms().find((f) => f.version === "v5" && f.form === "exclusive-option");
+const exclusive = loadGoldenForms().find(
+  (f) => f.version === "v5" && f.form === "exclusive-option",
+);
 if (!exclusive) throw new Error("exclusive-option v5 golden not found");
 const [stepCover] = exclusive.compiled.documents;
 if (!stepCover) throw new Error("no compiled step on exclusive-option");
