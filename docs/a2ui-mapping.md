@@ -90,8 +90,10 @@ authority.
   vendored `CheckboxGroup` would be indistinguishable from a `multiChoice` (ADR-22). It
   compiles with no children, so the group name, the notice, the checkbox label and the error
   association are all props the compiler owns. The checkbox posts `"true"` and posts nothing
-  when unticked; publish refuses a consent question with no `yesLabel`, so the lexicon never
-  stands in for an agreement nobody wrote.
+  when unticked. A draft with no `yesLabel` yet compiles with the locale's affirmation in its
+  place, so the admin can preview a question part-way through being written; publish refuses
+  that question, so the lexicon never stands in for an agreement in anything a respondent
+  is served.
 - **`singleChoice` threshold: 7.** Up to 7 options render as a `RadioGroup` (all options
   visible, one tap, best for the common short list); above 7, a `Select` keeps the step
   scannable. The threshold is a compiler constant (`SINGLE_CHOICE_SELECT_THRESHOLD = 7`)

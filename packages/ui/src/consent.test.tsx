@@ -71,7 +71,7 @@ describe("the consent control is a named, described group holding one checkbox (
     const { container } = renderStep();
     const group = field(container, TERMS).querySelector("fieldset")!;
     expect(describedText(container, group, "aria-describedby")).toBe(
-      "The full terms are above this question.",
+      "These terms cover how we use your data and how long we keep it.",
     );
     expect(box(container, TERMS).getAttribute("aria-describedby")).toBeNull();
   });

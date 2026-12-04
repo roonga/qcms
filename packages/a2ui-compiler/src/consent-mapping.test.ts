@@ -18,7 +18,7 @@ const CONSENT = question({
   type: "boolean",
   questionId: "q_terms_agreed",
   label: { en: "Terms of service" },
-  help: { en: "The full terms are above this question." },
+  help: { en: "These terms cover how we use your data and how long we keep it." },
   required: true,
   yesLabel: { en: "I agree to the terms of service" },
   constraints: { requiredTrue: true },
@@ -31,7 +31,7 @@ describe("a boolean carrying requiredTrue compiles to the consent node (ADR-36)"
       type: CONSENT_NODE_TYPE,
       props: {
         label: "Terms of service",
-        description: "The full terms are above this question.",
+        description: "These terms cover how we use your data and how long we keep it.",
         name: "q_terms_agreed",
         isRequired: true,
         messages: { requiredTrue: "We need your agreement to continue" },

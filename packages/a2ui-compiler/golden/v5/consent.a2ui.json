@@ -34,7 +34,7 @@
                 "type": "Consent",
                 "props": {
                   "label": "Terms of service",
-                  "description": "The full terms are above this question.",
+                  "description": "These terms cover how we use your data and how long we keep it.",
                   "name": "q_consent_terms",
                   "isRequired": true,
                   "messages": {

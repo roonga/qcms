@@ -22,7 +22,7 @@ const CONSENT: Readonly<Record<string, unknown>> = {
   type: "boolean",
   questionId: "q_terms_agreed",
   label: { en: "Terms of service" },
-  help: { en: "The full terms are in the notice above." },
+  help: { en: "These terms cover how we use your data and how long we keep it." },
   required: true,
   yesLabel: { en: "I agree to the terms of service" },
   constraints: { requiredTrue: true },
