@@ -10,6 +10,8 @@ export default async function FormsListRailSlot({
 }) {
   await requireAdminSession();
   return (
-    <FormsAreaRail filters={<FormsListFilters filters={readFormListFilters(await searchParams)} />} />
+    <FormsAreaRail
+      filters={<FormsListFilters filters={readFormListFilters(await searchParams)} />}
+    />
   );
 }
