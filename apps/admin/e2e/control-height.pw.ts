@@ -12,6 +12,10 @@ const EMAIL = uniqueAdminEmail("controlheight1492");
 
 const WIDE = 1280;
 
+const ROOMY = 1600;
+
+const FORM_ID = "frm_auto_quote";
+
 const WORKSPACE_ID = "org_default_workspace";
 
 let totpSecret = "";
@@ -24,6 +28,7 @@ function screens(): readonly string[] {
     "/forms/new",
     "/questions/new",
     "/operations",
+    `/operations/forms/${FORM_ID}/responses`,
     "/webhooks",
     "/site/accounts",
     "/site/accounts/new",
@@ -33,8 +38,14 @@ function screens(): readonly string[] {
   ];
 }
 
-function rows(): readonly string[] {
-  return ["/operations", "/site/accounts", `/workspaces/${WORKSPACE_ID}/members`];
+/** Each filter row, and the form or group that holds it. */
+function rows(): readonly { readonly path: string; readonly testId: string }[] {
+  return [
+    { path: "/operations", testId: "qcms-list-filters" },
+    { path: "/site/accounts", testId: "qcms-list-filters" },
+    { path: `/workspaces/${WORKSPACE_ID}/members`, testId: "qcms-list-filters" },
+    { path: `/operations/forms/${FORM_ID}/responses`, testId: "qcms-response-filters" },
+  ];
 }
 
 /* Left out on purpose: the round and icon buttons, the environment chip, a row's inline act and a
@@ -50,6 +61,7 @@ async function outliers(page: Page): Promise<readonly string[]> {
       const box = node.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) return false;
       if (node.closest("[data-qcms-theme-scope]") !== null) return false;
+      if (node.closest('[aria-hidden="true"]') !== null) return false;
       if (node.closest(EXEMPT) !== null) return false;
       if (node.tagName !== "DIV" && node.closest(GROUP) !== null) return false;
       if (node instanceof HTMLInputElement)
@@ -72,23 +84,29 @@ async function outliers(page: Page): Promise<readonly string[]> {
 
 async function filterEdges(
   page: Page,
+  testId: string,
 ): Promise<readonly { readonly top: number; readonly bottom: number }[]> {
   await waitForHydration(page);
-  return page.locator('[data-testid="qcms-list-filters"]').evaluate((root) =>
-    [...root.querySelectorAll("input, button")]
+  return page.getByTestId(testId).evaluate((root) => {
+    const GROUP = '[role="group"][data-rac]';
+    return [...root.querySelectorAll(`input, button, ${GROUP}`)]
       .filter(
         (node) =>
           node.closest(".qcms-help") === null &&
+          // The kit mirrors a select and a date into an offscreen native control for form submission.
+          node.closest('[aria-hidden="true"]') === null &&
           !(
             node instanceof HTMLInputElement && ["checkbox", "radio", "hidden"].includes(node.type)
           ) &&
+          // A group is the control; what it holds is part of that one box.
+          (node.tagName === "DIV" || node.closest(GROUP) === null) &&
           node.getBoundingClientRect().height > 0,
       )
       .map((node) => {
         const box = node.getBoundingClientRect();
         return { top: Math.round(box.top), bottom: Math.round(box.bottom) };
-      }),
-  );
+      });
+  });
 }
 
 test.beforeAll(async () => {
@@ -109,11 +127,12 @@ test("1492 draws every single-line control at the admin control height", async (
 test("1492 lines a filter row's controls up on one top and one bottom", async ({ page }) => {
   test.setTimeout(600_000);
   await signInWithTotp(page, EMAIL, totpSecret);
-  await page.setViewportSize({ width: WIDE, height: 900 });
+  // Wide enough that every row here is one line; a narrower one wraps, and each line keeps its own.
+  await page.setViewportSize({ width: ROOMY, height: 900 });
 
-  for (const path of rows()) {
+  for (const { path, testId } of rows()) {
     await page.goto(path);
-    const edges = await filterEdges(page);
+    const edges = await filterEdges(page, testId);
     expect(edges.length, `${path} has a filter row`).toBeGreaterThan(1);
     expect.soft(new Set(edges.map((one) => one.top)).size, `${path} shares one top`).toBe(1);
     expect.soft(new Set(edges.map((one) => one.bottom)).size, `${path} shares one bottom`).toBe(1);

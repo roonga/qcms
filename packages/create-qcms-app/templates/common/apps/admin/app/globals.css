@@ -1768,6 +1768,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 .qcms-filters__row > .qcms-filters__cell {
   min-inline-size: 0;
 }
+/* One hint for a row, where the same sentence under each of several fields would repeat itself and
+   stand their labels off the row's own line. */
+.qcms-filters__hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  color: var(--color-text-muted);
+}
 
 .qcms-fieldset {
   display: flex;
