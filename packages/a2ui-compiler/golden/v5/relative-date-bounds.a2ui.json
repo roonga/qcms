@@ -1,0 +1,124 @@
+{
+  "documents": [
+    {
+      "stepId": "stp_dates",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h1",
+                  "size": "2xl",
+                  "weight": "bold"
+                },
+                "children": "Dates that move with today"
+              },
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Dates"
+              },
+              {
+                "type": "DatePicker",
+                "props": {
+                  "label": "Collection date",
+                  "description": "Any day from today, up to ninety days ahead.",
+                  "name": "q_rdb_collection_date",
+                  "isRequired": true,
+                  "granularity": "day",
+                  "dateBounds": {
+                    "min": {
+                      "relativeTo": "today"
+                    },
+                    "max": {
+                      "relativeTo": "today",
+                      "offset": {
+                        "unit": "days",
+                        "amount": 90
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "DatePicker",
+                "props": {
+                  "label": "Driver date of birth",
+                  "name": "q_rdb_driver_birth_date",
+                  "isRequired": true,
+                  "messages": {
+                    "max": "The named driver has to be at least eighteen"
+                  },
+                  "granularity": "day",
+                  "dateBounds": {
+                    "max": {
+                      "relativeTo": "today",
+                      "offset": {
+                        "unit": "years",
+                        "amount": -18
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "DatePicker",
+                "props": {
+                  "label": "Last service date",
+                  "name": "q_rdb_last_service_date",
+                  "granularity": "day",
+                  "minValue": "2000-01-01",
+                  "dateBounds": {
+                    "max": {
+                      "relativeTo": "today"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "DatePicker",
+                "props": {
+                  "label": "Inspection due date",
+                  "name": "q_rdb_mot_due_date",
+                  "granularity": "day",
+                  "dateBounds": {
+                    "min": {
+                      "relativeTo": "today",
+                      "offset": {
+                        "unit": "months",
+                        "amount": -6
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "compilerVersion": "0.4.0",
+  "a2uiSpecVersion": "1.0.0-preview.7"
+}

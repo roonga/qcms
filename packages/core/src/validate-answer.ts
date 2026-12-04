@@ -9,6 +9,7 @@ import {
   TextAnswerValue,
   type AnswerValue,
 } from "./answer-value.js";
+import { isRelativeDateBound, resolveDateBound, type DateBound } from "./date-bound.js";
 import { err, ok, type Result } from "./errors.js";
 import { hasAtMostDecimalPlaces } from "./internal/decimal-places.js";
 import { optionIdsOf, type QuestionDefinition } from "./question-definition.js";
@@ -17,7 +18,10 @@ import { optionIdsOf, type QuestionDefinition } from "./question-definition.js";
 // quote a constraint bound, which is definition content, but never the
 // submitted value (SECURITY_DESIGN).
 
-/** The constraint that failed, with `"encoding"` for the parse stage. */
+/**
+ * The constraint that failed, with `"encoding"` for the parse stage and
+ * `"today"` for a relative bound the caller supplied no day for (ADR-45).
+ */
 export const ValidationConstraint = z.enum([
   "encoding",
   "minLength",
@@ -31,6 +35,7 @@ export const ValidationConstraint = z.enum([
   "options",
   "minSelected",
   "maxSelected",
+  "today",
 ]);
 export type ValidationConstraint = z.infer<typeof ValidationConstraint>;
 
@@ -57,6 +62,7 @@ export const ValidationErrorCode = z.enum([
   "UNKNOWN_OPTION",
   "TOO_FEW_SELECTED",
   "TOO_MANY_SELECTED",
+  "TODAY_NOT_SUPPLIED",
 ]);
 export type ValidationErrorCode = z.infer<typeof ValidationErrorCode>;
 
@@ -189,12 +195,35 @@ function checkBounds(
 }
 
 /**
+ * The one time-dependent input validation reads (ADR-18's amendment). The kernel
+ * never reads a clock, so a relative date bound resolves only against this day.
+ */
+export interface ValidationContext {
+  readonly today?: DateAnswerValue;
+}
+
+/** `undefined` when a relative bound has no day to resolve against. */
+function resolvedDateBound(
+  bound: DateBound | undefined,
+  today: DateAnswerValue | undefined,
+): DateAnswerValue | undefined {
+  if (bound === undefined) return undefined;
+  if (!isRelativeDateBound(bound)) return bound;
+  return today === undefined ? undefined : resolveDateBound(bound, today);
+}
+
+function needsToday(bound: DateBound | undefined): boolean {
+  return bound !== undefined && isRelativeDateBound(bound);
+}
+
+/**
  * Returns the canonical value or every failed constraint, never only the first.
  * Never throws, and never checks `required`, presence being a flow concern (I9).
  */
 export function validateAnswer(
   question: QuestionDefinition,
   value: unknown,
+  context?: ValidationContext,
 ): Result<AnswerValue, readonly ValidationError[]> {
   switch (question.type) {
     case "shortText":
@@ -236,7 +265,24 @@ export function validateAnswer(
         return err([encodingError(question)]);
       }
       const { min, max } = question.constraints;
-      const errors = checkBounds(parsed.data, min, max, (bound) => String(bound));
+      const today = context?.today;
+      if (today === undefined && (needsToday(min) || needsToday(max))) {
+        return err([
+          failure(
+            "TODAY_NOT_SUPPLIED",
+            "today",
+            "This question's bound is relative to today and no day was supplied",
+          ),
+        ]);
+      }
+      // The built-in message quotes the RESOLVED date: definition content plus
+      // the day, and never the answer.
+      const errors = checkBounds(
+        parsed.data,
+        resolvedDateBound(min, today),
+        resolvedDateBound(max, today),
+        (bound) => String(bound),
+      );
       return errors.length > 0 ? err(errors) : ok(parsed.data);
     }
     case "boolean": {

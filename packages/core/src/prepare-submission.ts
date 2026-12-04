@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { AnswerValue, isBlankAnswerValue } from "./answer-value.js";
+import { AnswerValue, DateAnswerValue, isBlankAnswerValue } from "./answer-value.js";
+import { isRelativeDateBound } from "./date-bound.js";
 import { err, ok, type Result } from "./errors.js";
 import {
   EvalError,
@@ -14,7 +15,7 @@ import type { FrozenSnapshot } from "./publish-error.js";
 import type { QuestionDefinition } from "./question-definition.js";
 import { documentOrder } from "./rule-graph.js";
 import { countBounds, repeatGroups } from "./step.js";
-import { validateAnswer, ValidationError } from "./validate-answer.js";
+import { validateAnswer, ValidationError, type ValidationContext } from "./validate-answer.js";
 
 // `contentHash` is the lowercase-hex SHA-256 of the UTF-8 bytes of
 // `canonicalJson({ answers, flowState })`, the locked submission minus the hash
@@ -29,6 +30,9 @@ export const SubmissionErrorCode = z.enum([
   // A submission error rather than a validation one: an instance count is a
   // property of the roster, and `validateAnswer` is position-blind.
   "REPEAT_COUNT_OUT_OF_RANGE",
+  // The snapshot holds a relative date bound and the caller passed no day, so
+  // the sweep cannot judge it (ADR-45). Names no question and is not routable.
+  "TODAY_NOT_SUPPLIED",
 ]);
 export type SubmissionErrorCode = z.infer<typeof SubmissionErrorCode>;
 
@@ -69,6 +73,7 @@ export const SubmissionError = z.discriminatedUnion("code", [
   // Unreachable on a published snapshot, and returned rather than thrown so
   // the sweep stays total.
   z.object({ code: z.literal("FLOW_EVALUATION_FAILED"), message, cause: EvalError }),
+  z.object({ code: z.literal("TODAY_NOT_SUPPLIED"), message }),
 ]);
 export type SubmissionError = z.infer<typeof SubmissionError>;
 
@@ -88,6 +93,12 @@ export type LockedAnswer = z.infer<typeof LockedAnswer>;
 export const LockedSubmission = z.object({
   answers: z.array(LockedAnswer),
   flowState: FlowState,
+  /**
+   * The day the relative date bounds were judged on (ADR-45), inside the hashed
+   * content. Absent rather than undefined when the snapshot holds none, which
+   * keeps such a form's `contentHash` shape unchanged.
+   */
+  evaluatedOn: DateAnswerValue.optional(),
   contentHash: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type LockedSubmission = z.infer<typeof LockedSubmission>;
@@ -132,10 +143,24 @@ export async function prepareSubmission(
   snapshot: FrozenSnapshot,
   answers: AnswerMap,
   rosters?: RosterMap,
+  context?: ValidationContext,
 ): Promise<Result<LockedSubmission, readonly SubmissionError[]>> {
   const definitions = new Map<QuestionId, QuestionDefinition>(
     snapshot.questions.map((record) => [record.questionId, record.definition]),
   );
+
+  // Refused up front rather than per answered cell: an unanswered optional
+  // question would otherwise let a snapshot with a relative bound lock silently.
+  const evaluatedOn = holdsRelativeDateBound(snapshot) ? context?.today : undefined;
+  if (holdsRelativeDateBound(snapshot) && evaluatedOn === undefined) {
+    return err([
+      {
+        code: "TODAY_NOT_SUPPLIED",
+        message:
+          "This form has a date bound relative to today and no day was supplied to judge it against",
+      },
+    ]);
+  }
 
   // Judged on the question half of the key alone: an answer naming an unlisted
   // instance is a removal rather than drift, and leaves the locked set as a
@@ -190,7 +215,7 @@ export async function prepareSubmission(
     }
     // Position-blind, so a table cell validates by the same call a standalone
     // question does, which is what makes a table a presentation.
-    const validated = validateAnswer(definition, answer);
+    const validated = validateAnswer(definition, answer, context);
     if (validated.ok) {
       locked.push({
         questionId,
@@ -214,8 +239,27 @@ export async function prepareSubmission(
     return err(errors);
   }
 
-  const contentHash = await computeContentHash({ answers: locked, flowState });
-  return ok({ answers: locked, flowState, contentHash });
+  const content = {
+    answers: locked,
+    flowState,
+    ...(evaluatedOn === undefined ? {} : { evaluatedOn }),
+  };
+  const contentHash = await computeContentHash(content);
+  return ok({ ...content, contentHash });
+}
+
+// Only the pinned definitions are read, so what the lock records is a property
+// of the snapshot rather than of the answers.
+function holdsRelativeDateBound(snapshot: FrozenSnapshot): boolean {
+  return snapshot.questions.some((record) => {
+    const { definition } = record;
+    if (definition.type !== "date") return false;
+    const { min, max } = definition.constraints;
+    return (
+      (min !== undefined && isRelativeDateBound(min)) ||
+      (max !== undefined && isRelativeDateBound(max))
+    );
+  });
 }
 
 // The count comes from the roster rather than the answers, an instance with no

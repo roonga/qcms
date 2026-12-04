@@ -1,5 +1,5 @@
-import { isConsentQuestion, VALIDATION_MESSAGE_KEYS } from "@roonga/qcms-core";
-import type { LocaleCode, LocalizedText, QuestionDefinition } from "@roonga/qcms-core";
+import { isConsentQuestion, isRelativeDateBound, VALIDATION_MESSAGE_KEYS } from "@roonga/qcms-core";
+import type { DateBound, LocaleCode, LocalizedText, QuestionDefinition } from "@roonga/qcms-core";
 
 import type { A2UINode } from "./types.js";
 
@@ -105,6 +105,26 @@ function numberStep(constraints: {
   return decimalPlaces === undefined ? undefined : Number(`1e-${String(decimalPlaces)}`);
 }
 
+/**
+ * The vendored `DatePicker` takes a string bound, and a relative one is stored
+ * unresolved so the document does not depend on the publish day (ADR-45), so it
+ * travels in a QCMS wrapper prop instead.
+ */
+function literalBound(bound: DateBound | undefined): string | undefined {
+  return bound === undefined || isRelativeDateBound(bound) ? undefined : bound;
+}
+
+function relativeBounds(
+  min: DateBound | undefined,
+  max: DateBound | undefined,
+): Readonly<Record<string, DateBound>> | undefined {
+  const bounds = compact({
+    min: min !== undefined && isRelativeDateBound(min) ? min : undefined,
+    max: max !== undefined && isRelativeDateBound(max) ? max : undefined,
+  }) as Readonly<Record<string, DateBound>>;
+  return Object.keys(bounds).length === 0 ? undefined : bounds;
+}
+
 function radioChild(value: string, label: string): A2UINode {
   return { type: "Radio", props: { value, label } };
 }
@@ -150,16 +170,19 @@ export function questionToNode(
           step: numberStep(question.constraints),
         }),
       };
-    case "date":
+    case "date": {
+      const { min, max } = question.constraints;
       return {
         type: "DatePicker",
         props: compact({
           ...base,
           granularity: "day",
-          minValue: question.constraints.min,
-          maxValue: question.constraints.max,
+          minValue: literalBound(min),
+          maxValue: literalBound(max),
+          dateBounds: relativeBounds(min, max),
         }),
       };
+    }
     case "boolean": {
       const lexicon = affirmationFor(locale);
       if (isConsentQuestion(question)) {

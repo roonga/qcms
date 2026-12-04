@@ -1,0 +1,11 @@
+{
+  "type": "date",
+  "questionId": "q_rdb_collection_date",
+  "label": { "en": "Collection date" },
+  "help": { "en": "Any day from today, up to ninety days ahead." },
+  "required": true,
+  "constraints": {
+    "min": { "relativeTo": "today" },
+    "max": { "relativeTo": "today", "offset": { "unit": "days", "amount": 90 } }
+  }
+}

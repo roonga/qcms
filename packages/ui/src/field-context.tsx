@@ -32,6 +32,11 @@ export interface QcmsFieldContextValue {
   readonly locale: string;
   /** When true the adapters render uncontrolled, so the browser serializes the answer. */
   readonly native: boolean;
+  /**
+   * The SERVER's calendar day, as the step response carried it (ADR-45). A date
+   * bound relative to today resolves from this; the browser clock is never read.
+   */
+  readonly today?: string;
 }
 
 /**
@@ -90,6 +95,15 @@ export function useQcmsLocale(): string {
     throw new Error("A2UI field components must be rendered inside <A2UIStepRenderer>.");
   }
   return ctx.locale;
+}
+
+/** `undefined` where the host served no day, which leaves a relative bound undrawn. */
+export function useQcmsToday(): string | undefined {
+  const ctx = useContext(QcmsFieldContext);
+  if (ctx === null) {
+    throw new Error("A2UI field components must be rendered inside <A2UIStepRenderer>.");
+  }
+  return ctx.today;
 }
 
 export function useQcmsNativeSubmit(): boolean {

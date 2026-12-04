@@ -414,6 +414,12 @@ export const PreviewDraftResponse = z
     ),
     compilerVersion: z.string().openapi({ example: "0.1.0" }),
     a2uiSpecVersion: z.string().openapi({ example: "0.1.0" }),
+    /**
+     * The server's calendar date, YYYY-MM-DD, in the installation's `QCMS_TIME_ZONE`
+     * (ADR-45). The preview resolves a date bound relative to today from it rather than
+     * from the browser clock, so this response is `no-store`.
+     */
+    today: z.string().openapi({ example: "2026-12-04" }),
     flow: z.object({
       visibleSteps: z.array(z.string()),
       /**

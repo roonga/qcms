@@ -1,0 +1,18 @@
+{
+  "formId": "frm_relative_date_bounds",
+  "defaultLocale": "en",
+  "title": { "en": "Dates that move with today" },
+  "steps": [
+    {
+      "stepId": "stp_dates",
+      "title": { "en": "Dates" },
+      "items": [
+        { "questionId": "q_rdb_collection_date", "version": 1 },
+        { "questionId": "q_rdb_driver_birth_date", "version": 1 },
+        { "questionId": "q_rdb_last_service_date", "version": 1 },
+        { "questionId": "q_rdb_mot_due_date", "version": 1 }
+      ]
+    }
+  ],
+  "rules": []
+}

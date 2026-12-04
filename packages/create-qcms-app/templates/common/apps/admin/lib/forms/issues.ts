@@ -73,6 +73,7 @@ const ISSUE_MESSAGES: Readonly<Record<string, MessageKey>> = {
 
   MULTICHOICE_SAME_STEP_TARGET: "forms.warning.multiChoiceSameStep",
   PATTERN_CLASS_SET_AMBIGUOUS: "forms.warning.patternClassSet",
+  DATE_BOUNDS_NOT_COMPARABLE: "forms.warning.dateBoundsNotComparable",
   CONSENT_CONDITION_NEVER_MATCHES: "forms.warning.consentConditionNeverMatches",
 };
 

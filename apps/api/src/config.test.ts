@@ -781,3 +781,34 @@ describe("loadConfig - theme derive (SEC-18 S1, S2, S3, W3)", () => {
     expect(Object.keys(config.themeDerive).sort()).toStrictEqual(["allowedHosts", "proxy"]);
   });
 });
+
+describe("QCMS_TIME_ZONE - the one input to the server's calendar day (ADR-45)", () => {
+  it("defaults to UTC, so a deployment that sets nothing still has a defined day", () => {
+    expect(loadConfig(validEnv({})).timeZone).toBe("UTC");
+    expect(loadConfig(validEnv({ QCMS_TIME_ZONE: "   " })).timeZone).toBe("UTC");
+  });
+
+  it("takes an IANA zone id and trims it", () => {
+    expect(loadConfig(validEnv({ QCMS_TIME_ZONE: " Australia/Sydney " })).timeZone).toBe(
+      "Australia/Sydney",
+    );
+  });
+
+  it("refuses a zone the runtime cannot resolve, naming the variable and not the value", () => {
+    const value = "Mars/Olympus_Mons";
+    let error: unknown;
+    try {
+      loadConfig(validEnv({ QCMS_TIME_ZONE: value }));
+    } catch (err: unknown) {
+      error = err;
+    }
+    expect(error).toBeInstanceOf(ConfigError);
+    const issues = (error as ConfigError).issues.join("\n");
+    expect(issues).toContain("QCMS_TIME_ZONE");
+    expect(issues).not.toContain(value);
+  });
+
+  it("refuses a raw UTC offset, which is not a zone and does not carry daylight saving", () => {
+    expect(() => loadConfig(validEnv({ QCMS_TIME_ZONE: "GMT+10" }))).toThrow(ConfigError);
+  });
+});

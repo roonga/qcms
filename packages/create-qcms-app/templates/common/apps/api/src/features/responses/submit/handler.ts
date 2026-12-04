@@ -36,6 +36,7 @@ import {
 import { sql } from "drizzle-orm";
 import type { Context } from "hono";
 
+import { calendarDate } from "../../../clock.js";
 import type { Deps } from "../../../deps.js";
 import type { RequestDatabase } from "../../../environments.js";
 import { ApiError } from "../../../errors.js";
@@ -157,8 +158,9 @@ export function stepOfRefusal(
       return positions.find((position) => position.questionId === error.questionId)?.stepId;
     case "UNKNOWN_QUESTION":
     case "FLOW_EVALUATION_FAILED":
-      // One names an id outside the snapshot, so no step holds it; the other names
-      // nothing at all. Neither moves the respondent.
+    case "TODAY_NOT_SUPPLIED":
+      // One names an id outside the snapshot, so no step holds it; the other two name
+      // nothing at all. None moves the respondent.
       return undefined;
   }
 }
@@ -278,7 +280,9 @@ export function makeSubmitHandler(deps: Deps): RouteHandler<typeof submitRoute, 
       // ledger keeps them (I6). All three reads are one consistent view.
       const answers: AnswerMap = await latestAnswers(tx, sessionId);
       const rosters = await loadRosters(tx, sessionId, snapshot.definition.steps, answers);
-      const prepared = await prepareSubmission(snapshot, answers, rosters);
+      const prepared = await prepareSubmission(snapshot, answers, rosters, {
+        today: calendarDate(deps.clock, deps.config.timeZone),
+      });
       if (!prepared.ok) {
         // Rolls the transaction back, which had written nothing.
         throw new ApiError(

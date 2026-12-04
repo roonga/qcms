@@ -1,5 +1,6 @@
 import { t } from "../i18n/en.ts";
 
+import { relativeBoundDigest, relativeBoundOf } from "./date-bounds.ts";
 import {
   VALIDATION_MESSAGE_KEYS,
   type ChoiceOptionView,
@@ -118,12 +119,15 @@ const MESSAGE_BOUND_PARAM: Readonly<Partial<Record<ValidationMessageKey, "n" | "
   maxSelected: "n",
 };
 
-function boundFor(
-  constraints: ConstraintsView,
-  key: ValidationMessageKey,
-): string | number | undefined {
+function boundFor(constraints: ConstraintsView, key: ValidationMessageKey): string | undefined {
   const value = (constraints as Readonly<Record<string, unknown>>)[key];
-  return typeof value === "number" || typeof value === "string" ? value : undefined;
+  const relative = relativeBoundOf(value);
+  // Name the interval: the resolved day belongs to the server at validation, not to a placeholder.
+  if (relative !== undefined) {
+    return relativeBoundDigest(relative, key === "min").replace(/^(from|to) /, "");
+  }
+  if (typeof value === "number" || typeof value === "string") return String(value);
+  return undefined;
 }
 
 // Mirror respondent defaults so placeholders predict the shipped wording; keep the core and portal copies aligned.

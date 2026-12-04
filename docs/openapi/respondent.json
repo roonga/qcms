@@ -179,6 +179,11 @@
           "step": {
             "$ref": "#/components/schemas/StepDocument"
           },
+          "today": {
+            "type": "string",
+            "description": "The server's calendar date, YYYY-MM-DD, in the installation's QCMS_TIME_ZONE (ADR-45). A date bound relative to today is drawn from this and never from the respondent's clock. Responses carrying it are no-store.",
+            "example": "2026-12-04"
+          },
           "values": {
             "type": "object",
             "additionalProperties": {
@@ -247,6 +252,7 @@
         },
         "required": [
           "step",
+          "today",
           "values",
           "a2uiSpecVersion",
           "flowState",
@@ -441,6 +447,11 @@
           "step": {
             "$ref": "#/components/schemas/StepDocument"
           },
+          "today": {
+            "type": "string",
+            "description": "The server's calendar date, YYYY-MM-DD, in the installation's QCMS_TIME_ZONE (ADR-45). A date bound relative to today is drawn from this and never from the respondent's clock. Responses carrying it are no-store.",
+            "example": "2026-12-04"
+          },
           "values": {
             "type": "object",
             "additionalProperties": {
@@ -513,6 +524,7 @@
         },
         "required": [
           "step",
+          "today",
           "values",
           "a2uiSpecVersion",
           "flowState",
@@ -569,6 +581,11 @@
         "properties": {
           "step": {
             "$ref": "#/components/schemas/StepDocument"
+          },
+          "today": {
+            "type": "string",
+            "description": "The server's calendar date, YYYY-MM-DD, in the installation's QCMS_TIME_ZONE (ADR-45). A date bound relative to today is drawn from this and never from the respondent's clock. Responses carrying it are no-store.",
+            "example": "2026-12-04"
           },
           "values": {
             "type": "object",
@@ -645,6 +662,7 @@
         },
         "required": [
           "step",
+          "today",
           "values",
           "a2uiSpecVersion",
           "flowState",

@@ -59,10 +59,13 @@ is a flow concern (I9), and the submission half carries it.
   unreadable.
 - `value` - the **raw** value, handed over uncanonicalized, so NFC normalization
   and multi-choice deduplication stay part of the asserted surface.
-- `today` - **optional and absent from every scenario so far.** The resolution day
-  a bound relative to today reads (ADR-45); the format carries it from the day it
-  exists so a scenario cannot be silently reinterpreted later, and the runner
-  **refuses** a scenario carrying one until task 127 passes it through.
+- `today` - **optional**, and present only in a scenario whose definition carries a
+  date bound relative to today (ADR-45). The runner passes it through as
+  `validateAnswer`'s `ValidationContext.today`, so a scenario fixes the day it is
+  judged on and can never be silently reinterpreted on the day the suite happens to
+  run. A scenario that holds such a bound and omits `today` pins the
+  `TODAY_NOT_SUPPLIED` refusal, which is the whole point of the field being optional
+  rather than required.
 - `expected` - either `{ "ok": true, "value": <canonical> }` or
   `{ "ok": false, "errors": [...] }`.
 
@@ -71,17 +74,20 @@ is a flow concern (I9), and the submission half carries it.
 Every member of `ValidationErrorCode` has at least one scenario, which the runner
 asserts rather than trusting this table.
 
-| What it pins                                                  | Scenario                                                                                                                                                |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Absence is refused, never rewritten into a retraction         | `empty-text-is-not-an-answer`, `empty-selection-is-not-an-answer`                                                                                       |
-| The encoding stage, one per question type                     | `text-`, `number-`, `date-`, `boolean-`, `single-choice-`, `multi-choice-encoding-refused`                                                              |
-| The text constraints and their order                          | `text-below-min-length`, `text-above-max-length`, `text-pattern-mismatch`, `text-every-failed-constraint-reported`                                      |
-| The number bounds, inclusive, and whole numbers               | `number-below-min`, `number-above-max`, `number-at-its-bounds-accepted`, `number-not-an-integer`                                                        |
-| A decimal scale, and the magnitudes where it cannot refuse    | the `number-decimal-places-` scenarios                                                                                                                  |
-| The date bounds as calendar order, inclusive, over a leap day | `date-below-min`, `date-above-max`, `date-at-its-bounds-accepted`                                                                                       |
-| Consent takes agreement alone, and refuses a posted refusal   | `consent-accepts-true`, `consent-refuses-false`                                                                                                         |
-| The option set and the count bounds                           | `single-choice-unknown-option`, `multi-choice-unknown-option`, `too-few-selected`, `too-many-selected`, `multi-choice-every-failed-constraint-reported` |
-| What the ledger stores for an accepted answer                 | `text-is-nfc-normalized`, `text-is-never-trimmed`, `multi-choice-is-deduplicated`                                                                       |
+| What it pins                                                   | Scenario                                                                                                                                                                                                                    |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Absence is refused, never rewritten into a retraction          | `empty-text-is-not-an-answer`, `empty-selection-is-not-an-answer`                                                                                                                                                           |
+| The encoding stage, one per question type                      | `text-`, `number-`, `date-`, `boolean-`, `single-choice-`, `multi-choice-encoding-refused`                                                                                                                                  |
+| The text constraints and their order                           | `text-below-min-length`, `text-above-max-length`, `text-pattern-mismatch`, `text-every-failed-constraint-reported`                                                                                                          |
+| The number bounds, inclusive, and whole numbers                | `number-below-min`, `number-above-max`, `number-at-its-bounds-accepted`, `number-not-an-integer`                                                                                                                            |
+| A decimal scale, and the magnitudes where it cannot refuse     | the `number-decimal-places-` scenarios                                                                                                                                                                                      |
+| The date bounds as calendar order, inclusive, over a leap day  | `date-below-min`, `date-above-max`, `date-at-its-bounds-accepted`                                                                                                                                                           |
+| A date bound relative to today, on each side of where it lands | `date-relative-max-the-day-before`, `date-relative-max-on-the-day`, `date-relative-max-the-day-after`, `date-relative-day-offset-window-refuses-past-its-end`                                                               |
+| A month or year offset clamping, and a leap day                | `date-relative-month-offset-clamps-to-month-end`, `date-relative-month-offset-refuses-the-day-before-the-clamp`, `date-relative-year-offset-leap-day-accepted`, `date-relative-year-offset-leap-day-refused-the-day-before` |
+| A relative bound judged with no day supplied                   | `date-relative-bound-without-today`                                                                                                                                                                                         |
+| Consent takes agreement alone, and refuses a posted refusal    | `consent-accepts-true`, `consent-refuses-false`                                                                                                                                                                             |
+| The option set and the count bounds                            | `single-choice-unknown-option`, `multi-choice-unknown-option`, `too-few-selected`, `too-many-selected`, `multi-choice-every-failed-constraint-reported`                                                                     |
+| What the ledger stores for an accepted answer                  | `text-is-nfc-normalized`, `text-is-never-trimmed`, `multi-choice-is-deduplicated`                                                                                                                                           |
 
 ## Adding a scenario
 

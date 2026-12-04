@@ -1,0 +1,23 @@
+{
+  "description": "A relative bound validated with no day is a typed failure, never a silent pass",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    },
+    "constraints": {
+      "max": { "relativeTo": "today" }
+    }
+  },
+  "value": "2026-12-05",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "TODAY_NOT_SUPPLIED",
+        "constraint": "today"
+      }
+    ]
+  }
+}

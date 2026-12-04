@@ -1,11 +1,23 @@
 "use client";
 
-import { compilesUnderV, toVSafePattern } from "@roonga/qcms-ui";
+import { compilesUnderV, resolveRelativeDateBound, toVSafePattern } from "@roonga/qcms-ui";
 import { useState } from "react";
 
 import { FieldHelp } from "@/components/help-tip";
 import { Button, Checkbox, DatePicker, NumberField, Select, TextField } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n/en";
+import { DEFAULT_LOCALE, formatDay } from "@/lib/i18n/format";
+import {
+  DATE_BOUND_MODES,
+  DATE_OFFSET_CAPS,
+  dateBoundMode,
+  fixedBoundOf,
+  offsetDraftOf,
+  offsetFromDraft,
+  relativeBoundOf,
+  type DateBoundMode,
+  type OffsetDraft,
+} from "@/lib/questions/date-bounds";
 import { PATTERN_INPUT_LIMIT } from "@/lib/questions/definition";
 import { fieldErrorProps, optionalProp } from "@/lib/questions/errors";
 import {
@@ -13,7 +25,14 @@ import {
   formatPatternNamed,
   type FormatPatternName,
 } from "@/lib/questions/format-patterns";
-import type { ConstraintsView, DefinitionIssue, QuestionType } from "@/lib/questions/types";
+import {
+  DATE_OFFSET_UNITS,
+  type ConstraintsView,
+  type DateOffsetUnit,
+  type DefinitionIssue,
+  type QuestionType,
+  type RelativeDateBoundView,
+} from "@/lib/questions/types";
 
 interface PanelProps {
   readonly constraints: ConstraintsView;
@@ -21,6 +40,8 @@ interface PanelProps {
   readonly issues: ReadonlyMap<string, DefinitionIssue[]>;
   readonly isFrozen: boolean;
   readonly onApplyFormat?: ((name: FormatPatternName) => void) | undefined;
+  // The server's day. Absent before a question is saved, when no response has carried one.
+  readonly today?: string | undefined;
 }
 
 /* A cleared NumberField reports NaN, meaning no constraint rather than zero. */
@@ -333,28 +354,169 @@ function NumberPanel(props: PanelProps) {
   );
 }
 
-function DatePanel({ constraints, onChange, issues, isFrozen }: PanelProps) {
+const BOUND_MODE_LABELS: Readonly<Record<DateBoundMode, MessageKey>> = {
+  none: "questions.constraint.boundModeNone",
+  fixed: "questions.constraint.boundModeFixed",
+  today: "questions.constraint.boundModeToday",
+  offset: "questions.constraint.boundModeOffset",
+};
+
+/* A patch rather than a bound: one end's value is a day or a relative object, and a single
+   returned shape keeps the two out of one union. */
+function boundPatch(
+  field: "min" | "max",
+  mode: DateBoundMode,
+  draft: OffsetDraft,
+  fixed: string | null,
+): Partial<ConstraintsView> {
+  if (mode === "none") return { [field]: undefined };
+  if (mode === "fixed") return { [field]: fixed ?? undefined };
+  if (mode === "today") return { [field]: { relativeTo: "today" } };
+  const offset = offsetFromDraft(draft);
+  return {
+    [field]: offset === undefined ? { relativeTo: "today" } : { relativeTo: "today", offset },
+  };
+}
+
+/* The resolved day is the server's, passed in: resolving a bound on the browser's clock would show the
+   author a date the API never judged against. */
+function ResolvedBound({
+  bound,
+  today,
+}: {
+  readonly bound: RelativeDateBoundView;
+  readonly today: string | undefined;
+}) {
+  if (today === undefined) return null;
+  const resolved = resolveRelativeDateBound(bound, today);
+  return (
+    <p
+      aria-live="polite"
+      className="text-sm text-(--color-text-muted)"
+      data-testid="qcms-bound-resolved"
+    >
+      {resolved === undefined
+        ? t("questions.constraint.boundResolvesPending")
+        : t("questions.constraint.boundResolves", {
+            value: formatDay(resolved, { locale: DEFAULT_LOCALE, timeZone: "UTC" }, resolved),
+          })}
+    </p>
+  );
+}
+
+function DateBoundField({
+  field,
+  label,
+  constraints,
+  onChange,
+  issues,
+  isFrozen,
+  today,
+}: PanelProps & { readonly field: "min" | "max"; readonly label: string }) {
+  const value = constraints[field];
+  const [mode, setMode] = useState<DateBoundMode>(dateBoundMode(value));
+  const draft = offsetDraftOf(value);
+  const fixed = fixedBoundOf(value);
+  const relative = relativeBoundOf(value);
+
+  function write(patch: Partial<ConstraintsView>): void {
+    onChange({ ...constraints, ...patch });
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Select
+        label={`${label}: ${t("questions.constraint.boundMode")}`}
+        isDisabled={isFrozen}
+        value={mode}
+        items={DATE_BOUND_MODES.map((one) => ({ label: t(BOUND_MODE_LABELS[one]), value: one }))}
+        onChange={(next) => {
+          const chosen = next as DateBoundMode;
+          setMode(chosen);
+          write(boundPatch(field, chosen, draft, fixed));
+        }}
+      />
+      {mode === "fixed" && (
+        /* Pass null for an unset controlled date; omitting value makes the field uncontrolled. */
+        <DatePicker
+          label={label}
+          isDisabled={isFrozen}
+          value={fixed}
+          {...fieldErrorProps(issues, `constraints.${field}`)}
+          onChange={(next) => {
+            write({ [field]: next === "" ? undefined : next });
+          }}
+        />
+      )}
+      {mode === "offset" && (
+        <>
+          <NumberField
+            label={t("questions.constraint.boundAmount")}
+            isDisabled={isFrozen}
+            step={1}
+            minValue={1}
+            maxValue={DATE_OFFSET_CAPS[draft.unit]}
+            value={numberOrNaN(draft.magnitude)}
+            {...fieldErrorProps(issues, `constraints.${field}.offset.amount`)}
+            onChange={(next) => {
+              write(boundPatch(field, "offset", { ...draft, magnitude: next }, fixed));
+            }}
+          />
+          <Select
+            label={t("questions.constraint.boundUnit")}
+            isDisabled={isFrozen}
+            value={draft.unit}
+            items={DATE_OFFSET_UNITS.map((unit) => ({
+              label: t(`questions.constraint.boundUnit${UNIT_SUFFIX[unit]}`),
+              value: unit,
+            }))}
+            onChange={(next) => {
+              write(boundPatch(field, "offset", { ...draft, unit: next as DateOffsetUnit }, fixed));
+            }}
+          />
+          <Select
+            label={t("questions.constraint.boundDirection")}
+            isDisabled={isFrozen}
+            value={draft.direction}
+            items={[
+              {
+                label: t("questions.constraint.boundDirectionBefore"),
+                value: "before",
+              },
+              { label: t("questions.constraint.boundDirectionAfter"), value: "after" },
+            ]}
+            onChange={(next) => {
+              write(
+                boundPatch(
+                  field,
+                  "offset",
+                  { ...draft, direction: next === "before" ? "before" : "after" },
+                  fixed,
+                ),
+              );
+            }}
+          />
+        </>
+      )}
+      {relative !== undefined && <ResolvedBound bound={relative} today={today} />}
+    </div>
+  );
+}
+
+const UNIT_SUFFIX: Readonly<Record<DateOffsetUnit, "Days" | "Months" | "Years">> = {
+  days: "Days",
+  months: "Months",
+  years: "Years",
+};
+
+function DatePanel(props: PanelProps) {
   return (
     <div className="qcms-constraints">
-      {/* Pass null for an unset controlled date; omitting value makes the field uncontrolled. */}
-      <DatePicker
-        label={t("questions.constraint.earliest")}
-        isDisabled={isFrozen}
-        value={typeof constraints.min === "string" ? constraints.min : null}
-        {...fieldErrorProps(issues, "constraints.min")}
-        onChange={(next) => {
-          onChange({ ...constraints, min: next === "" ? undefined : next });
-        }}
-      />
-      <DatePicker
-        label={t("questions.constraint.latest")}
-        isDisabled={isFrozen}
-        value={typeof constraints.max === "string" ? constraints.max : null}
-        {...fieldErrorProps(issues, "constraints.max")}
-        onChange={(next) => {
-          onChange({ ...constraints, max: next === "" ? undefined : next });
-        }}
-      />
+      <DateBoundField {...props} field="min" label={t("questions.constraint.earliest")} />
+      <DateBoundField {...props} field="max" label={t("questions.constraint.latest")} />
+      <p className="qcms-constraints__wide text-sm text-(--color-text-muted)">
+        {t("questions.constraint.boundHint")}
+      </p>
     </div>
   );
 }

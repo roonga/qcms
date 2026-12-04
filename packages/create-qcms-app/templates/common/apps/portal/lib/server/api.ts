@@ -74,6 +74,11 @@ export type ApiProgressMode = "side-rail" | "top-indicator" | "none";
 
 export interface StepResponse {
   readonly step: ApiStepDocument | null;
+  /**
+   * The server's calendar day (ADR-45). A date bound relative to today is drawn from it,
+   * so the browser clock never decides what the respondent is offered.
+   */
+  readonly today: string;
   readonly values: ApiHeldValues;
   readonly a2uiSpecVersion: string;
   readonly flowState: ApiFlowState;

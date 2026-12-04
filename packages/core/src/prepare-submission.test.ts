@@ -306,6 +306,121 @@ describe("prepareSubmission - blank text does not satisfy required (issue #128)"
   });
 });
 
+describe("prepareSubmission - the day a relative date bound was judged on (ADR-45)", () => {
+  const DOB: QuestionId = asQuestionId("q_dob");
+
+  function snapshotWithDateBound(constraints: Record<string, unknown>): FrozenSnapshot {
+    const definition = makeQuestion({
+      type: "date",
+      questionId: "q_dob",
+      label: { en: "Date of birth" },
+      required: true,
+      constraints,
+    });
+    const form = parseFormDefinition({
+      formId: "frm_relative_bound",
+      defaultLocale: "en",
+      title: { en: "Relative bound" },
+      steps: [
+        {
+          stepId: "stp_one",
+          title: { en: "One" },
+          items: [{ questionId: "q_dob", version: 1 }],
+        },
+      ],
+      rules: [],
+    });
+    if (!form.ok) throw new Error("test form did not parse");
+    const compiled = compileDraft({
+      definition: form.value,
+      resolveQuestion: (questionId, version) =>
+        questionId === DOB && version === 1
+          ? { questionId: DOB, version: 1, definition }
+          : undefined,
+      publishedQuestionVersions: new Map([[DOB, new Set([1])]]),
+    });
+    if (!compiled.ok)
+      throw new Error(`test form did not compile: ${JSON.stringify(compiled.error)}`);
+    return compiled.value.snapshot;
+  }
+
+  const relative = () => snapshotWithDateBound({ max: { relativeTo: "today" } });
+  const literal = () => snapshotWithDateBound({ max: "2100-12-31" });
+  const answers = (value: string) => answersOf([["q_dob", value]]);
+
+  it("records the day inside the hashed content when the snapshot holds one", async () => {
+    const result = await prepareSubmission(relative(), answers("2026-12-04"), undefined, {
+      today: "2026-12-04",
+    });
+    if (!result.ok) throw new Error(`expected ok, got ${JSON.stringify(result.error)}`);
+    expect(result.value.evaluatedOn).toBe("2026-12-04");
+    expect(LockedSubmission.safeParse(result.value).success).toBe(true);
+    const rederived = await computeContentHash({
+      answers: result.value.answers,
+      flowState: result.value.flowState,
+      evaluatedOn: result.value.evaluatedOn,
+    });
+    expect(rederived).toBe(result.value.contentHash);
+  });
+
+  it("hashes two different days differently, so the lock cannot be replayed onto another", async () => {
+    const first = await prepareSubmission(relative(), answers("2026-12-03"), undefined, {
+      today: "2026-12-04",
+    });
+    const second = await prepareSubmission(relative(), answers("2026-12-03"), undefined, {
+      today: "2026-12-05",
+    });
+    if (!first.ok || !second.ok) throw new Error("expected both to lock");
+    expect(first.value.contentHash).not.toBe(second.value.contentHash);
+  });
+
+  it("leaves the key absent, and the contentHash shape unchanged, for a form with no relative bound", async () => {
+    const withDay = await prepareSubmission(literal(), answers("2026-12-04"), undefined, {
+      today: "2026-12-04",
+    });
+    const withoutDay = await prepareSubmission(literal(), answers("2026-12-04"));
+    if (!withDay.ok || !withoutDay.ok) throw new Error("expected both to lock");
+    expect("evaluatedOn" in withDay.value).toBe(false);
+    expect(withDay.value.contentHash).toBe(withoutDay.value.contentHash);
+    expect(withDay.value.contentHash).toBe(
+      await computeContentHash({
+        answers: withDay.value.answers,
+        flowState: withDay.value.flowState,
+      }),
+    );
+  });
+
+  it("refuses the sweep outright when the snapshot needs a day and none was supplied", async () => {
+    const result = await prepareSubmission(relative(), answers("2026-12-04"));
+    if (result.ok) throw new Error("expected a refusal");
+    expect(result.error.map((error) => error.code)).toEqual(["TODAY_NOT_SUPPLIED"]);
+  });
+
+  it("refuses it even when the question carrying the bound is unanswered and optional", async () => {
+    const optional = snapshotWithDateBound({ min: { relativeTo: "today" } });
+    const result = await prepareSubmission(optional, answersOf([]));
+    if (result.ok) throw new Error("expected a refusal");
+    expect(result.error.map((error) => error.code)).toEqual(["TODAY_NOT_SUPPLIED"]);
+  });
+
+  it("re-validates on the submit day: an answer accepted one day fails the next", async () => {
+    const accepted = await prepareSubmission(relative(), answers("2026-12-05"), undefined, {
+      today: "2026-12-05",
+    });
+    expect(accepted.ok).toBe(true);
+    const refused = await prepareSubmission(relative(), answers("2026-12-05"), undefined, {
+      today: "2026-12-04",
+    });
+    if (refused.ok) throw new Error("expected a refusal");
+    expect(
+      refused.error.map((error) => [
+        error.code,
+        "errors" in error ? error.errors.map((entry) => entry.code) : [],
+      ]),
+    ).toEqual([["INVALID_ANSWER", ["VALUE_ABOVE_MAX"]]]);
+  });
+});
+
 describe("prepareSubmission - a decimal scale is enforced again at the sweep", () => {
   function scaledSnapshot(): FrozenSnapshot {
     const definition = parseFormDefinition({

@@ -722,6 +722,7 @@ export function BuilderPreview({
                         }}
                         locale={previewLocale}
                         headingLevelOffset={1}
+                        today={state.preview.today}
                       />
                       {!hasVisibleQuestion(
                         shown,
