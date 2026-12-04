@@ -202,8 +202,11 @@ test("the consent group consumes the type, spacing and colour tokens", async ({ 
 
   expect(await px(legend, "font-size")).toBeCloseTo(16, 0);
   expect(await px(legend, "margin-bottom")).toBeCloseTo(8, 0);
-  expect(await px(description, "font-size")).toBeCloseTo(14, 0);
-  expect(await px(description, "margin-bottom")).toBeCloseTo(8, 0);
+  const descriptionSize = await px(description, "font-size");
+  expect(descriptionSize).toBeCloseTo(14, 0);
+  // The content column's WCAG 1.4.12 paragraph rule outranks the control's own margin by
+  // specificity, so the description keeps the 2em floor rather than the stack step.
+  expect(await px(description, "margin-bottom")).toBeGreaterThanOrEqual(2 * descriptionSize);
 
   await page.evaluate(() => {
     const root = document.documentElement;
@@ -215,6 +218,7 @@ test("the consent group consumes the type, spacing and colour tokens", async ({ 
   expect(await px(legend, "font-size")).toBeCloseTo(24, 0);
   expect(await px(legend, "margin-bottom")).toBeCloseTo(20, 0);
   expect(await px(description, "font-size")).toBeCloseTo(20, 0);
+  expect(await px(description, "margin-bottom")).toBeCloseTo(40, 0);
   expect(await computed(description, "color")).toBe("rgb(1, 2, 3)");
 
   // The shared High-contrast edge rule must reach the agreement box, which is the only
