@@ -58,6 +58,15 @@ const DATE_PARTS = Object.entries(NATIVE_DATE_PART_PREFIX) as readonly (readonly
 ])[];
 
 /**
+ * One checkbox posts one value, so exactly one value equal to the box's own is the only
+ * agreement: a repeated field pairing it with another is crafted, not agreed.
+ */
+function decodeConsent(raws: readonly string[]): true | undefined {
+  if (raws.length !== 1) return undefined;
+  return raws[0] === CONSENT_TRUE_VALUE ? true : undefined;
+}
+
+/**
  * Coercion only, never a validity judgement. `undefined` means the field carried no
  * answer, which the caller reads as a clear or as silence depending on the marker.
  */
@@ -87,11 +96,8 @@ function decodeValue(
       if (raw === "false") return false;
       return raw;
     }
-    // One checkbox posts one value, so exactly one value equal to the box's own is the
-    // only agreement: a repeated field pairing it with another is crafted, not agreed.
-    // The caller reads the absence as a clear or as silence by the marker.
     case "consent":
-      return raws.length === 1 && raws[0] === CONSENT_TRUE_VALUE ? true : undefined;
+      return decodeConsent(raws);
     case "string": {
       const raw = raws[0];
       return raw === undefined || raw === "" ? undefined : raw;
