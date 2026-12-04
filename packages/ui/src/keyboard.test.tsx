@@ -15,6 +15,15 @@ if (!kitchen) throw new Error("kitchen-sink v2 golden not found");
 const stepHealth = kitchen.compiled.documents.find((d) => d.stepId === "stp_history");
 if (!stepHealth) throw new Error("stp_history not found");
 
+const consent = loadGoldenForms().find((f) => f.version === "v5" && f.form === "consent");
+if (!consent) throw new Error("consent v5 golden not found");
+const stepAgreements = consent.compiled.documents.find((d) => d.stepId === "stp_agreements");
+if (!stepAgreements) throw new Error("stp_agreements not found");
+
+function agreementBox(groupName: RegExp): HTMLElement {
+  return within(screen.getByRole("group", { name: groupName })).getByRole("checkbox");
+}
+
 // Use a file-level budget because rendering cost scales with runner CPU share.
 describe("kitchen-sink keyboard walkthrough", { timeout: 30_000 }, () => {
   it("Tab visits every control in document order and never the honeypot", async () => {
@@ -76,5 +85,52 @@ describe("kitchen-sink keyboard walkthrough", { timeout: 30_000 }, () => {
 
     await user.keyboard(" ");
     expect(isChecked(diabetes)).toBe(false);
+  });
+});
+
+describe("consent keyboard walkthrough", { timeout: 30_000 }, () => {
+  it("Tab visits one box per agreement, each inside its own named group", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ControlledHost document={stepAgreements} />);
+
+    const expected = [
+      agreementBox(/Terms of service/),
+      agreementBox(/Privacy notice/),
+      screen.getByRole("radio", { name: "Yes, send me offers" }),
+    ];
+
+    for (const element of expected) {
+      await user.tab();
+      expect(document.activeElement).toBe(element);
+    }
+
+    const honeypot = container.querySelector('input[name="website"]');
+    expect(honeypot).not.toBeNull();
+    await user.tab();
+    expect(document.activeElement).not.toBe(honeypot);
+  });
+
+  it("Space commits the agreement and pressing it again retracts it", async () => {
+    const user = userEvent.setup();
+    const posted: Array<unknown> = [];
+    render(
+      <ControlledHost
+        document={stepAgreements}
+        onChange={(name, value) => {
+          if (name === "q_consent_terms") posted.push(value);
+        }}
+      />,
+    );
+
+    const terms = agreementBox(/Terms of service/);
+    terms.focus();
+    expect(document.activeElement).toBe(terms);
+
+    await user.keyboard(" ");
+    expect(isChecked(terms)).toBe(true);
+
+    await user.keyboard(" ");
+    expect(isChecked(terms)).toBe(false);
+    expect(posted).toEqual([true, undefined]);
   });
 });

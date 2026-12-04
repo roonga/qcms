@@ -7,6 +7,7 @@ import { readFixtures } from "./support/fixtures.js";
 import { ACCIDENT_LABEL, startAnonymousFlow } from "./support/flow.js";
 import { expect, test } from "./support/gates.js";
 import { HARNESS_CORNERS, HARNESS_THEME, PORTAL_PORT } from "./support/harness-config.js";
+import { waitForHydration } from "./support/hydration.js";
 import { KS, startKitchenSink } from "./support/kitchen-sink.js";
 import { walkToCoverStep } from "./support/no-js.js";
 import { starveScripts } from "./support/script-starve.js";
@@ -179,6 +180,50 @@ test("vendored controls consume the spacing tokens", async ({ page }) => {
   );
   const box = await input.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(24);
+});
+
+test("the consent group consumes the type, spacing and colour tokens", async ({ page }) => {
+  const { consentSlug } = readFixtures();
+  await page.goto(`/f/${consentSlug}`);
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.waitForURL(/\/s\/ses_/);
+  await waitForHydration(page);
+
+  const field = page.locator('[data-qcms-field="q_cs_terms"]');
+  const group = field.locator("fieldset.qcms-consent");
+  const legend = field.locator("legend.qcms-consent__legend");
+  const description = field.locator("p.qcms-consent__description");
+  await expect(legend).toBeVisible();
+  await expect(description).toBeVisible();
+
+  // The group names and describes the question; it is not a second card around it.
+  expect(await px(group, "border-top-width")).toBeCloseTo(0, 0);
+  expect(await px(group, "padding-top")).toBeCloseTo(0, 0);
+
+  expect(await px(legend, "font-size")).toBeCloseTo(16, 0);
+  expect(await px(legend, "margin-bottom")).toBeCloseTo(8, 0);
+  expect(await px(description, "font-size")).toBeCloseTo(14, 0);
+  expect(await px(description, "margin-bottom")).toBeCloseTo(8, 0);
+
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--space-stack", "1.25rem");
+    root.style.setProperty("--type-label", "1.5rem");
+    root.style.setProperty("--type-hint", "1.25rem");
+    root.style.setProperty("--color-text-muted", "rgb(1, 2, 3)");
+  });
+  expect(await px(legend, "font-size")).toBeCloseTo(24, 0);
+  expect(await px(legend, "margin-bottom")).toBeCloseTo(20, 0);
+  expect(await px(description, "font-size")).toBeCloseTo(20, 0);
+  expect(await computed(description, "color")).toBe("rgb(1, 2, 3)");
+
+  // The shared High-contrast edge rule must reach the agreement box, which is the only
+  // border the control draws.
+  await applyAppearance(page, { mode: "hc" });
+  const indicators = await field
+    .locator("label[data-rac] > div")
+    .evaluateAll((boxes) => boxes.map((box) => getComputedStyle(box).borderTopWidth));
+  expect(indicators).toContain("2px");
 });
 
 test("the WCAG 1.4.12 floors hold on rendered text", async ({ page }) => {
