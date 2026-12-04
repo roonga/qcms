@@ -172,20 +172,28 @@ export function usageOfTrace(trace: ScenarioTrace): Usage {
   return sumUsage(trace.turns.map((turn) => usageOfTurn(turn)));
 }
 
+/** What the panel puts a row of its own between two blocks for: a tool step, or thinking. */
+function splitsBlocks(event: AssistEvent): boolean {
+  if (event.type === "reasoning") return event.delta !== "";
+  return event.type === "status" && event.phase === "tool";
+}
+
 /**
  * The text the person reads: one block per text segment, joined as `turnText` in
- * `apps/admin/lib/forms/assist-turn.ts` joins them for the history. Deltas of one segment are
- * that block arriving in pieces, so only those join with nothing between them.
+ * `apps/admin/lib/forms/assist-turn.ts` joins them for the history, and split where
+ * `applyTurnEvent` beside it splits a segment. Deltas of one segment are that block arriving
+ * in pieces, so only those join with nothing between them.
  */
 export function replyOf(turn: TurnTrace): string {
   const blocks: string[] = [];
-  // The segment the last block still takes deltas from; a step between two deltas closes it.
+  // The segment the last block still takes deltas from; a segment of another kind closes it.
   let open: string | null | undefined;
   for (const event of turn.events) {
     if (event.type !== "text") {
-      open = undefined;
+      if (splitsBlocks(event)) open = undefined;
       continue;
     }
+    if (event.delta === "") continue;
     const last = blocks.at(-1);
     if (open !== undefined && open === (event.segment ?? null) && last !== undefined) {
       blocks[blocks.length - 1] = last + event.delta;

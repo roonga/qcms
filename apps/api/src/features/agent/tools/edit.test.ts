@@ -164,7 +164,7 @@ describe("the builder's step, rule and copy edits", () => {
       refusal(
         applyBuilderEdit(draft(), "step", { action: "add", stepId: "stp_c", step: empty }, 0),
       ),
-    ).not.toBe("");
+    ).toContain(">=1 items");
   });
 
   it("keeps a step's id bound to its argument and a form's last step in place", () => {

@@ -100,6 +100,30 @@ describe("what the trace settles about a turn", () => {
     expect(replyOf(interrupted)).toBe("I'm reading the draft.\n\nIt has two steps.");
   });
 
+  it("starts a new block where thinking interrupts one segment", () => {
+    const thought = spoke([
+      { type: "text", delta: "I'm reading the draft.", segment: "seg_1" },
+      { type: "reasoning", delta: "the second step is empty" },
+      { type: "reasoning-end" },
+      { type: "text", delta: "It has two steps.", segment: "seg_1" },
+    ]);
+
+    expect(replyOf(thought)).toBe("I'm reading the draft.\n\nIt has two steps.");
+  });
+
+  it("keeps one segment whole through anything that shows no row of its own", () => {
+    const quiet = spoke([
+      { type: "text", delta: "Two ", segment: "seg_1" },
+      { type: "text", delta: "", segment: "seg_2" },
+      { type: "status", phase: "thinking" },
+      { type: "tool-outcome", step: 1, outcome: "done" },
+      { type: "reasoning", delta: "" },
+      { type: "text", delta: "steps.", segment: "seg_1" },
+    ]);
+
+    expect(replyOf(quiet)).toBe("Two steps.");
+  });
+
   it("leaves no separator where a block holds nothing", () => {
     const padded = spoke([
       { type: "text", delta: "", segment: "seg_1" },
