@@ -15,12 +15,7 @@ import type { ReencodedLogo } from "./brand-fetcher/port.js";
 import { checkUrl } from "./brand-fetcher/policy.js";
 import { sha256Hex } from "./logo-digest.js";
 import { requireOpenWorkspace } from "./resolve.js";
-import {
-  DeriveThemeBody,
-  DeriveThemeResponse,
-  SiteFontName,
-  WorkspaceIdParam,
-} from "./schema.js";
+import { DeriveThemeBody, DeriveThemeResponse, SiteFontName, WorkspaceIdParam } from "./schema.js";
 
 const fail = {
   noPrincipal: (): ApiError =>
