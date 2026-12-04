@@ -4998,9 +4998,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border-width: 2px;
 }
 
-/* A flex row, not a grid: an `auto` grid column squeezed the glyph narrower than it is tall, which is
-   the oval. The field takes the room and the glyph takes none, on the label's line. */
+/* The glyph sits at the end of the label's line and out of the flow: a column of its own, however
+   narrow, ends the control short of the ones beside it. The label reserves its room instead. */
 .qcms-field-help {
+  position: relative;
   display: flex;
   align-items: flex-start;
 }
@@ -5008,9 +5009,13 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   flex: 1 1 auto;
   min-inline-size: 0;
 }
+.qcms-field-help > :first-child > label {
+  padding-inline-end: 1.75rem;
+}
 .qcms-field-help > .qcms-help {
-  flex: none;
-  margin-block-start: 0.125rem;
+  position: absolute;
+  inset-block-start: 0.125rem;
+  inset-inline-end: 0;
 }
 
 /* The glyph's own 4px is the whole distance from the heading it follows, so a row that pairs the two adds
