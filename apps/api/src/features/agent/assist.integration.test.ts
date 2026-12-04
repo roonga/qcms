@@ -1412,6 +1412,15 @@ describe("the appearance lock in the builder's read context", () => {
     return from;
   }
 
+  async function lockedBuilderWalk(): Promise<number> {
+    await setWorkspaceAppearanceLock(testDb.db, SEED_WORKSPACE_ID, true);
+    try {
+      return await builderWalk();
+    } finally {
+      await setWorkspaceAppearanceLock(testDb.db, SEED_WORKSPACE_ID, false);
+    }
+  }
+
   beforeAll(async () => {
     await seedPublishedQuestion("q_lockctx", "Lock context");
     await seedForm(FORM_ID, ["q_lockctx"]);
@@ -1420,13 +1429,7 @@ describe("the appearance lock in the builder's read context", () => {
   it(
     "tells the turn the lock is on, and read_form answers the same",
     async () => {
-      await setWorkspaceAppearanceLock(testDb.db, SEED_WORKSPACE_ID, true);
-      let from = 0;
-      try {
-        from = await builderWalk();
-      } finally {
-        await setWorkspaceAppearanceLock(testDb.db, SEED_WORKSPACE_ID, false);
-      }
+      const from = await lockedBuilderWalk();
 
       expect(lastPromptText()).toContain('"appearanceLocked": true');
       expect(toolAnswer("read_form", from)).toMatchObject({ appearanceLocked: true });
