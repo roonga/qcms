@@ -171,10 +171,12 @@ test("the builder's rules card reads, and every way out of it crosses to the rul
   await expect(page.locator(`tr[data-rule-id="${anchored.replace("rule-", "")}"]`)).toBeVisible();
 
   await page.goto(`/forms/${insuranceFormId}`);
+  await waitForHydration(page);
   await page.getByTestId("qcms-rules-lens-edit").click();
   await expect(page).toHaveURL(`/forms/${insuranceFormId}/rules`, { timeout: 30_000 });
 
   await page.goto(`/forms/${insuranceFormId}`);
+  await waitForHydration(page);
   await page.getByTestId("qcms-rules-lens-add").click();
   await expect(page).toHaveURL(/\/rules(?:#new-rule)?$/u, { timeout: 30_000 });
   const minted = page.locator("section[data-rule-id]");

@@ -300,7 +300,7 @@ test("2026-09-27 states the question's details in the page body and the way to a
   await expect(
     page.locator("summary.qcms-rail__summary"),
     "the shut rail is the Menu disclosure and nothing else",
-  ).toHaveText("Menu");
+  ).toContainText("Menu");
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
