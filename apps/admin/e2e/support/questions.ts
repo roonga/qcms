@@ -144,10 +144,30 @@ export async function useRowMenu(page: Page, index: number, item: RegExp): Promi
 
 // digits uses MMDDYYYY regardless of locale. Read the actual segment order from the page,
 // not the browser locale: the application provides its own locale.
+/**
+ * A question's date bound is behind a mode select (ADR-45), so a fixed date is reachable only
+ * once that mode is chosen. Other DatePickers share these helpers and carry no mode select.
+ */
+export async function chooseBoundMode(page: Page, label: string, option: string): Promise<void> {
+  await waitForHydration(page);
+  await ensurePanel(page, "constraints");
+  const select = page.getByRole("button", {
+    name: new RegExp(`${label}: ${t("questions.constraint.boundMode")}$`, "u"),
+  });
+  await select.click();
+  await page.getByRole("option", { name: option }).click();
+}
+
 export async function fillDate(page: Page, label: string, digits: string): Promise<void> {
   await waitForHydration(page);
   // Only question-date bounds have a Constraints panel; other DatePickers share this helper too.
   await ensurePanel(page, "constraints");
+  const mode = page.getByRole("button", {
+    name: new RegExp(`${label}: ${t("questions.constraint.boundMode")}$`, "u"),
+  });
+  if ((await mode.count()) > 0) {
+    await chooseBoundMode(page, label, t("questions.constraint.boundModeFixed"));
+  }
   const group = page.getByRole("group", { name: label });
   const parts: Record<string, string> = {
     month: digits.slice(0, 2),

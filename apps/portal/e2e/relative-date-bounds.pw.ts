@@ -152,7 +152,7 @@ test("a question with one literal bound and one from today honours both", async 
   await blurActive(page);
   await accepted;
 
-  // Before the literal floor of 2000-01-01, which the relative ceiling did not displace.
+  // Below the literal floor, which the relative ceiling did not displace.
   const belowFloor = answerRefused(page);
   await typeDate(page, group, "1999-12-31");
   await blurActive(page);

@@ -278,10 +278,9 @@ function dateInputIsComplete(container: HTMLElement): boolean {
 type DatePickerProps = NonNullable<DatePickerNode["props"]>;
 
 /**
- * The bounds the vendored control is given: the stored literal ones, with a
- * relative bound resolved from the SERVER's day (ADR-45). With no day served a
- * relative bound draws nothing rather than falling back on the browser clock,
- * which is the one clock the respondent could set.
+ * The stored literal bounds, with a relative bound resolved from the SERVER's day
+ * (ADR-45). With no day served a relative bound draws nothing rather than falling back
+ * on the browser clock, the one clock the respondent could set.
  */
 function resolvedBounds(
   props: Readonly<DatePickerProps>,

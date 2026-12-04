@@ -49,7 +49,7 @@ export function isRelativeDateBound(bound: DateBound): bound is RelativeDateBoun
 const FIRST_DATE = "0001-01-01";
 const LAST_DATE = "9999-12-31";
 
-// Days from 1970-01-01, proleptic Gregorian, by Howard Hinnant's civil-date
+// Days from the Unix epoch, proleptic Gregorian, by Howard Hinnant's civil-date
 // algorithms: integer arithmetic only, so no runtime calendar is consulted.
 function toDayNumber(year: number, month: number, day: number): number {
   const shifted = year - (month <= 2 ? 1 : 0);
@@ -111,7 +111,7 @@ function addMonths(date: DateAnswerValue, amount: number): DateAnswerValue {
   if (targetYear < 1 || targetYear > 9999) {
     return clampYear(targetYear, FIRST_DATE);
   }
-  // The `constrain` reading ADR-45 names: 2026-03-31 minus one month is 2026-02-28.
+  // The `constrain` reading ADR-45 names: a day past the target month's end takes its last day.
   return encode(targetYear, targetMonth, Math.min(day, daysInMonth(targetYear, targetMonth)));
 }
 

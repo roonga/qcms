@@ -71,6 +71,7 @@ const ISSUE_MESSAGES: Readonly<Record<string, MessageKey>> = {
 
   MULTICHOICE_SAME_STEP_TARGET: "forms.warning.multiChoiceSameStep",
   PATTERN_CLASS_SET_AMBIGUOUS: "forms.warning.patternClassSet",
+  DATE_BOUNDS_NOT_COMPARABLE: "forms.warning.dateBoundsNotComparable",
 };
 
 // Scope-spanning rules require a split into separate rules with the same condition. When names are unavailable, IDs remain an honest fallback.

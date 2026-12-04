@@ -537,10 +537,9 @@ export const TIME_ZONE_VAR = "QCMS_TIME_ZONE";
 export const DEFAULT_TIME_ZONE = "UTC";
 
 /**
- * An IANA zone id, validated by asking the runtime for it rather than by pattern: the
- * installation-wide calendar day a relative date bound resolves against (ADR-45) must be
- * a day the runtime can actually compute. The refusal names the variable and not the
- * value, which could carry whatever an operator pasted.
+ * The installation-wide calendar day a relative date bound resolves against (ADR-45),
+ * validated by asking the runtime for the zone rather than by pattern. The refusal names
+ * the variable and not the value, which could carry whatever an operator pasted.
  */
 function parseTimeZone(env: Env, issues: string[]): string {
   const raw = env[TIME_ZONE_VAR];

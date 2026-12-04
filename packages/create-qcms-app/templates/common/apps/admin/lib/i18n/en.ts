@@ -1300,6 +1300,8 @@ export const messages = {
     "A Choose several answer is only counted once the respondent leaves the group, so a question revealed on the same step appears after they move on rather than as they tick. A target on a later step reveals when they continue.",
   "forms.warning.patternClassSet":
     "This pattern uses a character class the browser and the engine read differently, so it can accept different answers in each. Rewrite the class if the two characters were meant literally.",
+  "forms.warning.dateBoundsNotComparable":
+    "This question's earliest and latest dates cannot be compared until the day they are judged on is known, so whether one sits above the other was not checked here. Set both to fixed dates, or to intervals in the same unit, if you want that checked before publishing.",
 
   "forms.error.invalidId": "That is not a valid form ID.",
   "forms.error.invalidLocale": "That is not a locale the engine recognises.",

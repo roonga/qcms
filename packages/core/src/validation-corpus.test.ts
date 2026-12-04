@@ -431,9 +431,11 @@ describe("the corpus runner refuses a wrong expectation", () => {
   it("rejects a relative-bound scenario whose day is dropped", () => {
     const scenario = answerScenario("date-relative-max-on-the-day.json");
     expect(() => {
-      // `today` is omitted rather than undefined, so the runner builds no context
-      // at all and the kernel meets a relative bound with no day.
-      const { today: _dropped, ...rest } = scenario;
+      // Omitted rather than undefined, so the runner builds no context at all and the
+      // kernel meets a relative bound with no day.
+      const rest = Object.fromEntries(
+        Object.entries(scenario).filter(([key]) => key !== "today"),
+      ) as typeof scenario;
       checkAnswerScenario("mutated", rest);
     }).toThrow();
   });
