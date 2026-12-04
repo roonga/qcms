@@ -14,6 +14,7 @@ import {
   contrastRatio,
   deriveAppearance,
   mapFace,
+  matchFaces,
   meetsContrast,
   parseAppearance,
   relativeLuminance,
@@ -95,7 +96,12 @@ describe("derivation", () => {
     );
     expect(derived.palettes.light.primary).toBe("#2c6e63");
     expect(derived.face).toBe("system");
-    expect(derived.report.face).toStrictEqual({ requested: null, mapped: "system" });
+    expect(derived.report.face).toStrictEqual({
+      requested: null,
+      face: "system",
+      candidates: ["system"],
+      kind: "none",
+    });
     expect(derived.report.tintDropped).toStrictEqual([]);
   });
 
@@ -176,7 +182,12 @@ describe("derivation", () => {
     );
     const unknown = deriveAppearance({ primary: "#2c6e63", fontFamily: "Comic Sans MS" });
     expect(unknown.face).toBe("system");
-    expect(unknown.report.face).toStrictEqual({ requested: "Comic Sans MS", mapped: "system" });
+    expect(unknown.report.face).toStrictEqual({
+      requested: "Comic Sans MS",
+      face: "system",
+      candidates: ["system"],
+      kind: "none",
+    });
   });
 
   it("refuses a seed with an unknown key", () => {
@@ -220,12 +231,52 @@ describe("face mapping", () => {
     expect(mapFace("Baloo 2")).toBe("baloo2");
   });
 
-  it("maps anything outside the registry to System", () => {
+  it("maps a family the registry lacks to the nearest face it carries", () => {
+    expect(mapFace("Helvetica, Arial, sans-serif")).toBe("inter");
+    expect(mapFace("Georgia, Times, serif")).toBe("lora");
+    expect(mapFace('"Gotham Narrow", Helvetica, sans-serif')).toBe("montserrat");
+    expect(mapFace("Garamond, serif")).toBe("librebaskerville");
+    expect(mapFace("system-ui, sans-serif")).toBe("inter");
+  });
+
+  it("falls back to the generic family the stack ends with", () => {
+    expect(mapFace("Whatever Display, serif")).toBe("lora");
+    expect(mapFace("Whatever Display, sans-serif")).toBe("inter");
+    expect(mapFace("Whatever Display, cursive")).toBe("fredoka");
+  });
+
+  it("maps a family with no near face and no generic to System", () => {
     expect(mapFace("Papyrus")).toBe("system");
-    expect(mapFace("system-ui")).toBe("system");
     expect(mapFace("")).toBe("system");
     expect(mapFace(null)).toBe("system");
     expect(mapFace(undefined)).toBe("system");
+  });
+
+  it("names what the site asked for, how it was matched and the runners-up", () => {
+    expect(matchFaces('"Gotham Narrow", Helvetica, Arial, sans-serif')).toStrictEqual({
+      requested: "Gotham Narrow",
+      face: "montserrat",
+      candidates: ["montserrat", "poppins", "inter"],
+      kind: "nearest",
+    });
+    expect(matchFaces("'IBM Plex Serif', Georgia, serif")).toStrictEqual({
+      requested: "IBM Plex Serif",
+      face: "ibmplexserif",
+      candidates: ["ibmplexserif", "lora", "ptserif"],
+      kind: "exact",
+    });
+    expect(matchFaces("Whatever Display, serif")).toStrictEqual({
+      requested: "Whatever Display",
+      face: "lora",
+      candidates: ["lora", "ptserif"],
+      kind: "generic",
+    });
+    expect(matchFaces("sans-serif")).toStrictEqual({
+      requested: null,
+      face: "inter",
+      candidates: ["inter", "roboto"],
+      kind: "generic",
+    });
   });
 });
 

@@ -7,6 +7,7 @@ import {
   type NewWorkspaceTheme,
   type ThemeCorrection,
   type ThemeOption,
+  type ThemeSeed,
   type ThemePalettes,
 } from "../forms/appearance-edit.ts";
 import { parseDraftAppearance } from "../forms/preview-appearance.ts";
@@ -170,12 +171,28 @@ function correction(raw: unknown): ThemeCorrection | undefined {
   return { palette, token, from, to };
 }
 
+const HEX = /^#[0-9a-f]{6}$/iu;
+const FACE_KEY = /^[a-z0-9]{1,40}$/u;
+/** The same grammar the route holds the site's own font name to, applied again on arrival. */
+const SITE_FONT = /^[A-Za-z0-9][A-Za-z0-9 .+-]{0,63}$/u;
+
+const CANDIDATES_MAX = 5;
+const FACE_CANDIDATES_MAX = 3;
+
+function listOf(raw: unknown, grammar: RegExp, cap: number): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((value): value is string => typeof value === "string" && grammar.test(value))
+    .map((value) => value.toLowerCase())
+    .slice(0, cap);
+}
+
 /**
  * Reads only the fields the derive schema names, so an envelope carrying anything else is a
  * refusal rather than a theme. The corners, density and progress are not the website's: a
  * derive answers colours, a face and a tint, and the drawer keeps the rest where it was.
  */
-function parseDerived(raw: unknown): DerivedTheme | undefined {
+function parseDerived(raw: unknown, siteFont: unknown): DerivedTheme | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const row = raw as Record<string, unknown>;
   const appearance = parseDraftAppearance({
@@ -187,9 +204,16 @@ function parseDerived(raw: unknown): DerivedTheme | undefined {
   });
   if (appearance === null) return undefined;
   const tintDropped = Array.isArray(row["tintDropped"]) ? row["tintDropped"] : [];
+  const candidates = listOf(row["candidates"], HEX, CANDIDATES_MAX);
+  const faceCandidates = listOf(row["faceCandidates"], FACE_KEY, FACE_CANDIDATES_MAX);
+  const named = typeof siteFont === "string" && SITE_FONT.test(siteFont) ? siteFont : null;
   return {
     palettes: appearance.palettes,
     face: appearance.face,
+    faceCandidates: faceCandidates.length === 0 ? [appearance.face] : faceCandidates,
+    faceMatch: FACE_KEY.test(str(row["faceMatch"])) ? str(row["faceMatch"]) : "none",
+    candidates:
+      candidates.length === 0 ? [appearance.palettes.light.primary.toLowerCase()] : candidates,
     pageTint: row["pageTint"] === true,
     logoKey: strOrNull(row["logoKey"]),
     corrections: Array.isArray(row["corrections"])
@@ -199,6 +223,7 @@ function parseDerived(raw: unknown): DerivedTheme | undefined {
         })
       : [],
     tintDropped: tintDropped.filter((kind): kind is string => typeof kind === "string"),
+    siteFont: named,
   };
 }
 
@@ -211,14 +236,50 @@ export async function deriveWorkspaceTheme(
   workspaceId: string,
   url: string,
 ): Promise<ApiResult<DerivedTheme>> {
-  const result = await readResult<{ derived?: unknown }>(
+  const result = await readResult<{ derived?: unknown; siteFont?: unknown }>(
     await adminApiFetch(session, `${themesPath(workspaceId)}/derive` as `/${string}`, {
       method: "POST",
       body: { url },
     }),
   );
   if (!result.ok) return result;
-  const derived = parseDerived(result.data.derived);
+  const derived = parseDerived(result.data.derived, result.data.siteFont);
+  if (derived === undefined) {
+    return {
+      ok: false,
+      code: "INVALID_THEME",
+      message: messageForFormCode("INVALID_THEME"),
+      issues: [],
+    };
+  }
+  return { ok: true, data: derived };
+}
+
+/**
+ * Four readable palettes from colours an author chose, which is a candidate swatch, a colour
+ * they adjusted, or a palette their browser read from a pasted screenshot. No address, no
+ * fetch and nothing stored: only the kernel's contrast work, so the preview and the
+ * readability list follow what they picked before they confirm it.
+ */
+export async function themePaletteFromSeed(
+  session: AdminSession,
+  workspaceId: string,
+  seed: ThemeSeed,
+): Promise<ApiResult<DerivedTheme>> {
+  const result = await readResult<{ derived?: unknown }>(
+    await adminApiFetch(session, `${themesPath(workspaceId)}/palette` as `/${string}`, {
+      method: "POST",
+      body: {
+        primary: seed.primary,
+        ...(seed.text === undefined ? {} : { text: seed.text }),
+        ...(seed.background === undefined ? {} : { background: seed.background }),
+        ...(seed.face === undefined ? {} : { face: seed.face }),
+        ...(seed.pageTint === undefined ? {} : { pageTint: seed.pageTint }),
+      },
+    }),
+  );
+  if (!result.ok) return result;
+  const derived = parseDerived(result.data.derived, null);
   if (derived === undefined) {
     return {
       ok: false,

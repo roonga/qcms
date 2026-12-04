@@ -726,6 +726,17 @@ export const SURFACES: readonly Surface[] = [
     anonymousReachable: false,
   },
   {
+    // Colours alone, no address: mounted whatever the SEC-18 flag says, because it makes
+    // no fetch and stores nothing.
+    name: "POST /admin/workspaces/{id}/themes/palette",
+    row: "authoring",
+    group: "admin",
+    method: "POST",
+    path: (ctx) => `/admin/workspaces/${ctx.workspaceId}/themes/palette`,
+    body: { primary: "#ffcc00" },
+    anonymousReachable: false,
+  },
+  {
     // Mounted only with its own SEC-18 flag on, which the harness sets. An `http` address
     // is refused before any fetch, so no credential shape here makes one.
     name: "POST /admin/workspaces/{id}/themes/derive",

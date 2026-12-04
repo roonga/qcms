@@ -5434,6 +5434,101 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   flex-direction: column;
   gap: var(--space-1);
 }
+.qcms-aderive__choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.qcms-aderive__choices > legend {
+  padding: 0;
+}
+.qcms-aderive__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 13px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.qcms-aderive__choice > input {
+  flex: none;
+  margin: 0;
+}
+.qcms-aderive__choice > .qcms-aderive__swatch {
+  margin-inline-end: 0;
+  vertical-align: 0;
+}
+.qcms-aderive__facesample {
+  font-size: 15px;
+}
+.qcms-aderive__adjust {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--color-border);
+}
+.qcms-aderive__colour {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(0, 7.5rem);
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.qcms-aderive__picker {
+  inline-size: 2.5rem;
+  block-size: 2rem;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: pointer;
+  forced-color-adjust: none;
+}
+.qcms-aderive__picker:disabled,
+.qcms-aderive__hex:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.qcms-aderive__hex {
+  min-inline-size: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.qcms-aderive__hex[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.qcms-aderive__paste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-card);
+}
+.qcms-aderive__paste[data-over] {
+  border-style: solid;
+  border-color: var(--color-primary);
+}
+.qcms-aderive__paste > .qcms-adrawer__derive {
+  align-self: start;
+}
+/* Kept in the layout so a click on the button reaches it, and out of the tab order. */
+.qcms-aderive__file {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
 
 .qcms-themes {
   display: flex;

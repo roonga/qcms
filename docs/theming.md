@@ -549,7 +549,14 @@ API, the admin and the portal share it.
   each token it moved, from what to what. A page tint is kept only when every pair
   still passes on the tinted page; otherwise it is dropped for that palette and
   reported, and no colour moves for it.
-- **Faces:** a face outside the font registry maps to a registry face or System.
+- **Faces:** `matchFaces` reads a CSS font-family stack and answers the nearest face
+  the registry carries, the runners-up, and how it got there. It makes three passes
+  over the whole stack in order: an exact registry name, then a small curated lookup
+  of common families (Helvetica and Arial to Inter, Georgia and Times to Lora,
+  Futura and Gotham to Poppins or Montserrat, and so on), then the generic family
+  the stack ends with. Only a stack with none of those is System. It also answers
+  the first family named that is not a generic, so an author can be told which font
+  the site asked for rather than only which one it got. `mapFace` is that face alone.
 
 ## The automatic contrast baseline: `prefers-contrast` and `forced-colors`
 
