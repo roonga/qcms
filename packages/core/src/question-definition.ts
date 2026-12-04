@@ -361,8 +361,6 @@ function constraintBag(
     case "boolean":
       return { requiredTrue: definition.constraints?.requiredTrue };
     case "singleChoice":
-      // It carries no constraint an author could decorate, and `required` is
-      // added for every type by the caller.
       return {};
     case "multiChoice": {
       const { minSelected, maxSelected } = definition.constraints;

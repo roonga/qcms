@@ -232,9 +232,8 @@ export function validateAnswer(
       if (!parsed.success) {
         return err([encodingError(question)]);
       }
-      // The ledger for a consent question holds `true` or a retraction and never
-      // `false` (ADR-36). The wording matches the portal's for an unticked box,
-      // because a respondent cannot tell the two states apart.
+      // One wording for two states: a respondent cannot tell an unticked box from a
+      // posted `false`, so this reuses the portal's message for the former (ADR-36).
       if (question.constraints?.requiredTrue === true && !parsed.data) {
         return err([failure("MUST_BE_TRUE", "requiredTrue", CONSENT_REFUSAL_MESSAGE)]);
       }

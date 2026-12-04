@@ -20,7 +20,6 @@ export function Consent({
 }: Readonly<NonNullable<ConsentNode["props"]>>) {
   const field = useQcmsField(name);
   const native = useQcmsNativeSubmit();
-  // Never pre-ticked: the box reflects what the server holds and nothing else.
   const ticked = field.value === true;
   const descriptionId = description === undefined ? undefined : `${name ?? "qcms"}-consent-note`;
 

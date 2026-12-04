@@ -104,7 +104,6 @@ export function questionPanels(
   }
 
   if (definition.type === "boolean") {
-    // A consent question has one checkbox and so one label; its own panel name says so.
     const consent = isConsent(definition);
     panels.push(
       panel(

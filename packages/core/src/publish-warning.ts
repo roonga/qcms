@@ -35,8 +35,6 @@ export const PublishWarning = z.discriminatedUnion("code", [
     message,
     path: z.object({ question: QuestionId }),
   }),
-  // A consent answer is `true` or absent (ADR-36), so the condition is legal and
-  // can never match.
   z.object({
     code: z.literal("CONSENT_CONDITION_NEVER_MATCHES"),
     message,

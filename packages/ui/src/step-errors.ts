@@ -192,10 +192,7 @@ export interface ErrorSummaryEntry {
 export interface ErrorSummaryText {
   readonly missingRequired: string;
   readonly missingRequiredNamed: (label: string) => string;
-  /**
-   * An unticked consent box, worded as the kernel words a posted `false`, so the
-   * respondent reads one sentence for the one state they can see (ADR-36).
-   */
+  /** An unticked consent box, worded as the kernel words a posted `false`. */
   readonly consentRequired: string;
   readonly positional: (position: number, message: string) => string;
   readonly namedCustom: (label: string, message: string) => string;
@@ -247,8 +244,6 @@ export function missingRequiredEntries(
     } else if (authored === undefined && !isConsent) {
       message = text.missingRequiredNamed(label);
     } else {
-      // A consent entry reads as a refusal does, so the unticked box and a posted
-      // `false` produce the same sentence, prefix included.
       message = text.namedCustom(label, body);
     }
     return { questionId, message: withInstance(text, instances, questionId, message) };

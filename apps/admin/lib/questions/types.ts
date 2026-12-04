@@ -40,7 +40,7 @@ export interface ConstraintsView {
   readonly minSelected?: number | undefined;
 
   readonly maxSelected?: number | undefined;
-  // Consent: present and true, or absent. A boolean question carries no other constraint.
+
   readonly requiredTrue?: true | undefined;
 }
 
