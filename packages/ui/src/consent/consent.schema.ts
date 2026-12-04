@@ -13,7 +13,7 @@ export const ConsentSchema = z.object({
     .object({
       /** Names the group. */
       label: z.string(),
-      /** Describes the group; a long notice belongs in step content instead. */
+      /** Describes the group, and is where a long notice belongs. */
       description: z.string().optional(),
       name: z.string().optional(),
       isRequired: z.boolean().optional(),

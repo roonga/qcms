@@ -34,7 +34,7 @@
                 "type": "Consent",
                 "props": {
                   "label": "Terms of service",
-                  "description": "The full terms are set out above this question.",
+                  "description": "Your data is kept for seven years and is never sold.",
                   "name": "q_cs_terms",
                   "isRequired": true,
                   "messages": {

@@ -335,7 +335,7 @@ export const messages = {
   "questions.editor.required": "An answer is required",
   "questions.editor.consent": "Must be agreed to",
   "questions.editor.consentNote":
-    "The respondent sees one checkbox instead of Yes and No, and they cannot continue until they tick it. Put the agreement itself in the yes label, a short pointer in the help text and any long notice in the step above the question. The stored answer is true or nothing: a refusal is never recorded, so use an ordinary yes-or-no question where you need to record one.",
+    "The respondent sees one checkbox instead of Yes and No, and they cannot continue until they tick it. Put the respondent's own words in the Agreement, and any notice in the help text, which describes the group. The stored answer is true or nothing: a refusal is never recorded, so use an ordinary yes-or-no question where you need to record one.",
   "questions.editor.save": "Save draft",
   "questions.editor.manualModel":
     "This editor does not save automatically. Leaving this page discards unsaved changes.",
@@ -1278,7 +1278,7 @@ export const messages = {
   "forms.issue.tableColumnType":
     "A table column cannot be this question's type. Change the group's presentation to stacked, or use a question of an allowed type.",
   "forms.issue.consentLabelMissing":
-    "This question must be agreed to and has no wording beside its checkbox. Write the agreement in the question's yes label.",
+    "This question must be agreed to and has no wording beside its checkbox. Write the question's Agreement.",
   "forms.issue.consentColumn":
     "A question that must be agreed to cannot be a table column: a cell has no room for the notice or the agreement. Change the group's presentation to stacked.",
 

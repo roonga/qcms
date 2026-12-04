@@ -2,7 +2,7 @@
   "type": "boolean",
   "questionId": "q_cs_terms",
   "label": { "en": "Terms of service" },
-  "help": { "en": "The full terms are set out above this question." },
+  "help": { "en": "Your data is kept for seven years and is never sold." },
   "required": true,
   "yesLabel": { "en": "I agree to the terms of service" },
   "constraints": { "requiredTrue": true },
