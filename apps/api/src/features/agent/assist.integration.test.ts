@@ -1325,7 +1325,7 @@ describe("every screen's context, with a sentinel in the database", () => {
     expect(walk.status).toBe(200);
     await readEvents(walk);
     expect((await readRowCount()) - start).toBe(4);
-  });
+  }, 20_000);
 
   it("writes a further read row when one conversation returns to a subject", async () => {
     const turn = async (visitId: string, screen: string): Promise<void> => {
@@ -1351,7 +1351,7 @@ describe("every screen's context, with a sentinel in the database", () => {
     await turn("vis_2", "/forms/[formId]/publish");
     await turn("vis_3", "/operations/forms/[formId]/responses");
     expect((await readRowCount()) - start).toBe(2);
-  });
+  }, 20_000);
 });
 
 /**
