@@ -1,0 +1,18 @@
+{
+  "description": "The same 1.005 is on a three-place scale: the test asks about the double, not its rounding",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "decimalPlaces": 3
+    }
+  },
+  "value": 1.005,
+  "expected": {
+    "ok": true,
+    "value": 1.005
+  }
+}

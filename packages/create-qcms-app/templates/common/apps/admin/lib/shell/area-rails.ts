@@ -1,4 +1,5 @@
 import { t } from "../i18n/en.ts";
+import { OPERATIONS_PATH } from "./modes.ts";
 
 export interface AreaRailItem {
   readonly key: string;
@@ -15,14 +16,21 @@ export const OPERATIONS_QUEUE_PATHS = {
 } as const;
 
 /**
- * The Operations area's tree. The installation-wide queues show only to a caller who may
- * open them, and the screen being served is always drawn.
+ * The Operations area's screens: the forms list, which is the picker for one form's own screens,
+ * then the installation-wide queues, which show only to a caller who may open them.
  */
 export function operationsRailItems(
   current: OperationsRailCurrent,
   showQueues: boolean,
 ): readonly AreaRailItem[] {
-  const items: AreaRailItem[] = [];
+  const items: AreaRailItem[] = [
+    {
+      key: "section:forms",
+      href: OPERATIONS_PATH,
+      label: t("forms.title"),
+      current: current === "forms",
+    },
+  ];
   if (showQueues || current === "delivery-failures") {
     items.push({
       key: "queue:delivery-failures",

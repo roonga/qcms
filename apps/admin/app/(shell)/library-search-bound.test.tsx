@@ -45,6 +45,13 @@ vi.mock("@/lib/server/workspace-context", () => ({
 vi.mock("@/lib/server/session", () => ({
   requireAdminSession: () => Promise.resolve(SESSION),
 }));
+vi.mock("@/lib/server/membership", () => ({
+  readMyAccess: () => Promise.resolve({ ok: false, code: "http_503", message: "", issues: [] }),
+}));
+vi.mock("@/lib/server/shell", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  shellAccess: () => Promise.resolve({ status: "unknown" }),
+}));
 vi.mock("@/lib/server/questions", () => ({
   listQuestions: () => Promise.resolve({ ok: true, data: [QUESTION_ROW] }),
 }));
@@ -61,18 +68,18 @@ vi.mock("./forms/forms-table", () => ({
 }));
 
 async function renderQuestions(): Promise<string> {
-  const { default: Rail } = await import("./@rail/questions/page.tsx");
-  return renderToStaticMarkup(await Rail({ searchParams: Promise.resolve({}) }));
+  const { default: Page } = await import("./questions/page.tsx");
+  return renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
 }
 
 async function renderForms(): Promise<string> {
-  const { default: Rail } = await import("./@rail/forms/page.tsx");
-  return renderToStaticMarkup(await Rail({ searchParams: Promise.resolve({}) }));
+  const { default: Page } = await import("./forms/page.tsx");
+  return renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
 }
 
 beforeAll(async () => {
-  await import("./@rail/questions/page.tsx");
-  await import("./@rail/forms/page.tsx");
+  await import("./questions/page.tsx");
+  await import("./forms/page.tsx");
 }, 60_000);
 
 beforeEach(() => {

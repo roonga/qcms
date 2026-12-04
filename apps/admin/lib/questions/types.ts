@@ -61,21 +61,27 @@ export interface ConstraintsView {
   readonly max?: number | string | RelativeDateBoundView | undefined;
 
   readonly integer?: boolean | undefined;
+  // Mutually exclusive with integer: the kernel refuses a definition carrying both.
+  readonly decimalPlaces?: number | undefined;
 
   readonly minSelected?: number | undefined;
 
   readonly maxSelected?: number | undefined;
+
+  readonly requiredTrue?: true | undefined;
 }
 
 // Mirror the kernel's canonical validation-message order for stable field order and serialization.
 export const VALIDATION_MESSAGE_KEYS = [
   "required",
+  "requiredTrue",
   "minLength",
   "maxLength",
   "pattern",
   "min",
   "max",
   "integer",
+  "decimalPlaces",
   "minSelected",
   "maxSelected",
 ] as const;

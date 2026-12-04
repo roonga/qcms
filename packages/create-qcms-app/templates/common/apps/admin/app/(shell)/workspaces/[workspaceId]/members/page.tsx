@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { ResultPager } from "@/components/access/access-filters";
 import { GrantForm } from "@/components/membership/grant-form";
+import { MembersListFilters } from "@/components/membership/members-list-filters";
 import { MembersPanel } from "@/components/membership/members-panel";
 import {
   loadWorkspaceScreen,
@@ -129,6 +130,9 @@ export default async function WorkspaceMembersPage({
           reconfirm: reconfirmHolderAction,
           removeMember: removeMemberAction,
         }}
+        filters={
+          <MembersListFilters filters={filters} groups={groupList} clearHref={membersHref} />
+        }
       />
       {matching !== undefined && matching.length > 0 && (
         <ResultPager

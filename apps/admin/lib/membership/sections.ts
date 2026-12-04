@@ -2,11 +2,6 @@ import type { MessageKey } from "../i18n/en.ts";
 
 export const WORKSPACES_ROOT = "/workspaces";
 
-/** The full list. Its own address because the area's root lands on the current workspace. */
-export const ALL_WORKSPACES_PATH = `${WORKSPACES_ROOT}/all`;
-
-export const ALL_WORKSPACES_SEGMENT = "all";
-
 /** Each section of one workspace is its own screen, in the rail's order; the first is where the workspace's own address lands. */
 export const WORKSPACE_SECTIONS = [
   "members",
@@ -28,9 +23,9 @@ export const WORKSPACE_SECTIONS_AT_ONE: readonly WorkspaceSection[] = WORKSPACE_
 
 export const FIRST_WORKSPACE_SECTION: WorkspaceSection = "members";
 
-/** The area's own name: a plural promises a choice an installation with one workspace does not have. */
-export function workspaceAreaLabel(multiple: boolean): MessageKey {
-  return multiple ? "membership.area.title" : "membership.area.titleOne";
+/** The area shows one workspace at a time, so its name is singular wherever it is drawn. */
+export function workspaceAreaLabel(): MessageKey {
+  return "membership.area.titleOne";
 }
 
 export const WORKSPACE_SECTION_LABELS: Readonly<Record<WorkspaceSection, MessageKey>> = {

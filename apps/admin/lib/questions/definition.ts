@@ -79,12 +79,17 @@ export function hasOptions(type: QuestionType): boolean {
 export const CONSTRAINT_FIELDS: Readonly<Record<QuestionType, readonly string[]>> = {
   shortText: ["minLength", "maxLength", "pattern"],
   longText: ["minLength", "maxLength"],
-  number: ["min", "max", "integer"],
+  number: ["min", "max", "integer", "decimalPlaces"],
   date: ["min", "max"],
   boolean: [],
   singleChoice: [],
   multiChoice: ["minSelected", "maxSelected"],
 };
+
+// Mirror isConsentQuestion without importing kernel values into the BFF.
+export function isConsent(definition: QuestionDefinitionView): boolean {
+  return definition.type === "boolean" && definition.constraints?.requiredTrue === true;
+}
 
 // Mirror authoredMessageKeys without importing kernel values into the BFF.
 // Offer messages only for constraints carrying values; clearing a constraint also removes its override.
@@ -92,8 +97,12 @@ export function authoredMessageKeys(
   definition: QuestionDefinitionView,
 ): readonly ValidationMessageKey[] {
   const active = pruneConstraints(definition.constraints ?? {}, CONSTRAINT_FIELDS[definition.type]);
+  const consent = isConsent(definition);
   return VALIDATION_MESSAGE_KEYS.filter((key) => {
-    if (key === "required") return definition.required === true;
+    // On a consent question requiredTrue takes required's place, one message covering
+    // the unticked box and a posted No alike.
+    if (key === "required") return !consent && definition.required === true;
+    if (key === "requiredTrue") return consent;
     const value = active[key];
     // false clears the integer constraint and must not retain a message key.
     return value !== undefined && value !== false;
@@ -105,6 +114,7 @@ const MESSAGE_BOUND_PARAM: Readonly<Partial<Record<ValidationMessageKey, "n" | "
   maxLength: "n",
   min: "bound",
   max: "bound",
+  decimalPlaces: "n",
   minSelected: "n",
   maxSelected: "n",
 };
@@ -235,8 +245,14 @@ export function forWire(definition: QuestionDefinitionView): QuestionDefinitionV
   if (type === "boolean") {
     const yes = trimLocalized(yesLabel);
     if (yes !== undefined) wire["yesLabel"] = yes;
-    const no = trimLocalized(noLabel);
-    if (no !== undefined) wire["noLabel"] = no;
+    if (constraints?.requiredTrue === true) {
+      // Absent rather than an empty object on every other boolean, and a consent
+      // question has no No answer for a noLabel to name.
+      wire["constraints"] = { requiredTrue: true };
+    } else {
+      const no = trimLocalized(noLabel);
+      if (no !== undefined) wire["noLabel"] = no;
+    }
   }
   return wire as unknown as QuestionDefinitionView;
 }

@@ -2,6 +2,7 @@ import { expect, test } from "./support/gates.js";
 import type { Page } from "@playwright/test";
 
 import { readFixtures } from "./support/fixtures.js";
+import { waitForHydration } from "./support/hydration.js";
 import {
   KS,
   answerNumber,
@@ -127,4 +128,16 @@ test("error-summary entries land focus on each question type's value control", a
   await expectMissing(page, ["q_body_type"]);
   await expectEntryFocuses(page, "q_body_type", { tag: "BUTTON", type: "button", role: null });
   await chooseFromSelect(page, "q_body_type", "Wagon");
+});
+
+test("a consent entry lands focus on the one checkbox inside its group", async ({ page }) => {
+  const { consentSlug } = readFixtures();
+  await page.goto(`/f/${consentSlug}`);
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.waitForURL(/\/s\/ses_/);
+  await waitForHydration(page);
+
+  await expectMissing(page, ["q_cs_terms", "q_cs_privacy", "q_cs_marketing"]);
+  await expectEntryFocuses(page, "q_cs_terms", { tag: "INPUT", type: "checkbox", role: null });
+  await expectEntryFocuses(page, "q_cs_privacy", { tag: "INPUT", type: "checkbox", role: null });
 });

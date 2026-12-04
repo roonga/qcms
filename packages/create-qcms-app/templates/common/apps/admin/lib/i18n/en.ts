@@ -4,11 +4,11 @@ export const messages = {
   /** Name the rail subject without repeating the navigation role a screen reader already announces. */
   "rail.sections": "{subject} sections",
 
-  "rail.filters": "Filters",
-  "rail.filters.activeOne": "1 active",
-  "rail.filters.active": "{count} active",
-  "rail.filters.apply": "Apply",
-  "rail.filters.clear": "Clear filters",
+  "filters.title": "Filters",
+  "filters.activeOne": "1 active",
+  "filters.active": "{count} active",
+  "filters.apply": "Apply",
+  "filters.clear": "Clear filters",
 
   "rail.collapse": "Collapse sidebar",
   "rail.expand": "Expand sidebar",
@@ -17,6 +17,7 @@ export const messages = {
   "rail.menu": "Menu",
   "help.label": "More information",
   "help.named": "Help: {label}",
+  /** The one row of each authoring area rail, which names the area's list. */
   "rail.allQuestions": "All questions",
   "rail.allForms": "All forms",
 
@@ -333,6 +334,9 @@ export const messages = {
   "questions.editor.label": "Label",
   "questions.editor.help": "Help text",
   "questions.editor.required": "An answer is required",
+  "questions.editor.consent": "Must be agreed to",
+  "questions.editor.consentNote":
+    "The respondent sees one checkbox instead of Yes and No, and they cannot continue until they tick it. Put the respondent's own words in the Agreement, and any notice in the help text, which describes the group. The stored answer is true or nothing: a refusal is never recorded, so use an ordinary yes-or-no question where you need to record one.",
   "questions.editor.save": "Save draft",
   "questions.editor.manualModel":
     "This editor does not save automatically. Leaving this page discards unsaved changes.",
@@ -374,6 +378,9 @@ export const messages = {
   "questions.constraint.min": "Smallest value",
   "questions.constraint.max": "Largest value",
   "questions.constraint.integer": "Whole numbers only",
+  "questions.constraint.decimalPlaces": "Decimal places",
+  "questions.constraint.decimalPlacesHint":
+    "How many digits an answer may have after the decimal point, up to 6. An alternative to Whole numbers only: setting one clears the other.",
   "questions.constraint.earliest": "Earliest date",
   "questions.constraint.latest": "Latest date",
   "questions.constraint.boundMode": "How this bound is set",
@@ -402,12 +409,14 @@ export const messages = {
     "Optional. Leave a field blank and the respondent sees the default shown inside it. A field appears only for a constraint this question carries, so clearing the constraint clears its message too.",
 
   "questions.message.label.required": "Message when no answer is given",
+  "questions.message.label.requiredTrue": "Message when the respondent has not agreed",
   "questions.message.label.minLength": "Message when the answer is too short",
   "questions.message.label.maxLength": "Message when the answer is too long",
   "questions.message.label.pattern": "Message when the answer does not match the pattern",
   "questions.message.label.min": "Message when the value is too small",
   "questions.message.label.max": "Message when the value is too large",
   "questions.message.label.integer": "Message when the answer is not a whole number",
+  "questions.message.label.decimalPlaces": "Message when the answer has too many decimal places",
   "questions.message.label.minSelected": "Message when too few options are selected",
   "questions.message.label.maxSelected": "Message when too many options are selected",
 
@@ -415,16 +424,22 @@ export const messages = {
   "questions.message.label.date.max": "Message when the date is too late",
 
   "questions.message.default.required": "This question needs an answer.",
+  "questions.message.default.requiredTrue": "You must agree to continue.",
   "questions.message.default.minLength": "Answer must be at least {n} characters",
   "questions.message.default.maxLength": "Answer must be at most {n} characters",
   "questions.message.default.pattern": "Answer does not match the required format",
   "questions.message.default.min": "Answer must be at least {bound}",
   "questions.message.default.max": "Answer must be at most {bound}",
   "questions.message.default.integer": "Answer must be a whole number",
+  "questions.message.default.decimalPlaces": "Answer must have at most {n} decimal place(s)",
   "questions.message.default.minSelected": "Select at least {n} option(s)",
   "questions.message.default.maxSelected": "Select at most {n} option(s)",
 
   "questions.editor.booleanLabels": "Yes and no labels",
+  "questions.editor.consentLabel": "Agreement",
+  "questions.consentLabel.note":
+    'Required. This is the wording beside the checkbox, so write it as the respondent\'s own words: "I agree to the terms of service". The question label names the group around it and is not the agreement.',
+  "questions.consentLabel.yes": "Wording beside the checkbox",
   "questions.booleanLabel.note":
     "Optional. Leave a field blank and the respondent sees the default shown inside it. Each label falls back on its own, so renaming one leaves the other alone. The stored answer is still true or false, so no rule, export or report changes meaning.",
   "questions.booleanLabel.yes": "Label for the affirmative choice",
@@ -435,12 +450,14 @@ export const messages = {
   /** Rail labels must reuse their panel names; digests are catalog phrases so translations can reorder bounds. */
   "questions.panel.content": "Content",
   "questions.panel.contentRequired": "Required",
+  "questions.panel.contentConsent": "Must be agreed to",
   "questions.panel.contentOptional": "Optional",
   "questions.panel.optionsDigestOne": "{count} option",
   "questions.panel.optionsDigest": "{count} options",
   "questions.panel.messagesDigestOne": "{count} message",
   "questions.panel.messagesDigest": "{count} messages",
   "questions.panel.constraintsNone": "None set",
+  "questions.panel.consentLabelNone": "Not written yet",
   "questions.panel.constraintMin": "min {value}",
   "questions.panel.constraintMax": "max {value}",
 
@@ -460,6 +477,8 @@ export const messages = {
   "questions.panel.constraintUnitYears.other": "{count} years",
   "questions.panel.constraintPattern": "pattern",
   "questions.panel.constraintInteger": "whole numbers",
+  "questions.panel.constraintDecimalPlacesOne": "{count} decimal place",
+  "questions.panel.constraintDecimalPlaces": "{count} decimal places",
 
   "questions.panel.previewDigest": "As a respondent sees it",
 
@@ -680,6 +699,7 @@ export const messages = {
   "builder.preview.validation.titleSubmit": "Please fix the following before submitting",
   "builder.preview.validation.missingRequired": "This question needs an answer.",
   "builder.preview.validation.missingRequiredNamed": "{label} needs an answer.",
+  "builder.preview.validation.consentRequired": "You must agree to continue.",
   "builder.preview.validation.positional": "Question {position}: {message}",
   "builder.preview.validation.namedCustom": "{label}: {message}",
   "builder.preview.validation.inInstance": "{instance}: {message}",
@@ -1294,6 +1314,10 @@ export const messages = {
     "This rule is shown once per {targetGroup} (up to {targetMax}) and reads all of {readGroup} (up to {readMax}) each time, which is {product} combinations every time anything is answered - above the engine's limit of {budget}. This is about this one rule's cost, not about either group's size: neither maximum is too large, and both groups publish fine without a rule that reads across them. Narrow the rule, or show it somewhere outside {targetGroup}.",
   "forms.issue.tableColumnType":
     "A table column cannot be this question's type. Change the group's presentation to stacked, or use a question of an allowed type.",
+  "forms.issue.consentLabelMissing":
+    "This question must be agreed to and has no wording beside its checkbox. Write the question's Agreement.",
+  "forms.issue.consentColumn":
+    "A question that must be agreed to cannot be a table column: a cell has no room for the notice or the agreement. Change the group's presentation to stacked.",
 
   /** Warnings do not block publication; keep that distinction from refusal issues. */
   "forms.warning.heading": "Worth a look",
@@ -1305,6 +1329,8 @@ export const messages = {
     "This pattern uses a character class the browser and the engine read differently, so it can accept different answers in each. Rewrite the class if the two characters were meant literally.",
   "forms.warning.dateBoundsNotComparable":
     "This question's earliest and latest dates cannot be compared until the day they are judged on is known, so whether one sits above the other was not checked here. Set both to fixed dates, or to intervals in the same unit, if you want that checked before publishing.",
+  "forms.warning.consentConditionNeverMatches":
+    "This rule fires when a question that must be agreed to is answered No, which can never happen: such a question stores agreement or nothing at all. Read it as not answered yet instead.",
 
   "forms.error.invalidId": "That is not a valid form ID.",
   "forms.error.invalidLocale": "That is not a locale the engine recognises.",
@@ -1995,6 +2021,7 @@ export const messages = {
   /** The shape itself is a regular expression, so the card words it and the whole definition carries it. */
   "forms.assist.definition.patternSet": "A checked format, in the whole definition below",
   "forms.assist.definition.field.integer": "Whole numbers only",
+  "forms.assist.definition.field.decimalPlaces": "Decimal places",
   "forms.assist.definition.field.min": "Lowest number",
   "forms.assist.definition.field.max": "Highest number",
   "forms.assist.definition.field.dateMin": "Earliest date",
@@ -2742,14 +2769,13 @@ export const messages = {
   "forms.rail.stepPosition": "{position}.",
 
   /** Test response grants are grants on personal data, including real respondents. Access-group names are labels; role and scope fields alone authorize. */
-  "membership.area.title": "Workspaces",
   /** One workspace is the common installation, and the plural promises a choice it does not have. */
   "membership.area.titleOne": "Workspace",
   "membership.area.noWorkspaces":
     "You manage no workspace. Your own grants are on My access, in the account menu.",
   "membership.area.loadFailed": "The workspaces could not be read: {message}",
   "membership.workspace.notFound": "No such workspace, or you do not manage it.",
-  "membership.workspace.allWorkspaces": "All workspaces",
+  "membership.workspace.goToYours": "Go to your workspace",
   "membership.allWorkspaces.table": "Every workspace you can open, by name",
   "membership.allWorkspaces.column.name": "Workspace",
   "membership.allWorkspaces.column.forms": "Forms",

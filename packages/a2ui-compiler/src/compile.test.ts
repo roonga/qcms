@@ -416,6 +416,50 @@ describe("questionToNode (longText length bounds)", () => {
   });
 });
 
+describe("questionToNode (a number's decimal scale)", () => {
+  const EN = localeOf("en");
+  const resolve: TextResolver = (text) => text[EN] ?? "";
+
+  function number(constraints: Record<string, number | boolean>): QuestionDefinition {
+    const parsed = parseQuestionDefinition({
+      type: "number",
+      questionId: "q_amount",
+      label: { en: "Amount" },
+      constraints,
+    });
+    if (!parsed.ok) {
+      throw new Error(`definition did not parse: ${JSON.stringify(parsed.error)}`);
+    }
+    return parsed.value;
+  }
+
+  it.each([
+    { decimalPlaces: 1, step: 0.1 },
+    { decimalPlaces: 2, step: 0.01 },
+    { decimalPlaces: 6, step: 0.000001 },
+  ])("compiles a scale of $decimalPlaces to step $step", ({ decimalPlaces, step }) => {
+    expect(questionToNode(number({ decimalPlaces }), resolve, EN).props).toEqual({
+      label: "Amount",
+      name: "q_amount",
+      step,
+    });
+  });
+
+  it("leaves a whole-number question on step one and an unscaled one with no step", () => {
+    expect(questionToNode(number({ integer: true }), resolve, EN).props).toMatchObject({ step: 1 });
+    expect(questionToNode(number({ min: 0 }), resolve, EN).props).toEqual({
+      label: "Amount",
+      name: "q_amount",
+      minValue: 0,
+    });
+  });
+
+  it("compiles no format: `step` is the whole of what the document says about the scale", () => {
+    const props = questionToNode(number({ decimalPlaces: 2 }), resolve, EN).props ?? {};
+    expect(Object.keys(props)).not.toContain("formatOptions");
+  });
+});
+
 describe("questionToNode (date bounds relative to today, ADR-45)", () => {
   const EN = localeOf("en");
   const resolve: TextResolver = (text) => text[EN] ?? "";
@@ -497,7 +541,6 @@ describe("questionToNode (date bounds relative to today, ADR-45)", () => {
     expect(outputs[0]).not.toContain("2013-");
   });
 });
-
 describe("compileFormWith (step-resolver seam)", () => {
   it("routes every step through the injected resolver (proves the swap point)", () => {
     const stub: StepResolver = {

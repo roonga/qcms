@@ -1,21 +1,11 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
-
-import { Checkbox, Select, TextField } from "@/components/kit";
-import { activeFilterCount, RailFilters } from "@/components/rail-filters";
-import { RailCount, RailFrame } from "@/components/rail-frame";
+import { RailFrame, RailTree } from "@/components/rail-frame";
 import { t, type MessageKey } from "@/lib/i18n/en";
-import { ALL_WORKSPACES_PATH } from "@/lib/membership/sections";
 import { SHARED_LIBRARY_PATH } from "@/lib/membership/site";
-import {
-  ACCOUNT_SEARCH_MAX_LENGTH,
-  ACCOUNT_STATUSES,
-  ACCOUNTS_PATH,
-  type AccountFilters,
-} from "@/lib/site/accounts";
+import { ACCOUNTS_PATH } from "@/lib/site/accounts";
 import { SITE_ADMINISTRATORS_PATH } from "@/lib/site/administrators";
 import { APPROVAL_REQUESTS_PATH } from "@/lib/site/approvals";
 import { SITE_AUDIT_PATH } from "@/lib/site/audit";
+import { WORKSPACES_LIST_PATH } from "@/lib/site/workspaces";
 
 export type SiteRailRow =
   | "workspaces"
@@ -27,13 +17,20 @@ export type SiteRailRow =
   | "sharedLibrary"
   | "newWorkspace";
 
-/** The level-1 rows after Accounts, in the order Site configuration lists its screens. */
-const LATER_ROWS: readonly {
+/** The rows, in the order Site configuration lists its screens. */
+const ROWS: readonly {
   readonly row: SiteRailRow;
   readonly href: string;
   readonly item: string;
   readonly label: MessageKey;
 }[] = [
+  {
+    row: "workspaces",
+    href: WORKSPACES_LIST_PATH,
+    item: "workspaces",
+    label: "site.workspaces.title",
+  },
+  { row: "accounts", href: ACCOUNTS_PATH, item: "accounts", label: "site.accounts.title" },
   {
     row: "administrators",
     href: SITE_ADMINISTRATORS_PATH,
@@ -59,121 +56,46 @@ const PARENT_ROW: Partial<Record<SiteRailRow, SiteRailRow>> = {
 };
 
 /**
- * The Site configuration rail: its rows, and on the Accounts list the directory filters. The
- * Shared question library row is drawn at two or more workspaces only (`docs/WORKSPACE_ACCESS.md`
- * section 9).
+ * The Site configuration rail. The Shared question library row is drawn at two or more workspaces
+ * only (`docs/WORKSPACE_ACCESS.md` section 9).
  */
 export function SiteRail({
   current,
   offersLibrary,
-  filters,
-  screenFilters,
   account,
 }: {
   readonly current: SiteRailRow;
   readonly offersLibrary: boolean;
-  readonly filters?: AccountFilters;
-  /** Another screen's own rail filters, with how many are set. */
-  readonly screenFilters?: { readonly activeCount: number; readonly node: ReactNode };
   /** The account page's subject, for the breadcrumb. */
   readonly account?: string;
 }) {
-  const subject = t("site.title");
   const here = PARENT_ROW[current] ?? current;
-  const status = (row: SiteRailRow) => (row === here ? { "aria-current": "page" as const } : {});
-  const activeCount = filters?.activeCount ?? screenFilters?.activeCount ?? 0;
+  const rows = offersLibrary
+    ? [
+        ...ROWS,
+        {
+          row: "sharedLibrary" as const,
+          href: SHARED_LIBRARY_PATH,
+          item: "shared-library",
+          label: "site.library.title" as MessageKey,
+        },
+      ]
+    : ROWS;
   return (
     <RailFrame
-      subject={subject}
+      subject={t("site.title")}
       testId="qcms-site-rail"
       {...(account === undefined ? {} : { crumbs: { account } })}
-      {...(activeCount > 0
-        ? { count: <RailCount>{activeFilterCount(activeCount)}</RailCount> }
-        : {})}
       sections={
-        <ul className="qcms-rail__group" data-rail-group="sections">
-          <li>
-            <Link
-              href={ALL_WORKSPACES_PATH}
-              className="qcms-rail__link"
-              data-rail-item="section:workspaces"
-              {...status("workspaces")}
-            >
-              {t("site.workspaces.title")}
-            </Link>
-          </li>
-          <li>
-            <Link
-              href={ACCOUNTS_PATH}
-              className="qcms-rail__link"
-              data-rail-item="section:accounts"
-              {...status("accounts")}
-            >
-              {t("site.accounts.title")}
-            </Link>
-          </li>
-          {LATER_ROWS.map((entry) => (
-            <li key={entry.row}>
-              <Link
-                href={entry.href}
-                className="qcms-rail__link"
-                data-rail-item={`section:${entry.item}`}
-                {...status(entry.row)}
-              >
-                {t(entry.label)}
-              </Link>
-            </li>
-          ))}
-          {offersLibrary ? (
-            <li>
-              <Link
-                href={SHARED_LIBRARY_PATH}
-                className="qcms-rail__link"
-                data-rail-item="section:shared-library"
-                {...status("sharedLibrary")}
-              >
-                {t("site.library.title")}
-              </Link>
-            </li>
-          ) : null}
-        </ul>
+        <RailTree
+          items={rows.map((entry) => ({
+            key: `section:${entry.item}`,
+            href: entry.href,
+            label: t(entry.label),
+            current: entry.row === here,
+          }))}
+        />
       }
-      {...(screenFilters !== undefined ? { filters: screenFilters.node } : {})}
-      {...(filters === undefined
-        ? {}
-        : {
-            filters: (
-              <RailFilters activeCount={filters.activeCount} clearHref={ACCOUNTS_PATH}>
-                <TextField
-                  name="q"
-                  type="text"
-                  label={t("access.filter.search")}
-                  placeholder={t("access.filter.searchPlaceholder")}
-                  defaultValue={filters.search}
-                  maxLength={ACCOUNT_SEARCH_MAX_LENGTH}
-                />
-                <Select
-                  name="status"
-                  label={t("access.filter.status")}
-                  defaultValue={filters.status ?? ""}
-                  placeholder={t("access.filter.any")}
-                  items={[
-                    { label: t("access.filter.any"), value: "" },
-                    ...ACCOUNT_STATUSES.map((value) => ({
-                      label: t(`access.status.${value}`),
-                      value,
-                    })),
-                  ]}
-                />
-                <Checkbox
-                  name="role"
-                  value="site-administrator"
-                  label={t("site.accounts.filter.siteAdministrators")}
-                  defaultSelected={filters.siteAdministrators}
-                />
-              </RailFilters>
-            ),
-          })}
     />
   );
 }

@@ -1,4 +1,4 @@
 import { NoRailSection } from "../../../no-section";
 
-/* The builder is a mode with no rail (admin design contracts section 7b). */
+/* The agent builder is the one screen that goes without a rail. */
 export default NoRailSection;

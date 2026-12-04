@@ -94,6 +94,12 @@ const CORPUS: readonly {
   // Appended for the same reason: no earlier corpus form could carry a date
   // bound relative to today, so no committed output moved.
   { fixture: "relative-date-bounds.json", golden: "relative-date-bounds.a2ui.json", local: true },
+  // Appended for the same reason: a decimal scale compiles to a `step` no earlier
+  // corpus form could carry.
+  { fixture: "decimal-places.json", golden: "decimal-places.a2ui.json", local: true },
+  // Appended for the same reason: only a `boolean` carrying `requiredTrue` reaches
+  // the consent node, and no earlier corpus form has one.
+  { fixture: "consent.json", golden: "consent.a2ui.json", local: true },
 ];
 
 function readJson(...segments: string[]): unknown {

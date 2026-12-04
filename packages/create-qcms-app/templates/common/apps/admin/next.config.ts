@@ -39,6 +39,16 @@ export default function adminNextConfig(phase: string): NextConfig {
           destination: "/forms/:formId/versions",
           permanent: false,
         },
+        {
+          source: "/workspaces/all",
+          destination: "/site/workspaces",
+          permanent: false,
+        },
+        {
+          source: "/workspaces/new",
+          destination: "/site/workspaces/new",
+          permanent: false,
+        },
         // Config entries, not pages: a page is a route and costs six registrations while
         // producing no document. Next carries the query; 308 keeps the export's method.
         {

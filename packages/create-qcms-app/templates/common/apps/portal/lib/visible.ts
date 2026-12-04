@@ -49,6 +49,10 @@ const COMMIT_MOMENT_BY_CONTROL: ReadonlyMap<string, CommitMoment> = new Map<stri
   ["TextArea", "blur"],
   ["TextField", "blur"],
   ["CheckboxGroup", "groupExit"],
+  // One box, so the tick IS the whole answer: `change`, as for the other discrete
+  // controls. `groupExit` is the checkbox GROUP's moment because there the answer is the
+  // set, and a respondent who has not finished ticking has not answered yet (ADR-31).
+  ["Consent", "change"],
 ]);
 
 // The conservative default for a control the map above does not name, so an unrecognised

@@ -73,10 +73,10 @@ export const MEASURE_BY_ROUTE = {
   "/site/approval-requests": "list",
   "/site/audit": "log",
   /** Screens-E draws New workspace as a form beside its starter panel, the creation-screen cap. */
-  "/workspaces/new": "prose",
+  "/site/workspaces/new": "prose",
   /** No dedicated membership drawings exist; choose caps by the analogous list and detail surfaces until those designs are supplied. */
   "/workspaces": "ops",
-  "/workspaces/all": "list",
+  "/site/workspaces": "list",
   "/workspaces/[workspaceId]/members": "log",
   "/workspaces/[workspaceId]/access-groups": "log",
   "/workspaces/[workspaceId]/settings": "log",

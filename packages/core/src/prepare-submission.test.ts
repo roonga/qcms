@@ -421,6 +421,66 @@ describe("prepareSubmission - the day a relative date bound was judged on (ADR-4
   });
 });
 
+describe("prepareSubmission - a decimal scale is enforced again at the sweep", () => {
+  function scaledSnapshot(): FrozenSnapshot {
+    const definition = parseFormDefinition({
+      formId: "frm_amount",
+      defaultLocale: "en",
+      title: { en: "Amount" },
+      steps: [
+        {
+          stepId: "stp_amount",
+          title: { en: "Amount" },
+          items: [{ questionId: "q_amount", version: 1 }],
+        },
+      ],
+      rules: [],
+    });
+    if (!definition.ok) {
+      throw new Error(`form did not parse: ${JSON.stringify(definition.error)}`);
+    }
+    const question = makeQuestion({
+      type: "number",
+      questionId: "q_amount",
+      label: { en: "Amount" },
+      required: true,
+      constraints: { min: 0, max: 1000, decimalPlaces: 2 },
+    });
+    const record: QuestionVersionRecord = {
+      questionId: question.questionId,
+      version: 1,
+      definition: question,
+    };
+    const compiled = compileDraft({
+      definition: definition.value,
+      resolveQuestion: (questionId, version) =>
+        questionId === record.questionId && version === 1 ? record : undefined,
+      publishedQuestionVersions: new Map([[record.questionId, new Set([1])]]),
+    });
+    if (!compiled.ok) {
+      throw new Error(`form did not compile: ${JSON.stringify(compiled.error)}`);
+    }
+    return compiled.value.snapshot;
+  }
+
+  it("refuses an off-scale answer that reached the ledger by another route", async () => {
+    const errors = await errorsOf(scaledSnapshot(), answersOf([["q_amount", 12.345]]));
+    expect(errors).toHaveLength(1);
+    const [error] = errors;
+    if (error?.code !== "INVALID_ANSWER") {
+      throw new Error(`expected INVALID_ANSWER, got ${JSON.stringify(errors)}`);
+    }
+    expect(error.questionId).toBe("q_amount");
+    expect(error.errors.map((nested) => nested.code)).toEqual(["TOO_MANY_DECIMAL_PLACES"]);
+    expect(JSON.stringify(errors)).not.toContain("12.345");
+  });
+
+  it("locks a value on the scale as it stands, never padded to it", async () => {
+    const locked = await lockedOf(scaledSnapshot(), answersOf([["q_amount", 12.5]]));
+    expect(locked.answers).toEqual([{ questionId: "q_amount", value: 12.5 }]);
+  });
+});
+
 describe("canonicalJson", () => {
   it("sorts object keys lexicographically at every depth", () => {
     expect(canonicalJson({ b: 1, a: { d: 2, c: 3 } })).toBe('{"a":{"c":3,"d":2},"b":1}');

@@ -44,6 +44,9 @@ import {
   RELATIVE_DATE_DEF,
   RELATIVE_DATE_GOLDEN,
   RELATIVE_DATE_QUESTIONS,
+  CONSENT_DEF,
+  CONSENT_GOLDEN,
+  CONSENT_QUESTIONS,
   INSURANCE_DEF,
   INSURANCE_GOLDEN,
   KITCHEN_SINK_DEF,
@@ -485,6 +488,39 @@ export async function seedRelativeDateForm(
     compiled: RELATIVE_DATE_GOLDEN as unknown as FormVersionInput["compiled"],
     compilerVersion: RELATIVE_DATE_GOLDEN.compilerVersion,
     a2uiSpecVersion: RELATIVE_DATE_GOLDEN.a2uiSpecVersion,
+    semanticsVersion: "1",
+  });
+  await releaseSeededVersion(db, formId, seeded.version);
+  return { formId, slug };
+}
+
+export async function seedConsentForm(
+  db: Db,
+  opts: { formId?: string; slug?: string } = {},
+): Promise<SeededForm> {
+  const formId = opts.formId ?? "frm_consent";
+  const slug = opts.slug ?? "consent";
+  for (const question of CONSENT_QUESTIONS) {
+    await seedQuestionVersion(
+      db,
+      question.questionId,
+      question.slug,
+      question.definition as QuestionVersionInput["definition"],
+    );
+  }
+  await createForm(db, {
+    workspaceId: SEED_WORKSPACE_ID,
+    formId: FormId.parse(formId),
+    slug,
+    defaultLocale: "en",
+  });
+  const seeded = await insertFormVersion(db, {
+    formId: FormId.parse(formId),
+    definition: CONSENT_DEF as FormVersionInput["definition"],
+    appearance: null,
+    compiled: CONSENT_GOLDEN as unknown as FormVersionInput["compiled"],
+    compilerVersion: CONSENT_GOLDEN.compilerVersion,
+    a2uiSpecVersion: CONSENT_GOLDEN.a2uiSpecVersion,
     semanticsVersion: "1",
   });
   await releaseSeededVersion(db, formId, seeded.version);

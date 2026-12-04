@@ -8,6 +8,7 @@ import type { FrozenSnapshot, PublishError, PublishResult } from "./publish-erro
 import type { PublishWarning } from "./publish-warning.js";
 import {
   authoredMessageKeys,
+  isConsentQuestion,
   type QuestionDefinition,
   type QuestionVersionRecord,
 } from "./question-definition.js";
@@ -30,7 +31,7 @@ import {
 } from "./step.js";
 import { classSetAmbiguity } from "./safe-pattern.js";
 import { VALIDATION_MESSAGE_KEYS } from "./validation-message.js";
-import { CONDITION_MAX_DEPTH, conditionDepth } from "./visibility-rule.js";
+import { CONDITION_MAX_DEPTH, conditionDepth, type Condition } from "./visibility-rule.js";
 
 /**
  * The structural version of the {@link FrozenSnapshot} shape, stamped into every
@@ -238,6 +239,48 @@ function checkTableColumnTypes(
             step: step.stepId,
             type: record.definition.type,
           },
+        });
+      }
+    }
+  }
+  return errors;
+}
+
+// The checkbox has nothing else to be labelled by: `label` names the group and
+// `help` describes it, so without `yesLabel` the control reaches a respondent unnamed.
+function checkConsentLabels(
+  resolved: ReadonlyMap<QuestionId, QuestionVersionRecord>,
+): PublishError[] {
+  const errors: PublishError[] = [];
+  for (const record of resolved.values()) {
+    const question = record.definition;
+    if (!isConsentQuestion(question) || question.yesLabel !== undefined) continue;
+    errors.push({
+      code: "CONSENT_LABEL_MISSING",
+      message: `Question "${question.questionId}" must be agreed to and supplies no yesLabel; the agreement itself labels the checkbox, the question's own label naming the group around it`,
+      path: { question: question.questionId },
+    });
+  }
+  return errors;
+}
+
+// A cell has room for a header and a value, and the control is a group carrying a
+// name, a description and one labelled checkbox (ADR-36).
+function checkConsentColumns(
+  definition: FormDefinition,
+  resolved: ReadonlyMap<QuestionId, QuestionVersionRecord>,
+): PublishError[] {
+  const errors: PublishError[] = [];
+  for (const step of definition.steps) {
+    for (const item of step.items) {
+      if (!isRepeatGroup(item) || item.presentation !== "table") continue;
+      for (const member of item.items) {
+        const record = resolved.get(member.questionId);
+        if (record === undefined || !isConsentQuestion(record.definition)) continue;
+        errors.push({
+          code: "CONSENT_COLUMN_NOT_ALLOWED",
+          message: `Group "${item.groupId}" is presented as a table, and its column "${member.questionId}" must be agreed to; a consent question is a group holding its notice and one labelled checkbox, which a table cell has no room for. Present this group as "stacked" instead, which renders the whole group once per instance.`,
+          path: { group: item.groupId, question: member.questionId, step: step.stepId },
         });
       }
     }
@@ -456,6 +499,52 @@ function checkMultiChoiceSameStepTargets(
   return warnings;
 }
 
+// A consent answer is `true` or absent, never `false` (ADR-36), so the condition
+// publishes cleanly and never fires. Legal, hence a warning.
+function checkConsentConditions(
+  definition: FormDefinition,
+  resolved: ReadonlyMap<QuestionId, QuestionVersionRecord>,
+): PublishWarning[] {
+  const warnings: PublishWarning[] = [];
+  for (const rule of definition.rules) {
+    for (const questionId of equalsFalseReferences(rule.when)) {
+      const record = resolved.get(questionId);
+      if (record === undefined || !isConsentQuestion(record.definition)) continue;
+      warnings.push({
+        code: "CONSENT_CONDITION_NEVER_MATCHES",
+        message: `Rule "${rule.ruleId}" fires when question "${questionId}" equals false, and that question must be agreed to, so its answer is true or absent and the condition can never match. Read it with "answered" instead if the rule means "has not agreed yet".`,
+        path: { rule: rule.ruleId, question: questionId },
+      });
+    }
+  }
+  return warnings;
+}
+
+/** Deduplicated, in first-encounter order. */
+function equalsFalseReferences(condition: Condition): readonly QuestionId[] {
+  const found: QuestionId[] = [];
+  const walk = (node: Condition): void => {
+    switch (node.op) {
+      case "equals":
+        if (node.value === false) found.push(node.questionId);
+        return;
+      case "and":
+      case "or":
+        node.conditions.forEach(walk);
+        return;
+      case "not":
+      case "anyInstance":
+      case "everyInstance":
+        walk(node.condition);
+        return;
+      default:
+        return;
+    }
+  };
+  walk(condition);
+  return [...new Set(found)];
+}
+
 // Such a pattern compiles under either flag with a different meaning and fails
 // nowhere downstream, so authoring is the only layer that can report it.
 function checkPatternAmbiguity(
@@ -602,6 +691,8 @@ export function compileDraft(draft: DraftInput): PublishResult {
     ...checkRuleTypes(definition, (questionId) => resolved.get(questionId)?.definition),
     ...checkRepeatCountTypes(definition, resolved),
     ...checkTableColumnTypes(definition, resolved),
+    ...checkConsentColumns(definition, resolved),
+    ...checkConsentLabels(resolved),
   ];
   const sites = textSites(definition, resolved);
   errors.push(...checkLocaleCompleteness(definition, sites));
@@ -617,6 +708,7 @@ export function compileDraft(draft: DraftInput): PublishResult {
     ...checkMultiChoiceSameStepTargets(definition, resolved),
     ...checkPatternAmbiguity(resolved),
     ...checkDateBoundComparability(resolved),
+    ...checkConsentConditions(definition, resolved),
   ];
 
   const questions: QuestionVersionRecord[] = [];

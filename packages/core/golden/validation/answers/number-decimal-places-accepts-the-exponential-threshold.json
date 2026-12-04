@@ -1,0 +1,18 @@
+{
+  "description": "At 10^21 toFixed writes exponential notation, which round-trips to the same double",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "decimalPlaces": 2
+    }
+  },
+  "value": 1e21,
+  "expected": {
+    "ok": true,
+    "value": 1e21
+  }
+}

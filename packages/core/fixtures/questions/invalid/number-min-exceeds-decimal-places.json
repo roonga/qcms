@@ -1,0 +1,10 @@
+{
+  "description": "min is the browser's step base, so a bound finer than the scale refuses every on-scale value",
+  "expected": { "code": "BOUND_EXCEEDS_DECIMAL_PLACES", "path": ["constraints", "min"] },
+  "definition": {
+    "type": "number",
+    "questionId": "q_accident_count",
+    "label": { "en": "How many?" },
+    "constraints": { "min": 0.005, "max": 10, "decimalPlaces": 2 }
+  }
+}

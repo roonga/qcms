@@ -12,6 +12,7 @@ export const PublishWarningCode = z.enum([
   "MULTICHOICE_SAME_STEP_TARGET",
   "PATTERN_CLASS_SET_AMBIGUOUS",
   "DATE_BOUNDS_NOT_COMPARABLE",
+  "CONSENT_CONDITION_NEVER_MATCHES",
 ]);
 export type PublishWarningCode = z.infer<typeof PublishWarningCode>;
 
@@ -42,6 +43,11 @@ export const PublishWarning = z.discriminatedUnion("code", [
     message,
     path: z.object({ question: QuestionId }),
   }),
+  z.object({
+    code: z.literal("CONSENT_CONDITION_NEVER_MATCHES"),
+    message,
+    path: z.object({ rule: RuleId, question: QuestionId }),
+  }),
 ]);
 export type PublishWarning = z.infer<typeof PublishWarning>;
 
@@ -63,6 +69,8 @@ export function publishWarningLocation(warning: PublishWarning): string {
       return `pattern of question "${warning.path.question}"`;
     case "DATE_BOUNDS_NOT_COMPARABLE":
       return `date bounds of question "${warning.path.question}"`;
+    case "CONSENT_CONDITION_NEVER_MATCHES":
+      return `question "${warning.path.question}" in rule "${warning.path.rule}"`;
     /* v8 ignore next 2 -- unreachable by construction */
     default:
       return assertNeverPublishWarning(warning);

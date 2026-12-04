@@ -11,6 +11,7 @@ import {
 } from "./answer-value.js";
 import { isRelativeDateBound, resolveDateBound, type DateBound } from "./date-bound.js";
 import { err, ok, type Result } from "./errors.js";
+import { hasAtMostDecimalPlaces } from "./internal/decimal-places.js";
 import { optionIdsOf, type QuestionDefinition } from "./question-definition.js";
 
 // `code` is the contract and `message` the built-in fallback. A message may
@@ -29,6 +30,8 @@ export const ValidationConstraint = z.enum([
   "min",
   "max",
   "integer",
+  "decimalPlaces",
+  "requiredTrue",
   "options",
   "minSelected",
   "maxSelected",
@@ -54,6 +57,8 @@ export const ValidationErrorCode = z.enum([
   "VALUE_BELOW_MIN",
   "VALUE_ABOVE_MAX",
   "NOT_AN_INTEGER",
+  "TOO_MANY_DECIMAL_PLACES",
+  "MUST_BE_TRUE",
   "UNKNOWN_OPTION",
   "TOO_FEW_SELECTED",
   "TOO_MANY_SELECTED",
@@ -67,6 +72,13 @@ export const ValidationError = z.object({
   message: z.string().min(1),
 });
 export type ValidationError = z.infer<typeof ValidationError>;
+
+/**
+ * One message for one state (ADR-36): an unticked consent box is absence and a
+ * posted `false` is this refusal, and the portal's catalogue repeats it verbatim
+ * for the first so the respondent reads the same sentence either way.
+ */
+export const CONSENT_REFUSAL_MESSAGE = "You must agree to continue.";
 
 function failure(
   code: ValidationErrorCode,
@@ -231,10 +243,19 @@ export function validateAnswer(
       if (!parsed.success) {
         return err([encodingError(question)]);
       }
-      const { min, max, integer } = question.constraints;
+      const { min, max, integer, decimalPlaces } = question.constraints;
       const errors = checkBounds(parsed.data, min, max, (bound) => String(bound));
       if (integer && !Number.isInteger(parsed.data)) {
         errors.push(failure("NOT_AN_INTEGER", "integer", "Answer must be a whole number"));
+      }
+      if (decimalPlaces !== undefined && !hasAtMostDecimalPlaces(parsed.data, decimalPlaces)) {
+        errors.push(
+          failure(
+            "TOO_MANY_DECIMAL_PLACES",
+            "decimalPlaces",
+            `Answer must have at most ${String(decimalPlaces)} decimal place(s)`,
+          ),
+        );
       }
       return errors.length > 0 ? err(errors) : ok(parsed.data);
     }
@@ -266,7 +287,15 @@ export function validateAnswer(
     }
     case "boolean": {
       const parsed = BooleanAnswerValue.safeParse(value);
-      return parsed.success ? ok(parsed.data) : err([encodingError(question)]);
+      if (!parsed.success) {
+        return err([encodingError(question)]);
+      }
+      // One wording for two states: a respondent cannot tell an unticked box from a
+      // posted `false`, so this reuses the portal's message for the former (ADR-36).
+      if (question.constraints?.requiredTrue === true && !parsed.data) {
+        return err([failure("MUST_BE_TRUE", "requiredTrue", CONSENT_REFUSAL_MESSAGE)]);
+      }
+      return ok(parsed.data);
     }
     case "singleChoice": {
       const parsed = SingleChoiceAnswerValue.safeParse(value);

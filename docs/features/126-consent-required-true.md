@@ -28,7 +28,7 @@ One full vertical for a first-class consent: `requiredTrue` on `boolean`, presen
 - An unticked box reports `MISSING_REQUIRED` and a posted `false` reports `MUST_BE_TRUE`, and the respondent sees one message for both.
 - A consent question pinned as a table column is refused at publish, naming the stacked presentation.
 - The ledger for such a question holds `true` or a retraction and never `false`, asserted at the API.
-- A long notice in step content with a short `help` pointer reads correctly to a screen reader: one group name, one description, one checkbox label.
+- A notice in `help` reads correctly to a screen reader: one group name, one description, one checkbox label.
 
 ## Required tests
 

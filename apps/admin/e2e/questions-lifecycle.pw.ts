@@ -540,6 +540,38 @@ test("the version preview renders the real control for the type", async ({ page 
   await expect(preview.locator("[name^=qcms_]")).toHaveCount(0);
 });
 
+test("a consent draft previews before and after the agreement is written", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+
+  await createDraft(page, slugFor("consent"), "boolean");
+  await openPanel(page, "content");
+  await page.getByText(t("questions.editor.consent"), { exact: true }).click();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  // The rail says the agreement is unwritten, and the preview still has to render a
+  // control rather than an empty card: the admin recompiles the draft to draw it.
+  await expect(page.locator('[data-rail-panel="booleanLabels"]')).toContainText(
+    t("questions.panel.consentLabelNone"),
+  );
+  await openPanel(page, "preview");
+  const preview = page.locator(".qcms-preview");
+  await expect(preview.getByRole("group", { name: draftLabel("boolean") })).toBeVisible();
+  await expect(preview.getByRole("checkbox")).toHaveCount(1);
+
+  await openPanel(page, "booleanLabels");
+  await fillStable(field(page, t("questions.consentLabel.yes")), "I agree to the terms");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  await openPanel(page, "preview");
+  await expect(
+    preview.getByRole("checkbox", { name: "I agree to the terms", exact: true }),
+  ).toBeVisible();
+  await expect(preview.getByRole("checkbox")).not.toBeChecked();
+});
+
 test("a preview control accepts input, and nothing leaves the browser", async ({ page }) => {
   test.setTimeout(120_000);
   await signInWithTotp(page, EMAIL, totpSecret);
@@ -649,7 +681,10 @@ test("the list filters, and says something useful when it finds nothing", async 
 
   await expect(page).toHaveURL(/[?&]q=no-such-question/);
 
-  await page.getByRole("main").getByRole("link", { name: "Clear filters" }).click();
+  await page
+    .getByTestId("qcms-questions-empty")
+    .getByRole("link", { name: "Clear filters" })
+    .click();
   await expect(page.getByRole("table", { name: "Question library" })).toBeVisible();
 });
 

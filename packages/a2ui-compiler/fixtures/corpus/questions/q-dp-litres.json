@@ -1,0 +1,6 @@
+{
+  "type": "number",
+  "questionId": "q_dp_litres",
+  "label": { "en": "Fuel used on the last trip, in litres" },
+  "constraints": { "max": 500, "decimalPlaces": 1 }
+}

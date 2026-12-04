@@ -4,6 +4,7 @@ import { ResultPager } from "@/components/access/access-filters";
 import { EmptyState } from "@/components/empty-state";
 import { HelpTip } from "@/components/help-tip";
 import { Alert } from "@/components/kit";
+import { ApprovalRequestFilters } from "@/components/site/site-filters";
 import { ApprovalRequestsPanel } from "@/components/site/approval-requests-panel";
 import { loadSiteScreen } from "@/components/site/site-screen";
 import { t } from "@/lib/i18n/en";
@@ -69,6 +70,8 @@ export default async function ApprovalRequestsPage({
         <h1 className="text-xl font-semibold text-(--color-text)">{t("site.requests.title")}</h1>
         <HelpTip>{t("site.requests.intro")}</HelpTip>
       </div>
+
+      <ApprovalRequestFilters filters={filters} />
 
       {!result.ok && (
         <Alert variant="error">

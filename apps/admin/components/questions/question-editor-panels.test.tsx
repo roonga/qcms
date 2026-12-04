@@ -451,6 +451,149 @@ describe("where a refused save puts the author", () => {
   });
 });
 
+describe("a number's decimal scale", () => {
+  const SCALED = {
+    questionId: "q_amount",
+    type: "number",
+    label: { en: "Amount payable" },
+    constraints: {},
+  } as unknown as QuestionDefinitionView;
+
+  function openEditor(definition: QuestionDefinitionView = SCALED) {
+    render(
+      <>
+        <QuestionEditor
+          mode="create"
+          action={idle()}
+          initialSlug=""
+          initialDefinition={definition}
+          version={1}
+        />
+        <SaveStandIn />
+      </>,
+    );
+  }
+
+  const decimalPlaces = (): HTMLInputElement =>
+    screen.getByRole<HTMLInputElement>("textbox", { name: "Decimal places" });
+  const wholeNumbers = (): HTMLInputElement =>
+    screen.getByRole<HTMLInputElement>("checkbox", { name: "Whole numbers only" });
+
+  function type(field: HTMLElement, value: string): void {
+    fireEvent.change(field, { target: { value } });
+    fireEvent.blur(field);
+  }
+
+  it("offers the field beside the bounds on a number question", () => {
+    openEditor();
+    expect(decimalPlaces()).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Smallest value" })).toBeTruthy();
+  });
+
+  it("offers it on no other question type", () => {
+    openEditor({
+      questionId: "q_notes",
+      type: "longText",
+      label: { en: "Anything else" },
+      constraints: {},
+    } as unknown as QuestionDefinitionView);
+    expect(screen.queryByRole("textbox", { name: "Decimal places" })).toBeNull();
+  });
+
+  it("setting a scale unticks whole numbers only", async () => {
+    openEditor({ ...SCALED, constraints: { integer: true } });
+    expect(wholeNumbers().checked).toBe(true);
+
+    type(decimalPlaces(), "2");
+
+    await waitFor(() => {
+      expect(wholeNumbers().checked).toBe(false);
+    });
+    expect(decimalPlaces().value).toBe("2");
+  });
+
+  it("ticking whole numbers only clears the scale", async () => {
+    openEditor({ ...SCALED, constraints: { decimalPlaces: 2 } });
+    expect(decimalPlaces().value).toBe("2");
+
+    fireEvent.click(wholeNumbers());
+
+    await waitFor(() => {
+      expect(decimalPlaces().value).toBe("");
+    });
+    expect(wholeNumbers().checked).toBe(true);
+  });
+
+  it("brings its message field with it, and takes it away again", async () => {
+    openEditor();
+    const messageName = "Message when the answer has too many decimal places";
+    expect(screen.queryByRole("textbox", { name: messageName })).toBeNull();
+
+    type(decimalPlaces(), "2");
+
+    const message = await screen.findByRole("textbox", { name: messageName });
+    expect(message.getAttribute("placeholder")).toBe("Answer must have at most 2 decimal place(s)");
+
+    type(decimalPlaces(), "");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("textbox", { name: messageName })).toBeNull();
+    });
+  });
+
+  const smallest = (): HTMLInputElement =>
+    screen.getByRole<HTMLInputElement>("textbox", { name: "Smallest value" });
+  const largest = (): HTMLInputElement =>
+    screen.getByRole<HTMLInputElement>("textbox", { name: "Largest value" });
+
+  it("keeps a bound the question's own scale allows, at four places", async () => {
+    openEditor({ ...SCALED, constraints: { decimalPlaces: 4 } });
+
+    type(smallest(), "0.0005");
+
+    await waitFor(() => {
+      expect(smallest().value).toBe("0.0005");
+    });
+  });
+
+  it("keeps a bound at the deepest scale a question may carry", async () => {
+    openEditor({ ...SCALED, constraints: { decimalPlaces: 6 } });
+
+    type(largest(), "9.123456");
+
+    await waitFor(() => {
+      expect(largest().value).toBe("9.123456");
+    });
+  });
+
+  it("still allows three places where the question carries no scale", async () => {
+    openEditor();
+
+    type(smallest(), "0.125");
+
+    await waitFor(() => {
+      expect(smallest().value).toBe("0.125");
+    });
+  });
+
+  it("shows a saved bound in full after the scale beneath it is lowered", async () => {
+    openEditor({
+      ...SCALED,
+      constraints: { decimalPlaces: 6, min: 0.000005, max: 1000.1235 },
+    });
+    expect(smallest().value).toBe("0.000005");
+    expect(largest().value).toBe("1,000.1235");
+
+    type(decimalPlaces(), "2");
+
+    await waitFor(() => {
+      expect(decimalPlaces().value).toBe("2");
+    });
+    expect(smallest().value).toBe("0.000005");
+    expect(largest().value).toBe("1,000.1235");
+  });
+});
+
 function RailStandIn({ selected }: { readonly selected: "content" | "constraints" }) {
   return <QuestionPanelRows panels={[]} selected={selected} />;
 }

@@ -110,7 +110,7 @@ export const KITCHEN_SINK_GOLDEN = readFixture(KITCHEN_SINK_COMPILED_PATH) as Co
  * A separate form rather than the kitchen sink, whose compiled golden's bytes staying still
  * proves both features additive. `q_am_vin` and `q_am_notes` carry a `minLength`, the only
  * length bound a browser can provoke, since `maxLength` is forwarded as the input's own
- * attribute. `q_am_notes` is optional, so the error summary still lists four questions.
+ * attribute. `q_am_notes` and `q_am_fuel` are optional, so four questions are required.
  */
 export const AUTHOR_MESSAGES_DEF = readFixture(
   "apps/api/e2e/support/fixtures/author-messages-form.json",
@@ -194,12 +194,52 @@ export const AUTHOR_MESSAGES_QUESTIONS: readonly {
     slug: "am-notes",
     definition: readFixture("apps/api/e2e/support/fixtures/q-am-notes.json"),
   },
+  // Scaled to two places and deliberately without a `min`: fraction digits beside a
+  // floor of zero is the one shape whose `inputMode` still differs between the server
+  // render and an Android client (docs/COMPONENT_GUIDELINES.md, rule 13).
+  {
+    questionId: "q_am_fuel",
+    slug: "am-fuel",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-am-fuel.json"),
+  },
 ];
 
 export const AUTHOR_MESSAGES_COMPILED_PATH =
   "apps/api/e2e/support/fixtures/author-messages.a2ui.json";
 
 export const AUTHOR_MESSAGES_GOLDEN = readFixture(AUTHOR_MESSAGES_COMPILED_PATH) as CompiledForm;
+
+/**
+ * Two consent questions and one ordinary yes-or-no question on one step, so a run can tell
+ * the consent control apart from the radio pair the same type would otherwise produce.
+ */
+export const CONSENT_DEF = readFixture("apps/api/e2e/support/fixtures/consent-form.json");
+
+export const CONSENT_QUESTIONS: readonly {
+  readonly questionId: string;
+  readonly slug: string;
+  readonly definition: unknown;
+}[] = [
+  {
+    questionId: "q_cs_terms",
+    slug: "cs-terms",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cs-terms.json"),
+  },
+  {
+    questionId: "q_cs_privacy",
+    slug: "cs-privacy",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cs-privacy.json"),
+  },
+  {
+    questionId: "q_cs_marketing",
+    slug: "cs-marketing",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cs-marketing.json"),
+  },
+];
+
+export const CONSENT_COMPILED_PATH = "apps/api/e2e/support/fixtures/consent.a2ui.json";
+
+export const CONSENT_GOLDEN = readFixture(CONSENT_COMPILED_PATH) as CompiledForm;
 
 /**
  * `q_rf_plate` is required, which is what makes the Add button's `formnovalidate`
@@ -419,6 +459,13 @@ export const COMPILED_FIXTURES: readonly CompiledFixture[] = [
     regenerable: true,
     form: AUTHOR_MESSAGES_DEF,
     questions: AUTHOR_MESSAGES_QUESTIONS.map((question) => question.definition),
+  },
+  {
+    name: "consent",
+    path: CONSENT_COMPILED_PATH,
+    regenerable: true,
+    form: CONSENT_DEF,
+    questions: CONSENT_QUESTIONS.map((question) => question.definition),
   },
   {
     name: "repeat-fleet",

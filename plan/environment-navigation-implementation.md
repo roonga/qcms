@@ -1,5 +1,7 @@
 # Environment navigation and publishing: implementation handover
 
+> Navigation in this paper is superseded by the concepts in `plan/admin-design-contracts.md` section 7; its pointers to sections 7.0 to 7.03, 7a and 7b name subsections that no longer exist.
+
 Status: delivered. Prepared 2026-10-28 as an implementation proposal; the seven
 phases shipped through issues #1163, #1174, #1181, #1183, #1197, #1204 and #1233.
 This document stays the flow and permission contract the shipped behaviour is read

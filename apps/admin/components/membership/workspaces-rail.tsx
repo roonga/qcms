@@ -1,9 +1,6 @@
-import type { ReactNode } from "react";
-
 import { RailFrame, RailTree } from "@/components/rail-frame";
 import { t, type MessageKey } from "@/lib/i18n/en";
 import {
-  ALL_WORKSPACES_PATH,
   workspaceAreaLabel,
   WORKSPACE_SECTION_LABELS,
   WORKSPACE_SECTIONS,
@@ -30,47 +27,33 @@ const SUB_VIEWS: Partial<
 };
 
 /**
- * The Workspaces area rail: the current workspace's sections, and inside one of them the way
- * back to the full list. The switcher in the top bar is the only chooser, so none is named here.
- * With one workspace there is no list to go back to, so the area names itself in the singular
- * and offers no way to one.
+ * The Workspace area rail: the current workspace's sections. The switcher in the top bar is the
+ * only chooser, so none is named here, and the full list is a Site configuration screen.
  */
 export function WorkspacesRail({
   workspace,
   section,
   sub,
-  multiple = true,
-  archivable = multiple,
-  filters,
+  archivable = true,
 }: {
   readonly workspace?: WorkspaceRailRow;
   readonly section?: WorkspaceSection;
-  /** The caller can open more than one workspace. */
-  readonly multiple?: boolean;
   /** The installation holds two or more workspaces, however many of them the caller can open. */
   readonly archivable?: boolean;
   readonly sub?: WorkspaceSubView | undefined;
-  /** The current screen's own Filters form, where it has one. */
-  readonly filters?: ReactNode;
 }) {
-  const subject = t(workspaceAreaLabel(multiple));
+  const subject = t(workspaceAreaLabel());
   const subView = section === undefined ? undefined : SUB_VIEWS[section];
   const subLabel = subView !== undefined && sub === subView.view ? t(subView.crumb) : undefined;
   return (
     <RailFrame
       subject={subject}
       testId="qcms-workspaces-rail"
-      {...(section === undefined || !multiple
-        ? {}
-        : {
-            context: { href: ALL_WORKSPACES_PATH, label: t("membership.workspace.allWorkspaces") },
-          })}
       crumbs={{
         workspaceArea: subject,
         ...(workspace === undefined ? {} : { workspace: workspace.name }),
         ...(subLabel === undefined ? {} : { sub: subLabel }),
       }}
-      {...(filters === undefined ? {} : { filters })}
       {...(workspace === undefined
         ? {}
         : {

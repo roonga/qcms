@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/kit";
+import { FormsListFilters } from "@/components/forms/forms-list-filters";
 import { UnavailableAction } from "@/components/forms/unavailable-action";
 import { holdsEditForms } from "@/lib/forms/build-access";
 import { readFormListFilters } from "@/lib/forms/list-filters";
@@ -31,7 +32,8 @@ export default async function FormsPage({
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await requireAdminSession();
-  const { status, sort, search, isFiltered } = readFormListFilters(await searchParams);
+  const filters = readFormListFilters(await searchParams);
+  const { status, sort, search, isFiltered } = filters;
 
   const builder = agentAuthoringEnabled();
   const workspaceId = await currentWorkspaceId(session);
@@ -100,6 +102,8 @@ export default async function FormsPage({
           <HeadingMarker control="forms.create">{createControl}</HeadingMarker>
         )}
       </div>
+
+      <FormsListFilters filters={filters} />
 
       {!result.ok && (
         <Alert variant="error">{t("forms.error.listFailed", { message: result.message })}</Alert>

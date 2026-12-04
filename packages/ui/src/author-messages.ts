@@ -13,12 +13,14 @@ export const AUTHOR_MESSAGES_PROP = "messages";
 export const AuthorMessagesSchema = z
   .object({
     required: z.string().optional(),
+    requiredTrue: z.string().optional(),
     minLength: z.string().optional(),
     maxLength: z.string().optional(),
     pattern: z.string().optional(),
     min: z.string().optional(),
     max: z.string().optional(),
     integer: z.string().optional(),
+    decimalPlaces: z.string().optional(),
     minSelected: z.string().optional(),
     maxSelected: z.string().optional(),
   })

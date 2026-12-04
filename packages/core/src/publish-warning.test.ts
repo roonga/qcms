@@ -36,6 +36,14 @@ const samples: { raw: unknown; location: string }[] = [
     },
     location: 'date bounds of question "q_travel_date"',
   },
+  {
+    raw: {
+      code: "CONSENT_CONDITION_NEVER_MATCHES",
+      message: "A consent answer is true or absent, so equals false can never match",
+      path: { rule: "rul_declined_terms", question: "q_terms_agreed" },
+    },
+    location: 'question "q_terms_agreed" in rule "rul_declined_terms"',
+  },
 ];
 
 describe("PublishWarning", () => {

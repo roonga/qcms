@@ -63,11 +63,20 @@ function ConstraintNumber({
   issues,
   isFrozen,
   step,
+  minValue,
+  maxValue,
+  formatOptions,
+  patch,
 }: PanelProps & {
   readonly field: keyof ConstraintsView;
   readonly label: string;
   readonly value: number | undefined;
   readonly step?: number;
+  readonly minValue?: number;
+  readonly maxValue?: number;
+  readonly formatOptions?: Intl.NumberFormatOptions;
+  /* What else changes when this field does, for a constraint that excludes another. */
+  readonly patch?: (next: number | undefined) => ConstraintsView;
 }) {
   return (
     <NumberField
@@ -75,9 +84,13 @@ function ConstraintNumber({
       isDisabled={isFrozen}
       value={numberOrNaN(value)}
       {...optionalProp("step", step)}
+      {...optionalProp("minValue", minValue)}
+      {...optionalProp("maxValue", maxValue)}
+      {...optionalProp("formatOptions", formatOptions)}
       {...fieldErrorProps(issues, `constraints.${field}`)}
       onChange={(next) => {
-        onChange({ ...constraints, [field]: numberOrUndefined(next) });
+        const value = numberOrUndefined(next);
+        onChange(patch === undefined ? { ...constraints, [field]: value } : patch(value));
       }}
     />
   );
@@ -264,29 +277,76 @@ function LongTextPanel(props: PanelProps) {
   );
 }
 
+/* Small magnitudes reach String() in exponent notation, where the exponent is the count. */
+function fractionDigitsOf(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return 0;
+  const text = String(value);
+  const exponent = /e-(\d+)$/i.exec(text);
+  const decimals = text.split(".")[1]?.replace(/e[+-]?\d+$/i, "").length ?? 0;
+  return decimals + (exponent === null ? 0 : Number(exponent[1]));
+}
+
+/* A bound has to be expressible on the question's own scale, and the field commits what it formats,
+   so a narrower format would silently round the author's bound away, whether the author is typing it
+   or the saved bound outlives a scale that was later lowered. Intl refuses more than 20 digits. */
+export function boundFormat(
+  decimalPlaces: number | undefined,
+  value?: number,
+): Intl.NumberFormatOptions {
+  return {
+    maximumFractionDigits: Math.min(20, Math.max(3, decimalPlaces ?? 3, fractionDigitsOf(value))),
+  };
+}
+
+/* Whole numbers and a decimal scale are two spellings of the same thing, and the kernel
+   refuses a definition carrying both, so choosing one here clears the other. */
 function NumberPanel(props: PanelProps) {
   const { constraints, onChange, isFrozen } = props;
+  const min = typeof constraints.min === "number" ? constraints.min : undefined;
+  const max = typeof constraints.max === "number" ? constraints.max : undefined;
   return (
     <div className="qcms-constraints">
       <ConstraintNumber
         {...props}
         field="min"
         label={t("questions.constraint.min")}
-        value={typeof constraints.min === "number" ? constraints.min : undefined}
+        value={min}
+        formatOptions={boundFormat(constraints.decimalPlaces, min)}
       />
       <ConstraintNumber
         {...props}
         field="max"
         label={t("questions.constraint.max")}
-        value={typeof constraints.max === "number" ? constraints.max : undefined}
+        value={max}
+        formatOptions={boundFormat(constraints.decimalPlaces, max)}
       />
+      <FieldHelp help={t("questions.constraint.decimalPlacesHint")}>
+        <ConstraintNumber
+          {...props}
+          field="decimalPlaces"
+          label={t("questions.constraint.decimalPlaces")}
+          value={constraints.decimalPlaces}
+          step={1}
+          minValue={1}
+          maxValue={6}
+          patch={(next) => ({
+            ...constraints,
+            decimalPlaces: next,
+            ...(next === undefined ? {} : { integer: false }),
+          })}
+        />
+      </FieldHelp>
       <div className="qcms-constraints__wide">
         <Checkbox
           label={t("questions.constraint.integer")}
           isSelected={constraints.integer === true}
           isDisabled={isFrozen}
           onChange={(selected) => {
-            onChange({ ...constraints, integer: selected });
+            onChange({
+              ...constraints,
+              integer: selected,
+              ...(selected ? { decimalPlaces: undefined } : {}),
+            });
           }}
         />
       </div>

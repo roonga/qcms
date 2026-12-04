@@ -1,12 +1,7 @@
-import { FormsListRail } from "@/components/forms/forms-list-rail";
-import { readFormListFilters } from "@/lib/forms/list-filters";
+import { FormsAreaRail } from "@/components/area-rails";
 import { requireAdminSession } from "@/lib/server/session";
 
-export default async function FormsListRailSlot({
-  searchParams,
-}: {
-  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function FormsListRailSlot() {
   await requireAdminSession();
-  return <FormsListRail filters={readFormListFilters(await searchParams)} />;
+  return <FormsAreaRail />;
 }
