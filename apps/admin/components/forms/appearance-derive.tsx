@@ -324,6 +324,8 @@ interface Offered {
   readonly faceMatch: string;
   /** The face the site itself led to, so a face chosen since is not reported as the site's. */
   readonly face: string;
+  /** A screenshot the browser read, rather than a page the API fetched. */
+  readonly fromImage: boolean;
 }
 
 interface Chosen {
@@ -350,6 +352,7 @@ function offeredFrom(derived: DerivedTheme, candidates?: readonly string[]): Off
     siteFont: derived.siteFont,
     faceMatch: derived.faceMatch,
     face: derived.face,
+    fromImage: candidates !== undefined,
   };
 }
 
@@ -697,7 +700,9 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
               refine({ ...chosen, face });
             }}
           />
-          <p className="qcms-adrawer__hint">{t("appearance.derive.stored")}</p>
+          <p className="qcms-adrawer__hint">
+            {t(offered.fromImage ? "appearance.image.stored" : "appearance.derive.stored")}
+          </p>
           <Corrections derived={shown} />
 
           {adjusting && (
