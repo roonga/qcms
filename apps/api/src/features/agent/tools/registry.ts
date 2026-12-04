@@ -448,6 +448,7 @@ const Outputs = {
     rules: z.array(z.strictObject({ ruleId: z.string(), targets: z.array(z.string()) })),
     pinnedQuestions: z.array(PinOutput),
     unpublishedPins: z.array(PinOutput),
+    appearanceLocked: z.boolean(),
     // Opaque on purpose, as a question definition is: author content the kernel validates.
     definition: z.unknown(),
     publishedDefinition: z.unknown(),

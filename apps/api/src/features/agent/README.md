@@ -201,6 +201,11 @@ wholesale: a model rebuilding one from a summary would silently drop a rule, a
 repeating group, a step title or a count source. The system prompt says to start
 every `form.saveDraft` from that definition.
 
+The workspace's appearance lock travels as `appearanceLocked`, on the builder
+screen's own facts and in `read_form`. The lock itself stays the draft save's
+refusal; what the fact buys is a reply that names it, because a turn with no way
+to read it writes its reply before the refusal arrives.
+
 `assist.integration.test.ts` proves the last one against a real database: a
 submitted answer and a webhook payload both carry a sentinel while a turn runs on
 **every** screen, the exact bytes handed to the provider are captured, and the

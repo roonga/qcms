@@ -137,6 +137,14 @@ describe("the assistant's prompt sources", () => {
     expect(Object.keys(ACTION_DESCRIPTIONS).sort()).toEqual(Object.keys(ACTION_KINDS).sort());
   });
 
+  it("names the appearance lock in the two tools it decides", () => {
+    expect(TOOL_DESCRIPTIONS.read_form).toContain("appearance lock (`appearanceLocked`)");
+    expect(TOOL_DESCRIPTIONS.edit_appearance).toContain(
+      "Do not call it while `appearanceLocked` is true",
+    );
+    expect(TOOL_DESCRIPTIONS.edit_appearance).toContain("the workspace's appearance lock");
+  });
+
   it("keeps builder terms out of the guidance sources", () => {
     for (const source of guidanceSources()) {
       const guidance = source.text
