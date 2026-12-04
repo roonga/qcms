@@ -499,6 +499,9 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
   const [pending, startTransition] = useTransition();
   // A held hand-off is taken once, by nonce, however often its props arrive again.
   const taken = useRef<{ derive?: number; save?: number }>({});
+  /* Adjusting a colour asks for palettes on every change, so the controls stay live and a
+     late answer to an earlier value is dropped rather than shown. */
+  const asked = useRef(0);
 
   const clear = useCallback((): void => {
     setState(undefined);
@@ -529,20 +532,23 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
   const refine = useCallback(
     (next: Chosen): void => {
       setChosen(next);
-      startTransition(async () => {
+      asked.current += 1;
+      const ticket = asked.current;
+      void (async () => {
         const answered = await onPalette({
           primary: next.primary,
           text: next.text,
           background: next.background,
           face: next.face,
         });
+        if (ticket !== asked.current) return;
         if (answered.status !== "derived") {
           setState({ status: "error", code: answered.code, message: answered.message });
           return;
         }
         setShown(answered.derived);
         onRefine(answered.derived);
-      });
+      })();
     },
     [onPalette, onRefine],
   );
@@ -554,6 +560,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
       if (primary === undefined) return;
       setSaving(undefined);
       setNaming(false);
+      asked.current += 1;
       startTransition(async () => {
         const answered = await onPalette({
           primary,
@@ -663,7 +670,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
             name={`${names}-accent`}
             candidates={offered.candidates}
             chosen={chosen.primary}
-            disabled={locked || pending}
+            disabled={locked}
             onPick={(color) => {
               refine({ ...chosen, primary: color });
             }}
@@ -673,7 +680,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
             faces={faces}
             candidates={offered.faceCandidates}
             chosen={chosen.face}
-            disabled={locked || pending}
+            disabled={locked}
             onPick={(face) => {
               refine({ ...chosen, face });
             }}
@@ -686,7 +693,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
               <ColorField
                 label={t("appearance.derive.row.accent")}
                 value={chosen.primary}
-                disabled={locked || pending}
+                disabled={locked}
                 testId="qcms-appearance-derive-accent"
                 onChange={(color) => {
                   refine({ ...chosen, primary: color });
@@ -695,7 +702,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
               <ColorField
                 label={t("appearance.derive.row.page")}
                 value={chosen.background}
-                disabled={locked || pending}
+                disabled={locked}
                 testId="qcms-appearance-derive-page"
                 onChange={(color) => {
                   refine({ ...chosen, background: color });
@@ -704,7 +711,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
               <ColorField
                 label={t("appearance.derive.row.ink")}
                 value={chosen.text}
-                disabled={locked || pending}
+                disabled={locked}
                 testId="qcms-appearance-derive-ink"
                 onChange={(color) => {
                   refine({ ...chosen, text: color });
