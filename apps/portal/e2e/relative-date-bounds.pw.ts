@@ -65,19 +65,27 @@ async function start(page: Page, slug: string): Promise<void> {
   await waitForHydration(page);
 }
 
-/** Open a date field's calendar and read which days of the shown month it offers. */
-async function offeredDays(page: Page, label: string): Promise<readonly number[]> {
+/**
+ * Open a date field's calendar and read the month it shows and which of its days it offers.
+ * An unanswered field has no month of its own, so react-aria starts from the day the browser
+ * carries and clamps it into the resolved window: the month shown is the window's far edge.
+ */
+async function offeredDays(
+  page: Page,
+  label: string,
+): Promise<{ readonly month: string; readonly days: readonly number[] }> {
   const group = page.getByRole("group", { name: label });
   await group.getByRole("button", { name: /calendar/iu }).click();
-  const cells = page.getByRole("application").getByRole("gridcell");
-  const offered: number[] = [];
-  for (const cell of await cells.all()) {
+  const calendar = page.getByRole("application");
+  const month = (await calendar.getByRole("heading").first().textContent())?.trim() ?? "";
+  const days: number[] = [];
+  for (const cell of await calendar.getByRole("gridcell").all()) {
     const disabled = await cell.getAttribute("aria-disabled");
     const text = (await cell.textContent())?.trim() ?? "";
-    if (disabled !== "true" && /^\d+$/u.test(text)) offered.push(Number(text));
+    if (disabled !== "true" && /^\d+$/u.test(text)) days.push(Number(text));
   }
   await page.keyboard.press("Escape");
-  return offered;
+  return { month, days };
 }
 
 test("a window set from today offers only the days inside it", async ({ page }) => {
@@ -85,11 +93,11 @@ test("a window set from today offers only the days inside it", async ({ page }) 
 
   await start(page, relativeDateSlug);
 
-  // Today is the 20th, so the first nineteen days of this month are outside the window.
-  const days = await offeredDays(page, COLLECTION);
+  const { month, days } = await offeredDays(page, COLLECTION);
+  // The window ends ninety days after the server's day, on the 18th of the month shown.
+  expect(month).toContain("2026");
+  expect(days).toContain(18);
   expect(days).not.toContain(19);
-  expect(days).toContain(20);
-  expect(days).toContain(31);
 });
 
 test("today itself is accepted and the day before it refused, both on the server's day", async ({

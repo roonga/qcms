@@ -155,7 +155,7 @@ export async function chooseBoundMode(page: Page, label: string, option: string)
     name: new RegExp(`${label}: ${t("questions.constraint.boundMode")}$`, "u"),
   });
   await select.click();
-  await page.getByRole("option", { name: option }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
 }
 
 export async function fillDate(page: Page, label: string, digits: string): Promise<void> {
