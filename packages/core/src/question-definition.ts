@@ -4,6 +4,7 @@ import { DateAnswerValue } from "./answer-value.js";
 import { QcmsError, err, ok, type Result } from "./errors.js";
 import { OptionId, QuestionId } from "./ids.js";
 import { addCodedIssue as addSharedCodedIssue, toCodedErrors } from "./internal/coded-issues.js";
+import { hasAtMostDecimalPlaces } from "./internal/decimal-places.js";
 import { LocalizedText } from "./localized-text.js";
 import { checkSafePattern } from "./safe-pattern.js";
 import {
@@ -20,11 +21,15 @@ export const QuestionDefinitionErrorCode = z.enum([
   "PATTERN_UNSUPPORTED",
   "MIN_LENGTH_ABOVE_MAX_LENGTH",
   "MIN_ABOVE_MAX",
+  "DECIMAL_PLACES_WITH_INTEGER",
+  "BOUND_EXCEEDS_DECIMAL_PLACES",
   "MIN_SELECTED_ABOVE_MAX_SELECTED",
   "MIN_SELECTED_ABOVE_OPTION_COUNT",
   "MAX_SELECTED_ABOVE_OPTION_COUNT",
   "DUPLICATE_OPTION_ID",
   "OPTION_LABEL_EMPTY",
+  "REQUIRED_TRUE_WITHOUT_REQUIRED",
+  "CONSENT_NO_LABEL_NOT_ALLOWED",
   "EXCLUSIVE_OPTION_NOT_ALLOWED",
   "MULTIPLE_EXCLUSIVE_OPTIONS",
 ]);
@@ -160,17 +165,37 @@ const NumberQuestion = QuestionBase.extend({
       min: z.number().optional(),
       max: z.number().optional(),
       integer: z.boolean().default(false),
+      decimalPlaces: z.number().int().min(1).max(6).optional(),
     })
     .prefault({}),
 }).superRefine((question, ctx) => {
-  checkMinMax(
-    question.constraints.min,
-    question.constraints.max,
-    ctx,
-    "MIN_ABOVE_MAX",
-    "min",
-    "max",
-  );
+  const { min, max, integer, decimalPlaces } = question.constraints;
+  checkMinMax(min, max, ctx, "MIN_ABOVE_MAX", "min", "max");
+  if (decimalPlaces === undefined) return;
+  // `integer: true` stays the one spelling of a whole number (ADR-32).
+  if (integer) {
+    addCodedIssue(
+      ctx,
+      "DECIMAL_PLACES_WITH_INTEGER",
+      "constraints.decimalPlaces cannot be combined with constraints.integer",
+      ["constraints", "decimalPlaces"],
+    );
+  }
+  // The HTML step base is `min` when present, so an off-scale bound would make
+  // every on-scale value a step mismatch in the browser.
+  for (const [field, bound] of [
+    ["min", min],
+    ["max", max],
+  ] as const) {
+    if (bound !== undefined && !hasAtMostDecimalPlaces(bound, decimalPlaces)) {
+      addCodedIssue(
+        ctx,
+        "BOUND_EXCEEDS_DECIMAL_PLACES",
+        `constraints.${field} must have at most constraints.decimalPlaces decimal places`,
+        ["constraints", field],
+      );
+    }
+  }
 });
 
 const DateQuestion = QuestionBase.extend({
@@ -200,6 +225,31 @@ const BooleanQuestion = QuestionBase.extend({
    */
   yesLabel: LocalizedText.optional(),
   noLabel: LocalizedText.optional(),
+  /**
+   * Consent (ADR-36). Absent rather than defaulted, so no existing definition
+   * gains the object and nothing dispatches on its presence.
+   */
+  constraints: z.object({ requiredTrue: z.literal(true).optional() }).optional(),
+}).superRefine((question, ctx) => {
+  if (question.constraints?.requiredTrue !== true) return;
+  // Presence stays `required`'s job, so the submission sweep is unchanged and an
+  // unticked box is absence rather than a false answer.
+  if (!question.required) {
+    addCodedIssue(
+      ctx,
+      "REQUIRED_TRUE_WITHOUT_REQUIRED",
+      "constraints.requiredTrue needs required: true; requiredTrue says the answer must be true, and required says the question must be answered",
+      ["constraints", "requiredTrue"],
+    );
+  }
+  if (question.noLabel !== undefined) {
+    addCodedIssue(
+      ctx,
+      "CONSENT_NO_LABEL_NOT_ALLOWED",
+      "A consent question presents one checkbox labelled by yesLabel, so there is no No answer for noLabel to label",
+      ["noLabel"],
+    );
+  }
 });
 
 const SingleChoiceQuestion = QuestionBase.extend({
@@ -289,6 +339,23 @@ export type QuestionDefinition = z.infer<typeof QuestionDefinition>;
 
 export type QuestionType = QuestionDefinition["type"];
 
+export type BooleanQuestionDefinition = Extract<QuestionDefinition, { type: "boolean" }>;
+
+/**
+ * A consent question (ADR-36). An intersection rather than the `boolean` member
+ * itself, so the false branch of the guard below still narrows to a boolean.
+ */
+export type ConsentQuestionDefinition = BooleanQuestionDefinition & {
+  readonly constraints: { readonly requiredTrue: true };
+};
+
+/** A `boolean` whose answer must be `true` to be valid (ADR-36). */
+export function isConsentQuestion(
+  definition: QuestionDefinition,
+): definition is ConsentQuestionDefinition {
+  return definition.type === "boolean" && definition.constraints?.requiredTrue === true;
+}
+
 const QUESTION_TYPE_SET = {
   shortText: true,
   longText: true,
@@ -350,17 +417,16 @@ function constraintBag(
       return { minLength, maxLength };
     }
     case "number": {
-      const { min, max, integer } = definition.constraints;
-      return { min, max, integer };
+      const { min, max, integer, decimalPlaces } = definition.constraints;
+      return { min, max, integer, decimalPlaces };
     }
     case "date": {
       const { min, max } = definition.constraints;
       return { min, max };
     }
     case "boolean":
+      return { requiredTrue: definition.constraints?.requiredTrue };
     case "singleChoice":
-      // Neither carries a constraint an author could decorate, and `required`
-      // is added for every type by the caller.
       return {};
     case "multiChoice": {
       const { minSelected, maxSelected } = definition.constraints;
@@ -375,13 +441,14 @@ function constraintBag(
 /**
  * The only keys an author-supplied message map may use (ADR-32), in canonical
  * order. Stricter than what the type permits: a constraint the question does
- * not carry can never produce its error, so publish reports such a key.
+ * not carry can never produce its error, so publish reports such a key. On a
+ * consent question `requiredTrue` replaces `required` (ADR-36).
  */
 export function authoredMessageKeys(
   definition: QuestionDefinition,
 ): readonly ValidationMessageKey[] {
   const active: Partial<Record<ValidationMessageKey, unknown>> = {
-    required: definition.required,
+    required: isConsentQuestion(definition) ? undefined : definition.required,
     ...constraintBag(definition),
   };
   return VALIDATION_MESSAGE_KEYS.filter((key) => {

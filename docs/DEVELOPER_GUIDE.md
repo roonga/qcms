@@ -258,7 +258,7 @@ depends on what is missing.
   and it is refused while a Site administrator already exists. Where none exists and
   exactly one account does, a re-run whose `QCMS_ADMIN_EMAIL` names that account
   **promotes** it, seeds the first workspace and writes the audit row, in one
-  transaction (Code Owner, 2026-11-15): that covers a first run that created its account
+  transaction: that covers a first run that created its account
   and stopped before promoting it. With two accounts and no Site administrator it is
   refused, because it cannot tell which to promote.
 - **A Site administrator exists but cannot pass its second factor.** `pnpm qcms:reset-2fa`
@@ -380,7 +380,7 @@ They are POSIX by construction, not by accident. The detached runner puts the su
 
 **A gate that takes a browser seat refuses on `win32` rather than running unguarded** (issue #1138). The seat guard identifies a port's holder through `/proc`, so on Windows it finds no occupant and the refusals that keep a lane from adopting an orphan dev server, or from tearing down a neighbour's Compose stack, are all silently inert. `assertPosixHost` in `scripts/ports.mjs` is the one refusal, called from the browser harness preflight and, for the suite-driving modes only, from `scripts/compose-e2e.mjs`.
 
-**`pnpm docker:up` and `pnpm docker:down` stay available on Windows** (Code Owner, 2026-10-30). They manage the stack and run no suite, so refusing them would leave an operator on Windows unable to clear a stack they had started. The seat rule still applies to them: `down` runs `down --volumes --remove-orphans` under the seat's project name, and with the occupancy half of the guard blind there, the seat you name is the only thing keeping you off another lane's stack.
+**`pnpm docker:up` and `pnpm docker:down` stay available on Windows**. They manage the stack and run no suite, so refusing them would leave an operator on Windows unable to clear a stack they had started. The seat rule still applies to them: `down` runs `down --volumes --remove-orphans` under the seat's project name, and with the occupancy half of the guard blind there, the seat you name is the only thing keeping you off another lane's stack.
 
 **WSL2 Ubuntu is the supported route** (Node 24, pnpm 11, per the `packageManager` pin), and the dev container is the canonical one (ADR-29). Keep a separate worktree on the Linux side rather than reaching across to the Windows filesystem: the cross-filesystem path is slow enough to change how the suites behave, and `node_modules` cannot be shared between the two platforms in any case.
 
@@ -392,9 +392,9 @@ cd ~/src/qcms-wt/<branch-slug>
 pnpm install --frozen-lockfile && pnpm build && pnpm verify
 ```
 
-**Docker Desktop is shared, so port seats are shared across both sides.** A seat is a machine-wide claim whichever side of the boundary asked for it, and the Windows and WSL views of the Docker daemon are the same daemon. Pick a seat from `docs/PORTS.md` the way a second lane on one host would, and never run `pnpm dev:down` while another seat is live. The occupancy half of the seat guard reads `/proc`, so it reports a collision only for the run that asked from the Linux side; a Windows run is refused outright rather than left unguarded.
+**Docker Desktop is shared, so port seats are shared across both sides.** A seat is a machine-wide claim whichever side of the boundary asked for it, and the Windows and WSL views of the Docker daemon are the same daemon. Pick a seat from `1` to `9` in `docs/PORTS.md` the way a second lane on one host would (seat 0 is the Code Owner's), and never run `pnpm dev:down` while another seat is live. The occupancy half of the seat guard reads `/proc`, so it reports a collision only for the run that asked from the Linux side; a Windows run is refused outright rather than left unguarded.
 
-**Every lane folder keeps its branch checked out: no detached lanes** (Code Owner, 2026-10-30). A lane directory is created with `git worktree add <dir> -b <branch> origin/main`, or on an existing branch, and it stays on that branch for its whole life. The reason is the sweep: a branch can be asked whether its PR merged, and a detached HEAD cannot, because a squash merge leaves the lane's tip outside `origin/main`'s history, so nothing distinguishes finished work from unfinished. A folder found detached is therefore unsweepable by merge status and falls back to the age rule below.
+**Every lane folder keeps its branch checked out: no detached lanes**. A lane directory is created with `git worktree add <dir> -b <branch> origin/main`, or on an existing branch, and it stays on that branch for its whole life. The reason is the sweep: a branch can be asked whether its PR merged, and a detached HEAD cannot, because a squash merge leaves the lane's tip outside `origin/main`'s history, so nothing distinguishes finished work from unfinished. A folder found detached is therefore unsweepable by merge status and falls back to the age rule below.
 
 **Sweeping `~/src/qcms-wt/`.** `pnpm worktrees:prune` does **not** cover it: that sweep is scoped to `.claude/worktrees` inside the checkout. For the WSL lane root the rule is: remove a folder only when `git status --porcelain` in it is empty, including untracked files, and nothing under it has been touched for 14 days or more (ignore `node_modules` when reading mtimes). Never a folder with work in progress, and never one another session is using. Remove with `git worktree remove <dir>` from the owning repository, then `git worktree prune`.
 
@@ -556,7 +556,7 @@ NOTHING WAS DELETED. For a stack with no respondent data, drop this one and star
 
 Secure links and webhooks authored against the seeded form block it the same way and for the same reason: they are hand-authored rows, and this script deletes none of those.
 
-**The refusal is a decision, not a gap.** The Code Owner ruled on 2026-09-25 (issue #994) that it stays and that there is no `--force` erasing the sessions through the sanctioned erasure door: a sample-data script opening the GDPR path on respondent rows is not worth the thirty seconds `export QCMS_PORT_SEAT=<your seat> && pnpm dev:down && pnpm dev:up && pnpm dev:seed` costs, and that escape is already in the refusal text. If a force is ever wanted it comes back as its own issue with its own security note.
+**The refusal is a decision, not a gap.** The Code Owner ruled (issue #994) that it stays and that there is no `--force` erasing the sessions through the sanctioned erasure door: a sample-data script opening the GDPR path on respondent rows is not worth the thirty seconds `export QCMS_PORT_SEAT=<your seat> && pnpm dev:down && pnpm dev:up && pnpm dev:seed` costs, and that escape is already in the refusal text. If a force is ever wanted it comes back as its own issue with its own security note.
 
 **Why these are commands rather than `DATABASE_URL=... pnpm qcms:seed-fixtures`.** That is the documented way to seed the `7S20` dev database, and it cannot reach this stack: the composed topology's Postgres is deliberately unpublished, and `scripts/compose-config.test.ts` asserts it stays that way with the toolbox overlay layered on. So the loader runs **inside** the network, as a one-shot container built from the API image (`docker/seed.Dockerfile`), which is the one image whose dependency tree already has `@roonga/qcms-core`, `@roonga/qcms-db`, drizzle and `pg`. All three commands take that one door with a different subcommand, which is what makes a command that _deletes_ sample data incapable of reaching any database but this stack's: it is handed a URL naming `postgres:5432`, a host that resolves on this Compose network and nowhere else. The database URL travels in the docker CLI's environment and never in an argv (issue #440).
 
@@ -1144,16 +1144,16 @@ The package has to be built first (`pnpm --filter @roonga/qcms-db build`); the r
 
 ## Running work
 
-| You type             | What happens                                                                                                                              |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `/task 002`          | Claims one numbered task, delegates implementation, opens the PR, delegates exact-head review, and squash-merges the approved green head. |
-| `/next-task`         | Selects the next executable numbered task using the ledger and its ordering table.                                                        |
-| `/next-issue`        | Selects one actionable issue and uses the same executor, reviewer, and merge flow on `fix/NN-slug`.                                       |
-| `/next-work`         | Handles review findings and interrupted work first, then selects an eligible task or issue.                                               |
-| `/loop /next-work`   | Repeats single-seat work selection until nothing is executable or a real human or repository-wide blocker remains.                        |
-| `/loop /next-work 3` | Allows up to three pairwise-independent executors while keeping review and merge serialized.                                              |
+| You type             | What happens                                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/task 002`          | Claims one numbered task, delegates implementation, walks a UI change through, delegates exact-head review, and queues the approved green head. |
+| `/next-task`         | Selects the next executable numbered task using the ledger and its ordering table.                                                              |
+| `/next-issue`        | Selects one actionable issue and uses the same executor, reviewer, and merge flow on `fix/NN-slug`.                                             |
+| `/next-work`         | Handles review findings and interrupted work first, then selects an eligible task or issue.                                                     |
+| `/loop /next-work`   | Repeats single-seat work selection until nothing is executable or a real human or repository-wide blocker remains.                              |
+| `/loop /next-work 3` | Allows up to three pairwise-independent executors while keeping review and merge serialized.                                                    |
 
-Every task and issue PR requires an independent reviewer subagent. Its PR comment ends with `AGENT-REVIEW: APPROVE @<headRefOid>` or `AGENT-REVIEW: CHANGES-REQUESTED @<headRefOid>`. A push makes the verdict stale. The root conductor addresses findings, checks all comment surfaces and required CI, and performs serialized squash merges.
+Every task and issue PR requires an independent reviewer subagent. Its PR comment ends with `AGENT-REVIEW: APPROVE @<headRefOid>` or `AGENT-REVIEW: CHANGES-REQUESTED @<headRefOid>`, or `AGENT-REVIEW: STALE @<given-sha>` when the PR moved under the reviewer. A push makes the verdict stale. The executor opens the PR, and for a diff touching `apps/admin`, `apps/portal` or `@roonga/qcms-ui` only after the conductor's browser walkthrough has passed. The root conductor returns findings to the executor, checks all comment surfaces and required CI, and adds approved PRs to the merge queue one at a time.
 
 **Never run two interactive sessions in one checkout.** If you want a second hands-on session, give it its own `git worktree add ../qcms-me main`.
 
@@ -1188,7 +1188,7 @@ The create response carries the comment it made, so `--jq .body` on the POST is 
 
 ### The merge queue
 
-**Approved PRs go into the queue, and nobody rebases by hand to merge** (Code Owner, 2026-11-17). `gh pr merge <n>` (or **Merge when ready**) adds a PR whose required checks are green to the queue. The queue builds a temporary `gh-readonly-queue/main/...` branch holding the PR on top of `main` plus everything queued ahead of it, `ci.yml` and `e2e.yml` run there through their `merge_group` trigger, and the entry squash-merges when `verify (node-24)`, `api-e2e`, `browser-e2e` and `full-stack-e2e` all pass. A failing entry is removed and the entries behind it are rebuilt without it. Merge `main` into a branch only to resolve a real conflict.
+**Approved PRs go into the queue, and nobody rebases by hand to merge.** `gh pr merge <n>` (or **Merge when ready**) adds a PR whose required checks are green to the queue. The queue builds a temporary `gh-readonly-queue/main/...` branch holding the PR on top of `main` plus everything queued ahead of it, `ci.yml` and `e2e.yml` run there through their `merge_group` trigger, and the entry squash-merges when `verify (node-24)`, `api-e2e`, `browser-e2e` and `full-stack-e2e` all pass. A failing entry is removed and the entries behind it are rebuilt without it. Merge `main` into a branch only to resolve a real conflict.
 
 Repository-side facts the queue depends on:
 
@@ -1307,4 +1307,4 @@ After changing `.claude/skills/` or `.claude/agents/`, restart running sessions.
 
 ## Conventions the agents follow (so you can spot violations)
 
-One task per PR/branch (`feat/NNN-slug`) · Conventional Commits with the task number · **no AI attribution trailers in commit messages** · green-or-clean, where green means **`pnpm verify`** (one command, a superset of CI's unit job; `pnpm verify:browser` adds the Playwright suite for portal/admin/`@roonga/qcms-ui` work) · never merge red · discoveries become issues (`phase-4` for cut-line itches), never scope creep · docs named in a task update in the same change.
+One task per PR/branch (`feat/NNN-slug`), with small same-area issues and small chores batched · Conventional Commits with the task number · no force-push on any branch · agent lanes on seats 1 to 9, never seat 0 · no UI PR before the browser walkthrough has passed · **no AI attribution trailers in commit messages** · green-or-clean, where green means **`pnpm verify`** (one command, a superset of CI's unit job; `pnpm check:plan` instead for a fast-lane diff; the detached `pnpm verify:browser:detached` adds the Playwright suite for portal/admin/`@roonga/qcms-ui` work) · never merge red · discoveries become issues (`phase-4` for cut-line itches), never scope creep · docs named in a task update in the same change.

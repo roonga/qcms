@@ -1,4 +1,4 @@
-import { VALIDATION_MESSAGE_KEYS, exclusiveOptionIdOf } from "@roonga/qcms-core";
+import { exclusiveOptionIdOf, isConsentQuestion, VALIDATION_MESSAGE_KEYS } from "@roonga/qcms-core";
 import type { LocaleCode, LocalizedText, QuestionDefinition } from "@roonga/qcms-core";
 
 import type { A2UINode } from "./types.js";
@@ -19,6 +19,14 @@ export const SINGLE_CHOICE_SELECT_THRESHOLD = 7;
 /** The wire values a boolean question's two radios carry. */
 export const BOOLEAN_TRUE_VALUE = "true";
 export const BOOLEAN_FALSE_VALUE = "false";
+
+/**
+ * The QCMS-owned consent node (ADR-36): a group carrying the question's `label` as
+ * its name, its `help` as the description, and one checkbox labelled by `yesLabel`.
+ * The vendored `Checkbox` has a label and no description, and a vendored
+ * `CheckboxGroup` would be indistinguishable from a `multiChoice` (ADR-22).
+ */
+export const CONSENT_NODE_TYPE = "Consent";
 
 /**
  * The boolean child-label lexicon, by language subtag with an English fallback.
@@ -83,6 +91,20 @@ function baseControlProps(
   };
 }
 
+/**
+ * A decimal scale compiles to the matching power of ten, which the strict
+ * `NumberField` schema already carries; `formatOptions` is not in that schema and
+ * the renderer derives the format from this prop instead.
+ */
+function numberStep(constraints: {
+  readonly integer: boolean;
+  readonly decimalPlaces?: number | undefined;
+}): number | undefined {
+  if (constraints.integer) return 1;
+  const { decimalPlaces } = constraints;
+  return decimalPlaces === undefined ? undefined : Number(`1e-${String(decimalPlaces)}`);
+}
+
 function radioChild(value: string, label: string): A2UINode {
   return { type: "Radio", props: { value, label } };
 }
@@ -125,7 +147,7 @@ export function questionToNode(
           ...base,
           minValue: question.constraints.min,
           maxValue: question.constraints.max,
-          step: question.constraints.integer ? 1 : undefined,
+          step: numberStep(question.constraints),
         }),
       };
     case "date":
@@ -140,6 +162,17 @@ export function questionToNode(
       };
     case "boolean": {
       const lexicon = affirmationFor(locale);
+      if (isConsentQuestion(question)) {
+        // The admin previews drafts, so the node stays renderable before anyone writes
+        // the agreement; publish refuses the missing `yesLabel`, so this never ships.
+        return {
+          type: CONSENT_NODE_TYPE,
+          props: compact({
+            ...base,
+            yesLabel: question.yesLabel === undefined ? lexicon.yes : resolve(question.yesLabel),
+          }),
+        };
+      }
       const yes = question.yesLabel === undefined ? lexicon.yes : resolve(question.yesLabel);
       const no = question.noLabel === undefined ? lexicon.no : resolve(question.noLabel);
       return {

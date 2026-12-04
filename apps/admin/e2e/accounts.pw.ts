@@ -120,7 +120,7 @@ test("the directory lists, searches and filters accounts for a Site administrato
   await page.goto(`/site/accounts?q=${encodeURIComponent("e2e.accounts")}&role=site-administrator`);
   await expect(table.getByRole("row", { name: /Site Target/u })).toContainText("Yes");
   await expect(table.getByRole("row", { name: /Member Person/u })).toHaveCount(0);
-  await expect(page.getByTestId("qcms-rail-filters-title")).toContainText("2 active");
+  await expect(page.getByTestId("qcms-list-filters-count")).toContainText("2 active");
 
   await page.goto(`/site/accounts?q=${encodeURIComponent(NEVER_CREATED)}`);
   await expect(page.getByTestId("qcms-accounts-empty")).toBeVisible();

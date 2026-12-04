@@ -112,14 +112,38 @@ writes the whole thing back to you as a sentence.
 
 A condition can only read questions a respondent has already reached.
 
+## Consent
+
+A yes-or-no [question](#question) the respondent has to agree to, not just answer. The editor's
+wording is **Must be agreed to**.
+
+A consent question is shown as one checkbox inside a named group, never as a Yes and No pair. The
+question's label names the group, its help text describes it, and the **Agreement** is the wording
+beside the checkbox, written as the respondent's own words: "I agree to the terms of service". A
+long notice goes in the help text, which the respondent hears as the group's description, rather
+than in the agreement itself.
+
+The box is never ticked for the respondent, and continuing without ticking it shows the question's
+[validation message](#validation-message). Only agreement is recorded: a respondent who unticks the
+box clears their [answer](#answer), and a refusal is never stored. Ask an ordinary yes-or-no question
+where you need to record a No.
+
+See also [Required](#required).
+
 ## Constraint
 
 A limit on what counts as an acceptable [answer](#answer): **Fewest characters** and **Most
-characters**, a smallest and largest number, whole numbers only, an earliest and latest date, a
-checked format such as an email address or a postcode, or how many options may be selected.
+characters**, a smallest and largest number, whole numbers only, **Decimal places**, an earliest and
+latest date, a checked format such as an email address or a postcode, or how many options may be
+selected.
 
 A length is counted in characters everywhere it is shown, on the editor and on an
 [assistant](#assistant) [card](#card) alike, so the two read the same.
+
+**Decimal places** says how many digits an answer may have after the decimal point, up to six. It is
+the alternative to **Whole numbers only**, so a question carries one or the other, never both. A
+value is stored as it is given: an answer of 12.5 on a two-place question stays 12.5 everywhere it
+is shown, exported or reported.
 
 A constraint that is not met shows the question's [validation message](#validation-message). See
 also [Required](#required).
@@ -398,6 +422,9 @@ A [question](#question) a respondent has to answer before they can continue. A q
 required when it is actually shown: a question a [rule](#rule) has hidden is never required.
 
 The editor's wording is **An answer is required**.
+
+Required asks for an answer, whatever it is. A [consent](#consent) question asks for one particular
+answer, and is the only question that does.
 
 ## Respondent
 

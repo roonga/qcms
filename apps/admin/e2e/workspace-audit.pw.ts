@@ -61,7 +61,7 @@ function auditRows(page: Page): Locator {
 }
 
 function railFilters(page: Page): Locator {
-  return page.getByTestId("qcms-rail-filters");
+  return page.getByTestId("qcms-list-filters");
 }
 
 async function openAudit(page: Page, query = ""): Promise<void> {
@@ -174,7 +174,7 @@ test("the Audit screen is one rail row with Access and Assistant tabs", async ({
     page.getByRole("tablist", { name: "Audit" }).getByRole("tab", { name: "Assistant" }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("qcms-assistant-audit")).toBeVisible();
-  await expect(page.getByTestId("qcms-rail-filters")).toHaveCount(0);
+  await expect(page.getByTestId("qcms-list-filters")).toHaveCount(0);
 });
 
 test("a second administrator's grant is written as their own act", async ({ page }) => {
@@ -229,7 +229,7 @@ test("the person filter narrows to one account's acts", async ({ page }) => {
   await expect(page).toHaveURL(/[?&]actor=/u);
   await expect(auditTable(page)).toContainText(ADMIN);
   await expect(auditTable(page)).not.toContainText(SECOND);
-  await expect(page.getByTestId("qcms-rail-filters-title")).toContainText("2 active");
+  await expect(page.getByTestId("qcms-list-filters-count")).toContainText("2 active");
 });
 
 test("a non-administrator is shown the denied recovery, and the route refuses them too", async ({

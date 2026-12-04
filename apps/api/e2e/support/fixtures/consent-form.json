@@ -1,0 +1,17 @@
+{
+  "formId": "frm_consent",
+  "defaultLocale": "en",
+  "title": { "en": "Consent" },
+  "steps": [
+    {
+      "stepId": "stp_agreements",
+      "title": { "en": "Before you start" },
+      "items": [
+        { "questionId": "q_cs_terms", "version": 1 },
+        { "questionId": "q_cs_privacy", "version": 1 },
+        { "questionId": "q_cs_marketing", "version": 1 }
+      ]
+    }
+  ],
+  "rules": []
+}

@@ -1,0 +1,10 @@
+{
+  "type": "number",
+  "questionId": "q_am_fuel",
+  "label": { "en": "Fuel used on the last trip, in litres" },
+  "help": { "en": "To the nearest hundredth of a litre." },
+  "constraints": { "max": 500, "decimalPlaces": 2 },
+  "messages": {
+    "decimalPlaces": { "en": "Give litres to two decimal places, like 42.50" }
+  }
+}

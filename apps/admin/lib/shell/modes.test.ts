@@ -332,10 +332,12 @@ describe("Site configuration", () => {
 
 describe("New workspace", () => {
   it("sits in Site configuration, so only a Site administrator reaches it", () => {
-    expect(declaredMode("/workspaces/new")).toBe("site");
-    expect(declaredMode("/workspaces/all")).toBe("workspaces");
+    expect(declaredMode("/site/workspaces")).toBe("site");
+    expect(declaredMode("/site/workspaces/new")).toBe("site");
     expect(declaredMode("/workspaces/org_new/members")).toBe("workspaces");
-    expect(permitsPath(capabilities({ siteConfiguration: true }), "/workspaces/new")).toBe(true);
-    expect(permitsPath(capabilities({ workspaces: true }), "/workspaces/new")).toBe(false);
+    expect(permitsPath(capabilities({ siteConfiguration: true }), "/site/workspaces/new")).toBe(
+      true,
+    );
+    expect(permitsPath(capabilities({ workspaces: true }), "/site/workspaces/new")).toBe(false);
   });
 });

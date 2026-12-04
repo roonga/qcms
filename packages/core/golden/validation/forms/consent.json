@@ -1,0 +1,13 @@
+{
+  "formId": "frm_consent",
+  "defaultLocale": "en",
+  "title": { "en": "Terms of service" },
+  "steps": [
+    {
+      "stepId": "stp_terms",
+      "title": { "en": "Before you start" },
+      "items": [{ "questionId": "q_terms_agreed", "version": 1 }]
+    }
+  ],
+  "rules": []
+}

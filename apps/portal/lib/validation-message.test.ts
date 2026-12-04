@@ -144,6 +144,29 @@ describe("authorMessageFor", () => {
     expect(authorMessageFor(messages.get("q_plate"), "pattern")).toBe("Looks like ABC-123");
   });
 
+  it("returns the author's wording for a number's decimal scale", () => {
+    const scaled = questionMessages({
+      stepId: "stp_amount",
+      root: {
+        type: "Form",
+        children: [
+          {
+            type: "NumberField",
+            props: {
+              name: "q_fuel",
+              label: "Fuel used",
+              step: 0.01,
+              messages: { decimalPlaces: "Give litres to two decimal places" },
+            },
+          },
+        ],
+      },
+    });
+    expect(authorMessageFor(scaled.get("q_fuel"), "decimalPlaces")).toBe(
+      "Give litres to two decimal places",
+    );
+  });
+
   it("returns undefined per constraint, so the default wording applies to the rest", () => {
     expect(authorMessageFor(messages.get("q_plate"), "minLength")).toBeUndefined();
     expect(authorMessageFor(messages.get("q_odometer"), "min")).toBeUndefined();

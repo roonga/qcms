@@ -201,12 +201,14 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected",
                         "exclusive"
@@ -295,12 +297,14 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected",
                         "exclusive"
@@ -386,12 +390,14 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected",
                         "exclusive"
@@ -426,6 +432,11 @@
                       "integer": {
                         "default": false,
                         "type": "boolean"
+                      },
+                      "decimalPlaces": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
                       }
                     },
                     "additionalProperties": false
@@ -477,12 +488,14 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected",
                         "exclusive"
@@ -566,12 +579,14 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected",
                         "exclusive"
@@ -614,6 +629,16 @@
                       "type": "string",
                       "minLength": 1
                     }
+                  },
+                  "constraints": {
+                    "type": "object",
+                    "properties": {
+                      "requiredTrue": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -662,12 +687,14 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected",
                         "exclusive"
@@ -770,12 +797,14 @@
                       "type": "string",
                       "enum": [
                         "required",
+                        "requiredTrue",
                         "minLength",
                         "maxLength",
                         "pattern",
                         "min",
                         "max",
                         "integer",
+                        "decimalPlaces",
                         "minSelected",
                         "maxSelected",
                         "exclusive"

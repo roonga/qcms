@@ -1,7 +1,6 @@
 import { t, type MessageKey } from "../i18n/en.ts";
+import { WORKSPACES_LIST_PATH } from "../site/workspaces.ts";
 import {
-  ALL_WORKSPACES_PATH,
-  ALL_WORKSPACES_SEGMENT,
   WORKSPACE_SECTION_LABELS,
   WORKSPACE_SECTIONS,
   workspaceAreaLabel,
@@ -102,21 +101,11 @@ function operations(rest: readonly string[], names: CrumbNames): Crumb[] {
 
 function workspaces(rest: readonly string[], names: CrumbNames): Crumb[] {
   const area: Crumb = {
-    label: names.workspaceArea ?? t(workspaceAreaLabel(true)),
+    label: names.workspaceArea ?? t(workspaceAreaLabel()),
     href: "/workspaces",
   };
   const [workspaceId, section] = rest;
   if (workspaceId === undefined) return [area];
-  if (workspaceId === "new") {
-    return [
-      { label: t("site.title") },
-      { label: t("site.workspaces.title"), href: ALL_WORKSPACES_PATH },
-      { label: t("site.workspaces.new") },
-    ];
-  }
-  if (workspaceId === ALL_WORKSPACES_SEGMENT) {
-    return [area, { label: t("membership.workspace.allWorkspaces") }];
-  }
   const id = decode(workspaceId);
   const workspace: Crumb = { label: names.workspace ?? id, href: workspaceHref(id) };
   if (section === undefined || !isWorkspaceSection(section)) return [area, workspace];
@@ -144,6 +133,14 @@ function site(rest: readonly string[], names: CrumbNames): Crumb[] {
   const named = section === undefined ? undefined : SITE_SECTIONS[section];
   if (named !== undefined) return [area, { label: t(named) }];
   if (section === "shared-library") return [area, { label: t("site.library.title") }];
+  if (section === "workspaces") {
+    const list: Crumb = {
+      label: t("site.workspaces.title"),
+      href: WORKSPACES_LIST_PATH,
+    };
+    if (item === undefined) return [area, list];
+    return [area, list, { label: t("site.workspaces.new") }];
+  }
   if (section !== "accounts") return [area];
   const accounts: Crumb = { label: t("site.accounts.title"), href: "/site/accounts" };
   if (item === undefined) return [area, accounts];

@@ -71,8 +71,23 @@ describe("the no-JS number control (issue #18)", () => {
     expect(postedFields(container)[0].getAttribute("step")).toBe("1");
   });
 
-  it("says step=any for a question that admits fractions, because HTML's default is 1", () => {
-    // Missing HTML step means one; fractional questions need any. No golden question admits fractions.
+  it.each([
+    { step: 0.01, attribute: "0.01" },
+    { step: 0.000001, attribute: "0.000001" },
+  ])("carries a compiled scale of $step as step=$attribute", ({ step, attribute }) => {
+    const { container } = render(
+      <A2UIStepRenderer
+        document={numberDocument({ label: "Amount", name: "q_amount", step })}
+        nativeSubmit={NATIVE}
+      />,
+    );
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="q_amount"]')?.getAttribute("step"),
+    ).toBe(attribute);
+  });
+
+  it("says step=any for a question carrying no scale, because HTML's default is 1", () => {
+    // Missing HTML step means one; a question that admits fractions needs any.
     const { container } = render(
       <A2UIStepRenderer
         document={numberDocument({

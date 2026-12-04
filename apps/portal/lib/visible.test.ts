@@ -171,6 +171,7 @@ describe("commitMoments", () => {
           { type: "TextArea", props: { name: "q_extra_detail" } },
           { type: "NumberField", props: { name: "q_accident_count" } },
           { type: "DatePicker", props: { name: "q_dob" } },
+          { type: "Consent", props: { name: "q_terms" } },
         ],
       },
     } as unknown as A2UIStepDocument;
@@ -183,6 +184,7 @@ describe("commitMoments", () => {
       ["q_extra_detail", "blur"],
       ["q_accident_count", "blur"],
       ["q_dob", "completion"],
+      ["q_terms", "change"],
     ]);
   });
 

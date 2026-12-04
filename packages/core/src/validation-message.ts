@@ -5,16 +5,19 @@ import { LocalizedText } from "./localized-text.js";
 /**
  * The constraint keys an author may decorate (ADR-32). Not {@link ValidationConstraint}:
  * `required` is here and codes no author wrote a constraint for are not. An absent key is
- * the inheritance.
+ * the inheritance. On a consent question `requiredTrue` takes `required`'s place, because a
+ * respondent cannot tell an unticked box from a posted `false` (ADR-36).
  */
 export const ValidationMessageKey = z.enum([
   "required",
+  "requiredTrue",
   "minLength",
   "maxLength",
   "pattern",
   "min",
   "max",
   "integer",
+  "decimalPlaces",
   "minSelected",
   "maxSelected",
   "exclusive",

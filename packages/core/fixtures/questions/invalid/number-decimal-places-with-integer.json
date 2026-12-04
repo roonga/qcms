@@ -1,0 +1,10 @@
+{
+  "description": "decimalPlaces and integer are two spellings of the same thing, so only one is allowed",
+  "expected": { "code": "DECIMAL_PLACES_WITH_INTEGER", "path": ["constraints", "decimalPlaces"] },
+  "definition": {
+    "type": "number",
+    "questionId": "q_accident_count",
+    "label": { "en": "How many?" },
+    "constraints": { "integer": true, "decimalPlaces": 2 }
+  }
+}

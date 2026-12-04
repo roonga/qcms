@@ -263,12 +263,28 @@ const samples: { raw: unknown; location: string }[] = [
     },
     location: 'column "q_holding_note" of group "grp_holdings" in step "stp_holdings"',
   },
+  {
+    raw: {
+      code: "CONSENT_LABEL_MISSING",
+      message: "The agreement itself labels the checkbox, so yesLabel is required",
+      path: { question: "q_terms_agreed" },
+    },
+    location: 'question "q_terms_agreed"',
+  },
+  {
+    raw: {
+      code: "CONSENT_COLUMN_NOT_ALLOWED",
+      message: "A table cell has no room for a notice; present this group as stacked instead",
+      path: { group: "grp_holdings", question: "q_terms_agreed", step: "stp_holdings" },
+    },
+    location: 'column "q_terms_agreed" of group "grp_holdings" in step "stp_holdings"',
+  },
 ];
 
 describe("PublishError", () => {
   it("codes and union variants stay in lockstep (compile-time)", () => {
     expect(codesInLockstep).toBe(true);
-    expect(PublishErrorCode.options).toHaveLength(27);
+    expect(PublishErrorCode.options).toHaveLength(29);
   });
 
   it.each(

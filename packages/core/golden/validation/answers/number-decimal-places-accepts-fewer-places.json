@@ -1,0 +1,18 @@
+{
+  "description": "A value shorter than the scale is on it: 12.5 is a two-place decimal",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "decimalPlaces": 2
+    }
+  },
+  "value": 12.5,
+  "expected": {
+    "ok": true,
+    "value": 12.5
+  }
+}

@@ -66,6 +66,9 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const EXTRA_RULES = { "heading-order": { enabled: true } };
 
 async function expectAxeClean(page: Page, state: string): Promise<void> {
+  // Next streams a route's metadata, so the title can land after the screen is interactive.
+  // Wait for it and say so here: axe would otherwise report a race as `document-title`.
+  await expect(page, `${state} states its own browser tab`).not.toHaveTitle("");
   // Normalise scroll before axe hit-testing so the sticky bar does not transiently cover scrolled controls.
   await page.evaluate(() => {
     window.scrollTo(0, 0);

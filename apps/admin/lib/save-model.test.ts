@@ -157,12 +157,12 @@ const SCREENS: readonly ScreenRow[] = [
   {
     route: "app/(shell)/@rail/settings/page.tsx",
     model: "readonly",
-    why: "Navigation only. §7a gives the Settings rail no actions and no counts, so there is nothing on it to save.",
+    why: "Navigation only. The rail carries no actions and no counts, so there is nothing on it to save.",
   },
   {
     route: "app/(shell)/@rail/questions/[questionId]/page.tsx",
-    model: "action",
-    why: "Publish, deprecate and new version, each a discrete confirmed operation that reports its own outcome inside its dialog. The version rows beside them are navigation.",
+    model: "readonly",
+    why: "Navigation only. The version and panel rows are links; New version is a heading-row action on the screen itself.",
   },
 
   {
@@ -319,7 +319,7 @@ const SCREENS: readonly ScreenRow[] = [
     "app/(shell)/@rail/site/administrators/page.tsx",
     "app/(shell)/@rail/site/approval-requests/page.tsx",
     "app/(shell)/@rail/site/audit/page.tsx",
-    "app/(shell)/@rail/workspaces/new/page.tsx",
+    "app/(shell)/@rail/site/workspaces/new/page.tsx",
   ].map((route) => ({
     route,
     model: "readonly" as const,
@@ -356,13 +356,13 @@ const SCREENS: readonly ScreenRow[] = [
     why: "The site audit, read only: its rows cannot be changed or deleted, and its filters only shape a read.",
   },
   {
-    route: "app/(shell)/workspaces/new/page.tsx",
+    route: "app/(shell)/site/workspaces/new/page.tsx",
     model: "action",
     why: "Create workspace: one deliberate act that makes the workspace, its first Workspace administrator and the four starter groups together, reported as an outcome.",
   },
   ...[
     "app/(shell)/@rail/workspaces/page.tsx",
-    "app/(shell)/@rail/workspaces/all/page.tsx",
+    "app/(shell)/@rail/site/workspaces/page.tsx",
     "app/(shell)/@rail/workspaces/[workspaceId]/members/page.tsx",
     "app/(shell)/@rail/workspaces/[workspaceId]/access-groups/page.tsx",
     "app/(shell)/@rail/workspaces/[workspaceId]/settings/page.tsx",
@@ -380,7 +380,7 @@ const SCREENS: readonly ScreenRow[] = [
     why: "The workspaces this administrator administers, and their own grants. Nothing on it is authored: a grant is not something its holder changes, and the one act a reader can take from here is following a link to a workspace.",
   },
   {
-    route: "app/(shell)/workspaces/all/page.tsx",
+    route: "app/(shell)/site/workspaces/page.tsx",
     model: "readonly",
     why: "Every workspace this administrator can open, by name, with a link into each. Nothing on it is authored: the only act a reader takes from here is following one of those links.",
   },

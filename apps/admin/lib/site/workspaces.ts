@@ -2,6 +2,11 @@ import { t, type MessageKey } from "../i18n/en.ts";
 import { formatList } from "../i18n/format.ts";
 import { needsEnvironments, roleName } from "../membership/access-group-form.ts";
 
+/** The workspaces list and New workspace are Site configuration screens, so their addresses sit under it. */
+export const WORKSPACES_LIST_PATH = "/site/workspaces";
+
+export const NEW_WORKSPACE_PATH = `${WORKSPACES_LIST_PATH}/new`;
+
 export const WORKSPACE_NAME_MAX_LENGTH = 120;
 export const WORKSPACE_SLUG_MAX_LENGTH = 48;
 /** How many identifiers a create tries when the name's own one is taken. */

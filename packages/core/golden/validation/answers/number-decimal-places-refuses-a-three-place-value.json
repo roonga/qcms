@@ -1,0 +1,23 @@
+{
+  "description": "1.005 carries three places and is refused at two, whatever toFixed(2) rounds it to",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "decimalPlaces": 2
+    }
+  },
+  "value": 1.005,
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "TOO_MANY_DECIMAL_PLACES",
+        "constraint": "decimalPlaces"
+      }
+    ]
+  }
+}

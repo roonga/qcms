@@ -1,0 +1,23 @@
+{
+  "description": "A value a client computed in floating point is not a two-place decimal, and is refused",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "decimalPlaces": 2
+    }
+  },
+  "value": 0.30000000000000004,
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "TOO_MANY_DECIMAL_PLACES",
+        "constraint": "decimalPlaces"
+      }
+    ]
+  }
+}

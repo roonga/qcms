@@ -28,12 +28,20 @@ const samples: { raw: unknown; location: string }[] = [
     },
     location: 'pattern of question "q_policy_number"',
   },
+  {
+    raw: {
+      code: "CONSENT_CONDITION_NEVER_MATCHES",
+      message: "A consent answer is true or absent, so equals false can never match",
+      path: { rule: "rul_declined_terms", question: "q_terms_agreed" },
+    },
+    location: 'question "q_terms_agreed" in rule "rul_declined_terms"',
+  },
 ];
 
 describe("PublishWarning", () => {
   it("codes and union variants stay in lockstep (compile-time)", () => {
     expect(codesInLockstep).toBe(true);
-    expect(PublishWarningCode.options).toHaveLength(2);
+    expect(PublishWarningCode.options).toHaveLength(3);
   });
 
   it("samples cover every code", () => {

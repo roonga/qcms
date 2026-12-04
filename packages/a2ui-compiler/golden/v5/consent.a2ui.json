@@ -1,0 +1,96 @@
+{
+  "documents": [
+    {
+      "stepId": "stp_agreements",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h1",
+                  "size": "2xl",
+                  "weight": "bold"
+                },
+                "children": "Consent that must be agreed to"
+              },
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Before you start"
+              },
+              {
+                "type": "Consent",
+                "props": {
+                  "label": "Terms of service",
+                  "description": "These terms cover how we use your data and how long we keep it.",
+                  "name": "q_consent_terms",
+                  "isRequired": true,
+                  "messages": {
+                    "requiredTrue": "We cannot start the quote until you agree to the terms"
+                  },
+                  "yesLabel": "I agree to the terms of service"
+                }
+              },
+              {
+                "type": "Consent",
+                "props": {
+                  "label": "Privacy notice",
+                  "name": "q_consent_privacy",
+                  "isRequired": true,
+                  "yesLabel": "I have read the privacy notice"
+                }
+              },
+              {
+                "type": "RadioGroup",
+                "props": {
+                  "label": "May we send you offers?",
+                  "name": "q_consent_marketing",
+                  "isRequired": true
+                },
+                "children": [
+                  {
+                    "type": "Radio",
+                    "props": {
+                      "value": "true",
+                      "label": "Yes, send me offers"
+                    }
+                  },
+                  {
+                    "type": "Radio",
+                    "props": {
+                      "value": "false",
+                      "label": "No, do not contact me"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "compilerVersion": "0.4.0",
+  "a2uiSpecVersion": "1.0.0-preview.7"
+}

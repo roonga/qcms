@@ -13,7 +13,7 @@ One full vertical for a decimal-place scale on `number`: parser, server check, c
 - Parse refusals: `DECIMAL_PLACES_WITH_INTEGER` with `integer: true`, and `BOUND_EXCEEDS_DECIMAL_PLACES` for a `min` or `max` carrying more decimals than the scale, since the HTML step base is `min` when present.
 - `validateAnswer`: `TOO_MANY_DECIMAL_PLACES`, constraint `decimalPlaces`, tested as `Number(value.toFixed(n)) === value`. Multiplying by a power of ten is wrong on doubles and is not used.
 - `decimalPlaces` joins `ValidationMessageKey`, `VALIDATION_MESSAGE_KEYS` in the canonical order ADR-32's key-set Note gives, and `AuthorMessagesSchema`; the admin's and portal's hand-mirrored key lists follow.
-- The catalog default message for the new key, in both apps' `en.ts`.
+- The catalog default message for the new key in `apps/admin/lib/i18n/en.ts`. The portal adds none: ADR-32's Note gives it one generic fallback, `answer.invalid`, rather than a default per code, and a respondent whose author set no message reads the kernel's own wording.
 - Compiler: `step` derived from the scale (`0.01` for two places), no `formatOptions` compiled, and a `decimal-places` corpus form added to `v5/`.
 - Renderer: `maximumFractionDigits` derived from `step` in `packages/ui/src/registry.tsx`, replacing today's reliance on the `Intl.NumberFormat` default of three fraction digits. A value shows as typed, not padded; the control keeps its default snap to the nearest step on blur. `packages/ui/src/native-number-field.tsx` forwards the same `step`.
 - Admin: a "decimal places" field on a number question, mutually exclusive with "whole numbers only", with its strings in `apps/admin/lib/i18n/en.ts`.

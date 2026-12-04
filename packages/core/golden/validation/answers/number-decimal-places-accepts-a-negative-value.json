@@ -1,0 +1,18 @@
+{
+  "description": "The scale is about places, not sign",
+  "definition": {
+    "type": "number",
+    "questionId": "q_corpus_number",
+    "label": {
+      "en": "Corpus number"
+    },
+    "constraints": {
+      "decimalPlaces": 2
+    }
+  },
+  "value": -12.34,
+  "expected": {
+    "ok": true,
+    "value": -12.34
+  }
+}

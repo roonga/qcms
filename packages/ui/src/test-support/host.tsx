@@ -18,10 +18,12 @@ export function ControlledHost({
   document,
   onChange,
   onBlur,
+  locale,
 }: {
   readonly document: A2UIStepDocument;
   readonly onChange?: (name: string, value: A2UIAnswerValue | undefined) => void;
   readonly onBlur?: (name: string) => void;
+  readonly locale?: string;
 }) {
   const [values, setValues] = useState<A2UIValues>({});
   return (
@@ -33,6 +35,7 @@ export function ControlledHost({
         onChange?.(name, value);
       }}
       {...(onBlur ? { onBlur } : {})}
+      {...(locale === undefined ? {} : { locale })}
     />
   );
 }

@@ -9,16 +9,12 @@ cites live in `docs/adr/admin.md` and `docs/adr/core.md`.
 
 ## Design
 
-**The POCs are the design.** `plan/admin-shell-poc/*.html` holds one POC per screen, and each
-is the approved design for its screen. Where a POC and `plan/admin-design-contracts.md`
-disagree, the POC wins and the contract changes.
+**The design concepts are the design.** `plan/admin-design-contracts.md` holds them, C1 to C13,
+with the component specifications. C1 sets the order of authority: the glossary governs words,
+the spec or plan doc governs behaviour, the design system card illustrates it, and the POCs
+under `plan/admin-shell-poc/` and the canvases are drawings.
 
-`plan/admin-design-contracts.md` remains useful as description, as rationale for why shipped
-code looks as it does, and as a fallback for a screen no POC covers. It does not overrule a
-drawing.
-
-**There are no design or technical limits beyond the POCs.** JavaScript is available and a
-design may depend on it.
+**JavaScript is required.** A design may depend on it.
 
 **A POC's shorthand against a shipped house convention is per-case judgement** (issue #691,
 Code Owner decision 2026-09-07, settled by the #674 ruling). Where a POC's incidental
@@ -76,9 +72,5 @@ JavaScript and the endpoint set is not republished. This is a constraint on that
 **An anchor navigates, a button acts.** A row that goes to another route is an anchor, which
 is what makes open-in-new-tab work. A control that acts on the current page is a button.
 
-**A rail row is an anchor whatever it opens** (`plan/admin-design-contracts.md` §7.0 ruling
-2.2, Code Owner 2026-10-24). That is the one named exception to the sentence above, and it is
-about the rail rather than about anchors: there is one rail in this app now, so a reader
-should not have to learn which of its rows can be middle-clicked. A row that selects a
-same-page panel - a Settings section, one panel of the question editor - links to that
-panel's own fragment and switches it with script.
+**A rail row is an anchor, always** (`plan/admin-design-contracts.md` C4). It links to a
+screen of its area and is never a button.

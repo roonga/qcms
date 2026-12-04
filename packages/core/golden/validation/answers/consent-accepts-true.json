@@ -1,0 +1,13 @@
+{
+  "description": "A consent answer of true is the one value such a question stores",
+  "definition": {
+    "type": "boolean",
+    "questionId": "q_corpus_consent",
+    "label": { "en": "Corpus consent" },
+    "required": true,
+    "yesLabel": { "en": "I agree" },
+    "constraints": { "requiredTrue": true }
+  },
+  "value": true,
+  "expected": { "ok": true, "value": true }
+}

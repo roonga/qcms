@@ -272,3 +272,71 @@ describe("decodeStepForm: the no-JS date's three parts (Code Owner, 2026-10-19)"
     expect(decoded.answers).toEqual([{ questionId: "q_dob", value: "1990-05-17" }]);
   });
 });
+
+// A browser posts nothing for an unticked box, so the answered marker is the only
+// evidence that the respondent touched the question at all (ADR-36).
+describe("the consent kind (a lone checkbox)", () => {
+  it("decodes a ticked box to true", () => {
+    const decoded = decodeStepForm(form(["__qk__q_terms", "consent"], ["q_terms", "true"]));
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: true }]);
+    expect(decoded.cleared).toEqual({});
+  });
+
+  it("reads an absent value with the answered marker as a retraction", () => {
+    const decoded = decodeStepForm(form(["__qk__q_terms", "consent"], ["__qa__q_terms", "1"]));
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
+    expect(decoded.cleared).toEqual({ q_terms: "consent" });
+  });
+
+  it("leaves an absent value with no marker untouched", () => {
+    const decoded = decodeStepForm(form(["__qk__q_terms", "consent"]));
+    expect(decoded.answers).toEqual([]);
+    expect(decoded.cleared).toEqual({});
+    expect(decoded.fields).toEqual(["q_terms"]);
+  });
+
+  it("reads a crafted false as not agreed, never as agreement", () => {
+    const decoded = decodeStepForm(
+      form(["__qk__q_terms", "consent"], ["__qa__q_terms", "1"], ["q_terms", "false"]),
+    );
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
+    expect(decoded.cleared).toEqual({ q_terms: "consent" });
+  });
+
+  it("reads a crafted value that is not the box's own as not agreed", () => {
+    const decoded = decodeStepForm(
+      form(["__qk__q_terms", "consent"], ["__qa__q_terms", "1"], ["q_terms", "on"]),
+    );
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
+  });
+
+  it("leaves a crafted false with no marker untouched rather than agreed", () => {
+    const decoded = decodeStepForm(form(["__qk__q_terms", "consent"], ["q_terms", "false"]));
+    expect(decoded.answers).toEqual([]);
+  });
+
+  it("reads a repeated field pairing the box's value with another as not agreed", () => {
+    const decoded = decodeStepForm(
+      form(
+        ["__qk__q_terms", "consent"],
+        ["__qa__q_terms", "1"],
+        ["q_terms", "true"],
+        ["q_terms", "false"],
+      ),
+    );
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
+    expect(decoded.cleared).toEqual({ q_terms: "consent" });
+  });
+
+  it("reads a repeated field of the box's own value twice as not agreed", () => {
+    const decoded = decodeStepForm(
+      form(
+        ["__qk__q_terms", "consent"],
+        ["__qa__q_terms", "1"],
+        ["q_terms", "true"],
+        ["q_terms", "true"],
+      ),
+    );
+    expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
+  });
+});

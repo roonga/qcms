@@ -51,6 +51,7 @@ import { t } from "@/lib/i18n/en";
 import { textOf } from "@/lib/questions/definition";
 import type { ReadState } from "@/lib/read-state";
 
+import { AddStepAction } from "@/components/forms/add-step-action";
 import { AgentProvenanceTag } from "./agent-provenance-tag";
 import { FormSettingsPanel } from "./form-settings-panel";
 import { GroupPanel } from "./group-panel";
@@ -468,26 +469,33 @@ export function FormBuilder({
           </div>
         )}
 
+        {/* Wrap the server-rendered node: crossing the client boundary removes React's static-child marker and
+   otherwise produces a keyless child. */}
+        {/* The wrapper gives the server node a list position without introducing an empty flex item and its gap. */}
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          {/* The step editor titles itself, so the screen's own title is drawn for the form alone. */}
+          {selection.kind === "form" && (
+            <div className="contents">
+              <h1 className="qcms-visually-hidden">{screenName}</h1>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <AddStepAction />
+            <div>{formActions}</div>
+          </div>
+          {/* Two help discs ride these lines; a tighter gap overlaps their 24px targets (WCAG 2.5.8). */}
+          <div className="flex flex-col items-end gap-2">
+            <div>{formMeta}</div>
+            <AmbientSaveStatus
+              isSaving={status === "saving" || settingsSaving}
+              hasFailed={saveError !== undefined || settingsError !== undefined}
+              savedAt={lastSavedAt}
+            />
+          </div>
+        </div>
+
         {selection.kind === "form" && (
           <>
-            {/* Wrap the server-rendered node: crossing the client boundary removes React's static-child marker and
-   otherwise produces a keyless child. */}
-            {/* The wrapper gives the server node a list position without introducing an empty flex item and its gap. */}
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-              <div className="contents">
-                <h1 className="qcms-visually-hidden">{screenName}</h1>
-              </div>
-              <div>{formActions}</div>
-              {/* Two help discs ride these lines; a tighter gap overlaps their 24px targets (WCAG 2.5.8). */}
-              <div className="flex flex-col items-end gap-2">
-                <div>{formMeta}</div>
-                <AmbientSaveStatus
-                  isSaving={status === "saving" || settingsSaving}
-                  hasFailed={saveError !== undefined || settingsError !== undefined}
-                  savedAt={lastSavedAt}
-                />
-              </div>
-            </div>
             <FormNotices detail={detail} concurrentRead={concurrentNoticeRead} />
             <TextField
               label={t("forms.builder.formTitle")}

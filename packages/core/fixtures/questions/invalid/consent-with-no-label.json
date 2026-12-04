@@ -1,0 +1,13 @@
+{
+  "description": "a consent question presents one checkbox, so there is no No answer to label",
+  "expected": { "code": "CONSENT_NO_LABEL_NOT_ALLOWED", "path": ["noLabel"] },
+  "definition": {
+    "type": "boolean",
+    "questionId": "q_terms_agreed",
+    "label": { "en": "Terms of service" },
+    "required": true,
+    "yesLabel": { "en": "I agree to the terms of service" },
+    "noLabel": { "en": "I do not agree" },
+    "constraints": { "requiredTrue": true }
+  }
+}

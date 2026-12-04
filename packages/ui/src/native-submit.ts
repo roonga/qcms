@@ -3,6 +3,8 @@ import type { A2Node } from "@a2ra/core";
 import { REPEAT_GROUP_NODE_TYPE } from "./repeat/repeat-node.ts";
 import { REPEAT_TABLE_NODE_TYPE } from "./repeat/repeat-table-node.ts";
 
+export { CONSENT_TRUE_VALUE } from "./consent/consent-node.ts";
+
 /** Native submission is a render-time capability; persisted A2UI bytes must remain unchanged. */
 
 export const SUBMIT_NODE_TYPE = "SubmitButton";
@@ -25,8 +27,10 @@ export const NATIVE_FIELD_ANSWERED_VALUE = "1";
 /**
  * Deliberately coarse: a serialization hint, not the question type. `radio` decodes
  * `"true"`/`"false"` to a JSON boolean and anything else to an OptionId string.
+ * `consent` is one checkbox: a browser omits it entirely when unticked, so the answered
+ * marker tells a clear from an untouched field and only `CONSENT_TRUE_VALUE` agrees.
  */
-export type NativeFieldKind = "string" | "number" | "radio" | "multi" | "date";
+export type NativeFieldKind = "string" | "number" | "radio" | "multi" | "date" | "consent";
 
 export type DatePart = "day" | "month" | "year";
 

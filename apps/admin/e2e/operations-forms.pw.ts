@@ -37,7 +37,7 @@ test("lists the forms this caller operates, separating unreleased from closed", 
 
   // The table pages at 25 rows, so narrow it to this run rather than asserting on whichever
   // page the accumulated fixtures leave these two on.
-  const filters = page.getByTestId("qcms-rail-filters");
+  const filters = page.getByTestId("qcms-list-filters");
   await fillStable(filters.getByRole("textbox", { name: "Search" }), RUN);
   await filters.getByRole("button", { name: "Apply" }).click();
 
@@ -60,7 +60,7 @@ test("a filter narrows the rows below it and changes nothing above them", async 
   const chip = page.getByTestId("qcms-mode-header").getByTestId("qcms-environment-switcher");
   const environment = await chip.getAttribute("data-environment");
 
-  const filters = page.getByTestId("qcms-rail-filters");
+  const filters = page.getByTestId("qcms-list-filters");
   await fillStable(filters.getByRole("textbox", { name: "Search" }), ALPHA);
   await filters.getByRole("button", { name: "Apply" }).click();
 
@@ -89,10 +89,10 @@ test("leaving the environment an address names resets the page and keeps the ter
 
   // The term survives; the page position does not, and every link names the environment
   // in force rather than the one the address asked for.
-  const clear = page.getByTestId("qcms-rail-filters").getByRole("link", { name: "Clear filters" });
+  const clear = page.getByTestId("qcms-list-filters").getByRole("link", { name: "Clear filters" });
   await expect(clear).toHaveAttribute("href", "/operations?env=test");
   await expect(
-    page.getByTestId("qcms-rail-filters").getByRole("textbox", { name: "Search" }),
+    page.getByTestId("qcms-list-filters").getByRole("textbox", { name: "Search" }),
   ).toHaveValue(ALPHA);
 });
 
@@ -179,7 +179,7 @@ test("the global queues are Operations destinations, reached from its rail", asy
   await expect(page).toHaveURL(/\/webhooks$/u);
   await expect(page.getByTestId("qcms-mode-header")).toHaveAttribute("data-mode", "operations");
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
-  await page.getByTestId("qcms-webhooks-rail").getByRole("link", { name: "Erasure log" }).click();
+  await page.getByTestId("qcms-operations-rail").getByRole("link", { name: "Erasure log" }).click();
   await expect(page).toHaveURL(/\/responses\/erasures$/u);
   await expect(page.getByTestId("qcms-mode-header")).toHaveAttribute("data-mode", "operations");
 

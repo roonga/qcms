@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,6 +22,15 @@ function stepById(id: string): A2UIStepDocument {
 const stepAbout = stepById("stp_about");
 const stepHistory = stepById("stp_history");
 const stepCover = stepById("stp_cover");
+
+const consent = loadGoldenForms().find((f) => f.version === "v5" && f.form === "consent");
+if (!consent) throw new Error("consent v5 golden not found");
+const stepAgreements = consent.compiled.documents.find((d) => d.stepId === "stp_agreements");
+if (!stepAgreements) throw new Error("stp_agreements not found");
+
+function termsBox(): HTMLElement {
+  return within(screen.getByRole("group", { name: /Terms of service/ })).getByRole("checkbox");
+}
 
 // Keep the golden tree index so reconciliation exercises a real question swap.
 function withRenamedQuestion(step: A2UIStepDocument, from: string, to: string): A2UIStepDocument {
@@ -103,6 +112,20 @@ describe("answering a control does not flip it between controlled and uncontroll
     // render.
     expect(flips).toEqual([]);
   });
+
+  it("Consent: ticking and unticking the box stays controlled", async () => {
+    const user = userEvent.setup();
+    render(<ControlledHost document={stepAgreements} />);
+
+    await user.click(termsBox());
+    expect(isChecked(termsBox())).toBe(true);
+
+    // The retraction feeds `undefined` back to the host, and the adapter still passes a
+    // defined `isSelected`.
+    await user.click(termsBox());
+    expect(isChecked(termsBox())).toBe(false);
+    expect(flips).toEqual([]);
+  });
 });
 
 describe("a projection never re-targets a mounted control at another question", () => {
@@ -170,6 +193,18 @@ describe("a projection never re-targets a mounted control at another question", 
     expect(screen.getByRole("button", { name: /Country/ }).textContent).toContain(
       "Select an option",
     );
+    expect(flips).toEqual([]);
+  });
+
+  it("Consent: an agreed box does not carry its tick into the next question", async () => {
+    const user = userEvent.setup();
+    const nextStep = withRenamedQuestion(stepAgreements, "q_consent_terms", "q_consent_terms_2");
+    const { rerender } = render(<ControlledHost document={stepAgreements} />);
+
+    await user.click(termsBox());
+    rerender(<ControlledHost document={nextStep} />);
+
+    expect(isChecked(termsBox())).toBe(false);
     expect(flips).toEqual([]);
   });
 });

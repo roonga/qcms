@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { HelpTip } from "@/components/help-tip";
 import { AgentAuditPanel } from "@/components/membership/agent-audit-panel";
+import { AuditListFilters } from "@/components/membership/audit-list-filters";
 import { AuditPanel } from "@/components/membership/audit-panel";
 import { AuditTabs } from "@/components/membership/audit-tabs";
 import {
@@ -135,6 +136,11 @@ async function AccessTab({
   ]);
   return (
     <>
+      <AuditListFilters
+        filters={filters}
+        actors={audit.ok ? audit.data.actors : []}
+        clearHref={workspaceSectionHref(workspaceId, "audit")}
+      />
       <AuditPanel
         audit={audit.ok ? audit.data : undefined}
         message={audit.ok ? undefined : audit.message}

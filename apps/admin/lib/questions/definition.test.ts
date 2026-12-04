@@ -237,12 +237,14 @@ describe("VALIDATION_MESSAGE_KEYS", () => {
   it("restates the kernel's canonical key order exactly", () => {
     expect([...VALIDATION_MESSAGE_KEYS]).toEqual([
       "required",
+      "requiredTrue",
       "minLength",
       "maxLength",
       "pattern",
       "min",
       "max",
       "integer",
+      "decimalPlaces",
       "minSelected",
       "maxSelected",
       "exclusive",
@@ -285,6 +287,15 @@ describe("authoredMessageKeys", () => {
     const base = { questionId: "q_age", type: "number", label: { en: "Age" } } as const;
     expect(authoredMessageKeys({ ...base, constraints: { integer: false } })).toEqual([]);
     expect(authoredMessageKeys({ ...base, constraints: { integer: true } })).toEqual(["integer"]);
+  });
+
+  it("offers a decimal-places message only when the question carries a scale", () => {
+    const base = { questionId: "q_amount", type: "number", label: { en: "Amount" } } as const;
+    expect(authoredMessageKeys({ ...base, constraints: {} })).toEqual([]);
+    expect(authoredMessageKeys({ ...base, constraints: { min: 0, decimalPlaces: 2 } })).toEqual([
+      "min",
+      "decimalPlaces",
+    ]);
   });
 
   it("ignores a constraint the type does not own", () => {
@@ -360,6 +371,17 @@ describe("defaultMessageFor (the editor's placeholder)", () => {
         constraints: { integer: true },
       }),
     ).toBe("Answer must be a whole number");
+  });
+
+  it("interpolates the scale into the decimal-places default", () => {
+    expect(
+      defaultMessageFor("decimalPlaces", {
+        questionId: "q_amount",
+        type: "number",
+        label: { en: "Amount" },
+        constraints: { decimalPlaces: 2 },
+      }),
+    ).toBe("Answer must have at most 2 decimal place(s)");
   });
 
   it("leaves the token visible rather than printing undefined when a bound is missing", () => {
