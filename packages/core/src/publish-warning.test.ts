@@ -49,7 +49,7 @@ const samples: { raw: unknown; location: string }[] = [
 describe("PublishWarning", () => {
   it("codes and union variants stay in lockstep (compile-time)", () => {
     expect(codesInLockstep).toBe(true);
-    expect(PublishWarningCode.options).toHaveLength(3);
+    expect(PublishWarningCode.options).toHaveLength(4);
   });
 
   it("samples cover every code", () => {
