@@ -315,14 +315,34 @@ export async function deriveWorkspaceThemeAction(
 const SEED_HEX = /^#[0-9a-f]{6}$/iu;
 const SEED_FACE = /^[a-z0-9]{1,40}$/u;
 
-/** Each field is checked here as well as by the route, so a malformed seed costs no request. */
-function seedOk(seed: ThemeSeed): boolean {
-  if (!SEED_HEX.test(seed.primary)) return false;
-  for (const colour of [seed.text, seed.background]) {
-    if (colour !== undefined && !SEED_HEX.test(colour)) return false;
-  }
-  if (seed.face !== undefined && !SEED_FACE.test(seed.face)) return false;
-  return seed.pageTint === undefined || typeof seed.pageTint === "boolean";
+function colourField(raw: unknown): string | undefined | null {
+  if (raw === undefined) return undefined;
+  return typeof raw === "string" && SEED_HEX.test(raw) ? raw : null;
+}
+
+/**
+ * Every field read and checked here as well as by the route, because a server action takes
+ * whatever the browser sends; `undefined` for anything that is not a seed.
+ */
+function readSeed(raw: unknown): ThemeSeed | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const asked = raw as Record<string, unknown>;
+  const primary = asked["primary"];
+  if (typeof primary !== "string" || !SEED_HEX.test(primary)) return undefined;
+  const text = colourField(asked["text"]);
+  const background = colourField(asked["background"]);
+  if (text === null || background === null) return undefined;
+  const face = asked["face"];
+  if (face !== undefined && (typeof face !== "string" || !SEED_FACE.test(face))) return undefined;
+  const pageTint = asked["pageTint"];
+  if (pageTint !== undefined && typeof pageTint !== "boolean") return undefined;
+  return {
+    primary,
+    ...(text === undefined ? {} : { text }),
+    ...(background === undefined ? {} : { background }),
+    ...(face === undefined ? {} : { face }),
+    ...(pageTint === undefined ? {} : { pageTint }),
+  };
 }
 
 /**
@@ -332,17 +352,18 @@ function seedOk(seed: ThemeSeed): boolean {
  */
 export async function themePaletteAction(
   workspaceId: string,
-  seed: ThemeSeed,
+  seed: unknown,
 ): Promise<ThemePaletteState> {
   const session = await requireAdminSession();
-  if (typeof seed !== "object" || seed === null || !withinCap(seed) || !seedOk(seed)) {
+  const read = withinCap(seed) ? readSeed(seed) : undefined;
+  if (read === undefined) {
     return {
       status: "error",
       code: MALFORMED_CODE,
       message: messageForFormCode(MALFORMED_CODE),
     };
   }
-  const result = await themePaletteFromSeed(session, workspaceId, seed);
+  const result = await themePaletteFromSeed(session, workspaceId, read);
   if (!result.ok) return { status: "error", code: result.code, message: result.message };
   return { status: "derived", derived: result.data };
 }
