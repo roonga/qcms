@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { IMAGE_CANDIDATES_MAX, quantise } from "./image-palette.ts";
+import {
+  IMAGE_CANDIDATES_MAX,
+  IMAGE_MAX_BYTES,
+  paletteFromImage,
+  quantise,
+} from "./image-palette.ts";
 
 /* Colours are built from channels rather than written as hex: `check:admin-theme` reads a literal
    colour anywhere in this tree as a token that belongs in the sheet, and these are pixels. */
@@ -114,5 +119,21 @@ describe("the colours a screenshot gives up", () => {
     const palette = read([{ colour: WHITE, pixels: 100 }]);
     expect(palette.background).toBe(hex(WHITE));
     expect(palette.text).toBeUndefined();
+  });
+});
+
+describe("what the reader refuses before it decodes anything", () => {
+  it("takes PNG, JPEG and WebP and nothing else", async () => {
+    await expect(paletteFromImage(new Blob([], { type: "image/gif" }))).rejects.toMatchObject({
+      reason: "unsupported",
+    });
+    await expect(paletteFromImage(new Blob([], { type: "image/svg+xml" }))).rejects.toMatchObject({
+      reason: "unsupported",
+    });
+  });
+
+  it("refuses an image past the byte cap without reading it", async () => {
+    const oversize = new Blob([new Uint8Array(IMAGE_MAX_BYTES + 1)], { type: "image/png" });
+    await expect(paletteFromImage(oversize)).rejects.toMatchObject({ reason: "too-large" });
   });
 });

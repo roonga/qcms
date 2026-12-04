@@ -166,6 +166,8 @@ vi.mock("./forms/actions", () => ({
   saveAppearanceAction: () => Promise.resolve({ status: "saved" }),
   deriveWorkspaceThemeAction: () =>
     Promise.resolve({ status: "error", code: "THEME_DERIVE_REFUSED", message: "" }),
+  themePaletteAction: () =>
+    Promise.resolve({ status: "error", code: "INVALID_THEME", message: "" }),
   createWorkspaceThemeAction: () =>
     Promise.resolve({ status: "error", code: "INVALID_THEME", message: "" }),
   reviewReleaseAction: () => Promise.resolve({ ok: false }),

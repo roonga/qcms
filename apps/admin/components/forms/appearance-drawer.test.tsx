@@ -574,7 +574,9 @@ describe("reading a theme from a website", () => {
     const picks = within(offered).getAllByRole<HTMLInputElement>("radio");
     expect(picks.map((pick) => pick.value)).toStrictEqual(["lexend", "system"]);
     expect(picks.map((pick) => pick.checked)).toStrictEqual([true, false]);
-    expect(within(offered).getByText("System default").className).toContain("font-system");
+    // System names no family: the device's own face is what it means.
+    expect(within(offered).getByText("System default").style.fontFamily).toBe("");
+    expect(within(offered).getByText("Lexend").style.fontFamily).toContain("Lexend");
   });
 
   it("asks for a palette in the face picked beside it", async () => {

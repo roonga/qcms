@@ -5391,7 +5391,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   vertical-align: 0;
 }
 .qcms-aderive__facesample {
-  font-family: var(--font-portal);
   font-size: 15px;
 }
 .qcms-aderive__adjust {

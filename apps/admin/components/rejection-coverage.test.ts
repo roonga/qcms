@@ -9,6 +9,9 @@ import { trackedFilesUnder } from "../../../scripts/tracked-files.mjs";
 const COMPONENTS_ROOT = dirname(fileURLToPath(import.meta.url));
 
 const HANDLERS: Readonly<Record<string, readonly string[]>> = {
+  "forms/appearance-image.tsx": [
+    "read a pasted or chosen screenshot (forms/appearance-image-rejects.test.tsx)",
+  ],
   "forms/draft-preview.tsx": ["preview projection (forms/draft-preview-rejects.test.tsx)"],
   "forms/form-builder.tsx": [
     "read the stored draft a replayed accept left (forms/form-builder.test.tsx)",
@@ -78,13 +81,13 @@ describe("the rejection handlers of the admin's forms and ops components", () =>
     expect(found).toStrictEqual(declared);
   });
 
-  it("number twenty-one, of which eighteen are action rejections (nine at issue #352)", () => {
+  it("number twenty-two, of which nineteen are action rejections (nine at issue #352)", () => {
     const entries = Object.values(HANDLERS).flat();
-    expect(entries).toHaveLength(21);
+    expect(entries).toHaveLength(22);
 
     const clipboard = entries.filter((entry) => entry.startsWith("copy"));
     expect(clipboard).toHaveLength(3);
 
-    expect(entries.length - clipboard.length).toBe(18);
+    expect(entries.length - clipboard.length).toBe(19);
   });
 });

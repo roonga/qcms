@@ -42,6 +42,8 @@ const MODE_LABELS: Readonly<Record<string, MessageKey>> = {
 
 const HEX = /^#[0-9a-f]{6}$/iu;
 
+const SYSTEM_FACE = "system";
+
 /** Only an https address is offered to the route, which refuses anything else anyway. */
 export function isDerivableAddress(value: string): boolean {
   const typed = value.trim();
@@ -110,6 +112,15 @@ function Row({
 
 function faceLabel(faces: readonly FaceChoice[], key: string): string {
   return faces.find((face) => face.key === key)?.label ?? key;
+}
+
+/** System is the device's own face, so it is the one row that names no family. */
+function faceStyle(
+  faces: readonly FaceChoice[],
+  key: string,
+): { readonly fontFamily: string } | undefined {
+  if (key === SYSTEM_FACE) return undefined;
+  return { fontFamily: `"${faceLabel(faces, key)}", sans-serif` };
 }
 
 /** What the site gave, which is everything that is kept of it besides the logo. */
@@ -238,8 +249,9 @@ function FaceChoices({
               onPick(key);
             }}
           />
-          {/* The portal's own font classes, so each row reads in the face it names. */}
-          <span className={`qcms-aderive__facesample font-${key}`} data-qcms-theme-scope>
+          {/* The registry's own name for the face, which is the family the build route loads.
+              The theme scope attribute belongs to the preview island alone (task 058). */}
+          <span className="qcms-aderive__facesample" style={faceStyle(faces, key)}>
             {faceLabel(faces, key)}
           </span>
         </label>
