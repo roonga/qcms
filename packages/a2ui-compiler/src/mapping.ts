@@ -147,18 +147,19 @@ export function questionToNode(
         }),
       };
     case "boolean": {
+      const lexicon = affirmationFor(locale);
       if (isConsentQuestion(question)) {
-        // Publish refuses a consent question with no `yesLabel`, so the lexicon
-        // never stands in for an agreement nobody wrote.
+        // The admin previews drafts, so the node stays renderable before anyone writes
+        // the agreement; publish refuses the missing `yesLabel`, so this never ships.
         return {
           type: CONSENT_NODE_TYPE,
           props: compact({
             ...base,
-            yesLabel: question.yesLabel === undefined ? undefined : resolve(question.yesLabel),
+            yesLabel:
+              question.yesLabel === undefined ? lexicon.yes : resolve(question.yesLabel),
           }),
         };
       }
-      const lexicon = affirmationFor(locale);
       const yes = question.yesLabel === undefined ? lexicon.yes : resolve(question.yesLabel);
       const no = question.noLabel === undefined ? lexicon.no : resolve(question.noLabel);
       return {

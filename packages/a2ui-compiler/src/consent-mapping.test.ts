@@ -44,6 +44,24 @@ describe("a boolean carrying requiredTrue compiles to the consent node (ADR-36)"
     expect(questionToNode(CONSENT, resolve, locale).children).toBeUndefined();
   });
 
+  // The admin recompiles an unpublished draft to preview it, so a consent question
+  // saved before anyone wrote the agreement still has to render.
+  it("still labels the checkbox when the draft has no agreement written yet", () => {
+    const node = questionToNode(
+      question({
+        type: "boolean",
+        questionId: "q_terms_agreed",
+        label: { en: "Terms of service" },
+        required: true,
+        constraints: { requiredTrue: true },
+      }),
+      resolve,
+      locale,
+    );
+    expect(node.type).toBe(CONSENT_NODE_TYPE);
+    expect(node.props?.["yesLabel"]).toBe("Yes");
+  });
+
   it("omits the description when the question has no help", () => {
     const node = questionToNode(
       question({
