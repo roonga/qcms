@@ -115,6 +115,77 @@ describe("how long a reply is", () => {
     expect(sentenceCount('The step is titled "About you." The next one is not.')).toBe(2);
   });
 
+  it("reads a quoted example question as part of the sentence showing it", () => {
+    const example =
+      'The last step has no question. For example, "Is there anything else we should ' +
+      'know?" Tell me which to pin.';
+
+    expect(sentenceCount('Something like "Is there anything else?" Would that do?')).toBe(1);
+    expect(sentenceCount(example)).toBe(2);
+    expect(budgetFault(example, REPLY_BUDGET.edits)).toBeNull();
+  });
+
+  it("masks a quoted span's own stops, keeping the one against its closing quote", () => {
+    expect(sentenceCount('He asked "Why?" Then he left.')).toBe(1);
+    expect(sentenceCount('The step is titled "About you." The next one is not.')).toBe(2);
+  });
+
+  it("masks nothing where nothing closes the quote, so no reply hides behind one mark", () => {
+    const curly =
+      "I renamed the ‘About you step. It moves second. The title changed. " +
+      "Nothing blocks a publish. You’ll find it there.";
+
+    expect(sentenceCount(curly)).toBe(5);
+    expect(budgetFault(curly, REPLY_BUDGET.edits)).toBe(
+      "the reply runs to 5 sentences where 2 is the budget",
+    );
+    expect(sentenceCount('The base text size is 18". Nothing blocks a publish.')).toBe(2);
+  });
+
+  it("masks nothing where the span would run past a sentence ending", () => {
+    const straight =
+      'I renamed "About you to How to reach you. I moved it ahead. I changed the title. ' +
+      'Nothing blocks a publish. The title is "Larkmead patient sign-up".';
+
+    expect(sentenceCount(straight)).toBe(5);
+    expect(budgetFault(straight, REPLY_BUDGET.edits)).toBe(
+      "the reply runs to 5 sentences where 2 is the budget",
+    );
+    expect(sentenceCount('Add help text like "Enter your name. Use capitals." to that step.')).toBe(
+      2,
+    );
+    expect(sentenceCount('He asked "Why? When?" and left it there.')).toBe(2);
+  });
+
+  it("reads a possessive inside a quoted span as an apostrophe, not the span's closer", () => {
+    const quoted = "He asked ‘What about the patient’s date of birth?’ Tell me which to pin.";
+
+    expect(sentenceCount(quoted)).toBe(1);
+    expect(budgetFault(quoted, REPLY_BUDGET.edits)).toBeNull();
+  });
+
+  it.each([
+    ["It can't be changed here. Nothing blocks a publish."],
+    ["You’ll find it there. Nothing blocks a publish."],
+    ["The patient’s name is first. Nothing blocks a publish."],
+    ["The patient's name is first. Nothing blocks a publish."],
+    ['The base text size is 18". The last step is empty.'],
+  ])("reads a mark inside a word as an apostrophe, not a quote: %s", (reply) => {
+    expect(sentenceCount(reply)).toBe(2);
+    expect(budgetFault(reply, REPLY_BUDGET.edits)).toBeNull();
+  });
+
+  it("counts the reply's own stops around a quoted example", () => {
+    const three =
+      'The last step has no question. "Is there anything else?" is not in the library yet. ' +
+      "Tell me which to pin.";
+
+    expect(sentenceCount(three)).toBe(3);
+    expect(budgetFault(three, REPLY_BUDGET.edits)).toBe(
+      "the reply runs to 3 sentences where 2 is the budget",
+    );
+  });
+
   it("counts an ending Markdown emphasis would otherwise hide", () => {
     const emphasised =
       "Nothing blocks a publish. **One thing to check.** *The last step is empty.* " +

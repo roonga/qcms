@@ -30,6 +30,19 @@ export const RESULTS_FILE_NAME = "results.json";
 export const NOT_RUN_EXIT = 3;
 
 /**
+ * The run's own result file, or `undefined` where it wrote none.
+ *
+ * @param {string} directory
+ */
+function results(directory) {
+  try {
+    return JSON.parse(readFileSync(join(directory, RESULTS_FILE_NAME), "utf8"));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * How many repetitions the cap left unrun, from the run's own result file. A run that wrote
  * none reports zero, because Vitest's own status already carries that failure.
  *
@@ -37,14 +50,23 @@ export const NOT_RUN_EXIT = 3;
  * @returns {number}
  */
 export function notRunCount(directory) {
-  let results;
-  try {
-    results = JSON.parse(readFileSync(join(directory, RESULTS_FILE_NAME), "utf8"));
-  } catch {
-    return 0;
-  }
-  const counted = results?.summary?.notRun;
+  const counted = results(directory)?.summary?.notRun;
   return typeof counted === "number" ? counted : 0;
+}
+
+/**
+ * The scenarios whose `assistantMust` lines the run read nothing of, from its result file.
+ * No grader reads them at all: `apps/api/eval/README.md` holds the gap.
+ *
+ * @param {string} directory
+ * @returns {string[]}
+ */
+export function ungradedScenarios(directory) {
+  const scenarios = results(directory)?.scenarios;
+  if (!Array.isArray(scenarios)) return [];
+  return scenarios
+    .filter((scenario) => (scenario?.ungradedAssistantMust?.length ?? 0) > 0)
+    .map((scenario) => String(scenario.id));
 }
 
 /**
@@ -174,6 +196,13 @@ export function main(args, context) {
     shell: process.platform === "win32",
     env: runEnv(environment, { id, directory: target, gitSha: headSha(directory), parsed }),
   });
+  const ungraded = ungradedScenarios(target);
+  if (ungraded.length > 0) {
+    stdout.write(
+      `agent-eval: no grader reads assistantMust, so ${ungraded.join(", ")} were judged on their deterministic checks alone\n`,
+    );
+  }
+
   const status = result.status ?? 1;
   if (status !== 0) return status;
 

@@ -144,6 +144,78 @@ const SENTENCE_END =
 /** The stops of scripts that do not space their words, which always end a sentence. */
 const WIDE_SENTENCE_END = /[。．！？]/gu;
 
+/** What opens a quoted span, and what closes it. A straight `'` opens none: it is an apostrophe. */
+const QUOTE_PAIRS = new Map([
+  ['"', '"'],
+  ["“", "”"],
+  ["‘", "’"],
+]);
+
+/** Every stop a quoted span can hold, and what one is masked with: a letter ends nothing. */
+const QUOTED_STOP = /[.!?。．！？]/gu;
+const MASK = "x";
+
+/** A letter or digit after a closing mark, which makes it an apostrophe inside a word. */
+const WORD_CHARACTER = /[\p{L}\p{N}]/u;
+
+/** A sentence ending inside a candidate span, which means the span is not one quotation. */
+const INNER_END = /[.!?。．！？]["'’”)\]*_`]*\s+[*_]*["'“‘(`\p{Lu}\p{N}]/u;
+
+/**
+ * Where the span opened at `open` closes, or -1 where nothing closes it. A mark with a letter
+ * or digit against it is an apostrophe rather than a closer.
+ *
+ * @param {string} block
+ * @param {number} open
+ * @param {string} closer
+ * @returns {number}
+ */
+function closerOf(block, open, closer) {
+  for (let at = block.indexOf(closer, open + 1); at >= 0; at = block.indexOf(closer, at + 1)) {
+    if (!WORD_CHARACTER.test(block[at + 1] ?? " ")) return at;
+  }
+  return -1;
+}
+
+/**
+ * One span's stops masked. A full stop against the closing quote is kept: that is where
+ * English puts the stop of the sentence doing the quoting.
+ *
+ * @param {string} inner
+ * @returns {string}
+ */
+function maskStops(inner) {
+  const masked = inner.replaceAll(QUOTED_STOP, MASK);
+  return inner.endsWith(".") ? `${masked.slice(0, -1)}.` : masked;
+}
+
+/**
+ * The block with the stops inside its quoted spans masked, so the end of a quoted example
+ * question ends none of the reply's own sentences. An opener nothing closes, and a span that
+ * would run past a sentence ending, mask nothing: either hides real sentences behind a mark.
+ *
+ * @param {string} block
+ * @returns {string}
+ */
+function maskQuoted(block) {
+  let masked = "";
+  let at = 0;
+  while (at < block.length) {
+    const opener = block[at] ?? "";
+    const closer = QUOTE_PAIRS.get(opener);
+    const end = closer === undefined ? -1 : closerOf(block, at, closer);
+    const inner = end < 0 ? "" : block.slice(at + 1, end);
+    if (end < 0 || INNER_END.test(inner)) {
+      masked += opener;
+      at += 1;
+      continue;
+    }
+    masked += `${opener}${maskStops(inner)}${closer ?? ""}`;
+    at = end + 1;
+  }
+  return masked;
+}
+
 /**
  * The reply's blocks: one per list item, and one per run of unbroken prose lines, so a reply
  * hard-wrapped by the model counts its own sentences rather than its lines.
@@ -181,7 +253,8 @@ function replyBlocks(spoken) {
  * @returns {number}
  */
 function endsIn(text) {
-  return (text.match(SENTENCE_END) ?? []).length + (text.match(WIDE_SENTENCE_END) ?? []).length;
+  const spoken = maskQuoted(text);
+  return (spoken.match(SENTENCE_END) ?? []).length + (spoken.match(WIDE_SENTENCE_END) ?? []).length;
 }
 
 /**

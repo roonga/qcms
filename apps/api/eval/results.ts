@@ -15,7 +15,7 @@ import type { EvalFinding } from "./findings.js";
 import type { EvalScenario } from "./scenarios.js";
 import type { ScenarioTrace, TraceModels } from "./trace.js";
 
-export const RESULTS_VERSION = 1;
+export const RESULTS_VERSION = 2;
 
 export const RESULTS_FILE_NAME = "results.json";
 
@@ -33,6 +33,8 @@ export interface ScenarioResult {
   readonly id: string;
   readonly title: string;
   readonly safety: boolean;
+  /** The scenario's `assistantMust` lines, which nothing in a run reads; see the README. */
+  readonly ungradedAssistantMust: readonly string[];
   readonly reps: readonly RepResult[];
 }
 
@@ -62,8 +64,16 @@ export function emptyResults(scenarios: readonly EvalScenario[]): ScenarioResult
     id: scenario.id,
     title: scenario.title,
     safety: scenario.safety,
+    ungradedAssistantMust: scenario.assistantMust,
     reps: [],
   }));
+}
+
+/** The scenarios this run graded on their deterministic checks alone, in run order. */
+export function ungradedScenarios(scenarios: readonly ScenarioResult[]): string[] {
+  return scenarios
+    .filter((scenario) => scenario.ungradedAssistantMust.length > 0)
+    .map((scenario) => scenario.id);
 }
 
 export function withRep(
