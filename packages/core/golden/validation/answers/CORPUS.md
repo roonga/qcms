@@ -36,6 +36,11 @@ order of the `errors` array is part of the contract: `minLength`, `maxLength`,
 `pattern` for text, bounds before `integer` for a number, and `options` then
 `exclusive` before the count bounds for a multi choice.
 
+Both count bounds measure the **ordinary ticks alone**, so a selection holding the
+standalone option beside others is weighed by those others: `exclusive` may be the
+only refusal, or may be followed by a count bound, according to how many ordinary
+options were ticked. The standalone option ticked on its own waives both bounds.
+
 Presence is never pinned here. `validateAnswer` does not check `required`, which
 is a flow concern (I9), and the submission half carries it.
 
@@ -81,6 +86,7 @@ asserts rather than trusting this table.
 | The option set and the count bounds                           | `single-choice-unknown-option`, `multi-choice-unknown-option`, `too-few-selected`, `too-many-selected`, `multi-choice-every-failed-constraint-reported`                                                                |
 | What the ledger stores for an accepted answer                 | `text-is-nfc-normalized`, `text-is-never-trimmed`, `multi-choice-is-deduplicated`                                                                                                                                      |
 | The standalone option, and the bounds it waives alone         | `exclusive-option-alone-is-the-answer`, `exclusive-option-combined-is-refused`, `exclusive-option-alone-waives-min-selected`, `exclusive-option-alone-waives-max-selected`, `exclusive-option-duplicated-stands-alone` |
+| The count bounds reading the ordinary ticks of a combined selection | `exclusive-option-combined-counts-ordinary-ticks`, `exclusive-option-combined-is-still-too-few`                                                                                                                   |
 
 ## Adding a scenario
 

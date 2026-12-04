@@ -144,6 +144,25 @@ describe("validateAnswer", () => {
     expect(validateAnswer(bounded, ["opt_alpha", "opt_beta"]).ok).toBe(true);
   });
 
+  it("counts the ordinary ticks of a combined selection, so the maximum is not exceeded", () => {
+    const capped = parsed(multiChoice([ALPHA, BETA, NONE], { maxSelected: 1 }));
+    const result = validateAnswer(capped, ["opt_alpha", "opt_none"]);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.map((error) => error.code)).toEqual(["EXCLUSIVE_OPTION_COMBINED"]);
+  });
+
+  it("counts the ordinary ticks of a combined selection, so one of them is still too few", () => {
+    const floored = parsed(multiChoice([ALPHA, BETA, NONE], { minSelected: 2 }));
+    const result = validateAnswer(floored, ["opt_alpha", "opt_none"]);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.map((error) => error.code)).toEqual([
+      "EXCLUSIVE_OPTION_COMBINED",
+      "TOO_FEW_SELECTED",
+    ]);
+  });
+
   it("leaves a question with no standalone option behaving exactly as before", () => {
     const capped = parsed(multiChoice([ALPHA, BETA], { maxSelected: 0 }));
     const result = validateAnswer(capped, ["opt_alpha"]);

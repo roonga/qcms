@@ -276,15 +276,18 @@ export function validateAnswer(
         );
       }
       /*
-       * Both bounds count the ordinary options alone (ADR-46), so the standalone option
-       * on its own satisfies either. The maximum's half is written out rather than left
-       * to arithmetic: `maxSelected: 0` parses, and one tick would exceed it.
+       * Both bounds count the ordinary ticks alone (ADR-46), combined selections included:
+       * a selection holding the standalone option is measured by its other options, and
+       * only the `exclusive` refusal names the standalone one. The lone standalone tick
+       * waives both outright, which the minimum needs, since counting its zero ordinary
+       * ticks would refuse the very answer the option exists to allow.
        */
+      const ordinaryCount = parsed.data.filter((optionId) => optionId !== exclusiveId).length;
       const standsAlone = holdsExclusive && parsed.data.length === 1;
       const { minSelected, maxSelected } = standsAlone
         ? { minSelected: undefined, maxSelected: undefined }
         : question.constraints;
-      if (minSelected !== undefined && parsed.data.length < minSelected) {
+      if (minSelected !== undefined && ordinaryCount < minSelected) {
         errors.push(
           failure(
             "TOO_FEW_SELECTED",
@@ -293,7 +296,7 @@ export function validateAnswer(
           ),
         );
       }
-      if (maxSelected !== undefined && parsed.data.length > maxSelected) {
+      if (maxSelected !== undefined && ordinaryCount > maxSelected) {
         errors.push(
           failure(
             "TOO_MANY_SELECTED",

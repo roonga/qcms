@@ -1,0 +1,48 @@
+{
+  "description": "a combined selection is counted by its ordinary ticks, so one of them is still too few, reported after the standalone refusal",
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_corpus_exclusive_min",
+    "label": {
+      "en": "Corpus multi choice with a standalone option and a minimum"
+    },
+    "constraints": {
+      "minSelected": 2
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_none",
+        "label": {
+          "en": "opt_none"
+        },
+        "exclusive": true
+      }
+    ]
+  },
+  "value": ["opt_alpha", "opt_none"],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "EXCLUSIVE_OPTION_COMBINED",
+        "constraint": "exclusive"
+      },
+      {
+        "code": "TOO_FEW_SELECTED",
+        "constraint": "minSelected"
+      }
+    ]
+  }
+}

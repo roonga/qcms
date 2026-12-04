@@ -1,5 +1,5 @@
 {
-  "description": "The sweep refuses the standalone option held with any other, as answer save does",
+  "description": "The sweep refuses the standalone option held with any other, as answer save does, and counts the one ordinary tick against the minimum",
   "form": "golden/validation/forms/exclusive-option.json",
   "answers": [
     {
@@ -13,7 +13,7 @@
       {
         "code": "INVALID_ANSWER",
         "questionId": "q_cover_with_standalone",
-        "codes": ["EXCLUSIVE_OPTION_COMBINED"]
+        "codes": ["EXCLUSIVE_OPTION_COMBINED", "TOO_FEW_SELECTED"]
       }
     ]
   }
