@@ -45,30 +45,28 @@ async function outliers(page: Page): Promise<readonly string[]> {
   return page.evaluate(() => {
     const EXEMPT =
       ".qcms-round, .qcms-iconbutton, .qcms-avatar, .qcms-envtrigger, .qcms-rule-action, .qcms-rail-steps__menu";
+    const GROUP = '[role="group"][data-rac]';
+    const counted = (node: Element): boolean => {
+      const box = node.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return false;
+      if (node.closest("[data-qcms-theme-scope]") !== null) return false;
+      if (node.closest(EXEMPT) !== null) return false;
+      if (node.tagName !== "DIV" && node.closest(GROUP) !== null) return false;
+      if (node instanceof HTMLInputElement)
+        return !["checkbox", "radio", "hidden", "file"].includes(node.type);
+      return node.tagName !== "BUTTON" || (node.textContent ?? "").trim() !== "";
+    };
     const token = Number.parseFloat(
       getComputedStyle(document.documentElement).getPropertyValue("--admin-control-h"),
     );
-    const found: string[] = [];
     if (!Number.isFinite(token) || token <= 0) return ["the control-height token is unreadable"];
-    for (const node of document.querySelectorAll('input, button, [role="group"][data-rac]')) {
-      const box = node.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) continue;
-      if (node.closest("[data-qcms-theme-scope]") !== null) continue;
-      if (node.closest(EXEMPT) !== null) continue;
-      if (node.tagName !== "DIV" && node.closest('[role="group"][data-rac]') !== null) continue;
-      if (
-        node instanceof HTMLInputElement &&
-        ["checkbox", "radio", "hidden", "file"].includes(node.type)
-      )
-        continue;
-      if (node.tagName === "BUTTON" && (node.textContent ?? "").trim() === "") continue;
-      if (Math.round(box.height) !== token) {
-        found.push(
-          `${node.tagName.toLowerCase()} "${(node.textContent ?? "").trim().slice(0, 20)}" is ${String(Math.round(box.height))}, not ${String(token)}`,
-        );
-      }
-    }
-    return found;
+    return [...document.querySelectorAll(`input, button, ${GROUP}`)]
+      .filter((node) => counted(node) && Math.round(node.getBoundingClientRect().height) !== token)
+      .map(
+        (node) =>
+          `${node.tagName.toLowerCase()} "${(node.textContent ?? "").trim().slice(0, 20)}" is ` +
+          `${String(Math.round(node.getBoundingClientRect().height))}, not ${String(token)}`,
+      );
   });
 }
 
