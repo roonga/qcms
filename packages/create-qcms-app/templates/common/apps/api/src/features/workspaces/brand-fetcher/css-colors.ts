@@ -219,6 +219,39 @@ export const CANDIDATES_MAX = 5;
  * declares, `logoColor` the dominant chromatic colour of the logo that was fetched; both
  * are signals beside the stylesheet rather than an override of it.
  */
+function declaredRole(property: string, selectors: readonly string[]): ColorRole | undefined {
+  if (!property.startsWith("--")) return roleOf(property, selectors);
+  return BRAND_PROPERTY.test(property) ? "brandProperty" : undefined;
+}
+
+/** Each colour in one rule, with the role its property gives it, bounded by the token cap. */
+function tallyRule(tallies: Map<string, Tally>, rule: Rule, read: number): number {
+  let counted = read;
+  for (const [property, value] of rule.declarations) {
+    if (counted > SCAN_LIMITS.maxColorTokens) break;
+    const role = declaredRole(property, rule.selectors);
+    if (role === undefined) continue;
+    for (const color of valueColors(value)) {
+      counted += 1;
+      if (counted > SCAN_LIMITS.maxColorTokens) break;
+      if (chromatic(color)) record(tallies, color, role);
+    }
+  }
+  return counted;
+}
+
+function best(tallies: Map<string, Tally>): string[] {
+  const ranked = [...tallies.entries()]
+    .map(([color, tally]) => ({ color, score: score(tally) }))
+    .sort((a, b) => b.score - a.score || a.color.localeCompare(b.color));
+  const kept: string[] = [];
+  for (const { color } of ranked) {
+    if (kept.length >= CANDIDATES_MAX) break;
+    if (!kept.some((held) => near(held, color))) kept.push(color);
+  }
+  return kept;
+}
+
 export function rankCandidates(input: {
   readonly themeColor: string | undefined;
   readonly rules: readonly Rule[];
@@ -231,31 +264,8 @@ export function rankCandidates(input: {
     record(tallies, input.logoColor, "logo");
   }
   let read = 0;
-  for (const rule of input.rules) {
-    for (const [property, value] of rule.declarations) {
-      if (read > SCAN_LIMITS.maxColorTokens) break;
-      const role = property.startsWith("--")
-        ? BRAND_PROPERTY.test(property)
-          ? ("brandProperty" as const)
-          : undefined
-        : roleOf(property, rule.selectors);
-      if (role === undefined) continue;
-      for (const color of valueColors(value)) {
-        read += 1;
-        if (read > SCAN_LIMITS.maxColorTokens) break;
-        if (chromatic(color)) record(tallies, color, role);
-      }
-    }
-  }
-  const ranked = [...tallies.entries()]
-    .map(([color, tally]) => ({ color, score: score(tally) }))
-    .sort((a, b) => b.score - a.score || a.color.localeCompare(b.color));
-  const kept: string[] = [];
-  for (const { color } of ranked) {
-    if (kept.length >= CANDIDATES_MAX) break;
-    if (!kept.some((held) => near(held, color))) kept.push(color);
-  }
-  return kept;
+  for (const rule of input.rules) read = tallyRule(tallies, rule, read);
+  return best(tallies);
 }
 
 const ROOT_SELECTORS = new Set(["html", "body", ":root"]);
