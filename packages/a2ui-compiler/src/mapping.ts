@@ -155,8 +155,7 @@ export function questionToNode(
           type: CONSENT_NODE_TYPE,
           props: compact({
             ...base,
-            yesLabel:
-              question.yesLabel === undefined ? lexicon.yes : resolve(question.yesLabel),
+            yesLabel: question.yesLabel === undefined ? lexicon.yes : resolve(question.yesLabel),
           }),
         };
       }
