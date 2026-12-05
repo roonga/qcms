@@ -373,13 +373,13 @@ function boundPatch(
   if (mode === "fixed") return { [field]: fixed ?? undefined };
   if (mode === "today") return { [field]: { relativeTo: "today" } };
   const offset = offsetFromDraft(draft);
-  return {
-    [field]: offset === undefined ? { relativeTo: "today" } : { relativeTo: "today", offset },
-  };
+  // An amount the author has cleared or zeroed is no interval, and today itself is a
+  // different bound from the one the boxes are showing: leave the stored bound alone
+  // until there is a whole number to store, so the two can never disagree.
+  if (offset === undefined) return {};
+  return { [field]: { relativeTo: "today", offset } };
 }
 
-/* The resolved day is the server's, passed in: resolving a bound on the browser's clock would show the
-   author a date the API never judged against. */
 function ResolvedBound({
   bound,
   today,
@@ -387,19 +387,19 @@ function ResolvedBound({
   readonly bound: RelativeDateBoundView;
   readonly today: string | undefined;
 }) {
-  if (today === undefined) return null;
-  const resolved = resolveRelativeDateBound(bound, today);
+  // No day to resolve against draws nothing at all: an unresolved line would have to
+  // name a date, and the only honest date is the one the API would judge against.
+  const resolved = today === undefined ? undefined : resolveRelativeDateBound(bound, today);
+  if (resolved === undefined) return null;
   return (
     <p
       aria-live="polite"
       className="text-sm text-(--color-text-muted)"
       data-testid="qcms-bound-resolved"
     >
-      {resolved === undefined
-        ? t("questions.constraint.boundResolvesPending")
-        : t("questions.constraint.boundResolves", {
-            value: formatDay(resolved, { locale: DEFAULT_LOCALE, timeZone: "UTC" }, resolved),
-          })}
+      {t("questions.constraint.boundResolves", {
+        value: formatDay(resolved, { locale: DEFAULT_LOCALE, timeZone: "UTC" }, resolved),
+      })}
     </p>
   );
 }

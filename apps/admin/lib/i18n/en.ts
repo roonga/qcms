@@ -397,7 +397,6 @@ export const messages = {
   "questions.constraint.boundDirectionBefore": "Before today",
   "questions.constraint.boundDirectionAfter": "After today",
   "questions.constraint.boundResolves": "Today this means {value}.",
-  "questions.constraint.boundResolvesPending": "Set an interval to see what it means today.",
   "questions.constraint.boundHint":
     "A bound set from today moves with the server's day, so the saved question never needs republishing to stay current.",
   "questions.constraint.minSelected": "Fewest selections",
@@ -463,12 +462,9 @@ export const messages = {
 
   "questions.panel.constraintFrom": "from {value}",
   "questions.panel.constraintTo": "to {value}",
-  "questions.panel.constraintFromToday": "from today",
-  "questions.panel.constraintToToday": "to today",
-  "questions.panel.constraintFromOffsetBefore": "from {interval} before today",
-  "questions.panel.constraintFromOffsetAfter": "from {interval} after today",
-  "questions.panel.constraintToOffsetBefore": "to {interval} before today",
-  "questions.panel.constraintToOffsetAfter": "to {interval} after today",
+  "questions.panel.constraintBoundToday": "today",
+  "questions.panel.constraintBoundBefore": "{interval} before today",
+  "questions.panel.constraintBoundAfter": "{interval} after today",
   "questions.panel.constraintUnitDays.one": "1 day",
   "questions.panel.constraintUnitDays.other": "{count} days",
   "questions.panel.constraintUnitMonths.one": "1 month",

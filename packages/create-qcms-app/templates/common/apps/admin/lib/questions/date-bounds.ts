@@ -73,22 +73,26 @@ const UNIT_INTERVAL: Readonly<Record<DateOffsetUnit, { one: MessageKey; other: M
   },
 };
 
-const OFFSET_PHRASE: Readonly<Record<string, MessageKey>> = {
-  "min:before": "questions.panel.constraintFromOffsetBefore",
-  "min:after": "questions.panel.constraintFromOffsetAfter",
-  "max:before": "questions.panel.constraintToOffsetBefore",
-  "max:after": "questions.panel.constraintToOffsetAfter",
-};
+/**
+ * The bound on its own, with no `from` or `to`: "today", or "90 days before today".
+ * The authored-message placeholder reads one of these, so it is a key of its own rather
+ * than a digest with its preposition cut back off.
+ */
+export function relativeBoundPhrase(bound: RelativeDateBoundView): string {
+  const { offset } = bound;
+  if (offset === undefined) return t("questions.panel.constraintBoundToday");
+  const words = UNIT_INTERVAL[offset.unit];
+  const interval = tPlural(words.one, words.other, Math.abs(offset.amount));
+  return t(
+    offset.amount < 0
+      ? "questions.panel.constraintBoundBefore"
+      : "questions.panel.constraintBoundAfter",
+    { interval },
+  );
+}
 
 export function relativeBoundDigest(bound: RelativeDateBoundView, isLower: boolean): string {
-  const { offset } = bound;
-  const end = isLower ? "min" : "max";
-  if (offset === undefined) {
-    return t(isLower ? "questions.panel.constraintFromToday" : "questions.panel.constraintToToday");
-  }
-  const key = OFFSET_PHRASE[`${end}:${offset.amount < 0 ? "before" : "after"}`];
-  if (key === undefined) return "";
-  const amount = Math.abs(offset.amount);
-  const words = UNIT_INTERVAL[offset.unit];
-  return t(key, { interval: tPlural(words.one, words.other, amount) });
+  return t(isLower ? "questions.panel.constraintFrom" : "questions.panel.constraintTo", {
+    value: relativeBoundPhrase(bound),
+  });
 }

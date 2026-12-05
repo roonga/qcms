@@ -7,6 +7,7 @@ import {
   offsetDraftOf,
   offsetFromDraft,
   relativeBoundDigest,
+  relativeBoundPhrase,
   relativeBoundOf,
 } from "./date-bounds.ts";
 import { questionPanels } from "./panels.ts";
@@ -114,6 +115,16 @@ describe("the digest names the interval, never a resolved day", () => {
     expect(
       relativeBoundDigest({ relativeTo: "today", offset: { unit: "days", amount: 90 } }, true),
     ).toBe("from 90 days after today");
+  });
+
+  it("names the bound without a preposition, which is what a message reads", () => {
+    expect(relativeBoundPhrase({ relativeTo: "today" })).toBe("today");
+    expect(
+      relativeBoundPhrase({ relativeTo: "today", offset: { unit: "years", amount: -18 } }),
+    ).toBe("18 years before today");
+    expect(relativeBoundPhrase({ relativeTo: "today", offset: { unit: "days", amount: 1 } })).toBe(
+      "1 day after today",
+    );
   });
 
   it("keeps the unit singular for an interval of one", () => {
