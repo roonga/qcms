@@ -141,7 +141,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
     });
   });
 
-  it("draws no resolved line when the served day is not a day", async () => {
+  it("draws no resolved line when the served day is not a day", () => {
     // Rather than a line that cannot name a date: the author would have no way to tell
     // a bound that resolves to nothing from one that resolves to the wrong day.
     render(
