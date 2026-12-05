@@ -1,0 +1,18 @@
+{
+  "type": "multiChoice",
+  "questionId": "q_ex_cover",
+  "label": { "en": "Which cover do you want?" },
+  "help": { "en": "Pick as many as apply, or the last answer on its own" },
+  "required": true,
+  "options": [
+    { "optionId": "opt_breakdown", "label": { "en": "Breakdown" } },
+    { "optionId": "opt_windscreen", "label": { "en": "Windscreen" } },
+    { "optionId": "opt_hire_car", "label": { "en": "Hire car" } },
+    { "optionId": "opt_none", "label": { "en": "None of these" }, "exclusive": true }
+  ],
+  "constraints": { "minSelected": 2 },
+  "messages": {
+    "minSelected": { "en": "Pick at least two kinds of cover" },
+    "exclusive": { "en": "Pick None of these on its own" }
+  }
+}

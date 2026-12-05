@@ -1,0 +1,14 @@
+{
+  "type": "multiChoice",
+  "questionId": "q_cover_standalone",
+  "label": {
+    "en": "Which cover do you want?"
+  },
+  "required": true,
+  "options": [
+    { "optionId": "opt_breakdown", "label": { "en": "Breakdown" } },
+    { "optionId": "opt_windscreen", "label": { "en": "Windscreen" } },
+    { "optionId": "opt_no_cover", "label": { "en": "None of these" }, "exclusive": true }
+  ],
+  "constraints": {}
+}

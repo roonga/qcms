@@ -1,0 +1,44 @@
+{
+  "description": "a combined selection is counted by its ordinary ticks, so the maximum is not exceeded and only the standalone refusal is reported",
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_corpus_exclusive_max",
+    "label": {
+      "en": "Corpus multi choice with a standalone option and a maximum"
+    },
+    "constraints": {
+      "maxSelected": 1
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_none",
+        "label": {
+          "en": "opt_none"
+        },
+        "exclusive": true
+      }
+    ]
+  },
+  "value": ["opt_alpha", "opt_none"],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "EXCLUSIVE_OPTION_COMBINED",
+        "constraint": "exclusive"
+      }
+    ]
+  }
+}

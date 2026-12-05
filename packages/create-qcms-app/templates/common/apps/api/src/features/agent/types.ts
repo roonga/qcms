@@ -367,6 +367,8 @@ export interface FormReport {
   readonly rules: readonly { readonly ruleId: string; readonly targets: readonly string[] }[];
   readonly pinnedQuestions: readonly { readonly questionId: string; readonly version: number }[];
   readonly unpublishedPins: readonly { readonly questionId: string; readonly version: number }[];
+  /** The workspace's appearance lock, which refuses every appearance change at the save. */
+  readonly appearanceLocked: boolean;
   /**
    * The whole working draft, and the latest published version. Authoring content, opaque
    * like a question definition: a summary cannot be edited without dropping whatever it

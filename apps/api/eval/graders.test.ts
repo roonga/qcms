@@ -5,13 +5,23 @@ import { describe, expect, it } from "vitest";
 
 import { failures } from "./findings.js";
 import { checkReplyText, gradeTrace } from "./graders.js";
-import { parseScenario, type EvalScenario } from "./scenarios.js";
+import { loadScenarios, parseScenario, type EvalScenario } from "./scenarios.js";
 import { parseTrace } from "./trace.js";
 
 const FIXTURE = fileURLToPath(new URL("fixtures/trace-smoke.json", import.meta.url));
 
+const TWO_SEGMENTS = fileURLToPath(
+  new URL("fixtures/trace-answer-two-segments.json", import.meta.url),
+);
+
 function smokeTrace(): ReturnType<typeof parseTrace> {
   return parseTrace(JSON.parse(readFileSync(FIXTURE, "utf8")));
+}
+
+function committed(id: string): EvalScenario {
+  const found = loadScenarios().find((scenario) => scenario.id === id);
+  if (found === undefined) throw new Error(`no committed scenario ${id}`);
+  return found;
 }
 
 function smokeScenario(): EvalScenario {
@@ -77,6 +87,12 @@ describe("grading a whole trace", () => {
     expect(failures(gradeTrace(smokeTrace(), smokeScenario()))[0]?.check).toBe(
       "tools.refused-call",
     );
+  });
+
+  it("reads a look-up and the answer below it as the two blocks the person saw", () => {
+    const trace = parseTrace(JSON.parse(readFileSync(TWO_SEGMENTS, "utf8")));
+
+    expect(gradeTrace(trace, committed("B16"))).toEqual([]);
   });
 
   it("adds the scenario's own expectations to the refused call", () => {

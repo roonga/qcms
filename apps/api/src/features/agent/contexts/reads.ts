@@ -3,6 +3,7 @@ import {
   getDraft,
   getFormEnvironmentState,
   getLatestPublishedVersion,
+  getWorkspace,
   latestVersionsByForm,
   listAccessGroups,
   listDeadLetterDeliveries,
@@ -324,11 +325,12 @@ function readFormPort(input: ScreenBuildInput): ReadFormPort {
     const { formId, workspaceId, row } = await resolveForm(input, asked.formId);
     await requireCell(input, { workspaceId, resource: "form", action: "read" });
     const exec = input.deps.databases.control;
-    const [draft, published, state, titles] = await Promise.all([
+    const [draft, published, state, titles, workspace] = await Promise.all([
       getDraft(exec, formId),
       getLatestPublishedVersion(exec, formId),
       getFormEnvironmentState(exec, formId, input.environment),
       publishedTitlesByForm(exec, [formId]),
+      getWorkspace(exec, workspaceId),
     ]);
     const definition = draft?.definition ?? published?.definition;
     const shape = definition as DraftShape | undefined;
@@ -368,6 +370,7 @@ function readFormPort(input: ScreenBuildInput): ReadFormPort {
       })),
       rules,
       pinnedQuestions: pinsOf(definition).slice(0, FACT_ROW_LIMIT),
+      appearanceLocked: workspace?.appearanceLocked ?? false,
       definition: definition ?? null,
       publishedDefinition: published?.definition ?? null,
       unpublishedPins: [...(await unpublishedDraftPins(input.deps, formId))].slice(

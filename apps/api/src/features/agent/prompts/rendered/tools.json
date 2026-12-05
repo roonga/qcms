@@ -210,7 +210,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -305,7 +306,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -397,7 +399,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -494,7 +497,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -664,7 +668,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -771,7 +776,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -810,6 +816,10 @@
                             "type": "string",
                             "minLength": 1
                           }
+                        },
+                        "exclusive": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [
@@ -876,7 +886,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -915,6 +926,10 @@
                             "type": "string",
                             "minLength": 1
                           }
+                        },
+                        "exclusive": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [
@@ -2602,7 +2617,7 @@
   },
   {
     "name": "read_form",
-    "description": "Read one form: its slug and title, whether it has a draft, its latest published version, which version is live in the current environment, its steps with their question counts, its rule ids, the question versions its draft pins unpublished, and the COMPLETE working draft under `definition`. Start any form.saveDraft from that definition: a draft save replaces the draft wholesale, so anything you leave out is dropped.",
+    "description": "Read one form: its slug and title, whether it has a draft, its latest published version, which version is live in the current environment, its steps with their question counts, its rule ids, the question versions its draft pins unpublished, whether its workspace holds an appearance lock (`appearanceLocked`), and the COMPLETE working draft under `definition`. Start any form.saveDraft from that definition: a draft save replaces the draft wholesale, so anything you leave out is dropped.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
@@ -6465,7 +6480,7 @@
   },
   {
     "name": "edit_appearance",
-    "description": "Change how the open draft looks: a brand colour every mode's colours are derived from, the type face, the corners, the density, the progress style, the base text size, or the page tint. Name only what changes. A brand colour is required for a form that has no appearance yet. The colours are never written one by one: the engine derives them and moves any pair too faint to read. The logo is the person's own upload and is not yours to set. It applies to the draft as this turn's earlier edits left it, and nothing is saved until the turn ends, when the person's browser applies it with an Undo. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and a workspace setting can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself unless the person asks what changed: that is already in the conversation with its own Undo.",
+    "description": "Change how the open draft looks: a brand colour every mode's colours are derived from, the type face, the corners, the density, the progress style, the base text size, or the page tint. Name only what changes. A brand colour is required for a form that has no appearance yet. The colours are never written one by one: the engine derives them and moves any pair too faint to read. The logo is the person's own upload and is not yours to set. It applies to the draft as this turn's earlier edits left it, and nothing is saved until the turn ends, when the person's browser applies it with an Undo. Do not call it while `appearanceLocked` is true: nothing it accepts can be saved, and the lock is what to say instead. The result carries `saved: false` even when it is accepted: an accepted edit is proposed on that working copy, and the workspace's appearance lock can still refuse it at the save, so never tell the person it is made. Report what it refuses or still blocks, never the change itself unless the person asks what changed: that is already in the conversation with its own Undo.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",

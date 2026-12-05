@@ -316,6 +316,12 @@ One of the choices offered by a **Choose one** or **Choose several**
 [question](#question). Options are ordered, and each one keeps its
 [identifier](#identifier) when it is renamed, so a [rule](#rule) that reads it keeps working.
 
+On a **Choose several** question one option may be marked **stands alone**, such as "None of these".
+A respondent who picks it cannot pick any other: the screen clears the rest, and the server refuses
+the combination whether or not the browser runs scripts. Both selection counts then read the other
+options only, so the standalone option on its own satisfies a question that asks for at least two.
+A question may have one standalone option, and the form builder puts it last by default.
+
 ## Pin
 
 Putting a [question](#question) on a [step](#step) at one exact [version](#version). Pinning is what

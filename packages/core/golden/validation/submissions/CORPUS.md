@@ -66,15 +66,16 @@ sweep stays total rather than throwing.
 
 ## Coverage
 
-| What it pins                                                    | Scenario                              |
-| --------------------------------------------------------------- | ------------------------------------- |
-| A hidden question's answer is neither validated nor locked (I6) | `hidden-answer-is-never-locked`       |
-| A required question a rule has just shown                       | `missing-required-shown-by-a-rule`    |
-| The sweep re-validates a present answer and lists its failures  | `invalid-answer-at-the-sweep`         |
-| Ledger drift: an answer the form does not pin                   | `unknown-question-is-ledger-drift`    |
-| An instance count outside the group's declared bounds           | `repeat-count-above-its-max`          |
-| Required means required in each live instance                   | `missing-required-names-its-instance` |
-| A locked answer inside a group carries its instance             | `locked-answer-carries-its-instance`  |
+| What it pins                                                    | Scenario                                                                            |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| A hidden question's answer is neither validated nor locked (I6) | `hidden-answer-is-never-locked`                                                     |
+| A required question a rule has just shown                       | `missing-required-shown-by-a-rule`                                                  |
+| The sweep re-validates a present answer and lists its failures  | `invalid-answer-at-the-sweep`                                                       |
+| Ledger drift: an answer the form does not pin                   | `unknown-question-is-ledger-drift`                                                  |
+| An instance count outside the group's declared bounds           | `repeat-count-above-its-max`                                                        |
+| Required means required in each live instance                   | `missing-required-names-its-instance`                                               |
+| A locked answer inside a group carries its instance             | `locked-answer-carries-its-instance`                                                |
+| The standalone option, combined and alone, at the second moment | `exclusive-option-combined-at-the-sweep`, `exclusive-option-alone-passes-the-sweep` |
 
 ## Layout
 

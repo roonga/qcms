@@ -20,6 +20,8 @@ export type LocalizedText = Readonly<Record<string, string>>;
 export interface ChoiceOptionView {
   readonly optionId: string;
   readonly label: LocalizedText;
+  // The one answer of a multiChoice that stands alone; absent rather than false.
+  readonly exclusive?: true | undefined;
 }
 
 export const DATE_OFFSET_UNITS = ["days", "months", "years"] as const;
@@ -84,6 +86,7 @@ export const VALIDATION_MESSAGE_KEYS = [
   "decimalPlaces",
   "minSelected",
   "maxSelected",
+  "exclusive",
 ] as const;
 
 export type ValidationMessageKey = (typeof VALIDATION_MESSAGE_KEYS)[number];

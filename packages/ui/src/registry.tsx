@@ -42,6 +42,11 @@ import {
   resolveRelativeDateBound,
 } from "./date-bounds.ts";
 import type { RelativeDateBound } from "./date-bounds.ts";
+import {
+  applyExclusiveSelection,
+  exclusiveOptionOf,
+  withExclusiveOption,
+} from "./exclusive-option.ts";
 import type { A2UIAnswerValue } from "./field-context.tsx";
 import { useQcmsField, useQcmsNativeSubmit, useQcmsToday } from "./field-context.tsx";
 import { FormField } from "./form-field.tsx";
@@ -433,11 +438,18 @@ const NATIVE_GROUP_VALIDATION = { validationBehavior: "aria" } as const;
 function CheckboxGroupField(props: CheckboxGroupProps) {
   const field = useQcmsField(props.name);
   const native = useQcmsNativeSubmit();
+  const selected = isStringArray(field.value) ? [...field.value] : [];
+  // Without scripting there is no change to intercept, so the server's refusal is the
+  // whole of the rule there (ADR-46).
+  const exclusiveOptionId = exclusiveOptionOf(props)?.optionId;
   const modeProps: Partial<ComponentProps<typeof CheckboxGroup>> = native
     ? { defaultValue: isStringArray(field.value) ? [...field.value] : undefined }
     : {
-        value: isStringArray(field.value) ? [...field.value] : [],
-        onChange: (values: string[]) => field.setValue(absentIfNoSelection(values)),
+        value: selected,
+        onChange: (values: string[]) =>
+          field.setValue(
+            absentIfNoSelection([...applyExclusiveSelection(selected, values, exclusiveOptionId)]),
+          ),
       };
   const group = (
     <CheckboxGroup
@@ -561,7 +573,7 @@ function buildV1Registry(): ComponentRegistry {
       Radio: { component: Radio, schema: RadioSchema },
       CheckboxGroup: {
         component: CheckboxGroupField,
-        schema: withAuthorMessages(CheckboxGroupSchema),
+        schema: withExclusiveOption(withAuthorMessages(CheckboxGroupSchema)),
       },
       Checkbox: { component: Checkbox, schema: CheckboxSchema },
       // QCMS-owned: no vendored control carries a group name, a description and one

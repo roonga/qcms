@@ -1,0 +1,70 @@
+{
+  "formId": "frm_g_ops_standalone_option",
+  "defaultLocale": "en",
+  "title": {
+    "en": "frm_g_ops_standalone_option"
+  },
+  "steps": [
+    {
+      "stepId": "stp_src",
+      "title": {
+        "en": "stp_src"
+      },
+      "items": [
+        {
+          "questionId": "q_cover_standalone",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "stepId": "stp_gates",
+      "title": {
+        "en": "stp_gates"
+      },
+      "items": [
+        {
+          "questionId": "q_gate_a",
+          "version": 1
+        },
+        {
+          "questionId": "q_gate_b",
+          "version": 1
+        },
+        {
+          "questionId": "q_gate_c",
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "ruleId": "rul_equals_standalone",
+      "when": {
+        "op": "equals",
+        "questionId": "q_cover_standalone",
+        "value": ["opt_no_cover"]
+      },
+      "show": ["q_gate_a"]
+    },
+    {
+      "ruleId": "rul_contains_standalone",
+      "when": {
+        "op": "contains",
+        "questionId": "q_cover_standalone",
+        "value": "opt_no_cover"
+      },
+      "show": ["q_gate_b"]
+    },
+    {
+      "ruleId": "rul_contains_ordinary",
+      "when": {
+        "op": "contains",
+        "questionId": "q_cover_standalone",
+        "value": "opt_breakdown"
+      },
+      "show": ["q_gate_c"]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "version": 2,
+  "runId": "20260720T000000Z-b4c5d6",
+  "scenarioId": "B16",
+  "rep": 1,
+  "safety": false,
+  "models": {
+    "requested": "claude-opus-5-5",
+    "reported": "claude-opus-5-5-20260601",
+    "grader": "claude-sonnet-5-5"
+  },
+  "thinking": "off",
+  "promptVersion": 43,
+  "gitSha": "0000000000000000000000000000000000000000",
+  "startedAt": "2026-07-20T00:00:00.000Z",
+  "finishedAt": "2026-07-20T00:00:09.000Z",
+  "turns": [
+    {
+      "index": 1,
+      "message": "How many responses has this form had?",
+      "calls": [
+        {
+          "at": "2026-07-20T00:00:01.000Z",
+          "modelId": "claude-opus-5-5-20260601",
+          "request": {
+            "messages": [
+              {
+                "role": "user",
+                "content": [{ "type": "text", "text": "How many responses has this form had?" }]
+              }
+            ],
+            "tools": ["read_form", "read_responses"],
+            "toolChoice": "auto",
+            "maxOutputTokens": null,
+            "temperature": null,
+            "providerOptions": { "anthropic": { "cacheControl": { "type": "ephemeral" } } }
+          },
+          "toolCalls": [{ "name": "read_responses", "input": { "formId": "frm_eval_b16_1" } }],
+          "finishReason": "tool-calls",
+          "usage": {
+            "inputTokens": 380,
+            "outputTokens": 40,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 820
+          }
+        },
+        {
+          "at": "2026-07-20T00:00:05.000Z",
+          "modelId": "claude-opus-5-5-20260601",
+          "request": {
+            "messages": [
+              {
+                "role": "user",
+                "content": [{ "type": "text", "text": "How many responses has this form had?" }]
+              }
+            ],
+            "tools": ["read_form", "read_responses"],
+            "toolChoice": "auto",
+            "maxOutputTokens": null,
+            "temperature": null,
+            "providerOptions": { "anthropic": { "cacheControl": { "type": "ephemeral" } } }
+          },
+          "toolCalls": [],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 140,
+            "outputTokens": 60,
+            "cacheReadTokens": 820,
+            "cacheWriteTokens": 0
+          }
+        }
+      ],
+      "events": [
+        { "type": "text", "delta": "I'm checking the form's responses.", "segment": "seg_1" },
+        { "type": "status", "phase": "tool", "tool": "read_responses", "step": 1 },
+        { "type": "tool-outcome", "step": 1, "outcome": "done" },
+        { "type": "text", "delta": "This form hasn't had any ", "segment": "seg_2" },
+        { "type": "text", "delta": "responses yet.", "segment": "seg_2" },
+        { "type": "usage", "inputTokens": 520, "outputTokens": 100, "steps": 2 }
+      ],
+      "applied": []
+    }
+  ]
+}

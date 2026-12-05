@@ -17,7 +17,7 @@
   "turns": [
     {
       "index": 1,
-      "message": "Rename the second step to How to reach you, put a new step called Anything else at the end, and change the form's title to Larkmead patient sign-up.",
+      "message": "Rename the second step to How to reach you, move it ahead of About you, and change the form's title to Larkmead patient sign-up.",
       "calls": [
         {
           "at": "2026-07-20T00:00:04.000Z",
@@ -29,7 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Rename the second step to How to reach you, put a new step called Anything else at the end, and change the form's title to Larkmead patient sign-up."
+                    "text": "Rename the second step to How to reach you, move it ahead of About you, and change the form's title to Larkmead patient sign-up."
                   }
                 ]
               }
@@ -50,7 +50,7 @@
             {
               "name": "edit_step",
               "input": {
-                "op": "add"
+                "action": "move"
               }
             }
           ],

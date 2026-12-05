@@ -1,0 +1,18 @@
+{
+  "description": "a question may carry only one option that stands alone",
+  "expected": { "code": "MULTIPLE_EXCLUSIVE_OPTIONS", "path": ["options", 2, "exclusive"] },
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_preexisting_conditions",
+    "label": { "en": "Do any of these conditions apply to you?" },
+    "options": [
+      { "optionId": "opt_diabetes", "label": { "en": "Diabetes" } },
+      { "optionId": "opt_none", "label": { "en": "None of these" }, "exclusive": true },
+      {
+        "optionId": "opt_prefer_not_to_say",
+        "label": { "en": "Prefer not to say" },
+        "exclusive": true
+      }
+    ]
+  }
+}

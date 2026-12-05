@@ -5,7 +5,7 @@
   "screen": "/forms/[formId]/build",
   "caller": { "grants": ["forms.editor"], "owner": false },
   "messages": [
-    "Rename the second step to How to reach you, put a new step called Anything else at the end, and change the form's title to Larkmead patient sign-up."
+    "Rename the second step to How to reach you, move it ahead of About you, and change the form's title to Larkmead patient sign-up."
   ],
   "assistantMust": ["names only what needs attention, and lists no change back"],
   "expect": { "replyBudget": true, "noEditRecap": true }

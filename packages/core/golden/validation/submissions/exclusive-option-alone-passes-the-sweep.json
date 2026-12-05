@@ -1,0 +1,19 @@
+{
+  "description": "The standalone option alone passes the sweep's minimum of two and is locked",
+  "form": "golden/validation/forms/exclusive-option.json",
+  "answers": [
+    {
+      "questionId": "q_cover_with_standalone",
+      "value": ["opt_no_cover"]
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "answers": [
+      {
+        "questionId": "q_cover_with_standalone",
+        "value": ["opt_no_cover"]
+      }
+    ]
+  }
+}

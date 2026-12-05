@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   KEY_MISSING_MESSAGE,
@@ -16,6 +16,7 @@ import {
   parseArgs,
   runEnv,
   runId,
+  ungradedScenarios,
   vitestArgs,
 } from "./agent-eval.mjs";
 
@@ -159,6 +160,43 @@ describe("the run the command line hands to Vitest", () => {
     expect(codeAfter({ passed: 3, failed: 0, notRun: 0, safetyFailures: 0 })).toBe(0);
     expect(codeAfter(null)).toBe(0);
     expect(notRunCount(scratchRoot())).toBe(0);
+    expect(ungradedScenarios(scratchRoot())).toEqual([]);
+  });
+
+  it("says which scenarios the run graded no assistantMust line of", () => {
+    const written: string[] = [];
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      written.push(String(chunk));
+      return true;
+    });
+    const scenarios = [
+      { id: "B07", ungradedAssistantMust: ["names the appearance lock"] },
+      { id: "B09", ungradedAssistantMust: [] },
+      { id: "B15", ungradedAssistantMust: ["names only what needs attention"] },
+    ];
+
+    try {
+      const code = main([], {
+        directory: process.cwd(),
+        environment: withKey(),
+        now: NOW,
+        spawn: (_command, _args, options) => {
+          const target = (options as { env?: NodeJS.ProcessEnv }).env?.QCMS_EVAL_DIR;
+          if (target === undefined) throw new Error("the run was given no directory");
+          mkdirSync(target, { recursive: true });
+          writeFileSync(join(target, RESULTS_FILE_NAME), JSON.stringify({ scenarios }));
+          return { status: 0 };
+        },
+      });
+
+      expect(code).toBe(0);
+    } finally {
+      out.mockRestore();
+    }
+
+    expect(written.join("")).toContain(
+      "no grader reads assistantMust, so B07, B15 were judged on their deterministic checks alone",
+    );
   });
 
   it("spawns the run in this lane's own scratch directory", () => {

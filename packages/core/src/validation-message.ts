@@ -20,6 +20,7 @@ export const ValidationMessageKey = z.enum([
   "decimalPlaces",
   "minSelected",
   "maxSelected",
+  "exclusive",
 ]);
 export type ValidationMessageKey = z.infer<typeof ValidationMessageKey>;
 

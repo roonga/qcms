@@ -168,6 +168,7 @@ const AUTHORABLE_KEYS: Readonly<Record<keyof AuthorMessages, true>> = {
   decimalPlaces: true,
   minSelected: true,
   maxSelected: true,
+  exclusive: true,
 };
 
 function isAuthoredKey(key: string): key is keyof AuthorMessages {

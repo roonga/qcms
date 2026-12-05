@@ -117,6 +117,7 @@ two joined in task 048, so they have no `v1/` document):
 | `repeat-table-group.a2ui.json`   | `../fixtures/corpus/forms/repeat-table-group.json`   | The `table` presentation of a group (ADR-43). Appended in task 073, so `v4/` onwards.                                   |
 | `decimal-places.a2ui.json`       | `../fixtures/corpus/forms/decimal-places.json`       | A number's decimal scale as `step`, with the authored message for it. Appended, so `v5/` onwards.                       |
 | `consent.a2ui.json`              | `../fixtures/corpus/forms/consent.json`              | The `Consent` node for a `boolean` carrying `requiredTrue`, beside an ordinary one (ADR-36). Appended, `v5/` onwards.   |
+| `exclusive-option.a2ui.json`     | `../fixtures/corpus/forms/exclusive-option.json`     | The group's `exclusive` wrapper prop naming the standalone option (ADR-46). Appended, so `v5/` onwards.                 |
 | `relative-date-bounds.a2ui.json` | `../fixtures/corpus/forms/relative-date-bounds.json` | Date bounds relative to today (ADR-45), stored unresolved in the `dateBounds` wrapper prop. Appended, so `v5/` onwards. |
 
 **`kitchen-sink` here is the HEALTH-domain form** (`q_preexisting_conditions`,

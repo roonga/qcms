@@ -82,6 +82,7 @@ const FIELD_KEYS: ReadonlySet<string> = new Set([
   "max",
   "minSelected",
   "maxSelected",
+  "exclusive",
   "required",
   "requiredTrue",
   "yesLabel",
@@ -113,6 +114,7 @@ function mapLines(raw: unknown, type: unknown): readonly Line[] {
 interface Option {
   readonly optionId: string;
   readonly label: string;
+  readonly standsAlone: boolean;
 }
 
 function options(raw: unknown): readonly Option[] {
@@ -121,7 +123,13 @@ function options(raw: unknown): readonly Option[] {
     if (typeof entry !== "object" || entry === null) return [];
     const row = entry as Record<string, unknown>;
     const optionId = typeof row["optionId"] === "string" ? row["optionId"] : "";
-    return [{ optionId, label: localized(row["label"]) ?? "" }];
+    return [
+      {
+        optionId,
+        label: localized(row["label"]) ?? "",
+        standsAlone: row["exclusive"] === true,
+      },
+    ];
   });
 }
 
@@ -218,7 +226,13 @@ export function DefinitionDetail({
         />
         <Group
           heading={t("forms.assist.definition.options")}
-          lines={choices.map((option) => ({ label: "", value: option.label, mono: false }))}
+          lines={choices.map((option) => ({
+            label: "",
+            value: option.standsAlone
+              ? `${option.label} (${t("forms.assist.definition.optionStandsAlone")})`
+              : option.label,
+            mono: false,
+          }))}
         />
         <Group
           heading={t("forms.assist.definition.other")}

@@ -5,6 +5,7 @@ import {
   getDraft,
   getFormEnvironmentState,
   getLatestPublishedVersion,
+  getWorkspace,
   latestVersionsByForm,
   listForms,
   listFormReleases,
@@ -174,6 +175,11 @@ export const builderFacts = z.strictObject({
    * draft publishing, and the only set a question publish may be proposed from here.
    */
   unpublishedPins: z.array(UnpublishedPinFact),
+  /**
+   * The workspace's appearance lock. While it is set the draft save refuses every appearance
+   * change, so a turn that cannot read it here writes its reply before the refusal arrives.
+   */
+  appearanceLocked: z.boolean(),
 });
 
 interface DraftShape {
@@ -215,6 +221,7 @@ async function structureFacts(input: ScreenBuildInput): Promise<z.infer<typeof b
     (await getLatestPublishedVersion(input.deps.databases.control, formId))?.definition;
   const steps = draftShape(definition, row.defaultLocale);
   const shape = definition as DraftShape | undefined;
+  const workspace = await getWorkspace(input.deps.databases.control, workspaceId);
   return {
     ...subject,
     workspaceId,
@@ -223,6 +230,7 @@ async function structureFacts(input: ScreenBuildInput): Promise<z.infer<typeof b
     ruleCount: shape?.rules?.length ?? 0,
     steps,
     unpublishedPins: [...(await unpublishedDraftPins(input.deps, formId))].slice(0, FACT_ROW_LIMIT),
+    appearanceLocked: workspace?.appearanceLocked ?? false,
   };
 }
 

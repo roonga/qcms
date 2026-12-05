@@ -98,6 +98,15 @@ authority.
 - **`multiChoice` min/maxSelected:** `CheckboxGroup` has no min/max-selected props;
   these constraints stay server-side only (they were always authoritative there). No local
   fork of the component to add them (ADR-22).
+- **`multiChoice` standalone option (ADR-46, task 125):** the vendored `Checkbox` props
+  object is `.strict()` and carries no such prop, so the marker travels on the **group** in
+  a QCMS-owned wrapper prop, `exclusive: { optionId }`, naming the one option that stands
+  alone; the children are unchanged. The renderer reads it and clears the group's
+  controlled value both ways - a standalone tick clears the others, an ordinary tick clears
+  a ticked standalone one - with the ADR-31 commit moment unchanged, so one post on group
+  exit. A question with no such option compiles byte-identically, which the golden corpus
+  proves. Without scripting nothing clears, and the server's refusal is the whole of the
+  rule.
 
 ## Step document structure (accessibility groundwork, 028 contract)
 
