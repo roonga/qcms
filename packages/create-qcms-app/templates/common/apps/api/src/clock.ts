@@ -8,12 +8,10 @@ export const systemClock: Clock = {
 };
 
 /**
- * The server's calendar day in one IANA zone, `YYYY-MM-DD` (ADR-45). The kernel never
- * reads a clock, so this is the only place the day that resolves a relative date bound
- * comes from. The day is assembled from the parts rather than parsed out of a formatted
- * string, whose separators and field order belong to the locale, and a part that is
- * missing or not the expected width throws rather than yielding a day no bound can
- * resolve against.
+ * The server's calendar day in one IANA zone, `YYYY-MM-DD` (ADR-45), the only place the
+ * day that resolves a relative date bound comes from. Assembled from the parts, because a
+ * formatted string's separators and field order belong to the locale, and an unusable
+ * part throws rather than yielding a day no bound can resolve against.
  */
 export function calendarDate(clock: Clock, timeZone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", {

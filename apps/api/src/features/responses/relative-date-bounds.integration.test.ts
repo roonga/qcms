@@ -219,9 +219,9 @@ async function seedGroupedForm(): Promise<void> {
   });
   const groupedVersion = await insertFormVersion(testDb.db, {
     formId: groupedId,
-    definition: definition as unknown as VersionInput["definition"],
+    definition,
     appearance: null,
-    compiled: groupedCompiled as unknown as VersionInput["compiled"],
+    compiled: groupedCompiled,
     compilerVersion: groupedCompiled.compilerVersion,
     a2uiSpecVersion: groupedCompiled.a2uiSpecVersion,
     semanticsVersion: "1",

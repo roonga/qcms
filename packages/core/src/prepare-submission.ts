@@ -22,11 +22,9 @@ import {
   type ValidationContext,
 } from "./validate-answer.js";
 
-// `contentHash` is the lowercase-hex SHA-256 of the UTF-8 bytes of the canonical JSON
-// of the locked submission minus the hash itself, so any holder can re-derive and verify
-// it. That content is `{ answers, flowState }`, and `evaluatedOn` as well whenever the
-// snapshot holds a date bound relative to today: the day the bound was judged on is part
-// of what was agreed, not a note beside it.
+// `contentHash` is the lowercase-hex SHA-256 of the UTF-8 bytes of the canonical JSON of
+// the locked submission minus the hash itself, so any holder can re-derive it. That is
+// `{ answers, flowState }`, plus `evaluatedOn` when a bound relative to today was judged.
 
 /** The closed contract the submit slice returns to the portal. */
 export const SubmissionErrorCode = z.enum([
