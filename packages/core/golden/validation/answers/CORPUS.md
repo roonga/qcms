@@ -64,10 +64,13 @@ is a flow concern (I9), and the submission half carries it.
   unreadable.
 - `value` - the **raw** value, handed over uncanonicalized, so NFC normalization
   and multi-choice deduplication stay part of the asserted surface.
-- `today` - **optional and absent from every scenario so far.** The resolution day
-  a bound relative to today reads (ADR-45); the format carries it from the day it
-  exists so a scenario cannot be silently reinterpreted later, and the runner
-  **refuses** a scenario carrying one until task 127 passes it through.
+- `today` - **optional**, and present only in a scenario whose definition carries a
+  date bound relative to today (ADR-45). The runner passes it through as
+  `validateAnswer`'s `ValidationContext.today`, so a scenario fixes the day it is
+  judged on and can never be silently reinterpreted on the day the suite happens to
+  run. A scenario that holds such a bound and omits `today` pins the
+  `TODAY_NOT_SUPPLIED` refusal, which is the whole point of the field being optional
+  rather than required.
 - `expected` - either `{ "ok": true, "value": <canonical> }` or
   `{ "ok": false, "errors": [...] }`.
 
