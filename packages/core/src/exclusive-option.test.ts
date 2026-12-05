@@ -136,6 +136,14 @@ describe("validateAnswer", () => {
     expect(result).toEqual({ ok: true, value: ["opt_none"] });
   });
 
+  // Zero ordinary ticks are within a maximum of 0, so only a negative one can tell the
+  // maximum's waiver apart from the arithmetic. Parse admits one (ADR-46: not tightened).
+  it("waives a negative maxSelected, which arithmetic alone would refuse", () => {
+    const capped = parsed(multiChoice([ALPHA, BETA, NONE], { maxSelected: -1 }));
+    const result = validateAnswer(capped, ["opt_none"]);
+    expect(result).toEqual({ ok: true, value: ["opt_none"] });
+  });
+
   it("still applies both bounds to a selection of ordinary options", () => {
     const bounded = parsed(multiChoice([ALPHA, BETA, NONE], { minSelected: 2, maxSelected: 2 }));
     const tooFew = validateAnswer(bounded, ["opt_alpha"]);

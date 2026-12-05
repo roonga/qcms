@@ -1,0 +1,39 @@
+{
+  "description": "a negative maxSelected parses today, and only the waiver lets the standalone option alone pass it: counting its zero ordinary ticks would exceed it",
+  "definition": {
+    "type": "multiChoice",
+    "questionId": "q_corpus_exclusive_negative_max",
+    "label": {
+      "en": "Corpus multi choice with a standalone option and a negative maximum"
+    },
+    "options": [
+      {
+        "optionId": "opt_alpha",
+        "label": {
+          "en": "opt_alpha"
+        }
+      },
+      {
+        "optionId": "opt_beta",
+        "label": {
+          "en": "opt_beta"
+        }
+      },
+      {
+        "optionId": "opt_none",
+        "label": {
+          "en": "opt_none"
+        },
+        "exclusive": true
+      }
+    ],
+    "constraints": {
+      "maxSelected": -1
+    }
+  },
+  "value": ["opt_none"],
+  "expected": {
+    "ok": true,
+    "value": ["opt_none"]
+  }
+}

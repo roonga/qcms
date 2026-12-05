@@ -64,7 +64,7 @@ export function OptionGridEditor({
   readonly onChange: (options: readonly ChoiceOptionView[]) => void;
   readonly issues: ReadonlyMap<string, DefinitionIssue[]>;
   readonly isFrozen: boolean;
-  /** Only a multiChoice may carry a standalone answer, so the column is its alone. */
+  /** The column appears only on a multiChoice, the one type whose options may stand alone. */
   readonly canStandAlone?: boolean;
 }) {
   const [pending, setPending] = useState<PendingRow | undefined>(undefined);
