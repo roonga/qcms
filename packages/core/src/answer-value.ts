@@ -24,6 +24,14 @@ function isLeapYear(year: number): boolean {
 
 const DAYS_PER_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
 
+/** 0 for a month outside 1-12, so a caller never has to range-check first. */
+export function daysInMonth(year: number, month: number): number {
+  if (month === 2 && isLeapYear(year)) {
+    return 29;
+  }
+  return DAYS_PER_MONTH[month - 1] ?? 0;
+}
+
 function isRealCalendarDate(iso: string): boolean {
   const year = Number(iso.slice(0, 4));
   const month = Number(iso.slice(5, 7));
@@ -31,8 +39,7 @@ function isRealCalendarDate(iso: string): boolean {
   if (month < 1 || month > 12 || day < 1) {
     return false;
   }
-  const maxDay = month === 2 && isLeapYear(year) ? 29 : (DAYS_PER_MONTH[month - 1] ?? 0);
-  return day <= maxDay;
+  return day <= daysInMonth(year, month);
 }
 
 /**

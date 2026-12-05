@@ -12,6 +12,7 @@ import {
   mintInsuranceLink,
   releaseSeededVersionTo,
   seedAuthorMessagesForm,
+  seedRelativeDateForm,
   seedConsentForm,
   seedExclusiveOptionForm,
   seedInsuranceForm,
@@ -103,6 +104,7 @@ export interface PortalFixtures {
   readonly slug: string;
   readonly kitchenSinkSlug: string;
   readonly authorMessagesSlug: string;
+  readonly relativeDateSlug: string;
   readonly consentSlug: string;
   readonly exclusiveOptionSlug: string;
   readonly repeatFleetSlug: string;
@@ -230,6 +232,7 @@ export async function startApiServer(): Promise<void> {
     sharedQuestionsSeeded: true,
   });
   const { slug: authorMessagesSlug } = await seedAuthorMessagesForm(testDb.db);
+  const { slug: relativeDateSlug } = await seedRelativeDateForm(testDb.db);
   const { slug: consentSlug } = await seedConsentForm(testDb.db);
   const { slug: exclusiveOptionSlug } = await seedExclusiveOptionForm(testDb.db);
   const { slug: repeatFleetSlug } = await seedRepeatFleetForm(testDb.db);
@@ -323,6 +326,7 @@ export async function startApiServer(): Promise<void> {
     slug,
     kitchenSinkSlug,
     authorMessagesSlug,
+    relativeDateSlug,
     consentSlug,
     exclusiveOptionSlug,
     repeatFleetSlug,

@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { DateAnswerValue } from "./answer-value.js";
+import {
+  DateBound,
+  DATE_OFFSET_CAPS,
+  dateOffsetAmount,
+  isRelativeDateBound,
+  type RelativeDateBound,
+} from "./date-bound.js";
 import { QcmsError, err, ok, type Result } from "./errors.js";
 import { OptionId, QuestionId } from "./ids.js";
 import { addCodedIssue as addSharedCodedIssue, toCodedErrors } from "./internal/coded-issues.js";
@@ -28,6 +34,8 @@ export const QuestionDefinitionErrorCode = z.enum([
   "MAX_SELECTED_ABOVE_OPTION_COUNT",
   "DUPLICATE_OPTION_ID",
   "OPTION_LABEL_EMPTY",
+  "DATE_OFFSET_AMOUNT_ZERO",
+  "DATE_OFFSET_ABOVE_CAP",
   "REQUIRED_TRUE_WITHOUT_REQUIRED",
   "CONSENT_NO_LABEL_NOT_ALLOWED",
   "EXCLUSIVE_OPTION_NOT_ALLOWED",
@@ -198,23 +206,64 @@ const NumberQuestion = QuestionBase.extend({
   }
 });
 
+// Only a pair a day cannot change can be judged here; the rest is a publish
+// warning, because publish has to stay deterministic (ADR-45).
+function checkDateBounds(
+  min: DateBound | undefined,
+  max: DateBound | undefined,
+  ctx: z.core.$RefinementCtx,
+): void {
+  for (const [field, bound] of [
+    ["min", min],
+    ["max", max],
+  ] as const) {
+    if (bound === undefined || !isRelativeDateBound(bound)) continue;
+    const { offset } = bound;
+    if (offset === undefined) continue;
+    if (offset.amount === 0) {
+      addCodedIssue(
+        ctx,
+        "DATE_OFFSET_AMOUNT_ZERO",
+        `constraints.${field}.offset.amount must not be zero; omit the offset for today itself`,
+        ["constraints", field, "offset", "amount"],
+      );
+    } else if (Math.abs(offset.amount) > DATE_OFFSET_CAPS[offset.unit]) {
+      addCodedIssue(
+        ctx,
+        "DATE_OFFSET_ABOVE_CAP",
+        `constraints.${field}.offset.amount must be within ${String(DATE_OFFSET_CAPS[offset.unit])} ${offset.unit} of today`,
+        ["constraints", field, "offset", "amount"],
+      );
+    }
+  }
+  if (min === undefined || max === undefined) return;
+  if (!isRelativeDateBound(min) && !isRelativeDateBound(max)) {
+    checkMinMax(min, max, ctx, "MIN_ABOVE_MAX", "min", "max");
+    return;
+  }
+  if (isRelativeDateBound(min) && isRelativeDateBound(max) && comparableUnits(min, max)) {
+    checkMinMax(dateOffsetAmount(min), dateOffsetAmount(max), ctx, "MIN_ABOVE_MAX", "min", "max");
+  }
+}
+
+// A bound with no offset is today itself, which is zero in whichever unit the
+// other one names.
+function comparableUnits(min: RelativeDateBound, max: RelativeDateBound): boolean {
+  return (
+    min.offset === undefined || max.offset === undefined || min.offset.unit === max.offset.unit
+  );
+}
+
 const DateQuestion = QuestionBase.extend({
   type: z.literal("date"),
   constraints: z
     .object({
-      min: DateAnswerValue.optional(),
-      max: DateAnswerValue.optional(),
+      min: DateBound.optional(),
+      max: DateBound.optional(),
     })
     .prefault({}),
 }).superRefine((question, ctx) => {
-  checkMinMax(
-    question.constraints.min,
-    question.constraints.max,
-    ctx,
-    "MIN_ABOVE_MAX",
-    "min",
-    "max",
-  );
+  checkDateBounds(question.constraints.min, question.constraints.max, ctx);
 });
 
 const BooleanQuestion = QuestionBase.extend({

@@ -215,8 +215,22 @@ export {
   ValidationConstraint,
   ValidationErrorCode,
   ValidationError,
+  type ValidationContext,
   validateAnswer,
 } from "./validate-answer.js";
+
+export {
+  DATE_OFFSET_CAPS,
+  DATE_OFFSET_UNITS,
+  DateBound,
+  DateOffset,
+  DateOffsetUnit,
+  RelativeDateBound,
+  addDateOffset,
+  dateOffsetAmount,
+  isRelativeDateBound,
+  resolveDateBound,
+} from "./date-bound.js";
 
 export {
   ValidationMessageKey,

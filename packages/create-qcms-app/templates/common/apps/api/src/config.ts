@@ -117,6 +117,11 @@ export interface Config {
   readonly environments: readonly EnvironmentConfig[];
   readonly mount: MountFlags;
   readonly portalBaseUrl: string;
+  /**
+   * The IANA zone the server's calendar day is read in (ADR-45), installation-wide and
+   * never per form. It decides which day a date bound relative to today resolves to.
+   */
+  readonly timeZone: string;
   readonly webhooks: {
     /**
      * SSRF guard. When false, targets must be HTTPS and must not resolve to private/reserved/loopback/link-local
@@ -525,6 +530,27 @@ function parseRequiredHttpUrl(
     issues.push(`${name} must use the http or https scheme`);
   }
   while (value.endsWith("/")) value = value.slice(0, -1);
+  return value;
+}
+
+export const TIME_ZONE_VAR = "QCMS_TIME_ZONE";
+export const DEFAULT_TIME_ZONE = "UTC";
+
+/**
+ * The installation-wide calendar day a relative date bound resolves against (ADR-45),
+ * validated by asking the runtime for the zone rather than by pattern. The refusal names
+ * the variable and not the value, which could carry whatever an operator pasted.
+ */
+function parseTimeZone(env: Env, issues: string[]): string {
+  const raw = env[TIME_ZONE_VAR];
+  if (raw === undefined || raw.trim() === "") return DEFAULT_TIME_ZONE;
+  const value = raw.trim();
+  try {
+    new Intl.DateTimeFormat("en-CA", { timeZone: value });
+  } catch {
+    issues.push(`${TIME_ZONE_VAR} must be an IANA time zone id (for example UTC, Europe/London)`);
+    return DEFAULT_TIME_ZONE;
+  }
   return value;
 }
 
@@ -1143,6 +1169,7 @@ export function loadConfig(env: Env): Config {
     environments,
     mount,
     portalBaseUrl,
+    timeZone: parseTimeZone(env, issues),
     webhooks: {
       allowPrivateTargets,
       deliveryTimeoutMs: parseInt_(

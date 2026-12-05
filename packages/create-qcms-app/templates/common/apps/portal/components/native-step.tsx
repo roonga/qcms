@@ -208,6 +208,7 @@ export function NativeStep({
             // The same tag the scripted view passes, which is what keeps the no-JS date
             // field's segment order fixed across hydration.
             locale={locale}
+            today={initial.today}
             specVersion={initial.a2uiSpecVersion}
             nativeSubmit={{
               action,

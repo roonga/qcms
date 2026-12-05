@@ -56,8 +56,13 @@ The submission sweep runs over the evaluated flow:
 
 The result is a locked submission of `{ answers, flowState, contentHash }`, answers in document
 order with canonical values. The `contentHash` is the lowercase-hex SHA-256 of the canonical JSON of
-the answers and the flow state: object keys sorted at every depth, arrays in order, no whitespace.
-It is the audit anchor, and it is what the webhook payload and the submit response both carry.
+everything locked except the hash itself: object keys sorted at every depth, arrays in order, no
+whitespace. It is the audit anchor, and it is what the webhook payload and the submit response both
+carry.
+
+A form with a date bound set from today locks one more field, `evaluatedOn`: the day the sweep
+judged that bound on. It is hashed with the rest, so the record says which day's bound the answers
+were accepted against and the hash cannot be reproduced without it.
 
 ## Navigation
 

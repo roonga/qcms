@@ -1,0 +1,24 @@
+{
+  "description": "An eighteen-year floor still refuses a 2008-02-29 birth date on 2026-02-28",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    },
+    "constraints": {
+      "max": { "relativeTo": "today", "offset": { "unit": "years", "amount": -18 } }
+    }
+  },
+  "value": "2008-02-29",
+  "today": "2026-02-28",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "VALUE_ABOVE_MAX",
+        "constraint": "max"
+      }
+    ]
+  }
+}

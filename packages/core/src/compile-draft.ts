@@ -1,3 +1,4 @@
+import { isRelativeDateBound } from "./date-bound.js";
 import { err, ok } from "./errors.js";
 import { SEMANTICS_VERSION } from "./evaluate-rules.js";
 import type { FormDefinition } from "./form-definition.js";
@@ -566,6 +567,54 @@ function checkPatternAmbiguity(
   return warnings;
 }
 
+// Two literals and two relative bounds in one unit are judged at parse; every
+// other pair takes the day, which publish may not read (ADR-45).
+function checkDateBoundComparability(
+  resolved: ReadonlyMap<QuestionId, QuestionVersionRecord>,
+): PublishWarning[] {
+  const warnings: PublishWarning[] = [];
+  for (const record of resolved.values()) {
+    const question = record.definition;
+    if (question.type !== "date") continue;
+    const { min, max } = question.constraints;
+    if (min === undefined || max === undefined) continue;
+    const minRelative = isRelativeDateBound(min);
+    const maxRelative = isRelativeDateBound(max);
+    if (minRelative !== maxRelative) {
+      warnings.push(
+        notComparable(
+          question.questionId,
+          "one bound is a fixed date and the other moves with today",
+        ),
+      );
+      continue;
+    }
+    if (
+      minRelative &&
+      maxRelative &&
+      min.offset !== undefined &&
+      max.offset !== undefined &&
+      min.offset.unit !== max.offset.unit
+    ) {
+      warnings.push(
+        notComparable(
+          question.questionId,
+          `the offsets are in different units ("${min.offset.unit}" and "${max.offset.unit}")`,
+        ),
+      );
+    }
+  }
+  return warnings;
+}
+
+function notComparable(questionId: QuestionId, reason: string): PublishWarning {
+  return {
+    code: "DATE_BOUNDS_NOT_COMPARABLE",
+    message: `Question "${questionId}" has a minimum and a maximum date bound this publish cannot compare, because ${reason}. Publish reads no calendar date, so whether the window is ever empty can only be seen when a respondent answers. Check the pair by hand.`,
+    path: { question: questionId },
+  };
+}
+
 // A message keyed by a constraint the question does not carry can never reach a
 // respondent, so it is reported rather than left as dead content (ADR-32).
 function checkAuthoredMessages(
@@ -658,6 +707,7 @@ export function compileDraft(draft: DraftInput): PublishResult {
   const warnings: PublishWarning[] = [
     ...checkMultiChoiceSameStepTargets(definition, resolved),
     ...checkPatternAmbiguity(resolved),
+    ...checkDateBoundComparability(resolved),
     ...checkConsentConditions(definition, resolved),
   ];
 

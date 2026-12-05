@@ -1,0 +1,19 @@
+{
+  "description": "One month before 2026-03-31 clamps to 2026-02-28, which that day is still inside",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    },
+    "constraints": {
+      "min": { "relativeTo": "today", "offset": { "unit": "months", "amount": -1 } }
+    }
+  },
+  "value": "2026-02-28",
+  "today": "2026-03-31",
+  "expected": {
+    "ok": true,
+    "value": "2026-02-28"
+  }
+}

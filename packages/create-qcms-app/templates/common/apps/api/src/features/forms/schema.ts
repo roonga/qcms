@@ -414,6 +414,7 @@ export const PreviewDraftResponse = z
     ),
     compilerVersion: z.string().openapi({ example: "0.1.0" }),
     a2uiSpecVersion: z.string().openapi({ example: "0.1.0" }),
+    today: z.string().openapi({ example: "2026-12-04" }),
     flow: z.object({
       visibleSteps: z.array(z.string()),
       /**

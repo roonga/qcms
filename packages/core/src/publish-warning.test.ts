@@ -30,6 +30,14 @@ const samples: { raw: unknown; location: string }[] = [
   },
   {
     raw: {
+      code: "DATE_BOUNDS_NOT_COMPARABLE",
+      message: "One bound is a fixed date and the other moves with today",
+      path: { question: "q_travel_date" },
+    },
+    location: 'date bounds of question "q_travel_date"',
+  },
+  {
+    raw: {
       code: "CONSENT_CONDITION_NEVER_MATCHES",
       message: "A consent answer is true or absent, so equals false can never match",
       path: { rule: "rul_declined_terms", question: "q_terms_agreed" },
@@ -41,7 +49,7 @@ const samples: { raw: unknown; location: string }[] = [
 describe("PublishWarning", () => {
   it("codes and union variants stay in lockstep (compile-time)", () => {
     expect(codesInLockstep).toBe(true);
-    expect(PublishWarningCode.options).toHaveLength(3);
+    expect(PublishWarningCode.options).toHaveLength(4);
   });
 
   it("samples cover every code", () => {

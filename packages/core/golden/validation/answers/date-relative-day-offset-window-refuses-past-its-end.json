@@ -1,0 +1,25 @@
+{
+  "description": "A ninety-day window opening today ends on 2027-03-04 and refuses the day after it",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    },
+    "constraints": {
+      "min": { "relativeTo": "today" },
+      "max": { "relativeTo": "today", "offset": { "unit": "days", "amount": 90 } }
+    }
+  },
+  "value": "2027-03-05",
+  "today": "2026-12-04",
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "VALUE_ABOVE_MAX",
+        "constraint": "max"
+      }
+    ]
+  }
+}
