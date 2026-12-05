@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RailToggle, SidebarProvider } from "./sidebar-toggle.tsx";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/questions" }));
+
 import { t } from "../lib/i18n/en.ts";
 import {
   isRailShortcut,
@@ -59,6 +62,17 @@ afterEach(() => {
 });
 
 describe("the rail toggle", () => {
+  it("names no region on a screen that draws no rail, and still stands in the bar", () => {
+    render(
+      <SidebarProvider setting="shown" secureCookies={false}>
+        <RailToggle />
+      </SidebarProvider>,
+    );
+    expect(toggle()).toBeTruthy();
+    expect(toggle().hasAttribute("aria-controls")).toBe(false);
+    expect(toggle().hasAttribute("aria-expanded")).toBe(false);
+  });
+
   it("collapses on press, remembers it and keeps focus on itself", async () => {
     const user = userEvent.setup();
     shell();
