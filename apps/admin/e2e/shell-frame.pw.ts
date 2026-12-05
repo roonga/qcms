@@ -99,7 +99,7 @@ test("the rail toggle collapses the rail to a strip from the keyboard, and the c
   await expect.poll(() => railWidth(page), "a strip, not nothing").toBe(56);
   await expect(first, "a collapsed rail's contents leave the page").toBeHidden();
 
-  const response = await page.goto("/forms");
+  const response = await page.goto(`/workspaces/${WORKSPACE_ID}/members`);
   expect((await response?.text()) ?? "", "the server renders the remembered choice").toContain(
     'data-sidebar="hidden"',
   );

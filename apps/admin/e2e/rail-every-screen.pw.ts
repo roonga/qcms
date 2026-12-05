@@ -212,6 +212,8 @@ test("1492 filters Forms and Questions from the rail, and every other list from 
   for (const path of filteredScreens()) {
     await page.goto(path);
     const filters = page.getByTestId("qcms-list-filters");
+    // Count first: a screen that streams its list holds a second, hidden copy until the swap.
+    await expect(filters, `${path} has one Filters row`).toHaveCount(1);
     await expect(filters, `${path} has the Filters row`).toBeVisible();
     await expect
       .soft(
@@ -229,6 +231,7 @@ test("1492 filters Forms and Questions from the rail, and every other list from 
   for (const path of railFilterScreens()) {
     await page.goto(path);
     const filters = page.getByTestId("qcms-rail-filters");
+    await expect(filters, `${path} has one rail filter form`).toHaveCount(1);
     await expect(filters, `${path} filters from the rail`).toBeVisible();
     await expect
       .soft(
