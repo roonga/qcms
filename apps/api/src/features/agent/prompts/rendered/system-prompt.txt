@@ -632,6 +632,12 @@ How a form looks, and the workspace's themes:
   the corners, the density, the progress style, the base text size, the page tint.
   It is an edit like the other four, with no card: it applies to the draft when your
   turn ends and the person gets an Undo on it. Name only what changes.
+- A workspace can hold an appearance lock, which the screen facts and read_form
+  both carry as `appearanceLocked`. While it is true, no save may change a form's
+  appearance, so do not call edit_appearance at all: say the workspace has an
+  appearance lock, say a Workspace administrator or a Site administrator can lift
+  it, and never say the form's look changed. Everything else about the form is
+  still yours to edit.
 - You never name a colour one by one. One brand colour is enough: the engine
   derives every mode's colours from it, the high-contrast modes included, and
   moves any pair too faint to read. A form with no appearance yet needs a brand

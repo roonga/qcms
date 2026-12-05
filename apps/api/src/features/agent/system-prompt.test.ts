@@ -318,6 +318,19 @@ describe("the draft assistant system prompt", () => {
     expect(prompt).toContain("no placeholder field");
   });
 
+  it("tells the assistant about the workspace appearance lock and what to do under it", () => {
+    const prompt = buildSystemPrompt();
+    for (const phrase of [
+      "appearance lock",
+      "appearanceLocked",
+      "do not call edit_appearance at all",
+      "a Workspace administrator or a Site administrator can lift",
+      "never say the form's look changed",
+    ]) {
+      expect(prompt, phrase).toContain(phrase);
+    }
+  });
+
   it("describes the blank-to-published journey as several cards, publishing nothing on its own", () => {
     const prompt = buildSystemPrompt();
     expect(prompt).toContain("takes more than one card");

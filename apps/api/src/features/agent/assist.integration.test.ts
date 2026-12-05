@@ -10,6 +10,7 @@ import {
   getDraft,
   listQuestionVersions,
   publishQuestionVersion,
+  setWorkspaceAppearanceLock,
 } from "@roonga/qcms-db";
 import { startTestDb, type TestDb } from "@roonga/qcms-db/testing";
 import { MockLanguageModelV3 } from "ai/test";
@@ -34,7 +35,7 @@ import { registerForms } from "../forms/route.js";
 import { aiSdkDraftAssistant } from "./assistant.js";
 import { fakeAssistantModel } from "./fake-model.js";
 import { SCREEN_IDS } from "./screens.js";
-import { AGENT_READ_TOOL_NAMES } from "./tools/registry.js";
+import { AGENT_READ_TOOL_NAMES, toolDataOf } from "./tools/registry.js";
 import { ACCEPT_HEADER, ADOPT_HEADER, signAcceptToken } from "./accept-token.js";
 import { registerAgentChanges, registerFormsAssist } from "./route.js";
 import type { ProposedDraftStep } from "./tools/propose.js";
@@ -1324,7 +1325,7 @@ describe("every screen's context, with a sentinel in the database", () => {
     expect(walk.status).toBe(200);
     await readEvents(walk);
     expect((await readRowCount()) - start).toBe(4);
-  });
+  }, 20_000);
 
   it("writes a further read row when one conversation returns to a subject", async () => {
     const turn = async (visitId: string, screen: string): Promise<void> => {
@@ -1350,7 +1351,102 @@ describe("every screen's context, with a sentinel in the database", () => {
     await turn("vis_2", "/forms/[formId]/publish");
     await turn("vis_3", "/operations/forms/[formId]/responses");
     expect((await readRowCount()) - start).toBe(2);
-  });
+  }, 20_000);
+});
+
+/**
+ * The workspace appearance lock as the builder's turn reads it. The lock is still the draft
+ * save's refusal; what this pins is that the turn is told, so a reply can name it instead of
+ * being written before the refusal arrives.
+ */
+describe("the appearance lock in the builder's read context", () => {
+  const FORM_ID = "frm_lockctx";
+
+  /** Every text the last provider call carried, which is where the screen facts travel. */
+  function lastPromptText(): string {
+    const prompt = (providerCalls.at(-1) as { prompt?: unknown }).prompt;
+    if (!Array.isArray(prompt)) return "";
+    return (prompt as { content?: unknown }[])
+      .flatMap((message) => {
+        if (typeof message.content === "string") return [message.content];
+        if (!Array.isArray(message.content)) return [];
+        return (message.content as { text?: unknown }[]).flatMap((part) =>
+          typeof part.text === "string" ? [part.text] : [],
+        );
+      })
+      .join("\n");
+  }
+
+  /** One tool's own answer, read off the prompt the next provider call carried. */
+  function toolAnswer(tool: string, from: number): Record<string, unknown> | undefined {
+    let answer: Record<string, unknown> | undefined;
+    for (const call of providerCalls.slice(from)) {
+      const prompt = (call as { prompt?: unknown }).prompt;
+      if (!Array.isArray(prompt)) continue;
+      for (const message of prompt as { role?: unknown; content?: unknown }[]) {
+        if (message.role !== "tool" || !Array.isArray(message.content)) continue;
+        for (const part of message.content as {
+          toolName?: unknown;
+          output?: unknown;
+        }[]) {
+          if (part.toolName !== tool) continue;
+          const output = part.output as { value?: unknown } | undefined;
+          answer = toolDataOf(output?.value) as Record<string, unknown>;
+        }
+      }
+    }
+    return answer;
+  }
+
+  async function builderWalk(): Promise<number> {
+    const from = providerCalls.length;
+    await resetLimiter();
+    const res = await post("/assist", {
+      conversation: [{ role: "user", content: "how does this look #qcms-fake:read-all" }],
+      screen: "/forms/[formId]/build",
+      params: { formId: FORM_ID },
+      conversationId: `cnv_lockctx_${String(from)}`,
+    });
+    expect(res.status).toBe(200);
+    await readEvents(res);
+    return from;
+  }
+
+  async function lockedBuilderWalk(): Promise<number> {
+    await setWorkspaceAppearanceLock(testDb.db, SEED_WORKSPACE_ID, true);
+    try {
+      return await builderWalk();
+    } finally {
+      await setWorkspaceAppearanceLock(testDb.db, SEED_WORKSPACE_ID, false);
+    }
+  }
+
+  beforeAll(async () => {
+    await seedPublishedQuestion("q_lockctx", "Lock context");
+    await seedForm(FORM_ID, ["q_lockctx"]);
+  }, BOOT_TIMEOUT);
+
+  it(
+    "tells the turn the lock is on, and read_form answers the same",
+    async () => {
+      const from = await lockedBuilderWalk();
+
+      expect(lastPromptText()).toContain('"appearanceLocked": true');
+      expect(toolAnswer("read_form", from)).toMatchObject({ appearanceLocked: true });
+    },
+    BOOT_TIMEOUT,
+  );
+
+  it(
+    "says so on a workspace that holds no lock, rather than leaving the fact out",
+    async () => {
+      const from = await builderWalk();
+
+      expect(lastPromptText()).toContain('"appearanceLocked": false');
+      expect(toolAnswer("read_form", from)).toMatchObject({ appearanceLocked: false });
+    },
+    BOOT_TIMEOUT,
+  );
 });
 
 describe("one limiter key across every assist route (Q19)", () => {

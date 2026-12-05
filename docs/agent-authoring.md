@@ -254,6 +254,8 @@ Not "is instructed not to". **Cannot**, structurally.
   publish executor: the open-wizard tool navigates and is offered only where you hold Publish
   forms. Its draft edits reach the open draft and nothing else, and a locked workspace's
   appearance is refused by the draft save rather than by the assistant declining.
+  The turn's own facts carry that lock, so the assistant can name it; the refusal stays the
+  save's.
 - **Supply the address a theme is read from, or see what the page said.** You type the address on
   the card, where it is shown in full, and nothing is fetched before you confirm. The assistant is
   never told an address it did not get from you, and never asks you to paste one into the chat.
