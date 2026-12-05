@@ -918,3 +918,62 @@ test("the stands-alone toggle marks one option, moves it last and reaches the pr
   await expect(standalone).not.toBeChecked();
   await expect(ordinary).toBeChecked();
 });
+
+async function gridMetrics(page: Page) {
+  return page.evaluate(() => {
+    const head = document.querySelector(".qcms-opt-grid__head");
+    if (head === null) return null;
+    const columns = getComputedStyle(head).gridTemplateColumns.split(" ");
+    const last = head.lastElementChild;
+    const range = document.createRange();
+    if (last !== null) range.selectNodeContents(last);
+    return {
+      height: Math.round(head.getBoundingClientRect().height),
+      // One client rect per line box, so a wrapped header reads as two.
+      headerLines: last === null ? 0 : range.getClientRects().length,
+      stacked: columns.length <= 2,
+      labelColumn: Math.round(Number.parseFloat(columns[1] ?? "0")),
+    };
+  });
+}
+
+test("the stands-alone column costs the header no second line and the label no width", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const restore = page.viewportSize();
+  await signInWithTotp(page, EMAIL, totpSecret);
+
+  await createDraft(page, slugFor("alone-plain"), "singleChoice");
+  await openPanel(page, "options");
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  const plain = await gridMetrics(page);
+  expect(plain?.stacked).toBe(false);
+
+  await createDraft(page, slugFor("alone-layout"), "multiChoice");
+  await openPanel(page, "options");
+  await addOption(page, "None of these");
+
+  for (const width of [1280, 1024, 768, 639, 560]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const metrics = await gridMetrics(page);
+    if (metrics?.stacked !== false) continue;
+    expect(metrics.headerLines, `the column name holds one line at ${String(width)}`).toBe(1);
+    expect(metrics.height, `no taller a header than a singleChoice at ${String(width)}`).toBe(
+      plain?.height,
+    );
+    expect(
+      metrics.labelColumn,
+      `the label keeps a readable column at ${String(width)}`,
+    ).toBeGreaterThanOrEqual(160);
+  }
+
+  // Below the stack point the column is gone and the box carries its own name instead.
+  for (const width of [520, 412, 360]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect((await gridMetrics(page))?.stacked, `stacked at ${String(width)}`).toBe(true);
+    await expect(page.locator(".qcms-opt-alone__name").first()).toBeVisible();
+  }
+
+  if (restore !== null) await page.setViewportSize(restore);
+});

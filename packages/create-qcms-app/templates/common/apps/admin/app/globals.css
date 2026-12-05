@@ -1776,7 +1776,9 @@ button {
 
   /* Derived ids must wrap in full; truncation could conceal the identity being authored. */
   --admin-opt-id-col: 14rem;
-  --admin-opt-alone-col: 7rem;
+
+  /* Sized from its header so the name keeps one line and the row stays as tall as a singleChoice. */
+  --admin-opt-alone-col: max-content;
 }
 
 .qcms-opt-grid-note {
@@ -1798,10 +1800,11 @@ button {
   padding-block: var(--space-2);
   border-block-end: 1px solid var(--color-border-strong);
 }
+/* The id yields before the label does, because an id wraps in full where a squeezed label reads badly. */
 .qcms-opt-grid--alone .qcms-opt-grid__head,
 .qcms-opt-grid--alone .qcms-opt-row {
   grid-template-columns:
-    36px minmax(0, 1fr) var(--admin-opt-id-col)
+    36px minmax(10rem, 1fr) minmax(0, var(--admin-opt-id-col))
     var(--admin-opt-alone-col);
 }
 .qcms-opt-cell--alone {
