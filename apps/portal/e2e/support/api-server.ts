@@ -13,6 +13,7 @@ import {
   releaseSeededVersionTo,
   seedAuthorMessagesForm,
   seedConsentForm,
+  seedExclusiveOptionForm,
   seedInsuranceForm,
   seedKitchenSinkForm,
   seedRepeatFleetForm,
@@ -103,6 +104,7 @@ export interface PortalFixtures {
   readonly kitchenSinkSlug: string;
   readonly authorMessagesSlug: string;
   readonly consentSlug: string;
+  readonly exclusiveOptionSlug: string;
   readonly repeatFleetSlug: string;
   readonly repeatTourSlug: string;
   readonly twoStepRepeatSlug: string;
@@ -229,6 +231,7 @@ export async function startApiServer(): Promise<void> {
   });
   const { slug: authorMessagesSlug } = await seedAuthorMessagesForm(testDb.db);
   const { slug: consentSlug } = await seedConsentForm(testDb.db);
+  const { slug: exclusiveOptionSlug } = await seedExclusiveOptionForm(testDb.db);
   const { slug: repeatFleetSlug } = await seedRepeatFleetForm(testDb.db);
   const { slug: repeatTourSlug } = await seedRepeatTourForm(testDb.db);
   const { slug: twoStepRepeatSlug } = await seedTwoStepRepeatForm(testDb.db);
@@ -321,6 +324,7 @@ export async function startApiServer(): Promise<void> {
     kitchenSinkSlug,
     authorMessagesSlug,
     consentSlug,
+    exclusiveOptionSlug,
     repeatFleetSlug,
     repeatTourSlug,
     twoStepRepeatSlug,

@@ -1776,6 +1776,16 @@ button {
 
   /* Derived ids must wrap in full; truncation could conceal the identity being authored. */
   --admin-opt-id-col: 14rem;
+
+  /* Sized from its header so the name keeps one line and the row stays as tall as a singleChoice. */
+  --admin-opt-alone-col: max-content;
+}
+
+.qcms-opt-grid-note {
+  margin-block-end: var(--space-2);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
 }
 
 /* Keep rounded corners without overflow clipping so row menus can escape the grid. */
@@ -1789,6 +1799,42 @@ button {
   grid-template-columns: 36px minmax(0, 1fr) var(--admin-opt-id-col);
   padding-block: var(--space-2);
   border-block-end: 1px solid var(--color-border-strong);
+}
+/* The id yields before the label does, because an id wraps in full where a squeezed label reads badly. */
+.qcms-opt-grid--alone .qcms-opt-grid__head,
+.qcms-opt-grid--alone .qcms-opt-row {
+  grid-template-columns:
+    36px minmax(10rem, 1fr) minmax(0, var(--admin-opt-id-col))
+    var(--admin-opt-alone-col);
+}
+.qcms-opt-cell--alone {
+  padding-block-start: var(--space-2);
+}
+.qcms-opt-alone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.qcms-opt-alone__name {
+  display: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.qcms-opt-alone__checkbox {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+.qcms-opt-alone__checkbox:disabled {
+  cursor: not-allowed;
+}
+.qcms-opt-alone:has(.qcms-opt-alone__checkbox:disabled) {
+  cursor: not-allowed;
 }
 .qcms-opt-grid__head > div {
   padding-inline: 0.75rem;
@@ -2516,11 +2562,25 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 
 @container (max-width: 30rem) {
   .qcms-opt-grid__head,
-  .qcms-opt-row {
+  .qcms-opt-row,
+  .qcms-opt-grid--alone .qcms-opt-grid__head,
+  .qcms-opt-grid--alone .qcms-opt-row {
     grid-template-columns: 32px 1fr;
   }
-  .qcms-opt-grid__head > div:last-child {
+  /* The id and the standalone box stack under the label; the box takes the vanished header's name. */
+  .qcms-opt-grid__head > div:nth-child(n + 3) {
     display: none;
+  }
+  .qcms-opt-alone__name {
+    display: inline;
+  }
+  .qcms-opt-cell--alone {
+    grid-column: 2;
+    padding-block: 0 6px;
+    padding-inline: var(--space-4);
+  }
+  .qcms-opt-grid--alone .qcms-opt-cell--grip {
+    grid-row: 1 / 4;
   }
   .qcms-opt-cell--grip {
     grid-row: 1 / 3;

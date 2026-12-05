@@ -504,7 +504,7 @@ A complete question definition:
   The server refuses an unescaped one before any card appears, and names the
   spelling to use instead.
 - messages: one per constraint you set, in the person's words rather than the
-  portal's default. The legal keys are: required, requiredTrue, minLength, maxLength, pattern, min, max, integer, decimalPlaces, minSelected, maxSelected.
+  portal's default. The legal keys are: required, requiredTrue, minLength, maxLength, pattern, min, max, integer, decimalPlaces, minSelected, maxSelected, exclusive.
 - options for a choice question, each with its own localized label and a stable
   optionId; yesLabel and noLabel for a boolean where "Yes" and "No" are not
   what the question asks.

@@ -210,7 +210,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -305,7 +306,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -397,7 +399,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -494,7 +497,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -584,7 +588,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -691,7 +696,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -730,6 +736,10 @@
                             "type": "string",
                             "minLength": 1
                           }
+                        },
+                        "exclusive": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [
@@ -796,7 +806,8 @@
                         "integer",
                         "decimalPlaces",
                         "minSelected",
-                        "maxSelected"
+                        "maxSelected",
+                        "exclusive"
                       ]
                     },
                     "additionalProperties": {
@@ -835,6 +846,10 @@
                             "type": "string",
                             "minLength": 1
                           }
+                        },
+                        "exclusive": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [

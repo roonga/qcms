@@ -1,0 +1,175 @@
+{
+  "documents": [
+    {
+      "stepId": "stp_cover",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h1",
+                  "size": "2xl",
+                  "weight": "bold"
+                },
+                "children": "Your cover"
+              },
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Cover and extras"
+              },
+              {
+                "type": "CheckboxGroup",
+                "props": {
+                  "label": "Which cover do you want?",
+                  "description": "Pick at least two, or the last answer on its own",
+                  "name": "q_eo_cover",
+                  "isRequired": true,
+                  "messages": {
+                    "exclusive": "Pick None of these on its own."
+                  },
+                  "orientation": "vertical",
+                  "exclusive": {
+                    "optionId": "opt_no_cover"
+                  }
+                },
+                "children": [
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_breakdown",
+                      "label": "Breakdown"
+                    }
+                  },
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_windscreen",
+                      "label": "Windscreen"
+                    }
+                  },
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_hire_car",
+                      "label": "Hire car"
+                    }
+                  },
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_no_cover",
+                      "label": "None of these"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "CheckboxGroup",
+                "props": {
+                  "label": "Which extras are fitted?",
+                  "name": "q_eo_extras",
+                  "isRequired": true,
+                  "orientation": "vertical",
+                  "exclusive": {
+                    "optionId": "opt_no_extras"
+                  }
+                },
+                "children": [
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_tow_bar",
+                      "label": "Tow bar"
+                    }
+                  },
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_roof_rack",
+                      "label": "Roof rack"
+                    }
+                  },
+                  {
+                    "type": "Checkbox",
+                    "props": {
+                      "value": "opt_no_extras",
+                      "label": "No extras"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stepId": "stp_notes",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Anything else"
+              },
+              {
+                "type": "TextArea",
+                "props": {
+                  "label": "Anything else about the vehicle?",
+                  "name": "q_eo_notes",
+                  "isRequired": true,
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "compilerVersion": "0.4.0",
+  "a2uiSpecVersion": "1.0.0-preview.7"
+}

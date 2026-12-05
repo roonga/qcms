@@ -247,6 +247,7 @@ describe("VALIDATION_MESSAGE_KEYS", () => {
       "decimalPlaces",
       "minSelected",
       "maxSelected",
+      "exclusive",
     ]);
   });
 });

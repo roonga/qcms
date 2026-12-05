@@ -97,6 +97,9 @@ const CORPUS: readonly {
   // Appended for the same reason: only a `boolean` carrying `requiredTrue` reaches
   // the consent node, and no earlier corpus form has one.
   { fixture: "consent.json", golden: "consent.a2ui.json", local: true },
+  // Appended for the same reason: the group's `exclusive` prop reaches only a question
+  // carrying a standalone option, which no earlier corpus form has.
+  { fixture: "exclusive-option.json", golden: "exclusive-option.a2ui.json", local: true },
 ];
 
 function readJson(...segments: string[]): unknown {

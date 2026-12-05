@@ -111,6 +111,7 @@ export {
   type ConsentQuestionDefinition,
   type QuestionType,
   authoredMessageKeys,
+  exclusiveOptionIdOf,
   isConsentQuestion,
   optionIdsOf,
   parseQuestionDefinition,

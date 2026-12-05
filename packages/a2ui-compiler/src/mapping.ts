@@ -1,4 +1,4 @@
-import { isConsentQuestion, VALIDATION_MESSAGE_KEYS } from "@roonga/qcms-core";
+import { exclusiveOptionIdOf, isConsentQuestion, VALIDATION_MESSAGE_KEYS } from "@roonga/qcms-core";
 import type { LocaleCode, LocalizedText, QuestionDefinition } from "@roonga/qcms-core";
 
 import type { A2UINode } from "./types.js";
@@ -201,14 +201,22 @@ export function questionToNode(
           radioChild(option.optionId, resolve(option.label)),
         ),
       };
-    case "multiChoice":
+    case "multiChoice": {
+      // The vendored Checkbox schema is strict and carries no such prop (ADR-22), so the
+      // marker travels on the group in a QCMS wrapper prop naming the option.
+      const exclusiveOptionId = exclusiveOptionIdOf(question);
       return {
         type: "CheckboxGroup",
-        props: compact({ ...base, orientation: "vertical" }),
+        props: compact({
+          ...base,
+          orientation: "vertical",
+          exclusive: exclusiveOptionId === undefined ? undefined : { optionId: exclusiveOptionId },
+        }),
         children: question.options.map((option) =>
           checkboxChild(option.optionId, resolve(option.label)),
         ),
       };
+    }
     /* v8 ignore next 2 -- unreachable by construction (exhaustive union) */
     default:
       return assertNeverQuestion(question);

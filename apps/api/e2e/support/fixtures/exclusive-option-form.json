@@ -1,0 +1,21 @@
+{
+  "formId": "frm_exclusive_option",
+  "defaultLocale": "en",
+  "title": { "en": "Your cover" },
+  "steps": [
+    {
+      "stepId": "stp_cover",
+      "title": { "en": "Cover and extras" },
+      "items": [
+        { "questionId": "q_eo_cover", "version": 1 },
+        { "questionId": "q_eo_extras", "version": 1 }
+      ]
+    },
+    {
+      "stepId": "stp_notes",
+      "title": { "en": "Anything else" },
+      "items": [{ "questionId": "q_eo_notes", "version": 1 }]
+    }
+  ],
+  "rules": []
+}

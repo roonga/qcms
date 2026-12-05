@@ -11,7 +11,11 @@ import {
 } from "./answer-value.js";
 import { err, ok, type Result } from "./errors.js";
 import { hasAtMostDecimalPlaces } from "./internal/decimal-places.js";
-import { optionIdsOf, type QuestionDefinition } from "./question-definition.js";
+import {
+  exclusiveOptionIdOf,
+  optionIdsOf,
+  type QuestionDefinition,
+} from "./question-definition.js";
 
 // `code` is the contract and `message` the built-in fallback. A message may
 // quote a constraint bound, which is definition content, but never the
@@ -31,6 +35,7 @@ export const ValidationConstraint = z.enum([
   "options",
   "minSelected",
   "maxSelected",
+  "exclusive",
 ]);
 export type ValidationConstraint = z.infer<typeof ValidationConstraint>;
 
@@ -57,6 +62,7 @@ export const ValidationErrorCode = z.enum([
   "UNKNOWN_OPTION",
   "TOO_FEW_SELECTED",
   "TOO_MANY_SELECTED",
+  "EXCLUSIVE_OPTION_COMBINED",
 ]);
 export type ValidationErrorCode = z.infer<typeof ValidationErrorCode>;
 
@@ -287,8 +293,28 @@ export function validateAnswer(
           ),
         );
       }
-      const { minSelected, maxSelected } = question.constraints;
-      if (minSelected !== undefined && parsed.data.length < minSelected) {
+      const exclusiveId = exclusiveOptionIdOf(question);
+      const holdsExclusive = exclusiveId !== undefined && parsed.data.includes(exclusiveId);
+      if (holdsExclusive && parsed.data.length > 1) {
+        errors.push(
+          failure(
+            "EXCLUSIVE_OPTION_COMBINED",
+            "exclusive",
+            "That option has to be selected on its own",
+          ),
+        );
+      }
+      /*
+       * Both bounds count the ordinary ticks alone (ADR-46), combined selections included.
+       * The lone standalone tick waives them outright, which the minimum needs: counting
+       * its zero ordinary ticks would refuse the very answer the option exists to allow.
+       */
+      const ordinaryCount = parsed.data.filter((optionId) => optionId !== exclusiveId).length;
+      const standsAlone = holdsExclusive && parsed.data.length === 1;
+      const { minSelected, maxSelected } = standsAlone
+        ? { minSelected: undefined, maxSelected: undefined }
+        : question.constraints;
+      if (minSelected !== undefined && ordinaryCount < minSelected) {
         errors.push(
           failure(
             "TOO_FEW_SELECTED",
@@ -297,7 +323,7 @@ export function validateAnswer(
           ),
         );
       }
-      if (maxSelected !== undefined && parsed.data.length > maxSelected) {
+      if (maxSelected !== undefined && ordinaryCount > maxSelected) {
         errors.push(
           failure(
             "TOO_MANY_SELECTED",

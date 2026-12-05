@@ -1,0 +1,31 @@
+{
+  "description": "The standalone option is an optionId like any other to a rule: with exactly {no_cover}, equals({no_cover}) and contains(no_cover) fire and contains(breakdown) does not.",
+  "form": "golden/evaluator/forms/ops-standalone-option.json",
+  "answers": [
+    {
+      "questionId": "q_cover_standalone",
+      "value": ["opt_no_cover"]
+    }
+  ],
+  "expected": {
+    "visible": [
+      {
+        "stepId": "stp_src",
+        "questionId": "q_cover_standalone"
+      },
+      {
+        "stepId": "stp_gates",
+        "questionId": "q_gate_a"
+      },
+      {
+        "stepId": "stp_gates",
+        "questionId": "q_gate_b"
+      }
+    ],
+    "visibleSteps": ["stp_src", "stp_gates"],
+    "currentStep": "stp_gates",
+    "answeredRequired": ["q_cover_standalone"],
+    "missingRequired": [],
+    "complete": true
+  }
+}

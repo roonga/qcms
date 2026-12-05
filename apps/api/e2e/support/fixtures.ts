@@ -194,6 +194,43 @@ export const CONSENT_COMPILED_PATH = "apps/api/e2e/support/fixtures/consent.a2ui
 export const CONSENT_GOLDEN = readFixture(CONSENT_COMPILED_PATH) as CompiledForm;
 
 /**
+ * A separate form rather than the kitchen sink, so the frozen goldens prove the feature
+ * additive. `q_eo_cover` carries an authored `exclusive` message and a `minSelected` of 2,
+ * the bound the standalone option waives on its own; `q_eo_extras` carries neither, so the
+ * kernel's own message is on the page too.
+ */
+export const EXCLUSIVE_OPTION_DEF = readFixture(
+  "apps/api/e2e/support/fixtures/exclusive-option-form.json",
+);
+
+export const EXCLUSIVE_OPTION_QUESTIONS: readonly {
+  readonly questionId: string;
+  readonly slug: string;
+  readonly definition: unknown;
+}[] = [
+  {
+    questionId: "q_eo_cover",
+    slug: "eo-cover",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-eo-cover.json"),
+  },
+  {
+    questionId: "q_eo_extras",
+    slug: "eo-extras",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-eo-extras.json"),
+  },
+  {
+    questionId: "q_eo_notes",
+    slug: "eo-notes",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-eo-notes.json"),
+  },
+];
+
+export const EXCLUSIVE_OPTION_COMPILED_PATH =
+  "apps/api/e2e/support/fixtures/exclusive-option.a2ui.json";
+
+export const EXCLUSIVE_OPTION_GOLDEN = readFixture(EXCLUSIVE_OPTION_COMPILED_PATH) as CompiledForm;
+
+/**
  * `q_rf_plate` is required, which is what makes the Add button's `formnovalidate`
  * load-bearing: a respondent who has not filled vehicle 1 must still be able to add
  * vehicle 2.
@@ -418,6 +455,13 @@ export const COMPILED_FIXTURES: readonly CompiledFixture[] = [
     regenerable: true,
     form: CONSENT_DEF,
     questions: CONSENT_QUESTIONS.map((question) => question.definition),
+  },
+  {
+    name: "exclusive-option",
+    path: EXCLUSIVE_OPTION_COMPILED_PATH,
+    regenerable: true,
+    form: EXCLUSIVE_OPTION_DEF,
+    questions: EXCLUSIVE_OPTION_QUESTIONS.map((question) => question.definition),
   },
   {
     name: "repeat-fleet",

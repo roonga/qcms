@@ -23,6 +23,12 @@ if (!stepAgreements) throw new Error("stp_agreements not found");
 function agreementBox(groupName: RegExp): HTMLElement {
   return within(screen.getByRole("group", { name: groupName })).getByRole("checkbox");
 }
+const exclusive = loadGoldenForms().find(
+  (f) => f.version === "v5" && f.form === "exclusive-option",
+);
+if (!exclusive) throw new Error("exclusive-option v5 golden not found");
+const [stepCover] = exclusive.compiled.documents;
+if (!stepCover) throw new Error("no compiled step on exclusive-option");
 
 // Use a file-level budget because rendering cost scales with runner CPU share.
 describe("kitchen-sink keyboard walkthrough", { timeout: 30_000 }, () => {
@@ -132,5 +138,30 @@ describe("consent keyboard walkthrough", { timeout: 30_000 }, () => {
     await user.keyboard(" ");
     expect(isChecked(terms)).toBe(false);
     expect(posted).toEqual([true, undefined]);
+  });
+});
+
+describe("the standalone option from the keyboard", { timeout: 30_000 }, () => {
+  it("Space clears both ways and leaves focus where it was", async () => {
+    const user = userEvent.setup();
+    render(<ControlledHost document={stepCover} />);
+    const breakdown = screen.getByRole("checkbox", { name: "Breakdown" });
+    const none = screen.getByRole("checkbox", { name: "None of these" });
+
+    breakdown.focus();
+    await user.keyboard(" ");
+    expect(isChecked(breakdown)).toBe(true);
+
+    none.focus();
+    await user.keyboard(" ");
+    expect(isChecked(none)).toBe(true);
+    expect(isChecked(breakdown)).toBe(false);
+    expect(document.activeElement).toBe(none);
+
+    breakdown.focus();
+    await user.keyboard(" ");
+    expect(isChecked(breakdown)).toBe(true);
+    expect(isChecked(none)).toBe(false);
+    expect(document.activeElement).toBe(breakdown);
   });
 });
