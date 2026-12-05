@@ -289,7 +289,6 @@ export interface DraftPreview {
   readonly compilerVersion: string;
   readonly a2uiSpecVersion: string;
   readonly flow: PreviewFlow;
-  // The server's calendar day, so a bound relative to today resolves where it is judged.
   readonly today: string;
 }
 

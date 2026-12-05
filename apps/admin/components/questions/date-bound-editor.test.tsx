@@ -158,19 +158,27 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
     expect(screen.queryAllByTestId("qcms-bound-resolved")).toHaveLength(0);
   });
 
-  it("never stores today itself while the amount box still shows an interval", async () => {
-    // Storing a bare today here would be read back as the default one year before today,
-    // so the box would redraw 1 over a bound that says something else entirely.
-    const { user, onChange } = editor({
-      max: { relativeTo: "today", offset: { unit: "days", amount: 90 } },
-    });
+  it("stores the interval the boxes are showing, and never a bound they are not", async () => {
+    // Clearing the amount leaves the stored bound alone: a bare today reads back as the
+    // default one year before, and dropping it silently widens the author's window. Zero
+    // clamps to the field's minimum, so the store takes that, not an unshown bound.
+    const STORED = { relativeTo: "today", offset: { unit: "days", amount: 90 } } as const;
+    const bound = (amount: number) =>
+      ({ relativeTo: "today", offset: { unit: "days", amount } }) as const;
 
+    const cases = [
+      { typed: "", expected: STORED },
+      { typed: "0", expected: bound(1) },
+      { typed: "45", expected: bound(45) },
+    ];
+
+    const { user, onChange } = editor({ max: STORED });
     const amount = screen.getByRole("textbox", {
       name: t("questions.constraint.boundAmount"),
     });
 
     // The field commits on blur, so each case is cleared, typed and then left.
-    for (const typed of ["", "0"]) {
+    for (const { typed, expected } of cases) {
       onChange.mockClear();
       await user.clear(amount);
       if (typed !== "") await user.type(amount, typed);
@@ -180,9 +188,13 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
         onChange.mock.calls.length,
         `wrote nothing for ${JSON.stringify(typed)}`,
       ).toBeGreaterThan(0);
-      for (const [patch] of onChange.mock.calls as [Record<string, unknown>][]) {
-        expect(patch["max"], `for ${JSON.stringify(typed)}`).not.toEqual({ relativeTo: "today" });
+
+      // What a store applying every patch in order would hold afterwards.
+      let stored: unknown = STORED;
+      for (const [patch] of onChange.mock.calls as [Partial<ConstraintsView>][]) {
+        if ("max" in patch) stored = patch.max;
       }
+      expect(stored, `for ${JSON.stringify(typed)}`).toEqual(expected);
     }
   });
 

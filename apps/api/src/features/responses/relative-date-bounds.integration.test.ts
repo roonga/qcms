@@ -325,6 +325,16 @@ describe("the serve path carries the server's day, and never caches it", () => {
     expect(((await res.json()) as { today: string }).today).toBe(AHEAD_TODAY);
   });
 
+  it("reads the batch day in the configured zone too", async () => {
+    const session = await startSession(aheadApp);
+    const res = await postBatch(aheadApp, session, [
+      { questionId: "q_rdb_driver_birth_date", value: "1990-05-04" },
+    ]);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(((await res.json()) as { today: string }).today).toBe(AHEAD_TODAY);
+  });
+
   it("does the same on the roster response, which serves the same projection", async () => {
     const session = await startSession(utcApp, GROUPED_SLUG);
     const res = await utcApp.request(`/sessions/${session.sessionId}/roster`, {
