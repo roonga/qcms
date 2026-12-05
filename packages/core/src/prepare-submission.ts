@@ -15,7 +15,12 @@ import type { FrozenSnapshot } from "./publish-error.js";
 import type { QuestionDefinition } from "./question-definition.js";
 import { documentOrder } from "./rule-graph.js";
 import { countBounds, repeatGroups } from "./step.js";
-import { validateAnswer, ValidationError, type ValidationContext } from "./validate-answer.js";
+import {
+  suppliedToday,
+  validateAnswer,
+  ValidationError,
+  type ValidationContext,
+} from "./validate-answer.js";
 
 // `contentHash` is the lowercase-hex SHA-256 of the UTF-8 bytes of
 // `canonicalJson({ answers, flowState })`, the locked submission minus the hash
@@ -151,13 +156,13 @@ export async function prepareSubmission(
 
   // Refused up front rather than per answered cell: an unanswered optional
   // question would otherwise let a snapshot with a relative bound lock silently.
-  const evaluatedOn = holdsRelativeDateBound(snapshot) ? context?.today : undefined;
+  const evaluatedOn = holdsRelativeDateBound(snapshot) ? suppliedToday(context) : undefined;
   if (holdsRelativeDateBound(snapshot) && evaluatedOn === undefined) {
     return err([
       {
         code: "TODAY_NOT_SUPPLIED",
         message:
-          "This form has a date bound relative to today and no day was supplied to judge it against",
+          "This form has a date bound relative to today and no usable day was supplied to judge it against",
       },
     ]);
   }

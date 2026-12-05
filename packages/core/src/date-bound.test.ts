@@ -142,6 +142,17 @@ describe("MIN_ABOVE_MAX over date bounds", () => {
     ).toEqual([]);
     expect(refusalCodes({ min: { relativeTo: "today" }, max: "2020-01-01" })).toEqual([]);
   });
+
+  it("accepts a valid pair whose amounts would read the wrong way round", () => {
+    // Two days after today is before one month after today, so comparing the
+    // amounts alone (2 against 1) would refuse a window that is in fact ordered.
+    expect(
+      refusalCodes({
+        min: { relativeTo: "today", offset: { unit: "days", amount: 2 } },
+        max: { relativeTo: "today", offset: { unit: "months", amount: 1 } },
+      }),
+    ).toEqual([]);
+  });
 });
 
 describe("addDateOffset", () => {

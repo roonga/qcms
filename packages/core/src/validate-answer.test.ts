@@ -321,6 +321,23 @@ describe("validateAnswer - date bounds relative to today (ADR-45)", () => {
   it("refuses the encoding before it reaches the missing day", () => {
     expectErrors(errorsOf(notInTheFuture, "04/12/2026"), [["INVALID_DATE_ANSWER", "encoding"]]);
   });
+
+  it.each([
+    ["not a date at all", "today"],
+    ["the wrong field order", "04/12/2026"],
+    ["a month that does not exist", "2026-13-01"],
+    ["a day the month does not have", "2026-02-30"],
+    ["a day with no zero padding", "2026-2-4"],
+    ["empty", ""],
+  ])(
+    "refuses a supplied day that is %s rather than leaving the bound unenforced",
+    (_label, today) => {
+      // A value past the bound: were the day ignored the answer would be accepted.
+      expectErrors(errorsOf(notInTheFuture, "2030-01-01", { today }), [
+        ["TODAY_NOT_SUPPLIED", "today"],
+      ]);
+    },
+  );
 });
 
 describe("validateAnswer - boolean", () => {

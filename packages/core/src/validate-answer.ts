@@ -20,7 +20,7 @@ import { optionIdsOf, type QuestionDefinition } from "./question-definition.js";
 
 /**
  * The constraint that failed, with `"encoding"` for the parse stage and
- * `"today"` for a relative bound the caller supplied no day for (ADR-45).
+ * `"today"` for a relative bound with no usable day to resolve against (ADR-45).
  */
 export const ValidationConstraint = z.enum([
   "encoding",
@@ -202,6 +202,19 @@ export interface ValidationContext {
   readonly today?: DateAnswerValue;
 }
 
+/**
+ * The supplied day, or `undefined` when there is none to resolve a bound against.
+ * `DateAnswerValue` is a branded `string` at the type level only, so a caller can
+ * hand over a day that is not one; parsing it here means a malformed day refuses
+ * like a missing one instead of leaving the bound unenforced.
+ */
+export function suppliedToday(context: ValidationContext | undefined): DateAnswerValue | undefined {
+  const today = context?.today;
+  if (today === undefined) return undefined;
+  const parsed = DateAnswerValue.safeParse(today);
+  return parsed.success ? parsed.data : undefined;
+}
+
 /** `undefined` when a relative bound has no day to resolve against. */
 function resolvedDateBound(
   bound: DateBound | undefined,
@@ -265,13 +278,13 @@ export function validateAnswer(
         return err([encodingError(question)]);
       }
       const { min, max } = question.constraints;
-      const today = context?.today;
+      const today = suppliedToday(context);
       if (today === undefined && (needsToday(min) || needsToday(max))) {
         return err([
           failure(
             "TODAY_NOT_SUPPLIED",
             "today",
-            "This question's bound is relative to today and no day was supplied",
+            "This question's bound is relative to today and no usable day was supplied",
           ),
         ]);
       }

@@ -40,7 +40,7 @@ interface PanelProps {
   readonly issues: ReadonlyMap<string, DefinitionIssue[]>;
   readonly isFrozen: boolean;
   readonly onApplyFormat?: ((name: FormatPatternName) => void) | undefined;
-  // The server's day. Absent before a question is saved, when no response has carried one.
+  // Absent before a question is saved, when no response has carried a day yet.
   readonly today?: string | undefined;
 }
 

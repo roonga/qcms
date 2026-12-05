@@ -34,10 +34,7 @@ export interface A2UIStepRendererProps {
   readonly onBlur?: (name: string) => void;
   /** BCP-47; compiled text is already resolved. */
   readonly locale?: string;
-  /**
-   * The server's calendar day, `YYYY-MM-DD`, from the step response (ADR-45).
-   * A date bound relative to today is drawn from it and never from the browser clock.
-   */
+  /** The server's calendar day, `YYYY-MM-DD`, from the step response (ADR-45). */
   readonly today?: string;
   /** The document's `a2uiSpecVersion`, which selects the render generation. */
   readonly specVersion?: string;

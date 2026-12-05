@@ -32,10 +32,7 @@ export interface QcmsFieldContextValue {
   readonly locale: string;
   /** When true the adapters render uncontrolled, so the browser serializes the answer. */
   readonly native: boolean;
-  /**
-   * The SERVER's calendar day, as the step response carried it (ADR-45). A date
-   * bound relative to today resolves from this; the browser clock is never read.
-   */
+  /** The server's calendar day, `YYYY-MM-DD`, as the step response carried it (ADR-45). */
   readonly today?: string;
 }
 

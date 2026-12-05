@@ -1018,6 +1018,21 @@ describe("compileDraft - warnings (issue #123)", () => {
     ]);
   });
 
+  it("DATE_BOUNDS_NOT_COMPARABLE: the pair parse accepted because it needs the day", () => {
+    // Parse cannot order two days against one month, so publish is where the author
+    // hears about it: accepted as a definition, warned about as a window.
+    const warnings = dateBoundWarnings({
+      min: { relativeTo: "today", offset: { unit: "days", amount: 2 } },
+      max: { relativeTo: "today", offset: { unit: "months", amount: 1 } },
+    });
+    expect(warnings).toEqual([
+      expect.objectContaining({
+        code: "DATE_BOUNDS_NOT_COMPARABLE",
+        path: { question: "q_b" },
+      }),
+    ]);
+  });
+
   it.each([
     ["two literal bounds", { min: "2026-01-01", max: "2026-12-31" }],
     [

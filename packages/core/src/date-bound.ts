@@ -47,8 +47,9 @@ export function isRelativeDateBound(bound: DateBound): bound is RelativeDateBoun
 const FIRST_DATE = "0001-01-01";
 const LAST_DATE = "9999-12-31";
 
-// Days from the Unix epoch, proleptic Gregorian, by Howard Hinnant's civil-date
-// algorithms: integer arithmetic only, so no runtime calendar is consulted.
+// Days from the Unix epoch, proleptic Gregorian, by the standard era-based
+// civil-date algorithms: integer arithmetic only, so no runtime calendar is
+// consulted.
 function toDayNumber(year: number, month: number, day: number): number {
   const shifted = year - (month <= 2 ? 1 : 0);
   const era = Math.floor(shifted / 400);

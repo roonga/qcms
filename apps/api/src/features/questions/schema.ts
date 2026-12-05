@@ -152,11 +152,7 @@ export const ListQuestionsResponse = z
   .object({ questions: z.array(QuestionListItem) })
   .openapi("ListQuestionsResponse");
 
-/**
- * The server's own day (ADR-45). An admin screen draws what a bound relative to today
- * resolves to from this, never from the browser clock, so a response carrying it is
- * `no-store`.
- */
+/** The server's own day (ADR-45), which makes every response carrying it `no-store`. */
 export const ServerToday = z.string().openapi({
   description:
     "The server's calendar date, YYYY-MM-DD, in the installation's QCMS_TIME_ZONE (ADR-45).",

@@ -396,6 +396,17 @@ describe("prepareSubmission - the day a relative date bound was judged on (ADR-4
     expect(result.error.map((error) => error.code)).toEqual(["TODAY_NOT_SUPPLIED"]);
   });
 
+  it.each(["today", "2026-13-01", "2026-02-30", "04/12/2026"])(
+    "refuses the sweep when the supplied day is %s, which is no day at all",
+    async (today) => {
+      const result = await prepareSubmission(relative(), answers("2026-12-04"), undefined, {
+        today,
+      });
+      if (result.ok) throw new Error("expected a refusal");
+      expect(result.error.map((error) => error.code)).toEqual(["TODAY_NOT_SUPPLIED"]);
+    },
+  );
+
   it("refuses it even when the question carrying the bound is unanswered and optional", async () => {
     const optional = snapshotWithDateBound({ min: { relativeTo: "today" } });
     const result = await prepareSubmission(optional, answersOf([]));

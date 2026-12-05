@@ -2,7 +2,16 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { FormId, type LockedSubmission, QuestionId } from "@roonga/qcms-core";
+import {
+  compileDraft,
+  FormId,
+  type FormDefinition,
+  type LockedSubmission,
+  parseFormDefinition,
+  type QuestionDefinition,
+  QuestionId,
+} from "@roonga/qcms-core";
+import { compileForm } from "@roonga/qcms-a2ui-compiler";
 import {
   SEED_WORKSPACE_ID,
   createForm,
@@ -73,6 +82,11 @@ const QUESTIONS: readonly { readonly file: string; readonly slug: string }[] = [
   { file: "q-rdb-mot-due-date.json", slug: "inspection-due-date" },
 ];
 
+// A repeating group whose member carries a bound relative to today: the roster route
+// serves the same projection as the step route, so it has to carry the day as well.
+const GROUPED_SLUG = "moving-dates-repeated";
+const GROUPED_GROUP = "grp_collections";
+
 let testDb: TestDb;
 let utcDeps: Deps;
 let aheadDeps: Deps;
@@ -140,7 +154,85 @@ beforeAll(async () => {
     version: version.version,
     releasedBy: "usr_fixture",
   });
+
+  await seedGroupedForm();
 }, CONTAINER_BOOT_TIMEOUT_MS);
+
+/** The same relative-bound question inside an open group, so the roster route is reachable. */
+async function seedGroupedForm(): Promise<void> {
+  const definitions = QUESTIONS.map(
+    ({ file }) =>
+      readFixture(
+        "packages",
+        "a2ui-compiler",
+        "fixtures",
+        "corpus",
+        "questions",
+        file,
+      ) as QuestionDefinition,
+  );
+  const collection = definitions.find((one) => one.questionId === "q_rdb_collection_date");
+  if (collection === undefined) throw new Error("the collection-date fixture is missing");
+
+  const parsed = parseFormDefinition({
+    formId: "frm_relative_dates_repeated",
+    defaultLocale: "en",
+    title: { en: "Repeated moving dates" },
+    steps: [
+      {
+        stepId: "stp_collections",
+        title: { en: "Collections" },
+        items: [
+          {
+            groupId: GROUPED_GROUP,
+            label: { en: "Collections" },
+            instanceLabel: { en: "Collection {n}" },
+            presentation: "stacked",
+            count: { source: "open", min: 1, max: 3 },
+            items: [{ questionId: collection.questionId, version: 1 }],
+          },
+        ],
+      },
+    ],
+    rules: [],
+  });
+  if (!parsed.ok) throw new Error(`grouped fixture did not parse: ${JSON.stringify(parsed.error)}`);
+  const definition: FormDefinition = parsed.value;
+
+  const draft = compileDraft({
+    definition,
+    resolveQuestion: (questionId, questionVersion) =>
+      questionVersion === 1 && questionId === collection.questionId
+        ? { questionId, version: questionVersion, definition: collection }
+        : undefined,
+    publishedQuestionVersions: new Map([[collection.questionId, new Set([1])]]),
+  });
+  if (!draft.ok) throw new Error(`grouped fixture did not publish: ${JSON.stringify(draft.error)}`);
+  const groupedCompiled = compileForm(draft.value.snapshot, {});
+
+  const groupedId = FormId.parse("frm_relative_dates_repeated");
+  await createForm(testDb.db, {
+    workspaceId: SEED_WORKSPACE_ID,
+    formId: groupedId,
+    slug: GROUPED_SLUG,
+    defaultLocale: "en",
+  });
+  const groupedVersion = await insertFormVersion(testDb.db, {
+    formId: groupedId,
+    definition: definition as unknown as VersionInput["definition"],
+    appearance: null,
+    compiled: groupedCompiled as unknown as VersionInput["compiled"],
+    compilerVersion: groupedCompiled.compilerVersion,
+    a2uiSpecVersion: groupedCompiled.a2uiSpecVersion,
+    semanticsVersion: "1",
+  });
+  await insertFormRelease(testDb.db, {
+    formId: groupedId,
+    environment: DEFAULT_TEST_ENVIRONMENT,
+    version: groupedVersion.version,
+    releasedBy: "usr_fixture",
+  });
+}
 
 afterAll(async () => {
   await testDb?.teardown();
@@ -151,11 +243,14 @@ interface StartBody {
   sessionToken: string;
 }
 
-async function startSession(app: ReturnType<typeof createApp>): Promise<StartBody> {
+async function startSession(
+  app: ReturnType<typeof createApp>,
+  formSlug = "moving-dates",
+): Promise<StartBody> {
   const res = await app.request("/sessions", {
     method: "POST",
     headers: { "content-type": "application/json", "x-qcms-internal-token": internalToken },
-    body: JSON.stringify({ formSlug: "moving-dates" }),
+    body: JSON.stringify({ formSlug }),
   });
   expect(res.status).toBe(201);
   return (await res.json()) as StartBody;
@@ -227,6 +322,29 @@ describe("the serve path carries the server's day, and never caches it", () => {
   it("reads the day in the configured zone, from the same instant", async () => {
     const session = await startSession(aheadApp);
     const res = await getStep(aheadApp, session);
+    expect(((await res.json()) as { today: string }).today).toBe(AHEAD_TODAY);
+  });
+
+  it("does the same on the roster response, which serves the same projection", async () => {
+    const session = await startSession(utcApp, GROUPED_SLUG);
+    const res = await utcApp.request(`/sessions/${session.sessionId}/roster`, {
+      method: "POST",
+      headers: authed(session.sessionToken),
+      body: JSON.stringify({ op: "add", groupId: GROUPED_GROUP, opToken: "op_00000001" }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(((await res.json()) as { today: string }).today).toBe(UTC_TODAY);
+  });
+
+  it("reads the roster day in the configured zone too", async () => {
+    const session = await startSession(aheadApp, GROUPED_SLUG);
+    const res = await aheadApp.request(`/sessions/${session.sessionId}/roster`, {
+      method: "POST",
+      headers: authed(session.sessionToken),
+      body: JSON.stringify({ op: "add", groupId: GROUPED_GROUP, opToken: "op_00000002" }),
+    });
+    expect(res.status).toBe(200);
     expect(((await res.json()) as { today: string }).today).toBe(AHEAD_TODAY);
   });
 });

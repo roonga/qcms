@@ -10,6 +10,7 @@ import {
   MIN_SECRET_LENGTH,
   turnstileSiteKeyDeprecationWarning,
 } from "./config.js";
+import { calendarDate, type Clock } from "./clock.js";
 import { synthSecret, validEnv } from "./test-support.js";
 
 describe("loadConfig - presence and shape (SEC-7, SEC-8)", () => {
@@ -783,6 +784,8 @@ describe("loadConfig - theme derive (SEC-18 S1, S2, S3, W3)", () => {
 });
 
 describe("QCMS_TIME_ZONE - the one input to the server's calendar day (ADR-45)", () => {
+  const fixedClock = (iso: string): Clock => ({ now: () => new Date(iso) });
+
   it("defaults to UTC, so a deployment that sets nothing still has a defined day", () => {
     expect(loadConfig(validEnv({})).timeZone).toBe("UTC");
     expect(loadConfig(validEnv({ QCMS_TIME_ZONE: "   " })).timeZone).toBe("UTC");
@@ -808,7 +811,15 @@ describe("QCMS_TIME_ZONE - the one input to the server's calendar day (ADR-45)",
     expect(issues).not.toContain(value);
   });
 
-  it("refuses a raw UTC offset, which is not a zone and does not carry daylight saving", () => {
+  it("refuses an offset spelling the runtime does not resolve", () => {
     expect(() => loadConfig(validEnv({ QCMS_TIME_ZONE: "GMT+10" }))).toThrow(ConfigError);
+    expect(() => loadConfig(validEnv({ QCMS_TIME_ZONE: "UTC+5" }))).toThrow(ConfigError);
+  });
+
+  it("takes a bracketed offset, which the runtime does resolve, daylight saving aside", () => {
+    // Asking the runtime is the whole check, so what it accepts is accepted: a fixed
+    // offset gives a defined day, it just never shifts with a zone's summer time.
+    expect(loadConfig(validEnv({ QCMS_TIME_ZONE: "+05:30" })).timeZone).toBe("+05:30");
+    expect(calendarDate(fixedClock("2026-12-04T20:00:00Z"), "+05:30")).toBe("2026-12-05");
   });
 });

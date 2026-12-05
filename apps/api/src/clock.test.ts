@@ -27,4 +27,17 @@ describe("calendarDate", () => {
   it("pads to a fixed-width ISO day, which is what the kernel parses", () => {
     expect(calendarDate(fixedClock("2026-01-05T00:00:00Z"), "UTC")).toBe("2026-01-05");
   });
+
+  it("is the day the kernel accepts, for every zone the runtime offers", () => {
+    // Assembled from the parts, so no locale's separators or field order can reach
+    // the result. A bound resolves against this exact shape or not at all.
+    const clock = fixedClock("2026-03-09T13:45:00Z");
+    for (const zone of ["UTC", "Asia/Kolkata", "Pacific/Chatham", "America/Sao_Paulo"]) {
+      expect(calendarDate(clock, zone)).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    }
+  });
+
+  it("throws on a zone the runtime cannot resolve rather than inventing a day", () => {
+    expect(() => calendarDate(fixedClock("2026-12-04T00:00:00Z"), "Mars/Olympus")).toThrow();
+  });
 });

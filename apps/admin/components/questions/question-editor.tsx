@@ -78,7 +78,7 @@ export function QuestionEditor({
   readonly isDeprecated?: boolean;
   readonly addressedPanel?: QuestionPanelId;
   readonly preview?: ReactNode;
-  // The server's day, for a bound set relative to today. Absent on create: no response has carried one.
+  // Absent on create, where no response has carried a day yet.
   readonly today?: string;
 }) {
   const [state, formAction, isPending] = useActionState(action, IDLE_MUTATION);

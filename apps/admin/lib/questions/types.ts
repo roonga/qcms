@@ -142,7 +142,6 @@ export interface QuestionDetail {
   readonly slug: string;
   readonly createdAt: string;
   readonly versions: readonly QuestionVersion[];
-  // The server's calendar day, so a bound relative to today never resolves on a browser clock.
   readonly today: string;
 }
 
