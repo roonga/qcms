@@ -1,13 +1,18 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
 import { Alert, Button, Card, TextField } from "@/components/kit";
-import { SettingsPanels } from "@/components/settings-panels";
 import { authFailureMessage } from "@/lib/auth-failure-message";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
 import { MIN_PASSWORD_LENGTH } from "@/lib/server/config";
 import { requireAdminSession } from "@/lib/server/session";
-import { SETTINGS_HEADING_ID, settingsSectionFromParams } from "@/lib/settings-sections";
+import {
+  SETTINGS_HEADING_ID,
+  SETTINGS_SECTIONS,
+  settingsSectionHeadingId,
+  type SettingsSectionId,
+} from "@/lib/settings-sections";
 
 export function generateMetadata(): Metadata {
   return pageMetadata(t("nav.settings"));
@@ -27,12 +32,10 @@ export default async function SettingsPage({
   });
 
   return (
-    <SettingsPanels
-      initial={settingsSectionFromParams(params)}
+    <MyAccountSections
       panels={{
         account: (
-          <section className="qcms-card" aria-labelledby={SETTINGS_HEADING_ID}>
-            <Card padding="md" radius="md" border>
+          <Card padding="md" radius="md" border>
               <div className="flex flex-col gap-3">
                 <p className="text-sm text-(--color-text-muted)">
                   {t("settings.signedInAs", { email: session.email })}
@@ -40,11 +43,9 @@ export default async function SettingsPage({
                 <p className="text-sm text-(--color-text-muted)">{t("settings.lostFactor")}</p>
               </div>
             </Card>
-          </section>
         ),
         "change-password": (
-          <section className="qcms-card" aria-labelledby={SETTINGS_HEADING_ID}>
-            <Card padding="md" radius="md" border>
+          <Card padding="md" radius="md" border>
               <div className="flex flex-col gap-4">
                 <p className="text-sm text-(--color-text-muted)">{t("settings.passwordIntro")}</p>
                 {params.changed !== undefined && (
@@ -82,11 +83,9 @@ export default async function SettingsPage({
                 </form>
               </div>
             </Card>
-          </section>
         ),
         "two-factor": (
-          <section className="qcms-card" aria-labelledby={SETTINGS_HEADING_ID}>
-            <Card padding="md" radius="md" border>
+          <Card padding="md" radius="md" border>
               <div className="flex flex-col gap-3">
                 <p
                   className={
@@ -101,9 +100,9 @@ export default async function SettingsPage({
                 </p>
                 {session.twoFactorEnabled && (
                   <>
-                    <h2 className="text-sm font-semibold text-(--color-text)">
+                    <h3 className="text-sm font-semibold text-(--color-text)">
                       {t("settings.recoveryCodesTitle")}
-                    </h2>
+                    </h3>
                     {codesFailure !== undefined && <Alert variant="error">{codesFailure}</Alert>}
                     <p className="text-sm text-(--color-text-muted)">
                       {t("settings.recoveryCodesIntro")}
@@ -128,9 +127,40 @@ export default async function SettingsPage({
                 )}
               </div>
             </Card>
-          </section>
         ),
       }}
     />
+  );
+}
+
+/** My account: one heading for the screen, and each section a heading of its own on the page. */
+function MyAccountSections({
+  panels,
+}: {
+  readonly panels: Readonly<Record<SettingsSectionId, ReactNode>>;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 id={SETTINGS_HEADING_ID} className="text-xl font-semibold text-(--color-text)">
+        {t("settings.title")}
+      </h1>
+      {SETTINGS_SECTIONS.map((section) => (
+        <section
+          key={section.id}
+          id={section.id}
+          tabIndex={-1}
+          className="qcms-card flex flex-col gap-3"
+          aria-labelledby={settingsSectionHeadingId(section.id)}
+        >
+          <h2
+            id={settingsSectionHeadingId(section.id)}
+            className="text-base font-semibold text-(--color-text)"
+          >
+            {t(section.labelKey)}
+          </h2>
+          {panels[section.id]}
+        </section>
+      ))}
+    </div>
   );
 }
