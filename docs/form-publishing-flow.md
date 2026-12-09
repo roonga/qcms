@@ -123,8 +123,10 @@ rail at all.
 
 **Inside one form, its screens are tabs** at the top of the content: Form details, Rules,
 Preview and Versions in Forms, and Responses, Links, Webhooks and Availability in Operations.
-The rail keeps the row you came from marked. A form's steps, and a question's versions, are
-listed inside their own screen.
+There is no rail inside a form or a question: the tabs and the breadcrumb are the way around
+it. A form's steps, with Add step and each step's menu, are a navigator inside Form details, and
+a question's versions and editor panels are a navigator inside its screen. Publish is in the
+form's heading row and Move form is under its More actions.
 
 **A breadcrumb line heads every screen** with the area, the section and the item, and it is
 the way back to a list. The page heading below it is the screen's only title.
@@ -136,13 +138,14 @@ The icon button at the start of the top bar, or `Alt+Shift+S` outside a text fie
 collapses the rail to a narrow strip. The choice is remembered per browser. Below 1024px the
 rail is a disclosure named Menu instead, and the toggle steps aside.
 
-The agent builder is the one screen without a rail: its top bar group names it and the form
-and carries Exit.
+The agent builder also draws no rail: its top bar group names it and the form and carries
+Exit.
 
 ## Sources
 
 - [Playwright draft-to-test-to-prod journey](../apps/admin/e2e/forms-promotion.pw.ts)
 - [Playwright publishing journey](../apps/admin/e2e/forms-publish.pw.ts)
+- [A form's tabs and step navigator](../apps/admin/e2e/form-tabs.pw.ts)
 - [Production approval tests](../apps/admin/e2e/two-person-rule.pw.ts)
 - [Shell areas, landing and exits](../apps/admin/e2e/shell-modes.pw.ts)
 - [Leaving Operations](../apps/admin/e2e/operations-leave.pw.ts)
