@@ -557,7 +557,7 @@ test("carries one conversation across the form's subtree and out of it, and a re
   await expect(page.getByTestId("qcms-assistant-turns")).toContainText("more detail");
 
   const turns = page.getByTestId("qcms-assistant-turns");
-  await page.locator("aside.qcms-rail").getByRole("link", { name: "Publish", exact: true }).click();
+  await page.getByTestId("qcms-publish-entry").click();
   await page.waitForURL(`**/forms/${FORM_ID}/publish`);
   await expect(turns, "the builder's turns are still here").toContainText("what is on this screen");
   await expect(turns).toContainText("more detail");
