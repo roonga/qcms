@@ -74,9 +74,10 @@ test("1479 puts a 240px navigator beside the editor at --bp-sidebar, and above i
   await page.setViewportSize({ width: SIDEBAR - 1, height: 900 });
   await page.goto(detailPath());
   const below = await boxes(page);
-  expect(below.navBottom, "one pixel below the boundary it sits above the editor").toBeLessThanOrEqual(
-    below.editorTop,
-  );
+  expect(
+    below.navBottom,
+    "one pixel below the boundary it sits above the editor",
+  ).toBeLessThanOrEqual(below.editorTop);
 });
 
 test("1479 draws no rail inside a question, with the version on the heading", async ({ page }) => {
@@ -86,9 +87,10 @@ test("1479 draws no rail inside a question, with the version on the heading", as
     await page.setViewportSize({ width, height: 900 });
     await page.goto(detailPath(`?v=${String(fixture.publishedVersion)}`));
     await expect(page.getByTestId("qcms-question-navigator")).toBeVisible();
-    await expect(page.locator("details.qcms-rail__disclosure"), `no rail at ${String(width)}`).toHaveCount(
-      0,
-    );
+    await expect(
+      page.locator("details.qcms-rail__disclosure"),
+      `no rail at ${String(width)}`,
+    ).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toContainText(
       `Version ${String(fixture.publishedVersion)}`,
     );
@@ -216,10 +218,7 @@ test("2026-09-27 nests the editor's panels under the selected version, and switc
   await expect(nav.locator('[data-nav-panel="preview"]')).toBeVisible();
   await expect(nav.locator('[data-nav-panel="options"]')).toHaveCount(0);
   await expect(nav.locator('[data-nav-panel="messages"]')).toHaveCount(0);
-  await expect(nav.locator("[data-nav-panel]").last()).toHaveAttribute(
-    "data-nav-panel",
-    "preview",
-  );
+  await expect(nav.locator("[data-nav-panel]").last()).toHaveAttribute("data-nav-panel", "preview");
 
   await expect(nav.locator('[data-nav-panel="content"]')).toHaveAttribute("aria-current", "page");
   await expect(field(page, "Label")).toBeVisible();
@@ -372,9 +371,7 @@ test("2026-09-27 badges the panel a refused save names, and lands focus in it", 
   await page.getByRole("main").getByRole("button", { name: "Save draft" }).click();
 
   const nav = page.getByTestId("qcms-question-navigator");
-  await expect(nav.locator('[data-nav-panel="constraints"] [data-issues]')).toHaveText(
-    "1 issue",
-  );
+  await expect(nav.locator('[data-nav-panel="constraints"] [data-issues]')).toHaveText("1 issue");
   await expect(
     nav.locator('[data-nav-panel="content"] [data-issues]'),
     "a panel with nothing refused carries no all-clear either",
@@ -541,17 +538,14 @@ test("1479 badges the panel a refused save names, and states no total in the nav
   await setNumericConstraint(page, t("questions.constraint.minLength"), "3");
   await page.getByRole("main").getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("main").getByText("Draft saved.")).toBeVisible();
-  await expect(
-    nav.locator("[data-issues]"),
-    "an accepted save leaves no badge behind",
-  ).toHaveCount(0);
+  await expect(nav.locator("[data-issues]"), "an accepted save leaves no badge behind").toHaveCount(
+    0,
+  );
 
   await setNumericConstraint(page, t("questions.constraint.maxLength"), "2");
   await page.getByRole("main").getByRole("button", { name: "Save draft" }).click();
 
-  await expect(nav.locator('[data-nav-panel="constraints"] [data-issues]')).toHaveText(
-    "1 issue",
-  );
+  await expect(nav.locator('[data-nav-panel="constraints"] [data-issues]')).toHaveText("1 issue");
 
   await page.goto(detailPath());
   await waitForHydration(page);

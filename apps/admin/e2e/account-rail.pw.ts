@@ -83,9 +83,7 @@ test("1479 holds the same two rows on My account and My access, marking the scre
 
   await railRow(page, "My account").click();
   await expect(page).toHaveURL(/\/settings$/u);
-  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText(
-    "My account",
-  );
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("My account");
 });
 
 test("1479 shows every My account section on the page, each under its own heading", async ({
