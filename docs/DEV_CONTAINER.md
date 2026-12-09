@@ -1,6 +1,6 @@
 # QCMS - Dev container
 
-The dev container is the canonical development environment (ADR-29): one preinstalled Ubuntu 24.04 box with Node 24, pnpm at the `packageManager` pin, Docker access, the GitHub CLI, Playwright's Chromium, zsh, and the Claude Code CLI. Running the host toolchain directly is still fully supported; the container removes the "works on my machine" class of problem, and it is what makes `--permission-mode bypassPermissions` a responsible default for the autonomous loop, because the container is the blast radius.
+The dev container is the canonical development environment (ADR-29): one preinstalled Ubuntu 24.04 box with Node 26, pnpm at the `packageManager` pin, Docker access, the GitHub CLI, Playwright's Chromium, zsh, and the Claude Code CLI. Running the host toolchain directly is still fully supported; the container removes the "works on my machine" class of problem, and it is what makes `--permission-mode bypassPermissions` a responsible default for the autonomous loop, because the container is the blast radius.
 
 **Prerequisites:** Docker (Docker Desktop, or Docker Engine under WSL2/Linux), and either the VS Code **Dev Containers** extension or nothing at all - the CLI route needs no global install.
 
