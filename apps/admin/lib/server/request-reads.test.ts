@@ -107,7 +107,6 @@ vi.mock("./api.ts", () => ({ adminApiFetch }));
 interface RenderReads {
   readonly sessionReads: number;
   readonly formReads: number;
-  readonly validations: number;
 }
 
 async function renderFormScreen(): Promise<RenderReads> {
@@ -117,7 +116,6 @@ async function renderFormScreen(): Promise<RenderReads> {
 
   const { requireAdminSession } = await import("./session.ts");
   const { getForm } = await import("./forms.ts");
-  const { loadFormRail } = await import("./form-rail.ts");
   const { formTitleSubject } = await import("./form-title.ts");
 
   await requireAdminSession();
@@ -128,13 +126,12 @@ async function renderFormScreen(): Promise<RenderReads> {
   await getForm(pageSession, FORM_ID);
 
   const railSession = await requireAdminSession();
-  await loadFormRail(railSession, FORM_ID);
+  await getForm(railSession, FORM_ID);
 
   const paths = adminApiFetch.mock.calls.map(([, path]) => path);
   return {
     sessionReads: proxiedSession.mock.calls.length,
     formReads: paths.filter((path) => path === `/forms/${FORM_ID}`).length,
-    validations: paths.filter((path) => path.endsWith("/draft/validate")).length,
   };
 }
 
@@ -180,22 +177,15 @@ describe("the server reads one render of a form-scoped screen makes", () => {
     expect(await renderFormScreen()).toEqual({
       sessionReads: 1,
       formReads: 1,
-      validations: 1,
     });
   });
 
-  it("made eight calls for the same four answers before the request memo", async () => {
+  it("made seven calls for the same two answers before the request memo", async () => {
     memo.enabled = false;
     expect(await renderFormScreen()).toEqual({
       sessionReads: 4,
       formReads: 3,
-      validations: 1,
     });
-  });
-
-  it("still runs the draft validation per render, which is not a duplicate", async () => {
-    const { validations } = await renderFormScreen();
-    expect(validations).toBe(1);
   });
 });
 

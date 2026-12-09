@@ -42,6 +42,7 @@ export const messages = {
   "action.skipToContent": "Skip to content",
   "action.signIn": "Sign in",
   "action.signOut": "Sign out",
+  "action.moreActions": "More actions",
   "action.verify": "Verify",
   "action.savePassword": "Change password",
   "action.changePassword": "Change password",
@@ -1346,6 +1347,7 @@ export const messages = {
 
   /** Lifecycle controls affect new sessions, never already-pinned sessions. Secure-link URLs are revealed only once because the API does not store bearer tokens. */
   "forms.tab.builder": "Form details",
+  "forms.tabs": "Form sections",
 
   "forms.tab.rules": "Rules",
   "forms.tab.preview": "Preview",

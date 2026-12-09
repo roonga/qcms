@@ -38,7 +38,6 @@ import {
   setGroupPresentation,
 } from "@/lib/forms/draft";
 import { ruleAnchorId, rulesHref, stepAnchorId, stepIssueCounts } from "@/lib/forms/issues";
-import { currentScreenName } from "@/lib/forms/screen-name";
 import { hasSettingsChange, settingsPatch } from "@/lib/forms/settings";
 import {
   isDraftGroup,
@@ -51,7 +50,7 @@ import { t } from "@/lib/i18n/en";
 import { textOf } from "@/lib/questions/definition";
 import type { ReadState } from "@/lib/read-state";
 
-import { AddStepAction } from "@/components/forms/add-step-action";
+import { formDisplayName } from "@/lib/forms/form-name";
 import { AgentProvenanceTag } from "./agent-provenance-tag";
 import { FormSettingsPanel } from "./form-settings-panel";
 import { GroupPanel } from "./group-panel";
@@ -61,6 +60,7 @@ import { concurrentNoticeCookie } from "@/lib/builder-notice";
 
 import { usePublishBuilderRail, type BuilderSelection } from "@/lib/forms/builder-bridge";
 import { StepEditor } from "./step-editor";
+import { StepNavigator } from "./step-navigator";
 import { ValidationPanel } from "./validation-panel";
 import type { AgentAccept, AgentAdopt } from "@/lib/server/forms";
 
@@ -247,8 +247,6 @@ export function FormBuilder({
     }
   }
 
-  const screenName = currentScreenName(selection, draft.steps);
-
   // Compare against confirmed settings; after a save catches up, the empty patch must not schedule another
   // save.
   useEffect(() => {
@@ -311,8 +309,7 @@ export function FormBuilder({
   const counts = stepIssueCounts(issues ?? [], draft);
 
   // Memoize the bridge value: a fresh identity would notify every subscriber on every editor keystroke.
-  usePublishBuilderRail(
-    useMemo(
+  const stepNav = useMemo(
       () => ({
         draft,
         issueCounts: counts,
@@ -361,8 +358,8 @@ export function FormBuilder({
         },
       }),
       [draft, counts, selection, mutate],
-    ),
   );
+  usePublishBuilderRail(stepNav);
 
   /* Reconcile selection after replacing a draft so a deleted selected step cannot leave a blank column. */
   usePublishBuilderAssist(
@@ -450,6 +447,26 @@ export function FormBuilder({
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Wrap the server-rendered node: crossing the client boundary removes React's static-child marker and
+   otherwise produces a keyless child. */}
+      <div className="qcms-page-header">
+        <h1 id="qcms-form-details-heading" className="text-xl font-semibold text-(--color-text)">
+          {t("forms.tab.builder")}
+        </h1>
+        <div className="qcms-page-header__actions" inert={refusedAccept !== undefined}>
+          {formActions}
+        </div>
+      </div>
+      {/* Two help discs ride this line; a tighter gap overlaps their 24px targets (WCAG 2.5.8). */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div>{formMeta}</div>
+        <AmbientSaveStatus
+          isSaving={status === "saving" || settingsSaving}
+          hasFailed={saveError !== undefined || settingsError !== undefined}
+          savedAt={lastSavedAt}
+        />
+      </div>
+
       <SaveNotices paused={paused} saveError={saveError} />
 
       {refusedAccept !== undefined && (
@@ -469,31 +486,12 @@ export function FormBuilder({
           </div>
         )}
 
-        {/* Wrap the server-rendered node: crossing the client boundary removes React's static-child marker and
-   otherwise produces a keyless child. */}
-        {/* The wrapper gives the server node a list position without introducing an empty flex item and its gap. */}
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          {/* The step editor titles itself, so the screen's own title is drawn for the form alone. */}
-          {selection.kind === "form" && (
-            <div className="contents">
-              <h1 className="qcms-visually-hidden">{screenName}</h1>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <AddStepAction />
-            <div>{formActions}</div>
-          </div>
-          {/* Two help discs ride these lines; a tighter gap overlaps their 24px targets (WCAG 2.5.8). */}
-          <div className="flex flex-col items-end gap-2">
-            <div>{formMeta}</div>
-            <AmbientSaveStatus
-              isSaving={status === "saving" || settingsSaving}
-              hasFailed={saveError !== undefined || settingsError !== undefined}
-              savedAt={lastSavedAt}
-            />
-          </div>
-        </div>
-
+        <div className="qcms-form-details">
+          <StepNavigator
+            formName={formDisplayName(textOf(draft.title, draft.defaultLocale), detail.slug)}
+            builder={stepNav}
+          />
+          <div className="qcms-form-details__panel">
         {selection.kind === "form" && (
           <>
             <FormNotices detail={detail} concurrentRead={concurrentNoticeRead} />
@@ -630,6 +628,8 @@ export function FormBuilder({
             )}
           </div>
         )}
+          </div>
+        </div>
       </div>
     </div>
   );

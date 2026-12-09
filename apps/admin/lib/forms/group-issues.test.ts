@@ -12,7 +12,6 @@ import {
   stepOwningAnchor,
 } from "./issues.ts";
 import { stepGridRows } from "./pin-grid.ts";
-import { formSubtreeRail, railStepItems } from "./subtree-rail.ts";
 import type { DraftForm, FormIssue, PinnableQuestion } from "./types.ts";
 
 const LIBRARY: readonly PinnableQuestion[] = [
@@ -319,40 +318,3 @@ describe("the two refusals the admin composes rather than quotes", () => {
   });
 });
 
-describe("the rail tree", () => {
-  it("nests a group under the step that holds it, and badges only the step", () => {
-    const rail = formSubtreeRail({
-      formId: "frm_booking",
-      slug: "booking",
-      title: "Booking",
-      steps: draftWith(9).steps,
-      issueCounts: new Map([["stp_travellers", 2]]),
-      current: { kind: "group", groupId: "grp_passengers" },
-      offersMove: false,
-    });
-
-    expect(rail.children.map((item) => [item.kind, item.key, item.isCurrent])).toStrictEqual([
-      ["step", "step:stp_travellers", false],
-      ["group", "group:grp_passengers", true],
-    ]);
-
-    expect(rail.children.map((item) => item.issueCount)).toStrictEqual([2, 0]);
-    expect(railStepItems(rail).map((item) => item.key)).toStrictEqual(["step:stp_travellers"]);
-  });
-
-  it("points a group row at the anchor the grid and the rail both carry", () => {
-    const rail = formSubtreeRail({
-      formId: "frm_booking",
-      slug: "booking",
-      title: "Booking",
-      steps: draftWith(9).steps,
-      issueCounts: new Map(),
-      current: { kind: "section", section: "preview" },
-      offersMove: false,
-    });
-    const group = rail.children.find((item) => item.kind === "group");
-
-    expect(group?.anchorId).toBe(groupAnchorId("grp_passengers"));
-    expect(group?.href).toBe(`/forms/frm_booking#${groupAnchorId("grp_passengers")}`);
-  });
-});

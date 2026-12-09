@@ -17,6 +17,7 @@ import { formTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
 import { resolvedEnvironment } from "@/lib/server/environments";
+import { moveDestinations } from "@/lib/forms/move";
 import { readOnlyNotice } from "@/lib/forms/role-states";
 import { getForm, loadPinnableQuestions } from "@/lib/server/forms";
 import { readMyAccess } from "@/lib/server/membership";
@@ -94,6 +95,10 @@ export default async function FormBuilderPage({
     );
   }
 
+  const access = await readMyAccess(session);
+  const offersMove =
+    access.ok && moveDestinations(access.data.workspaces, form.workspaceId).length > 0;
+
   return (
     <div className="flex flex-col gap-6">
       {!library.ok && (
@@ -121,6 +126,7 @@ export default async function FormBuilderPage({
             workflow={form.workflow}
             formId={form.formId}
             buildHref={agentAuthoringEnabled() ? builderPath(form.formId) : undefined}
+            offersMove={offersMove}
           />
         }
         saveDraft={saveDraftAction.bind(null, form.formId)}
