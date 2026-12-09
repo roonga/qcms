@@ -113,41 +113,41 @@ export default async function QuestionDetailPage({
           panels={panels}
           panel={panel}
         />
-      {/* The editor keeps the 720 its POC draws while the head and the facts take the outer cap
+        {/* The editor keeps the 720 its POC draws while the head and the facts take the outer cap
    (`plan/admin-design-contracts.md`: the drawn inner number rides on the element). */}
-      <div className="qcms-editor-column qcms-card">
-        <Card padding="md" radius="md" border>
-          <div className="flex flex-col gap-4">
-            {/* Key by version: soft navigation otherwise preserves the previous editor state under the new version's
+        <div className="qcms-editor-column qcms-card">
+          <Card padding="md" radius="md" border>
+            <div className="flex flex-col gap-4">
+              {/* Key by version: soft navigation otherwise preserves the previous editor state under the new version's
    URL. */}
-            <QuestionEditor
-              key={`${detail.data.questionId}:${String(selected.version)}`}
-              mode="edit"
-              action={saveDraftAction}
-              initialSlug={detail.data.slug}
-              initialDefinition={selected.definition}
-              version={selected.version}
-              isFrozen={isFrozen}
-              isDeprecated={selected.status === "deprecated"}
-              addressedPanel={panel}
-              // Compile preview server-side and pass the finished subtree into the client editor.
-              preview={
-                preview.ok ? (
-                  <QuestionPreview
-                    preview={preview.data}
-                    resetKey={selected.version}
-                    defaultTheme={previewPortalTheme()}
-                  />
-                ) : (
-                  <Alert variant="warning">
-                    {t("questions.preview.unavailable", { message: preview.message })}
-                  </Alert>
-                )
-              }
-            />
-          </div>
-        </Card>
-      </div>
+              <QuestionEditor
+                key={`${detail.data.questionId}:${String(selected.version)}`}
+                mode="edit"
+                action={saveDraftAction}
+                initialSlug={detail.data.slug}
+                initialDefinition={selected.definition}
+                version={selected.version}
+                isFrozen={isFrozen}
+                isDeprecated={selected.status === "deprecated"}
+                addressedPanel={panel}
+                // Compile preview server-side and pass the finished subtree into the client editor.
+                preview={
+                  preview.ok ? (
+                    <QuestionPreview
+                      preview={preview.data}
+                      resetKey={selected.version}
+                      defaultTheme={previewPortalTheme()}
+                    />
+                  ) : (
+                    <Alert variant="warning">
+                      {t("questions.preview.unavailable", { message: preview.message })}
+                    </Alert>
+                  )
+                }
+              />
+            </div>
+          </Card>
+        </div>
       </div>
     </div>
   );

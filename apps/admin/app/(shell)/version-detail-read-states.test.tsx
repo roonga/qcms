@@ -53,8 +53,6 @@ const UPSTREAM_FAILURE = { ok: false, code: "http_503", message: "upstream said 
 let formDetailResult: unknown = { ok: true, data: FORM_DETAIL };
 let versionResult: unknown = { ok: true, data: SNAPSHOT };
 
-vi.mock("@/components/forms/rail-steps", () => ({ RailSteps: () => null }));
-
 vi.mock("@/lib/i18n/en", () => ({
   t: (key: string, params?: Readonly<Record<string, string | number>>) =>
     params === undefined ? key : `${key}(${Object.values(params).join(",")})`,
@@ -75,12 +73,6 @@ vi.mock("@/components/forms/version-view", () => ({
   VersionView: () => <div data-testid="qcms-version-view-stub" />,
 }));
 
-vi.mock("@/components/forms/form-subtree-rail", () => ({
-  FormSubtreeRail: ({ current }: { current: { readonly section?: string } }) => (
-    <nav data-testid="qcms-rail-stub" data-current={current.section} />
-  ),
-}));
-
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -97,18 +89,9 @@ vi.mock("@/lib/server/config", () => ({
   secureCookies: () => false,
 }));
 
-/* Mock both specifiers: the page uses the alias, while the real form-rail loader imports its relative
-   neighbor. */
-/* The form rail asks which workspaces the caller holds Edit forms in, to decide whether it
-   offers Move form. */
-vi.mock("@/lib/server/membership", () => ({
-  readMyAccess: () => Promise.resolve({ ok: true, data: { workspaces: [] } }),
-}));
-
 vi.mock("@/lib/server/forms", () => ({
   getForm: () => Promise.resolve(formDetailResult),
   getFormVersion: () => Promise.resolve(versionResult),
-  validateDraft: () => Promise.resolve({ ok: true, data: { valid: true, issues: [] } }),
 }));
 
 const PARAMS = { formId: "frm_one", version: "7" };
@@ -116,16 +99,6 @@ const PARAMS = { formId: "frm_one", version: "7" };
 async function renderVersionDetail(): Promise<string> {
   const { default: Page } = await import("./forms/[formId]/versions/[version]/page.tsx");
   return renderToStaticMarkup(await Page({ params: Promise.resolve(PARAMS) }));
-}
-
-async function renderRail(): Promise<string> {
-  const { FormRailSlot } = await import("./@rail/forms/[formId]/rail-slot.tsx");
-  return renderToStaticMarkup(
-    await FormRailSlot({
-      params: Promise.resolve(PARAMS),
-      current: { kind: "section", section: "versions" },
-    }),
-  );
 }
 
 beforeEach(() => {
@@ -195,24 +168,5 @@ describe("the success path, unchanged", () => {
     expect(html).toContain("forms.history.backToHistory");
     expect(html).toContain('data-testid="qcms-version-view-stub"');
     expect(html).not.toContain('data-testid="qcms-alert"');
-  });
-});
-
-describe("the rail beside the same URL (issues 561, 614)", () => {
-  it("is untouched by a failed version read, because it never reads the version", async () => {
-    versionResult = UPSTREAM_FAILURE;
-
-    const html = await renderRail();
-
-    expect(html).toContain('data-testid="qcms-rail-stub"');
-    expect(html).toContain('data-current="versions"');
-  });
-
-  it("degrades to nothing when the form read fails, leaving the screen's alert to speak", async () => {
-    formDetailResult = UPSTREAM_FAILURE;
-
-    const html = await renderRail();
-
-    expect(html).toBe("");
   });
 });

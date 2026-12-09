@@ -39,7 +39,11 @@ export function FormActions({
         )}
         {canPublish ? (
           <HeadingMarker control="builder.publish">
-            <Link className="qcms-button-link" data-testid="qcms-publish-entry" href={`${base}/publish`}>
+            <Link
+              className="qcms-button-link"
+              data-testid="qcms-publish-entry"
+              href={`${base}/publish`}
+            >
               {t("forms.versions.publishEntry")}
             </Link>
           </HeadingMarker>
@@ -51,7 +55,9 @@ export function FormActions({
           </span>
         )}
         <MoreActions
-          items={offersMove ? [{ id: "move", label: t("forms.tab.move"), href: `${base}/move` }] : []}
+          items={
+            offersMove ? [{ id: "move", label: t("forms.tab.move"), href: `${base}/move` }] : []
+          }
         />
       </div>
 

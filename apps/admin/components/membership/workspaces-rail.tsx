@@ -57,12 +57,11 @@ export function WorkspacesRail({
             sections: (
               <RailTree
                 items={WORKSPACE_RAIL_SECTIONS.map((entry) => ({
-                    key: `section:${entry}`,
-                    href: workspaceSectionHref(workspace.workspaceId, entry),
-                    label: t(WORKSPACE_SECTION_LABELS[entry]),
-                    current: section !== undefined && entry === workspaceRailSection(section),
-                  }),
-                )}
+                  key: `section:${entry}`,
+                  href: workspaceSectionHref(workspace.workspaceId, entry),
+                  label: t(WORKSPACE_SECTION_LABELS[entry]),
+                  current: section !== undefined && entry === workspaceRailSection(section),
+                }))}
               />
             ),
           })}

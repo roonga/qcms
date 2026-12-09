@@ -36,13 +36,13 @@ describe("the route-to-cap table", () => {
     expect(Object.values(MEASURE_BY_ROUTE)).not.toContain("default");
   });
 
-  it("counts the drawings: twelve at 1600, ten at 40rem, eight at 1080", () => {
+  it("counts the drawings: thirteen at 1600, nine at 40rem, eight at 1080", () => {
     const measures = Object.values(MEASURE_BY_ROUTE);
     const count = (measure: string) => measures.filter((value) => value === measure).length;
 
-    expect(count("wide")).toBe(12);
+    expect(count("wide")).toBe(13);
 
-    expect(count("prose")).toBe(10);
+    expect(count("prose")).toBe(9);
 
     expect(count("list")).toBe(8);
 

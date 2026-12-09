@@ -120,9 +120,6 @@ vi.mock("@/lib/server/membership", () => ({
 vi.mock("@/components/forms/public-form-link", () => ({
   PublicFormLink: () => <div data-testid="qcms-public-link-stub" />,
 }));
-vi.mock("@/lib/forms/screen-name", () => ({
-  currentScreenName: () => "Form details",
-}));
 vi.mock("@/lib/server/config", () => ({ portalBaseUrl: () => undefined }));
 vi.mock("@/lib/ops/unexpected", () => ({ unexpected: () => "ops.error.unexpected" }));
 

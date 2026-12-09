@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { messages } from "./i18n/en.js";
-import { SETTINGS_SECTION_IDS, SETTINGS_SECTIONS, settingsSectionHeadingId } from "./settings-sections.js";
+import {
+  SETTINGS_SECTION_IDS,
+  SETTINGS_SECTIONS,
+  settingsSectionHeadingId,
+} from "./settings-sections.js";
 
 describe("the sections of My account", () => {
   it("carries three sections with unique ids and real catalog keys", () => {

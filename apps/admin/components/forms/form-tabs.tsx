@@ -19,11 +19,7 @@ export function FormTabs({
   if (current === undefined) return <>{children}</>;
   return (
     <Tabs selectedKey={current} keyboardActivation="manual" className="flex min-w-0 flex-col gap-6">
-      <TabList
-        aria-label={t("forms.tabs")}
-        className="qcms-tabstrip"
-        data-testid="qcms-form-tabs"
-      >
+      <TabList aria-label={t("forms.tabs")} className="qcms-tabstrip" data-testid="qcms-form-tabs">
         {FORM_TABS.map((tab) => (
           <Tab
             key={tab}

@@ -212,15 +212,12 @@ describe("an area's rail", () => {
     expect(screen.queryByTestId("qcms-rail-context")).toBeNull();
   });
 
-  it("offers no Archive on an installation with one workspace", () => {
+  it("offers no Archive row, keeping Settings current on the Archive workspace screen", () => {
     render(
-      <WorkspacesRail
-        workspace={{ workspaceId: "org_a", name: "Alpha" }}
-        section="audit"
-        archivable={false}
-      />,
+      <WorkspacesRail workspace={{ workspaceId: "org_a", name: "Alpha" }} section="archive" />,
     );
     const rail = screen.getByTestId("qcms-workspaces-rail");
     expect(rail.querySelector('[data-rail-item="section:archive"]')).toBeNull();
+    expect(within(rail).getByRole("link", { current: "page" }).textContent).toBe("Settings");
   });
 });

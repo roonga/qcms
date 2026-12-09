@@ -75,6 +75,16 @@ async function unavailableHere(
   );
 }
 
+/** Erase responses is offered here when this environment's cells admit it, whatever the list read said. */
+async function offersErase(
+  session: Awaited<ReturnType<typeof requireAdminSession>>,
+  formId: string,
+): Promise<boolean> {
+  const environment = shownEnvironment(await resolvedEnvironment(session));
+  if (environment === undefined) return false;
+  return heldFormContexts(await formCellsHeld(session, formId, environment)).includes("erase");
+}
+
 export default async function FormResponsesPage({
   params,
   searchParams,
@@ -88,15 +98,11 @@ export default async function FormResponsesPage({
 
   const { applied, request, hasFilters, ignored, page } = parseResponseQuery(query);
 
-  const [detail, firstRead, resolved] = await Promise.all([
+  const [detail, firstRead, erasable] = await Promise.all([
     getForm(session, formId),
     listResponses(session, formId, { ...request, page }),
-    resolvedEnvironment(session),
+    offersErase(session, formId),
   ]);
-  const environment = shownEnvironment(resolved);
-  const erasable =
-    environment !== undefined &&
-    heldFormContexts(await formCellsHeld(session, formId, environment)).includes("erase");
 
   // The total is known only after the first read, so clamping a nonempty result may require a second read.
   const clamp = firstRead.ok

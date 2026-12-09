@@ -34,17 +34,17 @@ export default async function NewQuestionPage() {
         <QuestionPanelJumpList
           panels={questionPanels(blankDefinition("shortText", ""), { locale: appLocale() })}
         />
-      <div className="qcms-editor-column qcms-card">
-        <Card padding="md" radius="md" border>
-          <QuestionEditor
-            mode="create"
-            action={createQuestionAction}
-            initialSlug=""
-            initialDefinition={blankDefinition("shortText", "")}
-            version={1}
-          />
-        </Card>
-      </div>
+        <div className="qcms-editor-column qcms-card">
+          <Card padding="md" radius="md" border>
+            <QuestionEditor
+              mode="create"
+              action={createQuestionAction}
+              initialSlug=""
+              initialDefinition={blankDefinition("shortText", "")}
+              version={1}
+            />
+          </Card>
+        </div>
       </div>
     </div>
   );
