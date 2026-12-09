@@ -240,9 +240,6 @@ export function LibraryPicker({
         )}
 
         <div className="qcms-picker__footer">
-          <Button variant="ghost" size="md" onPress={dismiss}>
-            {t("forms.picker.cancel")}
-          </Button>
           {library.ok && (
             <Button
               variant="primary"
@@ -259,6 +256,9 @@ export function LibraryPicker({
                   )}
             </Button>
           )}
+          <Button variant="ghost" size="md" onPress={dismiss}>
+            {t("forms.picker.cancel")}
+          </Button>
         </div>
       </div>
     </Dialog>
