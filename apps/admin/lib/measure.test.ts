@@ -88,14 +88,13 @@ describe("the route-to-cap table", () => {
     expect(Object.values(MEASURE_CLASS)).not.toContain("max-w-measure-queue");
   });
 
-  it("gives both screens of `settings-newquestion-poc.html` its 40rem `.page-main`", () => {
+  it("gives My account and New form the 40rem `.page-main`", () => {
     expect(MEASURE_BY_ROUTE["/settings"]).toBe("prose");
-    expect(MEASURE_BY_ROUTE["/questions/new"]).toBe("prose");
+    expect(MEASURE_BY_ROUTE["/forms/new"]).toBe("prose");
   });
 
-  it("gives the new-form screen the same 40rem, because a POC ruled it the same screen", () => {
-    expect(MEASURE_BY_ROUTE["/forms/new"]).toBe(MEASURE_BY_ROUTE["/questions/new"]);
-    expect(MEASURE_BY_ROUTE["/forms/new"]).toBe("prose");
+  it("widens New question for its panel jump list, as it does a question's own screen", () => {
+    expect(MEASURE_BY_ROUTE["/questions/new"]).toBe(MEASURE_BY_ROUTE["/questions/[questionId]"]);
   });
 
   it("gives both screens of `library-lists-poc.html` its 1080px `.main`", () => {
@@ -122,7 +121,7 @@ describe("resolving a live pathname to a cap", () => {
   });
 
   it("prefers a literal segment over a dynamic one, the way Next resolves them", () => {
-    expect(measureFor("/questions/new")).toBe("prose");
+    expect(measureFor("/questions/new")).toBe("wide");
     expect(measureFor("/questions/q_full_name")).toBe("wide");
     expect(measureFor("/responses/erasures")).toBe("log");
     expect(measureFor("/responses")).toBe("list");

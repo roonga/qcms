@@ -486,12 +486,12 @@ export function FormBuilder({
           </div>
         )}
 
-        <div className="qcms-form-details">
+        <div className="qcms-navigated">
           <StepNavigator
             formName={formDisplayName(textOf(draft.title, draft.defaultLocale), detail.slug)}
             builder={stepNav}
           />
-          <div className="qcms-form-details__panel">
+          <div className="qcms-navigated__panel">
         {selection.kind === "form" && (
           <>
             <FormNotices detail={detail} concurrentRead={concurrentNoticeRead} />

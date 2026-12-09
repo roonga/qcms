@@ -8,24 +8,29 @@ import {
 } from "@/lib/questions/editor-bridge";
 import type { QuestionPanel, QuestionPanelId } from "@/lib/questions/panels";
 
-/* Prevent native fragment focus so activating panel navigation keeps keyboard focus on the rail row. */
+/**
+ * The editor's panels as navigator rows. `select` opens one panel in place and keeps focus on the
+ * row; `jump` is New question's list, where every panel is drawn and a row moves to its section.
+ */
 export function QuestionPanelRows({
   panels,
   selected,
+  mode = "select",
 }: {
   readonly panels: readonly QuestionPanel[];
-  readonly selected: QuestionPanelId;
+  readonly selected?: QuestionPanelId;
+  readonly mode?: "select" | "jump";
 }) {
   const live = useQuestionPanels();
   const rows = live?.panels ?? panels;
   const counts = live?.issueCounts;
-  const open = useQuestionPanel(selected);
+  const open = useQuestionPanel(selected ?? "content");
 
   return (
     <ul
-      className="qcms-rail__group qcms-rail__group--panels"
+      className="qcms-navigator__group qcms-navigator__group--panels"
       aria-label={t("questions.rail.panels")}
-      data-rail-group="panels"
+      data-nav-group="panels"
     >
       {rows.map((panel) => {
         const issueCount = counts?.get(panel.id) ?? 0;
@@ -33,14 +38,15 @@ export function QuestionPanelRows({
           <li key={panel.id}>
             <a
               href={`#${panel.anchorId}`}
-              className="qcms-rail__link qcms-rail__link--stacked"
-              data-rail-item={`panel:${panel.id}`}
+              className="qcms-navigator__link qcms-navigator__link--stacked"
+              data-nav-item={`panel:${panel.id}`}
               // Only the open question panel is mounted, so aria-controls cannot name ids for every panel row.
-              aria-current={panel.id === open ? "page" : undefined}
-              data-rail-panel={panel.id}
-              // Prevent native fragment navigation: its focusable target would take focus away from the rail row.
+              aria-current={mode === "select" && panel.id === open ? "page" : undefined}
+              data-nav-panel={panel.id}
               onClick={(event) => {
+                if (mode === "jump") return;
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                // Native fragment navigation would move focus off this row onto the panel.
                 event.preventDefault();
                 chooseQuestionPanel(panel.id);
                 const url = new URL(window.location.href);
@@ -48,19 +54,32 @@ export function QuestionPanelRows({
                 window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
               }}
             >
-              <span className="qcms-rail__row">
+              <span className="qcms-navigator__line">
                 <span>{panel.label}</span>
                 {issueCount > 0 && (
-                  <span className="qcms-tag qcms-tag--draft" data-rail-issues={issueCount}>
+                  <span className="qcms-tag qcms-tag--draft" data-issues={issueCount}>
                     {tPlural("questions.rail.issuesOne", "questions.rail.issues", issueCount)}
                   </span>
                 )}
               </span>
-              <span className="qcms-rail__sub">{panel.digest}</span>
+              <span className="qcms-navigator__sub">{panel.digest}</span>
             </a>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** New question's jump list: every panel is on the page, so a row moves there. */
+export function QuestionPanelJumpList({ panels }: { readonly panels: readonly QuestionPanel[] }) {
+  return (
+    <nav
+      className="qcms-navigator"
+      aria-label={t("questions.rail.panels")}
+      data-testid="qcms-question-navigator"
+    >
+      <QuestionPanelRows panels={panels} mode="jump" />
+    </nav>
   );
 }

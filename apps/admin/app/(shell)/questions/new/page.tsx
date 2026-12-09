@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 
 import { Card } from "@/components/kit";
 import { QuestionEditor } from "@/components/questions/question-editor";
+import { QuestionPanelJumpList } from "@/components/questions/question-panel-rows";
 import { QuestionSave } from "@/components/questions/question-save";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
 import { blankDefinition } from "@/lib/questions/definition";
+import { questionPanels } from "@/lib/questions/panels";
+import { appLocale } from "@/lib/server/config";
 import { requireAdminSession } from "@/lib/server/session";
 
 import { createQuestionAction } from "../actions";
@@ -27,7 +30,11 @@ export default async function NewQuestionPage() {
           <QuestionSave mode="create" />
         </div>
       </div>
-      <div className="qcms-card">
+      <div className="qcms-navigated">
+        <QuestionPanelJumpList
+          panels={questionPanels(blankDefinition("shortText", ""), { locale: appLocale() })}
+        />
+      <div className="qcms-editor-column qcms-card">
         <Card padding="md" radius="md" border>
           <QuestionEditor
             mode="create"
@@ -37,6 +44,7 @@ export default async function NewQuestionPage() {
             version={1}
           />
         </Card>
+      </div>
       </div>
     </div>
   );

@@ -51,7 +51,8 @@ export const MEASURE_BY_ROUTE = {
   /** question-editor-poc.html draws outer 1600 and inner editor-column 720; the inner element owns its own width. */
   "/questions/[questionId]": "wide",
 
-  "/questions/new": "prose",
+  /** The panel jump list sits beside the editor, which keeps its own 720 inner column. */
+  "/questions/new": "wide",
 
   "/me/access": "prose",
   "/operations": "list",

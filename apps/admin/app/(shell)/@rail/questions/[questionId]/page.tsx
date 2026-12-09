@@ -1,37 +1,8 @@
-import { QuestionVersionsRail } from "@/components/questions/question-versions-rail";
-import { questionPanelState } from "@/lib/questions/panels";
-import { selectVersion } from "@/lib/questions/version-rail";
-import { appLocale } from "@/lib/server/config";
-import { loadQuestionRail } from "@/lib/server/question-rail";
+import { RailCrumbsOnly } from "@/components/rail-frame";
 import { requireAdminSession } from "@/lib/server/session";
 
-/* The page and rail are separate trees, so both derive the selected version and panel from the same URL
-   helpers. */
-export default async function QuestionDetailRail({
-  params,
-  searchParams,
-}: {
-  readonly params: Promise<{ questionId: string }>;
-  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const session = await requireAdminSession();
-  const { questionId } = await params;
-
-  const rail = await loadQuestionRail(session, questionId);
-  if (rail === null) return null;
-
-  const query = await searchParams;
-  const selected = selectVersion(rail.versions, query["v"]);
-  if (selected === undefined) return null;
-  const { panels, panel } = questionPanelState(selected.definition, query, appLocale());
-
-  return (
-    <QuestionVersionsRail
-      questionId={rail.questionId}
-      versions={rail.versions}
-      selected={selected.version}
-      panels={panels}
-      panel={panel}
-    />
-  );
+/* Inside one question there is no rail: its versions and panels are a navigator in the screen. */
+export default async function QuestionDetailRail() {
+  await requireAdminSession();
+  return <RailCrumbsOnly />;
 }

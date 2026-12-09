@@ -148,7 +148,6 @@ async function renderQuestionScreen(): Promise<QuestionRenderReads> {
 
   const { requireAdminSession } = await import("./session.ts");
   const { getPreview, getQuestion } = await import("./questions.ts");
-  const { loadQuestionRail } = await import("./question-rail.ts");
 
   await requireAdminSession();
 
@@ -156,9 +155,6 @@ async function renderQuestionScreen(): Promise<QuestionRenderReads> {
   const detail = await getQuestion(pageSession, QUESTION_ID);
   const selected = detail.ok ? (detail.data.versions.at(-1)?.version ?? 1) : 1;
   await getPreview(pageSession, QUESTION_ID, selected);
-
-  const railSession = await requireAdminSession();
-  await loadQuestionRail(railSession, QUESTION_ID);
 
   const paths = adminApiFetch.mock.calls.map(([, path]) => path);
   return {
@@ -202,11 +198,11 @@ describe("the server reads one render of the question detail screen makes", () =
     });
   });
 
-  it("made six calls for the same three answers before the request memo", async () => {
+  it("made four calls for the same three answers before the request memo", async () => {
     memo.enabled = false;
     expect(await renderQuestionScreen()).toEqual({
-      sessionReads: 3,
-      questionReads: 2,
+      sessionReads: 2,
+      questionReads: 1,
       previews: 1,
     });
   });
