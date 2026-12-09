@@ -8,7 +8,6 @@ export interface SettingsSection {
 
 export const SETTINGS_SECTION_IDS = {
   account: "account",
-  // eslint-disable-next-line sonarjs/no-hardcoded-passwords -- a URL fragment, not a credential
   changePassword: "change-password",
   twoFactor: "two-factor",
 } as const;

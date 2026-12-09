@@ -51,8 +51,13 @@ function archivePanel(page: Page): Locator {
   return page.locator('section[aria-labelledby="qcms-archive-heading"]');
 }
 
+/** Archive workspace is a sub-action of Settings, so every visit goes through its More actions. */
 async function openArchive(page: Page, workspaceId: string): Promise<void> {
-  await page.goto(`/workspaces/${workspaceId}/archive`);
+  await page.goto(`/workspaces/${workspaceId}/settings`);
+  await waitForHydration(page);
+  await openMenu(page.getByRole("button", { name: "More actions", exact: true }));
+  await page.getByRole("menuitem", { name: "Archive workspace", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${workspaceId}/archive$`, "u"));
   await waitForHydration(page);
 }
 
@@ -118,7 +123,8 @@ test("the archived workspace reads as archived and refuses a new form", async ({
   test.setTimeout(300_000);
   await signInWithTotp(page, ADMIN, adminSecret);
 
-  await openArchive(page, closing.workspaceId);
+  await page.goto(`/workspaces/${closing.workspaceId}/archive`);
+  await waitForHydration(page);
   await expect(
     archivePanel(page).getByText("This workspace is archived. There is no unarchive."),
   ).toBeVisible();

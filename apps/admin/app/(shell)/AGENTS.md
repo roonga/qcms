@@ -17,14 +17,13 @@ running anything.
 | `apps/admin/lib/page-title.test.ts`         | The route in the restated tree list. The page itself needs a `generateMetadata` built through `pageMetadata`, or its browser tab is the layout's one static title.                                              |
 | `apps/admin/lib/rail-routes.test.ts`        | A slot page at `apps/admin/app/(shell)/@rail/<route>/page.tsx`, returning `NoRailSection` when the screen carries no rail, and the route named in `CURRENT_SECTION`, in `NO_SECTION` or in the `withRail` list. |
 | `apps/admin/e2e/measure.pw.ts`              | The screen in `screens()`, with the cap it takes, in route order.                                                                                                                                               |
-| `apps/admin/e2e/rail-screens.pw.ts`         | **The editor's screens of one form only.** The screen in `screens()`, with the rail row it marks and the browser tab it names.                                                                                  |
+| `apps/admin/e2e/form-tabs.pw.ts`            | **The editor's screens of one form only.** The screen in `screens()`, with the tab it marks and the browser tab it names.                                                                                       |
 | `apps/admin/e2e/operations-form-rail.pw.ts` | **One form's operational screens only**, under `/operations/forms/[formId]`. The same row, in that spec's own `screens()`.                                                                                      |
 
-The last two are **one place**, asked of whichever rail the screen sits beside. A screen
-about one form is either authoring or operational (Code Owner, 2026-11-02): the editor's rail
-nests the form's steps under its own row, and the Operations rail marks the form itself while
-its own screens are tabs above them, so a row in the wrong sweep asserts a rail the screen
-does not have. A
+The last two are **one place**, asked of whichever frame the screen sits in. A screen
+about one form is either authoring or operational: the editor's screens are tabs with no rail,
+and the Operations rail marks the form itself while its own screens are tabs above them, so a
+row in the wrong sweep asserts a frame the screen does not have. A
 screen about no form is in neither, which is why the place is asked per route rather than
 waived per screen.
 

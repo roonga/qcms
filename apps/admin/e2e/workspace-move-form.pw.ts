@@ -5,7 +5,6 @@ import { API_BASE_URL, FIXED_INTERNAL_TOKEN } from "../../portal/e2e/support/har
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, openMenu, signInWithTotp, warmSignIn } from "./support/flow.js";
-import { openRail } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import {
   auditDetails,
@@ -141,17 +140,23 @@ test("the sign-in screen is served before anything types into it", async ({ page
   await warmSignIn(page);
 });
 
-test("the rail offers Move form, and the preview names the affected people by name", async ({
+test("More actions offers Move form, and the preview names the affected people by name", async ({
   page,
 }) => {
   test.setTimeout(300_000);
   moverSecret = await enrollNewAdmin(page, MOVER);
-  await openMove(page, previewForm);
-
-  await openRail(page);
-  await expect(page.locator('[data-rail-item="section:move"]')).toHaveAttribute(
-    "aria-current",
-    "page",
+  await page.goto(`/forms/${previewForm}`);
+  await waitForHydration(page);
+  await page
+    .getByTestId("qcms-form-actions")
+    .getByRole("button", { name: "More actions", exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: "Move form", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/forms/${previewForm}/move$`, "u"));
+  await waitForHydration(page);
+  await expect(page.locator('[data-tab-item="section:builder"]')).toHaveAttribute(
+    "aria-selected",
+    "true",
   );
 
   // The chooser never offers the form's own workspace, so the screen cannot ask for the move

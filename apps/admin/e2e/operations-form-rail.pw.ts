@@ -3,7 +3,7 @@ import { environmentLabel } from "../lib/environment.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { chooseEnvironment, environmentChip } from "./support/environment.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, openMenu, signInWithTotp } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { ERASE_ITEM, moreActions, submitResponse } from "./support/ops.js";
 
@@ -11,8 +11,8 @@ const PROD_SHOWN = environmentLabel("prod");
 
 /**
  * One form's operational screens in a browser: the area's rail beside them, the tabs at the
- * top of them, and the journey a response viewer walks. The editor's rail is swept by
- * `rail-screens.pw.ts` instead.
+ * top of them, and the journey a response viewer walks. The editor's tabs are swept by
+ * `form-tabs.pw.ts` instead.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -74,7 +74,7 @@ function screens(): readonly Screen[] {
     },
     {
       path: `/operations/forms/${FORM_ID}/erase`,
-      current: "section:erase",
+      current: "section:responses",
       title: `Erase: ${SLUG} - QCMS`,
     },
   ];
@@ -346,7 +346,7 @@ test("a response viewer reaches Operations, a form's responses and one response"
   await expect(moreActions(page)).toHaveCount(0);
 });
 
-test("an owner erases one response by its session id from the form's Erase screen", async ({
+test("an owner erases one response by its session id, reaching Erase from Responses' More actions", async ({
   page,
 }) => {
   test.setTimeout(600_000);
@@ -354,17 +354,21 @@ test("an owner erases one response by its session id from the form's Erase scree
   await signInWithTotp(page, OPERATOR, operatorSecret);
   await chooseEnvironment(page, "prod");
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
-  // A tab is a client control: press it before the strip is listening and the press reaches
-  // nothing.
   await waitForHydration(page);
 
-  // The owner holds the erase cell in prod, so the tabs offer the screen beside Availability.
-  await page
-    .getByTestId("qcms-operations-form-tabs")
-    .locator('[data-tab-item="section:erase"]')
-    .click();
+  // The owner holds the erase cell in prod, so Responses offers Erase responses as a sub-action.
+  await expect(
+    page.getByTestId("qcms-operations-form-tabs").locator('[data-tab-item="section:erase"]'),
+    "Erase is not a tab",
+  ).toHaveCount(0);
+  await openMenu(moreActions(page));
+  await page.getByRole("menuitem", { name: "Erase responses", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/operations/forms/${FORM_ID}/erase$`, "u"));
   await waitForHydration(page);
+  await expect(
+    page.getByTestId("qcms-operations-form-tabs").locator('[data-tab-item="section:responses"]'),
+    "the Erase screen keeps Responses current",
+  ).toHaveAttribute("aria-selected", "true");
 
   const known = page.getByTestId("qcms-known-target-erasure");
   await known.getByRole("textbox", { name: "Session id" }).fill("ses_neverexisted");
@@ -390,7 +394,7 @@ test("an owner erases one response by its session id from the form's Erase scree
   await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
 });
 
-test("a response viewer is offered no Erase tab, and its address offers nothing", async ({
+test("a response viewer is offered no Erase responses, and its address offers nothing", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -401,6 +405,7 @@ test("a response viewer is offered no Erase tab, and its address offers nothing"
   await expect(
     page.getByTestId("qcms-operations-form-tabs").locator('[data-tab-item="section:erase"]'),
   ).toHaveCount(0);
+  await expect(moreActions(page), "Responses offers the viewer no More actions").toHaveCount(0);
 
   await page.goto(`/operations/forms/${FORM_ID}/erase`);
   await expect(page.getByTestId("qcms-known-target-erasure")).toHaveCount(0);

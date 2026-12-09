@@ -550,9 +550,9 @@ test("a consent draft previews before and after the agreement is written", async
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
-  // The rail says the agreement is unwritten, and the preview still has to render a
+  // The navigator says the agreement is unwritten, and the preview still has to render a
   // control rather than an empty card: the admin recompiles the draft to draw it.
-  await expect(page.locator('[data-rail-panel="booleanLabels"]')).toContainText(
+  await expect(page.locator('[data-nav-panel="booleanLabels"]')).toContainText(
     t("questions.panel.consentLabelNone"),
   );
   await openPanel(page, "preview");
@@ -636,7 +636,7 @@ test("errors from the API are readable, and land on the field that caused them",
   await setNumericConstraint(page, t("questions.constraint.minLength"), "10");
   await setNumericConstraint(page, t("questions.constraint.maxLength"), "5");
 
-  await expect(page.locator('[data-rail-panel="messages"]')).toBeVisible();
+  await expect(page.locator('[data-nav-panel="messages"]')).toBeVisible();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(alert).toContainText("The engine rejected this draft");
 
@@ -738,7 +738,7 @@ test("a frozen number version renders cleanly with its bounds saved", async ({ p
   await setNumericConstraint(page, "Smallest value", "1");
   await setNumericConstraint(page, "Largest value", "10");
 
-  await expect(page.locator('[data-rail-panel="messages"]')).toBeVisible();
+  await expect(page.locator('[data-nav-panel="messages"]')).toBeVisible();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
@@ -784,7 +784,7 @@ test("a validation message inherits until it is written, then round-trips (048)"
   await openPanel(page, "constraints");
 
   await expect(field(page, TOO_SHORT)).toHaveCount(0);
-  await expect(page.locator('[data-rail-panel="messages"]')).toHaveCount(0);
+  await expect(page.locator('[data-nav-panel="messages"]')).toHaveCount(0);
 
   await setNumericConstraint(page, t("questions.constraint.minLength"), "8");
   await openPanel(page, "messages");
@@ -814,7 +814,7 @@ test("a validation message inherits until it is written, then round-trips (048)"
   await openPanel(page, "constraints");
   await setNumericConstraint(page, t("questions.constraint.minLength"), "");
   await expect(field(page, TOO_SHORT)).toHaveCount(0);
-  await expect(page.locator('[data-rail-panel="messages"]')).toHaveCount(0);
+  await expect(page.locator('[data-nav-panel="messages"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await page.reload();
@@ -859,7 +859,9 @@ test("the type picker is locked once the question exists", async ({ page }) => {
   const facts = page.getByTestId("qcms-question-facts");
   await expect(facts).toContainText("Type");
   await expect(facts).toContainText(typeLabel("longText"));
-  await expect(page.getByTestId("qcms-question-rail")).not.toContainText(typeLabel("longText"));
+  await expect(page.getByTestId("qcms-question-navigator")).not.toContainText(
+    typeLabel("longText"),
+  );
   await expect(page.getByRole("main")).not.toContainText("Type is locked to");
 
   await page.goto("/questions/new");

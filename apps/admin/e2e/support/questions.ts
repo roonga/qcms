@@ -23,25 +23,21 @@ export type QuestionPanelName =
 // Only call on detail screens; creation renders every panel together rather than selecting one.
 export async function openPanel(page: Page, panel: QuestionPanelName): Promise<void> {
   await waitForHydration(page);
-  const row = page.locator(`[data-rail-panel="${panel}"]`);
-  await expect(row, `the rail should offer a ${panel} panel`).toHaveCount(1);
-  await openPanelRow(page, row);
+  const row = page.locator(`[data-nav-panel="${panel}"]`);
+  await expect(row, `the navigator should offer a ${panel} panel`).toHaveCount(1);
+  await openPanelRow(row);
 }
 
-// Inspect the editor panels: the creation rail also has panel rows, so the rail cannot identify the layout.
+// Inspect the editor panels: New question's jump list also has panel rows, so the rows cannot identify the layout.
 async function ensurePanel(page: Page, panel: QuestionPanelName): Promise<void> {
   if ((await page.locator("[data-question-panel]").count()) > 1) return;
-  const row = page.locator(`[data-rail-panel="${panel}"]`);
+  const row = page.locator(`[data-nav-panel="${panel}"]`);
   if ((await row.count()) === 0) return;
   if ((await row.getAttribute("aria-current")) === "page") return;
-  await openPanelRow(page, row);
+  await openPanelRow(row);
 }
 
-async function openPanelRow(page: Page, row: Locator): Promise<void> {
-  const disclosure = page.locator("details.qcms-rail__disclosure");
-  if ((await disclosure.getAttribute("open")) === null) {
-    await page.locator("summary.qcms-rail__summary").click();
-  }
+async function openPanelRow(row: Locator): Promise<void> {
   await row.click();
   await expect(row).toHaveAttribute("aria-current", "page");
 }

@@ -30,8 +30,6 @@ function seededForm(): string {
   return readFixtures().unpublishedPinFormId;
 }
 
-const SEEDED_STEP = "stp_history";
-
 const NOT_CHECKED = "This draft has not been checked yet.";
 const ALL_CLEAR = "No issues. Everything here would pass a publish.";
 
@@ -59,16 +57,7 @@ test("a draft with issues does not read as publish-ready before anything has che
   await expect(page.locator('[data-pin-issues="unchecked"]')).toHaveCount(2);
   await expect(page.locator('[data-pin-issues="none"]')).toHaveCount(0);
 
-  await expect(page.locator("[data-step-issues]")).toHaveCount(0);
-});
-
-test("the §7 rail's count and the builder's silence are about the same draft", async ({ page }) => {
-  test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-
-  await page.goto(`/forms/${seededForm()}/versions`);
-  const badge = page.locator(`[data-rail-item="step:${SEEDED_STEP}"] [data-rail-issues]`);
-  await expect(badge).toHaveAttribute("data-rail-issues", "2");
+  await expect(page.locator("[data-step-select] [data-issues]")).toHaveCount(0);
 });
 
 test("a stored, checked, clean draft still says it has not been checked after a reload", async ({

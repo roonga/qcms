@@ -317,8 +317,7 @@ test("history renders the stored compiled document and never previews (exit crit
   expect(await versionView.locator("h2").count()).toBeGreaterThan(0);
 
   await expect(versionView.locator('[aria-label="Breadcrumb"]')).toHaveCount(0);
-  const rail = page.getByTestId("qcms-rail");
-  await expect(rail).toContainText(FORM_TITLE);
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(FORM_TITLE);
 
   await expect(page.getByRole("heading", { name: /^Version 1$|^Viewing v1$/u })).toHaveCount(1);
 

@@ -19,9 +19,13 @@ const SIDEBAR = 1024;
 let totpSecret = "";
 let formId = "";
 
-// An editor section, because this spec measures the editor's rail frame.
+// Every account has the Account area, so its rail is the frame this spec measures.
 function sectionPath(): string {
-  return `/forms/${formId}/versions`;
+  return "/me/access";
+}
+
+function formDetailsPath(): string {
+  return `/forms/${formId}`;
 }
 
 async function boxes(page: Page): Promise<{
@@ -34,7 +38,7 @@ async function boxes(page: Page): Promise<{
   readonly viewportWidth: number;
 }> {
   return page.evaluate(() => {
-    const rail = document.querySelector('[data-testid="qcms-rail"]');
+    const rail = document.querySelector('[data-testid="qcms-account-rail"]');
     const main = document.querySelector("main#main-content");
     if (rail === null || main === null) throw new Error("the rail and the column must both exist");
     const railBox = rail.getBoundingClientRect();
@@ -65,7 +69,7 @@ test("559 turns the rail into a 240px column at --bp-sidebar, and not one pixel 
 
   await page.setViewportSize({ width: SIDEBAR, height: 900 });
   await page.goto(sectionPath());
-  await expect(page.getByTestId("qcms-rail")).toBeVisible();
+  await expect(page.getByTestId("qcms-account-rail")).toBeVisible();
   const at = await boxes(page);
   expect(at.railWidth, "the rail is the 240px track §7 asks for").toBe(240);
   expect(at.railRight, "the rail is beside the content column, not over it").toBeLessThanOrEqual(
@@ -163,26 +167,29 @@ test("559 names the shut rail Menu and keeps it on one line at 390", async ({ pa
   expect(fits, "the summary row fits the 390px viewport").toBe(true);
 });
 
-test("559 wraps a long step title inside the column rather than hiding its end", async ({
+test("559 wraps a long step title inside the navigator rather than hiding its end", async ({
   page,
 }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(sectionPath());
+  await page.goto(formDetailsPath());
 
   const long = page
-    .locator('[data-rail-group="steps"] a')
+    .locator('[data-nav-group="steps"] [data-step-select]')
     .filter({ hasText: RAIL_LONG_STEP_TITLE });
   const short = page
-    .locator('[data-rail-group="steps"] a')
+    .locator('[data-nav-group="steps"] [data-step-select]')
     .filter({ hasText: RAIL_SHORT_STEP_TITLE });
   const longBox = await long.boundingBox();
   const shortBox = await short.boundingBox();
   expect(longBox, "the long-titled step renders").not.toBeNull();
   expect(shortBox, "the short-titled step renders").not.toBeNull();
   // Wrap long step titles: their ends may be the only distinguishing text, with no other untruncated copy.
-  expect(longBox?.width ?? 0, "the row stays inside the 240px track").toBeLessThanOrEqual(240);
+  expect(
+    longBox?.width ?? 0,
+    "the row stays inside the navigator's 240px track",
+  ).toBeLessThanOrEqual(240);
   expect(longBox?.height ?? 0, "and it wraps rather than truncating").toBeGreaterThan(
     shortBox?.height ?? 0,
   );
@@ -194,18 +201,18 @@ test("559 badges the step whose pin the library deprecated, from the API's own v
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(sectionPath());
+  await page.goto(formDetailsPath());
 
   const badged = page
-    .locator('[data-rail-group="steps"] a')
+    .locator('[data-nav-group="steps"] [data-step-select]')
     .filter({ hasText: RAIL_LONG_STEP_TITLE })
-    .locator("[data-rail-issues]");
+    .locator("[data-issues]");
   await expect(badged, "the step holding the deprecated pin carries its count").toBeVisible();
   await expect(badged).toHaveText(/^\d+ issues?$/u);
 
   await expect(
     page
-      .locator('[data-rail-group="steps"] a')
+      .locator('[data-nav-group="steps"] [data-step-select]')
       .filter({ hasText: RAIL_SHORT_STEP_TITLE })
       .locator(".qcms-tag"),
   ).toHaveCount(0);
@@ -217,11 +224,11 @@ test("559 lets a short screen's rail reach the bottom of the shell (N2)", async 
 
   await page.setViewportSize({ width: 1280, height: 1600 });
   await page.goto(sectionPath());
-  await expect(page.getByTestId("qcms-rail")).toBeVisible();
+  await expect(page.getByTestId("qcms-account-rail")).toBeVisible();
 
   await waitForBarMeasurement(page);
   const filled = await page.evaluate(() => {
-    const rail = document.querySelector('[data-testid="qcms-rail"]');
+    const rail = document.querySelector('[data-testid="qcms-account-rail"]');
     const main = document.querySelector("main#main-content");
     const body = rail?.querySelector(".qcms-rail__body");
     const shell = main?.parentElement?.parentElement;
@@ -290,7 +297,7 @@ test("1117 starts the content column where the rail's track ends", async ({ page
   expect(offset.railWidth, "the rail takes its own 240px track").toBeCloseTo(240, 0);
 });
 
-test("559 gives every rail row a real destination, which is what anchors-not-buttons buys", async ({
+test("559 gives every rail row and form tab a real destination, which is what anchors-not-buttons buys", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -298,22 +305,25 @@ test("559 gives every rail row a real destination, which is what anchors-not-but
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(sectionPath());
 
-  const hrefs = await page
+  const rows = await page
     .locator(".qcms-rail__link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(rows, "My account and My access").toStrictEqual(["/settings", "/me/access"]);
 
-  expect(hrefs, "the form, its two steps, and the four authoring screens beside it").toHaveLength(
-    7,
-  );
-  expect(
-    hrefs.filter((href) => href.endsWith("/publish")),
-    "the publish row points at the wizard's route",
-  ).toHaveLength(1);
-  expect(
-    hrefs.filter((href) => href.endsWith("/rules")),
-    "the rules row points at the rules route",
-  ).toHaveLength(1);
-  expect(hrefs.every((href) => href.startsWith("/forms/"))).toBe(true);
+  await page.goto(formDetailsPath());
+  const tabs = await page
+    .locator("[data-tab-item]")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(tabs, "Form details, Rules, Preview and Versions").toStrictEqual([
+    `/forms/${formId}`,
+    `/forms/${formId}/rules`,
+    `/forms/${formId}/preview`,
+    `/forms/${formId}/versions`,
+  ]);
+  await expect(
+    page.getByTestId("qcms-publish-entry"),
+    "Publish is the heading row's action, pointing at the wizard's route",
+  ).toHaveAttribute("href", `/forms/${formId}/publish`);
 });
 
 const scrollState = async (
@@ -329,7 +339,7 @@ const scrollState = async (
   readonly barToken: number;
 }> =>
   page.evaluate(() => {
-    const rail = document.querySelector('[data-testid="qcms-rail"]');
+    const rail = document.querySelector('[data-testid="qcms-account-rail"]');
     const header = document.querySelector("header");
     if (rail === null || header === null) throw new Error("the shell must be on screen");
     const root = document.documentElement;
@@ -368,7 +378,7 @@ test("pins the rail to the viewport below the bar, at the height the token claim
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(sectionPath());
-  await expect(page.getByTestId("qcms-rail")).toBeVisible();
+  await expect(page.getByTestId("qcms-account-rail")).toBeVisible();
 
   await waitForBarMeasurement(page);
   const at = await scrollState(page);
@@ -387,7 +397,7 @@ test("gives neither the rail nor the page a scrollbar when both fit", async ({ p
   // Use a tall viewport to distinguish auto overflow from an always-reserved scrollbar gutter.
   await page.setViewportSize({ width: 1280, height: 1600 });
   await page.goto(sectionPath());
-  await expect(page.getByTestId("qcms-rail")).toBeVisible();
+  await expect(page.getByTestId("qcms-account-rail")).toBeVisible();
 
   await waitForBarMeasurement(page);
   const at = await scrollState(page);
@@ -401,7 +411,7 @@ test("leaves the rail where it is while the screen beside it is scrolled", async
   // Overflow both screen and rail to verify that scrolling either leaves the other fixed.
   await page.setViewportSize({ width: 1280, height: 400 });
   await page.goto(sectionPath());
-  await expect(page.getByTestId("qcms-rail")).toBeVisible();
+  await expect(page.getByTestId("qcms-account-rail")).toBeVisible();
 
   await waitForBarMeasurement(page);
   const at = await scrollState(page);
