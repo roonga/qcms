@@ -412,8 +412,7 @@ describe("where a refused save puts the author", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("link", { name: /^Content/u }).querySelector("[data-issues]")
-          ?.textContent,
+        screen.getByRole("link", { name: /^Content/u }).querySelector("[data-issues]")?.textContent,
       ).toBe("1 issue");
     });
     expect(
@@ -421,9 +420,7 @@ describe("where a refused save puts the author", () => {
         ?.textContent,
     ).toBe("2 issues");
     expect(
-      screen
-        .getByRole("link", { name: /^Validation messages/u })
-        .querySelector("[data-issues]"),
+      screen.getByRole("link", { name: /^Validation messages/u }).querySelector("[data-issues]"),
       "a panel with nothing refused carries no all-clear either",
     ).toBeNull();
   });
