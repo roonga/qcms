@@ -6,7 +6,7 @@ This is one playbook with three provider variants. You run the repo's own Compos
 
 ## 1. Pick the box
 
-Postgres is the memory-sensitive component here. The three Node images are `node:24-bookworm-slim` multi-stage builds with a small resident footprint; Postgres is what a too-small box starves first. **2 vCPU / 4 GB is the comfortable floor** for portal + admin + api + Postgres + Caddy on one host, with headroom for a `pg_dump` running beside live traffic. 1 GB works for a demo and will swap under load.
+Postgres is the memory-sensitive component here. The three Node images are `node:26-bookworm-slim` multi-stage builds with a small resident footprint; Postgres is what a too-small box starves first. **2 vCPU / 4 GB is the comfortable floor** for portal + admin + api + Postgres + Caddy on one host, with headroom for a `pg_dump` running beside live traffic. 1 GB works for a demo and will swap under load.
 
 | Provider          | Plan              | vCPU / RAM / disk      | Illustrative monthly             | Nearest region to AU                                                                                                       |
 | ----------------- | ----------------- | ---------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |

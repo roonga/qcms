@@ -35,7 +35,7 @@ Full guide: [`DEV_CONTAINER.md`](DEV_CONTAINER.md). `pnpm devcontainer` wraps th
 
 Modes: the repo's `.claude/settings.json` sets **acceptEdits** (file edits and allowlisted commands run without prompting; anything unusual still asks). Shift+Tab cycles modes mid-session. For zero prompts, use the bypass flag above.
 
-**What the container gives the loop:** Node 24 + pnpm at the pinned version, Docker (the host daemon, mounted in) so Testcontainers works, the GitHub CLI, Playwright's Chromium with its OS libraries, zsh, and the Claude Code CLI. `CLAUDE_CONFIG_DIR` points at the mounted `~/.claude`, which puts `.claude.json` (the account/OAuth state) inside the mount too, so your host login carries straight into the container and survives rebuilds. Verified in task 046: `claude -p "..." --permission-mode bypassPermissions` runs headless inside the container, already authenticated, with zero prompts.
+**What the container gives the loop:** Node 26 + pnpm at the pinned version, Docker (the host daemon, mounted in) so Testcontainers works, the GitHub CLI, Playwright's Chromium with its OS libraries, zsh, and the Claude Code CLI. `CLAUDE_CONFIG_DIR` points at the mounted `~/.claude`, which puts `.claude.json` (the account/OAuth state) inside the mount too, so your host login carries straight into the container and survives rebuilds. Verified in task 046: `claude -p "..." --permission-mode bypassPermissions` runs headless inside the container, already authenticated, with zero prompts.
 
 **Trust the workspace once for interactive sessions.** A fresh container prints `Ignoring N permissions.allow entries from .claude/settings.json: this workspace has not been trusted`. Under `bypassPermissions` this is harmless (nothing is being gated), but an _interactive_ session in the container will keep asking until you accept the trust dialog once, or set `projects["/workspaces/<folder>"].hasTrustDialogAccepted: true` in `~/.claude/.claude.json`.
 
@@ -382,7 +382,7 @@ They are POSIX by construction, not by accident. The detached runner puts the su
 
 **`pnpm docker:up` and `pnpm docker:down` stay available on Windows**. They manage the stack and run no suite, so refusing them would leave an operator on Windows unable to clear a stack they had started. The seat rule still applies to them: `down` runs `down --volumes --remove-orphans` under the seat's project name, and with the occupancy half of the guard blind there, the seat you name is the only thing keeping you off another lane's stack.
 
-**WSL2 Ubuntu is the supported route** (Node 24, pnpm 11, per the `packageManager` pin), and the dev container is the canonical one (ADR-29). Keep a separate worktree on the Linux side rather than reaching across to the Windows filesystem: the cross-filesystem path is slow enough to change how the suites behave, and `node_modules` cannot be shared between the two platforms in any case.
+**WSL2 Ubuntu is the supported route** (Node 26, pnpm 11, per the `packageManager` pin), and the dev container is the canonical one (ADR-29). Keep a separate worktree on the Linux side rather than reaching across to the Windows filesystem: the cross-filesystem path is slow enough to change how the suites behave, and `node_modules` cannot be shared between the two platforms in any case.
 
 ```sh
 # In WSL, against a branch you pushed from Windows.
@@ -861,11 +861,11 @@ The admin has the same marker and the same wait (`apps/admin/e2e/support/hydrati
 
 ```sh
 pnpm ci:durations --prefix "browser-e2e (shard"  # the five shards as one wait
-pnpm ci:durations "verify (node-24)"             # any job, matched exactly
+pnpm ci:durations verify                         # any job, matched exactly
 pnpm ci:durations api-e2e --runs 30              # a wider window
 ```
 
-Three things to know before reading its output. It measures the **job**, `started_at` to `completed_at`, not the workflow run, which on a single runner includes queue time behind other jobs and answers a different question. The name is matched exactly, so a matrix job needs its suffix (`verify (node-24)`, not `verify`) and a rename produces an empty result rather than figures quietly blended across two differently-scoped jobs - which is why an empty result prints the job names it did see. And `--prefix` measures a **set** of jobs as one wait, spanning the earliest start to the latest completion and dropping any run where a member did not succeed: that is the only honest figure for a shard matrix, and it is why `pnpm ci:durations browser-e2e` on its own now reports a few seconds rather than the browser suite - that job is the aggregate that publishes the required context (issue #1192). **Refreshing the number in `CONTRIBUTING.md` means running this and pasting what it prints**, sample count and dates included.
+Three things to know before reading its output. It measures the **job**, `started_at` to `completed_at`, not the workflow run, which on a single runner includes queue time behind other jobs and answers a different question. The name is matched exactly, so a matrix job needs its suffix (`browser-e2e (shard 1/5)`, not `browser-e2e`) and a rename produces an empty result rather than figures quietly blended across two differently-scoped jobs - which is why an empty result prints the job names it did see. And `--prefix` measures a **set** of jobs as one wait, spanning the earliest start to the latest completion and dropping any run where a member did not succeed: that is the only honest figure for a shard matrix, and it is why `pnpm ci:durations browser-e2e` on its own now reports a few seconds rather than the browser suite - that job is the aggregate that publishes the required context (issue #1192). **Refreshing the number in `CONTRIBUTING.md` means running this and pasting what it prints**, sample count and dates included.
 
 **`pnpm vendor:cite` reprints every better-auth citation against the installed package** (issue #864). This repository justifies security properties by citing better-auth's compiled source at a `file:line`, and `check:vendor-pin` can only check the version digit beside the package name - not that the line is still the line. This prints each cited line with two lines of context either side, resolved against the package that ships the path (`@better-auth/core` ships about a third of what is cited here, and reading those under `better-auth` is how issue #857 landed a citation a line out):
 
@@ -1188,13 +1188,12 @@ The create response carries the comment it made, so `--jq .body` on the POST is 
 
 ### The merge queue
 
-**Approved PRs go into the queue, and nobody rebases by hand to merge.** `gh pr merge <n>` (or **Merge when ready**) adds a PR whose required checks are green to the queue. The queue builds a temporary `gh-readonly-queue/main/...` branch holding the PR on top of `main` plus everything queued ahead of it, `ci.yml` and `e2e.yml` run there through their `merge_group` trigger, and the entry squash-merges when `verify (node-24)`, `api-e2e`, `browser-e2e` and `full-stack-e2e` all pass. A failing entry is removed and the entries behind it are rebuilt without it. Merge `main` into a branch only to resolve a real conflict.
+**Approved PRs go into the queue, and nobody rebases by hand to merge.** `gh pr merge <n>` (or **Merge when ready**) adds a PR whose required checks are green to the queue. The queue builds a temporary `gh-readonly-queue/main/...` branch holding the PR on top of `main` plus everything queued ahead of it, `ci.yml` and `e2e.yml` run there through their `merge_group` trigger, and the entry squash-merges when `verify`, `api-e2e`, `browser-e2e` and `full-stack-e2e` all pass. A failing entry is removed and the entries behind it are rebuilt without it. Merge `main` into a branch only to resolve a real conflict.
 
 Repository-side facts the queue depends on:
 
 - Every required check comes from a workflow with `merge_group: { types: [checks_requested] }`; `pnpm check:ci-parity` fails if one loses it, since a required check that never reports stalls the queue.
 - The `changes` jobs classify a queue entry by diffing from `github.event.merge_group.base_sha`, so a group of prose PRs still takes the fast lane and `ui_needed` and `api_needed` still skip a suite no queued PR reaches; any doubt runs the full suite.
-- `verify (node-26)` does not run for a queue entry or a pull request, only after merge.
 - Queue runs have their own `gh-readonly-queue/...` ref, so they never share a concurrency group with a PR run, and `cancel-in-progress` is only on for `pull_request`.
 
 **Enabling it is a Code Owner action on the `protect-main` ruleset** (Settings, Rules, Rulesets, `protect-main`, **Require merge queue**). Agents never change rulesets. The settings:
@@ -1208,7 +1207,7 @@ Repository-side facts the queue depends on:
 | Minimum group size                         | 1                                                              |
 | Maximum group size                         | 5                                                              |
 | Wait time to meet minimum group size       | 5 minutes                                                      |
-| Required checks (existing rule, unchanged) | `verify (node-24)`, `api-e2e`, `browser-e2e`, `full-stack-e2e` |
+| Required checks (existing rule, unchanged) | `verify`, `api-e2e`, `browser-e2e`, `full-stack-e2e`             |
 
 Build concurrency 2 keeps two entries of about a dozen jobs each inside the runner allowance; 60 minutes clears the 30-minute `browser-e2e` shard timeout with room for queueing. The same change from a shell, which keeps every existing rule and adds or replaces only the queue rule:
 

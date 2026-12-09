@@ -199,7 +199,7 @@ The honest headline: **~$32 of that is the ALB, the public IPv4 rent, and log in
 
 **Cheapest-viable trims:**
 
-- **Graviton / ARM Fargate.** Rebuild the images for `arm64` and set the task CPU architecture to `ARM64`: about 20% off the compute line for no behaviour change. The base images are `node:24-bookworm-slim`, which is multi-arch.
+- **Graviton / ARM Fargate.** Rebuild the images for `arm64` and set the task CPU architecture to `ARM64`: about 20% off the compute line for no behaviour change. The base images are `node:26-bookworm-slim`, which is multi-arch.
 - **No NAT gateway.** The textbook "enterprise" pattern puts the tasks in private subnets and adds a NAT gateway so they can pull from ECR and reach webhooks and `api.pwnedpasswords.com` - that is **~$33/mo per Availability Zone plus data processing**, on its own more than QCMS's entire compute bill. Avoid it: run the tasks in **public** subnets with a security group that **denies all inbound** except the ALB SG (and, for the api, the two BFF SGs). The ALB still reaches them by SG rule, and outbound egress goes through the task's own public IP. The deny-inbound SG is what keeps a public subnet safe. (VPC endpoints for ECR and SSM are the alternative if you are required to keep private subnets.)
 - **Ship logs to shorter retention** or to a cheaper sink if the CloudWatch line grows.
 
