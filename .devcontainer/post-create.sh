@@ -7,6 +7,7 @@ log() { printf '\n[post-create] %s\n' "$1"; }
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 log "activating pnpm via corepack"
+retry "corepack install" npm install --global corepack@0.36.0
 corepack enable
 retry "corepack prepare" corepack prepare --activate
 pnpm --version

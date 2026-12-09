@@ -94,7 +94,7 @@ export const JOB_GUARDS = {
     mirror: true,
     assert: false,
     prepull: true,
-    why: "boots the Compose topology on the mirrored Postgres, so it needs the mirror, and BUILDS the three application images, so it needs the pre-pull: they are FROM node:24-bookworm-slim and name the `docker/dockerfile:1` frontend, neither of which is mirrored, which is a decision rather than a gap (issue #1050). It is deliberately outside the Hub assertion, and the reason survives the change: the Hub pull is now this job's own deliberate one, made before the assertion's baseline is taken. The job says so in a comment of its own.",
+    why: "boots the Compose topology on the mirrored Postgres, so it needs the mirror, and BUILDS the three application images, so it needs the pre-pull: they are FROM node:26-bookworm-slim and name the `docker/dockerfile:1` frontend, neither of which is mirrored, which is a decision rather than a gap (issue #1050). It is deliberately outside the Hub assertion, and the reason survives the change: the Hub pull is now this job's own deliberate one, made before the assertion's baseline is taken. The job says so in a comment of its own.",
   },
   "images.yml#build": {
     mirror: false,

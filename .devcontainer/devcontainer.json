@@ -11,8 +11,8 @@
       "installOhMyZshConfig": true,
       "upgradePackages": false
     },
-    // Match the runtime floor in .nvmrc; Corepack reads the pnpm pin from packageManager.
-    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    // Match the runtime floor in .nvmrc; post-create installs Corepack, which reads the pnpm pin from packageManager.
+    "ghcr.io/devcontainers/features/node:1": { "version": "26" },
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
       "moby": true,
       "installDockerBuildx": true,

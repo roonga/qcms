@@ -42,7 +42,7 @@ jobs:
       # The classifier uses only Node built-ins and must run before dependency installation.
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       # Run the base classifier so a defective head copy cannot certify its own changes as safe to skip.
       - id: classify
@@ -77,8 +77,8 @@ jobs:
         run: node scripts/check-pr-body.mjs
 
   verify:
-    # The branch ruleset requires this exact context name and matrix key.
-    name: verify (node-${{ matrix.node-version }})
+    # The branch ruleset requires this exact context name.
+    name: verify
     runs-on: ubuntu-latest
     # Bound hangs in installs or container startup so required checks cannot remain pending indefinitely.
     timeout-minutes: 25
@@ -88,12 +88,6 @@ jobs:
     env:
       # Fast-lane jobs still report their required context after running check:plan.
       PLAN_ONLY: ${{ needs.changes.outputs.plan_only }}
-    strategy:
-      fail-fast: false
-      # Node 26 is advisory, so it runs after merge rather than on every PR and queue entry.
-      matrix:
-        node-version: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group') && '[24]' || '[24, 26]') }}
-    continue-on-error: ${{ matrix.node-version == 26 }}
     steps:
       # The append-only guard requires default-branch history.
       - uses: actions/checkout@v7
@@ -104,7 +98,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -273,7 +267,7 @@ jobs:
       - uses: actions/setup-node@v7
         if: env.SKIP_SUITE != 'true'
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -324,7 +318,7 @@ jobs:
       - uses: actions/setup-node@v7
         if: env.SKIP_SUITE != 'true'
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
