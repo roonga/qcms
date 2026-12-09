@@ -24,9 +24,7 @@ let totpSecret = "";
 function screens(): readonly { readonly path: string; readonly testId: string }[] {
   return [
     { path: "/questions", testId: "qcms-questions-rail" },
-    { path: "/questions/new", testId: "qcms-questions-rail" },
     { path: "/forms", testId: "qcms-forms-rail" },
-    { path: "/forms/new", testId: "qcms-forms-rail" },
     { path: `/forms/${FORM_ID}`, testId: "qcms-rail" },
     { path: "/me/access", testId: "qcms-my-access-rail" },
     { path: "/operations", testId: "qcms-operations-rail" },
@@ -43,11 +41,14 @@ function screens(): readonly { readonly path: string; readonly testId: string }[
   ];
 }
 
+/** The screens whose area has no rail rows, so they draw the breadcrumb and no rail at all. */
+function raillessScreens(): readonly string[] {
+  return ["/questions/new", "/forms/new"];
+}
+
 /** Each area, and the screens of it whose rails must hold the same rows. */
 function areas(): readonly { readonly area: string; readonly paths: readonly string[] }[] {
   return [
-    { area: "Questions", paths: ["/questions", "/questions/new"] },
-    { area: "Forms", paths: ["/forms", "/forms/new"] },
     {
       area: "Site configuration",
       paths: [
@@ -80,11 +81,14 @@ function areas(): readonly { readonly area: string; readonly paths: readonly str
   ];
 }
 
+/** The two areas whose list filters are the rail's whole content. */
+function railFilterScreens(): readonly string[] {
+  return ["/questions", "/forms"];
+}
+
 /** The list screens whose filters belong in the content column. */
 function filteredScreens(): readonly string[] {
   return [
-    "/questions",
-    "/forms",
     "/operations",
     "/webhooks",
     "/site/accounts",
@@ -151,6 +155,16 @@ test("1117 gives every shell screen one rail, and the content column the same le
   for (const [path, one] of Object.entries(measured)) {
     expect.soft(one.rail, `${path} gives the rail its own track`).toBeGreaterThan(200);
   }
+
+  for (const path of raillessScreens()) {
+    await page.goto(path);
+    await expect
+      .soft(page.locator("aside.qcms-rail"), `${path} draws no rail, so its area has no rows`)
+      .toHaveCount(0);
+    await expect
+      .soft(page.getByTestId("qcms-breadcrumb"), `${path} keeps the way back`)
+      .toBeVisible();
+  }
 });
 
 test("1479 draws the same rows on every screen of an area, moving only the current mark", async ({
@@ -188,7 +202,9 @@ test("1479 draws the same rows on every screen of an area, moving only the curre
   }
 });
 
-test("1479 keeps the filters in the content column and never in the rail", async ({ page }) => {
+test("1492 filters Forms and Questions from the rail, and every other list from its own row", async ({
+  page,
+}) => {
   test.setTimeout(600_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: WIDE, height: 900 });
@@ -196,6 +212,8 @@ test("1479 keeps the filters in the content column and never in the rail", async
   for (const path of filteredScreens()) {
     await page.goto(path);
     const filters = page.getByTestId("qcms-list-filters");
+    // Count first: a screen that streams its list holds a second, hidden copy until the swap.
+    await expect(filters, `${path} has one Filters row`).toHaveCount(1);
     await expect(filters, `${path} has the Filters row`).toBeVisible();
     await expect
       .soft(
@@ -210,11 +228,36 @@ test("1479 keeps the filters in the content column and never in the rail", async
     await expect.soft(filters, `${path} names the row`).toHaveAttribute("aria-label", "Filters");
   }
 
-  for (const path of ["/questions/new", "/forms/new", `/forms/${FORM_ID}`, "/me/access"]) {
+  for (const path of railFilterScreens()) {
+    await page.goto(path);
+    const filters = page.getByTestId("qcms-rail-filters");
+    await expect(filters, `${path} has one rail filter form`).toHaveCount(1);
+    await expect(filters, `${path} filters from the rail`).toBeVisible();
+    await expect
+      .soft(
+        page.locator('aside.qcms-rail [data-testid="qcms-rail-filters"]'),
+        `${path} puts them in the rail`,
+      )
+      .toHaveCount(1);
+    await expect
+      .soft(page.getByTestId("qcms-list-filters"), `${path} keeps no row above the list`)
+      .toHaveCount(0);
+    await expect.soft(filters, `${path} is a search region`).toHaveAttribute("role", "search");
+    await expect.soft(filters, `${path} names the form`).toHaveAttribute("aria-label", "Filters");
+    await expect
+      .soft(filters.locator("h1, h2, h3, h4, h5, h6"), `${path} shows no title above the fields`)
+      .toHaveCount(0);
+    await expect
+      .soft(page.locator("aside.qcms-rail [data-rail-item]"), `${path} keeps the rail row-less`)
+      .toHaveCount(0);
+  }
+
+  for (const path of [...raillessScreens(), `/forms/${FORM_ID}`, "/me/access"]) {
     await page.goto(path);
     await expect
       .soft(page.getByTestId("qcms-list-filters"), `${path} narrows no list, so it filters none`)
       .toHaveCount(0);
+    await expect.soft(page.getByTestId("qcms-rail-filters")).toHaveCount(0);
   }
 });
 
@@ -224,26 +267,26 @@ test("1117 applies a filter into the URL, and reloads the URL back into it", asy
   await page.setViewportSize({ width: WIDE, height: 900 });
 
   await page.goto("/questions");
-  const filters = page.getByTestId("qcms-list-filters");
+  const filters = page.getByTestId("qcms-rail-filters");
   await filters.getByLabel("Search").fill("smoking");
   await filters.getByRole("button", { name: "Apply" }).click();
 
   await expect(page).toHaveURL(/[?&]q=smoking/u);
   await expect(
-    page.getByTestId("qcms-list-filters-count"),
-    "and the row states how many filters are in force",
+    page.getByTestId("qcms-rail-filters-count"),
+    "and the rail states how many filters are in force",
   ).toHaveText("1 active");
 
   const url = page.url();
   await page.goto(url);
-  await expect(page.getByTestId("qcms-list-filters").getByLabel("Search")).toHaveValue("smoking");
-  await expect(page.getByTestId("qcms-list-filters-count")).toHaveText("1 active");
+  await expect(page.getByTestId("qcms-rail-filters").getByLabel("Search")).toHaveValue("smoking");
+  await expect(page.getByTestId("qcms-rail-filters-count")).toHaveText("1 active");
 
-  const clear = page.getByTestId("qcms-list-filters").getByRole("link", { name: "Clear filters" });
+  const clear = page.getByTestId("qcms-rail-filters").getByRole("link", { name: "Clear filters" });
   await expect(clear).toHaveCount(1);
   await clear.click();
   await expect(page).not.toHaveURL(/[?&]q=/u);
-  await expect(page.getByTestId("qcms-list-filters-count")).toHaveCount(0);
+  await expect(page.getByTestId("qcms-rail-filters-count")).toHaveCount(0);
 });
 
 test("1479 shuts the filter row below --bp-compact and the rail below --bp-sidebar", async ({
@@ -256,7 +299,7 @@ test("1479 shuts the filter row below --bp-compact and the rail below --bp-sideb
   const rail = page.locator("details.qcms-rail__disclosure");
 
   await page.setViewportSize({ width: COMPACT - 1, height: 900 });
-  await page.goto("/questions?status=draft&q=smoking");
+  await page.goto("/operations?q=auto&availability=open");
   await expect(filters).toHaveAttribute("data-ready", "");
   expect(
     await filters.evaluate((element) => (element as HTMLDetailsElement).open),
@@ -267,10 +310,10 @@ test("1479 shuts the filter row below --bp-compact and the rail below --bp-sideb
   await expect(summary).toContainText("Filters");
   await expect(summary.getByTestId("qcms-list-filters-count")).toHaveText("2 active");
   await summary.click();
-  await expect(page.getByTestId("qcms-list-filters").getByLabel("Search")).toHaveValue("smoking");
+  await expect(page.getByTestId("qcms-list-filters").getByLabel("Search")).toHaveValue("auto");
 
   await page.setViewportSize({ width: COMPACT + 1, height: 900 });
-  await page.goto("/questions?status=draft&q=smoking");
+  await page.goto("/operations?q=auto&availability=open");
   await expect(filters).toHaveAttribute("data-ready", "");
   expect(
     await filters.evaluate((element) => (element as HTMLDetailsElement).open),
@@ -284,7 +327,8 @@ test("1479 shuts the filter row below --bp-compact and the rail below --bp-sideb
     await rail.evaluate((element) => (element as HTMLDetailsElement).open),
     "the rail is shut below the sidebar boundary",
   ).toBe(false);
-  await expect(page.locator("summary.qcms-rail__summary")).toContainText("Menu");
+  await expect(page.locator("summary.qcms-rail__summary")).toContainText("Filters");
+  await expect(page.getByTestId("qcms-rail-filters")).toBeHidden();
 
   await page.setViewportSize({ width: SIDEBAR, height: 900 });
   await page.goto("/questions");
@@ -293,4 +337,9 @@ test("1479 shuts the filter row below --bp-compact and the rail below --bp-sideb
     await rail.evaluate((element) => (element as HTMLDetailsElement).open),
     "and open at and above it",
   ).toBe(true);
+  await expect(page.getByTestId("qcms-rail-filters")).toBeVisible();
+  await expect(
+    page.locator("summary.qcms-rail__summary"),
+    "above the boundary the rail needs no name of its own",
+  ).toBeHidden();
 });

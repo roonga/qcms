@@ -6,6 +6,7 @@ import pngjs from "pngjs";
 import { LOGO_MAX_BYTES } from "@roonga/qcms-db";
 import { sniffRasterLogo } from "@roonga/qcms-core";
 
+import { hexOf, isChromatic } from "./css-colors.js";
 import { LogoRefused } from "./port.js";
 import type { LogoCodec, ReencodedLogo } from "./port.js";
 import {
@@ -57,6 +58,57 @@ function decodeJpeg(bytes: Uint8Array): Rgba {
   });
 }
 
+/** One forward pass over at most this many pixels, so a logo at the cap still costs a constant. */
+const DOMINANT_SAMPLES_MAX = 40_000;
+
+/** 16 levels a channel, which groups the shades of one printed ink without merging two inks. */
+const BUCKET_SHIFT = 4;
+
+interface Bucket {
+  red: number;
+  green: number;
+  blue: number;
+  weight: number;
+}
+
+/**
+ * The chromatic colour a logo gives most of its area to, as the mean of the bucket it falls
+ * in, or null for a logo that is all greys and transparency. Near-transparent pixels are
+ * skipped: a mark on a transparent canvas would otherwise read as the canvas.
+ */
+function dominantChromatic(pixels: Rgba): string | null {
+  const total = pixels.width * pixels.height;
+  const step = Math.max(1, Math.ceil(total / DOMINANT_SAMPLES_MAX));
+  const buckets = new Map<number, Bucket>();
+  for (let at = 0; at < total; at += step) {
+    const index = at * 4;
+    const red = pixels.data[index] ?? 0;
+    const green = pixels.data[index + 1] ?? 0;
+    const blue = pixels.data[index + 2] ?? 0;
+    if ((pixels.data[index + 3] ?? 0) < 128) continue;
+    if (!isChromatic(red, green, blue)) continue;
+    const key =
+      ((red >> BUCKET_SHIFT) << (BUCKET_SHIFT * 2)) |
+      ((green >> BUCKET_SHIFT) << BUCKET_SHIFT) |
+      (blue >> BUCKET_SHIFT);
+    const held = buckets.get(key);
+    if (held === undefined) buckets.set(key, { red, green, blue, weight: 1 });
+    else {
+      held.red += red;
+      held.green += green;
+      held.blue += blue;
+      held.weight += 1;
+    }
+  }
+  const best = [...buckets.values()].sort((a, b) => b.weight - a.weight)[0];
+  if (best === undefined) return null;
+  return hexOf(
+    Math.round(best.red / best.weight),
+    Math.round(best.green / best.weight),
+    Math.round(best.blue / best.weight),
+  );
+}
+
 /**
  * Re-encoded as PNG from the decoded pixels, so nothing of the original file but its
  * pixels survives: no metadata, no trailing payload, no second container. PNG and JPEG
@@ -98,7 +150,13 @@ export function createLogoCodec(options: LogoCodecOptions = {}): LogoCodec {
         if (encoded.byteLength > LOGO_MAX_BYTES) throw new LogoRefused("too-large");
         const out = new Uint8Array(new ArrayBuffer(encoded.byteLength));
         out.set(encoded);
-        return { contentType: "image/png", bytes: out, width: pixels.width, height: pixels.height };
+        return {
+          contentType: "image/png",
+          bytes: out,
+          width: pixels.width,
+          height: pixels.height,
+          dominant: dominantChromatic(pixels),
+        };
       });
     },
   };

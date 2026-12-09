@@ -138,8 +138,12 @@ between the heading row and the list, in the order Search, status, type or other
 URL carries the state, so a filtered list can be bookmarked and reloaded. Below
 `--bp-compact` the row collapses to a disclosure named "Filters".
 The filter form is a `<form role="search">` with the accessible name "Filters", and the row
-carries the count of active filters. No filter
-sits in the rail.
+carries the count of active filters.
+
+Forms and Questions are the exception: their list filters are the area's primary,
+always-present controls, so they sit in the rail instead, in the same order, in the same
+`<form role="search">` named "Filters" and with no visible title. Below `--bp-sidebar` they
+collapse with the rail's own disclosure. Every other list keeps the content-column row.
 
 ## 3. Empty state
 
@@ -260,8 +264,10 @@ Personal things (My account, My access, Appearance, Sign out) live in the avatar
 **C4. The rail is the area's list of screens, and it is fixed.** Every screen of an area shows
 the same rail with the same rows; only the current-row mark moves. A row is a link to a screen
 of this area: clicking it changes the content column and nothing else. The rail holds no
-title, no filters, no actions, no sub-menus and no per-screen content. A row the caller cannot
-open is absent, never disabled.
+title, no actions, no sub-menus and no per-screen content. A row the caller cannot open is
+absent, never disabled. It holds no filters either, except on Forms and Questions, where the
+list filters are the area's own primary controls: those two areas have no rail rows at all,
+and the filters are all their rails hold.
 
 - The rail is one frame (`apps/admin/components/rail-frame.tsx`): `<aside>` holding one
   `<nav>`, every row an anchor, 240px wide, under the top bar, sticky, viewport height,
@@ -324,9 +330,11 @@ under reduced motion), remembered per browser. Below it the rail is a disclosure
 The assistant docks beside the content and may hold the rail collapsed from 1024 to 1279px
 without changing the saved choice. The page body never scrolls sideways.
 
-**C12. A screen goes without a rail only by a named exception.** Today there is one: the agent
-builder. Such a screen shows a top bar group with its name, its subject and Exit; its actions
-are in its heading row; Exit returns to where the user entered.
+**C12. A screen goes without a rail only by a named exception.** There are two. The agent
+builder shows a top bar group with its name, its subject and Exit; its actions are in its
+heading row; Exit returns to where the user entered. New form and New question draw no rail
+because their areas have no rail rows and a creating screen filters nothing; they keep the
+breadcrumb row, the heading and the actions every other screen has.
 
 ### Areas and their rails
 
@@ -334,8 +342,8 @@ Every screen of an area shows these rows and no others.
 
 | Area               | Reached from                                 | Rail rows                                                                                                                     |
 | ------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Questions          | top bar                                      | All questions                                                                                                                 |
-| Forms              | top bar                                      | All forms                                                                                                                     |
+| Questions          | top bar                                      | none; the rail holds the question library's filters                                                                           |
+| Forms              | top bar                                      | none; the rail holds the form library's filters                                                                               |
 | Workspace          | top bar                                      | Members, Access groups, Settings, Audit                                                                                       |
 | Operations         | top bar                                      | Forms, Delivery failures, Erasure log                                                                                         |
 | Site configuration | top bar, Site administrators only            | Workspaces, Accounts, Site administrators, Approval requests, Site audit, Shared question library (at two or more workspaces) |
@@ -344,11 +352,11 @@ Every screen of an area shows these rows and no others.
 
 Screens inside one item are tabs (C5):
 
-| Item                  | Tabs                                     | Rail row kept current |
-| --------------------- | ---------------------------------------- | --------------------- |
-| A form, in Forms      | Form details, Rules, Preview, Versions   | All forms             |
-| A form, in Operations | Responses, Links, Webhooks, Availability | Forms                 |
-| Audit, in Workspace   | Access, Assistant, Requests              | Audit                 |
+| Item                  | Tabs                                     | Rail row kept current            |
+| --------------------- | ---------------------------------------- | -------------------------------- |
+| A form, in Forms      | Form details, Rules, Preview, Versions   | none; the Forms rail has no rows |
+| A form, in Operations | Responses, Links, Webhooks, Availability | Forms                            |
+| Audit, in Workspace   | Access, Assistant, Requests              | Audit                            |
 
 Where the named sub-actions sit (C7):
 
@@ -372,9 +380,9 @@ Where the named sub-actions sit (C7):
 
 ### The agent builder
 
-The agent builder is the one screen without a rail (C12). The exception covers the two build
-routes only, `/forms/[formId]/build` and `/forms/new/build`; every other form screen, New form
-included, keeps the Forms rail. The top bar shows one group: the title "Agent builder", the
+The agent builder draws no rail and no breadcrumb row (C12). The exception covers the two
+build routes only, `/forms/[formId]/build` and `/forms/new/build`; New form and New question
+draw no rail either, but keep their breadcrumb row. The top bar shows one group: the title "Agent builder", the
 form name (or "New form") and Exit. There is no breadcrumb row and no environment menu,
 because authoring ignores the environment. The heading row holds Edit by hand, Open preview
 and Publish. Exit returns to where the user entered, the form or the New form screen; Edit by

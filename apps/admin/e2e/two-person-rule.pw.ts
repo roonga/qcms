@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { rulesNotRun } from "@roonga/qcms-e2e-support/axe";
@@ -21,8 +23,10 @@ const WORKSPACE_ID = "org_default_workspace";
 
 const FORM_ID = "frm_auto_quote";
 
-const AGREED_URL = "https://agreed-consumer.example/qcms-hook";
-const WITHDRAWN_URL = "https://withdrawn-consumer.example/qcms-hook";
+const RUN = randomBytes(4).toString("hex");
+
+const AGREED_URL = `https://agreed-consumer.example/qcms-hook-${RUN}`;
+const WITHDRAWN_URL = `https://withdrawn-consumer.example/qcms-hook-${RUN}`;
 
 let proposerSecret = "";
 let approverSecret = "";

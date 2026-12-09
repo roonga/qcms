@@ -74,7 +74,8 @@ test("the rail toggle collapses the rail to a strip from the keyboard, and the c
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, secret);
   await page.setViewportSize({ width: WIDE, height: 900 });
-  await page.goto("/questions");
+  // An area whose rail is rows: Forms and Questions hold their filters there instead.
+  await page.goto("/operations");
   await waitForHydration(page);
 
   const toggle = page.getByTestId("qcms-rail-toggle");
@@ -98,7 +99,7 @@ test("the rail toggle collapses the rail to a strip from the keyboard, and the c
   await expect.poll(() => railWidth(page), "a strip, not nothing").toBe(56);
   await expect(first, "a collapsed rail's contents leave the page").toBeHidden();
 
-  const response = await page.goto("/forms");
+  const response = await page.goto(`/workspaces/${WORKSPACE_ID}/members`);
   expect((await response?.text()) ?? "", "the server renders the remembered choice").toContain(
     'data-sidebar="hidden"',
   );
@@ -156,10 +157,14 @@ test("below the sidebar breakpoint the toggle steps aside and the rail stays a d
 }) => {
   await signInWithTotp(page, EMAIL, secret);
   await page.setViewportSize({ width: NARROW, height: 844 });
-  await page.goto("/questions");
+  await page.goto("/operations");
   await expect(page.getByTestId("qcms-rail-toggle")).toBeHidden();
   await expect(page.locator("aside.qcms-rail")).toBeVisible();
   await expect(page.locator("details.qcms-rail__disclosure summary")).toHaveText(/Menu/u);
+
+  // Forms and Questions name the disclosure for the filters it holds, their rail's whole content.
+  await page.goto("/questions");
+  await expect(page.locator("details.qcms-rail__disclosure summary")).toHaveText(/Filters/u);
 });
 
 interface FrameCase {

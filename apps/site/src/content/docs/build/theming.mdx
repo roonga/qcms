@@ -90,6 +90,37 @@ other face.
 
 Every family is open-licensed and MIT-redistributable. The shipped subsets are Latin.
 
+## Starting from a website or a screenshot
+
+A form's Appearance drawer can start a look from an organisation's own site, under **From your
+website**. There are two ways in, and neither of them saves anything until the author confirms.
+
+**An address.** Typing an https address and choosing **Get theme** has the API read that page, up
+to two of its own stylesheets and one PNG or JPEG logo. The browser never contacts the site. This
+way in is behind `QCMS_FLAG_THEME_DERIVE`, which is off by default.
+
+Colours are weighed by what each one does rather than by how often it appears. A colour painted as
+the background of a header, a navigation bar, a button or a call to action outranks the colour of
+body text and links, which is the colour most sites repeat most often; the page's own
+`theme-color` and the dominant colour of the logo weigh beside the stylesheet. Greys, blacks and
+whites are never candidates. The drawer offers the best three to five as swatches with the top
+pick taken.
+
+**A screenshot.** Pasting, dropping or choosing a PNG, JPEG or WebP has the browser itself count
+the image's colours and offer the same swatches. The image is never uploaded and never stored, and
+because nothing is fetched this way in is offered whatever the flag says.
+
+**Choosing and adjusting.** The author can take another swatch, or open **Adjust** and set the
+accent, the page and the text colour on a colour picker or as hex. Every change is run back
+through the contrast check, so the preview and the "colours were moved so they stay readable"
+list follow what is chosen. Nothing reaches the draft until **Done**, and nothing becomes a
+workspace theme until it is saved under a name.
+
+**The face.** A site's own font cannot be served here, so the heading font it names is matched to
+the nearest face the registry carries: by name first, then through a small lookup of common
+families, then by the generic family the stack ends with. The drawer names the font the site asked
+for and the face it was matched to, and offers the runners-up, each rendered in its own face.
+
 ## Respondent controls
 
 The header carries an Appearance disclosure with three controls: mode, face and text size. Text
@@ -113,7 +144,8 @@ setting changes edges and focus rings only, inside the current palette. Under fo
 palette is the user's, and QCMS keeps shapes and states.
 
 :::note
-There is no admin theme editor and no per-form theming. Both are out of scope for this contract.
+This contract covers the deployment's own theme. A form's own look, and the workspace themes an
+author saves, sit on top of it from the Appearance drawer and change none of these variables.
 :::
 
 ## Source

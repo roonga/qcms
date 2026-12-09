@@ -20,13 +20,14 @@ import type {
   SaveAppearanceState,
   SaveDraftState,
   SettingsState,
+  ThemePaletteState,
   StartDraftState,
   StoredDraftState,
   ValidateDraftState,
 } from "@/lib/forms/builder-state";
 import { parseHeldCard } from "@/lib/agent/held-card";
 import type { HeldProposalWire } from "@/lib/agent/held-proposal";
-import type { NewWorkspaceTheme } from "@/lib/forms/appearance-edit";
+import type { NewWorkspaceTheme, ThemeSeed } from "@/lib/forms/appearance-edit";
 import { blankDraft, formIdFromSlug } from "@/lib/forms/draft";
 import { linkExpiryInstant } from "@/lib/forms/links";
 import { t } from "@/lib/i18n/en";
@@ -56,7 +57,11 @@ import {
   type AgentAdopt,
 } from "@/lib/server/forms";
 import { MAX_LINK_BATCH, mintLinks, revokeLink } from "@/lib/server/links";
-import { createWorkspaceTheme, deriveWorkspaceTheme } from "@/lib/server/themes";
+import {
+  createWorkspaceTheme,
+  deriveWorkspaceTheme,
+  themePaletteFromSeed,
+} from "@/lib/server/themes";
 import type { AgentProposalRef } from "@/lib/server/agent-proposal";
 import type { BatchOutcome } from "@/lib/server/releases";
 import {
@@ -305,6 +310,62 @@ export async function deriveWorkspaceThemeAction(
   const result = await deriveWorkspaceTheme(session, workspaceId, url);
   if (!result.ok) return { status: "error", code: result.code, message: result.message };
   return { status: "derived", derived: result.data, host: hostOf(url) };
+}
+
+const SEED_HEX = /^#[0-9a-f]{6}$/iu;
+const SEED_FACE = /^[a-z0-9]{1,40}$/u;
+
+function colourField(raw: unknown): string | undefined | null {
+  if (raw === undefined) return undefined;
+  return typeof raw === "string" && SEED_HEX.test(raw) ? raw : null;
+}
+
+/**
+ * Every field read and checked here as well as by the route, because a server action takes
+ * whatever the browser sends; `undefined` for anything that is not a seed.
+ */
+function readSeed(raw: unknown): ThemeSeed | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const asked = raw as Record<string, unknown>;
+  const primary = asked["primary"];
+  if (typeof primary !== "string" || !SEED_HEX.test(primary)) return undefined;
+  const text = colourField(asked["text"]);
+  const background = colourField(asked["background"]);
+  if (text === null || background === null) return undefined;
+  const face = asked["face"];
+  if (face !== undefined && (typeof face !== "string" || !SEED_FACE.test(face))) return undefined;
+  const pageTint = asked["pageTint"];
+  if (pageTint !== undefined && typeof pageTint !== "boolean") return undefined;
+  return {
+    primary,
+    ...(text === undefined ? {} : { text }),
+    ...(background === undefined ? {} : { background }),
+    ...(face === undefined ? {} : { face }),
+    ...(pageTint === undefined ? {} : { pageTint }),
+  };
+}
+
+/**
+ * The palettes for colours the person chose in the drawer, from a candidate swatch, a colour
+ * they adjusted, or a screenshot their own browser read. No address and no fetch, so this
+ * answers with the derive flag off too, and nothing is saved until they confirm.
+ */
+export async function themePaletteAction(
+  workspaceId: string,
+  seed: unknown,
+): Promise<ThemePaletteState> {
+  const session = await requireAdminSession();
+  const read = withinCap(seed) ? readSeed(seed) : undefined;
+  if (read === undefined) {
+    return {
+      status: "error",
+      code: MALFORMED_CODE,
+      message: messageForFormCode(MALFORMED_CODE),
+    };
+  }
+  const result = await themePaletteFromSeed(session, workspaceId, read);
+  if (!result.ok) return { status: "error", code: result.code, message: result.message };
+  return { status: "derived", derived: result.data };
 }
 
 export async function createWorkspaceThemeAction(

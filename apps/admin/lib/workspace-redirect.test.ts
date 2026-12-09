@@ -21,3 +21,14 @@ describe("the workspace landing redirect", () => {
     expect(segment.test("newer")).toBe(true);
   });
 });
+
+describe("the Site configuration redirect", () => {
+  it("sends /site to Workspaces, the area landing", async () => {
+    const redirects = (await adminNextConfig("phase-production-build").redirects?.()) ?? [];
+    expect(redirects).toContainEqual({
+      source: "/site",
+      destination: "/site/workspaces",
+      permanent: false,
+    });
+  });
+});

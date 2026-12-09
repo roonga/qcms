@@ -1,8 +1,14 @@
 import { z } from "@hono/zod-openapi";
 
-import { APPEARANCE_COLOR_TOKENS, APPEARANCE_FACES, PALETTE_KINDS } from "@roonga/qcms-core";
+import {
+  APPEARANCE_COLOR_TOKENS,
+  APPEARANCE_FACES,
+  FACE_MATCH_KINDS,
+  PALETTE_KINDS,
+} from "@roonga/qcms-core";
 import type { AppearanceColorToken } from "@roonga/qcms-core";
 
+import { CANDIDATES_MAX } from "./brand-fetcher/css-colors.js";
 import { WORKSPACE_SLUG_MAX_LENGTH, WORKSPACE_SLUG_PATTERN } from "./rules.js";
 
 export const WorkspaceIdParam = z.object({
@@ -253,6 +259,11 @@ export const DeriveResult = z
       darkHighContrast: DerivedPalette,
     }),
     face: z.enum(FACE_KEYS),
+    /** `face` first, then the registry faces nearest it, for the author to choose from. */
+    faceCandidates: z.array(z.enum(FACE_KEYS)).min(1).max(3),
+    faceMatch: z.enum(FACE_MATCH_KINDS),
+    /** Accent colours the site might mean as its own, best first; `palettes` holds the first. */
+    candidates: z.array(DerivedHex).min(1).max(CANDIDATES_MAX),
     pageTint: z.boolean(),
     /** A re-encoded logo already in the store, or null where the page offered none. */
     logoKey: z
@@ -272,6 +283,36 @@ export const DeriveResult = z
   .openapi("DeriveResult");
 export type DeriveResult = z.infer<typeof DeriveResult>;
 
+/**
+ * The face the website named, which is a string the page wrote. It rides beside `derived`
+ * rather than inside it, so the strict result a model may see still holds no page text
+ * (SEC-18 M1), and anything outside this grammar answers null.
+ */
+export const SiteFontName = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9 .+-]{0,63}$/u)
+  .nullable();
+
 export const DeriveThemeResponse = z
-  .object({ derived: DeriveResult })
+  .object({ derived: DeriveResult, siteFont: SiteFontName })
   .openapi("DeriveThemeResponse");
+
+/**
+ * Colours an author chose, from the candidates a derive offered or from a screenshot their
+ * browser read. No address and no fetch: the kernel turns a seed into four readable palettes
+ * and the answer is the same strict {@link DeriveResult}, with no logo and nothing stored.
+ */
+export const ThemePaletteBody = z
+  .strictObject({
+    primary: DerivedHex.openapi({ example: "#ffcc00" }),
+    secondary: DerivedHex.optional(),
+    text: DerivedHex.optional(),
+    background: DerivedHex.optional(),
+    face: z.enum(FACE_KEYS).optional(),
+    pageTint: z.boolean().optional(),
+  })
+  .openapi("ThemePaletteBody");
+
+export const ThemePaletteResponse = z
+  .object({ derived: DeriveResult })
+  .openapi("ThemePaletteResponse");

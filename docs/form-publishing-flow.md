@@ -114,9 +114,12 @@ permitted way on without naming the form or workspace behind it.
 
 **Each area has one left rail, and it does not change.** It lists the area's screens, the
 same rows on every screen of the area, and only the mark on the current row moves. Choosing a
-row changes the content beside it and nothing else. The rail holds no filters and no actions:
-a list's search and filters sit in a row above it, and New form, New question and the other
-actions sit in the heading row of the screen they act on.
+row changes the content beside it and nothing else. The rail holds no actions: New form, New
+question and the rest sit in the heading row of the screen they act on. A list's search and
+filters sit in a row above it, except in Forms and Questions, where they are the area's
+primary controls and the rail holds them instead. Those two areas have no rail rows, so the
+top bar and the breadcrumb are the way to their lists, and New form and New question draw no
+rail at all.
 
 **Inside one form, its screens are tabs** at the top of the content: Form details, Rules,
 Preview and Versions in Forms, and Responses, Links, Webhooks and Availability in Operations.

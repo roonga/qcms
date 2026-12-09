@@ -456,6 +456,14 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "path",
   },
   {
+    // Authoring, and no audit row: this one reads no address and contacts nothing.
+    method: "POST",
+    path: "/admin/workspaces/{id}/themes/palette",
+    resource: "form",
+    action: "write",
+    workspace: "path",
+  },
+  {
     // Authoring too, and one `derive` row per fetch (SEC-18 W1, W4).
     method: "POST",
     path: "/admin/workspaces/{id}/themes/derive",

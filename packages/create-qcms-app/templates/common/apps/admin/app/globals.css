@@ -136,6 +136,34 @@ button {
   font-weight: 600;
 }
 
+/* The kit's fields are padded for the respondent's taller control, which left a text box standing
+   proud of the selects beside it. Here the padding is whatever the token leaves around the text; a
+   respondent preview keeps its own height, so a theme scope is left alone. */
+input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-scope] *) {
+  padding-block: calc((var(--admin-control-h) - var(--text-base--line-height) - 2px) / 2);
+}
+/* The `:has()` test tells a control box, whose own input it holds, from a checkbox group, which also
+   carries `role="group"` but is a stack of option rows. */
+[role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) {
+  block-size: var(--admin-control-h);
+}
+[role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) > :is(button, input) {
+  block-size: auto;
+  min-block-size: 0;
+  padding-block: 0;
+  align-self: stretch;
+}
+[role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) > button {
+  inline-size: var(--admin-control-h);
+}
+/* The kit's fields disagree about the gap under a name, and ADR-22 keeps them byte-for-byte as
+   upstream ships them, so one field gap is set here: a select trigger and a date box take a text
+   field's, and labels in a row sit on one line. A checkbox's gap is above a description, not a name. */
+[data-rac]:has(> button[aria-haspopup]):not([data-qcms-theme-scope] *),
+[data-rac]:has(> [role="group"][data-rac]):not([data-qcms-theme-scope] *) {
+  gap: var(--admin-stack);
+}
+
 /* The block minimum above applies to every button, which is what stretched small round controls into
    ovals. A control that must stay circular or square locks both axes here, once, rather than at each
    call site. */
@@ -1711,10 +1739,7 @@ button {
   padding-block-end: 0.75rem;
 }
 .qcms-list-filters__apply {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 /* The server renders the row open; hide it below the boundary until the client has decided. */
 @media (width < 40rem) {
@@ -1736,6 +1761,26 @@ button {
 }
 .qcms-filters__row > *:not(button):not(a) {
   min-inline-size: 10rem;
+}
+/* A cell carrying no label line of its own still stands a control tall, so it ends on the row's own
+   bottom rather than floating inside it, on each wrapped line as well as the first. */
+.qcms-filters__cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--admin-control-h);
+}
+.qcms-filters__row > .qcms-filters__cell {
+  min-inline-size: 0;
+}
+/* One hint for a row, where the same sentence under each of several fields would repeat itself and
+   stand their labels off the row's own line. */
+.qcms-filters__hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  color: var(--color-text-muted);
 }
 
 .qcms-fieldset {
@@ -3283,6 +3328,33 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-public-link__url:hover code {
   text-decoration: underline;
+}
+
+.qcms-rail__filters {
+  padding-inline: 0.5rem;
+  padding-block-start: 0.75rem;
+}
+.qcms-rail__filters-count {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.qcms-rail__filters-count > .qcms-tag {
+  flex-shrink: 0;
+}
+.qcms-rail__filters-apply {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.qcms-rail__filters-apply > button {
+  justify-content: center;
+}
+.qcms-rail__filters-apply > a {
+  align-self: start;
+  font-size: 13px;
 }
 
 .qcms-rail-steps {
@@ -5031,9 +5103,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border-width: 2px;
 }
 
-/* A flex row, not a grid: an `auto` grid column squeezed the glyph narrower than it is tall, which is
-   the oval. The field takes the room and the glyph takes none, on the label's line. */
+/* The glyph sits at the end of the label's line and out of the flow: a column of its own, however
+   narrow, ends the control short of the ones beside it. The label reserves its room instead. */
 .qcms-field-help {
+  position: relative;
   display: flex;
   align-items: flex-start;
 }
@@ -5041,9 +5114,13 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   flex: 1 1 auto;
   min-inline-size: 0;
 }
+.qcms-field-help > :first-child > label {
+  padding-inline-end: 1.75rem;
+}
 .qcms-field-help > .qcms-help {
-  flex: none;
-  margin-block-start: 0.125rem;
+  position: absolute;
+  inset-block-start: 0.125rem;
+  inset-inline-end: 0;
 }
 
 /* The glyph's own 4px is the whole distance from the heading it follows, so a row that pairs the two adds
@@ -5422,6 +5499,101 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+.qcms-aderive__choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.qcms-aderive__choices > legend {
+  padding: 0;
+}
+.qcms-aderive__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 13px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.qcms-aderive__choice > input {
+  flex: none;
+  margin: 0;
+}
+.qcms-aderive__choice > .qcms-aderive__swatch {
+  margin-inline-end: 0;
+  vertical-align: 0;
+}
+.qcms-aderive__facesample {
+  font-size: 15px;
+}
+.qcms-aderive__adjust {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--color-border);
+}
+.qcms-aderive__colour {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(0, 7.5rem);
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.qcms-aderive__picker {
+  inline-size: 2.5rem;
+  block-size: 2rem;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: pointer;
+  forced-color-adjust: none;
+}
+.qcms-aderive__picker:disabled,
+.qcms-aderive__hex:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.qcms-aderive__hex {
+  min-inline-size: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.qcms-aderive__hex[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.qcms-aderive__paste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-card);
+}
+.qcms-aderive__paste[data-over] {
+  border-style: solid;
+  border-color: var(--color-primary);
+}
+.qcms-aderive__paste > .qcms-adrawer__derive {
+  align-self: start;
+}
+/* Kept in the layout so a click on the button reaches it, and out of the tab order. */
+.qcms-aderive__file {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .qcms-themes {

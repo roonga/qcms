@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 
 import { useAssistant } from "@/lib/agent/panel-context";
 import { announce } from "@/lib/announce";
@@ -108,6 +109,13 @@ export function useSidebar(): SidebarControl {
 export function RailToggle() {
   const { hidden, setSetting } = useSidebar();
   const assistant = useAssistant();
+  const pathname = usePathname();
+  /* A screen that draws no rail still carries the bar's toggle, so the bar does not shift, but it
+     controls nothing there and must not name a region that is absent (axe aria-valid-attr-value). */
+  const [rail, setRail] = useState(true);
+  useEffect(() => {
+    setRail(document.getElementById(RAIL_REGION_ID) !== null);
+  }, [pathname]);
 
   const toggle = useCallback(() => {
     if (!hidden) {
@@ -144,8 +152,7 @@ export function RailToggle() {
       className="qcms-railtoggle"
       data-testid="qcms-rail-toggle"
       aria-label={label}
-      aria-controls={RAIL_REGION_ID}
-      aria-expanded={!hidden}
+      {...(rail ? { "aria-controls": RAIL_REGION_ID, "aria-expanded": !hidden } : {})}
       aria-keyshortcuts="Alt+Shift+S"
       title={t("rail.toggle.title", { action: label })}
       onClick={toggle}

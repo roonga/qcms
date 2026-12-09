@@ -46,7 +46,7 @@ export function ListFilters({
         </summary>
         <div className="qcms-filters__row qcms-list-filters__row">
           {children}
-          <div className="qcms-list-filters__apply">
+          <div className="qcms-filters__cell qcms-list-filters__apply">
             <Button type="submit" variant="secondary" size="md">
               {t("filters.apply")}
             </Button>

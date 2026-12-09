@@ -41,12 +41,14 @@ export function AccountFilterFields({ filters }: { readonly filters: AccountFilt
           ...ACCOUNT_STATUSES.map((value) => ({ label: t(`access.status.${value}`), value })),
         ]}
       />
-      <Checkbox
-        name="role"
-        value="site-administrator"
-        label={t("site.accounts.filter.siteAdministrators")}
-        defaultSelected={filters.siteAdministrators}
-      />
+      <div className="qcms-filters__cell">
+        <Checkbox
+          name="role"
+          value="site-administrator"
+          label={t("site.accounts.filter.siteAdministrators")}
+          defaultSelected={filters.siteAdministrators}
+        />
+      </div>
     </ListFilters>
   );
 }

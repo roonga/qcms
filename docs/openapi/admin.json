@@ -3160,10 +3160,16 @@
         "properties": {
           "derived": {
             "$ref": "#/components/schemas/DeriveResult"
+          },
+          "siteFont": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 .+-]{0,63}$/u"
           }
         },
         "required": [
-          "derived"
+          "derived",
+          "siteFont"
         ]
       },
       "DeriveResult": {
@@ -3921,6 +3927,57 @@
               "geistmono"
             ]
           },
+          "faceCandidates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "system",
+                "atkinson",
+                "lexend",
+                "opendyslexic",
+                "inter",
+                "roboto",
+                "opensans",
+                "lato",
+                "poppins",
+                "montserrat",
+                "andika",
+                "fredoka",
+                "baloo2",
+                "comicneue",
+                "patrickhand",
+                "merriweather",
+                "lora",
+                "ptserif",
+                "librebaskerville",
+                "ibmplexserif",
+                "publicsans",
+                "jetbrainsmono",
+                "geistmono"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "faceMatch": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "nearest",
+              "generic",
+              "none"
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$/iu"
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
           "pageTint": {
             "type": "boolean"
           },
@@ -4016,6 +4073,9 @@
         "required": [
           "palettes",
           "face",
+          "faceCandidates",
+          "faceMatch",
+          "candidates",
           "pageTint",
           "logoKey",
           "corrections",
@@ -4035,6 +4095,74 @@
         },
         "required": [
           "url"
+        ],
+        "additionalProperties": false
+      },
+      "ThemePaletteResponse": {
+        "type": "object",
+        "properties": {
+          "derived": {
+            "$ref": "#/components/schemas/DeriveResult"
+          }
+        },
+        "required": [
+          "derived"
+        ]
+      },
+      "ThemePaletteBody": {
+        "type": "object",
+        "properties": {
+          "primary": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$/iu",
+            "example": "#ffcc00"
+          },
+          "secondary": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$/iu"
+          },
+          "text": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$/iu"
+          },
+          "background": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$/iu"
+          },
+          "face": {
+            "type": "string",
+            "enum": [
+              "system",
+              "atkinson",
+              "lexend",
+              "opendyslexic",
+              "inter",
+              "roboto",
+              "opensans",
+              "lato",
+              "poppins",
+              "montserrat",
+              "andika",
+              "fredoka",
+              "baloo2",
+              "comicneue",
+              "patrickhand",
+              "merriweather",
+              "lora",
+              "ptserif",
+              "librebaskerville",
+              "ibmplexserif",
+              "publicsans",
+              "jetbrainsmono",
+              "geistmono"
+            ]
+          },
+          "pageTint": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "primary"
         ],
         "additionalProperties": false
       },
@@ -11276,6 +11404,115 @@
           },
           "429": {
             "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/workspaces/{id}/themes/palette": {
+      "post": {
+        "summary": "Four readable palettes from colours an author chose (Edit forms)",
+        "description": "Takes hex colours and a registry face, and answers the same strict derive result: the four palettes the kernel builds from them, each pair moved where it would be too faint to read, and the report of what moved. It makes no outbound fetch, reads no address, stores nothing and carries no logo, so it is outside SEC-18 and outside the derive flag: it is how a candidate swatch, an adjusted colour and a palette a browser read from a screenshot are previewed before the author confirms them.",
+        "tags": [
+          "workspace themes"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "forms:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "org_default_workspace"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThemePaletteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Colours and a registry face; no logo and nothing saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemePaletteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable entity",
             "content": {
               "application/json": {
                 "schema": {

@@ -86,7 +86,7 @@ publish the API or Postgres ports.
 To run the browser end-to-end flow in an isolated Compose project:
 
 ```sh
-QCMS_PORT_SEAT=<0-9> pnpm up:e2e
+QCMS_PORT_SEAT=<1-9> pnpm up:e2e
 ```
 
 That form is self-contained: it starts the stack, runs the suite, and cleans up on

@@ -28,6 +28,7 @@ import {
   permitsPath,
   permittedAreas,
   rememberableMode,
+  SITE_CONFIGURATION_LANDING,
   SETTINGS_PATH,
   WORKSPACES_PATH,
   type ShellCapabilities,
@@ -320,6 +321,10 @@ describe("the builder mode", () => {
 });
 
 describe("Site configuration", () => {
+  it("opens on Workspaces", () => {
+    expect(SITE_CONFIGURATION_LANDING).toBe("/site/workspaces");
+  });
+
   it("is its own unfocused area, admitted by the site claim alone", () => {
     expect(declaredMode("/site/accounts")).toBe("site");
     expect(declaredMode("/site/accounts/usr_a")).toBe("site");

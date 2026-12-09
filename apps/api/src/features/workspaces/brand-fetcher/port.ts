@@ -44,6 +44,8 @@ export interface ReencodedLogo {
   readonly bytes: Uint8Array<ArrayBuffer>;
   readonly width: number;
   readonly height: number;
+  /** The chromatic colour most of its area carries, or null where it has none. */
+  readonly dominant: string | null;
 }
 
 /** Decodes a raster logo, holds it to the pixel cap and re-encodes it, for a derive and a hand upload alike (F7). */

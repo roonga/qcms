@@ -526,7 +526,7 @@ export const ENV_REFERENCE = [
     requirement: "optional",
     fallback: "off",
     description:
-      "`on` mounts `POST /admin/workspaces/{id}/themes/derive`, the one outbound fetch to an address a user types (SEC-18): the page, up to two of its own stylesheets and one PNG or JPEG logo. Separate from `QCMS_FLAG_AGENT_AUTHORING`; `off` leaves the route 404 whatever that says, and withholds the `theme.derive` kind from the agent builder, so no card is offered for an act that has no route.",
+      "`on` mounts `POST /admin/workspaces/{id}/themes/derive`, the one outbound fetch to an address a user types (SEC-18): the page, up to two of its own stylesheets and one PNG or JPEG logo. Separate from `QCMS_FLAG_AGENT_AUTHORING`; `off` leaves the route 404 whatever that says, and withholds the `theme.derive` kind from the agent builder, so no card is offered for an act that has no route. It does not gate the other way into a look, a screenshot the author pastes in the appearance drawer: the browser reads its colours, nothing is uploaded, and `POST /admin/workspaces/{id}/themes/palette` turns the colours they chose into readable palettes with no outbound request of any kind.",
   },
   {
     name: "QCMS_THEME_DERIVE_ALLOWED_HOSTS",
