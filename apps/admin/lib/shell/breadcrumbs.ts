@@ -92,6 +92,10 @@ function operations(rest: readonly string[], names: CrumbNames): Crumb[] {
   const form: Crumb = { label: names.form ?? decode(formId) };
   const key = context === undefined ? undefined : OPERATIONS_SECTIONS[context];
   if (key === undefined) return [form];
+  if (context === "erase") {
+    const href = `/operations/forms/${encodeURIComponent(decode(formId))}/responses`;
+    return [form, { label: t("forms.tab.responses"), href }, { label: t(key) }];
+  }
   if (sessionId !== undefined) {
     const href = `/operations/forms/${encodeURIComponent(decode(formId))}/${context ?? ""}`;
     return [form, { label: t(key), href }, { label: decode(sessionId), code: true }];
@@ -110,6 +114,14 @@ function workspaces(rest: readonly string[], names: CrumbNames): Crumb[] {
   const workspace: Crumb = { label: names.workspace ?? id, href: workspaceHref(id) };
   if (section === undefined || !isWorkspaceSection(section)) return [area, workspace];
   const label = t(WORKSPACE_SECTION_LABELS[section]);
+  if (section === "archive") {
+    return [
+      area,
+      workspace,
+      { label: t(WORKSPACE_SECTION_LABELS.settings), href: workspaceSectionHref(id, "settings") },
+      { label },
+    ];
+  }
   if (names.sub !== undefined) {
     return [
       area,

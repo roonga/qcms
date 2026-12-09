@@ -3,8 +3,8 @@
 import Link from "next/link";
 
 import { HeadingMarker } from "@/components/agent/heading-marker";
-import { Button, Menu } from "@/components/kit";
-import { menuClasses } from "@/components/menu-slots";
+import { Button } from "@/components/kit";
+import { MoreActions } from "@/components/more-actions";
 import type { FormPublishingWorkflow } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 
@@ -50,14 +50,9 @@ export function FormActions({
             </Button>
           </span>
         )}
-        {offersMove && (
-          <Menu
-            triggerLabel={t("action.moreActions")}
-            menuLabel={t("action.moreActions")}
-            classNames={menuClasses("qcms-menu-trigger")}
-            items={[{ id: "move", label: t("forms.tab.move"), href: `${base}/move` }]}
-          />
-        )}
+        <MoreActions
+          items={offersMove ? [{ id: "move", label: t("forms.tab.move"), href: `${base}/move` }] : []}
+        />
       </div>
 
       {!canPublish && (

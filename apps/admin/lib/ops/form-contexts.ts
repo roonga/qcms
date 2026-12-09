@@ -51,19 +51,36 @@ export function heldFormContexts(capabilities: readonly string[]): readonly Form
   return FORM_OPERATIONAL_CONTEXTS.filter((context) => held.has(ADMITTING_CELL[context]));
 }
 
-/** The tabs one form's screens offer: what these cells admit, plus the screen being served. */
+/**
+ * The contexts that are tabs. Erase is a sub-action under More actions on Responses, so its screen
+ * keeps the Responses tab current.
+ */
+export const FORM_TAB_CONTEXTS: readonly FormContext[] = FORM_OPERATIONAL_CONTEXTS.filter(
+  (context) => context !== "erase",
+);
+
+/** The tab current on a context's screen. */
+export function formTabContext(context: FormContext): FormContext {
+  return context === "erase" ? "responses" : context;
+}
+
+/** The tabs one form's screens offer: what these cells admit, plus the tab of the screen being served. */
 export function offeredFormContexts(
   current: FormContext,
   held: readonly FormContext[],
 ): readonly FormContext[] {
-  return FORM_OPERATIONAL_CONTEXTS.filter(
-    (context) => context === current || held.includes(context),
-  );
+  const tab = formTabContext(current);
+  return FORM_TAB_CONTEXTS.filter((context) => context === tab || held.includes(context));
 }
 
-/** The contexts this row admits, in {@link FORM_OPERATIONAL_CONTEXTS} order. */
+/**
+ * The screens this row opens, in {@link FORM_OPERATIONAL_CONTEXTS} order. Erase is reached from
+ * Responses, so it is a link of its own only for an eraser who may open nothing else.
+ */
 export function formContextLinks(row: OperationsFormRow): readonly FormContextLink[] {
-  return heldFormContexts(row.capabilities).map((context) => ({
+  const held = heldFormContexts(row.capabilities);
+  const tabs = held.filter((context) => context !== "erase");
+  return (tabs.length > 0 ? tabs : held).map((context) => ({
     context,
     href: formContextHref(row.formId, context),
     label: t(`forms.tab.${context}`),

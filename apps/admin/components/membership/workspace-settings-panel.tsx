@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { Alert, Button, Checkbox, TextField } from "@/components/kit";
+import { MoreActions } from "@/components/more-actions";
 import { t } from "@/lib/i18n/en";
 import {
   askedSentence,
@@ -27,6 +28,7 @@ export function WorkspaceSettingsPanel({
   rename,
   save,
   decide,
+  archivable = false,
 }: {
   readonly settings: WorkspaceSettings;
   readonly workspace: { readonly name: string; readonly slug: string };
@@ -46,6 +48,8 @@ export function WorkspaceSettingsPanel({
     requestId: string,
     decision: "approve" | "reject",
   ) => Promise<MembershipActionState>;
+  /** Archive workspace is offered under More actions; it is refused at one workspace. */
+  readonly archivable?: boolean;
 }) {
   const [name, setName] = useState(workspace.name);
   const [renameState, setRenameState] = useState<MembershipActionState>({ status: "idle" });
@@ -72,12 +76,30 @@ export function WorkspaceSettingsPanel({
       aria-labelledby="qcms-workspace-settings-heading"
       className="flex min-w-0 flex-col gap-6"
     >
-      <h1
-        id="qcms-workspace-settings-heading"
-        className="text-xl font-semibold text-(--color-text)"
-      >
-        {t("membership.settings.heading")}
-      </h1>
+      <div className="qcms-page-header">
+        <h1
+          id="qcms-workspace-settings-heading"
+          className="text-xl font-semibold text-(--color-text)"
+        >
+          {t("membership.settings.heading")}
+        </h1>
+        <div className="qcms-page-header__actions">
+          <MoreActions
+            items={
+              archivable
+                ? [
+                    {
+                      id: "archive",
+                      label: t("membership.archive.heading"),
+                      href: workspaceSectionHref(workspaceId, "archive"),
+                      danger: true,
+                    },
+                  ]
+                : []
+            }
+          />
+        </div>
+      </div>
 
       <div className="flex min-w-0 flex-col gap-3">
         {renameState.status === "error" && <Alert variant="error">{renameState.message}</Alert>}

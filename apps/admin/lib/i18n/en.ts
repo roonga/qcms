@@ -2461,6 +2461,7 @@ export const messages = {
     "Question wording could not be loaded, so answers are captioned with their question ids.",
 
   "ops.erase.button": "Erase respondent data…",
+  "ops.erase.moreAction": "Erase responses",
   "ops.erase.title": "Erase this respondent's data?",
   "ops.erase.irreversible":
     "This deletes every answer and the submission for this session. There is no undo: no soft delete, and nothing this screen can restore from.",

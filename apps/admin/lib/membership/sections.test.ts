@@ -8,7 +8,8 @@ import { messages } from "../i18n/en.ts";
 import {
   WORKSPACE_SECTION_LABELS,
   WORKSPACE_SECTIONS,
-  WORKSPACE_SECTIONS_AT_ONE,
+  WORKSPACE_RAIL_SECTIONS,
+  workspaceRailSection,
   workspaceHref,
   workspaceSectionHref,
 } from "./sections.ts";
@@ -26,9 +27,10 @@ describe("the workspace sections", () => {
     ]);
   });
 
-  it("leave Archive out at one workspace, where no other workspace could take its forms", () => {
-    expect(WORKSPACE_SECTIONS_AT_ONE).not.toContain("archive");
-    expect(WORKSPACE_SECTIONS_AT_ONE).toHaveLength(WORKSPACE_SECTIONS.length - 1);
+  it("leave Archive workspace out of the rail, with Settings current on its screen", () => {
+    expect(WORKSPACE_RAIL_SECTIONS).toEqual(["members", "access-groups", "settings", "audit"]);
+    expect(workspaceRailSection("archive")).toBe("settings");
+    expect(workspaceRailSection("audit")).toBe("audit");
   });
 
   it("each have a route page of their own", () => {
