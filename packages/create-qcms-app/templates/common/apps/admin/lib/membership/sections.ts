@@ -13,13 +13,15 @@ export const WORKSPACE_SECTIONS = [
 
 export type WorkspaceSection = (typeof WORKSPACE_SECTIONS)[number];
 
-/**
- * The sections a site with one workspace has: archiving is refused while the workspace owns a
- * form, and one workspace has nowhere to move its forms to.
- */
-export const WORKSPACE_SECTIONS_AT_ONE: readonly WorkspaceSection[] = WORKSPACE_SECTIONS.filter(
+/** The rail's rows. Archive workspace is a sub-action under More actions on Settings, whose row stays current there. */
+export const WORKSPACE_RAIL_SECTIONS: readonly WorkspaceSection[] = WORKSPACE_SECTIONS.filter(
   (entry) => entry !== "archive",
 );
+
+/** The rail row current on a section's screen. */
+export function workspaceRailSection(section: WorkspaceSection): WorkspaceSection {
+  return section === "archive" ? "settings" : section;
+}
 
 export const FIRST_WORKSPACE_SECTION: WorkspaceSection = "members";
 

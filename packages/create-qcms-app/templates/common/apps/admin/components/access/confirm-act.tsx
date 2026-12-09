@@ -65,7 +65,7 @@ export function ConfirmAct({
           />
         )}
         {error !== undefined && <Alert variant="error">{error}</Alert>}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant={tone} size="md" isDisabled={!matched || pending} onPress={onConfirm}>
             {pending ? t("access.confirm.working") : label}
           </Button>

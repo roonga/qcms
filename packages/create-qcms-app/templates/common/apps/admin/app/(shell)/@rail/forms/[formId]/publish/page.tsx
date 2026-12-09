@@ -5,5 +5,5 @@ export default function FormPublishRail({
 }: {
   readonly params: Promise<{ formId: string }>;
 }) {
-  return <FormRailSlot params={params} current={{ kind: "section", section: "publish" }} />;
+  return <FormRailSlot params={params} />;
 }

@@ -118,12 +118,12 @@ export function StepUpDialog({
           {...(approvalText === undefined ? {} : { approvalText })}
         />
         {error !== undefined && <Alert variant="error">{error}</Alert>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" size="md" isDisabled={pending} onPress={onCancel}>
-            {t("access.confirm.cancel")}
-          </Button>
+        <div className="flex flex-wrap gap-2">
           <Button type="submit" variant={tone} size="md" isDisabled={!fields.ready || pending}>
             {pending ? t("site.stepUp.working") : act}
+          </Button>
+          <Button variant="secondary" size="md" isDisabled={pending} onPress={onCancel}>
+            {t("access.confirm.cancel")}
           </Button>
         </div>
       </form>

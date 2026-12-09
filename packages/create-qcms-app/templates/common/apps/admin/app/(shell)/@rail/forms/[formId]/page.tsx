@@ -5,5 +5,5 @@ export default function FormBuilderRail({
 }: {
   readonly params: Promise<{ formId: string }>;
 }) {
-  return <FormRailSlot params={params} current={{ kind: "section", section: "builder" }} />;
+  return <FormRailSlot params={params} />;
 }
