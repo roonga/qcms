@@ -1400,7 +1400,6 @@ export const messages = {
   "forms.tab.availability": "Availability",
   "forms.tab.erase": "Erase",
 
-  "forms.publish.action": "Publish",
   /** Pluralize each count separately; a single sentence cannot choose the correct form for three independent numbers. */
   "forms.publish.freezes": "Freezes {steps}, {pins}, {rules}.",
   "forms.publish.changes.heading": "Every change since the last publish",
@@ -2745,8 +2744,6 @@ export const messages = {
     "That erasure reason is not one this build records, so nothing was erased.",
 
   "forms.rail.steps": "Steps",
-  "forms.rail.formMenu": "Actions for {title}",
-  "forms.rail.sections": "Sections",
 
   "forms.rail.stepPosition": "{position}.",
 
