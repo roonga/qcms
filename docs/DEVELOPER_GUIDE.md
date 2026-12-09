@@ -1198,16 +1198,16 @@ Repository-side facts the queue depends on:
 
 **Enabling it is a Code Owner action on the `protect-main` ruleset** (Settings, Rules, Rulesets, `protect-main`, **Require merge queue**). Agents never change rulesets. The settings:
 
-| Setting                                    | Value                                                          |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| Merge method                               | Squash                                                         |
-| Build concurrency                          | 2                                                              |
-| Only merge non-failing pull requests       | Yes (`ALLGREEN`)                                               |
-| Status check timeout                       | 60 minutes                                                     |
-| Minimum group size                         | 1                                                              |
-| Maximum group size                         | 5                                                              |
-| Wait time to meet minimum group size       | 5 minutes                                                      |
-| Required checks (existing rule, unchanged) | `verify`, `api-e2e`, `browser-e2e`, `full-stack-e2e`             |
+| Setting                                    | Value                                                |
+| ------------------------------------------ | ---------------------------------------------------- |
+| Merge method                               | Squash                                               |
+| Build concurrency                          | 2                                                    |
+| Only merge non-failing pull requests       | Yes (`ALLGREEN`)                                     |
+| Status check timeout                       | 60 minutes                                           |
+| Minimum group size                         | 1                                                    |
+| Maximum group size                         | 5                                                    |
+| Wait time to meet minimum group size       | 5 minutes                                            |
+| Required checks (existing rule, unchanged) | `verify`, `api-e2e`, `browser-e2e`, `full-stack-e2e` |
 
 Build concurrency 2 keeps two entries of about a dozen jobs each inside the runner allowance; 60 minutes clears the 30-minute `browser-e2e` shard timeout with room for queueing. The same change from a shell, which keeps every existing rule and adds or replaces only the queue rule:
 
