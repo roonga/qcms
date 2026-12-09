@@ -189,7 +189,6 @@ describe("an area's rail", () => {
       "section:access-groups",
       "section:settings",
       "section:audit",
-      "section:archive",
     ]);
   });
 

@@ -45,12 +45,15 @@ describe("the tabs at the top of one form's operational screens", () => {
     expect(names(draw(RESPONSES, ["responses"]))).toEqual(["Responses"]);
   });
 
-  it("offers Erase to a holder of Erase responses", () => {
-    expect(names(draw(RESPONSES, ["responses", "erase"]))).toContain("Erase");
+  it("offers no Erase tab, even to a holder of Erase responses", () => {
+    expect(names(draw(RESPONSES, ["responses", "erase"]))).not.toContain("Erase");
   });
 
-  it("offers it to nobody else, whatever else they hold", () => {
-    expect(names(draw(RESPONSES, ["responses", "availability"]))).not.toContain("Erase");
+  it("keeps Responses current on the Erase screen, which is entered from it", () => {
+    const tabs = draw("/operations/forms/frm_intake/erase", ["erase"]);
+
+    expect(names(tabs)).toEqual(["Responses"]);
+    expect(within(tabs).getByRole("tab", { selected: true }).textContent).toBe("Responses");
   });
 
   it("keeps the screen being served, so a refused cell read cannot empty the strip", () => {
