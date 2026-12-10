@@ -3,8 +3,8 @@ import { t, type MessageKey } from "@/lib/i18n/en";
 import {
   workspaceAreaLabel,
   WORKSPACE_SECTION_LABELS,
-  WORKSPACE_SECTIONS,
-  WORKSPACE_SECTIONS_AT_ONE,
+  WORKSPACE_RAIL_SECTIONS,
+  workspaceRailSection,
   workspaceSectionHref,
   type WorkspaceSection,
 } from "@/lib/membership/sections";
@@ -34,12 +34,9 @@ export function WorkspacesRail({
   workspace,
   section,
   sub,
-  archivable = true,
 }: {
   readonly workspace?: WorkspaceRailRow;
   readonly section?: WorkspaceSection;
-  /** The installation holds two or more workspaces, however many of them the caller can open. */
-  readonly archivable?: boolean;
   readonly sub?: WorkspaceSubView | undefined;
 }) {
   const subject = t(workspaceAreaLabel());
@@ -59,14 +56,12 @@ export function WorkspacesRail({
         : {
             sections: (
               <RailTree
-                items={(archivable ? WORKSPACE_SECTIONS : WORKSPACE_SECTIONS_AT_ONE).map(
-                  (entry) => ({
-                    key: `section:${entry}`,
-                    href: workspaceSectionHref(workspace.workspaceId, entry),
-                    label: t(WORKSPACE_SECTION_LABELS[entry]),
-                    current: entry === section,
-                  }),
-                )}
+                items={WORKSPACE_RAIL_SECTIONS.map((entry) => ({
+                  key: `section:${entry}`,
+                  href: workspaceSectionHref(workspace.workspaceId, entry),
+                  label: t(WORKSPACE_SECTION_LABELS[entry]),
+                  current: section !== undefined && entry === workspaceRailSection(section),
+                }))}
               />
             ),
           })}

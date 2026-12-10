@@ -55,7 +55,7 @@ async function outliers(page: Page): Promise<readonly string[]> {
   await waitForHydration(page);
   return page.evaluate(() => {
     const EXEMPT =
-      ".qcms-round, .qcms-iconbutton, .qcms-avatar, .qcms-envtrigger, .qcms-rule-action, .qcms-rail-steps__menu";
+      ".qcms-round, .qcms-iconbutton, .qcms-avatar, .qcms-envtrigger, .qcms-rule-action, .qcms-navigator__menu";
     const GROUP = '[role="group"][data-rac]';
     const counted = (node: Element): boolean => {
       const box = node.getBoundingClientRect();

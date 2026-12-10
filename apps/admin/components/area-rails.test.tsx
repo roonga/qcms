@@ -7,6 +7,7 @@ import { WorkspacesRail } from "./membership/workspaces-rail.tsx";
 import { OperationsRail } from "./ops/operations-rail.tsx";
 import { QuestionsListFilters } from "./questions/questions-list-filters.tsx";
 import { RailCrumbsOnly, RailFrame, RailTree } from "./rail-frame.tsx";
+import { AccountRail } from "./shell/account-rail.tsx";
 import { SiteRail } from "./site/site-rail.tsx";
 import { readFormListFilters } from "../lib/forms/list-filters.ts";
 import { readQuestionListFilters } from "../lib/questions/list-filters.ts";
@@ -188,7 +189,6 @@ describe("an area's rail", () => {
       "section:access-groups",
       "section:settings",
       "section:audit",
-      "section:archive",
     ]);
   });
 
@@ -212,15 +212,27 @@ describe("an area's rail", () => {
     expect(screen.queryByTestId("qcms-rail-context")).toBeNull();
   });
 
-  it("offers no Archive on an installation with one workspace", () => {
+  it("offers no Archive row, keeping Settings current on the Archive workspace screen", () => {
     render(
-      <WorkspacesRail
-        workspace={{ workspaceId: "org_a", name: "Alpha" }}
-        section="audit"
-        archivable={false}
-      />,
+      <WorkspacesRail workspace={{ workspaceId: "org_a", name: "Alpha" }} section="archive" />,
     );
     const rail = screen.getByTestId("qcms-workspaces-rail");
     expect(rail.querySelector('[data-rail-item="section:archive"]')).toBeNull();
+    expect(within(rail).getByRole("link", { current: "page" }).textContent).toBe("Settings");
+  });
+});
+
+describe("the Account rail", () => {
+  it("holds My account and My access on both screens, marking the one served", () => {
+    for (const [current, marked] of [
+      ["account", "My account"],
+      ["access", "My access"],
+    ] as const) {
+      const { unmount } = render(<AccountRail current={current} />);
+      const rail = screen.getByTestId("qcms-account-rail");
+      expect(railRows("qcms-account-rail")).toStrictEqual(["section:account", "section:access"]);
+      expect(within(rail).getByRole("link", { current: "page" }).textContent).toBe(marked);
+      unmount();
+    }
   });
 });

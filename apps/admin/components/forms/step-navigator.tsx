@@ -1,68 +1,42 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { Button, Dialog, Menu, TextField } from "@/components/kit";
 import { menuClasses } from "@/components/menu-slots";
-import { requestAddStep } from "@/lib/forms/add-step-request";
-import { useBuilderRail } from "@/lib/forms/builder-bridge";
+import type { BuilderRailSnapshot } from "@/lib/forms/builder-bridge";
+import { issueCountLabel } from "@/lib/forms/form-name";
 import { groupAnchorId, stepAnchorId } from "@/lib/forms/issues";
 import { isDraftGroup, type DraftGroup, type DraftStep } from "@/lib/forms/types";
-import { issueCountLabel, type RailItem } from "@/lib/forms/subtree-rail";
 import { t } from "@/lib/i18n/en";
 import { textOf } from "@/lib/questions/definition";
 
-export function RailSteps({
-  item,
-  serverItems,
-}: {
-  readonly item: RailItem;
-  readonly serverItems: readonly RailItem[];
-}) {
-  const builder = useBuilderRail();
-  if (builder === undefined) {
-    return (
-      <div className="qcms-rail-steps">
-        <Link
-          href={item.href}
-          className="qcms-rail__link"
-          data-rail-item={item.key}
-          {...(item.isCurrent ? { "aria-current": "page" as const } : {})}
-        >
-          <span>{item.label}</span>
-        </Link>
-        <ServerSteps items={serverItems} />
-      </div>
-    );
-  }
+import { AddStepAction } from "./add-step-action";
 
+/** The steps of Form details: positions on one screen, selected in place, with their menus and Add step. */
+export function StepNavigator({
+  formName,
+  builder,
+}: {
+  readonly formName: string;
+  readonly builder: BuilderRailSnapshot;
+}) {
   return (
-    <div className="qcms-rail-steps">
-      <div className="qcms-rail-steps__row">
-        <button
-          type="button"
-          className="qcms-rail__link qcms-rail-steps__form"
-          data-rail-item={item.key}
-          aria-current={builder.selection.kind === "form" ? "page" : undefined}
-          onClick={builder.chooseForm}
-        >
-          <span>{item.label}</span>
-        </button>
-        {/* Both controls open one dialog through the shared request store; separate dialogs would hold competing
-   title drafts. */}
-        <Menu
-          triggerLabel={t("forms.rail.formMenu", { title: item.label })}
-          trigger={<span aria-hidden="true">{"⋮"}</span>}
-          menuLabel={t("forms.rail.formMenu", { title: item.label })}
-          classNames={menuClasses("qcms-rail-steps__menu")}
-          onAction={(key) => {
-            if (key === "add") requestAddStep();
-          }}
-          items={[{ id: "add", label: t("forms.steps.add") }]}
-        />
-      </div>
-      <ol className="qcms-rail__group" aria-label={t("forms.rail.steps")} data-rail-group="steps">
+    <nav
+      className="qcms-navigator"
+      aria-label={t("forms.rail.steps")}
+      data-testid="qcms-step-navigator"
+    >
+      <button
+        type="button"
+        className="qcms-navigator__link qcms-navigator__form"
+        data-nav-item="form"
+        aria-current={builder.selection.kind === "form" ? "page" : undefined}
+        onClick={builder.chooseForm}
+      >
+        <span>{formName}</span>
+      </button>
+      <ol className="qcms-navigator__group" data-nav-group="steps">
         {builder.draft.steps.map((step, index) => (
           <li key={step.stepId}>
             <StepRow
@@ -89,9 +63,9 @@ export function RailSteps({
             />
             {groupsOf(step).length > 0 && (
               <ol
-                className="qcms-rail__group qcms-rail-steps__groups"
+                className="qcms-navigator__group qcms-navigator__groups"
                 aria-label={t("forms.group.railGroups")}
-                data-rail-group="groups"
+                data-nav-group="groups"
               >
                 {groupsOf(step).map((group, at) => (
                   <li key={group.groupId}>
@@ -123,41 +97,10 @@ export function RailSteps({
           </li>
         ))}
       </ol>
-    </div>
-  );
-}
-
-function ServerSteps({ items }: { readonly items: readonly RailItem[] }) {
-  if (items.length === 0) return null;
-  return (
-    <ol className="qcms-rail__group" aria-label={t("forms.rail.steps")} data-rail-group="steps">
-      {items.map((item) => (
-        <li
-          key={item.key}
-          {...(item.anchorId === undefined ? {} : { id: item.anchorId })}
-          tabIndex={-1}
-        >
-          <Link
-            href={item.href}
-            className="qcms-rail__link"
-            data-rail-item={item.key}
-            {...(item.isCurrent ? { "aria-current": "page" as const } : {})}
-          >
-            {item.position !== undefined && (
-              <span className="qcms-rail__position" aria-hidden="true">
-                {t("forms.rail.stepPosition", { position: item.position })}
-              </span>
-            )}
-            <span>{item.label}</span>
-            {item.issueCount > 0 && (
-              <span className="qcms-tag qcms-tag--draft" data-rail-issues={item.issueCount}>
-                {issueCountLabel(item.issueCount)}
-              </span>
-            )}
-          </Link>
-        </li>
-      ))}
-    </ol>
+      <div className="qcms-navigator__add">
+        <AddStepAction onAdd={builder.add} />
+      </div>
+    </nav>
   );
 }
 
@@ -190,21 +133,21 @@ function StepRow({
   const [draftTitle, setDraftTitle] = useState(title);
 
   return (
-    <div className="qcms-rail-steps__row">
+    <div className="qcms-navigator__row">
       <button
         type="button"
-        className="qcms-rail__link qcms-rail-steps__select"
-        data-rail-step-select={title}
+        className="qcms-navigator__link qcms-navigator__select"
+        data-step-select={title}
         aria-current={isSelected ? "page" : undefined}
         onClick={onSelect}
       >
         <span className="qcms-visually-hidden">{t("forms.steps.select", { title })}</span>
-        <span className="qcms-rail__position" aria-hidden="true">
+        <span className="qcms-navigator__position" aria-hidden="true">
           {t("forms.rail.stepPosition", { position })}
         </span>
         <span aria-hidden="true">{title}</span>
         {issueCount > 0 && (
-          <span className="qcms-tag qcms-tag--draft" data-rail-issues={issueCount}>
+          <span className="qcms-tag qcms-tag--draft" data-issues={issueCount}>
             {issueCountLabel(issueCount)}
           </span>
         )}
@@ -214,7 +157,7 @@ function StepRow({
         triggerLabel={t("forms.steps.menu", { title })}
         trigger={<span aria-hidden="true">{"⋮"}</span>}
         menuLabel={t("forms.steps.menu", { title })}
-        classNames={menuClasses("qcms-rail-steps__menu")}
+        classNames={menuClasses("qcms-navigator__menu")}
         disabledKeys={disabledCommands(position, total)}
         onAction={(key) => {
           if (key === "rename") {
@@ -250,16 +193,27 @@ function StepRow({
             value={draftTitle}
             onChange={setDraftTitle}
           />
-          <Button
-            variant="primary"
-            size="md"
-            onPress={() => {
-              onRename(draftTitle);
-              setRenaming(false);
-            }}
-          >
-            {t("forms.steps.renameDone")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              size="md"
+              onPress={() => {
+                onRename(draftTitle);
+                setRenaming(false);
+              }}
+            >
+              {t("forms.steps.renameDone")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="md"
+              onPress={() => {
+                setRenaming(false);
+              }}
+            >
+              {t("forms.action.cancel")}
+            </Button>
+          </div>
         </Dialog>
       )}
 
@@ -325,12 +279,12 @@ function GroupRow({
 }) {
   const [removing, setRemoving] = useState(false);
   return (
-    <div className="qcms-rail-steps__row">
+    <div className="qcms-navigator__row">
       <button
         type="button"
-        className="qcms-rail__link qcms-rail-steps__select"
-        data-rail-group-select={label}
-        data-rail-group-id={groupId}
+        className="qcms-navigator__link qcms-navigator__select"
+        data-group-select={label}
+        data-nav-group-id={groupId}
         aria-current={isSelected ? "page" : undefined}
         onClick={onSelect}
       >
@@ -340,9 +294,9 @@ function GroupRow({
 
       <Menu
         triggerLabel={t("forms.group.menu", { label })}
-        trigger={<span aria-hidden="true">{"\u22ee"}</span>}
+        trigger={<span aria-hidden="true">{"⋮"}</span>}
         menuLabel={t("forms.group.menu", { label })}
-        classNames={menuClasses("qcms-rail-steps__menu")}
+        classNames={menuClasses("qcms-navigator__menu")}
         disabledKeys={disabledCommands(position, total)}
         onAction={(key) => {
           if (key === "up") onMove(-1);
@@ -356,7 +310,7 @@ function GroupRow({
         ]}
       />
 
-      {/* The rail and selected grid boundary share a group focus id; either destination is valid when both exist. */}
+      {/* The navigator and selected grid boundary share a group focus id; either destination is valid when both exist. */}
       <span id={groupAnchorId(groupId)} tabIndex={-1} className="qcms-visually-hidden">
         {label}
       </span>

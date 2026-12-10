@@ -1,6 +1,6 @@
 "use client";
 
-import { issueCountLabel } from "@/lib/forms/subtree-rail";
+import { issueCountLabel } from "@/lib/forms/form-name";
 import { ruleAnchorId } from "@/lib/forms/issues";
 import { ruleSentence } from "@/lib/forms/rule-sentence";
 import { ruleScope, scopeChipLabel } from "@/lib/forms/rule-targets";

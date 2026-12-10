@@ -97,7 +97,7 @@ function places(routes: readonly string[]): readonly Place[] {
   const railRoutes = source("lib/rail-routes.test.ts");
   const slots = railSlotRoutes();
   const measured = walkedRoutes("e2e/measure.pw.ts", routes);
-  const railed = walkedRoutes("e2e/rail-screens.pw.ts", routes);
+  const railed = walkedRoutes("e2e/form-tabs.pw.ts", routes);
   const operated = walkedRoutes("e2e/operations-form-rail.pw.ts", routes);
 
   return [
@@ -150,12 +150,12 @@ function places(routes: readonly string[]): readonly Place[] {
             "hand-written, so a screen left out of it is a screen the browser walk quietly stops measuring",
     },
     {
-      file: "apps/admin/e2e/rail-screens.pw.ts",
+      file: "apps/admin/e2e/form-tabs.pw.ts",
       missing: (route) =>
         !isFormScoped(route) || railed.has(route)
           ? undefined
-          : "add the screen to `screens()` with the rail row it marks and the browser tab it " +
-            "names: this list is hand-written too, and a form screen left out of it has its rail " +
+          : "add the screen to `screens()` with the tab it marks and the browser tab it " +
+            "names: this list is hand-written too, and a form screen left out of it has its tabs " +
             "and its title measured by nothing",
     },
     {
@@ -199,7 +199,7 @@ describe("every admin screen is registered in all six places", () => {
     const routes = shellRoutes();
     for (const spec of [
       "e2e/measure.pw.ts",
-      "e2e/rail-screens.pw.ts",
+      "e2e/form-tabs.pw.ts",
       "e2e/operations-form-rail.pw.ts",
     ]) {
       const stale = screenPathsIn(spec).filter((path) => patternFor(path, routes) === undefined);

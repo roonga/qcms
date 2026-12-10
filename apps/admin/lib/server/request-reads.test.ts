@@ -107,7 +107,6 @@ vi.mock("./api.ts", () => ({ adminApiFetch }));
 interface RenderReads {
   readonly sessionReads: number;
   readonly formReads: number;
-  readonly validations: number;
 }
 
 async function renderFormScreen(): Promise<RenderReads> {
@@ -117,7 +116,6 @@ async function renderFormScreen(): Promise<RenderReads> {
 
   const { requireAdminSession } = await import("./session.ts");
   const { getForm } = await import("./forms.ts");
-  const { loadFormRail } = await import("./form-rail.ts");
   const { formTitleSubject } = await import("./form-title.ts");
 
   await requireAdminSession();
@@ -128,13 +126,12 @@ async function renderFormScreen(): Promise<RenderReads> {
   await getForm(pageSession, FORM_ID);
 
   const railSession = await requireAdminSession();
-  await loadFormRail(railSession, FORM_ID);
+  await getForm(railSession, FORM_ID);
 
   const paths = adminApiFetch.mock.calls.map(([, path]) => path);
   return {
     sessionReads: proxiedSession.mock.calls.length,
     formReads: paths.filter((path) => path === `/forms/${FORM_ID}`).length,
-    validations: paths.filter((path) => path.endsWith("/draft/validate")).length,
   };
 }
 
@@ -151,7 +148,6 @@ async function renderQuestionScreen(): Promise<QuestionRenderReads> {
 
   const { requireAdminSession } = await import("./session.ts");
   const { getPreview, getQuestion } = await import("./questions.ts");
-  const { loadQuestionRail } = await import("./question-rail.ts");
 
   await requireAdminSession();
 
@@ -159,9 +155,6 @@ async function renderQuestionScreen(): Promise<QuestionRenderReads> {
   const detail = await getQuestion(pageSession, QUESTION_ID);
   const selected = detail.ok ? (detail.data.versions.at(-1)?.version ?? 1) : 1;
   await getPreview(pageSession, QUESTION_ID, selected);
-
-  const railSession = await requireAdminSession();
-  await loadQuestionRail(railSession, QUESTION_ID);
 
   const paths = adminApiFetch.mock.calls.map(([, path]) => path);
   return {
@@ -180,22 +173,15 @@ describe("the server reads one render of a form-scoped screen makes", () => {
     expect(await renderFormScreen()).toEqual({
       sessionReads: 1,
       formReads: 1,
-      validations: 1,
     });
   });
 
-  it("made eight calls for the same four answers before the request memo", async () => {
+  it("made seven calls for the same two answers before the request memo", async () => {
     memo.enabled = false;
     expect(await renderFormScreen()).toEqual({
       sessionReads: 4,
       formReads: 3,
-      validations: 1,
     });
-  });
-
-  it("still runs the draft validation per render, which is not a duplicate", async () => {
-    const { validations } = await renderFormScreen();
-    expect(validations).toBe(1);
   });
 });
 
@@ -212,11 +198,11 @@ describe("the server reads one render of the question detail screen makes", () =
     });
   });
 
-  it("made six calls for the same three answers before the request memo", async () => {
+  it("made four calls for the same three answers before the request memo", async () => {
     memo.enabled = false;
     expect(await renderQuestionScreen()).toEqual({
-      sessionReads: 3,
-      questionReads: 2,
+      sessionReads: 2,
+      questionReads: 1,
       previews: 1,
     });
   });

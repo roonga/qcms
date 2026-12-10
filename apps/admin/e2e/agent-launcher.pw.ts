@@ -557,7 +557,7 @@ test("carries one conversation across the form's subtree and out of it, and a re
   await expect(page.getByTestId("qcms-assistant-turns")).toContainText("more detail");
 
   const turns = page.getByTestId("qcms-assistant-turns");
-  await page.locator("aside.qcms-rail").getByRole("link", { name: "Publish", exact: true }).click();
+  await page.getByTestId("qcms-publish-entry").click();
   await page.waitForURL(`**/forms/${FORM_ID}/publish`);
   await expect(turns, "the builder's turns are still here").toContainText("what is on this screen");
   await expect(turns).toContainText("more detail");
@@ -684,6 +684,42 @@ async function expectComposerRingShown(page: Page, where: string): Promise<void>
   );
   expect(ring?.inside, `the ${where} focus ring is not clipped by the panel`).toBe(true);
 }
+
+test("docks beside a screen that has no rail, and opening it leaves the page where it was", async ({
+  page,
+}) => {
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: WIDE, height: 700 });
+  await page.goto(`/forms/${FORM_ID}`);
+  await chooseEnvironment(page, "test");
+  await expect(page.locator("aside.qcms-rail")).toHaveCount(0);
+  await open(page);
+  await expect(panel(page)).toHaveAttribute("data-mode", "dock");
+
+  const layout = await page.evaluate(() => {
+    const main = document.querySelector("main#main-content")?.getBoundingClientRect();
+    const crumbs = document.querySelector(".qcms-crumbs")?.getBoundingClientRect();
+    const dock = document.getElementById("qcms-assistant-panel")?.getBoundingClientRect();
+    return {
+      scrolled: Math.round(window.scrollY),
+      mainLeft: Math.round(main?.left ?? Number.NaN),
+      mainRight: Math.round(main?.right ?? Number.NaN),
+      crumbsLeft: Math.round(crumbs?.left ?? Number.NaN),
+      dockLeft: Math.round(dock?.left ?? Number.NaN),
+      dockTop: Math.round(dock?.top ?? Number.NaN),
+      mainTop: Math.round(main?.top ?? Number.NaN),
+    };
+  });
+  expect(layout.scrolled, "opening the dock does not scroll the page").toBe(0);
+  expect(layout.mainLeft, "the content keeps the first track").toBe(0);
+  expect(layout.crumbsLeft, "the breadcrumb stays above the content").toBe(0);
+  expect(layout.dockLeft, "the dock sits beside the content").toBeGreaterThanOrEqual(
+    layout.mainRight,
+  );
+  expect(layout.dockTop, "the dock starts beside the top of the screen").toBeLessThan(
+    layout.mainTop,
+  );
+});
 
 test("gives the panel one scroll container and holds the page still behind it", async ({
   page,

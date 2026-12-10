@@ -95,9 +95,9 @@ export function GroupPanel({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="qcms-help-head">
-          <h1 id="qcms-group-heading" className="text-base font-semibold text-(--color-text)">
+          <h2 id="qcms-group-heading" className="text-base font-semibold text-(--color-text)">
             {t("forms.group.heading", { label: name })}
-          </h1>
+          </h2>
           <HelpTip>{t("forms.group.note")}</HelpTip>
         </div>
         {saveFlash}
@@ -127,9 +127,9 @@ export function GroupPanel({
       </p>
 
       <section aria-labelledby="qcms-group-members" className="flex flex-col gap-3">
-        <h2 id="qcms-group-members" className="text-sm font-semibold text-(--color-text)">
+        <h3 id="qcms-group-members" className="text-sm font-semibold text-(--color-text)">
           {t("forms.group.members")}
-        </h2>
+        </h3>
         {rows.length > 0 ? (
           <OwnershipGrid
             caption={t("forms.group.members")}
@@ -225,9 +225,9 @@ function CountFields({
 
   return (
     <section aria-labelledby="qcms-group-count" className="flex flex-col gap-3">
-      <h2 id="qcms-group-count" className="qcms-visually-hidden">
+      <h3 id="qcms-group-count" className="qcms-visually-hidden">
         {t("forms.group.countLegend")}
-      </h2>
+      </h3>
       <ChoiceGroup
         name={`count-${group.groupId}`}
         legend={t("forms.group.countLegend")}

@@ -25,8 +25,7 @@ function screens(): readonly { readonly path: string; readonly testId: string }[
   return [
     { path: "/questions", testId: "qcms-questions-rail" },
     { path: "/forms", testId: "qcms-forms-rail" },
-    { path: `/forms/${FORM_ID}`, testId: "qcms-rail" },
-    { path: "/me/access", testId: "qcms-my-access-rail" },
+    { path: "/me/access", testId: "qcms-account-rail" },
     { path: "/operations", testId: "qcms-operations-rail" },
     // One operational screen of a form stands for the six its own sweep walks: they carry
     // the area's rail, with the form's own screens in tabs.
@@ -37,18 +36,19 @@ function screens(): readonly { readonly path: string; readonly testId: string }[
     { path: "/workspaces", testId: "qcms-workspaces-rail" },
     { path: "/site/workspaces", testId: "qcms-site-rail" },
     { path: `/workspaces/${WORKSPACE_ID}/members`, testId: "qcms-workspaces-rail" },
-    { path: "/settings", testId: "qcms-settings-rail" },
+    { path: "/settings", testId: "qcms-account-rail" },
   ];
 }
 
-/** The screens whose area has no rail rows, so they draw the breadcrumb and no rail at all. */
+/** The screens inside one form or question, and the creating ones: the breadcrumb and no rail. */
 function raillessScreens(): readonly string[] {
-  return ["/questions/new", "/forms/new"];
+  return ["/questions/new", "/forms/new", `/forms/${FORM_ID}`, `/forms/${FORM_ID}/rules`];
 }
 
 /** Each area, and the screens of it whose rails must hold the same rows. */
 function areas(): readonly { readonly area: string; readonly paths: readonly string[] }[] {
   return [
+    { area: "Account", paths: ["/settings", "/me/access"] },
     {
       area: "Site configuration",
       paths: [
@@ -252,7 +252,7 @@ test("1492 filters Forms and Questions from the rail, and every other list from 
       .toHaveCount(0);
   }
 
-  for (const path of [...raillessScreens(), `/forms/${FORM_ID}`, "/me/access"]) {
+  for (const path of [...raillessScreens(), "/me/access"]) {
     await page.goto(path);
     await expect
       .soft(page.getByTestId("qcms-list-filters"), `${path} narrows no list, so it filters none`)

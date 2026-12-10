@@ -213,8 +213,8 @@ test("a backward target is flagged instantly and refused by the engine (exit cri
   await openFormDetails(page);
   await moveStep(page, "Claim details", "up");
 
-  await expect(page.locator("[data-rail-step-select]").first()).toHaveAttribute(
-    "data-rail-step-select",
+  await expect(page.locator("[data-step-select]").first()).toHaveAttribute(
+    "data-step-select",
     "Claim details",
   );
 

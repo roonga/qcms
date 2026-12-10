@@ -1,45 +1,20 @@
-import { FormSubtreeRail } from "@/components/forms/form-subtree-rail";
-import { RailSteps } from "@/components/forms/rail-steps";
+import { RailCrumbsOnly } from "@/components/rail-frame";
 import { RememberWorkspace } from "@/components/shell/shell-chrome";
-import type { RailCurrent, RailItem } from "@/lib/forms/subtree-rail";
-import { moveDestinations } from "@/lib/forms/move";
-import { loadFormRail } from "@/lib/server/form-rail";
 import { secureCookies } from "@/lib/server/config";
-import { readMyAccess } from "@/lib/server/membership";
+import { formTitleSubject } from "@/lib/server/form-title";
+import { getForm } from "@/lib/server/forms";
 import { requireAdminSession } from "@/lib/server/session";
 
-/* The rail always navigates the form's draft steps; version and response detail routes mark their parent
-   section. */
-export async function FormRailSlot({
-  params,
-  current,
-}: {
-  readonly params: Promise<{ formId: string }>;
-  readonly current: RailCurrent;
-}) {
+/* Inside one form there is no rail: its screens are tabs, and this slot draws the breadcrumb alone. */
+export async function FormRailSlot({ params }: { readonly params: Promise<{ formId: string }> }) {
   const session = await requireAdminSession();
   const { formId } = await params;
-  const rail = await loadFormRail(session, formId);
-  if (rail === null) return null;
-  const access = await readMyAccess(session);
-  const offersMove =
-    access.ok && moveDestinations(access.data.workspaces, rail.workspaceId).length > 0;
-
+  const detail = await getForm(session, formId);
+  if (!detail.ok) return <RailCrumbsOnly />;
   return (
     <>
-      <RememberWorkspace workspaceId={rail.workspaceId} secureCookies={secureCookies()} />
-      <FormSubtreeRail
-        formId={rail.formId}
-        slug={rail.slug}
-        title={rail.title}
-        steps={rail.steps}
-        issueCounts={rail.issueCounts}
-        current={current}
-        offersMove={offersMove}
-        renderSteps={(item: RailItem, steps: readonly RailItem[]) => (
-          <RailSteps item={item} serverItems={steps} />
-        )}
-      />
+      <RememberWorkspace workspaceId={detail.data.workspaceId} secureCookies={secureCookies()} />
+      <RailCrumbsOnly crumbs={{ form: await formTitleSubject(formId) }} />
     </>
   );
 }

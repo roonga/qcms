@@ -259,7 +259,11 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
     page.waitForURL(new RegExp(`/forms/${formId}$`, "u")),
     page.getByRole("link", { name: "Edit by hand" }).click(),
   ]);
-  await expect(page.locator(".qcms-rail")).toBeVisible();
+  await expect(page.getByTestId("qcms-step-navigator")).toBeVisible();
+  await expect(page.locator('[data-tab-item="section:builder"]')).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });
 
 test("enters from the Form details heading row, and Exit returns to it", async ({ page }) => {
