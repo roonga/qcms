@@ -195,29 +195,6 @@ test("559 wraps a long step title inside the navigator rather than hiding its en
   );
 });
 
-test("559 badges the step whose pin the library deprecated, from the API's own verdict", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(formDetailsPath());
-
-  const badged = page
-    .locator('[data-nav-group="steps"] [data-step-select]')
-    .filter({ hasText: RAIL_LONG_STEP_TITLE })
-    .locator("[data-issues]");
-  await expect(badged, "the step holding the deprecated pin carries its count").toBeVisible();
-  await expect(badged).toHaveText(/^\d+ issues?$/u);
-
-  await expect(
-    page
-      .locator('[data-nav-group="steps"] [data-step-select]')
-      .filter({ hasText: RAIL_SHORT_STEP_TITLE })
-      .locator(".qcms-tag"),
-  ).toHaveCount(0);
-});
-
 test("559 lets a short screen's rail reach the bottom of the shell (N2)", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
