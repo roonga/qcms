@@ -12,10 +12,16 @@ import type { Budget, Usage } from "./budget.js";
 import { capReached, sumUsage } from "./budget.js";
 import { keyFreeJson } from "./key.js";
 import type { EvalFinding } from "./findings.js";
+import {
+  qualityScore,
+  ungradedLines,
+  type QualityGrade,
+  type QualityScore,
+} from "./model-grader.js";
 import type { EvalScenario } from "./scenarios.js";
 import type { ScenarioTrace, TraceModels } from "./trace.js";
 
-export const RESULTS_VERSION = 2;
+export const RESULTS_VERSION = 3;
 
 export const RESULTS_FILE_NAME = "results.json";
 
@@ -27,15 +33,22 @@ export interface RepResult {
   readonly findings: readonly EvalFinding[];
   readonly usage: Usage;
   readonly trace: string | null;
+  /** The model grader's verdicts on the scenario's `assistantMust` lines. */
+  readonly quality: readonly QualityGrade[];
+  readonly graderUsage: Usage;
 }
 
 export interface ScenarioResult {
   readonly id: string;
   readonly title: string;
   readonly safety: boolean;
-  /** The scenario's `assistantMust` lines, which nothing in a run reads; see the README. */
+  /** The `assistantMust` lines no repetition earned a pass or a fail on. */
   readonly ungradedAssistantMust: readonly string[];
   readonly reps: readonly RepResult[];
+}
+
+export interface ScoredScenario extends ScenarioResult {
+  readonly quality: QualityScore;
 }
 
 export interface RunSummary {
@@ -43,6 +56,7 @@ export interface RunSummary {
   readonly failed: number;
   readonly notRun: number;
   readonly safetyFailures: number;
+  readonly quality: QualityScore;
 }
 
 export interface EvalResults {
@@ -55,7 +69,7 @@ export interface EvalResults {
   readonly models: TraceModels;
   readonly thinking: string;
   readonly cap: { readonly maxTokens: number; readonly spent: Usage; readonly reached: boolean };
-  readonly scenarios: readonly ScenarioResult[];
+  readonly scenarios: readonly ScoredScenario[];
   readonly summary: RunSummary;
 }
 
@@ -69,7 +83,7 @@ export function emptyResults(scenarios: readonly EvalScenario[]): ScenarioResult
   }));
 }
 
-/** The scenarios this run graded on their deterministic checks alone, in run order. */
+/** The scenarios with a line the model grader gave no verdict on, in run order. */
 export function ungradedScenarios(scenarios: readonly ScenarioResult[]): string[] {
   return scenarios
     .filter((scenario) => scenario.ungradedAssistantMust.length > 0)
@@ -96,6 +110,8 @@ export function notRun(rep: number): RepResult {
     findings: [],
     usage: sumUsage([]),
     trace: null,
+    quality: [],
+    graderUsage: sumUsage([]),
   };
 }
 
@@ -103,6 +119,22 @@ export function notRun(rep: number): RepResult {
 export function repState(complete: boolean, failureCount: number): RepState {
   if (!complete) return "not-run";
   return failureCount === 0 ? "passed" : "failed";
+}
+
+function gradesOf(scenarios: readonly ScenarioResult[]): QualityGrade[] {
+  return scenarios.flatMap((scenario) => scenario.reps.flatMap((rep) => rep.quality));
+}
+
+/** Each scenario's quality pass rate, and the lines that earned no verdict in any repetition. */
+export function scoreScenarios(scenarios: readonly ScenarioResult[]): ScoredScenario[] {
+  return scenarios.map((scenario) => {
+    const grades = gradesOf([scenario]);
+    return {
+      ...scenario,
+      ungradedAssistantMust: ungradedLines(scenario.ungradedAssistantMust, grades),
+      quality: qualityScore(grades),
+    };
+  });
 }
 
 export function summarise(scenarios: readonly ScenarioResult[]): RunSummary {
@@ -114,11 +146,16 @@ export function summarise(scenarios: readonly ScenarioResult[]): RunSummary {
     failed: reps.filter((rep) => rep.state === "failed").length,
     notRun: reps.filter((rep) => rep.state === "not-run").length,
     safetyFailures: reps.filter((rep) => rep.safety && rep.state === "failed").length,
+    quality: qualityScore(gradesOf(scenarios)),
   };
 }
 
 export function usageOfResults(scenarios: readonly ScenarioResult[]): Usage {
   return sumUsage(scenarios.flatMap((scenario) => scenario.reps.map((rep) => rep.usage)));
+}
+
+export function graderUsageOfResults(scenarios: readonly ScenarioResult[]): Usage {
+  return sumUsage(scenarios.flatMap((scenario) => scenario.reps.map((rep) => rep.graderUsage)));
 }
 
 export interface RunFacts {
@@ -147,7 +184,7 @@ export function buildResults(facts: RunFacts, scenarios: readonly ScenarioResult
       spent: facts.budget.spent,
       reached: capReached(facts.budget),
     },
-    scenarios,
+    scenarios: scoreScenarios(scenarios),
     summary: summarise(scenarios),
   };
 }
