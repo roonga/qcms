@@ -74,6 +74,8 @@ describe("where pnpm is installed", () => {
   });
 
   it("CI runs the check", () => {
-    expect(read(".github/workflows/ci.yml")).toMatch(/^\s+- run: node scripts\/check-pnpm-pin\.mjs$/m);
+    expect(read(".github/workflows/ci.yml")).toMatch(
+      /^\s+- run: node scripts\/check-pnpm-pin\.mjs$/m,
+    );
   });
 });
