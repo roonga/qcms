@@ -168,7 +168,7 @@ describe("the verbatim-quote check", () => {
     );
     const two = await gradeLine(replay([...calls, ...calls], from), from.item, turnsOf(from));
 
-    expect(none.grade.reason).toBe("the grader made 0 grade calls, not one");
+    expect(none.grade.verdict).toBe("void");
     expect(two.grade.reason).toBe("the grader made 2 grade calls, not one");
   });
 
