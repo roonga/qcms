@@ -18,10 +18,8 @@ const WORKFLOW = ".github/workflows/ci.yml";
 export const REQUIRED_CHECK_WORKFLOWS = [WORKFLOW, ".github/workflows/e2e.yml"];
 
 /**
- * `check:plan` is the fast lane's replacement for the build-and-test steps, so it is
- * not a member of `check:all`. `check:pnpm-pin` holds CI to the exact pin, while a
- * host may run any pnpm, which defers to the pin itself. Named rather than
- * pattern-matched, so another case cannot appear by accident.
+ * `check:plan` replaces the fast lane's build-and-test steps; `check:pnpm-pin` is CI-only, since a
+ * host may run any pnpm, which defers to the pin. Named so another case cannot appear by accident.
  */
 const NOT_IN_CHECK_ALL = new Set(["check:plan", "check:pnpm-pin"]);
 
