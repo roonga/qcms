@@ -185,7 +185,9 @@ describe("the verbatim-quote check", () => {
     const replies = ["Nothing stands between this draft and a publish."];
     const line = "a line";
 
-    expect(checkGrade(line, { item: line, pass: true, quote: "  and a publish.\n" }, replies)).toEqual({
+    expect(
+      checkGrade(line, { item: line, pass: true, quote: "  and a publish.\n" }, replies),
+    ).toEqual({
       item: line,
       verdict: "pass",
       quote: "and a publish.",
