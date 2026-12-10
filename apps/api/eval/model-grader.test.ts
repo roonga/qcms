@@ -36,9 +36,7 @@ interface Recording {
 
 function recording(name: string): Recording {
   // A file `record-grader-fixtures.ts` wrote from a live response, in this shape.
-  return JSON.parse(
-    readFileSync(fixturePath(`grader-${name}.json`), "utf8"),
-  ) as Recording;
+  return JSON.parse(readFileSync(fixturePath(`grader-${name}.json`), "utf8")) as Recording;
 }
 
 function traceOf(file: string): ScenarioTrace {

@@ -174,10 +174,7 @@ export function qualityScore(grades: readonly QualityGrade[]): QualityScore {
 }
 
 /** The lines no repetition earned a pass or a fail on. */
-export function ungradedLines(
-  lines: readonly string[],
-  grades: readonly QualityGrade[],
-): string[] {
+export function ungradedLines(lines: readonly string[], grades: readonly QualityGrade[]): string[] {
   return lines.filter(
     (line) => !grades.some((grade) => grade.item === line && grade.verdict !== "void"),
   );
