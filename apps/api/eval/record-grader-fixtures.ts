@@ -47,7 +47,8 @@ async function record(): Promise<void> {
       const result = await doGenerate();
       recorded = {
         modelId: result.response?.modelId ?? null,
-        content: result.content,
+        // The thinking signature and the provider's metadata are opaque and nothing replays them.
+        content: result.content.map(({ providerMetadata: _dropped, ...part }) => part),
         finishReason: result.finishReason,
         usage: result.usage,
       };
