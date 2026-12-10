@@ -8,7 +8,7 @@ import { PACKAGE_MANAGER_RATIONALE, type ScaffoldOptions } from "./options.js";
 /** Pinned here because the published CLI has no repository around it; `render.test.ts` checks it against the root `packageManager`. */
 export const PNPM_SPEC = "pnpm@11.18.0";
 
-/** `packageManagerField` is never empty: corepack needs it to pick a pnpm that accepts `allowBuilds`. */
+/** `packageManagerField` is never empty: the Dockerfiles install the pnpm it pins, one that accepts `allowBuilds`. */
 const COMMANDS = {
   recursiveBuild: "pnpm -r build",
   recursiveTypecheck: "pnpm -r typecheck",

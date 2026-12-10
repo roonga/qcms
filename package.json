@@ -89,6 +89,7 @@
     "check:tailwind-sources": "node scripts/check-tailwind-sources.mjs",
     "check:docker-job-guards": "node scripts/check-docker-job-guards.mjs",
     "check:ci-parity": "node scripts/check-ci-parity.mjs",
+    "check:pnpm-pin": "node scripts/check-pnpm-pin.mjs",
     "check:clock": "node scripts/check-clock.mjs",
     "check:comments": "node scripts/check-comments.mjs",
     "check:prompts": "node scripts/generate-prompts.mjs --check",

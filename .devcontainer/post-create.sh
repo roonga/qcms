@@ -6,11 +6,10 @@ log() { printf '\n[post-create] %s\n' "$1"; }
 # shellcheck source=.devcontainer/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-log "activating pnpm via corepack"
-retry "corepack install" npm install --global corepack@0.36.0
-corepack enable
-retry "corepack prepare" corepack prepare --activate
-pnpm --version
+log "installing the pnpm that packageManager pins"
+PNPM_PIN="$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")"
+retry "pnpm global install" npm install --global "pnpm@${PNPM_PIN}"
+node scripts/check-pnpm-pin.mjs
 
 log "pnpm install --frozen-lockfile"
 retry "pnpm install" pnpm install --frozen-lockfile

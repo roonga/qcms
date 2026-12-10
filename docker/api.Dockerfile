@@ -2,8 +2,9 @@
 FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS build
 
 WORKDIR /workspace
-# Node 26 images no longer bundle corepack, which reads the pnpm pin from packageManager.
-RUN npm install --global corepack@0.36.0 && corepack enable
+# Node 26 images ship no Corepack, so install the exact pnpm that packageManager pins.
+COPY package.json ./
+RUN npm install --global "pnpm@$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")"
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
 COPY apps ./apps
