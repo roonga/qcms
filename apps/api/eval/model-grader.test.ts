@@ -181,19 +181,21 @@ describe("the verbatim-quote check", () => {
     expect(usage).toEqual(NO_USAGE);
   });
 
-  it("reads a quote trimmed, and voids one with no word in it", () => {
+  it("reads a quote trimmed, and voids one shorter than three words", () => {
     const replies = ["Nothing stands between this draft and a publish."];
     const line = "a line";
 
-    expect(checkGrade(line, { item: line, pass: true, quote: "  a publish.\n" }, replies)).toEqual({
+    expect(checkGrade(line, { item: line, pass: true, quote: "  and a publish.\n" }, replies)).toEqual({
       item: line,
       verdict: "pass",
-      quote: "a publish.",
+      quote: "and a publish.",
       reason: null,
     });
-    expect(checkGrade(line, { item: line, pass: true, quote: " . " }, replies).reason).toBe(
-      "the grade quotes nothing",
-    );
+    for (const quote of [" . ", "the", "a publish.", "- draft ."]) {
+      expect(checkGrade(line, { item: line, pass: true, quote }, replies).reason).toBe(
+        "the quote is shorter than 3 words",
+      );
+    }
     expect(
       checkGrade(line, { item: line, pass: false, quote: "", extra: 1 }, replies).verdict,
     ).toBe("void");

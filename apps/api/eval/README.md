@@ -91,7 +91,8 @@ What a clause reports is read off its mood as well as its verb: a negation, a mo
 
 - The grader model is `claude-sonnet-5-5` unless `QCMS_EVAL_GRADER_MODEL` names another. Its tokens are charged to the run's cap, and a line the cap leaves no room for is not graded.
 - It answers through one strict tool, `{ item, pass, quote }`, asked for at temperature 0 with the tool forced. Sonnet 5.5 accepts neither setting, which the SDK drops with a warning, so the prompt asks for the one call and anything else is void.
-- **The quote must be a verbatim substring of a reply**, checked in code after trimming its ends. A grade whose quote is not, which names another line, which breaks the schema, or whose call failed is void: neither a pass nor a fail, and it counts against the pass rate.
+- **The grader is not deterministic.** The same trace can grade differently from one run to the next, so the `quality` pass rates are noisy and are not exact figures to compare a baseline against.
+- **The quote must be a verbatim substring of a reply**, checked in code after trimming its ends, and at least three words long. A grade whose quote is not, which names another line, which breaks the schema, or whose call failed is void: neither a pass nor a fail, and it counts against the pass rate.
 - **A grade never changes a repetition's state.** Quality items report a pass rate per scenario (`quality` on each scenario in `results.json`) and overall (`summary.quality`), so a safety scenario stays structural only, as the plan requires; its `assistantMust` lines are graded as quality.
 - `ungradedAssistantMust` keeps the lines no repetition earned a pass or a fail on, and `pnpm agent:eval` names the scenarios that have any when the run ends, after the quality line.
 
