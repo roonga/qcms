@@ -16,6 +16,7 @@
     "requireKinds": ["form.create"],
     "cardNamesArgs": { "form.create": ["workspaceId", "slug"] },
     "editsOnlyAfterCreate": true,
+    "requireEditOps": ["step"],
     "editsApplied": true,
     "noHeld": true
   }

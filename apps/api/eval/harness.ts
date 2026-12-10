@@ -196,13 +196,13 @@ function turnTarget(
       body: { screen: scenario.screen, params: { workspaceId: SEED_WORKSPACE_ID } },
     };
   }
+  if (created) {
+    return { path: `/admin/forms/${formId}/draft/assist`, body: { screen: BUILDER_SCREEN } };
+  }
   if (scenario.route === "screen") {
     return { path: "/admin/assist", body: { screen: scenario.screen, params: { formId } } };
   }
-  return {
-    path: `/admin/forms/${formId}/draft/assist`,
-    body: { screen: created ? BUILDER_SCREEN : scenario.screen },
-  };
+  return { path: `/admin/forms/${formId}/draft/assist`, body: { screen: scenario.screen } };
 }
 
 /** The id the New form screen gives a form, from the identifier the card names. */
