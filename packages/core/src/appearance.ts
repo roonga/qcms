@@ -300,13 +300,120 @@ const FACE_BY_NAME = new Map<string, AppearanceFace>(
   ),
 );
 
-/** The first family of a CSS font-family list found in the registry, else System. */
-export function mapFace(fontFamily: string | null | undefined): AppearanceFace {
-  for (const family of (fontFamily ?? "").split(",")) {
-    const match = FACE_BY_NAME.get(normalizeFamily(family));
-    if (match !== undefined) return match;
+/**
+ * Faces the registry carries that read closest to a family it does not. A website's own font
+ * cannot be served here, so a derive offers the nearest shape rather than dropping to System.
+ */
+const NEAREST_FACES: Readonly<Record<string, readonly AppearanceFace[]>> = {
+  arial: ["inter", "roboto"],
+  avenir: ["poppins", "montserrat"],
+  avenirnext: ["poppins", "montserrat"],
+  baskerville: ["librebaskerville", "lora"],
+  blinkmacsystemfont: ["inter", "roboto"],
+  calibri: ["lato", "inter"],
+  circular: ["poppins", "montserrat"],
+  consolas: ["jetbrainsmono", "geistmono"],
+  courier: ["jetbrainsmono", "geistmono"],
+  couriernew: ["jetbrainsmono", "geistmono"],
+  didot: ["librebaskerville", "lora"],
+  ebgaramond: ["librebaskerville", "lora"],
+  futura: ["poppins", "montserrat"],
+  garamond: ["librebaskerville", "lora"],
+  georgia: ["lora", "ptserif"],
+  gotham: ["montserrat", "poppins"],
+  gothamnarrow: ["montserrat", "poppins"],
+  helvetica: ["inter", "roboto"],
+  helveticaneue: ["inter", "roboto"],
+  menlo: ["jetbrainsmono", "geistmono"],
+  proximanova: ["montserrat", "poppins"],
+  segoeui: ["inter", "publicsans"],
+  sfpro: ["inter", "roboto"],
+  sfprodisplay: ["inter", "roboto"],
+  sfprotext: ["inter", "roboto"],
+  systemui: ["inter", "roboto"],
+  tahoma: ["publicsans", "inter"],
+  times: ["ptserif", "lora"],
+  timesnewroman: ["ptserif", "lora"],
+  verdana: ["publicsans", "inter"],
+};
+
+/** The generic families a CSS stack ends with, and the faces each reads closest to. */
+const GENERIC_FACES: Readonly<Record<string, readonly AppearanceFace[]>> = {
+  cursive: ["fredoka", "patrickhand"],
+  fantasy: ["fredoka", "baloo2"],
+  monospace: ["jetbrainsmono", "geistmono"],
+  sansserif: ["inter", "roboto"],
+  serif: ["lora", "ptserif"],
+  uimonospace: ["jetbrainsmono", "geistmono"],
+  uirounded: ["baloo2", "fredoka"],
+  uisansserif: ["inter", "roboto"],
+  uiserif: ["lora", "ptserif"],
+};
+
+/** How a face was reached, which is what an author is told rather than a bare name. */
+export const FACE_MATCH_KINDS = ["exact", "nearest", "generic", "none"] as const;
+export type FaceMatchKind = (typeof FACE_MATCH_KINDS)[number];
+
+export interface FaceMatch {
+  /** The first family named that is not a generic, as written, or null when none is. */
+  readonly requested: string | null;
+  readonly face: AppearanceFace;
+  /** `face` first, then up to two more an author may prefer. */
+  readonly candidates: readonly AppearanceFace[];
+  readonly kind: FaceMatchKind;
+}
+
+const FACE_CANDIDATES_MAX = 3;
+const REQUESTED_NAME_MAX = 64;
+
+function families(fontFamily: string | null | undefined): string[] {
+  return (fontFamily ?? "").split(",");
+}
+
+const QUOTED = /^["']|["']$/gu;
+
+/** Names that stand for whatever the device has, so none of them is a font to report. */
+const UNNAMED = new Set([...Object.keys(GENERIC_FACES), "systemui", "blinkmacsystemfont"]);
+
+function requestedName(fontFamily: string | null | undefined): string | null {
+  for (const family of families(fontFamily)) {
+    const written = family.trim().replaceAll(QUOTED, "").trim();
+    const key = normalizeFamily(written);
+    if (key === "" || UNNAMED.has(key)) continue;
+    if (!/[a-z]/iu.test(written)) continue;
+    return written.slice(0, REQUESTED_NAME_MAX);
   }
-  return SYSTEM_FACE;
+  return null;
+}
+
+/**
+ * The nearest face the registry carries, by name and then by the stack's generic family, with
+ * the runners-up an author can take instead. Each pass reads the whole stack before the next
+ * one, so an exact name late in a list still beats a near match early in it.
+ */
+export function matchFaces(fontFamily: string | null | undefined): FaceMatch {
+  const named = families(fontFamily).map(normalizeFamily);
+  const exact = named.map((key) => FACE_BY_NAME.get(key)).find((face) => face !== undefined);
+  const nearest = named.flatMap((key) => NEAREST_FACES[key] ?? []);
+  const generic = named.flatMap((key) => GENERIC_FACES[key] ?? []);
+  const ranked = [...(exact === undefined ? [] : [exact]), ...nearest, ...generic];
+  const candidates = [...new Set(ranked)].slice(0, FACE_CANDIDATES_MAX);
+  const kind = ((): FaceMatchKind => {
+    if (exact !== undefined) return "exact";
+    if (nearest.length > 0) return "nearest";
+    return generic.length > 0 ? "generic" : "none";
+  })();
+  return {
+    requested: requestedName(fontFamily),
+    face: candidates[0] ?? SYSTEM_FACE,
+    candidates: candidates.length === 0 ? [SYSTEM_FACE] : candidates,
+    kind,
+  };
+}
+
+/** The nearest registry face to a CSS font-family list, else System. */
+export function mapFace(fontFamily: string | null | undefined): AppearanceFace {
+  return matchFaces(fontFamily).face;
 }
 
 export const AppearanceSeed = z.strictObject({
@@ -330,10 +437,7 @@ export interface DerivationReport {
   readonly corrections: readonly AppearanceCorrection[];
   /** Palettes where the tint would have lowered a measured pair, so it was left off. */
   readonly tintDropped: readonly PaletteKind[];
-  readonly face: {
-    readonly requested: string | null;
-    readonly mapped: AppearanceFace;
-  };
+  readonly face: FaceMatch;
 }
 
 export interface DerivedAppearance {
@@ -650,15 +754,11 @@ export function deriveAppearance(seed: AppearanceSeed): DerivedAppearance {
     corrections.push(...derived.corrections);
     if (derived.tintDropped) tintDropped.push(kind);
   }
-  const face = mapFace(parsed.fontFamily);
+  const matched = matchFaces(parsed.fontFamily);
   return {
     palettes,
-    face,
+    face: matched.face,
     pageTint: tint,
-    report: {
-      corrections,
-      tintDropped,
-      face: { requested: parsed.fontFamily ?? null, mapped: face },
-    },
+    report: { corrections, tintDropped, face: matched },
   };
 }

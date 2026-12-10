@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/kit";
-import { QuestionsListFilters } from "@/components/questions/questions-list-filters";
 import { QuestionsTable } from "@/components/questions/questions-table";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
@@ -51,8 +50,6 @@ export default async function QuestionsPage({
           </HeadingMarker>
         )}
       </div>
-
-      <QuestionsListFilters filters={filters} />
 
       {!result.ok && (
         <Alert variant="error">

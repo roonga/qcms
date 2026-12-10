@@ -8,6 +8,7 @@ import { t } from "@/lib/i18n/en";
 import {
   formContextHref,
   formContextOf,
+  formTabContext,
   offeredFormContexts,
   type FormContext,
 } from "@/lib/ops/form-contexts";
@@ -27,8 +28,11 @@ export function OperationsFormTabs({
   readonly held: readonly FormContext[];
   readonly children: ReactNode;
 }) {
-  const current = formContextOf(usePathname());
-  if (current === undefined) return <>{children}</>;
+  const served = formContextOf(usePathname());
+  if (served === undefined) return <>{children}</>;
+  const offered = offeredFormContexts(served, held);
+  if (offered.length === 0) return <>{children}</>;
+  const current = formTabContext(served);
   return (
     <Tabs selectedKey={current} keyboardActivation="manual" className="flex min-w-0 flex-col gap-6">
       <TabList
@@ -36,7 +40,7 @@ export function OperationsFormTabs({
         className="qcms-tabstrip"
         data-testid="qcms-operations-form-tabs"
       >
-        {offeredFormContexts(current, held).map((context) => (
+        {offered.map((context) => (
           <Tab
             key={context}
             id={context}

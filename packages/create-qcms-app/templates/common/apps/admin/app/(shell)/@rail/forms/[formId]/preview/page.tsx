@@ -5,5 +5,5 @@ export default function FormPreviewRail({
 }: {
   readonly params: Promise<{ formId: string }>;
 }) {
-  return <FormRailSlot params={params} current={{ kind: "section", section: "preview" }} />;
+  return <FormRailSlot params={params} />;
 }

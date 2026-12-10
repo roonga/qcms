@@ -36,6 +36,15 @@ const LONG_SITE =
 /* The save script names the theme after this run's own word, so a rerun takes no name twice. */
 const CARD_THEME_NAME = `From the website ${RUN}`;
 
+/* The fixture page's header colour, the link colour it repeats, and two colours typed or
+   drawn here. Each passes the contrast check on white, so none of them is moved and the
+   preview token is the colour that was chosen. */
+const SITE_ACCENT = "#0f766e";
+const LINK_ACCENT = "#b45309";
+const ADJUSTED = "#1d4ed8";
+const PASTED_ACCENT = "#7c2d12";
+const PASTED_SECOND = "#6b21a8";
+
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 let totpSecret = "";
@@ -166,8 +175,8 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
   await derive(page, SITE);
   const values = page.getByTestId("qcms-appearance-derive-values");
   await expect(values).toBeVisible({ timeout: 60_000 });
-  await expect(values).toContainText("#0f766e");
-  await expect(values).toContainText("lexend");
+  await expect(values).toContainText(SITE_ACCENT);
+  await expect(values).toContainText("Lexend");
   const swatches = values.getByTestId("qcms-appearance-derive-swatch");
   await expect(swatches).toHaveCount(3);
   await expect(swatches.first()).toHaveAttribute("aria-hidden", "true");
@@ -183,7 +192,7 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
   await expect(drawer(page)).toContainText("Nothing from the site is stored except these values");
 
   // The derived look is live in the preview and marked unsaved in the Current slot.
-  await expect.poll(() => token(surface(page), "--color-primary")).toBe("#0f766e");
+  await expect.poll(() => token(surface(page), "--color-primary")).toBe(SITE_ACCENT);
   await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
   await expect(page.getByTestId("qcms-appearance-unsaved")).toBeVisible();
   await axeClean(page, "the drawer with a derived theme");
@@ -202,11 +211,135 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
 
   await page.reload();
   await waitForHydration(page);
-  await expect.poll(() => token(surface(page), "--color-primary")).toBe("#0f766e");
+  await expect.poll(() => token(surface(page), "--color-primary")).toBe(SITE_ACCENT);
   await openDrawer(page);
   await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText(THEME_NAME);
 
   expect(outbound, "the browser contacted the site itself").toEqual([]);
+});
+
+test("offers the accents it ranked, previews another, and adjusts one by hand", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  await openDrawer(page);
+  await derive(page, SITE);
+  await expect(page.getByTestId("qcms-appearance-derive-values")).toBeVisible({ timeout: 60_000 });
+
+  // The header colour is the brand; the link colour the page repeats is a runner-up.
+  const offered = page.getByTestId("qcms-appearance-derive-candidates");
+  await expect(offered).toBeVisible();
+  const picks = offered.getByRole("radio");
+  await expect(picks.first()).toBeChecked();
+  await expect(picks.first()).toHaveAccessibleName(SITE_ACCENT);
+  await expect(offered).toContainText(LINK_ACCENT);
+  await expect.poll(() => token(surface(page), "--color-primary")).toBe(SITE_ACCENT);
+
+  // Picking the runner-up re-derives through the kernel and reaches the open preview.
+  await offered.getByRole("radio", { name: LINK_ACCENT }).check();
+  await expect.poll(() => token(surface(page), "--color-primary")).toBe(LINK_ACCENT);
+  await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
+  await axeClean(page, "the drawer with the accents it offered");
+
+  // Adjust opens the picker and the hex field, which carry the same value.
+  const adjust = drawer(page).getByTestId("qcms-appearance-derive-adjust");
+  await expect(adjust).toHaveAttribute("aria-expanded", "false");
+  await adjust.click();
+  await expect(adjust).toHaveAttribute("aria-expanded", "true");
+  const hex = drawer(page).getByTestId("qcms-appearance-derive-accent-hex");
+  const picker = drawer(page).getByTestId("qcms-appearance-derive-accent-picker");
+  await expect(hex).toHaveValue(LINK_ACCENT);
+  await expect(picker).toHaveValue(LINK_ACCENT);
+  await fillStable(hex, ADJUSTED);
+  await expect.poll(() => token(surface(page), "--color-primary")).toBe(ADJUSTED);
+  await expect(picker).toHaveValue(ADJUSTED);
+  await axeClean(page, "the drawer adjusting a colour");
+
+  // Only Done reaches the draft, and what it saves is the adjusted colour.
+  await page.getByTestId("qcms-appearance-done").click();
+  await expect(page.getByText("Appearance saved to the draft.")).toBeVisible();
+  expect(await storedPrimary(page)).toBe(ADJUSTED);
+});
+
+test("names the font the site asked for and offers the faces nearest it", async ({ page }) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  await openDrawer(page);
+  await derive(page, SITE);
+  const values = page.getByTestId("qcms-appearance-derive-values");
+  await expect(values).toBeVisible({ timeout: 60_000 });
+
+  // The heading rule names Lexend, which the registry carries, so it is an exact match.
+  await expect(values).toContainText("Lexend");
+  await expect(page.getByTestId("qcms-appearance-derive-face-note")).toContainText(
+    "Lexend is available",
+  );
+  const faces = page.getByTestId("qcms-appearance-derive-faces");
+  await expect(faces.getByRole("radio").first()).toBeChecked();
+  await expect(faces.getByRole("radio").first()).toHaveAccessibleName("Lexend");
+});
+
+test("reads a pasted screenshot in the browser and sends no image anywhere", async ({ page }) => {
+  test.setTimeout(300_000);
+  const uploads: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && (request.postDataBuffer()?.byteLength ?? 0) > 100_000) {
+      uploads.push(request.url());
+    }
+  });
+
+  await openBuilder(page);
+  await openDrawer(page);
+  const section = page.getByTestId("qcms-appearance-image");
+  await expect(section).toBeVisible();
+  await expect(drawer(page)).toContainText("Or paste a screenshot of your site");
+  await expect(drawer(page)).toContainText("The image is never uploaded or stored");
+
+  // A page-shaped screenshot: a white page, dark text, a brand band and a smaller second one.
+  await section.focus();
+  await section.evaluate(
+    async (element, bands) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 200;
+      canvas.height = 200;
+      const context = canvas.getContext("2d");
+      if (context === null) throw new Error("no canvas context");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, 200, 200);
+      context.fillStyle = bands.accent;
+      context.fillRect(0, 0, 200, 60);
+      context.fillStyle = bands.second;
+      context.fillRect(0, 170, 200, 30);
+      context.fillStyle = "#111111";
+      context.fillRect(10, 90, 180, 40);
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, "image/png");
+      });
+      if (blob === null) throw new Error("no blob");
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], "site.png", { type: "image/png" }));
+      element.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }),
+      );
+    },
+    { accent: PASTED_ACCENT, second: PASTED_SECOND },
+  );
+
+  const offered = page.getByTestId("qcms-appearance-derive-candidates");
+  await expect(offered).toBeVisible({ timeout: 60_000 });
+  await expect(offered.getByRole("radio").first()).toBeChecked();
+  await expect(offered.getByRole("radio").first()).toHaveAccessibleName(PASTED_ACCENT);
+  await expect(offered).toContainText(PASTED_SECOND);
+  await expect.poll(() => token(surface(page), "--color-primary")).toBe(PASTED_ACCENT);
+  await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
+  await axeClean(page, "the drawer with a pasted screenshot");
+
+  expect(uploads, "the image was sent somewhere").toEqual([]);
+
+  await page.getByTestId("qcms-appearance-done").click();
+  await expect(page.getByText("Appearance saved to the draft.")).toBeVisible();
+  expect(await storedPrimary(page)).toBe(PASTED_ACCENT);
 });
 
 test("says why a refused address and a page with no colour gave no theme", async ({ page }) => {
@@ -297,7 +430,7 @@ test("reads the address typed on a confirmed card, once, and keeps the look", as
   await expect(drawer(page)).toBeVisible();
   const values = page.getByTestId("qcms-appearance-derive-values");
   await expect(values).toBeVisible({ timeout: 60_000 });
-  await expect(values).toContainText("#0f766e");
+  await expect(values).toContainText(SITE_ACCENT);
   await expect(drawer(page).getByLabel("Website address")).toHaveValue(SITE);
   await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
   const read = await deriveContacts();
@@ -337,7 +470,7 @@ test("reads a derived look at a phone's width", async ({ page }) => {
     await openDrawer(page);
     await derive(page, SITE);
     await expect(values).toBeVisible({ timeout: 60_000 });
-    await expect(values).toContainText("#0f766e");
+    await expect(values).toContainText(SITE_ACCENT);
     await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
     expect(
       await values.evaluate((element) => element.scrollWidth - element.clientWidth),

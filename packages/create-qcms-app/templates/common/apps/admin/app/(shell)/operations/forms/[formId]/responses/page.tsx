@@ -5,11 +5,13 @@ import type { Metadata } from "next";
 import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
+import { MoreActions } from "@/components/more-actions";
 import { responsesUnavailable } from "@/lib/forms/role-states";
 import { ResponseBrowser } from "@/components/ops/response-browser";
 import { formatList } from "@/lib/i18n/format";
 import { t, tPlural } from "@/lib/i18n/en";
 import { exportableVersions } from "@/lib/ops/export";
+import { formContextHref, heldFormContexts } from "@/lib/ops/form-contexts";
 import { clampedPage } from "@/lib/ops/paging";
 import { parseResponseQuery } from "@/lib/ops/response-filters";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
@@ -20,6 +22,7 @@ import { getForm } from "@/lib/server/forms";
 import { shownEnvironment } from "@/lib/environment";
 import { readMyAccess } from "@/lib/server/membership";
 import { resolvedEnvironment } from "@/lib/server/environments";
+import { formCellsHeld } from "@/lib/server/operations";
 import { listResponses } from "@/lib/server/responses";
 import { requireAdminSession } from "@/lib/server/session";
 
@@ -72,6 +75,16 @@ async function unavailableHere(
   );
 }
 
+/** Erase responses is offered here when this environment's cells admit it, whatever the list read said. */
+async function offersErase(
+  session: Awaited<ReturnType<typeof requireAdminSession>>,
+  formId: string,
+): Promise<boolean> {
+  const environment = shownEnvironment(await resolvedEnvironment(session));
+  if (environment === undefined) return false;
+  return heldFormContexts(await formCellsHeld(session, formId, environment)).includes("erase");
+}
+
 export default async function FormResponsesPage({
   params,
   searchParams,
@@ -85,9 +98,10 @@ export default async function FormResponsesPage({
 
   const { applied, request, hasFilters, ignored, page } = parseResponseQuery(query);
 
-  const [detail, firstRead] = await Promise.all([
+  const [detail, firstRead, erasable] = await Promise.all([
     getForm(session, formId),
     listResponses(session, formId, { ...request, page }),
+    offersErase(session, formId),
   ]);
 
   // The total is known only after the first read, so clamping a nonempty result may require a second read.
@@ -115,7 +129,27 @@ export default async function FormResponsesPage({
   );
 
   const header = (
-    <FormPageHeader formId={formId} section="responses" {...(form === undefined ? {} : { form })} />
+    <FormPageHeader
+      formId={formId}
+      section="responses"
+      {...(form === undefined ? {} : { form })}
+      actions={
+        <MoreActions
+          items={
+            erasable
+              ? [
+                  {
+                    id: "erase",
+                    label: t("ops.erase.moreAction"),
+                    href: formContextHref(formId, "erase"),
+                    danger: true,
+                  },
+                ]
+              : []
+          }
+        />
+      }
+    />
   );
 
   const ignoredNotice = ignored.length > 0 && (

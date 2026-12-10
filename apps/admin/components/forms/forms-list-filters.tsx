@@ -1,6 +1,6 @@
 import { FieldHelp } from "@/components/help-tip";
 import { Select, TextField } from "@/components/kit";
-import { ListFilters } from "@/components/list-filters";
+import { RailFilters } from "@/components/rail-filters";
 import type { FormListFilters } from "@/lib/forms/list-filters";
 import { FORM_AVAILABILITIES, FORM_SORTS } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
@@ -10,7 +10,7 @@ export function FormsListFilters({ filters }: { readonly filters: FormListFilter
   const { status, sort, search, activeCount } = filters;
 
   return (
-    <ListFilters activeCount={activeCount} clearHref="/forms">
+    <RailFilters activeCount={activeCount} clearHref="/forms">
       <FieldHelp help={t("forms.filter.searchHint")}>
         <TextField
           name="q"
@@ -35,6 +35,6 @@ export function FormsListFilters({ filters }: { readonly filters: FormListFilter
         defaultValue={sort}
         items={FORM_SORTS.map((value) => ({ label: t(`forms.filter.sort.${value}`), value }))}
       />
-    </ListFilters>
+    </RailFilters>
   );
 }

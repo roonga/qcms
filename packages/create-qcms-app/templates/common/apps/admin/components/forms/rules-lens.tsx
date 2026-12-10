@@ -5,7 +5,7 @@ import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
 import { issuesForRule, NEW_RULE_HASH, ruleHref, rulesHref } from "@/lib/forms/issues";
 import { ruleSentence, type RuleSentenceSegment } from "@/lib/forms/rule-sentence";
-import { issueCountLabel } from "@/lib/forms/subtree-rail";
+import { issueCountLabel } from "@/lib/forms/form-name";
 import type { DraftForm, FormIssue, PinnableQuestion } from "@/lib/forms/types";
 import { t, tPlural } from "@/lib/i18n/en";
 import type { ReadState } from "@/lib/read-state";

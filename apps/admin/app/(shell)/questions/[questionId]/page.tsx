@@ -9,6 +9,7 @@ import {
   VersionLifecycleActions,
 } from "@/components/questions/lifecycle-actions";
 import { QuestionEditor } from "@/components/questions/question-editor";
+import { QuestionNavigator } from "@/components/questions/question-navigator";
 import { QuestionPreview } from "@/components/questions/question-preview";
 import { QuestionSave } from "@/components/questions/question-save";
 import { StatusTag } from "@/components/questions/status-tag";
@@ -53,7 +54,7 @@ export default async function QuestionDetailPage({
   const isFrozen = selected.status !== "draft";
 
   const preview = await getPreview(session, questionId, selected.version);
-  const { panel } = questionPanelState(selected.definition, query, appLocale());
+  const { panels, panel } = questionPanelState(selected.definition, query, appLocale());
   const latestVersion =
     detail.data.versions[detail.data.versions.length - 1]?.version ?? selected.version;
 
@@ -104,41 +105,50 @@ export default async function QuestionDetailPage({
         selected={selected.version}
       />
 
-      {/* The editor keeps the 720 its POC draws while the head and the facts take the outer cap
+      <div className="qcms-navigated">
+        <QuestionNavigator
+          questionId={detail.data.questionId}
+          versions={detail.data.versions}
+          selected={selected.version}
+          panels={panels}
+          panel={panel}
+        />
+        {/* The editor keeps the 720 its POC draws while the head and the facts take the outer cap
    (`plan/admin-design-contracts.md`: the drawn inner number rides on the element). */}
-      <div className="qcms-editor-column qcms-card">
-        <Card padding="md" radius="md" border>
-          <div className="flex flex-col gap-4">
-            {/* Key by version: soft navigation otherwise preserves the previous editor state under the new version's
+        <div className="qcms-editor-column qcms-card">
+          <Card padding="md" radius="md" border>
+            <div className="flex flex-col gap-4">
+              {/* Key by version: soft navigation otherwise preserves the previous editor state under the new version's
    URL. */}
-            <QuestionEditor
-              key={`${detail.data.questionId}:${String(selected.version)}`}
-              mode="edit"
-              action={saveDraftAction}
-              initialSlug={detail.data.slug}
-              initialDefinition={selected.definition}
-              version={selected.version}
-              isFrozen={isFrozen}
-              isDeprecated={selected.status === "deprecated"}
-              addressedPanel={panel}
-              today={detail.data.today}
-              // Compile preview server-side and pass the finished subtree into the client editor.
-              preview={
-                preview.ok ? (
-                  <QuestionPreview
-                    preview={preview.data}
-                    resetKey={selected.version}
-                    defaultTheme={previewPortalTheme()}
-                  />
-                ) : (
-                  <Alert variant="warning">
-                    {t("questions.preview.unavailable", { message: preview.message })}
-                  </Alert>
-                )
-              }
-            />
-          </div>
-        </Card>
+              <QuestionEditor
+                key={`${detail.data.questionId}:${String(selected.version)}`}
+                mode="edit"
+                action={saveDraftAction}
+                initialSlug={detail.data.slug}
+                initialDefinition={selected.definition}
+                version={selected.version}
+                isFrozen={isFrozen}
+                isDeprecated={selected.status === "deprecated"}
+                addressedPanel={panel}
+                today={detail.data.today}
+                // Compile preview server-side and pass the finished subtree into the client editor.
+                preview={
+                  preview.ok ? (
+                    <QuestionPreview
+                      preview={preview.data}
+                      resetKey={selected.version}
+                      defaultTheme={previewPortalTheme()}
+                    />
+                  ) : (
+                    <Alert variant="warning">
+                      {t("questions.preview.unavailable", { message: preview.message })}
+                    </Alert>
+                  )
+                }
+              />
+            </div>
+          </Card>
+        </div>
       </div>
     </div>
   );

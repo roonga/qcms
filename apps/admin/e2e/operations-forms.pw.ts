@@ -42,6 +42,8 @@ test("lists the forms this caller operates, separating unreleased from closed", 
   await filters.getByRole("button", { name: "Apply" }).click();
 
   const table = page.getByTestId("qcms-operations-table");
+  // The screen streams its list, so a second copy stands hidden beside it until the swap lands.
+  await expect(table).toHaveCount(1);
   await expect(table).toBeVisible();
   await expect(table.getByRole("row").filter({ hasText: ALPHA })).toHaveCount(1);
   await expect(table.getByRole("row").filter({ hasText: BETA })).toHaveCount(1);

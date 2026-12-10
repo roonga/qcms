@@ -1,41 +1,31 @@
-import { RailFrame, RailTree } from "@/components/rail-frame";
+import type { ReactNode } from "react";
+
+import { RailFrame } from "@/components/rail-frame";
 import { t } from "@/lib/i18n/en";
 
-/** The Questions area rail: the one screen the area has, marked on every screen of the area. */
-export function QuestionsAreaRail() {
+/* Forms and Questions have one screen each, which the top bar and the breadcrumb already reach, so
+   their rails carry no rows at all: the list's filters are what the rail is for. */
+
+/** The Questions area rail: the question library's own filters. */
+export function QuestionsAreaRail({ filters }: { readonly filters: ReactNode }) {
   return (
     <RailFrame
       subject={t("questions.title")}
+      menu={t("filters.title")}
       testId="qcms-questions-rail"
-      sections={
-        <RailTree
-          items={[
-            {
-              key: "section:questions",
-              href: "/questions",
-              label: t("rail.allQuestions"),
-              current: true,
-            },
-          ]}
-        />
-      }
+      filters={filters}
     />
   );
 }
 
-/** The Forms area rail. A form's own screens are reached from the list, not from rows of their own. */
-export function FormsAreaRail() {
+/** The Forms area rail: the form library's own filters. */
+export function FormsAreaRail({ filters }: { readonly filters: ReactNode }) {
   return (
     <RailFrame
       subject={t("forms.title")}
+      menu={t("filters.title")}
       testId="qcms-forms-rail"
-      sections={
-        <RailTree
-          items={[
-            { key: "section:forms", href: "/forms", label: t("rail.allForms"), current: true },
-          ]}
-        />
-      }
+      filters={filters}
     />
   );
 }

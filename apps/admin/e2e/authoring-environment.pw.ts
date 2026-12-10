@@ -53,8 +53,10 @@ test("with prod selected, the builder, Rules and Preview load and stay put", asy
   const title = field(page, "Form title");
   await expect(title).toBeVisible();
   await expect(title).toBeEditable();
-  // The rail reads the draft, not a released definition, so it names what is being authored.
-  await expect(page.locator("aside.qcms-rail")).toContainText("Authoring in prod");
+  // The breadcrumb reads the draft, not a released definition, so it names what is being authored.
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(
+    "Authoring in prod",
+  );
 
   await page.goto(`/forms/${formId}/rules`);
   await waitForHydration(page);

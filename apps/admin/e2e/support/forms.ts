@@ -67,34 +67,46 @@ export async function releaseNewestVersion(
   await expect(result.locator(`li[data-environment="${environment}"]`)).toBeVisible();
 }
 
+/** Open one of a form's tabs through the tab strip, so a broken tab fails the journey. */
+export async function openFormTab(
+  page: Page,
+  tab: "builder" | "rules" | "preview" | "versions",
+): Promise<void> {
+  await waitForHydration(page);
+  await page.locator(`[data-tab-item="section:${tab}"]`).click();
+  await expect(page.locator(`[data-tab-item="section:${tab}"]`)).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+}
+
+// The step navigator lives on Form details alone, so every step or group helper starts there.
+async function openStepNavigator(page: Page): Promise<Locator> {
+  const navigator = page.getByTestId("qcms-step-navigator");
+  if ((await navigator.count()) === 0) await openFormTab(page, "builder");
+  await waitForHydration(page);
+  await expect(navigator).toBeVisible();
+  return navigator;
+}
+
 export async function openFormDetails(page: Page): Promise<void> {
-  await openRail(page);
-  // The rail row is named after the variable form title; its stable identity is the section marker.
-  await page.locator('[data-rail-item="section:builder"]').click();
+  const navigator = await openStepNavigator(page);
+  // The row is named after the variable form title; its stable identity is the marker.
+  await navigator.locator('[data-nav-item="form"]').click();
   await expect(field(page, "Form title")).toBeVisible();
 }
 
 export async function addStep(page: Page, title: string): Promise<void> {
-  await openRail(page);
+  await openStepNavigator(page);
   await page.getByRole("button", { name: "Add step", exact: true }).click();
   await fillStable(field(page, "New step title"), title);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("button", { name: `Open step ${title}` })).toBeVisible();
 }
 
-// The builder selects in place; other form routes navigate back using a step fragment.
 export async function openStep(page: Page, title: string): Promise<void> {
-  await openRail(page);
-  const select = page.getByRole("button", { name: `Open step ${title}` });
-  if ((await select.count()) > 0) {
-    await select.click();
-  } else {
-    await page
-      .locator('[data-rail-group="steps"] [data-rail-item^="step:"]')
-      .filter({ hasText: title })
-      .first()
-      .click();
-  }
+  await openStepNavigator(page);
+  await page.getByRole("button", { name: `Open step ${title}` }).click();
   await expect(page.getByRole("heading", { name: `Step: ${title}` })).toBeVisible();
 }
 
@@ -172,10 +184,8 @@ export async function pinnedOrder(page: Page): Promise<string[]> {
     .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-pin-question") ?? ""));
 }
 
-// Exercise the rail link itself so a broken navigation affordance fails the journey.
 export async function openRules(page: Page): Promise<void> {
-  await openRail(page);
-  await page.locator('[data-rail-item="section:rules"]').click();
+  await openFormTab(page, "rules");
   await expect(page).toHaveURL(/\/rules(?:[#?]|$)/u);
   await rulesHeading(page).waitFor();
 }
@@ -322,11 +332,9 @@ export async function movePin(page: Page, questionId: string, version: number): 
 
 // Step and group panels have no save strip; temporarily read the form screen and restore the caller's selection.
 async function readingSaveState<T>(page: Page, read: () => Promise<T>): Promise<T> {
-  const currentGroup = page.locator('[data-rail-group-select][aria-current="page"]');
+  const currentGroup = page.locator('[data-group-select][aria-current="page"]');
   const group =
-    (await currentGroup.count()) > 0
-      ? await currentGroup.getAttribute("data-rail-group-select")
-      : null;
+    (await currentGroup.count()) > 0 ? await currentGroup.getAttribute("data-group-select") : null;
   if (group !== null) {
     await openFormDetails(page);
     const value = await read();
@@ -334,11 +342,9 @@ async function readingSaveState<T>(page: Page, read: () => Promise<T>): Promise<
     return value;
   }
 
-  const currentStep = page.locator('[data-rail-step-select][aria-current="page"]');
+  const currentStep = page.locator('[data-step-select][aria-current="page"]');
   const step =
-    (await currentStep.count()) > 0
-      ? await currentStep.getAttribute("data-rail-step-select")
-      : null;
+    (await currentStep.count()) > 0 ? await currentStep.getAttribute("data-step-select") : null;
   if (step === null) return read();
 
   await openFormDetails(page);
@@ -443,7 +449,7 @@ export function issue(scope: Page | Locator, code: string): Locator {
 }
 
 export async function moveStep(page: Page, title: string, action: "up" | "down"): Promise<void> {
-  await openRail(page);
+  await openStepNavigator(page);
   await page.getByRole("button", { name: `Actions for step ${title}`, exact: true }).click();
   await page
     .getByRole("menuitem", { name: action === "up" ? "Move up" : "Move down", exact: true })
@@ -458,9 +464,8 @@ export async function addRepeatGroup(page: Page, label: string): Promise<void> {
   await expect(page.getByRole("heading", { name: `Repeating group: ${label}` })).toBeVisible();
 }
 
-// Group panels exist only on the builder; their rail rows select in place rather than navigating across routes.
 export async function openGroupPanel(page: Page, label: string): Promise<void> {
-  await openRail(page);
+  await openStepNavigator(page);
   await page.getByRole("button", { name: `Open repeating group ${label}` }).click();
   await expect(page.getByRole("heading", { name: `Repeating group: ${label}` })).toBeVisible();
 }

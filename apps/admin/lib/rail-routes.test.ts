@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { trackedFilesUnder } from "../../../scripts/tracked-files.mjs";
 
+import { formTabOf } from "./forms/form-tabs.ts";
+
 const SHELL = fileURLToPath(new URL("../app/(shell)", import.meta.url));
 
 const CURRENT_SECTION: Readonly<Record<string, string>> = {
@@ -13,8 +15,8 @@ const CURRENT_SECTION: Readonly<Record<string, string>> = {
   "/forms/[formId]/preview": "preview",
   "/forms/[formId]/versions": "versions",
   "/forms/[formId]/versions/[version]": "versions",
-  "/forms/[formId]/publish": "publish",
-  "/forms/[formId]/move": "move",
+  "/forms/[formId]/publish": "builder",
+  "/forms/[formId]/move": "builder",
 };
 
 // Operations' rail is the area's own on every one of its screens, so a form's context is
@@ -28,8 +30,12 @@ const CURRENT_CONTEXT: Readonly<Record<string, string>> = {
   "/operations/forms/[formId]/erase": "erase",
 };
 
-/* The agent builder is the one screen that goes without a rail. */
+/* The agent builder is the one screen whose slot draws nothing at all, breadcrumb included. */
 const NO_SECTION: readonly string[] = ["/forms/[formId]/build", "/forms/new/build"];
+
+/* The Forms and Questions rails hold their list's filters and no rows, so a creating screen of
+   those areas has nothing to put in a rail: it keeps the breadcrumb the slot owns and no rail. */
+const CRUMBS_ONLY: readonly string[] = ["/forms/new", "/questions/new", "/questions/[questionId]"];
 
 function routePatternsUnder(directory: string, prefix: string): string[] {
   const patterns: string[] = [];
@@ -71,6 +77,10 @@ function slotSource(route: string): string {
   return readFileSync(`${SHELL}/@rail${route}/page.tsx`, "utf8");
 }
 
+function formLayout(): string {
+  return readFileSync(`${SHELL}/forms/[formId]/layout.tsx`, "utf8");
+}
+
 function operationsFormLayout(): string {
   return readFileSync(`${SHELL}/operations/forms/[formId]/layout.tsx`, "utf8");
 }
@@ -84,14 +94,11 @@ describe("every screen has a page in the slot, whether or not it has a rail", ()
     const withRail = [
       ...Object.keys(CURRENT_SECTION),
       ...Object.keys(CURRENT_CONTEXT),
-      "/questions/[questionId]",
       "/settings",
       "/site/shared-library",
 
       "/questions",
-      "/questions/new",
       "/forms",
-      "/forms/new",
       "/me/access",
       "/operations",
       "/responses",
@@ -113,12 +120,17 @@ describe("every screen has a page in the slot, whether or not it has a rail", ()
       "/workspaces/[workspaceId]/assistant-actions",
       "/workspaces/[workspaceId]/archive",
     ];
-    expect(sorted([...withRail, ...NO_SECTION])).toEqual(sorted(shellScreens()));
+    expect(sorted([...withRail, ...CRUMBS_ONLY, ...NO_SECTION])).toEqual(sorted(shellScreens()));
   });
 
   it("returns null from every slot page that carries no section, and only those", () => {
     const empty = railSlotRoutes().filter((route) => slotSource(route).includes("NoRailSection"));
     expect(sorted(empty)).toEqual(sorted(NO_SECTION));
+  });
+
+  it("draws the breadcrumb and no rail on the creating screens of a rail-less area", () => {
+    const crumbs = railSlotRoutes().filter((route) => slotSource(route).includes("RailCrumbsOnly"));
+    expect(sorted(crumbs)).toEqual(sorted(CRUMBS_ONLY));
   });
 });
 
@@ -146,7 +158,11 @@ describe("which screens carry the form-subtree section", () => {
   it("carries a rail on every root in the shell, with no screen left out", () => {
     const roots = new Set(
       railSlotRoutes()
-        .filter((route) => !slotSource(route).includes("NoRailSection"))
+        .filter(
+          (route) =>
+            !slotSource(route).includes("NoRailSection") &&
+            !slotSource(route).includes("RailCrumbsOnly"),
+        )
         .map((route) => route.split("/")[1] ?? ""),
     );
     expect(sorted([...roots])).toEqual([
@@ -177,12 +193,12 @@ describe("which of the rail's rows each screen's section carries", () => {
   });
 });
 
-describe("which row of the section each screen marks", () => {
-  it("marks the section the screen is, and marks a detail route's parent section", () => {
-    for (const [route, section] of Object.entries(CURRENT_SECTION)) {
-      expect(slotSource(route), `${route} marks ${section} as the current rail row`).toContain(
-        `section: "${section}"`,
-      );
+describe("which tab each screen marks", () => {
+  it("draws one strip of tabs for a form's screens, marking the tab read from the address", () => {
+    expect(formLayout()).toContain("FormTabs");
+    for (const [route, tab] of Object.entries(CURRENT_SECTION)) {
+      const address = route.replace("[formId]", "frm_one").replace("[version]", "3");
+      expect(formTabOf(address), `${route} marks the ${tab} tab`).toBe(tab);
     }
   });
 

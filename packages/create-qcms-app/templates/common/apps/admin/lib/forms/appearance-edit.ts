@@ -16,6 +16,12 @@ export interface ThemeOption {
   readonly logo: string | null;
 }
 
+/** One face the drawer offers, with the label the registry gives it. */
+export interface FaceChoice {
+  readonly key: string;
+  readonly label: string;
+}
+
 /** One colour the contrast check moved, as a derive reports it. */
 export interface ThemeCorrection {
   readonly palette: string;
@@ -26,15 +32,32 @@ export interface ThemeCorrection {
 
 /**
  * What one derive answered: colours, a registry face and a stored logo key, and the report of
- * what was moved to keep it readable. No page text, because the route sends none.
+ * what was moved to keep it readable. No page text, because the route sends none; the one
+ * thing the site wrote, the name of its own font, travels beside the result as `siteFont`.
  */
 export interface DerivedTheme {
   readonly palettes: ThemePalettes;
   readonly face: string;
+  /** `face` first, then the registry faces nearest it. */
+  readonly faceCandidates: readonly string[];
+  readonly faceMatch: string;
+  /** Accent colours the site might mean as its own, best first. */
+  readonly candidates: readonly string[];
   readonly pageTint: boolean;
   readonly logoKey: string | null;
   readonly corrections: readonly ThemeCorrection[];
   readonly tintDropped: readonly string[];
+  /** The face the site named, or null where it named none the registry lacks. */
+  readonly siteFont: string | null;
+}
+
+/** The colours and face an author settled on, which the palette route turns into palettes. */
+export interface ThemeSeed {
+  readonly primary: string;
+  readonly text?: string;
+  readonly background?: string;
+  readonly face?: string;
+  readonly pageTint?: boolean;
 }
 
 /** A theme as the create route takes it: the look, its name and the host a derive read. */

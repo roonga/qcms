@@ -97,9 +97,9 @@ export function StepEditor({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="qcms-help-head">
-          <h1 id="qcms-step-heading" className="text-base font-semibold text-(--color-text)">
+          <h2 id="qcms-step-heading" className="text-base font-semibold text-(--color-text)">
             {t("forms.step.heading", { title })}
-          </h1>
+          </h2>
           <HelpTip>{t("forms.step.pinNote")}</HelpTip>
         </div>
         {saveFlash}

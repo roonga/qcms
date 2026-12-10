@@ -33,7 +33,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       # Use the base classifier so a defective head copy cannot certify itself as safe to skip.
       - id: classify
@@ -82,7 +82,7 @@ jobs:
       - uses: actions/setup-node@v7
         if: env.PLAN_ONLY != 'true'
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile

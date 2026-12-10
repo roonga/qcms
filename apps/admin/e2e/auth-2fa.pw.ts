@@ -208,7 +208,7 @@ test("changing the password reports success and keeps this session signed in", a
   await signInWithTotp(page, EMAIL, totpSecret);
 
   await page.goto("/settings#change-password");
-  const panel = page.locator("#settings-panel-password");
+  const panel = page.locator("#change-password");
 
   await fillStable(panel.getByLabel("Current password"), "not-the-current-password");
   await fillStable(panel.getByLabel("New password"), "another-long-enough-passphrase");
@@ -290,10 +290,8 @@ test("the account menu names the operator and routes to My account", async ({ pa
 
   await menu.getByRole("menuitem", { name: "My account" }).click();
   await expect(page).toHaveURL(/\/settings$/);
-  await page
-    .getByTestId("qcms-settings-rail")
-    .getByRole("link", { name: "Change password", exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/settings#change-password$/);
+  await expect(page.getByTestId("qcms-account-rail").locator('[aria-current="page"]')).toHaveText(
+    "My account",
+  );
   await expect(page.getByLabel("Current password")).toBeVisible();
 });

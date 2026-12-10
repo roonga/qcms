@@ -68,18 +68,18 @@ vi.mock("./forms/forms-table", () => ({
 }));
 
 async function renderQuestions(): Promise<string> {
-  const { default: Page } = await import("./questions/page.tsx");
-  return renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
+  const { default: Rail } = await import("./@rail/questions/page.tsx");
+  return renderToStaticMarkup(await Rail({ searchParams: Promise.resolve({}) }));
 }
 
 async function renderForms(): Promise<string> {
-  const { default: Page } = await import("./forms/page.tsx");
-  return renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
+  const { default: Rail } = await import("./@rail/forms/page.tsx");
+  return renderToStaticMarkup(await Rail({ searchParams: Promise.resolve({}) }));
 }
 
 beforeAll(async () => {
-  await import("./questions/page.tsx");
-  await import("./forms/page.tsx");
+  await import("./@rail/questions/page.tsx");
+  await import("./@rail/forms/page.tsx");
 }, 60_000);
 
 beforeEach(() => {
@@ -93,6 +93,7 @@ function searchInputMaxLength(markup: string): string | null {
   return input?.getAttribute("maxlength") ?? null;
 }
 
+/* Both libraries filter from the rail, so their search box is in the rail slot, not the page. */
 describe("both library search boxes carry the API's bound (issues #686, #862)", () => {
   it("puts the bound on the question library's search input", async () => {
     expect(searchInputMaxLength(await renderQuestions())).toBe(String(LIBRARY_SEARCH_MAX_LENGTH));

@@ -173,9 +173,9 @@ describe("changing a group", () => {
     ).toBe(environmentLabel("prod"));
     const save = within(form).getByRole("button", { name: "Save group" });
     expect(save.closest(".qcms-sheet__head")).not.toBeNull();
-    expect(
-      within(form).getByRole("button", { name: "Cancel" }).closest(".qcms-sheet__head"),
-    ).not.toBeNull();
+    const cancel = within(form).getByRole("button", { name: "Cancel" });
+    expect(cancel.closest(".qcms-sheet__head")).not.toBeNull();
+    expect(save.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(save);
     expect(acts.update).toHaveBeenCalledWith("ws_1", "tm_r", {
       name: "Reviewers",

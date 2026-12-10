@@ -57,6 +57,7 @@ function source(overrides: Partial<BuilderPreviewSource> = {}): BuilderPreviewSo
     deriveEnabled: true,
     saveAppearance: () => Promise.resolve(SAVED),
     deriveTheme: () => Promise.resolve(REFUSED),
+    themePalette: () => Promise.resolve(REFUSED),
     createTheme: () => Promise.resolve(KEPT),
     ...overrides,
   };

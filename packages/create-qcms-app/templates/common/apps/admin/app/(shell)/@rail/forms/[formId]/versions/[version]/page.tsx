@@ -5,5 +5,5 @@ export default function FormVersionDetailRail({
 }: {
   readonly params: Promise<{ formId: string; version: string }>;
 }) {
-  return <FormRailSlot params={params} current={{ kind: "section", section: "versions" }} />;
+  return <FormRailSlot params={params} />;
 }

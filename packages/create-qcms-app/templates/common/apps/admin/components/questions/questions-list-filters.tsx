@@ -1,6 +1,6 @@
 import { FieldHelp } from "@/components/help-tip";
 import { Select, TextField } from "@/components/kit";
-import { ListFilters } from "@/components/list-filters";
+import { RailFilters } from "@/components/rail-filters";
 import { t } from "@/lib/i18n/en";
 import { LIBRARY_SEARCH_MAX_LENGTH } from "@/lib/library-search";
 import type { QuestionListFilters } from "@/lib/questions/list-filters";
@@ -10,7 +10,7 @@ export function QuestionsListFilters({ filters }: { readonly filters: QuestionLi
   const { status, type, search, activeCount } = filters;
 
   return (
-    <ListFilters activeCount={activeCount} clearHref="/questions">
+    <RailFilters activeCount={activeCount} clearHref="/questions">
       <FieldHelp help={t("questions.filter.searchHint")}>
         <TextField
           name="q"
@@ -41,6 +41,6 @@ export function QuestionsListFilters({ filters }: { readonly filters: QuestionLi
           ...QUESTION_TYPES.map((value) => ({ label: t(`questions.type.${value}`), value })),
         ]}
       />
-    </ListFilters>
+    </RailFilters>
   );
 }

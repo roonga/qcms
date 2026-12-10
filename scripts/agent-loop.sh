@@ -83,8 +83,8 @@ positive_int --max-iterations "$max_iterations"
 # One conductor owns the seat; its worktrees and subagents must inherit it.
 [ -n "$seat" ] || seat=1
 case "$seat" in
-  [0-9]) ;;
-  *) die "--seat must be a single digit 0-9 (got '$seat'); see docs/PORTS.md" ;;
+  [1-9]) ;;
+  *) die "--seat must be a single digit 1-9 (got '$seat'); see docs/PORTS.md" ;;
 esac
 export QCMS_PORT_SEAT="$seat"
 

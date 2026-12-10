@@ -4,31 +4,29 @@ import Link from "next/link";
 
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { Button } from "@/components/kit";
+import { MoreActions } from "@/components/more-actions";
 import type { FormPublishingWorkflow } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 
+/** Form details' heading-row actions: the agent builder, Publish, and Move form under More actions. */
 export function FormActions({
   formId,
   workflow,
   buildHref,
+  offersMove = false,
 }: {
   readonly workflow?: FormPublishingWorkflow | undefined;
   readonly formId: string;
   /** The builder's address, given only when this caller may build the form with it. */
   readonly buildHref?: string | undefined;
+  /** Move form is offered where the caller holds Edit forms in another workspace. */
+  readonly offersMove?: boolean;
 }) {
   const canPublish = workflow?.canPublish !== false;
+  const base = `/forms/${encodeURIComponent(formId)}`;
 
   return (
-    <section
-      aria-labelledby="qcms-form-actions-heading"
-      className="flex flex-col gap-3"
-      data-testid="qcms-form-actions"
-    >
-      <h2 id="qcms-form-actions-heading" className="qcms-visually-hidden">
-        {t("forms.publish.action")}
-      </h2>
-
+    <div className="flex flex-col items-end gap-2" data-testid="qcms-form-actions">
       <div className="flex flex-wrap items-center gap-2">
         {buildHref !== undefined && (
           <Link
@@ -44,7 +42,7 @@ export function FormActions({
             <Link
               className="qcms-button-link"
               data-testid="qcms-publish-entry"
-              href={`/forms/${encodeURIComponent(formId)}/publish`}
+              href={`${base}/publish`}
             >
               {t("forms.versions.publishEntry")}
             </Link>
@@ -56,6 +54,11 @@ export function FormActions({
             </Button>
           </span>
         )}
+        <MoreActions
+          items={
+            offersMove ? [{ id: "move", label: t("forms.tab.move"), href: `${base}/move` }] : []
+          }
+        />
       </div>
 
       {!canPublish && (
@@ -63,6 +66,6 @@ export function FormActions({
           {t("forms.workflow.noPublishPermission")}
         </p>
       )}
-    </section>
+    </div>
   );
 }

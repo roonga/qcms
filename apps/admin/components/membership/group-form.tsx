@@ -141,14 +141,14 @@ export function GroupForm({
 
   const actions = (
     <>
+      <Button type="submit" size="md" isDisabled={pending}>
+        {submit}
+      </Button>
       {onCancel !== undefined && (
         <Button variant="ghost" size="md" isDisabled={pending} onPress={onCancel}>
           {t("access.confirm.cancel")}
         </Button>
       )}
-      <Button type="submit" size="md" isDisabled={pending}>
-        {submit}
-      </Button>
     </>
   );
 

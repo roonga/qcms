@@ -24,7 +24,7 @@ export default async function MyAccessPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <h1 className="sr-only">{t("access.title")}</h1>
+      <h1 className="text-xl font-semibold text-(--color-text)">{t("access.title")}</h1>
 
       {mine.ok && holdsNoAccess(mine.data) && (
         <NoAccessHome

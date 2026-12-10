@@ -55,7 +55,7 @@ function screens(sessionId: string, accountId: string): readonly Screen[] {
     { path: `/forms/${FORM_ID}/move`, cap: "prose" },
     { path: "/questions", cap: "list" },
     { path: `/questions/${QUESTION_ID}`, cap: "wide" },
-    { path: "/questions/new", cap: "prose" },
+    { path: "/questions/new", cap: "wide" },
 
     { path: "/me/access", cap: "prose" },
     { path: "/operations", cap: "list" },

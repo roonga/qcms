@@ -138,8 +138,12 @@ between the heading row and the list, in the order Search, status, type or other
 URL carries the state, so a filtered list can be bookmarked and reloaded. Below
 `--bp-compact` the row collapses to a disclosure named "Filters".
 The filter form is a `<form role="search">` with the accessible name "Filters", and the row
-carries the count of active filters. No filter
-sits in the rail.
+carries the count of active filters.
+
+Forms and Questions are the exception: their list filters are the area's primary,
+always-present controls, so they sit in the rail instead, in the same order, in the same
+`<form role="search">` named "Filters" and with no visible title. Below `--bp-sidebar` they
+collapse with the rail's own disclosure. Every other list keeps the content-column row.
 
 ## 3. Empty state
 
@@ -260,8 +264,10 @@ Personal things (My account, My access, Appearance, Sign out) live in the avatar
 **C4. The rail is the area's list of screens, and it is fixed.** Every screen of an area shows
 the same rail with the same rows; only the current-row mark moves. A row is a link to a screen
 of this area: clicking it changes the content column and nothing else. The rail holds no
-title, no filters, no actions, no sub-menus and no per-screen content. A row the caller cannot
-open is absent, never disabled.
+title, no actions, no sub-menus and no per-screen content. A row the caller cannot open is
+absent, never disabled. It holds no filters either, except on Forms and Questions, where the
+list filters are the area's own primary controls: those two areas have no rail rows at all,
+and the filters are all their rails hold.
 
 - The rail is one frame (`apps/admin/components/rail-frame.tsx`): `<aside>` holding one
   `<nav>`, every row an anchor, 240px wide, under the top bar, sticky, viewport height,
@@ -273,8 +279,9 @@ open is absent, never disabled.
 - No rail row leaves its area, and none is a back row. The breadcrumb is the way back.
 
 **C5. Inside one item, its screens are tabs.** Tabs sit at the top of the content column,
-carry the horizontal selection mark (`.qcms-selrow--h`), and are routes. The rail keeps the
-row the item was reached from as current. Tabs also switch alternative views of one screen
+carry the horizontal selection mark (`.qcms-selrow--h`), and are routes. Where the area has a
+rail, it keeps the row the item was reached from as current; inside one form or question there
+is no rail (C12). Tabs also switch alternative views of one screen
 (Audit: Access, Assistant, Requests). There is never a second rail.
 
 - A tab the caller cannot open is absent, and the screen being served is always offered.
@@ -301,8 +308,8 @@ in the rail or top bar.
 
 - **The test:** "does it take me somewhere, or does it do something to what is here?" A
   control that starts a create or edit flow is a sub-action even when the flow has its own
-  URL; that screen is entered from its parent's content and keeps the parent's rail row
-  current.
+  URL; that screen is entered from its parent's content and keeps the parent's rail row or
+  tab current.
 - **Placement by level:**
   - the screen (create, save, cancel, lifecycle, destructive): in the heading row, one primary
     per region, destructive and rare acts in "More actions", last, after a separator;
@@ -324,9 +331,13 @@ under reduced motion), remembered per browser. Below it the rail is a disclosure
 The assistant docks beside the content and may hold the rail collapsed from 1024 to 1279px
 without changing the saved choice. The page body never scrolls sideways.
 
-**C12. A screen goes without a rail only by a named exception.** Today there is one: the agent
-builder. Such a screen shows a top bar group with its name, its subject and Exit; its actions
-are in its heading row; Exit returns to where the user entered.
+**C12. A screen goes without a rail only by a named exception.** There are three. The agent
+builder shows a top bar group with its name, its subject and Exit; its actions are in its
+heading row; Exit returns to where the user entered. New form and New question draw no rail
+because their areas have no rail rows and a creating screen filters nothing. The screens inside
+one form or one question draw no rail: their tabs, their navigator and the breadcrumb are the
+way around them. The last two keep the breadcrumb row, the heading and the actions every other
+screen has.
 
 ### Areas and their rails
 
@@ -334,8 +345,8 @@ Every screen of an area shows these rows and no others.
 
 | Area               | Reached from                                 | Rail rows                                                                                                                     |
 | ------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Questions          | top bar                                      | All questions                                                                                                                 |
-| Forms              | top bar                                      | All forms                                                                                                                     |
+| Questions          | top bar                                      | none; the rail holds the question library's filters                                                                           |
+| Forms              | top bar                                      | none; the rail holds the form library's filters                                                                               |
 | Workspace          | top bar                                      | Members, Access groups, Settings, Audit                                                                                       |
 | Operations         | top bar                                      | Forms, Delivery failures, Erasure log                                                                                         |
 | Site configuration | top bar, Site administrators only            | Workspaces, Accounts, Site administrators, Approval requests, Site audit, Shared question library (at two or more workspaces) |
@@ -344,11 +355,11 @@ Every screen of an area shows these rows and no others.
 
 Screens inside one item are tabs (C5):
 
-| Item                  | Tabs                                     | Rail row kept current |
-| --------------------- | ---------------------------------------- | --------------------- |
-| A form, in Forms      | Form details, Rules, Preview, Versions   | All forms             |
-| A form, in Operations | Responses, Links, Webhooks, Availability | Forms                 |
-| Audit, in Workspace   | Access, Assistant, Requests              | Audit                 |
+| Item                  | Tabs                                     | Rail row kept current             |
+| --------------------- | ---------------------------------------- | --------------------------------- |
+| A form, in Forms      | Form details, Rules, Preview, Versions   | none; no rail inside a form (C12) |
+| A form, in Operations | Responses, Links, Webhooks, Availability | Forms                             |
+| Audit, in Workspace   | Access, Assistant, Requests              | Audit                             |
 
 Where the named sub-actions sit (C7):
 
@@ -372,9 +383,9 @@ Where the named sub-actions sit (C7):
 
 ### The agent builder
 
-The agent builder is the one screen without a rail (C12). The exception covers the two build
-routes only, `/forms/[formId]/build` and `/forms/new/build`; every other form screen, New form
-included, keeps the Forms rail. The top bar shows one group: the title "Agent builder", the
+The agent builder draws no rail and no breadcrumb row (C12). The exception covers the two
+build routes only, `/forms/[formId]/build` and `/forms/new/build`; New form and New question
+draw no rail either, but keep their breadcrumb row. The top bar shows one group: the title "Agent builder", the
 form name (or "New form") and Exit. There is no breadcrumb row and no environment menu,
 because authoring ignores the environment. The heading row holds Edit by hand, Open preview
 and Publish. Exit returns to where the user entered, the form or the New form screen; Edit by

@@ -120,9 +120,6 @@ vi.mock("@/lib/server/membership", () => ({
 vi.mock("@/components/forms/public-form-link", () => ({
   PublicFormLink: () => <div data-testid="qcms-public-link-stub" />,
 }));
-vi.mock("@/lib/forms/screen-name", () => ({
-  currentScreenName: () => "Form details",
-}));
 vi.mock("@/lib/server/config", () => ({ portalBaseUrl: () => undefined }));
 vi.mock("@/lib/ops/unexpected", () => ({ unexpected: () => "ops.error.unexpected" }));
 
@@ -149,6 +146,7 @@ vi.mock("@/lib/server/session", () => ({
 vi.mock("@/lib/server/forms", () => ({
   getForm: () => Promise.resolve(formDetailResult),
   loadPinnableQuestions: () => Promise.resolve(libraryResult),
+  validateDraft: () => Promise.resolve({ ok: false, code: "UNREACHABLE", message: "down" }),
 }));
 vi.mock("@/lib/server/environments", () => ({
   resolvedEnvironment: () =>

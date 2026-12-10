@@ -29,11 +29,12 @@ import {
 import { PreviewErrorSummary } from "@/components/forms/preview-error-summary";
 import { PreviewToolbar } from "@/components/forms/preview-toolbar";
 import { usePreviewValidation } from "@/components/forms/use-preview-validation";
-import type { NewWorkspaceTheme, ThemeOption } from "@/lib/forms/appearance-edit";
+import type { NewWorkspaceTheme, ThemeOption, ThemeSeed } from "@/lib/forms/appearance-edit";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
 import type {
   CreateThemeState,
   DeriveThemeState,
+  ThemePaletteState,
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
 import { useHeldHandOff } from "@/lib/agent/waiting";
@@ -186,6 +187,8 @@ export interface BuilderPreviewSource {
   readonly saveAppearance: (appearance: unknown) => Promise<SaveAppearanceState>;
   /** The API makes the one outbound fetch, under SEC-18; nothing in the browser reaches the site. */
   readonly deriveTheme: (url: string) => Promise<DeriveThemeState>;
+  /** Palettes for colours the person chose. No address and no fetch, so the flag does not gate it. */
+  readonly themePalette: (seed: ThemeSeed) => Promise<ThemePaletteState>;
   readonly createTheme: (theme: NewWorkspaceTheme) => Promise<CreateThemeState>;
 }
 
@@ -797,6 +800,7 @@ export function BuilderPreview({
               publishDerivedTheme(undefined);
             }}
             onDerive={deriveTheme}
+            onPalette={source.themePalette}
             onCreateTheme={(name, look, sourceHost) =>
               createTheme({
                 name,

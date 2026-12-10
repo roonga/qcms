@@ -1,4 +1,4 @@
-import { formDisplayName } from "../forms/subtree-rail.ts";
+import { formDisplayName } from "../forms/form-name.ts";
 import type { FormDetail } from "../forms/types.ts";
 import { textOf } from "../questions/definition.ts";
 

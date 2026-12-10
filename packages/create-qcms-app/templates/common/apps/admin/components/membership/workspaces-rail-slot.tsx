@@ -1,7 +1,6 @@
 import { WorkspacesRail } from "@/components/membership/workspaces-rail";
 import type { WorkspaceSection } from "@/lib/membership/sections";
 import type { WorkspaceSubView } from "@/lib/membership/workspace-views";
-import { readMyAccess } from "@/lib/server/membership";
 import { requireAdminSession } from "@/lib/server/session";
 import { currentWorkspaceContext } from "@/lib/server/workspace-context";
 
@@ -14,15 +13,11 @@ export async function WorkspacesRailSlot({
   readonly sub?: WorkspaceSubView | undefined;
 }) {
   const session = await requireAdminSession();
-  const [context, access] = await Promise.all([
-    currentWorkspaceContext(session),
-    readMyAccess(session),
-  ]);
+  const context = await currentWorkspaceContext(session);
   const workspaceId = selected?.workspaceId ?? context.current?.workspaceId;
   const found = context.choices.find((entry) => entry.workspaceId === workspaceId);
   return (
     <WorkspacesRail
-      archivable={access.ok && access.data.multipleWorkspaces}
       {...(found === undefined ? {} : { workspace: found })}
       {...(selected === undefined ? {} : { section: selected.section })}
       sub={sub}

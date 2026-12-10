@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/kit";
-import { FormsListFilters } from "@/components/forms/forms-list-filters";
 import { UnavailableAction } from "@/components/forms/unavailable-action";
 import { holdsEditForms } from "@/lib/forms/build-access";
 import { readFormListFilters } from "@/lib/forms/list-filters";
@@ -102,8 +101,6 @@ export default async function FormsPage({
           <HeadingMarker control="forms.create">{createControl}</HeadingMarker>
         )}
       </div>
-
-      <FormsListFilters filters={filters} />
 
       {!result.ok && (
         <Alert variant="error">{t("forms.error.listFailed", { message: result.message })}</Alert>

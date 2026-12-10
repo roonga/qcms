@@ -137,11 +137,18 @@ interface RunningApi {
   readonly brandSite: BrandFixtureServer;
 }
 
-/** The brand site the derive specs read: a colour, a face and a logo, and nothing else. */
+/*
+ * The brand site the derive specs read: a header colour, a link colour, a heading face and a
+ * logo, and nothing else. The link colour is there so the derive has a runner-up to offer and
+ * the ranking has something to get wrong: counting tokens would read it as the brand.
+ */
 const BRAND_PAGE = `<!doctype html><html><head><title>Bright Start</title>
 <meta name="theme-color" content="#0f766e">
 <link rel="apple-touch-icon" href="/logo.png">
-<style>body{color:#111111;background:#ffffff;font-family:Lexend,sans-serif}</style>
+<style>body{color:#111111;background:#ffffff;font-family:Arial,sans-serif}
+h1,h2{font-family:Lexend,sans-serif}
+.site-header,.nav-bar{background-color:#0f766e}
+a,a:hover,.link,.footer a,.card a{color:#b45309}</style>
 </head><body><h1>Bright Start Early Learning</h1></body></html>`;
 
 /** A page that declares no colour at all, which is the route's `nothing found`. */

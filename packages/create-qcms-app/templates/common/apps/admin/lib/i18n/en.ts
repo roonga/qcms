@@ -17,9 +17,6 @@ export const messages = {
   "rail.menu": "Menu",
   "help.label": "More information",
   "help.named": "Help: {label}",
-  /** The one row of each authoring area rail, which names the area's list. */
-  "rail.allQuestions": "All questions",
-  "rail.allForms": "All forms",
 
   "breadcrumb.label": "Breadcrumb",
 
@@ -45,6 +42,7 @@ export const messages = {
   "action.skipToContent": "Skip to content",
   "action.signIn": "Sign in",
   "action.signOut": "Sign out",
+  "action.moreActions": "More actions",
   "action.verify": "Verify",
   "action.savePassword": "Change password",
   "action.changePassword": "Change password",
@@ -1381,6 +1379,7 @@ export const messages = {
 
   /** Lifecycle controls affect new sessions, never already-pinned sessions. Secure-link URLs are revealed only once because the API does not store bearer tokens. */
   "forms.tab.builder": "Form details",
+  "forms.tabs": "Form sections",
 
   "forms.tab.rules": "Rules",
   "forms.tab.preview": "Preview",
@@ -1433,7 +1432,6 @@ export const messages = {
   "forms.tab.availability": "Availability",
   "forms.tab.erase": "Erase",
 
-  "forms.publish.action": "Publish",
   /** Pluralize each count separately; a single sentence cannot choose the correct form for three independent numbers. */
   "forms.publish.freezes": "Freezes {steps}, {pins}, {rules}.",
   "forms.publish.changes.heading": "Every change since the last publish",
@@ -2494,6 +2492,7 @@ export const messages = {
     "Question wording could not be loaded, so answers are captioned with their question ids.",
 
   "ops.erase.button": "Erase respondent data…",
+  "ops.erase.moreAction": "Erase responses",
   "ops.erase.title": "Erase this respondent's data?",
   "ops.erase.irreversible":
     "This deletes every answer and the submission for this session. There is no undo: no soft delete, and nothing this screen can restore from.",
@@ -2777,8 +2776,6 @@ export const messages = {
     "That erasure reason is not one this build records, so nothing was erased.",
 
   "forms.rail.steps": "Steps",
-  "forms.rail.formMenu": "Actions for {title}",
-  "forms.rail.sections": "Sections",
 
   "forms.rail.stepPosition": "{position}.",
 
@@ -3700,7 +3697,27 @@ export const messages = {
   "appearance.derive.correction": "{from} became {to} in {mode}.",
   "appearance.derive.tintDropped":
     "The page tint was left off where it would have made text harder to read.",
+  "appearance.derive.candidates": "Accent colours the site offered",
+  "appearance.derive.faceCandidates": "Faces closest to it",
+  "appearance.derive.face.exact": "{site} is available, so the heading face is {face}.",
+  "appearance.derive.face.nearest": "{site} is not available. The closest face is {face}.",
+  "appearance.derive.face.chosen": "The heading face is {face}.",
+  "appearance.derive.hexOf": "{role} as hex",
   "appearance.derive.adjust": "Adjust",
+  "appearance.derive.adjust.done": "Done adjusting",
+  "appearance.derive.adjust.hint":
+    "Nothing is saved until you choose Done at the foot of the drawer.",
+  "appearance.image.heading": "Or paste a screenshot of your site",
+  "appearance.image.hint":
+    "Paste with Ctrl+V or Cmd+V, drop an image here, or choose one: PNG, JPEG or WebP up to {size} MB.",
+  "appearance.image.choose": "Choose an image",
+  "appearance.image.reading": "Reading the image",
+  "appearance.image.stored": "Nothing of the image is kept except these values.",
+  "appearance.image.kept": "Your browser reads the colours. The image is never uploaded or stored.",
+  "appearance.image.unsupported": "That image is not a PNG, a JPEG or a WebP.",
+  "appearance.image.tooLarge": "That image is too large. Try one under 8 MB.",
+  "appearance.image.unreadable": "That image could not be read. Try another one.",
+  "appearance.image.noColour": "That image holds no colour a theme could start from.",
   "appearance.derive.cancel": "Cancel",
   "appearance.derive.failed": "That did not work: {message}",
   "appearance.derive.notSaved": "Not saved",

@@ -104,6 +104,7 @@ export default async function WorkspaceSettingsPage({
         rename={renameWorkspaceAction}
         save={saveWorkspaceSettingsAction}
         decide={decideWorkspaceRequestAction}
+        archivable={access.ok && access.data.multipleWorkspaces}
       />
       <WorkspaceAppearancePanel
         workspaceId={workspaceId}
