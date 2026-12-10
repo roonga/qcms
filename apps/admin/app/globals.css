@@ -4235,6 +4235,22 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   display: grid;
   grid-template-columns: minmax(var(--bp-compact), 1fr) minmax(0, auto);
 }
+/* Without a rail the breadcrumb and the content share the first track, so the dock keeps the second. */
+.qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])):not(:has(> .qcms-rail)) {
+  grid-template-rows: auto 1fr;
+}
+.qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])):not(:has(> .qcms-rail))
+  > :is(.qcms-crumbs, #main-content) {
+  grid-column: 1;
+}
+.qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])):not(:has(> .qcms-rail))
+  > #main-content {
+  grid-row: 2;
+}
+.qcms-shell-body:not(:has(> .qcms-rail)) > .qcms-assistant[data-mode="dock"] {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
 @variant sidebar {
   .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
     grid-template-columns: var(--admin-rail-w) minmax(var(--bp-compact), 1fr) minmax(0, auto);
