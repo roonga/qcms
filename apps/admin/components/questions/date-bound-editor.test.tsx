@@ -33,6 +33,46 @@ function resolvedLines(html: string): readonly string[] {
   );
 }
 
+function withIssue(constraints: ConstraintsView, path: readonly string[], message: string): void {
+  render(
+    <ConstraintsEditor
+      type="date"
+      constraints={constraints}
+      onChange={() => undefined}
+      issues={new Map([[path.join("."), [{ code: "MIN_ABOVE_MAX", message, path }]]])}
+      isFrozen={false}
+      today={TODAY}
+    />,
+  );
+}
+
+describe("an issue naming a bound is shown on the control that sets it", () => {
+  const MESSAGE = "The earliest date is after the latest date";
+  const INTERVAL = { relativeTo: "today", offset: { unit: "days", amount: 1 } } as const;
+
+  // The refusal an inverted window raises names the bound, not the amount, so in every
+  // mode but the fixed date some control has to carry it or it is shown nowhere at all.
+  const modes = [
+    { name: "an interval from today", min: INTERVAL },
+    { name: "today itself", min: { relativeTo: "today" } as const },
+    { name: "a fixed date", min: "2026-12-31" },
+    { name: "no bound at all", min: undefined },
+  ];
+
+  for (const { name, min } of modes) {
+    it(`marks and describes the earliest end set to ${name}`, () => {
+      withIssue({ min, max: INTERVAL }, ["constraints", "min"], MESSAGE);
+
+      const group = screen.getByRole("group", { name: t("questions.constraint.earliest") });
+      expect(group.getAttribute("aria-invalid"), `${name} marks the group invalid`).toBe("true");
+
+      const described = group.getAttribute("aria-describedby");
+      expect(described, `${name} describes the group`).not.toBeNull();
+      expect(document.getElementById(described ?? "")?.textContent).toBe(MESSAGE);
+    });
+  }
+});
+
 describe("a date bound offers a fixed date, today, or an interval from today", () => {
   it("draws no resolved line for a fixed date, which needs no resolving", () => {
     const html = markup({ min: "2026-01-01" });
@@ -174,7 +214,10 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
 
     const { user, onChange } = editor({ max: STORED });
     const amount = screen.getByRole("textbox", {
-      name: t("questions.constraint.boundAmount"),
+      name: t("questions.constraint.boundControl", {
+        bound: t("questions.constraint.latest"),
+        control: t("questions.constraint.boundAmount"),
+      }),
     });
 
     // The field commits on blur, so each case is cleared, typed and then left.

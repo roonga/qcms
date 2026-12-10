@@ -119,7 +119,7 @@ test("today itself is accepted and the day before it refused, both on the server
   await typeDate(page, group, YESTERDAY);
   await blurActive(page);
   await refused;
-  await expect(page.getByText(`Answer must be at least ${TODAY}`)).toBeVisible();
+  await expect(page.getByText(`Answer must be no earlier than ${TODAY}`)).toBeVisible();
 });
 
 test("an interval before today carries the author's own message when it is missed", async ({

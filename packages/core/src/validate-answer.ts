@@ -183,19 +183,34 @@ function matchesPattern(value: string, pattern: string): boolean {
   }
 }
 
+/**
+ * How a bound is said. A quantity is at least or at most its bound; a date is no earlier
+ * or no later than its own, which reads the same way round whether the bound was written
+ * as a date or set as an interval from today.
+ */
+const BOUND_WORDING = {
+  quantity: { below: "at least", above: "at most" },
+  date: { below: "no earlier than", above: "no later than" },
+} as const;
+
 // A date compares lexicographically, which over its encoding is calendar order.
 function checkBounds(
   value: number | string,
   min: number | string | undefined,
   max: number | string | undefined,
   describe: (bound: number | string) => string,
+  wording: { readonly below: string; readonly above: string },
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   if (min !== undefined && value < min) {
-    errors.push(failure("VALUE_BELOW_MIN", "min", `Answer must be at least ${describe(min)}`));
+    errors.push(
+      failure("VALUE_BELOW_MIN", "min", `Answer must be ${wording.below} ${describe(min)}`),
+    );
   }
   if (max !== undefined && value > max) {
-    errors.push(failure("VALUE_ABOVE_MAX", "max", `Answer must be at most ${describe(max)}`));
+    errors.push(
+      failure("VALUE_ABOVE_MAX", "max", `Answer must be ${wording.above} ${describe(max)}`),
+    );
   }
   return errors;
 }
@@ -263,7 +278,13 @@ export function validateAnswer(
         return err([encodingError(question)]);
       }
       const { min, max, integer, decimalPlaces } = question.constraints;
-      const errors = checkBounds(parsed.data, min, max, (bound) => String(bound));
+      const errors = checkBounds(
+        parsed.data,
+        min,
+        max,
+        (bound) => String(bound),
+        BOUND_WORDING.quantity,
+      );
       if (integer && !Number.isInteger(parsed.data)) {
         errors.push(failure("NOT_AN_INTEGER", "integer", "Answer must be a whole number"));
       }
@@ -301,6 +322,7 @@ export function validateAnswer(
         resolvedDateBound(min, today),
         resolvedDateBound(max, today),
         (bound) => String(bound),
+        BOUND_WORDING.date,
       );
       return errors.length > 0 ? err(errors) : ok(parsed.data);
     }

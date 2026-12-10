@@ -9,6 +9,32 @@ export function field(page: Page, name: string): Locator {
   return page.getByRole("textbox", { name, exact: true });
 }
 
+/**
+ * A date bound's controls repeat for the two ends, so each name carries the end it
+ * belongs to (ADR-45). Addressing one by that whole name is what keeps a two-interval
+ * panel unambiguous.
+ */
+export function boundControlName(bound: string, control: string): string {
+  return t("questions.constraint.boundControl", { bound, control });
+}
+
+export function boundField(page: Page, bound: string, control: string): Locator {
+  return field(page, boundControlName(bound, control));
+}
+
+// The bound as a whole, which is what carries an issue naming the bound rather than one control.
+export function boundGroup(page: Page, bound: string): Locator {
+  return page.getByRole("group", { name: bound, exact: true });
+}
+
+// The fixed-date control inside a bound, which exists only in that one mode.
+export function boundDateGroup(page: Page, bound: string): Locator {
+  return page.getByRole("group", {
+    name: boundControlName(bound, t("questions.constraint.boundFixedDate")),
+    exact: true,
+  });
+}
+
 export function typeLabel(type: QuestionType): string {
   return t(`questions.type.${type}`);
 }
@@ -165,10 +191,11 @@ export async function fillDate(page: Page, label: string, digits: string): Promi
   const mode = page.getByRole("button", {
     name: new RegExp(`${label}: ${t("questions.constraint.boundMode")}$`, "u"),
   });
-  if ((await mode.count()) > 0) {
+  const behindMode = (await mode.count()) > 0;
+  if (behindMode) {
     await chooseBoundMode(page, label, t("questions.constraint.boundModeFixed"));
   }
-  const group = page.getByRole("group", { name: label });
+  const group = behindMode ? boundDateGroup(page, label) : page.getByRole("group", { name: label });
   const parts: Record<string, string> = {
     month: digits.slice(0, 2),
     day: digits.slice(2, 4),

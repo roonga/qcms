@@ -1,7 +1,7 @@
 "use client";
 
 import { compilesUnderV, resolveRelativeDateBound, toVSafePattern } from "@roonga/qcms-ui";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { FieldHelp } from "@/components/help-tip";
 import { Button, Checkbox, DatePicker, NumberField, Select, TextField } from "@/components/kit";
@@ -19,7 +19,7 @@ import {
   type OffsetDraft,
 } from "@/lib/questions/date-bounds";
 import { PATTERN_INPUT_LIMIT } from "@/lib/questions/definition";
-import { fieldErrorProps, optionalProp } from "@/lib/questions/errors";
+import { fieldError, fieldErrorProps, optionalProp } from "@/lib/questions/errors";
 import {
   FORMAT_PATTERNS,
   formatPatternNamed,
@@ -423,10 +423,26 @@ function DateBoundField({
     onChange({ ...constraints, ...patch });
   }
 
+  const named = (control: MessageKey): string =>
+    t("questions.constraint.boundControl", { bound: label, control: t(control) });
+
+  // A bound is one setting over several controls, and an inverted window's refusal names
+  // the bound, not one control. The group carries it in every mode: hanging it on the
+  // current mode's own control showed it nowhere in the three modes that have none.
+  const groupMessage = fieldError(issues, `constraints.${field}`);
+  const messageId = `${useId()}-bound-error`;
+
   return (
-    <div className="flex flex-col gap-2">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex flex-col gap-2"
+      {...(groupMessage === undefined
+        ? {}
+        : { "aria-invalid": true, "aria-describedby": messageId })}
+    >
       <Select
-        label={`${label}: ${t("questions.constraint.boundMode")}`}
+        label={named("questions.constraint.boundMode")}
         isDisabled={isFrozen}
         value={mode}
         items={DATE_BOUND_MODES.map((one) => ({ label: t(BOUND_MODE_LABELS[one]), value: one }))}
@@ -439,10 +455,9 @@ function DateBoundField({
       {mode === "fixed" && (
         /* Pass null for an unset controlled date; omitting value makes the field uncontrolled. */
         <DatePicker
-          label={label}
+          label={named("questions.constraint.boundFixedDate")}
           isDisabled={isFrozen}
           value={fixed}
-          {...fieldErrorProps(issues, `constraints.${field}`)}
           onChange={(next) => {
             write({ [field]: next === "" ? undefined : next });
           }}
@@ -451,7 +466,7 @@ function DateBoundField({
       {mode === "offset" && (
         <>
           <NumberField
-            label={t("questions.constraint.boundAmount")}
+            label={named("questions.constraint.boundAmount")}
             isDisabled={isFrozen}
             step={1}
             minValue={1}
@@ -463,7 +478,7 @@ function DateBoundField({
             }}
           />
           <Select
-            label={t("questions.constraint.boundUnit")}
+            label={named("questions.constraint.boundUnit")}
             isDisabled={isFrozen}
             value={draft.unit}
             items={DATE_OFFSET_UNITS.map((unit) => ({
@@ -475,7 +490,7 @@ function DateBoundField({
             }}
           />
           <Select
-            label={t("questions.constraint.boundDirection")}
+            label={named("questions.constraint.boundDirection")}
             isDisabled={isFrozen}
             value={draft.direction}
             items={[
@@ -499,6 +514,15 @@ function DateBoundField({
         </>
       )}
       {relative !== undefined && <ResolvedBound bound={relative} today={today} />}
+      {groupMessage !== undefined && (
+        <p
+          className="text-sm text-(--color-text-danger)"
+          data-testid="qcms-bound-error"
+          id={messageId}
+        >
+          {groupMessage}
+        </p>
+      )}
     </div>
   );
 }

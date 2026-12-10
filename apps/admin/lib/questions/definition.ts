@@ -145,11 +145,15 @@ export function defaultMessageFor(
 ): string {
   const param = MESSAGE_BOUND_PARAM[key];
   if (param === undefined) return t(`questions.message.default.${key}`);
+  // A date bound is said as calendar order, which reads right whether the bound is a
+  // date or an interval from today; a quantity is said as at least or at most.
+  const named =
+    definition.type === "date" && (key === "min" || key === "max")
+      ? (`questions.message.default.date.${key}` as const)
+      : (`questions.message.default.${key}` as const);
   const bound = boundFor(definition.constraints ?? {}, key);
   // Leave missing interpolation tokens visible instead of silently inventing a bound.
-  return bound === undefined
-    ? t(`questions.message.default.${key}`)
-    : t(`questions.message.default.${key}`, { [param]: bound });
+  return bound === undefined ? t(named) : t(named, { [param]: bound });
 }
 
 export function messageLabelFor(

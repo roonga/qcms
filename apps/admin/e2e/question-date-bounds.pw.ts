@@ -4,9 +4,12 @@ import { t } from "../lib/i18n/en.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import {
+  boundControlName,
+  boundDateGroup,
+  boundField,
+  boundGroup,
   chooseBoundMode,
   createDraft,
-  field,
   fillDate,
   openPanel,
   setNumericConstraint,
@@ -45,20 +48,20 @@ test("the three modes are reachable and only a bound from today resolves", async
 
   // No bound set: nothing to resolve and no date control to fill.
   await expect(resolvedLine(page)).toHaveCount(0);
-  await expect(page.getByRole("group", { name: EARLIEST })).toHaveCount(0);
+  await expect(boundDateGroup(page, EARLIEST)).toHaveCount(0);
 
   await chooseBoundMode(page, EARLIEST, t("questions.constraint.boundModeFixed"));
-  await expect(page.getByRole("group", { name: EARLIEST })).toBeVisible();
+  await expect(boundDateGroup(page, EARLIEST)).toBeVisible();
   await expect(resolvedLine(page)).toHaveCount(0);
 
   await chooseBoundMode(page, EARLIEST, t("questions.constraint.boundModeToday"));
-  await expect(page.getByRole("group", { name: EARLIEST })).toHaveCount(0);
+  await expect(boundDateGroup(page, EARLIEST)).toHaveCount(0);
   await expect(resolvedLine(page)).toHaveCount(1);
   const today = await resolvedLine(page).textContent();
   expect(today).toMatch(/\d{4}/u);
 
   await chooseBoundMode(page, LATEST, t("questions.constraint.boundModeOffset"));
-  await expect(field(page, t("questions.constraint.boundAmount"))).toHaveValue("1");
+  await expect(boundField(page, LATEST, t("questions.constraint.boundAmount"))).toHaveValue("1");
   await expect(resolvedLine(page)).toHaveCount(2);
   // A year before today by default, so the two lines cannot read the same day.
   expect(await resolvedLine(page).nth(1).textContent()).not.toBe(today);
@@ -72,7 +75,11 @@ test("a saved draft keeps the mode and the digest names the interval", async ({ 
   await openPanel(page, "constraints");
 
   await chooseBoundMode(page, EARLIEST, t("questions.constraint.boundModeOffset"));
-  await setNumericConstraint(page, t("questions.constraint.boundAmount"), "90");
+  await setNumericConstraint(
+    page,
+    boundControlName(EARLIEST, t("questions.constraint.boundAmount")),
+    "90",
+  );
   await chooseBoundMode(page, LATEST, t("questions.constraint.boundModeToday"));
 
   await page.getByRole("button", { name: "Save draft" }).click();
@@ -107,6 +114,15 @@ test("an interval the wrong way round is held as an issue", async ({ page }) => 
   await expect(page.locator('[data-rail-panel="constraints"]')).toContainText(
     "from today, to 1 year before today",
   );
+
+  // The refusal names the bound, not any one control, so the bound itself carries it:
+  // an issue counted in the rail and shown on no field is an issue the author cannot find.
+  const refused = boundGroup(page, EARLIEST);
+  await expect(refused).toHaveAttribute("aria-invalid", "true");
+  const describedBy = await refused.getAttribute("aria-describedby");
+  expect(describedBy).not.toBeNull();
+  await expect(page.locator(`#${String(describedBy)}`)).toBeVisible();
+  await expect(page.locator('[data-testid="qcms-bound-error"]')).toHaveCount(1);
 });
 
 test("a fixed date is still fillable through the same panel", async ({ page }) => {
@@ -119,7 +135,7 @@ test("a fixed date is still fillable through the same panel", async ({ page }) =
 
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
-  await expect(page.getByRole("group", { name: EARLIEST })).toContainText("2030");
+  await expect(boundDateGroup(page, EARLIEST)).toContainText("2030");
   await expect(resolvedLine(page)).toHaveCount(0);
 });
 
@@ -134,7 +150,7 @@ test("the panel holds together either side of the compact breakpoint", async ({ 
   for (const width of [390, 639, 641, 1023, 1025, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(resolvedLine(page)).toBeVisible();
-    await expect(field(page, t("questions.constraint.boundAmount"))).toBeVisible();
+    await expect(boundField(page, EARLIEST, t("questions.constraint.boundAmount"))).toBeVisible();
     const box = await resolvedLine(page).boundingBox();
     expect(box?.width ?? 0).toBeLessThanOrEqual(width);
   }

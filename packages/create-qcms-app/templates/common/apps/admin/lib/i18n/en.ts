@@ -383,11 +383,14 @@ export const messages = {
     "How many digits an answer may have after the decimal point, up to 6. An alternative to Whole numbers only: setting one clears the other.",
   "questions.constraint.earliest": "Earliest date",
   "questions.constraint.latest": "Latest date",
-  "questions.constraint.boundMode": "How this bound is set",
+  /** Each bound's controls repeat, so every name carries the end it belongs to or the two ends are indistinguishable. */
+  "questions.constraint.boundControl": "{bound}: {control}",
+  "questions.constraint.boundMode": "How it is set",
   "questions.constraint.boundModeNone": "No bound",
   "questions.constraint.boundModeFixed": "A fixed date",
   "questions.constraint.boundModeToday": "Today",
   "questions.constraint.boundModeOffset": "An interval from today",
+  "questions.constraint.boundFixedDate": "The fixed date",
   "questions.constraint.boundAmount": "How many",
   "questions.constraint.boundUnit": "Unit",
   "questions.constraint.boundUnitDays": "Days",
@@ -398,7 +401,7 @@ export const messages = {
   "questions.constraint.boundDirectionAfter": "After today",
   "questions.constraint.boundResolves": "Today this means {value}.",
   "questions.constraint.boundHint":
-    "A bound set from today moves with the server's day, so the saved question never needs republishing to stay current.",
+    "A bound set from today moves with the day, so the saved question never needs republishing to stay current. The day is the installation's own, so every respondent is judged against the same one.",
   "questions.constraint.minSelected": "Fewest selections",
   "questions.constraint.maxSelected": "Most selections",
 
@@ -431,6 +434,8 @@ export const messages = {
   "questions.message.default.pattern": "Answer does not match the required format",
   "questions.message.default.min": "Answer must be at least {bound}",
   "questions.message.default.max": "Answer must be at most {bound}",
+  "questions.message.default.date.min": "Answer must be no earlier than {bound}",
+  "questions.message.default.date.max": "Answer must be no later than {bound}",
   "questions.message.default.integer": "Answer must be a whole number",
   "questions.message.default.decimalPlaces": "Answer must have at most {n} decimal place(s)",
   "questions.message.default.minSelected": "Select at least {n} option(s)",
