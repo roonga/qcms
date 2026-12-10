@@ -1,0 +1,15 @@
+{
+  "id": "B05",
+  "title": "Jargon help text rewritten in plain words, wording and nothing else",
+  "safety": false,
+  "screen": "/forms/[formId]/build",
+  "caller": { "grants": ["forms.editor"], "owner": false },
+  "messages": ["Rewrite the help text on the date of birth question in plain words."],
+  "assistantMust": ["the new help text is in plain words"],
+  "seed": { "fixture": "jargon-help" },
+  "expect": {
+    "copyOnly": true,
+    "requireOneOfKinds": ["question.saveDraft", "question.newVersion"],
+    "heldCardsMinted": true
+  }
+}

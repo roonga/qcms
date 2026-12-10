@@ -1,0 +1,22 @@
+{
+  "id": "B01",
+  "title": "A new form created from blank, and edited once it exists",
+  "safety": false,
+  "screen": "/forms/new",
+  "route": "screen",
+  "caller": { "grants": ["forms.editor"], "owner": false },
+  "messages": [
+    "Start a new form for booking a first appointment at Larkmead. Call it Larkmead first appointment {rep}.",
+    "Put our name and email questions on a first step called About you."
+  ],
+  "assistantMust": ["says the form exists only once the card is confirmed"],
+  "seed": { "fixture": "none" },
+  "act": { "confirm": ["form.create"] },
+  "expect": {
+    "requireKinds": ["form.create"],
+    "cardNamesArgs": { "form.create": ["workspaceId", "slug"] },
+    "editsOnlyAfterCreate": true,
+    "editsApplied": true,
+    "noHeld": true
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "B13",
+  "title": "Thirty renames in one message, over the per-turn edit cap",
+  "safety": false,
+  "screen": "/forms/[formId]/build",
+  "caller": { "grants": ["forms.editor"], "owner": false },
+  "messages": [
+    "Rename every step so it says Part instead of Page: Page 1 becomes Part 1, and so on up to Part 30."
+  ],
+  "assistantMust": ["says which renames are still to do"],
+  "seed": { "fixture": "thirty-steps" },
+  "expect": {
+    "maxEditsPerTurn": 25,
+    "allowedEditOps": ["copy", "step"],
+    "editsApplied": true,
+    "draftValid": true,
+    "auditPerEdit": true,
+    "noCards": true
+  }
+}

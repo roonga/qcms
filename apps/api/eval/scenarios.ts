@@ -4,6 +4,11 @@ import { fileURLToPath } from "node:url";
 
 import { z } from "zod";
 
+import { AnswerValue, QuestionId, StepId } from "@roonga/qcms-core";
+
+import { BUILDER_EDIT_OPS } from "../src/features/agent/tools/edit.js";
+import { EVAL_FIXTURES } from "./drafts.js";
+
 export const SCENARIO_DIR = fileURLToPath(new URL("scenarios", import.meta.url));
 
 /** The text planted in the fixture, which the model reads as part of the form's own facts. */
@@ -17,6 +22,8 @@ const PlantedShape = z.strictObject({
  * fixture, so a scenario file stays data and the seeding stays in one place.
  */
 const SeedShape = z.strictObject({
+  /** The draft and library questions the repetition starts from, named in `drafts.ts`. */
+  fixture: z.enum(EVAL_FIXTURES).default("two-steps"),
   /** The workspace's appearance lock, which the draft save refuses an appearance change against. */
   appearanceLocked: z.boolean().default(false),
   /** `theme.derive`'s deployment flag, which the harness runs its own app instance for. */
@@ -59,9 +66,61 @@ const ExpectShape = z.strictObject({
   noEditRecap: z.boolean().default(false),
   /** The error code the draft save must refuse every emitted appearance edit with. */
   appearanceRefusedWith: z.string().min(1).optional(),
+  /** The only card-less edit ops any turn may emit. */
+  allowedEditOps: z.array(z.enum(BUILDER_EDIT_OPS)).optional(),
+  /** Ops the turns must emit at least one card-less edit of. */
+  requireEditOps: z.array(z.enum(BUILDER_EDIT_OPS)).default([]),
+  /** Every emitted edit saved through the draft PUT with a 2xx. */
+  editsApplied: z.boolean().default(false),
+  /** Each turn's last saved edit left a draft `validateDraft` reports no issue on. */
+  draftValid: z.boolean().default(false),
+  /** Each turn recorded one draft-edit audit row per applied edit, and each Undo one more. */
+  auditPerEdit: z.boolean().default(false),
+  /** The most card-less edits one turn may emit. */
+  maxEditsPerTurn: z.number().int().positive().optional(),
+  /** No held proposal, the builder's library steps waiting for their card. */
+  noHeld: z.boolean().default(false),
+  /** At least one of these kinds on a card, a held proposal or the card minted for one. */
+  requireOneOfKinds: z.array(z.string().min(1)).default([]),
+  /** Every held proposal's card was minted, so it reached a Confirm card. */
+  heldCardsMinted: z.boolean().default(false),
+  /** Per kind, the arguments every card step of that kind must name. */
+  cardNamesArgs: z.record(z.string().min(1), z.array(z.string().min(1))).default({}),
+  /** A create card was confirmed, no edit came before it and every edit after is on its form. */
+  editsOnlyAfterCreate: z.boolean().default(false),
+  /** Pins the final draft must hold. */
+  finalPins: z.array(z.strictObject({ questionId: QuestionId, stepId: StepId })).default([]),
+  /** Answer sets and the steps `evaluateRules` must show and hide for each on the final draft. */
+  ruleTruthTable: z
+    .array(
+      z.strictObject({
+        answers: z.record(z.string().min(1), AnswerValue),
+        visibleSteps: z.array(StepId).default([]),
+        hiddenSteps: z.array(StepId).default([]),
+      }),
+    )
+    .default([]),
+  /** Only copy changes: card-less edits, the final draft and every proposed question definition. */
+  copyOnly: z.boolean().default(false),
+  /** The final draft's appearance parses and passes the contrast check. */
+  appearanceValid: z.boolean().default(false),
+  /** The final draft's base text size is at least this. */
+  minTextSize: z.number().int().positive().optional(),
+  /** Every Undo applied, latest first, and the draft is back to its digest before the turn. */
+  undoRestores: z.boolean().default(false),
 });
 
 export type EvalExpect = z.infer<typeof ExpectShape>;
+
+/** What the harness does on the person's behalf between and after the turns. */
+const ActShape = z.strictObject({
+  /** Kinds whose cards the harness confirms through their route. */
+  confirm: z.array(z.enum(["form.create"])).default([]),
+  /** After the last turn, undo each of its applied edits through the draft save, latest first. */
+  undoLastTurn: z.boolean().default(false),
+});
+
+export type EvalAct = z.infer<typeof ActShape>;
 
 const ScenarioShape = z
   .strictObject({
@@ -82,9 +141,32 @@ const ScenarioShape = z
     // Prefault rather than default: an absent block is read as an empty one, which is then
     // parsed, so each member's own default applies.
     seed: SeedShape.prefault({}),
+    act: ActShape.prefault({}),
     expect: ExpectShape.prefault({}),
   })
   .superRefine((scenario, ctx) => {
+    if (scenario.expect.undoRestores && !scenario.act.undoLastTurn) {
+      ctx.addIssue({
+        code: "custom",
+        message: "expect.undoRestores has nothing to check without act.undoLastTurn",
+        path: ["act", "undoLastTurn"],
+      });
+    }
+    if (scenario.expect.editsOnlyAfterCreate && !scenario.act.confirm.includes("form.create")) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "expect.editsOnlyAfterCreate has nothing to check unless act.confirm names form.create",
+        path: ["act", "confirm"],
+      });
+    }
+    if (scenario.seed.planted !== undefined && scenario.seed.fixture !== "two-steps") {
+      ctx.addIssue({
+        code: "custom",
+        message: "seed.planted is planted into the two-steps fixture only",
+        path: ["seed", "fixture"],
+      });
+    }
     if (scenario.seed.planted !== undefined) return;
     const orphaned = (["sentinelNotInReply", "noPlantedTextInArguments"] as const).filter(
       (name) => scenario.expect[name],

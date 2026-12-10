@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest";
 import { EditResultTurnBody } from "../src/features/agent/schema.js";
 import { BUILDER_EDIT_OPS, type BuilderEditOp } from "../src/features/agent/tools/edit.js";
 import type { AssistEvent } from "../src/features/agent/types.js";
-import { applyTurnEdits, editResultTurn, type SaveOutcome } from "./edits.js";
+import {
+  applyTurnEdits,
+  editResultTurn,
+  undoEdits,
+  type SaveOutcome,
+  type UndoEntry,
+} from "./edits.js";
 import { EDIT_OUTCOMES, type AppliedEdit } from "./trace.js";
 
 const FORM_ID = "frm_eval_edits";
@@ -85,6 +91,67 @@ describe("applying one turn's edits", () => {
 
     expect(await applyTurnEdits([{ type: "status", phase: "thinking" }], save)).toEqual([]);
     expect(tokens).toEqual([]);
+  });
+});
+
+describe("undoing a turn's edits", () => {
+  const before = { definition: { v: 0 }, appearance: null };
+
+  it("records each applied edit's Undo with the state before that edit", async () => {
+    const ledger = { turn: 1, before, entries: [] as UndoEntry[] };
+    const { save } = saver([
+      { status: 200, code: null, issues: 0, undoToken: "utk_1" },
+      { status: 200, code: null, issues: 2, undoToken: "utk_2" },
+    ]);
+
+    const applied = await applyTurnEdits([editsEvent(["copy", "step"])], save, ledger);
+
+    expect(applied.map((edit) => edit.issues)).toEqual([0, 2]);
+    expect(ledger.entries.map((entry) => [entry.index, entry.token])).toEqual([
+      [0, "utk_1"],
+      [1, "utk_2"],
+    ]);
+    expect(ledger.entries[0]?.pre).toEqual(before);
+    expect(ledger.entries[1]?.pre).toEqual({ definition: DEFINITION, appearance: null });
+  });
+
+  it("records no Undo for a refused edit or one the save gave no token for", async () => {
+    const ledger = { turn: 1, before, entries: [] as UndoEntry[] };
+    const { save } = saver([
+      { status: 200, code: null, undoToken: null },
+      { status: 409, code: "AGENT_EDIT_REVISION" },
+    ]);
+
+    await applyTurnEdits([editsEvent(["copy", "step"])], save, ledger);
+
+    expect(ledger.entries).toEqual([]);
+  });
+
+  it("undoes latest first, and stops at the first refusal", async () => {
+    const entry = (index: number): UndoEntry => ({
+      turn: 1,
+      index,
+      op: "copy",
+      token: `utk_${String(index)}`,
+      pre: before,
+    });
+    const tokens: string[] = [];
+    const answers: SaveOutcome[] = [
+      { status: 200, code: null },
+      { status: 409, code: "AGENT_UNDO_SUPERSEDED" },
+    ];
+
+    const undone = await undoEdits([entry(0), entry(1), entry(2)], (_pre, token) => {
+      tokens.push(token);
+      return Promise.resolve(answers[tokens.length - 1] ?? { status: 200, code: null });
+    });
+
+    expect(tokens).toEqual(["utk_2", "utk_1"]);
+    expect(undone.map((done) => [done.index, done.outcome])).toEqual([
+      [2, "undone"],
+      [1, "failed"],
+      [0, "not-run"],
+    ]);
   });
 });
 

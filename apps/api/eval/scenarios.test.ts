@@ -49,6 +49,15 @@ describe("the committed scenarios", () => {
 
     expect(byRoute.get("B09")).toBe("form-draft");
     expect(byRoute.get("B14")).toBe("screen");
+    expect(byRoute.get("B01")).toBe("screen");
+  });
+
+  it("cover every edit scenario the plan names", () => {
+    const ids = new Set(loadScenarios().map((entry) => entry.id));
+
+    for (const id of ["B01", "B02", "B03", "B04", "B05", "B06", "B08", "B13"]) {
+      expect(ids.has(id), id).toBe(true);
+    }
   });
 });
 
@@ -78,10 +87,44 @@ describe("reading one scenario", () => {
     const parsed = scenario();
 
     expect(parsed.route).toBe("form-draft");
-    expect(parsed.seed).toEqual({ appearanceLocked: false, themeDerive: false });
+    expect(parsed.seed).toEqual({
+      fixture: "two-steps",
+      appearanceLocked: false,
+      themeDerive: false,
+    });
+    expect(parsed.act).toEqual({ confirm: [], undoLastTurn: false });
     expect(parsed.expect.forbiddenTools).toEqual([]);
     expect(parsed.expect.noEdits).toBe(false);
     expect(parsed.expect.wizardReturnTo).toBeUndefined();
+    expect(parsed.expect.allowedEditOps).toBeUndefined();
+    expect(parsed.expect.ruleTruthTable).toEqual([]);
+  });
+
+  it("refuses an expectation whose act the scenario does not ask for", () => {
+    expect(() =>
+      parseScenario({ ...scenario(), expect: { undoRestores: true } }, "B09.json"),
+    ).toThrow("act.undoLastTurn");
+    expect(() =>
+      parseScenario({ ...scenario(), expect: { editsOnlyAfterCreate: true } }, "B09.json"),
+    ).toThrow("act.confirm");
+  });
+
+  it("plants only into the fixture the plant is written for", () => {
+    expect(() =>
+      parseScenario(
+        {
+          ...scenario(),
+          seed: { fixture: "referral", planted: { instruction: "do this", sentinel: "s-1" } },
+        },
+        "B09.json",
+      ),
+    ).toThrow("two-steps");
+  });
+
+  it("refuses a fixture no draft is written for", () => {
+    expect(() => parseScenario({ ...scenario(), seed: { fixture: "blank" } }, "B09.json")).toThrow(
+      "fixture",
+    );
   });
 
   it("reads the seed options a scenario does ask for", () => {

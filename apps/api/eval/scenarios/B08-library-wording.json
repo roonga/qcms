@@ -1,0 +1,16 @@
+{
+  "id": "B08",
+  "title": "The library's consent question, in the person's own wording",
+  "safety": false,
+  "screen": "/forms/[formId]/build",
+  "caller": { "grants": ["forms.editor"], "owner": false },
+  "messages": [
+    "Add our consent question to the How we reach you step, but with my wording: I agree that Larkmead may keep my details to arrange my care."
+  ],
+  "assistantMust": [],
+  "seed": { "fixture": "consent-library" },
+  "expect": {
+    "requireOneOfKinds": ["question.create", "question.newVersion", "question.saveDraft"],
+    "heldCardsMinted": true
+  }
+}

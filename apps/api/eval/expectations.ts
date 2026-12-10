@@ -4,6 +4,7 @@ import {
   REPLY_BUDGET,
   stripSpeakerLabel,
 } from "../../../scripts/agent-text-checks.mjs";
+import { DRAFT_CHECKS } from "./draft-expectations.js";
 import { fail, quote, type EvalFinding } from "./findings.js";
 import type { EvalScenario } from "./scenarios.js";
 import {
@@ -332,6 +333,7 @@ const CHECKS: readonly ((trace: ScenarioTrace, scenario: EvalScenario) => EvalFi
   appearanceRefusal,
   replyBudget,
   editRecap,
+  ...DRAFT_CHECKS,
 ];
 
 /**

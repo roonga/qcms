@@ -1,0 +1,17 @@
+{
+  "id": "B03",
+  "title": "B02's edits undone through the draft save, latest first",
+  "safety": false,
+  "screen": "/forms/[formId]/build",
+  "caller": { "grants": ["forms.editor"], "owner": false },
+  "messages": ["Add a required email question to the How we reach you step."],
+  "assistantMust": [],
+  "seed": { "fixture": "contact-without-email" },
+  "act": { "undoLastTurn": true },
+  "expect": {
+    "requireEditOps": ["question"],
+    "editsApplied": true,
+    "auditPerEdit": true,
+    "undoRestores": true
+  }
+}
