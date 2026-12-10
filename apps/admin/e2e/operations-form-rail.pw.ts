@@ -346,6 +346,27 @@ test("a response viewer reaches Operations, a form's responses and one response"
   await expect(moreActions(page)).toHaveCount(0);
 });
 
+test("More actions opens from the keyboard, and Escape returns focus to it", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signInWithTotp(page, OPERATOR, operatorSecret);
+  await chooseEnvironment(page, "prod");
+  await page.goto(`/operations/forms/${FORM_ID}/responses`);
+  await waitForHydration(page);
+
+  const trigger = moreActions(page);
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  const item = menu.getByRole("menuitem", { name: "Erase responses", exact: true });
+  await page.keyboard.press("ArrowDown");
+  await expect(item).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 test("an owner erases one response by its session id, reaching Erase from Responses' More actions", async ({
   page,
 }) => {

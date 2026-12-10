@@ -36,11 +36,7 @@ export function StepNavigator({
       >
         <span>{formName}</span>
       </button>
-      <ol
-        className="qcms-navigator__group"
-        aria-label={t("forms.rail.steps")}
-        data-nav-group="steps"
-      >
+      <ol className="qcms-navigator__group" data-nav-group="steps">
         {builder.draft.steps.map((step, index) => (
           <li key={step.stepId}>
             <StepRow

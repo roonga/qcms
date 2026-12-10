@@ -115,6 +115,32 @@ test("1479 draws no rail inside a form, and one strip of tabs marking the screen
   }
 });
 
+test("1479 moves along the tabs with the arrow keys and opens one with Enter", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await setScreenEnvironment(page, `/forms/${FORM_ID}`);
+  await page.goto(`/forms/${FORM_ID}`);
+  await waitForHydration(page);
+
+  const tab = (name: string) => page.locator(`[data-tab-item="section:${name}"]`);
+  await tab("builder").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tab("rules")).toBeFocused();
+  await expect(tab("builder"), "an arrow moves focus without opening").toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("ArrowLeft");
+  await expect(tab("builder")).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(tab("versions")).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/forms/${FORM_ID}/versions$`, "u"));
+  await expect(tab("versions")).toHaveAttribute("aria-selected", "true");
+});
+
 test("1479 keeps the step navigator on Form details alone, selecting a step in place", async ({
   page,
 }) => {

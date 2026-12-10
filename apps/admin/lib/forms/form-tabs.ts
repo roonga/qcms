@@ -2,7 +2,6 @@
 export const FORM_TABS = ["builder", "rules", "preview", "versions"] as const;
 export type FormTab = (typeof FORM_TABS)[number];
 
-/** Where one tab lives. */
 export function formTabHref(formId: string, tab: FormTab): string {
   const base = `/forms/${encodeURIComponent(formId)}`;
   return tab === "builder" ? base : `${base}/${tab}`;

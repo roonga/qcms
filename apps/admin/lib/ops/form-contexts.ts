@@ -59,18 +59,16 @@ export const FORM_TAB_CONTEXTS: readonly FormContext[] = FORM_OPERATIONAL_CONTEX
   (context) => context !== "erase",
 );
 
-/** The tab current on a context's screen. */
 export function formTabContext(context: FormContext): FormContext {
   return context === "erase" ? "responses" : context;
 }
 
-/** The tabs one form's screens offer: what these cells admit, plus the tab of the screen being served. */
+/** The tabs one form's screens offer: what these cells admit, plus the served screen when it is a tab. */
 export function offeredFormContexts(
-  current: FormContext,
+  served: FormContext,
   held: readonly FormContext[],
 ): readonly FormContext[] {
-  const tab = formTabContext(current);
-  return FORM_TAB_CONTEXTS.filter((context) => context === tab || held.includes(context));
+  return FORM_TAB_CONTEXTS.filter((context) => context === served || held.includes(context));
 }
 
 /**

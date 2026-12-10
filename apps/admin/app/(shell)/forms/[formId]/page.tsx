@@ -16,6 +16,7 @@ import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
+import { formVerdict } from "@/lib/server/form-verdict";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { moveDestinations } from "@/lib/forms/move";
 import { readOnlyNotice } from "@/lib/forms/role-states";
@@ -98,6 +99,8 @@ export default async function FormBuilderPage({
   const access = await readMyAccess(session);
   const offersMove =
     access.ok && moveDestinations(access.data.workspaces, form.workspaceId).length > 0;
+  const verdict =
+    form.draft === null ? undefined : await formVerdict(session, form.formId, form.draft);
 
   return (
     <div className="flex flex-col gap-6">
@@ -111,6 +114,7 @@ export default async function FormBuilderPage({
       <FormBuilder
         detail={form}
         library={readState(library)}
+        {...(verdict === undefined ? {} : { storedIssues: verdict.issues })}
         concurrentNoticeRead={isConcurrentNoticeDismissed(
           (await cookies()).get(CONCURRENT_NOTICE_COOKIE)?.value,
         )}

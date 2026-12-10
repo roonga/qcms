@@ -3268,8 +3268,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   padding-block-start: var(--space-2);
 }
 
-/* An item screen's navigator (Form details' steps, a question's versions and panels) at the start of its
-   content: beside the selected panel from the sidebar breakpoint, above it below that. */
 .qcms-navigated {
   display: flex;
   flex-direction: column;

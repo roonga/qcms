@@ -146,6 +146,7 @@ vi.mock("@/lib/server/session", () => ({
 vi.mock("@/lib/server/forms", () => ({
   getForm: () => Promise.resolve(formDetailResult),
   loadPinnableQuestions: () => Promise.resolve(libraryResult),
+  validateDraft: () => Promise.resolve({ ok: false, code: "UNREACHABLE", message: "down" }),
 }));
 vi.mock("@/lib/server/environments", () => ({
   resolvedEnvironment: () =>

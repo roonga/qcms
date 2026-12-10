@@ -30,6 +30,8 @@ export function OperationsFormTabs({
 }) {
   const served = formContextOf(usePathname());
   if (served === undefined) return <>{children}</>;
+  const offered = offeredFormContexts(served, held);
+  if (offered.length === 0) return <>{children}</>;
   const current = formTabContext(served);
   return (
     <Tabs selectedKey={current} keyboardActivation="manual" className="flex min-w-0 flex-col gap-6">
@@ -38,7 +40,7 @@ export function OperationsFormTabs({
         className="qcms-tabstrip"
         data-testid="qcms-operations-form-tabs"
       >
-        {offeredFormContexts(served, held).map((context) => (
+        {offered.map((context) => (
           <Tab
             key={context}
             id={context}

@@ -29,7 +29,7 @@ export function QuestionPanelRows({
   return (
     <ul
       className="qcms-navigator__group qcms-navigator__group--panels"
-      aria-label={t("questions.rail.panels")}
+      aria-label={mode === "jump" ? undefined : t("questions.rail.panels")}
       data-nav-group="panels"
     >
       {rows.map((panel) => {

@@ -56,8 +56,18 @@ test("a draft with issues does not read as publish-ready before anything has che
   await openStep(page, "Driving history");
   await expect(page.locator('[data-pin-issues="unchecked"]')).toHaveCount(2);
   await expect(page.locator('[data-pin-issues="none"]')).toHaveCount(0);
+});
 
-  await expect(page.locator("[data-step-select] [data-issues]")).toHaveCount(0);
+test("the step navigator's stored count and the builder's silence are about the same draft", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.goto(`/forms/${seededForm()}`);
+
+  await expect(issueSummary(page)).toContainText(NOT_CHECKED);
+  const badge = page.locator('[data-step-select="Driving history"] [data-issues]');
+  await expect(badge).toHaveAttribute("data-issues", "2");
 });
 
 test("a stored, checked, clean draft still says it has not been checked after a reload", async ({

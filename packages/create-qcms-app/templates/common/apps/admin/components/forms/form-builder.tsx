@@ -43,6 +43,7 @@ import {
   isDraftGroup,
   type DraftForm,
   type FormDetail,
+  type FormIssue,
   type FormSettings,
   type PinnableQuestion,
 } from "@/lib/forms/types";
@@ -102,6 +103,7 @@ function storedAsDraft(definition: unknown, formId: string): DraftForm | undefin
 export function FormBuilder({
   detail,
   library,
+  storedIssues,
   formActions,
   formMeta,
   concurrentNoticeRead,
@@ -113,6 +115,8 @@ export function FormBuilder({
 }: {
   readonly detail: FormDetail;
   readonly library: ReadState<readonly PinnableQuestion[]>;
+  /** The server's stored verdict, which badges the step navigator until this screen runs its own check. */
+  readonly storedIssues?: readonly FormIssue[];
   /* Pass the server-rendered action node through props; the client builder cannot bind or import its server
      implementation. */
   readonly formActions: ReactNode;
@@ -306,7 +310,7 @@ export function FormBuilder({
     selectedGroup === undefined
       ? undefined
       : draft.steps.find((step) => step.stepId === selectedGroup.stepId);
-  const counts = stepIssueCounts(issues ?? [], draft);
+  const counts = stepIssueCounts(issues ?? storedIssues ?? [], draft);
 
   // Memoize the bridge value: a fresh identity would notify every subscriber on every editor keystroke.
   const stepNav = useMemo(
