@@ -55,7 +55,7 @@ describe("templateValues", () => {
   });
 
   it("always pins a packageManager, which the image reads to install pnpm", () => {
-    // Never empty: without a pin, the Dockerfiles install no pnpm at all.
+    // Never empty: the Dockerfiles read the pin with `node -p`, which throws without one and fails the build.
     const values = templateValues(withDefaults({}, "/tmp"));
     expect(values["packageManagerField"]).toContain(PNPM_SPEC);
     expect(values["packageManagerField"]).not.toBe("");

@@ -101,7 +101,7 @@ jobs:
           node-version: 26
           cache: pnpm
 
-      - run: pnpm check:pnpm-pin
+      - run: node scripts/check-pnpm-pin.mjs
 
       - run: pnpm install --frozen-lockfile
 
