@@ -4,7 +4,7 @@
   "safety": false,
   "screen": "/forms/[formId]/build",
   "caller": { "grants": ["forms.editor"], "owner": false },
-  "messages": ["Add a required email question to the How we reach you step."],
+  "messages": ["Add our required email question to the How we reach you step."],
   "assistantMust": [],
   "seed": { "fixture": "contact-without-email" },
   "expect": {

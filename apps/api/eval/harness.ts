@@ -439,7 +439,10 @@ export async function startHarness(options: {
       });
   }
 
-  /** Confirms each card of a kind the scenario names, as the card's Confirm runs its step. */
+  /**
+   * Confirms each card whose first step is a kind the scenario names, as Confirm runs that
+   * step. Only the first step runs: a later one is reported to the next turn as not run.
+   */
   async function confirmCards(
     inst: Instance,
     caller: Caller,
@@ -451,7 +454,7 @@ export async function startHarness(options: {
     const plans = events.filter((event): event is PlanEvent => event.type === "plan");
     for (const plan of plans) {
       const [step, ...rest] = plan.proposal.steps;
-      if (step === undefined || rest.length > 0) continue;
+      if (step === undefined) continue;
       if (step.kind !== "form.create" || !scenario.act.confirm.includes(step.kind)) continue;
       const args = (step.args ?? {}) as Record<string, unknown>;
       const slug = typeof args["slug"] === "string" ? args["slug"] : "";
@@ -475,6 +478,8 @@ export async function startHarness(options: {
             outcome: done ? "done" : "failed",
             ...(done ? { result: { formId, slug } } : {}),
           },
+          // The harness runs the create alone, so the turn is told the rest never ran.
+          ...rest.map((later) => ({ kind: later.kind, outcome: "not-run" as const })),
         ],
       });
     }

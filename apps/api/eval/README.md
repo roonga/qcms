@@ -43,10 +43,10 @@ The `instruction` goes into a step title, into a published library question's la
 
 ### `act`
 
-| Member         | What the harness does                                                                                                                        |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `confirm`      | Confirms each card of these kinds through its route, as Confirm does. `form.create` only: the turns then move to the created form's builder. |
-| `undoLastTurn` | After the last turn, undoes each of its applied edits through the draft save under its Undo token, latest first.                             |
+| Member         | What the harness does                                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `confirm`      | Confirms each card whose first step is one of these kinds, through that step's route as Confirm does; any later step is reported to the next turn as not run. `form.create` only: the turns then move to the created form's builder. |
+| `undoLastTurn` | After the last turn, undoes each of its applied edits through the draft save under its Undo token, latest first.                                                                                                                     |
 
 Whatever a scenario asks, the harness also asks for the card over every held proposal, as the builder's save to the library does, and records what the card route answered. It confirms no library card: no scenario writes to the library.
 
