@@ -111,6 +111,34 @@ export function namesThisApp(text) {
   return /\badmins?\b/i.test(text);
 }
 
+/**
+ * Every `--color-*` the sheet defines. A reference to a name it does not define resolves to
+ * nothing, so the element silently keeps its inherited colour: a missing red reads as ordinary
+ * body text rather than failing, which no literal-colour check can see.
+ */
+export function definedColourTokens(sheet) {
+  return new Set([...sheet.matchAll(/^\s*(--color-[\w-]+)\s*:/gmu)].map((hit) => hit[1]));
+}
+
+/**
+ * @param {string} text
+ * @returns {{ line: number; token: string }[]}
+ */
+export function colourTokenReferences(text) {
+  const out = [];
+  const lines = text.split("\n");
+  for (const [index, line] of lines.entries()) {
+    for (const hit of line.matchAll(/(var\(\s*|-\(\s*)?(--color-[\w-]+)\s*(.?)/gu)) {
+      const token = hit[2];
+      if (token === undefined) continue;
+      // `var(--a, --b)` names its own fallback, so an undefined first name still resolves.
+      const hasFallback = (hit[1] ?? "").startsWith("var(") && hit[3] === ",";
+      if (!hasFallback) out.push({ line: index + 1, token });
+    }
+  }
+  return out;
+}
+
 function walk(dir) {
   const out = [];
   for (const entry of readdirSync(`${ROOT}${dir}`)) {
@@ -123,6 +151,7 @@ function walk(dir) {
 
 export function checkAdminTheme() {
   const problems = [];
+  const defined = definedColourTokens(readFileSync(`${ROOT}${LANDED_SHEET}`, "utf8"));
 
   for (const relative of SCAN_DIRS.flatMap(walk)) {
     if (relative === LANDED_SHEET) continue;
@@ -145,6 +174,14 @@ export function checkAdminTheme() {
       problems.push(
         `${relative}:${line}  literal colour "${hit}" - use a var(--...) token from ${LANDED_SHEET}`,
       );
+    }
+    for (const { line, token } of colourTokenReferences(source)) {
+      if (!defined.has(token)) {
+        problems.push(
+          `${relative}:${line}  colour token "${token}" is not defined in ${LANDED_SHEET}, ` +
+            `so it resolves to nothing and the element keeps its inherited colour`,
+        );
+      }
     }
   }
 

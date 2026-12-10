@@ -35,6 +35,8 @@ import {
 } from "@/lib/questions/types";
 
 interface PanelProps {
+  // An engine code reads differently per type, so the panel's refusals need it.
+  readonly type: QuestionType;
   readonly constraints: ConstraintsView;
   readonly onChange: (constraints: ConstraintsView) => void;
   readonly issues: ReadonlyMap<string, DefinitionIssue[]>;
@@ -55,6 +57,7 @@ function numberOrNaN(value: number | undefined): number {
 }
 
 function ConstraintNumber({
+  type,
   field,
   label,
   value,
@@ -87,7 +90,7 @@ function ConstraintNumber({
       {...optionalProp("minValue", minValue)}
       {...optionalProp("maxValue", maxValue)}
       {...optionalProp("formatOptions", formatOptions)}
-      {...fieldErrorProps(issues, `constraints.${field}`)}
+      {...fieldErrorProps(issues, `constraints.${field}`, type)}
       onChange={(next) => {
         const value = numberOrUndefined(next);
         onChange(patch === undefined ? { ...constraints, [field]: value } : patch(value));
@@ -405,6 +408,7 @@ function ResolvedBound({
 }
 
 function DateBoundField({
+  type,
   field,
   label,
   constraints,
@@ -429,7 +433,7 @@ function DateBoundField({
   // A bound is one setting over several controls, and an inverted window's refusal names
   // the bound, not one control. The group carries it in every mode: hanging it on the
   // current mode's own control showed it nowhere in the three modes that have none.
-  const groupMessage = fieldError(issues, `constraints.${field}`);
+  const groupMessage = fieldError(issues, `constraints.${field}`, type);
   const messageId = `${useId()}-bound-error`;
 
   return (
@@ -472,7 +476,7 @@ function DateBoundField({
             minValue={1}
             maxValue={DATE_OFFSET_CAPS[draft.unit]}
             value={numberOrNaN(draft.magnitude)}
-            {...fieldErrorProps(issues, `constraints.${field}.offset.amount`)}
+            {...fieldErrorProps(issues, `constraints.${field}.offset.amount`, type)}
             onChange={(next) => {
               write(boundPatch(field, "offset", { ...draft, magnitude: next }, fixed));
             }}
@@ -516,7 +520,7 @@ function DateBoundField({
       {relative !== undefined && <ResolvedBound bound={relative} today={today} />}
       {groupMessage !== undefined && (
         <p
-          className="text-sm text-(--color-text-danger)"
+          className="text-sm text-(--color-danger-fg)"
           data-testid="qcms-bound-error"
           id={messageId}
         >
@@ -576,11 +580,8 @@ const PANELS: Readonly<Record<QuestionType, ((props: PanelProps) => React.JSX.El
   multiChoice: MultiChoicePanel,
 };
 
-export function ConstraintsEditor({
-  type,
-  ...props
-}: PanelProps & { readonly type: QuestionType }) {
-  const Panel = PANELS[type];
+export function ConstraintsEditor(props: PanelProps) {
+  const Panel = PANELS[props.type];
   if (Panel === null) return null;
   return (
     <fieldset className="qcms-fieldset">

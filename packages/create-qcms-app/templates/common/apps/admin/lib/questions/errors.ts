@@ -45,11 +45,32 @@ export function issuesByField(
   return byField;
 }
 
+/**
+ * Catalog wording for an engine refusal, per question type: `MIN_ABOVE_MAX` is raised for a
+ * date window and for a number range alike, and the two read nothing like each other. A code
+ * with no entry keeps the engine's own string, so a newer refusal is still shown.
+ */
+const ISSUE_CODE_MESSAGES: Readonly<Record<string, Readonly<Record<string, MessageKey>>>> = {
+  MIN_ABOVE_MAX: {
+    date: "questions.issue.dateMinAboveMax",
+    number: "questions.issue.numberMinAboveMax",
+  },
+  DATE_OFFSET_AMOUNT_ZERO: { date: "questions.issue.dateOffsetZero" },
+  DATE_OFFSET_ABOVE_CAP: { date: "questions.issue.dateOffsetAboveCap" },
+};
+
+export function messageForIssue(issue: DefinitionIssue, type: string | undefined): string {
+  const key = type === undefined ? undefined : ISSUE_CODE_MESSAGES[issue.code]?.[type];
+  return key === undefined ? issue.message : t(key);
+}
+
 export function fieldError(
   byField: ReadonlyMap<string, DefinitionIssue[]>,
   field: string,
+  type?: string,
 ): string | undefined {
-  return byField.get(field)?.[0]?.message;
+  const issue = byField.get(field)?.[0];
+  return issue === undefined ? undefined : messageForIssue(issue, type);
 }
 
 // Omit optional props rather than assigning undefined under exactOptionalPropertyTypes.
@@ -57,8 +78,9 @@ export function fieldError(
 export function fieldErrorProps(
   byField: ReadonlyMap<string, DefinitionIssue[]>,
   field: string,
+  type?: string,
 ): { isInvalid?: boolean; errorMessage?: string } {
-  const message = fieldError(byField, field);
+  const message = fieldError(byField, field, type);
   return message === undefined ? {} : { isInvalid: true, errorMessage: message };
 }
 

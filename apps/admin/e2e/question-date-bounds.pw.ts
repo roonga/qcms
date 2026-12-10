@@ -121,8 +121,21 @@ test("an interval the wrong way round is held as an issue", async ({ page }) => 
   await expect(refused).toHaveAttribute("aria-invalid", "true");
   const describedBy = await refused.getAttribute("aria-describedby");
   expect(describedBy).not.toBeNull();
-  await expect(page.locator(`#${String(describedBy)}`)).toBeVisible();
+  const shown = page.locator(`#${String(describedBy)}`);
+  await expect(shown).toBeVisible();
   await expect(page.locator('[data-testid="qcms-bound-error"]')).toHaveCount(1);
+
+  // The catalog's words, never the engine's own field paths.
+  await expect(shown).toHaveText(t("questions.issue.dateMinAboveMax"));
+
+  // Styled as an error: a token the sheet does not define resolves to nothing, which
+  // reads as ordinary body text and looks like no refusal at all.
+  const [colour, bodyColour] = await Promise.all([
+    shown.evaluate((node) => getComputedStyle(node).color),
+    page.locator("body").evaluate((node) => getComputedStyle(node).color),
+  ]);
+  expect(colour, "the refusal is not body-coloured").not.toBe(bodyColour);
+  expect(colour, "the refusal has a resolved colour").toMatch(/^(rgb|color|oklch|lab)/u);
 });
 
 test("a fixed date is still fillable through the same panel", async ({ page }) => {

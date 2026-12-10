@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { t } from "../../lib/i18n/en.ts";
-import type { ConstraintsView, DefinitionIssue } from "../../lib/questions/types.ts";
+import type { ConstraintsView, DefinitionIssue, QuestionType } from "../../lib/questions/types.ts";
 
 import { ConstraintsEditor } from "./constraints-editor.tsx";
 
@@ -33,21 +33,81 @@ function resolvedLines(html: string): readonly string[] {
   );
 }
 
-function withIssue(constraints: ConstraintsView, path: readonly string[], message: string): void {
+function withIssue(
+  constraints: ConstraintsView,
+  path: readonly string[],
+  message: string,
+  options: { readonly code?: string; readonly type?: QuestionType } = {},
+): void {
+  const code = options.code ?? "MIN_ABOVE_MAX";
   render(
     <ConstraintsEditor
-      type="date"
+      type={options.type ?? "date"}
       constraints={constraints}
       onChange={() => undefined}
-      issues={new Map([[path.join("."), [{ code: "MIN_ABOVE_MAX", message, path }]]])}
+      issues={new Map([[path.join("."), [{ code, message, path }]]])}
       isFrozen={false}
       today={TODAY}
     />,
   );
 }
 
+describe("an engine refusal is shown in the catalog's words, per question type", () => {
+  const RAW = "constraints.min must not exceed constraints.max";
+  const INTERVAL = { relativeTo: "today", offset: { unit: "days", amount: 1 } } as const;
+
+  // The engine names its own field paths, which no author set and none of them can read.
+  const cases = [
+    {
+      code: "MIN_ABOVE_MAX",
+      type: "date" as QuestionType,
+      constraints: { min: INTERVAL, max: INTERVAL } as ConstraintsView,
+      path: ["constraints", "min"],
+      reads: t("questions.issue.dateMinAboveMax"),
+    },
+    {
+      code: "MIN_ABOVE_MAX",
+      type: "number" as QuestionType,
+      constraints: { min: 9, max: 1 } as ConstraintsView,
+      path: ["constraints", "min"],
+      reads: t("questions.issue.numberMinAboveMax"),
+    },
+    {
+      code: "DATE_OFFSET_AMOUNT_ZERO",
+      type: "date" as QuestionType,
+      constraints: { min: INTERVAL } as ConstraintsView,
+      path: ["constraints", "min", "offset", "amount"],
+      reads: t("questions.issue.dateOffsetZero"),
+    },
+    {
+      code: "DATE_OFFSET_ABOVE_CAP",
+      type: "date" as QuestionType,
+      constraints: { min: INTERVAL } as ConstraintsView,
+      path: ["constraints", "min", "offset", "amount"],
+      reads: t("questions.issue.dateOffsetAboveCap"),
+    },
+  ];
+
+  for (const { code, type, constraints, path, reads } of cases) {
+    it(`says ${code} on a ${type} question in the catalog's words`, () => {
+      withIssue(constraints, path, RAW, { code, type });
+
+      expect(screen.getByText(reads)).toBeTruthy();
+      expect(screen.queryByText(RAW)).toBeNull();
+    });
+  }
+
+  it("keeps the engine's own string for a code this build does not know", () => {
+    withIssue({ min: INTERVAL, max: INTERVAL }, ["constraints", "min"], RAW, {
+      code: "A_REFUSAL_FROM_A_NEWER_KERNEL",
+    });
+
+    expect(screen.getByText(RAW)).toBeTruthy();
+  });
+});
+
 describe("an issue naming a bound is shown on the control that sets it", () => {
-  const MESSAGE = "The earliest date is after the latest date";
+  const MESSAGE = t("questions.issue.dateMinAboveMax");
   const INTERVAL = { relativeTo: "today", offset: { unit: "days", amount: 1 } } as const;
 
   // The refusal an inverted window raises names the bound, not the amount, so in every
