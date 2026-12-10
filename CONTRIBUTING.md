@@ -35,7 +35,7 @@ pnpm devcontainer run 'pnpm build'
 
 GitHub **Codespaces** works from the same file: use the badge in `README.md`, or _Code → Codespaces → Create codespace_.
 
-First start pulls the base image and runs `.devcontainer/post-create.sh` (corepack + `pnpm install --frozen-lockfile` + `playwright install --with-deps chromium`), so budget several minutes; later starts are quick.
+First start pulls the base image and runs `.devcontainer/post-create.sh` (pnpm at the `packageManager` pin + `pnpm install --frozen-lockfile` + `playwright install --with-deps chromium`), so budget several minutes; later starts are quick.
 
 **Full operational guide: [`docs/DEV_CONTAINER.md`](docs/DEV_CONTAINER.md)** - every command, what the container
 takes over from your machine (ports, `node_modules`, the Docker daemon), running the app, troubleshooting, secrets,
@@ -221,7 +221,7 @@ When a dependency declares a patch floor above that, intersect the two and state
 
 `.nvmrc` is a bare `26` and the dev container's node feature is `"version": "26"`.
 **Neither clears a patch floor by construction** (issue #909). The dev container's feature resolves the newest 26.x when the image is built and is then fixed for that image's life, and `nvm use` resolves only against what is already installed, so an older patch can sit beside the one you meant. What catches it is `engine-strict` at install, which is what this section is about. The images resolve nothing at all: the six `FROM` lines in `docker/admin.Dockerfile`, `docker/api.Dockerfile` and `docker/portal.Dockerfile` name one exact `node:26-bookworm-slim@sha256:...`, and its patch level moves only when Dependabot rewrites tag and digest together (`docs/SECURITY_DESIGN.md`). So the check before changing that field is which of the two questions a bump is answering: what QCMS supports, which is a Code Owner decision, or what this checkout needs in order to install, which the dependency has already decided.
-**Node 26 ships no Corepack.** Each image build stage and `.devcontainer/post-create.sh` install `corepack@0.36.0` from npm before `corepack enable`, so the `packageManager` pin still decides which pnpm runs; on a host, install Corepack the same way or install pnpm at that pin directly.
+**Node 26 ships no Corepack, and QCMS does not use it.** Each image build stage and `.devcontainer/post-create.sh` run `npm install --global pnpm@<version>` with the version read from `packageManager`, so that field is the only place the pin lives. On a host, any pnpm 11 or later works: a different version downloads and runs the pin itself (pnpm's `pmOnFail` setting, default `download`). CI holds its installed pnpm to the exact pin with `pnpm check:pnpm-pin`, which is outside `check:all` because a host needs no exact match.
 
 ### Security overrides (`overrides` in `pnpm-workspace.yaml`)
 

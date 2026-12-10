@@ -101,6 +101,8 @@ jobs:
           node-version: 26
           cache: pnpm
 
+      - run: pnpm check:pnpm-pin
+
       - run: pnpm install --frozen-lockfile
 
       # Keep check:plan a superset of check:all so new text gates cover the fast lane automatically.
