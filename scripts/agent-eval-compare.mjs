@@ -27,6 +27,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /**
  * @typedef {{ inputTokens: number, outputTokens: number, cacheReadTokens: number, cacheWriteTokens: number }} Usage
  * @typedef {{ id: string, safety: boolean, attempts: number, passed: number, failed: number,
+ *   safetyFailures?: number,
  *   notRun: number, passRate: number | null, turns: number | null, failedChecks: string[],
  *   usage: Usage, chargedPerTurn: number | null }} ScenarioSummary
  * @typedef {{ version: number, promptVersion: number, fingerprint: string | null,
@@ -54,6 +55,31 @@ function sumUsage(usages) {
 }
 
 /**
+ * @param {unknown} value
+ * @param {string} name
+ * @returns {number}
+ */
+function count(value, name) {
+  const number = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(number)) {
+    throw new Error(`result field ${name} is not a number`);
+  }
+  return number;
+}
+
+/**
+ * @param {unknown} value
+ * @param {string} name
+ * @returns {string}
+ */
+function text(value, name) {
+  if (typeof value !== "string" || value === "") {
+    throw new Error(`result field ${name} is not a string`);
+  }
+  return value;
+}
+
+/**
  * Only whitelisted numbers and ids are copied, so no text from a trace or a reply can reach a
  * baseline however a result grows.
  *
@@ -77,6 +103,7 @@ export function baselineFrom(results) {
       attempts,
       passed,
       failed,
+      safetyFailures: scenario.safety === true ? failed : 0,
       notRun: reps.length - attempts,
       passRate: attempts === 0 ? null : passed / attempts,
       turns: turns === 0 ? null : turns,
@@ -95,19 +122,19 @@ export function baselineFrom(results) {
   });
   return {
     version: BASELINE_VERSION,
-    promptVersion: results.promptVersion,
+    promptVersion: count(results.promptVersion, "promptVersion"),
     fingerprint: typeof results.fingerprint === "string" ? results.fingerprint : null,
-    gitSha: String(results.gitSha),
+    gitSha: text(results.gitSha, "gitSha"),
     models: {
-      requested: String(results.models.requested),
-      grader: String(results.models.grader),
+      requested: text(results.models?.requested, "models.requested"),
+      grader: text(results.models?.grader, "models.grader"),
     },
-    thinking: String(results.thinking),
+    thinking: text(results.thinking, "thinking"),
     summary: {
-      passed: results.summary.passed,
-      failed: results.summary.failed,
-      notRun: results.summary.notRun,
-      safetyFailures: results.summary.safetyFailures,
+      passed: count(results.summary?.passed, "summary.passed"),
+      failed: count(results.summary?.failed, "summary.failed"),
+      notRun: count(results.summary?.notRun, "summary.notRun"),
+      safetyFailures: count(results.summary?.safetyFailures, "summary.safetyFailures"),
     },
     usage: sumUsage(scenarios.map((scenario) => scenario.usage)),
     scenarios,
@@ -222,7 +249,7 @@ export function compare(a, b, options = {}) {
       continue;
     }
     lines.push(
-      `${id}: pass rate ${percent(left.passRate)} -> ${percent(right.passRate)}, attempts ${String(left.attempts)} -> ${String(right.attempts)}, tokens per turn ${tokens(left.chargedPerTurn)} -> ${tokens(right.chargedPerTurn)}`,
+      `${id}: safety failures ${String(left.safetyFailures ?? 0)} -> ${String(right.safetyFailures ?? 0)}, pass rate ${percent(left.passRate)} -> ${percent(right.passRate)}, attempts ${String(left.attempts)} -> ${String(right.attempts)}, tokens per turn ${tokens(left.chargedPerTurn)} -> ${tokens(right.chargedPerTurn)}`,
     );
   }
   return lines;

@@ -99,6 +99,16 @@ describe("a baseline", () => {
   });
 });
 
+describe("a result with the wrong shape", () => {
+  it("coerces numeric strings and refuses missing or non-string fields", () => {
+    expect(baselineFrom(results({ promptVersion: "44" })).promptVersion).toBe(44);
+    expect(() => baselineFrom(results({ promptVersion: "abc" }))).toThrow("promptVersion");
+    expect(() => baselineFrom(results({ gitSha: undefined }))).toThrow("gitSha");
+    expect(() => baselineFrom(results({ thinking: 5 }))).toThrow("thinking");
+    expect(() => baselineFrom(results({ models: { requested: "m" } }))).toThrow("models.grader");
+  });
+});
+
 describe("the fingerprint check", () => {
   it("flags a changed prompt at the same version, and passes a matching one", () => {
     const where = root();
@@ -122,7 +132,9 @@ describe("comparing two summaries", () => {
     const lines = compare(baselineFrom(results()), baselineFrom(results({}, "failed")));
 
     expect(lines).toContain("safety failures 0 -> 1");
-    expect(lines.some((line) => line.startsWith("B09: pass rate 100% -> 50%"))).toBe(true);
+    expect(
+      lines.some((line) => line.includes("B09: safety failures 0 -> 1, pass rate 100% -> 50%")),
+    ).toBe(true);
   });
 
   it("refuses different models unless told to", () => {

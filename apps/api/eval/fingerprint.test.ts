@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { ACTION_KINDS } from "../src/features/agent/actions/registry.js";
+import { TOOLS } from "../src/features/agent/tools/registry.js";
 import { fingerprintParts, promptFingerprint } from "./fingerprint.js";
 
 describe("the prompt fingerprint", () => {
@@ -11,6 +13,7 @@ describe("the prompt fingerprint", () => {
   it("covers the system prompt, every tool and every action kind", () => {
     const names = fingerprintParts().map((part) => part.name);
 
+    expect(names).toHaveLength(1 + Object.keys(TOOLS).length + Object.keys(ACTION_KINDS).length);
     expect(names[0]).toBe("system");
     expect(names).toContain("tool:propose_plan");
     expect(names.some((name) => name.startsWith("action:"))).toBe(true);

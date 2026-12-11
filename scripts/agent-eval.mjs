@@ -168,7 +168,7 @@ function headSha(directory) {
  * @param {string} root
  * @returns {string | undefined}
  */
-function driftOf(target, root) {
+export function driftOf(target, root) {
   const found = results(target);
   if (found === undefined) return undefined;
   try {
