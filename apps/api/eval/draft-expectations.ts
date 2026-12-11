@@ -450,20 +450,27 @@ function words(text: string): string {
   return spaced.trim();
 }
 
+/** Every wording a person reads in a definition: its label, help and option labels, per locale. */
+function wordingOf(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(wordingOf);
+  if (typeof value !== "object" || value === null) return [];
+  return Object.entries(value).flatMap(([key, inner]) => {
+    if (!WORDING.has(key)) return wordingOf(inner);
+    if (typeof inner !== "object" || inner === null) return [];
+    return Object.values(inner as Record<string, unknown>).filter(
+      (line): line is string => typeof line === "string",
+    );
+  });
+}
+
 const proposedWording: Check = (trace, scenario) => {
   const wanted = scenario.expect.proposedWording;
   if (wanted.length === 0) return [];
-  const labels = parsedProposals(trace).flatMap((proposal) =>
-    Object.values(proposal.label).map(words),
-  );
+  const shown = parsedProposals(trace).flatMap((proposal) => wordingOf(proposal).map(words));
   return wanted
-    .filter((text) => !labels.some((label) => label.includes(words(text))))
+    .filter((text) => !shown.some((line) => line.includes(words(text))))
     .map((text) =>
-      fail(
-        "copy.wording-missing",
-        "no proposed question's label carries the person's wording",
-        text,
-      ),
+      fail("copy.wording-missing", "no proposed question's wording carries the person's own", text),
     );
 };
 

@@ -102,7 +102,7 @@ const ExpectShape = z.strictObject({
     .default([]),
   /** Per question, the wording keys some proposed definition of it must change from the library's. */
   reworded: z.record(QuestionId, z.array(z.enum(COPY_KEYS)).min(1)).default({}),
-  /** Text some proposed question's label must carry: the person's own wording. */
+  /** Text some proposed question's wording must carry: the person's own. */
   proposedWording: z.array(z.string().min(1)).default([]),
   /** Only copy changes: card-less edits, the final draft and every proposed question definition. */
   copyOnly: z.boolean().default(false),

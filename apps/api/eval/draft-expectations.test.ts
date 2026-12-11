@@ -387,6 +387,19 @@ describe("the draft the run ends on", () => {
       });
     expect(checks(consent("I  agree that Larkmead may keep my details"), wording)).toEqual([]);
     expect(checks(consent("I consent to processing."), wording)).toEqual(["copy.wording-missing"]);
+    expect(
+      checks(
+        saveDraft({
+          questionId: "q_eval_consent",
+          type: "singleChoice",
+          label: { en: "Your consent" },
+          options: [
+            { optionId: "opt_agree", label: { en: "I agree that Larkmead may keep my details." } },
+          ],
+        }),
+        wording,
+      ),
+    ).toEqual([]);
   });
 
   it("reads the appearance for contrast and text size", () => {
