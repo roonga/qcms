@@ -281,9 +281,8 @@ describe("validateAnswer - date", () => {
     expect(result.ok && result.value).toBe("2010-06-15");
   });
 
-  // A date is said as calendar order, not as a quantity: "at least 2000-01-01" invites the
-  // reading that the answer is a span of time, and reads backwards once the bound the author
-  // set is an interval before today.
+  // A date bound is said as calendar order, because quantity wording reads backwards over a
+  // bound the author set as an interval before today.
   it("says a date bound as calendar order, where a number says at least and at most", () => {
     expect(errorsOf(constrained, "1999-12-31")[0]?.message).toBe(
       "Answer must be no earlier than 2000-01-01",
