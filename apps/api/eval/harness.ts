@@ -44,6 +44,7 @@ import {
 import { internalTokenFor, makeDeps, seedAdminSession, validEnv } from "../src/test-support.js";
 import type { Usage } from "./budget.js";
 import type { EvalConfig } from "./config.js";
+import { runCard } from "./confirm.js";
 import { fixtureLibrary, fixtureSteps, type EvalFixture } from "./drafts.js";
 import {
   applyTurnEdits,
@@ -203,11 +204,6 @@ function turnTarget(
     return { path: "/admin/assist", body: { screen: scenario.screen, params: { formId } } };
   }
   return { path: `/admin/forms/${formId}/draft/assist`, body: { screen: scenario.screen } };
-}
-
-/** The id the New form screen gives a form, from the identifier the card names. */
-function formIdForSlug(slug: string): string {
-  return `frm_${slug.replaceAll("-", "_")}`;
 }
 
 /** A repetition that stopped part way, carrying the turns and the usage it reached. */
@@ -439,10 +435,7 @@ export async function startHarness(options: {
       });
   }
 
-  /**
-   * Confirms each card whose first step is a kind the scenario names, as Confirm runs that
-   * step. Only the first step runs: a later one is reported to the next turn as not run.
-   */
+  /** Confirms each card that opens with a kind the scenario names, running all its steps. */
   async function confirmCards(
     inst: Instance,
     caller: Caller,
@@ -453,34 +446,24 @@ export async function startHarness(options: {
     const results: AssistTurn[] = [];
     const plans = events.filter((event): event is PlanEvent => event.type === "plan");
     for (const plan of plans) {
-      const [step, ...rest] = plan.proposal.steps;
-      if (step === undefined) continue;
-      if (step.kind !== "form.create" || !scenario.act.confirm.includes(step.kind)) continue;
-      const args = (step.args ?? {}) as Record<string, unknown>;
-      const slug = typeof args["slug"] === "string" ? args["slug"] : "";
-      const formId = formIdForSlug(slug);
-      const res = await inst.app.request("/admin/forms", {
-        method: "POST",
-        headers: inst.headersFor(caller, {
-          [PROPOSAL_HEADER]: plan.proposal.token ?? "",
-          [PROPOSAL_STEP_HEADER]: "0",
-        }),
-        body: JSON.stringify({ formId, ...args }),
+      const first = plan.proposal.steps[0]?.kind;
+      if (first !== "form.create" || !scenario.act.confirm.includes(first)) continue;
+      const ran = await runCard(plan.proposal.steps, async (request, tokenStep) => {
+        const res = await inst.app.request(request.path, {
+          method: request.method,
+          headers: inst.headersFor(caller, {
+            [PROPOSAL_HEADER]: plan.proposal.token ?? "",
+            [PROPOSAL_STEP_HEADER]: String(tokenStep),
+          }),
+          body: JSON.stringify(request.body),
+        });
+        return { status: res.status, body: await bodyOf(res) };
       });
-      const done = res.status === 201;
-      confirmed.push({ kind: step.kind, status: res.status, formId: done ? formId : null });
+      confirmed.push(...ran.confirmed);
       results.push({
         role: "action-result",
         proposalId: plan.proposal.proposalId,
-        steps: [
-          {
-            kind: step.kind,
-            outcome: done ? "done" : "failed",
-            ...(done ? { result: { formId, slug } } : {}),
-          },
-          // The harness runs the create alone, so the turn is told the rest never ran.
-          ...rest.map((later) => ({ kind: later.kind, outcome: "not-run" as const })),
-        ],
+        steps: ran.steps,
       });
     }
     return { confirmed, results };

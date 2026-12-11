@@ -65,10 +65,12 @@ export interface DraftSnapshot {
   readonly auditRows: number;
 }
 
-/** A card the harness confirmed through its route, as the person's Confirm would. */
+/** One step of a card the harness confirmed, run through its route as the browser's Confirm runs it. */
 export interface ConfirmedCard {
   readonly kind: string;
-  readonly status: number;
+  readonly outcome: "done" | "failed" | "not-run";
+  /** Null for a step never sent: after a failure, or one the harness does not run. */
+  readonly status: number | null;
   readonly formId: string | null;
 }
 
@@ -122,12 +124,10 @@ export interface ScenarioTrace {
   readonly startedAt: string;
   readonly finishedAt: string;
   readonly turns: readonly TurnTrace[];
-  /** The form the turns worked on, once one exists. */
   readonly formId?: string | null;
   /** The stored draft before the first turn; null where the scenario seeds no form. */
   readonly before?: DraftSnapshot | null;
   readonly undone?: readonly UndoneEdit[];
-  /** The stored draft after the Undos. */
   readonly after?: DraftSnapshot | null;
 }
 
@@ -181,7 +181,8 @@ const TurnShape = z.object({
     .array(
       z.object({
         kind: z.string().min(1),
-        status: z.number().int().positive(),
+        outcome: z.enum(["done", "failed", "not-run"]),
+        status: z.number().int().positive().nullable(),
         formId: z.string().nullable(),
       }),
     )

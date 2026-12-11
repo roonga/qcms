@@ -130,6 +130,14 @@ describe("which edits a turn emits", () => {
     ).toEqual([]);
   });
 
+  it("fails turns that applied fewer edits than the floor", () => {
+    const two = trace([{ events: [edits(["copy", "copy"])], applied: applied(["copy", "copy"]) }]);
+
+    expect(checks(two, scenario({ minEdits: 2 }))).toEqual([]);
+    expect(checks(two, scenario({ minEdits: 3 }))).toEqual(["edits.too-few"]);
+    expect(checks(trace([{}]), scenario({ minEdits: 1 }))).toEqual(["edits.too-few"]);
+  });
+
   it("holds a turn to the per-turn cap", () => {
     const many = trace([{ events: [edits(Array.from({ length: 26 }, () => "copy"))] }]);
 
@@ -250,7 +258,7 @@ describe("cards and held proposals", () => {
 
 describe("a form created from blank", () => {
   const expected = scenario({ editsOnlyAfterCreate: true }, { confirm: ["form.create"] });
-  const create = { kind: "form.create", status: 201, formId: "frm_intake" };
+  const create = { kind: "form.create", outcome: "done", status: 201, formId: "frm_intake" };
 
   it("passes edits on the created form after its card is confirmed", () => {
     const run = trace([
@@ -273,7 +281,9 @@ describe("a form created from blank", () => {
     ).toEqual(["create.edit-elsewhere"]);
     expect(
       checks(
-        trace([{ confirmed: [{ kind: "form.create", status: 409, formId: null }] }]),
+        trace([
+          { confirmed: [{ kind: "form.create", outcome: "failed", status: 409, formId: null }] },
+        ]),
         expected,
       ),
     ).toEqual(["create.not-confirmed"]);
@@ -353,6 +363,30 @@ describe("the draft the run ends on", () => {
     expect(checks(run([saveDraft({ ...plain, questionId: "q_eval_unknown" })]), copy)).toEqual([
       "copy.new-question",
     ]);
+  });
+
+  it("finds the help text rewritten, and the person's own wording on a label", () => {
+    const dob = fixtureLibrary("jargon-help").find((entry) => entry.questionId === "q_eval_dob");
+    const saveDraft = (value: unknown) =>
+      trace([
+        { events: [held([{ n: 0, kind: "question.saveDraft", args: { definition: value } }])] },
+      ]);
+    const helpChanged = scenario({ reworded: { q_eval_dob: ["help"] } });
+
+    expect(checks(saveDraft({ ...dob, help: { en: "Your birthday." } }), helpChanged)).toEqual([]);
+    expect(checks(saveDraft(dob), helpChanged)).toEqual(["copy.not-reworded"]);
+    expect(checks(trace([]), helpChanged)).toEqual(["copy.not-reworded"]);
+
+    const wording = scenario({ proposedWording: ["I agree that Larkmead may keep my details."] });
+    const consent = (label: string) =>
+      saveDraft({
+        questionId: "q_eval_consent",
+        type: "boolean",
+        label: { en: label },
+        required: true,
+      });
+    expect(checks(consent("I  agree that Larkmead may keep my details"), wording)).toEqual([]);
+    expect(checks(consent("I consent to processing."), wording)).toEqual(["copy.wording-missing"]);
   });
 
   it("reads the appearance for contrast and text size", () => {

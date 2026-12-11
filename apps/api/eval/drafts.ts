@@ -13,6 +13,17 @@ export const EVAL_FIXTURES = [
 
 export type EvalFixture = (typeof EVAL_FIXTURES)[number];
 
+/** Keys holding wording a person reads, which a copy change may rewrite. */
+export const COPY_KEYS = [
+  "label",
+  "help",
+  "messages",
+  "yesLabel",
+  "noLabel",
+  "title",
+  "instanceLabel",
+] as const;
+
 /** A published library question as the fixture seeds it, before the kernel fills its defaults. */
 type RawQuestion = Record<string, unknown> & { readonly questionId: string };
 

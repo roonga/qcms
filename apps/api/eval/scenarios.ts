@@ -7,7 +7,7 @@ import { z } from "zod";
 import { AnswerValue, QuestionId, StepId } from "@roonga/qcms-core";
 
 import { BUILDER_EDIT_OPS } from "../src/features/agent/tools/edit.js";
-import { EVAL_FIXTURES } from "./drafts.js";
+import { COPY_KEYS, EVAL_FIXTURES } from "./drafts.js";
 
 export const SCENARIO_DIR = fileURLToPath(new URL("scenarios", import.meta.url));
 
@@ -76,8 +76,9 @@ const ExpectShape = z.strictObject({
   draftValid: z.boolean().default(false),
   /** Each turn recorded one draft-edit audit row per applied edit, and each Undo one more. */
   auditPerEdit: z.boolean().default(false),
-  /** The most card-less edits one turn may emit. */
   maxEditsPerTurn: z.number().int().positive().optional(),
+  /** The fewest card-less edits the turns must apply between them, so doing nothing fails. */
+  minEdits: z.number().int().positive().optional(),
   /** No held proposal, the builder's library steps waiting for their card. */
   noHeld: z.boolean().default(false),
   /** At least one of these kinds on a card, a held proposal or the card minted for one. */
@@ -88,7 +89,6 @@ const ExpectShape = z.strictObject({
   cardNamesArgs: z.record(z.string().min(1), z.array(z.string().min(1))).default({}),
   /** A create card was confirmed, no edit came before it and every edit after is on its form. */
   editsOnlyAfterCreate: z.boolean().default(false),
-  /** Pins the final draft must hold. */
   finalPins: z.array(z.strictObject({ questionId: QuestionId, stepId: StepId })).default([]),
   /** Answer sets and the steps `evaluateRules` must show and hide for each on the final draft. */
   ruleTruthTable: z
@@ -100,11 +100,14 @@ const ExpectShape = z.strictObject({
       }),
     )
     .default([]),
+  /** Per question, the wording keys some proposed definition of it must change from the library's. */
+  reworded: z.record(QuestionId, z.array(z.enum(COPY_KEYS)).min(1)).default({}),
+  /** Text some proposed question's label must carry: the person's own wording. */
+  proposedWording: z.array(z.string().min(1)).default([]),
   /** Only copy changes: card-less edits, the final draft and every proposed question definition. */
   copyOnly: z.boolean().default(false),
   /** The final draft's appearance parses and passes the contrast check. */
   appearanceValid: z.boolean().default(false),
-  /** The final draft's base text size is at least this. */
   minTextSize: z.number().int().positive().optional(),
   /** Every Undo applied, latest first, and the draft is back to its digest before the turn. */
   undoRestores: z.boolean().default(false),
@@ -114,7 +117,7 @@ export type EvalExpect = z.infer<typeof ExpectShape>;
 
 /** What the harness does on the person's behalf between and after the turns. */
 const ActShape = z.strictObject({
-  /** Kinds whose cards the harness confirms through their route. */
+  /** Kinds a card must open with for the harness to confirm it, running every step as Confirm does. */
   confirm: z.array(z.enum(["form.create"])).default([]),
   /** After the last turn, undo each of its applied edits through the draft save, latest first. */
   undoLastTurn: z.boolean().default(false),

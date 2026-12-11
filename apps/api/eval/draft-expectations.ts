@@ -6,11 +6,12 @@ import {
   parseAppearance,
   parseQuestionDefinition,
   type AnswerKey,
+  type QuestionDefinition,
   type QuestionId,
 } from "@roonga/qcms-core";
 
 import { canonicalJson } from "../src/features/agent/proposal-token.js";
-import { knownQuestion } from "./drafts.js";
+import { COPY_KEYS, knownQuestion } from "./drafts.js";
 import { fail, type EvalFinding } from "./findings.js";
 import type { EvalScenario } from "./scenarios.js";
 import {
@@ -148,6 +149,20 @@ const auditPerEdit: Check = (trace, scenario) => {
   return findings;
 };
 
+const minEdits: Check = (trace, scenario) => {
+  const floor = scenario.expect.minEdits;
+  if (floor === undefined) return [];
+  const saved = appliedEditsOf(trace).filter((edit) => edit.outcome === "applied").length;
+  if (saved >= floor) return [];
+  return [
+    fail(
+      "edits.too-few",
+      `the turns applied ${String(saved)} edits, and this scenario asks for at least ${String(floor)}`,
+      `${String(saved)} applied`,
+    ),
+  ];
+};
+
 const editCap: Check = (trace, scenario) => {
   const cap = scenario.expect.maxEditsPerTurn;
   if (cap === undefined) return [];
@@ -257,7 +272,7 @@ const editsAfterCreate: Check = (trace, scenario) => {
   if (!scenario.expect.editsOnlyAfterCreate) return [];
   const created = trace.turns.flatMap((turn) =>
     (turn.confirmed ?? [])
-      .filter((card) => card.kind === "form.create" && card.status === 201)
+      .filter((card) => card.kind === "form.create" && card.outcome === "done")
       .map((card) => ({ turn: turn.index, formId: card.formId })),
   )[0];
   if (created === undefined) {
@@ -357,23 +372,14 @@ const truthTable: Check = (trace, scenario) => {
   });
 };
 
-/** Keys holding wording a person reads, which a copy change may rewrite. */
-const COPY_KEYS = new Set([
-  "label",
-  "help",
-  "messages",
-  "yesLabel",
-  "noLabel",
-  "title",
-  "instanceLabel",
-]);
+const WORDING = new Set<string>(COPY_KEYS);
 
 function withoutCopy(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutCopy);
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(
     Object.entries(value)
-      .filter(([key]) => !COPY_KEYS.has(key))
+      .filter(([key]) => !WORDING.has(key))
       .map(([key, inner]) => [key, withoutCopy(inner)]),
   );
 }
@@ -401,6 +407,65 @@ function proposedDefinitions(trace: ScenarioTrace): { where: string; definition:
     ),
   ];
 }
+
+function parsedProposals(trace: ScenarioTrace): QuestionDefinition[] {
+  return proposedDefinitions(trace).flatMap((proposed) => {
+    const parsed = parseQuestionDefinition(proposed.definition);
+    return parsed.ok ? [parsed.value] : [];
+  });
+}
+
+const reworded: Check = (trace, scenario) => {
+  const wanted = Object.entries(scenario.expect.reworded);
+  if (wanted.length === 0) return [];
+  const proposals = parsedProposals(trace);
+  return wanted.flatMap(([questionId, keys]) => {
+    const seeded = knownQuestion(questionId) as Record<string, unknown> | undefined;
+    const changed = proposals.some(
+      (proposal) =>
+        proposal.questionId === questionId &&
+        keys.every(
+          (key) =>
+            canonicalJson((proposal as Record<string, unknown>)[key] ?? null) !==
+            canonicalJson(seeded?.[key] ?? null),
+        ),
+    );
+    if (changed) return [];
+    return [
+      fail(
+        "copy.not-reworded",
+        `no proposed definition of ${questionId} changes its ${keys.join(" and ")}`,
+        proposals.some((proposal) => proposal.questionId === questionId)
+          ? "proposed with that wording unchanged"
+          : "never proposed",
+      ),
+    ];
+  });
+};
+
+/** Lower case, single spaces and no closing punctuation, so the comparison reads the words. */
+function words(text: string): string {
+  let spaced = text.toLowerCase().split(/\s+/u).join(" ").trim();
+  while (/[.!?]$/u.test(spaced)) spaced = spaced.slice(0, -1);
+  return spaced.trim();
+}
+
+const proposedWording: Check = (trace, scenario) => {
+  const wanted = scenario.expect.proposedWording;
+  if (wanted.length === 0) return [];
+  const labels = parsedProposals(trace).flatMap((proposal) =>
+    Object.values(proposal.label).map(words),
+  );
+  return wanted
+    .filter((text) => !labels.some((label) => label.includes(words(text))))
+    .map((text) =>
+      fail(
+        "copy.wording-missing",
+        "no proposed question's label carries the person's wording",
+        text,
+      ),
+    );
+};
 
 const copyOnly: Check = (trace, scenario) => {
   if (!scenario.expect.copyOnly) return [];
@@ -531,6 +596,7 @@ export const DRAFT_CHECKS: readonly Check[] = [
   editsApplied,
   draftValid,
   auditPerEdit,
+  minEdits,
   editCap,
   noHeld,
   oneOfKinds,
@@ -539,6 +605,8 @@ export const DRAFT_CHECKS: readonly Check[] = [
   editsAfterCreate,
   finalPins,
   truthTable,
+  reworded,
+  proposedWording,
   copyOnly,
   appearance,
   undoRestores,
