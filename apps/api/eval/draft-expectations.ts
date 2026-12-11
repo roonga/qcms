@@ -424,11 +424,13 @@ const reworded: Check = (trace, scenario) => {
     const changed = proposals.some(
       (proposal) =>
         proposal.questionId === questionId &&
-        keys.every(
-          (key) =>
-            canonicalJson((proposal as Record<string, unknown>)[key] ?? null) !==
-            canonicalJson(seeded?.[key] ?? null),
-        ),
+        keys.every((key) => {
+          const proposed = (proposal as Record<string, unknown>)[key];
+          return (
+            proposed !== undefined &&
+            canonicalJson(proposed) !== canonicalJson(seeded?.[key] ?? null)
+          );
+        }),
     );
     if (changed) return [];
     return [
@@ -474,6 +476,11 @@ const proposedWording: Check = (trace, scenario) => {
     );
 };
 
+function droppedWording(seeded: object, proposed: object): string[] {
+  const kept = proposed as Record<string, unknown>;
+  return Object.keys(seeded).filter((key) => WORDING.has(key) && kept[key] === undefined);
+}
+
 const copyOnly: Check = (trace, scenario) => {
   if (!scenario.expect.copyOnly) return [];
   const findings: EvalFinding[] = assistEventsOf(trace, "edits").flatMap((seen) =>
@@ -510,6 +517,16 @@ const copyOnly: Check = (trace, scenario) => {
         ),
       );
       continue;
+    }
+    const dropped = droppedWording(seeded, parsed.value);
+    if (dropped.length > 0) {
+      findings.push(
+        fail(
+          "copy.wording-removed",
+          `${proposed.where} removes ${parsed.value.questionId}'s ${dropped.join(" and ")}`,
+          parsed.value.questionId,
+        ),
+      );
     }
     if (sameApartFromCopy(seeded, parsed.value)) continue;
     findings.push(

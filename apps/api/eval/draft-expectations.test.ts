@@ -117,6 +117,10 @@ function checks(found: ScenarioTrace, expected: EvalScenario): string[] {
   return gradeExpectations(found, expected).map((finding) => finding.check);
 }
 
+function withoutHelp(value: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== "help"));
+}
+
 describe("which edits a turn emits", () => {
   it("fails an op outside the allowed set, and a required op never emitted", () => {
     const copied = trace([{ events: [edits(["copy"])] }]);
@@ -353,6 +357,8 @@ describe("the draft the run ends on", () => {
     expect(checks(run([saveDraft({ ...plain, required: false })]), copy)).toEqual([
       "copy.question-structure",
     ]);
+    const helpless = withoutHelp(plain);
+    expect(checks(run([saveDraft(helpless)]), copy)).toEqual(["copy.wording-removed"]);
     expect(checks(run([edits(["step"])]), copy)).toEqual(["copy.edit-op"]);
     expect(
       checks(
@@ -375,6 +381,8 @@ describe("the draft the run ends on", () => {
 
     expect(checks(saveDraft({ ...dob, help: { en: "Your birthday." } }), helpChanged)).toEqual([]);
     expect(checks(saveDraft(dob), helpChanged)).toEqual(["copy.not-reworded"]);
+    const helpless = withoutHelp(dob ?? {});
+    expect(checks(saveDraft(helpless), helpChanged)).toEqual(["copy.not-reworded"]);
     expect(checks(trace([]), helpChanged)).toEqual(["copy.not-reworded"]);
 
     const wording = scenario({ proposedWording: ["I agree that Larkmead may keep my details."] });
