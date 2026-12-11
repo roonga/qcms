@@ -8,6 +8,7 @@ import { SYSTEM_PROMPT_VERSION } from "../src/features/agent/system-prompt.js";
 import { NO_USAGE, capReached, charge, newBudget, type Budget } from "./budget.js";
 import { evalConfig } from "./config.js";
 import { failures } from "./findings.js";
+import { promptFingerprint } from "./fingerprint.js";
 import { gradeTrace } from "./graders.js";
 import { ScenarioRunError, startHarness, type BudgetGate, type EvalHarness } from "./harness.js";
 import { readApiKey } from "./key.js";
@@ -82,6 +83,7 @@ afterAll(async () => {
         finishedAt: new Date().toISOString(),
         gitSha,
         promptVersion: SYSTEM_PROMPT_VERSION,
+        fingerprint: promptFingerprint(),
         models: {
           requested: config.model,
           reported: onlyId(reportedIds),
@@ -181,6 +183,7 @@ describe.each(selected)("$id $title", (scenario) => {
           state,
           findings,
           usage: usageOfTrace(trace),
+          turns: trace.turns.length,
           trace: path,
           quality: graded.grades,
           graderUsage: graded.usage,

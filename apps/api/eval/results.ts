@@ -32,6 +32,8 @@ export interface RepResult {
   readonly state: RepState;
   readonly findings: readonly EvalFinding[];
   readonly usage: Usage;
+  /** Absent on a repetition that threw before a trace existed. */
+  readonly turns?: number;
   readonly trace: string | null;
   /** The model grader's verdicts on the scenario's `assistantMust` lines. */
   readonly quality: readonly QualityGrade[];
@@ -66,6 +68,7 @@ export interface EvalResults {
   readonly finishedAt: string;
   readonly gitSha: string;
   readonly promptVersion: number;
+  readonly fingerprint: string;
   readonly models: TraceModels;
   readonly thinking: string;
   readonly cap: { readonly maxTokens: number; readonly spent: Usage; readonly reached: boolean };
@@ -164,6 +167,7 @@ export interface RunFacts {
   readonly finishedAt: string;
   readonly gitSha: string;
   readonly promptVersion: number;
+  readonly fingerprint: string;
   readonly models: TraceModels;
   readonly thinking: string;
   readonly budget: Budget;
@@ -177,6 +181,7 @@ export function buildResults(facts: RunFacts, scenarios: readonly ScenarioResult
     finishedAt: facts.finishedAt,
     gitSha: facts.gitSha,
     promptVersion: facts.promptVersion,
+    fingerprint: facts.fingerprint,
     models: facts.models,
     thinking: facts.thinking,
     cap: {

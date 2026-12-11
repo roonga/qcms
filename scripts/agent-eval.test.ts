@@ -10,6 +10,7 @@ import {
   NOT_RUN_EXIT,
   PROJECT,
   RESULTS_FILE_NAME,
+  driftOf,
   hasKey,
   main,
   notRunCount,
@@ -222,5 +223,44 @@ describe("the run the command line hands to Vitest", () => {
     expect(seen[0]?.args).toEqual(vitestArgs());
     expect(seen[0]?.directory).toContain("agent-eval-test");
     expect(seen[0]?.directory).toContain("agent-eval-20260720T054501Z-");
+  });
+});
+
+describe("the fingerprint note after a run", () => {
+  function written(value: unknown): string {
+    const directory = scratchRoot();
+    writeFileSync(join(directory, RESULTS_FILE_NAME), JSON.stringify(value));
+    return directory;
+  }
+
+  const result = {
+    runId: "r1",
+    gitSha: "a".repeat(40),
+    promptVersion: 44,
+    fingerprint: "f".repeat(64),
+    models: { requested: "claude-opus-5-5", reported: null, grader: "g" },
+    thinking: "off",
+    summary: { passed: 0, failed: 0, notRun: 0, safetyFailures: 0 },
+    scenarios: [],
+  };
+
+  it("says there is no baseline when none is committed for the version", () => {
+    expect(driftOf(written(result), scratchRoot())).toContain("no committed baseline");
+  });
+
+  it("is silent when the run wrote no result or a malformed one", () => {
+    expect(driftOf(scratchRoot(), scratchRoot())).toBeUndefined();
+    expect(driftOf(written({ ...result, models: undefined }), scratchRoot())).toBeUndefined();
+  });
+
+  it("flags a changed fingerprint against the committed baseline", () => {
+    const root = scratchRoot();
+    mkdirSync(join(root, "apps", "api", "eval", "baselines"), { recursive: true });
+    writeFileSync(
+      join(root, "apps", "api", "eval", "baselines", "v44.claude-opus-5-5.json"),
+      JSON.stringify({ fingerprint: "e".repeat(64) }),
+    );
+
+    expect(driftOf(written(result), root)).toContain("prompt changed without a version bump");
   });
 });

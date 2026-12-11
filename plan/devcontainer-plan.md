@@ -50,7 +50,7 @@ The `devcontainers/templates/.../javascript-node-postgres` template is a **docke
     // a2-react-aria sibling repo: the co-evolution contract (ADR-22, tasks 011/028)
     "source=${localWorkspaceFolder}/../a2-react-aria,target=/workspaces/a2-react-aria,type=bind,consistency=cached",
   ],
-  "postCreateCommand": "corepack enable && corepack prepare pnpm@latest --activate && pnpm install --frozen-lockfile && npx playwright install --with-deps chromium",
+  "postCreateCommand": "npm install --global pnpm@<packageManager version> && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium",
   "remoteUser": "vscode",
   "runArgs": ["--init"],
 }

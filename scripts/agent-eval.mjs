@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { argv, cwd, env, exit, stderr, stdout } from "node:process";
 import { pathToFileURL } from "node:url";
 
+import { baselineFrom, driftNote } from "./agent-eval-compare.mjs";
 import { scratchPath } from "./agent-scratch.mjs";
 
 export const KEY_VARIABLE = "QCMS_AGENT_API_KEY";
@@ -175,6 +176,23 @@ function headSha(directory) {
 }
 
 /**
+ * The fingerprint note against the committed baseline, or `undefined` where the run wrote no result.
+ *
+ * @param {string} target
+ * @param {string} root
+ * @returns {string | undefined}
+ */
+export function driftOf(target, root) {
+  const found = results(target);
+  if (found === undefined) return undefined;
+  try {
+    return driftNote(baselineFrom(found), root);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * @param {readonly string[]} args
  * @param {{ directory: string; environment: NodeJS.ProcessEnv; now: Date;
  *   spawn?: (command: string, args: string[], options: object) => { status: number | null } }} context
@@ -218,6 +236,9 @@ export function main(args, context) {
       `agent-eval: the model grader gave no verdict on an assistantMust line of ${ungraded.join(", ")}\n`,
     );
   }
+
+  const drift = driftOf(target, directory);
+  if (drift !== undefined) stdout.write(`agent-eval: ${drift}\n`);
 
   const status = result.status ?? 1;
   if (status !== 0) return status;
