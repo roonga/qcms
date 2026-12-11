@@ -294,7 +294,7 @@ jobs:
   browser-e2e-shard:
     name: browser-e2e (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: changes
     if: ${{ !cancelled() }}
     strategy:
@@ -330,9 +330,41 @@ jobs:
       - run: pnpm build
         if: env.SKIP_SUITE != 'true'
 
-      # Lighthouse uses the same Chromium binary and needs its system libraries too.
-      - run: pnpm exec playwright install --with-deps chromium
+      # The cached .deb files only install cleanly on the runner image they were resolved against.
+      - name: Key the Playwright cache to the runner image and Playwright version
+        id: playwright-key
         if: env.SKIP_SUITE != 'true'
+        run: echo "key=playwright-${ImageOS}-${ImageVersion}-$(pnpm exec playwright --version | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        id: playwright-cache
+        if: env.SKIP_SUITE != 'true'
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/playwright-debs
+          key: ${{ steps.playwright-key.outputs.key }}
+
+      # Lighthouse uses the same Chromium binary and needs its system libraries too.
+      - name: Install Chromium and its system libraries, keeping the downloaded packages
+        if: env.SKIP_SUITE != 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: |
+          echo 'Binary::apt-get::APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-downloaded-packages
+          sudo find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -delete
+          pnpm exec playwright install --with-deps chromium
+          mkdir -p ~/.cache/playwright-debs
+          find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp {} ~/.cache/playwright-debs/ \;
+          echo "Kept $(find ~/.cache/playwright-debs -name '*.deb' | wc -l) packages for the cache."
+
+      # Installing the kept packages needs no mirror; a set that no longer resolves falls back to the network.
+      - name: Install Chromium's system libraries from the cached packages
+        if: env.SKIP_SUITE != 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
+        run: |
+          shopt -s nullglob
+          debs=(~/.cache/playwright-debs/*.deb)
+          if (( ${#debs[@]} == 0 )) || ! sudo apt-get install -y --no-install-recommends "${debs[@]}"; then
+            pnpm exec playwright install-deps chromium
+          fi
 
       - uses: ./.github/actions/test-postgres-image
         if: env.SKIP_SUITE != 'true'
