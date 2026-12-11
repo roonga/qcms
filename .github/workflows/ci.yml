@@ -362,7 +362,9 @@ jobs:
         run: |
           shopt -s nullglob
           debs=(~/.cache/playwright-debs/*.deb)
-          if (( ${#debs[@]} == 0 )) || ! sudo apt-get install -y --no-install-recommends "${debs[@]}"; then
+          # apt takes a repository candidate over a local file of the same version, so seed its archive cache too.
+          if (( ${#debs[@]} > 0 )); then sudo cp -- "${debs[@]}" /var/cache/apt/archives/; fi
+          if (( ${#debs[@]} == 0 )) || ! sudo apt-get install -y --no-install-recommends --no-download "${debs[@]}"; then
             pnpm exec playwright install-deps chromium
           fi
 
