@@ -280,6 +280,27 @@ describe("validateAnswer - date", () => {
     const result = validateAnswer(constrained, "2010-06-15", { today: "1900-01-01" });
     expect(result.ok && result.value).toBe("2010-06-15");
   });
+
+  // A date is said as calendar order, not as a quantity: "at least 2000-01-01" invites the
+  // reading that the answer is a span of time, and reads backwards once the bound the author
+  // set is an interval before today.
+  it("says a date bound as calendar order, where a number says at least and at most", () => {
+    expect(errorsOf(constrained, "1999-12-31")[0]?.message).toBe(
+      "Answer must be no earlier than 2000-01-01",
+    );
+    expect(errorsOf(constrained, "2021-01-01")[0]?.message).toBe(
+      "Answer must be no later than 2020-12-31",
+    );
+
+    const number = makeQuestion({
+      questionId: "q_n",
+      type: "number",
+      label: { en: "N" },
+      constraints: { min: 5, max: 9 },
+    });
+    expect(errorsOf(number, 1)[0]?.message).toBe("Answer must be at least 5");
+    expect(errorsOf(number, 20)[0]?.message).toBe("Answer must be at most 9");
+  });
 });
 
 describe("validateAnswer - date bounds relative to today (ADR-45)", () => {

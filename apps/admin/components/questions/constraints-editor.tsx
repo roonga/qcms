@@ -431,8 +431,8 @@ function DateBoundField({
     t("questions.constraint.boundControl", { bound: label, control: t(control) });
 
   // A bound is one setting over several controls, and an inverted window's refusal names
-  // the bound, not one control. The group carries it in every mode: hanging it on the
-  // current mode's own control showed it nowhere in the three modes that have none.
+  // the bound rather than any one of them, so the group carries it in every mode: three
+  // of the four modes render no single control that could.
   const groupMessage = fieldError(issues, `constraints.${field}`, type);
   const messageId = `${useId()}-bound-error`;
 

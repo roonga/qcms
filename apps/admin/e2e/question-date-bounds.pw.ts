@@ -86,10 +86,10 @@ test("a saved draft keeps the mode and the digest names the interval", async ({ 
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
   // The rail digest names the interval, never a resolved day, so a saved question reads the same tomorrow.
-  await expect(page.locator('[data-rail-panel="constraints"]')).toContainText(
+  await expect(page.locator('[data-nav-panel="constraints"]')).toContainText(
     "from 90 years before today",
   );
-  await expect(page.locator('[data-rail-panel="constraints"]')).toContainText("to today");
+  await expect(page.locator('[data-nav-panel="constraints"]')).toContainText("to today");
 
   await page.reload();
   await openPanel(page, "constraints");
@@ -108,10 +108,10 @@ test("an interval the wrong way round is held as an issue", async ({ page }) => 
 
   // The interval runs backwards from today, so the save is refused and the rail holds the issue.
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.locator('[data-rail-panel="constraints"]')).toContainText("1 issue");
+  await expect(page.locator('[data-nav-panel="constraints"]')).toContainText("1 issue");
   await expect(page.getByText("Draft saved.")).toHaveCount(0);
   // Named as an interval either way: a refusal must not resolve a day the author never set.
-  await expect(page.locator('[data-rail-panel="constraints"]')).toContainText(
+  await expect(page.locator('[data-nav-panel="constraints"]')).toContainText(
     "from today, to 1 year before today",
   );
 

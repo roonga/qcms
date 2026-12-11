@@ -19,6 +19,7 @@ One full vertical for a moving date bound, and the only one in the batch that ad
 - Compiler: the bound stored in relative form in a QCMS wrapper prop on the `DatePicker`, never resolved, and a `relative-date-bounds` corpus form added to `v5/`.
 - API: the serve response carries the server `today`; that response and every other response carrying the day are `no-store` at the API, not only at the portal fetch.
 - Renderer: the bound resolved from the served `today` for the `DatePicker`, the browser clock never read; the no-JS three-box field keeps no native bound, so the whole-step POST is the enforcement there.
+- Known limitation, portal calendar: the days the calendar offers and every refusal come from the served day, but its today marker and the month it opens on still follow the browser's clock. react-aria derives both from the system clock, and the vendored `DatePicker` is pinned byte-identical (ADR-22) with no prop that takes a served day, so moving them needs an upstream `a2-react-aria` change and a pin move.
 - Admin: a bound editor offering a fixed date, today, or today plus or minus N days, months or years, with a line showing what it resolves to today; question and preview responses carry a server `today` so no resolved bound is drawn on a browser clock.
 - Validation corpus entries under `answers/`: the day before, on and after a bound; the month-end clamp; the leap day; a year offset; a relative bound with no `today` supplied.
 - Glossary: the **Constraint** entry says a date bound may be relative to today, in the editor's own wording.

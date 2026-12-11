@@ -404,7 +404,7 @@ export const messages = {
   "questions.issue.dateMinAboveMax": "The earliest date must not be after the latest date.",
   "questions.issue.numberMinAboveMax": "The smallest value must not be above the largest value.",
   "questions.issue.dateOffsetZero":
-    "An interval needs a whole number. For today itself, set this bound to Today.",
+    "An interval needs a number other than zero. For today itself, set this bound to Today.",
   "questions.issue.dateOffsetAboveCap":
     "That interval is further from today than a bound may reach.",
   "questions.constraint.minSelected": "Fewest selections",

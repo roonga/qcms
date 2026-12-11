@@ -106,6 +106,29 @@ describe("an engine refusal is shown in the catalog's words, per question type",
   });
 });
 
+describe("one refusal, on one control", () => {
+  const INTERVAL = { relativeTo: "today", offset: { unit: "days", amount: 1 } } as const;
+
+  // The group owns the bound's refusal in every mode, so the fixed-date control must not
+  // also claim it: two marked controls and two copies of one message read as two problems.
+  it("leaves the fixed-date control un-invalid while the group carries the refusal", () => {
+    withIssue({ min: "2030-01-01", max: INTERVAL }, ["constraints", "min"], "raw");
+
+    const group = screen.getByRole("group", { name: t("questions.constraint.earliest") });
+    expect(group.getAttribute("aria-invalid")).toBe("true");
+
+    const picker = screen.getByRole("group", {
+      name: t("questions.constraint.boundControl", {
+        bound: t("questions.constraint.earliest"),
+        control: t("questions.constraint.boundFixedDate"),
+      }),
+    });
+    expect(picker.getAttribute("aria-invalid")).not.toBe("true");
+    expect(picker.getAttribute("data-invalid")).toBeNull();
+    expect(screen.getAllByTestId("qcms-bound-error")).toHaveLength(1);
+  });
+});
+
 describe("an issue naming a bound is shown on the control that sets it", () => {
   const MESSAGE = t("questions.issue.dateMinAboveMax");
   const INTERVAL = { relativeTo: "today", offset: { unit: "days", amount: 1 } } as const;

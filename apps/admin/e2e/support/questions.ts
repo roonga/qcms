@@ -164,8 +164,6 @@ export async function useRowMenu(page: Page, index: number, item: RegExp): Promi
   await page.getByRole("menuitem", { name: item }).click();
 }
 
-// digits uses MMDDYYYY regardless of locale. Read the actual segment order from the page,
-// not the browser locale: the application provides its own locale.
 /**
  * A question's date bound is behind a mode select (ADR-45), so a fixed date is reachable only
  * once that mode is chosen. Other DatePickers share these helpers and carry no mode select.
@@ -180,6 +178,8 @@ export async function chooseBoundMode(page: Page, label: string, option: string)
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
+// digits uses MMDDYYYY regardless of locale. Read the actual segment order from the page,
+// not the browser locale: the application provides its own locale.
 export async function fillDate(page: Page, label: string, digits: string): Promise<void> {
   await waitForHydration(page);
   // Only question-date bounds have a Constraints panel; other DatePickers share this helper too.
