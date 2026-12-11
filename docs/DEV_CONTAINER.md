@@ -14,7 +14,7 @@ pnpm devcontainer shell    # zsh inside, at /workspaces/qcms
 
 `shell` is repeatable: run it in as many terminals as you like. Exiting the shell leaves the container running.
 
-First start pulls the base image and runs `.devcontainer/post-create.sh` (corepack, `pnpm install --frozen-lockfile`, `playwright install --with-deps chromium`), so budget several minutes. Later starts take seconds. Those three steps retry on a transient registry failure rather than aborting the build and leaving a half-provisioned container.
+First start pulls the base image and runs `.devcontainer/post-create.sh` (pnpm at the `packageManager` pin, `pnpm install --frozen-lockfile`, `playwright install --with-deps chromium`), so budget several minutes. Later starts take seconds. Those three steps retry on a transient registry failure rather than aborting the build and leaving a half-provisioned container.
 
 ## Every command
 
