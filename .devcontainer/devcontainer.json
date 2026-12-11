@@ -11,7 +11,7 @@
       "installOhMyZshConfig": true,
       "upgradePackages": false
     },
-    // Match the runtime floor in .nvmrc; post-create installs Corepack, which reads the pnpm pin from packageManager.
+    // Match the runtime floor in .nvmrc; post-create installs the pnpm that packageManager pins.
     "ghcr.io/devcontainers/features/node:1": { "version": "26" },
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
       "moby": true,
@@ -48,7 +48,6 @@
   ],
 
   "containerEnv": {
-    "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
     // Lifecycle wrappers use this marker to refuse stopping or rebuilding their own container.
     // Hostname detection covers already-running containers that did not receive the environment setting.

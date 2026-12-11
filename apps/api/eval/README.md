@@ -133,3 +133,12 @@ A run says which those are rather than leaving it to be noticed. `results.json` 
 `edits.ts` applies each edit a turn emits through `PUT /admin/forms/:id/draft` under that edit's own token, mirroring `applyTurnEdits` in `apps/admin/lib/agent/builder-edits.ts`: the first refusal stops the rest, each later edit is recorded as not run, and the next turn is told the ops and outcomes in the shape `EditResultTurnBody` takes. Each applied edit's Undo token and the state before it are kept in memory, never in the trace, and `act.undoLastTurn` sends them back through the same route latest first, as `undoEdits` in `builder-edits.ts` does one at a time.
 
 The trace records what the save answered for each edit and the blocking issues on the draft it left; per turn, any card the harness confirmed, the card route's answer for each held proposal, and the stored draft with its digest and draft-edit audit row count; and per repetition, the draft before the first turn and after the Undos. One trace file per scenario and repetition, plus `results.json` and a live `eval-status.json`, all under the lane's scratch directory and all read for the key before they are written.
+
+## Fingerprint, baselines and comparing runs
+
+`results.json` records `SYSTEM_PROMPT_VERSION` and `fingerprint.ts`'s SHA-256 over the assembled system prompt and every tool and action-kind description.
+
+- `pnpm agent:eval:compare --write-baseline <results.json>` writes `baselines/v<version>.<model>.json`: scores, pass rates, attempt counts, failed check ids and token totals only. No scenario title, finding text, reply text or trace path, and the write refuses a baseline that carries `QCMS_AGENT_API_KEY`.
+- `pnpm agent:eval:compare --check <results.json>` (also printed after every `pnpm agent:eval`) flags "prompt changed without a version bump" when the fingerprint differs from the committed baseline of the same version and model.
+- `pnpm agent:eval:compare <a> <b>` diffs two results or baselines per scenario: pass rate, attempts, tokens per turn, safety failures. Different models are refused unless `--allow-model-mismatch` is passed.
+- A PR that moves `SYSTEM_PROMPT_VERSION` runs the eval and commits the new baseline. Expected, not gated.
