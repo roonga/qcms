@@ -6,7 +6,7 @@ import { rulesNotRun } from "@roonga/qcms-e2e-support/axe";
 import { expect } from "../../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./admin-account.js";
-import { enrollNewAdmin } from "./flow.js";
+import { enrollNewAdmin, warmSignIn } from "./flow.js";
 import { waitForHydration } from "./hydration.js";
 
 // Root classes isolate palette measurement; appearance.pw.ts covers the controls and cookies.
@@ -35,8 +35,8 @@ const MODES = [
 export async function expectNoViolations(page: Page, state: string): Promise<void> {
   // Wait for hydration before evaluate: a dev-server reload destroys its execution context.
   await waitForHydration(page);
-  // Metadata streams in after hydration, so a client navigation can leave <title> empty for a moment.
-  await expect(page, `the ${state} state has a document title`).toHaveTitle(/\S/u);
+  // Next streams a route's metadata, so the title can land after the screen is interactive.
+  await expect(page, `the ${state} state names its browser tab`).not.toHaveTitle("");
   const original = await page.evaluate(() => document.documentElement.className);
   const originalScroll = await page.evaluate(() => window.scrollY);
   try {
@@ -114,6 +114,7 @@ export async function enrolledSweepAdmin(
   await createTestAdmin(email, { siteAdministrator: true });
   const page = await browser.newPage();
   try {
+    await warmSignIn(page);
     return { email, secret: await enrollNewAdmin(page, email) };
   } finally {
     await page.close();

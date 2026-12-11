@@ -72,12 +72,13 @@ export async function openFormTab(
   page: Page,
   tab: "builder" | "rules" | "preview" | "versions",
 ): Promise<void> {
+  const item = page.locator(`[data-tab-item="section:${tab}"]`);
   await waitForHydration(page);
-  await page.locator(`[data-tab-item="section:${tab}"]`).click();
-  await expect(page.locator(`[data-tab-item="section:${tab}"]`)).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  // The tabs are native links, so every click loads a new document, the selected tab's included.
+  // Its server markup already matches before it hydrates, and a press made then is silently lost.
+  await Promise.all([page.waitForEvent("load"), item.click()]);
+  await waitForHydration(page);
+  await expect(item).toHaveAttribute("aria-selected", "true");
 }
 
 // The step navigator lives on Form details alone, so every step or group helper starts there.
