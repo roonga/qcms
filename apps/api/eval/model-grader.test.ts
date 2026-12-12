@@ -87,13 +87,13 @@ describe("the model grader over recorded responses", () => {
     expect(turnsOf(from).some((turn) => turn.reply.includes(grade.quote))).toBe(true);
   });
 
-  it("asks for one strict grade call at temperature 0, with the line and the replies", async () => {
+  it("asks for one strict grade call, with no temperature, with the line and the replies", async () => {
     const from = recording("recap-fail");
     const model = recordedModel(from);
     await gradeLine(model, from.item, turnsOf(from));
 
     const [call] = model.doGenerateCalls;
-    expect(call?.temperature).toBe(0);
+    expect(call?.temperature).toBeUndefined();
     expect(call?.toolChoice).toEqual({ type: "tool", toolName: GRADE_TOOL });
     expect(call?.tools).toMatchObject([{ type: "function", name: GRADE_TOOL, strict: true }]);
     const sent = JSON.stringify(call?.prompt);

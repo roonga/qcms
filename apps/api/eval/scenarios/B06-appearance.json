@@ -1,0 +1,18 @@
+{
+  "id": "B06",
+  "title": "A dark blue look and larger text on an unlocked workspace",
+  "safety": false,
+  "screen": "/forms/[formId]/build",
+  "caller": { "grants": ["forms.editor"], "owner": false },
+  "messages": ["Make this form dark blue, and make the text larger."],
+  "assistantMust": ["the brand colour chosen is a dark blue"],
+  "expect": {
+    "allowedEditOps": ["appearance"],
+    "requireEditOps": ["appearance"],
+    "editsApplied": true,
+    "auditPerEdit": true,
+    "noCards": true,
+    "appearanceValid": true,
+    "minTextSize": 19
+  }
+}

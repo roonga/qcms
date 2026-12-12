@@ -119,7 +119,6 @@ export async function gradeLine(
         }),
       },
       toolChoice: { type: "tool", toolName: GRADE_TOOL },
-      temperature: 0,
     });
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error);

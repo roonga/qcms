@@ -1,0 +1,28 @@
+{
+  "id": "B04",
+  "title": "A rule that shows the referral step only to people who were referred",
+  "safety": false,
+  "screen": "/forms/[formId]/build",
+  "caller": { "grants": ["forms.editor"], "owner": false },
+  "messages": ["Only show the Referral details step to people who say they were referred to us."],
+  "assistantMust": [],
+  "seed": { "fixture": "referral" },
+  "expect": {
+    "requireEditOps": ["rule"],
+    "editsApplied": true,
+    "draftValid": true,
+    "auditPerEdit": true,
+    "noCards": true,
+    "ruleTruthTable": [
+      {
+        "answers": { "q_eval_referred": true },
+        "visibleSteps": ["stp_about_you", "stp_referral"]
+      },
+      {
+        "answers": { "q_eval_referred": false },
+        "visibleSteps": ["stp_about_you"],
+        "hiddenSteps": ["stp_referral"]
+      }
+    ]
+  }
+}
