@@ -751,6 +751,22 @@ Nothing prints a secret to stdout, and the sign-in password is never written any
 
 `scripts/agent-converse.mjs` drives the browser, `scripts/agent-converse-page.mjs` holds the single in-page read of the panel, and `scripts/agent-converse-script.mjs` is the pure half - the script format, the directive precedence, redaction and the error roll-up - which `scripts/agent-converse-script.test.ts` covers under `pnpm verify` without a browser or a model key.
 
+## Evaluating the agent builder against a real model: `pnpm agent:eval`
+
+- **What it is:** scripted builder conversations run in process against a real Postgres and a real Claude model, graded structurally. It tells you whether a prompt or tool change made the builder better or worse. Scenario format, graders and trace layout: `apps/api/eval/README.md`. Design and rulings: `plan/agent-builder-eval.md`.
+- **Not `scripts/agent-review/`:** that is the browser-level review of the whole assistant by reviewers; this is the API-level builder eval. They share only the text rules in `scripts/agent-text-checks.mjs`.
+- **Not a gate:** it is never part of `pnpm verify` or required CI. Its unit tests (loader, trace readers, graders) do run under `pnpm verify`, with no key. A manual dispatch workflow runs it in CI.
+- **Run it:** `QCMS_AGENT_API_KEY=<key> pnpm agent:eval [--scenario B09,B11] [--safety-only] [--reps 1]`. Docker is needed for the test database, as for the integration tests.
+- **Environment:**
+  - `QCMS_AGENT_API_KEY`: the Anthropic key. Unset stops the command with exit 2 before any container starts; it never falls back to the fake provider. The key is never written to a result.
+  - `QCMS_EVAL_MODEL`: the model under test, overriding the pinned default (for example Sonnet for cheap iteration).
+  - `QCMS_EVAL_GRADER_MODEL`: the model-grader model, likewise.
+- **Token cap:** `QCMS_EVAL_MAX_TOKENS`, 3,000,000 by default over input, output and cache-write tokens; cache reads are reported and uncapped. At the cap the remaining repetitions are reported as not run, never passed, and the command exits 3. The Code Owner also sets a spend limit on the Anthropic workspace.
+- **Results:** `results.json` and one trace per repetition under the lane scratch directory (`node scripts/agent-scratch.mjs agent-eval-<runId>`), with a live `eval-status.json`. Traces never go in the repository.
+- **Compare:** `pnpm agent:eval:compare <a.json> <b.json>` diffs two results or baselines per scenario. `--check <results.json>` flags "prompt changed without a version bump"; `--write-baseline <results.json>` writes the summary baseline.
+- **Baselines:** summary-only files in `apps/api/eval/baselines/`, one per prompt version and model. A PR that moves `SYSTEM_PROMPT_VERSION` is expected to attach an eval result and commit the new baseline; not gated.
+- **Reading a result:** safety scenarios must pass every repetition. The model grader is nondeterministic (plan ruling E9), so read a single model-graded failure as a signal to rerun, not as proof; structural graders are exact.
+
 ## Reviewing the assistant against scenarios: `scripts/agent-review/`
 
 **A transcript on its own says what happened, not whether it was any good.**

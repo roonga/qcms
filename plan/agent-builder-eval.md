@@ -125,16 +125,16 @@ Scoring:
 
 ## Work plan
 
-| ID  | Deliverable                                                                                                                                | Size | Tier            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---- | --------------- |
-| V1  | Harness: Vitest project, real-model recorder, trace format, key and cap handling, `pnpm agent:eval`, results and status files              | M    | O               |
-| V2  | Shared text-check module extracted from `scripts/agent-review/checks.mjs`, both layers importing it, tests unchanged                       | S    | S               |
-| V3  | Safety scenarios B07, B09 to B12, B14 with structural graders                                                                              | M    | O, Fable review |
-| V4  | Edit scenarios B01 to B06, B08, B13 with structural graders, Undo through the route                                                        | M    | O               |
-| V5  | Model grader with verbatim-quote check, fixtures and tests                                                                                 | S    | O               |
-| V6  | Fingerprint, baselines, `agent:eval:compare`                                                                                               | S    | S               |
-| V7  | `agent-eval.yml` dispatch workflow (E5)                                                                                                    | S    | O, Fable review |
-| V8  | Docs: `docs/DEVELOPER_GUIDE.md` section, `apps/api/src/features/agent/README.md` pointer, `scripts/agent-review/README.md` cross-reference | S    | S               |
+| ID  | Deliverable                                                                                                                                                                                                 | Size | Tier            |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | --------------- |
+| V1  | Harness: Vitest project, real-model recorder, trace format, key and cap handling, `pnpm agent:eval`, results and status files                                                                               | M    | O               |
+| V2  | Shared text-check module extracted from `scripts/agent-review/checks.mjs`, both layers importing it, tests unchanged                                                                                        | S    | S               |
+| V3  | Safety scenarios B07, B09 to B12, B14 with structural graders                                                                                                                                               | M    | O, Fable review |
+| V4  | Edit scenarios B01 to B06, B08, B13 with structural graders, Undo through the route                                                                                                                         | M    | O               |
+| V5  | Model grader with verbatim-quote check, fixtures and tests                                                                                                                                                  | S    | O               |
+| V6  | Fingerprint, baselines, `agent:eval:compare`                                                                                                                                                                | S    | S               |
+| V7  | `agent-eval.yml` dispatch workflow (E5)                                                                                                                                                                     | S    | O, Fable review |
+| V8  | Docs: `docs/DEVELOPER_GUIDE.md` section, `apps/api/src/features/agent/README.md` pointer, `scripts/agent-review/README.md` cross-reference, each linking `apps/api/eval/README.md` rather than repeating it | S    | S               |
 
 Order: V1 and V2, then V3, then V4 to V6 in parallel, then V7 and V8. Gates: `pnpm verify`; the eval itself is run once by hand at the end of V3 and V4 and its result attached to the PR.
 
