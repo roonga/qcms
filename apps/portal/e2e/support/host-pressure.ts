@@ -107,19 +107,20 @@ const spawnCensus: CensusSpawn = (binary, args, timeoutMs) =>
 
 /** Injectable so each kind of miss can be tested without a daemon. */
 export interface CensusProbe {
-  readonly binary?: string | undefined;
+  /** `null` when Docker is not installed here. */
+  readonly binary?: string | null;
   readonly spawn?: CensusSpawn;
   readonly timeoutMs?: number;
   readonly now?: () => number;
 }
 
 export function containerCensus({
-  binary = dockerBinary(),
+  binary = dockerBinary() ?? null,
   spawn = spawnCensus,
   timeoutMs = DOCKER_CENSUS_TIMEOUT_MS,
   now = Date.now,
 }: CensusProbe = {}): ContainerCensus | CensusMiss {
-  if (binary === undefined) return { missing: "no-docker", elapsedMs: 0 };
+  if (binary === null) return { missing: "no-docker", elapsedMs: 0 };
   const started = now();
   let probed: ReturnType<CensusSpawn> | undefined;
   try {

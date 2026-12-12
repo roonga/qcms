@@ -154,7 +154,7 @@ describe("containerCensus", () => {
   };
 
   it("tells no Docker apart from a daemon that did not answer", () => {
-    const absent = containerCensus({ binary: undefined });
+    const absent = containerCensus({ binary: null });
     const overrun = containerCensus({
       binary: "/usr/bin/docker",
       timeoutMs: 5_000,
