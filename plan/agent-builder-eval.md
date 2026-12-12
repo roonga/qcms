@@ -155,7 +155,7 @@ Code Owner, 2026-11-27; E9 2026-12-12.
 | E6  | Prompt-version rule | A PR that bumps `SYSTEM_PROMPT_VERSION` is expected to attach an eval result and commit a baseline; not gated.                                                                                                                |
 | E7  | Committed baselines | Commit summary baselines under `apps/api/eval/baselines/`.                                                                                                                                                                    |
 | E8  | Decision records    | No ADR or SEC note needed.                                                                                                                                                                                                    |
-| E9  | Grader determinism  | Accept a nondeterministic grader: no temperature 0, grades are quality pass rates that never gate a run, and safety stays structural. |
+| E9  | Grader determinism  | Accept a nondeterministic grader: no temperature 0, grades are quality pass rates that never gate a run, and safety stays structural.                                                                                         |
 
 ## Sources
 
