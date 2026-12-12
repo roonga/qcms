@@ -572,6 +572,7 @@ export async function previewDraft(
       documents: parseCompiledSteps(raw["documents"]),
       compilerVersion: asString(raw["compilerVersion"], ""),
       a2uiSpecVersion: asString(raw["a2uiSpecVersion"], ""),
+      today: asString(raw["today"], ""),
       flow: {
         visibleSteps: asStringList(flow["visibleSteps"]),
         visibleQuestions: asStringList(flow["visibleQuestions"]),

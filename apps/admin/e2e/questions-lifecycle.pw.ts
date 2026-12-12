@@ -8,6 +8,7 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
 import {
   addOption,
+  boundDateGroup,
   chooseType,
   confirmLifecycle,
   createDraft,
@@ -764,13 +765,13 @@ test("a frozen date version renders cleanly with its bounds saved", async ({ pag
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
-  await expect(page.getByRole("group", { name: "Earliest date" })).toContainText("01/01/2030");
-  await expect(page.getByRole("group", { name: "Latest date" })).toContainText("31/12/2030");
+  await expect(boundDateGroup(page, "Earliest date")).toContainText("01/01/2030");
+  await expect(boundDateGroup(page, "Latest date")).toContainText("31/12/2030");
 
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
   await page.goto(`/questions/${questionIdFor("frozen-date")}?v=1&panel=constraints`);
-  await expect(page.getByRole("group", { name: "Earliest date" })).toContainText("2030");
+  await expect(boundDateGroup(page, "Earliest date")).toContainText("2030");
 });
 
 const TOO_SHORT = "Message when the answer is too short";

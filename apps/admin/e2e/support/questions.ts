@@ -9,6 +9,32 @@ export function field(page: Page, name: string): Locator {
   return page.getByRole("textbox", { name, exact: true });
 }
 
+/**
+ * A date bound's controls repeat for the two ends, so each name carries the end it
+ * belongs to (ADR-45). Addressing one by that whole name is what keeps a two-interval
+ * panel unambiguous.
+ */
+export function boundControlName(bound: string, control: string): string {
+  return t("questions.constraint.boundControl", { bound, control });
+}
+
+export function boundField(page: Page, bound: string, control: string): Locator {
+  return field(page, boundControlName(bound, control));
+}
+
+// The bound as a whole, which is what carries an issue naming the bound rather than one control.
+export function boundGroup(page: Page, bound: string): Locator {
+  return page.getByRole("group", { name: bound, exact: true });
+}
+
+// The fixed-date control inside a bound, which exists only in that one mode.
+export function boundDateGroup(page: Page, bound: string): Locator {
+  return page.getByRole("group", {
+    name: boundControlName(bound, t("questions.constraint.boundFixedDate")),
+    exact: true,
+  });
+}
+
 export function typeLabel(type: QuestionType): string {
   return t(`questions.type.${type}`);
 }
@@ -138,13 +164,34 @@ export async function useRowMenu(page: Page, index: number, item: RegExp): Promi
   await page.getByRole("menuitem", { name: item }).click();
 }
 
+/**
+ * A question's date bound is behind a mode select (ADR-45), so a fixed date is reachable only
+ * once that mode is chosen. Other DatePickers share these helpers and carry no mode select.
+ */
+export async function chooseBoundMode(page: Page, label: string, option: string): Promise<void> {
+  await waitForHydration(page);
+  await ensurePanel(page, "constraints");
+  const select = page.getByRole("button", {
+    name: new RegExp(`${label}: ${t("questions.constraint.boundMode")}$`, "u"),
+  });
+  await select.click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
 // digits uses MMDDYYYY regardless of locale. Read the actual segment order from the page,
 // not the browser locale: the application provides its own locale.
 export async function fillDate(page: Page, label: string, digits: string): Promise<void> {
   await waitForHydration(page);
   // Only question-date bounds have a Constraints panel; other DatePickers share this helper too.
   await ensurePanel(page, "constraints");
-  const group = page.getByRole("group", { name: label });
+  const mode = page.getByRole("button", {
+    name: new RegExp(`${label}: ${t("questions.constraint.boundMode")}$`, "u"),
+  });
+  const behindMode = (await mode.count()) > 0;
+  if (behindMode) {
+    await chooseBoundMode(page, label, t("questions.constraint.boundModeFixed"));
+  }
+  const group = behindMode ? boundDateGroup(page, label) : page.getByRole("group", { name: label });
   const parts: Record<string, string> = {
     month: digits.slice(0, 2),
     day: digits.slice(2, 4),

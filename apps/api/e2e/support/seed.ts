@@ -41,6 +41,9 @@ import {
   TWO_STEP_REPEAT_GOLDEN,
   TWO_STEP_REPEAT_QUESTIONS,
   AUTHOR_MESSAGES_QUESTIONS,
+  RELATIVE_DATE_DEF,
+  RELATIVE_DATE_GOLDEN,
+  RELATIVE_DATE_QUESTIONS,
   CONSENT_DEF,
   CONSENT_GOLDEN,
   CONSENT_QUESTIONS,
@@ -455,6 +458,39 @@ export async function seedAuthorMessagesForm(
     compiled: AUTHOR_MESSAGES_GOLDEN as unknown as FormVersionInput["compiled"],
     compilerVersion: AUTHOR_MESSAGES_GOLDEN.compilerVersion,
     a2uiSpecVersion: AUTHOR_MESSAGES_GOLDEN.a2uiSpecVersion,
+    semanticsVersion: "1",
+  });
+  await releaseSeededVersion(db, formId, seeded.version);
+  return { formId, slug };
+}
+
+export async function seedRelativeDateForm(
+  db: Db,
+  opts: { formId?: string; slug?: string } = {},
+): Promise<SeededForm> {
+  const formId = opts.formId ?? "frm_relative_dates";
+  const slug = opts.slug ?? "relative-dates";
+  for (const question of RELATIVE_DATE_QUESTIONS) {
+    await seedQuestionVersion(
+      db,
+      question.questionId,
+      question.slug,
+      question.definition as QuestionVersionInput["definition"],
+    );
+  }
+  await createForm(db, {
+    workspaceId: SEED_WORKSPACE_ID,
+    formId: FormId.parse(formId),
+    slug,
+    defaultLocale: "en",
+  });
+  const seeded = await insertFormVersion(db, {
+    formId: FormId.parse(formId),
+    definition: RELATIVE_DATE_DEF as FormVersionInput["definition"],
+    appearance: null,
+    compiled: RELATIVE_DATE_GOLDEN as unknown as FormVersionInput["compiled"],
+    compilerVersion: RELATIVE_DATE_GOLDEN.compilerVersion,
+    a2uiSpecVersion: RELATIVE_DATE_GOLDEN.a2uiSpecVersion,
     semanticsVersion: "1",
   });
   await releaseSeededVersion(db, formId, seeded.version);

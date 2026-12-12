@@ -74,6 +74,7 @@ export type ApiProgressMode = "side-rail" | "top-indicator" | "none";
 
 export interface StepResponse {
   readonly step: ApiStepDocument | null;
+  readonly today: string;
   readonly values: ApiHeldValues;
   readonly a2uiSpecVersion: string;
   readonly flowState: ApiFlowState;

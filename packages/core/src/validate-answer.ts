@@ -9,6 +9,7 @@ import {
   TextAnswerValue,
   type AnswerValue,
 } from "./answer-value.js";
+import { isRelativeDateBound, resolveDateBound, type DateBound } from "./date-bound.js";
 import { err, ok, type Result } from "./errors.js";
 import { hasAtMostDecimalPlaces } from "./internal/decimal-places.js";
 import {
@@ -21,7 +22,10 @@ import {
 // quote a constraint bound, which is definition content, but never the
 // submitted value (SECURITY_DESIGN).
 
-/** The constraint that failed, with `"encoding"` for the parse stage. */
+/**
+ * The constraint that failed, with `"encoding"` for the parse stage and
+ * `"today"` for a relative bound with no usable day to resolve against (ADR-45).
+ */
 export const ValidationConstraint = z.enum([
   "encoding",
   "minLength",
@@ -36,6 +40,7 @@ export const ValidationConstraint = z.enum([
   "minSelected",
   "maxSelected",
   "exclusive",
+  "today",
 ]);
 export type ValidationConstraint = z.infer<typeof ValidationConstraint>;
 
@@ -63,6 +68,7 @@ export const ValidationErrorCode = z.enum([
   "TOO_FEW_SELECTED",
   "TOO_MANY_SELECTED",
   "EXCLUSIVE_OPTION_COMBINED",
+  "TODAY_NOT_SUPPLIED",
 ]);
 export type ValidationErrorCode = z.infer<typeof ValidationErrorCode>;
 
@@ -177,21 +183,71 @@ function matchesPattern(value: string, pattern: string): boolean {
   }
 }
 
+/**
+ * How a bound is said. A quantity is at least or at most its bound; a date is no earlier
+ * or no later than its own, which reads the same way round whether the bound was written
+ * as a date or set as an interval from today.
+ */
+const BOUND_WORDING = {
+  quantity: { below: "at least", above: "at most" },
+  date: { below: "no earlier than", above: "no later than" },
+} as const;
+
 // A date compares lexicographically, which over its encoding is calendar order.
 function checkBounds(
   value: number | string,
   min: number | string | undefined,
   max: number | string | undefined,
   describe: (bound: number | string) => string,
+  wording: { readonly below: string; readonly above: string },
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   if (min !== undefined && value < min) {
-    errors.push(failure("VALUE_BELOW_MIN", "min", `Answer must be at least ${describe(min)}`));
+    errors.push(
+      failure("VALUE_BELOW_MIN", "min", `Answer must be ${wording.below} ${describe(min)}`),
+    );
   }
   if (max !== undefined && value > max) {
-    errors.push(failure("VALUE_ABOVE_MAX", "max", `Answer must be at most ${describe(max)}`));
+    errors.push(
+      failure("VALUE_ABOVE_MAX", "max", `Answer must be ${wording.above} ${describe(max)}`),
+    );
   }
   return errors;
+}
+
+/**
+ * The one time-dependent input validation reads (ADR-18's amendment). The kernel
+ * never reads a clock, so a relative date bound resolves only against this day.
+ */
+export interface ValidationContext {
+  readonly today?: DateAnswerValue;
+}
+
+/**
+ * The supplied day, or `undefined` when there is none to resolve a bound against.
+ * `DateAnswerValue` is a branded `string` at the type level only, so a caller can
+ * hand over a day that is not one; parsing it here means a malformed day refuses
+ * like a missing one instead of leaving the bound unenforced.
+ */
+export function suppliedToday(context: ValidationContext | undefined): DateAnswerValue | undefined {
+  const today = context?.today;
+  if (today === undefined) return undefined;
+  const parsed = DateAnswerValue.safeParse(today);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** `undefined` when a relative bound has no day to resolve against. */
+function resolvedDateBound(
+  bound: DateBound | undefined,
+  today: DateAnswerValue | undefined,
+): DateAnswerValue | undefined {
+  if (bound === undefined) return undefined;
+  if (!isRelativeDateBound(bound)) return bound;
+  return today === undefined ? undefined : resolveDateBound(bound, today);
+}
+
+function needsToday(bound: DateBound | undefined): boolean {
+  return bound !== undefined && isRelativeDateBound(bound);
 }
 
 /**
@@ -201,6 +257,7 @@ function checkBounds(
 export function validateAnswer(
   question: QuestionDefinition,
   value: unknown,
+  context?: ValidationContext,
 ): Result<AnswerValue, readonly ValidationError[]> {
   switch (question.type) {
     case "shortText":
@@ -221,7 +278,13 @@ export function validateAnswer(
         return err([encodingError(question)]);
       }
       const { min, max, integer, decimalPlaces } = question.constraints;
-      const errors = checkBounds(parsed.data, min, max, (bound) => String(bound));
+      const errors = checkBounds(
+        parsed.data,
+        min,
+        max,
+        (bound) => String(bound),
+        BOUND_WORDING.quantity,
+      );
       if (integer && !Number.isInteger(parsed.data)) {
         errors.push(failure("NOT_AN_INTEGER", "integer", "Answer must be a whole number"));
       }
@@ -242,7 +305,25 @@ export function validateAnswer(
         return err([encodingError(question)]);
       }
       const { min, max } = question.constraints;
-      const errors = checkBounds(parsed.data, min, max, (bound) => String(bound));
+      const today = suppliedToday(context);
+      if (today === undefined && (needsToday(min) || needsToday(max))) {
+        return err([
+          failure(
+            "TODAY_NOT_SUPPLIED",
+            "today",
+            "This question's bound is relative to today and no usable day was supplied",
+          ),
+        ]);
+      }
+      // The built-in message quotes the RESOLVED date: definition content plus
+      // the day, and never the answer.
+      const errors = checkBounds(
+        parsed.data,
+        resolvedDateBound(min, today),
+        resolvedDateBound(max, today),
+        (bound) => String(bound),
+        BOUND_WORDING.date,
+      );
       return errors.length > 0 ? err(errors) : ok(parsed.data);
     }
     case "boolean": {

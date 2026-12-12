@@ -50,6 +50,7 @@ import {
 import { sql } from "drizzle-orm";
 import type { Context } from "hono";
 
+import { calendarDate } from "../../../clock.js";
 import type { Deps } from "../../../deps.js";
 import type { RequestDatabase } from "../../../environments.js";
 import { ApiError } from "../../../errors.js";
@@ -346,6 +347,7 @@ function currentStepView(
  */
 function project(
   snapshot: LoadedSnapshot,
+  today: string,
   flow: FlowState,
   answers: AnswerMap,
   rosters: RosterMap,
@@ -375,6 +377,7 @@ function project(
 
   return {
     step,
+    today,
     values: rendered.values,
     appearance: snapshot.appearance,
     a2uiSpecVersion: snapshot.a2uiSpecVersion,
@@ -450,6 +453,7 @@ function paginatingGroup(snapshot: LoadedSnapshot, stepId: StepId): RepeatGroup 
 async function projectWithRosters(
   exec: Parameters<typeof mintDueAndLoadRosters>[0],
   snapshot: LoadedSnapshot,
+  today: string,
   sessionId: SessionId,
   answers: AnswerMap,
   requestedIndex?: number,
@@ -472,7 +476,7 @@ async function projectWithRosters(
   const flow = evaluateOrThrow(snapshot, answers, rosters);
   // The projection reuses `unopened` rather than recomputing it, which after the write
   // would say nothing is owed and send the response back to the step this passed over.
-  return project(snapshot, flow, answers, rosters, requestedIndex, unopened);
+  return project(snapshot, today, flow, answers, rosters, requestedIndex, unopened);
 }
 
 /**
@@ -516,6 +520,21 @@ async function authorizedSessionId(c: Context<ApiEnv>, deps: Deps, id: string): 
   return parsed.value;
 }
 
+/** The installation's calendar day (ADR-45), the one time-dependent input validation reads. */
+function serverToday(deps: Deps): string {
+  return calendarDate(deps.clock, deps.config.timeZone);
+}
+
+/**
+ * Every response here carries the server's day, so none may be stored: a cached copy
+ * would resolve a relative date bound against a day that has passed (ADR-45). The portal
+ * already fetches `no-store`; this is the API saying so on its own behalf.
+ */
+function noStore(c: Context<ApiEnv>): Context<ApiEnv> {
+  c.header("cache-control", "no-store");
+  return c;
+}
+
 async function loadActiveSession(
   request: RequestDatabase,
   id: SessionId,
@@ -539,6 +558,7 @@ export function makeGetStepHandler(deps: Deps): RouteHandler<typeof getStepRoute
     const request = deps.databases.forRequest(c.get("requestEnvironment"));
     const session = await loadActiveSession(request, sessionId, deps.clock.now());
     const snapshot = await loadSnapshot(request, session);
+    const today = serverToday(deps);
 
     // This read WRITES: a repeating group mints its instances the first time its step is
     // served (ADR-42). The mint is idempotent, and the lock is what stops two concurrent
@@ -546,10 +566,10 @@ export function makeGetStepHandler(deps: Deps): RouteHandler<typeof getStepRoute
     const projection = await request.exec.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${sessionId}))`);
       const answers = await latestAnswers(tx, sessionId);
-      return projectWithRosters(tx, snapshot, sessionId, answers, requestedIndex);
+      return projectWithRosters(tx, snapshot, today, sessionId, answers, requestedIndex);
     });
 
-    return c.json(projection, 200);
+    return noStore(c).json(projection, 200);
   };
 }
 
@@ -570,6 +590,7 @@ export function makeSubmitAnswerHandler(
     const request = deps.databases.forRequest(c.get("requestEnvironment"));
     const session = await loadActiveSession(request, sessionId, deps.clock.now());
     const snapshot = await loadSnapshot(request, session);
+    const today = serverToday(deps);
 
     const target = answerTarget(snapshot, body);
 
@@ -585,14 +606,14 @@ export function makeSubmitAnswerHandler(
       const beforeFlow = evaluateOrThrow(snapshot, before, rosters);
       if (!isCellVisible(beforeFlow, target)) throw fail.questionNotVisible();
 
-      const applied = await applyOneAnswer(tx, sessionId, before, target);
+      const applied = await applyOneAnswer(tx, sessionId, before, target, today);
       if (applied !== undefined) throw applied;
 
       const after = await latestAnswers(tx, sessionId);
-      return projectWithRosters(tx, snapshot, sessionId, after, requestedIndex);
+      return projectWithRosters(tx, snapshot, today, sessionId, after, requestedIndex);
     });
 
-    return c.json(projection, 200);
+    return noStore(c).json(projection, 200);
   };
 }
 
@@ -658,6 +679,7 @@ async function applyOneAnswer(
   sessionId: SessionId,
   before: AnswerMap,
   target: AnswerTarget,
+  today: string,
 ): Promise<ApiError | undefined> {
   // A literal `null` is a RETRACTION clearing that one cell (ADR-33, ADR-42). The kernel
   // is never consulted, and this branch can never record a value, so it is not a way to
@@ -678,7 +700,7 @@ async function applyOneAnswer(
 
   // The error names constraints and never echoes the value. `""` and `[]` are refused here rather than
   // converted into a retraction (ADR-33).
-  const validated = validateAnswer(target.definition, target.value);
+  const validated = validateAnswer(target.definition, target.value, { today });
   if (!validated.ok) {
     return new ApiError("INVALID_ANSWER", 422, "The answer failed validation", {
       questionId: target.questionId,
@@ -730,6 +752,7 @@ export function makeBatchAnswersHandler(
     const request = deps.databases.forRequest(c.get("requestEnvironment"));
     const session = await loadActiveSession(request, sessionId, deps.clock.now());
     const snapshot = await loadSnapshot(request, session);
+    const today = serverToday(deps);
 
     // Resolved before anything is spent or locked: an entry naming a question the form
     // does not pin is drift rather than a respondent's mistake, and refuses the whole
@@ -758,7 +781,7 @@ export function makeBatchAnswersHandler(
           });
           continue;
         }
-        const refusal = await applyOneAnswer(tx, sessionId, answers, target);
+        const refusal = await applyOneAnswer(tx, sessionId, answers, target, today);
         if (refusal !== undefined) {
           rejected.push({
             questionId: target.questionId,
@@ -776,6 +799,7 @@ export function makeBatchAnswersHandler(
       const projection = await projectWithRosters(
         tx,
         snapshot,
+        today,
         sessionId,
         await latestAnswers(tx, sessionId),
         requestedIndex,
@@ -783,7 +807,7 @@ export function makeBatchAnswersHandler(
       return { ...projection, rejected };
     });
 
-    return c.json(result, 200);
+    return noStore(c).json(result, 200);
   };
 }
 
@@ -807,6 +831,7 @@ export function makeRosterOpHandler(deps: Deps): RouteHandler<typeof rosterOpRou
     const request = deps.databases.forRequest(c.get("requestEnvironment"));
     const session = await loadActiveSession(request, sessionId, deps.clock.now());
     const snapshot = await loadSnapshot(request, session);
+    const today = serverToday(deps);
 
     const group = groupById(snapshot, body.groupId);
     if (group === undefined) throw fail.unknownGroup();
@@ -835,7 +860,14 @@ export function makeRosterOpHandler(deps: Deps): RouteHandler<typeof rosterOpRou
           : { op: "add" as const }),
       });
       if (!outcome.ok) throw rosterRefusal(outcome.code);
-      const projection = await projectWithRosters(tx, snapshot, sessionId, answers, requestedIndex);
+      const projection = await projectWithRosters(
+        tx,
+        snapshot,
+        today,
+        sessionId,
+        answers,
+        requestedIndex,
+      );
       return {
         ...projection,
         replayed: outcome.replayed,
@@ -843,6 +875,6 @@ export function makeRosterOpHandler(deps: Deps): RouteHandler<typeof rosterOpRou
       } satisfies RosterOpResponse;
     });
 
-    return c.json(result, 200);
+    return noStore(c).json(result, 200);
   };
 }

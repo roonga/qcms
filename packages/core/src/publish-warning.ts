@@ -11,6 +11,7 @@ import { QuestionId, RuleId, StepId } from "./ids.js";
 export const PublishWarningCode = z.enum([
   "MULTICHOICE_SAME_STEP_TARGET",
   "PATTERN_CLASS_SET_AMBIGUOUS",
+  "DATE_BOUNDS_NOT_COMPARABLE",
   "CONSENT_CONDITION_NEVER_MATCHES",
 ]);
 export type PublishWarningCode = z.infer<typeof PublishWarningCode>;
@@ -32,6 +33,13 @@ export const PublishWarning = z.discriminatedUnion("code", [
   }),
   z.object({
     code: z.literal("PATTERN_CLASS_SET_AMBIGUOUS"),
+    message,
+    path: z.object({ question: QuestionId }),
+  }),
+  // Judging the pair would take the day, and publish stays deterministic
+  // (ADR-45), so the window being empty is reported rather than refused.
+  z.object({
+    code: z.literal("DATE_BOUNDS_NOT_COMPARABLE"),
     message,
     path: z.object({ question: QuestionId }),
   }),
@@ -59,6 +67,8 @@ export function publishWarningLocation(warning: PublishWarning): string {
       return `rule "${warning.path.rule}" reading question "${warning.path.question}" and showing question "${warning.path.target}" in step "${warning.path.step}"`;
     case "PATTERN_CLASS_SET_AMBIGUOUS":
       return `pattern of question "${warning.path.question}"`;
+    case "DATE_BOUNDS_NOT_COMPARABLE":
+      return `date bounds of question "${warning.path.question}"`;
     case "CONSENT_CONDITION_NEVER_MATCHES":
       return `question "${warning.path.question}" in rule "${warning.path.rule}"`;
     /* v8 ignore next 2 -- unreachable by construction */

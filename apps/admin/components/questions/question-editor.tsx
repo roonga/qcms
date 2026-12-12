@@ -67,6 +67,7 @@ export function QuestionEditor({
   isDeprecated = false,
   addressedPanel,
   preview,
+  today,
 }: {
   readonly mode: "create" | "edit";
   readonly action: (state: MutationState, formData: FormData) => Promise<MutationState>;
@@ -77,6 +78,8 @@ export function QuestionEditor({
   readonly isDeprecated?: boolean;
   readonly addressedPanel?: QuestionPanelId;
   readonly preview?: ReactNode;
+  // Absent on create, where no response has carried a day yet.
+  readonly today?: string;
 }) {
   const [state, formAction, isPending] = useActionState(action, IDLE_MUTATION);
   const [slug, setSlug] = useState(state.submitted?.slug ?? initialSlug);
@@ -235,6 +238,7 @@ export function QuestionEditor({
               }}
               onType={changeType}
               onPatch={patch}
+              today={today}
             />
           </section>
         ))}
@@ -273,6 +277,7 @@ interface PanelBodyProps {
   readonly onSlug: (next: string) => void;
   readonly onType: (next: QuestionType) => void;
   readonly onPatch: (fields: Partial<QuestionDefinitionView>) => void;
+  readonly today?: string | undefined;
 }
 
 function PanelBody(props: PanelBodyProps) {
@@ -299,6 +304,7 @@ function PanelBody(props: PanelBodyProps) {
           constraints={definition.constraints ?? {}}
           issues={issues}
           isFrozen={isFrozen}
+          today={props.today}
           onChange={(constraints: ConstraintsView) => {
             onPatch({ constraints });
           }}

@@ -381,6 +381,32 @@ export const messages = {
     "How many digits an answer may have after the decimal point, up to 6. An alternative to Whole numbers only: setting one clears the other.",
   "questions.constraint.earliest": "Earliest date",
   "questions.constraint.latest": "Latest date",
+  /** Each bound's controls repeat, so every name carries the end it belongs to or the two ends are indistinguishable. */
+  "questions.constraint.boundControl": "{bound}: {control}",
+  "questions.constraint.boundMode": "How it is set",
+  "questions.constraint.boundModeNone": "No bound",
+  "questions.constraint.boundModeFixed": "A fixed date",
+  "questions.constraint.boundModeToday": "Today",
+  "questions.constraint.boundModeOffset": "An interval from today",
+  "questions.constraint.boundFixedDate": "The fixed date",
+  "questions.constraint.boundAmount": "How many",
+  "questions.constraint.boundUnit": "Unit",
+  "questions.constraint.boundUnitDays": "Days",
+  "questions.constraint.boundUnitMonths": "Months",
+  "questions.constraint.boundUnitYears": "Years",
+  "questions.constraint.boundDirection": "Before or after today",
+  "questions.constraint.boundDirectionBefore": "Before today",
+  "questions.constraint.boundDirectionAfter": "After today",
+  "questions.constraint.boundResolves": "Today this means {value}.",
+  "questions.constraint.boundHint":
+    "A bound set from today moves with the day, so the saved question never needs republishing to stay current. The day is the installation's own, so every respondent is judged against the same one.",
+  /** Engine refusals that land on a constraint field. One code reads differently per question type. */
+  "questions.issue.dateMinAboveMax": "The earliest date must not be after the latest date.",
+  "questions.issue.numberMinAboveMax": "The smallest value must not be above the largest value.",
+  "questions.issue.dateOffsetZero":
+    "An interval needs a number other than zero. For today itself, set this bound to Today.",
+  "questions.issue.dateOffsetAboveCap":
+    "That interval is further from today than a bound may reach.",
   "questions.constraint.minSelected": "Fewest selections",
   "questions.constraint.maxSelected": "Most selections",
 
@@ -413,6 +439,8 @@ export const messages = {
   "questions.message.default.pattern": "Answer does not match the required format",
   "questions.message.default.min": "Answer must be at least {bound}",
   "questions.message.default.max": "Answer must be at most {bound}",
+  "questions.message.default.date.min": "Answer must be no earlier than {bound}",
+  "questions.message.default.date.max": "Answer must be no later than {bound}",
   "questions.message.default.integer": "Answer must be a whole number",
   "questions.message.default.decimalPlaces": "Answer must have at most {n} decimal place(s)",
   "questions.message.default.minSelected": "Select at least {n} option(s)",
@@ -447,6 +475,15 @@ export const messages = {
 
   "questions.panel.constraintFrom": "from {value}",
   "questions.panel.constraintTo": "to {value}",
+  "questions.panel.constraintBoundToday": "today",
+  "questions.panel.constraintBoundBefore": "{interval} before today",
+  "questions.panel.constraintBoundAfter": "{interval} after today",
+  "questions.panel.constraintUnitDays.one": "1 day",
+  "questions.panel.constraintUnitDays.other": "{count} days",
+  "questions.panel.constraintUnitMonths.one": "1 month",
+  "questions.panel.constraintUnitMonths.other": "{count} months",
+  "questions.panel.constraintUnitYears.one": "1 year",
+  "questions.panel.constraintUnitYears.other": "{count} years",
   "questions.panel.constraintPattern": "pattern",
   "questions.panel.constraintInteger": "whole numbers",
   "questions.panel.constraintDecimalPlacesOne": "{count} decimal place",
@@ -1306,6 +1343,8 @@ export const messages = {
     "A Choose several answer is only counted once the respondent leaves the group, so a question revealed on the same step appears after they move on rather than as they tick. A target on a later step reveals when they continue.",
   "forms.warning.patternClassSet":
     "This pattern uses a character class the browser and the engine read differently, so it can accept different answers in each. Rewrite the class if the two characters were meant literally.",
+  "forms.warning.dateBoundsNotComparable":
+    "This question's earliest and latest dates cannot be compared until the day they are judged on is known, so whether one sits above the other was not checked here. Set both to fixed dates, or to intervals in the same unit, if you want that checked before publishing.",
   "forms.warning.consentConditionNeverMatches":
     "This rule fires when a question that must be agreed to is answered No, which can never happen: such a question stores agreement or nothing at all. Read it as not answered yet instead.",
 

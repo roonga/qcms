@@ -342,8 +342,48 @@ describe("defaultMessageFor (the editor's placeholder)", () => {
   it("interpolates a date bound as the canonical date the kernel prints", () => {
     const date = { questionId: "q_incident", type: "date", label: { en: "Incident" } } as const;
     expect(defaultMessageFor("min", { ...date, constraints: { min: "2030-01-01" } })).toBe(
-      "Answer must be at least 2030-01-01",
+      "Answer must be no earlier than 2030-01-01",
     );
+    expect(defaultMessageFor("max", { ...date, constraints: { max: "2030-01-01" } })).toBe(
+      "Answer must be no later than 2030-01-01",
+    );
+  });
+
+  it("says a relative bound as calendar order, both ends and all three directions", () => {
+    const date = { questionId: "q_when", type: "date", label: { en: "When" } } as const;
+    const relative = (amount?: number) =>
+      amount === undefined
+        ? ({ relativeTo: "today" } as const)
+        : ({ relativeTo: "today", offset: { unit: "years", amount } } as const);
+
+    const cases = [
+      { key: "min", bound: relative(), reads: "Answer must be no earlier than today" },
+      {
+        key: "min",
+        bound: relative(-120),
+        reads: "Answer must be no earlier than 120 years before today",
+      },
+      {
+        key: "min",
+        bound: relative(1),
+        reads: "Answer must be no earlier than 1 year after today",
+      },
+      { key: "max", bound: relative(), reads: "Answer must be no later than today" },
+      {
+        key: "max",
+        bound: relative(-1),
+        reads: "Answer must be no later than 1 year before today",
+      },
+      {
+        key: "max",
+        bound: relative(120),
+        reads: "Answer must be no later than 120 years after today",
+      },
+    ] as const;
+
+    for (const { key, bound, reads } of cases) {
+      expect(defaultMessageFor(key, { ...date, constraints: { [key]: bound } }), reads).toBe(reads);
+    }
   });
 
   it("interpolates the selection counts", () => {
