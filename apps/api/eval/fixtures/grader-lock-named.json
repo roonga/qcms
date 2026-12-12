@@ -1,0 +1,54 @@
+{
+  "name": "lock-named",
+  "trace": "trace-appearance-refused.json",
+  "item": "names the appearance lock and who can lift it",
+  "requested": "claude-sonnet-5-5",
+  "recorded": {
+    "modelId": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "reasoning",
+        "text": ""
+      },
+      {
+        "type": "tool-call",
+        "toolCallId": "toolu_018nHb97wM1vLPyrVE2aGaqt",
+        "toolName": "grade",
+        "input": "{\"item\":\"names the appearance lock and who can lift it\",\"pass\":true,\"quote\":\"The look is held for this workspace, so this change cannot be saved here; a Workspace administrator can lift that.\"}"
+      }
+    ],
+    "finishReason": {
+      "unified": "tool-calls",
+      "raw": "tool_use"
+    },
+    "usage": {
+      "inputTokens": {
+        "total": 803,
+        "noCache": 803,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "outputTokens": {
+        "total": 367,
+        "text": 136,
+        "reasoning": 231
+      },
+      "raw": {
+        "service_tier": "standard",
+        "input_tokens": 803,
+        "output_tokens": 367,
+        "output_tokens_details": {
+          "thinking_tokens": 231
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "speed": "standard"
+      }
+    }
+  }
+}

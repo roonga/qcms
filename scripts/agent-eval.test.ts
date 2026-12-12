@@ -17,6 +17,7 @@ import {
   parseArgs,
   runEnv,
   runId,
+  qualityLine,
   ungradedScenarios,
   vitestArgs,
 } from "./agent-eval.mjs";
@@ -162,9 +163,10 @@ describe("the run the command line hands to Vitest", () => {
     expect(codeAfter(null)).toBe(0);
     expect(notRunCount(scratchRoot())).toBe(0);
     expect(ungradedScenarios(scratchRoot())).toEqual([]);
+    expect(qualityLine(scratchRoot())).toBeUndefined();
   });
 
-  it("says which scenarios the run graded no assistantMust line of", () => {
+  it("says which scenarios the grader left a line ungraded in, and the quality pass rate", () => {
     const written: string[] = [];
     const out = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
       written.push(String(chunk));
@@ -185,7 +187,10 @@ describe("the run the command line hands to Vitest", () => {
           const target = (options as { env?: NodeJS.ProcessEnv }).env?.QCMS_EVAL_DIR;
           if (target === undefined) throw new Error("the run was given no directory");
           mkdirSync(target, { recursive: true });
-          writeFileSync(join(target, RESULTS_FILE_NAME), JSON.stringify({ scenarios }));
+          writeFileSync(
+            join(target, RESULTS_FILE_NAME),
+            JSON.stringify({ scenarios, summary: { quality: { passed: 3, failed: 1, void: 1 } } }),
+          );
           return { status: 0 };
         },
       });
@@ -196,8 +201,9 @@ describe("the run the command line hands to Vitest", () => {
     }
 
     expect(written.join("")).toContain(
-      "no grader reads assistantMust, so B07, B15 were judged on their deterministic checks alone",
+      "the model grader gave no verdict on an assistantMust line of B07, B15",
     );
+    expect(written.join("")).toContain("quality items 3 of 5 passed, 1 void");
   });
 
   it("spawns the run in this lane's own scratch directory", () => {
