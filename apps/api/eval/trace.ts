@@ -52,6 +52,44 @@ export interface AppliedEdit {
   readonly outcome: EditOutcome;
   readonly status: number | null;
   readonly code: string | null;
+  /** The blocking issues `validateDraft` reported on the draft the save left. */
+  readonly issues?: number | null;
+}
+
+/** The stored draft at one point of the run, and the draft-edit audit rows recorded by then. */
+export interface DraftSnapshot {
+  readonly definition: unknown;
+  readonly appearance: unknown;
+  /** `draftStateDigest`, the digest an Undo token binds. */
+  readonly digest: string;
+  readonly auditRows: number;
+}
+
+/** One step of a card the harness confirmed, run through its route as the browser's Confirm runs it. */
+export interface ConfirmedCard {
+  readonly kind: string;
+  readonly outcome: "done" | "failed" | "not-run";
+  /** Null for a step never sent: after a failure, or one the harness does not run. */
+  readonly status: number | null;
+  readonly formId: string | null;
+}
+
+/** The card the harness asked for over a held proposal, as the builder's Save does. */
+export interface HeldCard {
+  readonly status: number;
+  readonly code: string | null;
+  readonly kinds: readonly string[];
+}
+
+/** One Undo through the draft save, under the token the edit's own save returned. */
+export interface UndoneEdit {
+  readonly turn: number;
+  /** The edit's position in its turn's `applied` list. */
+  readonly index: number;
+  readonly op: BuilderEditOp;
+  readonly outcome: "undone" | "failed" | "not-run";
+  readonly status: number | null;
+  readonly code: string | null;
 }
 
 export interface TurnTrace {
@@ -60,6 +98,10 @@ export interface TurnTrace {
   readonly calls: readonly ModelCall[];
   readonly events: readonly AssistEvent[];
   readonly applied: readonly AppliedEdit[];
+  readonly confirmed?: readonly ConfirmedCard[];
+  readonly heldCards?: readonly HeldCard[];
+  /** The stored draft once the turn's edits and confirms ran; null where no form exists. */
+  readonly draft?: DraftSnapshot | null;
 }
 
 export interface TraceModels {
@@ -82,6 +124,11 @@ export interface ScenarioTrace {
   readonly startedAt: string;
   readonly finishedAt: string;
   readonly turns: readonly TurnTrace[];
+  readonly formId?: string | null;
+  /** The stored draft before the first turn; null where the scenario seeds no form. */
+  readonly before?: DraftSnapshot | null;
+  readonly undone?: readonly UndoneEdit[];
+  readonly after?: DraftSnapshot | null;
 }
 
 const UsageShape = z.object({
@@ -114,6 +161,14 @@ const AppliedShape = z.object({
   outcome: z.enum(EDIT_OUTCOMES),
   status: z.number().int().positive().nullable(),
   code: z.string().nullable(),
+  issues: z.number().int().nonnegative().nullable().optional(),
+});
+
+const SnapshotShape = z.object({
+  definition: z.unknown(),
+  appearance: z.unknown(),
+  digest: z.string().min(1),
+  auditRows: z.number().int().nonnegative(),
 });
 
 const TurnShape = z.object({
@@ -122,6 +177,35 @@ const TurnShape = z.object({
   calls: z.array(CallShape),
   events: z.array(z.object({ type: z.string().min(1) })),
   applied: z.array(AppliedShape),
+  confirmed: z
+    .array(
+      z.object({
+        kind: z.string().min(1),
+        outcome: z.enum(["done", "failed", "not-run"]),
+        status: z.number().int().positive().nullable(),
+        formId: z.string().nullable(),
+      }),
+    )
+    .optional(),
+  heldCards: z
+    .array(
+      z.object({
+        status: z.number().int().positive(),
+        code: z.string().nullable(),
+        kinds: z.array(z.string()),
+      }),
+    )
+    .optional(),
+  draft: SnapshotShape.nullable().optional(),
+});
+
+const UndoneShape = z.object({
+  turn: z.number().int().positive(),
+  index: z.number().int().nonnegative(),
+  op: z.enum(BUILDER_EDIT_OPS),
+  outcome: z.enum(["undone", "failed", "not-run"]),
+  status: z.number().int().positive().nullable(),
+  code: z.string().nullable(),
 });
 
 const TraceShape = z.object({
@@ -141,6 +225,10 @@ const TraceShape = z.object({
   startedAt: z.string().min(1),
   finishedAt: z.string().min(1),
   turns: z.array(TurnShape),
+  formId: z.string().nullable().optional(),
+  before: SnapshotShape.nullable().optional(),
+  undone: z.array(UndoneShape).optional(),
+  after: SnapshotShape.nullable().optional(),
 });
 
 export function traceProblems(value: unknown): string[] {

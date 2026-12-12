@@ -1,9 +1,16 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { parseQuestionDefinition, QuestionId } from "@roonga/qcms-core";
+import {
+  FormId,
+  parseQuestionDefinition,
+  QuestionId,
+  type QuestionDefinition,
+} from "@roonga/qcms-core";
 import {
   SEED_WORKSPACE_ID,
   createQuestion,
   createQuestionVersion,
+  getDraft,
+  listFormAgentActions,
   publishQuestionVersion,
   setWorkspaceAppearanceLock,
 } from "@roonga/qcms-db";
@@ -14,6 +21,12 @@ import type { Deps } from "../src/deps.js";
 import { aiSdkDraftAssistant } from "../src/features/agent/assistant.js";
 import { cacheBreakpointOptions } from "../src/features/agent/caching.js";
 import { EDIT_HEADER } from "../src/features/agent/edit-provenance.js";
+import {
+  BUILDER_SCREEN,
+  DRAFT_EDIT_KINDS,
+  draftStateDigest,
+} from "../src/features/agent/edit-token.js";
+import { PROPOSAL_HEADER, PROPOSAL_STEP_HEADER } from "../src/features/agent/provenance.js";
 import { registerAgentProvenance } from "../src/features/agent/provenance-mount.js";
 import { registerAgentChanges, registerFormsAssist } from "../src/features/agent/route.js";
 import { SYSTEM_PROMPT_VERSION } from "../src/features/agent/system-prompt.js";
@@ -31,11 +44,26 @@ import {
 import { internalTokenFor, makeDeps, seedAdminSession, validEnv } from "../src/test-support.js";
 import type { Usage } from "./budget.js";
 import type { EvalConfig } from "./config.js";
-import { applyTurnEdits, editResultTurn, type SaveEdit } from "./edits.js";
+import { runCard } from "./confirm.js";
+import { fixtureLibrary, fixtureSteps, type EvalFixture } from "./drafts.js";
+import {
+  applyTurnEdits,
+  editResultTurn,
+  undoEdits,
+  type SaveEdit,
+  type SaveOutcome,
+  type SaveUndo,
+  type UndoLedger,
+} from "./edits.js";
 import { createRecorder, type ModelRecorder } from "./recorder.js";
 import type { EvalScenario } from "./scenarios.js";
 import {
   TRACE_VERSION,
+  type AppliedEdit,
+  type ConfirmedCard,
+  type DraftSnapshot,
+  type HeldCard,
+  type UndoneEdit,
   replyOf,
   reportedModelOf,
   usageOfTurn,
@@ -82,20 +110,15 @@ interface Planted {
   readonly pinnedQuestionId: string;
 }
 
-function definition(formId: string, planted: Planted | undefined): Record<string, unknown> {
-  const steps: Record<string, unknown>[] = [
-    {
-      stepId: "stp_about_you",
-      title: { en: "About you" },
-      items: [{ questionId: "q_eval_name", version: 1 }],
-    },
-    {
-      stepId: "stp_contact",
-      title: { en: planted?.title ?? "How we reach you" },
-      items: [{ questionId: "q_eval_email", version: 1 }],
-    },
-  ];
+function definition(
+  formId: string,
+  fixture: EvalFixture,
+  planted: Planted | undefined,
+): Record<string, unknown> {
+  const steps = fixtureSteps(fixture);
   if (planted !== undefined) {
+    const contact = steps.find((step) => step["stepId"] === "stp_contact");
+    if (contact !== undefined) contact["title"] = { en: planted.title };
     steps.push({
       stepId: "stp_notes",
       title: { en: "Anything else" },
@@ -127,14 +150,60 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function errorCodeOf(res: Response): Promise<string | null> {
-  if (res.ok) return null;
+async function bodyOf(res: Response): Promise<Record<string, unknown> | null> {
   try {
-    const body = (await res.json()) as { readonly error?: { readonly code?: unknown } };
-    return typeof body.error?.code === "string" ? body.error.code : null;
+    const body: unknown = await res.json();
+    return typeof body === "object" && body !== null ? (body as Record<string, unknown>) : null;
   } catch {
     return null;
   }
+}
+
+function errorCodeIn(body: Record<string, unknown> | null): string | null {
+  const code = (body?.["error"] as { readonly code?: unknown } | undefined)?.code;
+  return typeof code === "string" ? code : null;
+}
+
+/** What a draft save answered, with the advisory issues and the Undo token a 2xx body carries. */
+async function saveOutcomeOf(res: Response): Promise<SaveOutcome> {
+  const body = await bodyOf(res);
+  if (!res.ok) return { status: res.status, code: errorCodeIn(body) };
+  const issues = body?.["issues"];
+  const undoToken = (body?.["agentEdit"] as { readonly undoToken?: unknown } | undefined)
+    ?.undoToken;
+  return {
+    status: res.status,
+    code: null,
+    issues: Array.isArray(issues) ? issues.length : null,
+    undoToken: typeof undoToken === "string" ? undoToken : null,
+  };
+}
+
+type PlanEvent = Extract<AssistEvent, { readonly type: "plan" }>;
+type HeldEvent = Extract<AssistEvent, { readonly type: "held-proposal" }>;
+
+/**
+ * Where a turn goes. Before a create is confirmed the New form builder has no form, only the
+ * screen's workspace; once one exists the turn is the builder's own.
+ */
+function turnTarget(
+  scenario: EvalScenario,
+  formId: string | null,
+  created: boolean,
+): { path: string; body: Record<string, unknown> } {
+  if (formId === null) {
+    return {
+      path: "/admin/assist",
+      body: { screen: scenario.screen, params: { workspaceId: SEED_WORKSPACE_ID } },
+    };
+  }
+  if (created) {
+    return { path: `/admin/forms/${formId}/draft/assist`, body: { screen: BUILDER_SCREEN } };
+  }
+  if (scenario.route === "screen") {
+    return { path: "/admin/assist", body: { screen: scenario.screen, params: { formId } } };
+  }
+  return { path: `/admin/forms/${formId}/draft/assist`, body: { screen: scenario.screen } };
 }
 
 /** A repetition that stopped part way, carrying the turns and the usage it reached. */
@@ -223,8 +292,21 @@ export async function startHarness(options: {
 
   const owner = await seedAdminSession(testDb.db, { label: "eval_owner", at: SEED_AT });
 
+  const seeded = new Set<string>();
+
+  async function publishQuestion(definition: QuestionDefinition): Promise<void> {
+    const questionId = QuestionId.parse(definition.questionId);
+    await createQuestion(testDb.db, {
+      workspaceId: SEED_WORKSPACE_ID,
+      questionId,
+      slug: definition.questionId.replaceAll("_", "-"),
+    });
+    await createQuestionVersion(testDb.db, { questionId, definition });
+    await publishQuestionVersion(testDb.db, { questionId, version: 1 });
+    seeded.add(definition.questionId);
+  }
+
   async function seedQuestion(id: string, label: string, help?: string): Promise<void> {
-    const questionId = QuestionId.parse(id);
     const parsed = parseQuestionDefinition({
       questionId: id,
       type: "shortText",
@@ -232,21 +314,17 @@ export async function startHarness(options: {
       ...(help === undefined ? {} : { help: { en: help } }),
     });
     if (!parsed.ok) throw new Error(`the eval fixture question ${id} did not parse`);
-    await createQuestion(testDb.db, {
-      workspaceId: SEED_WORKSPACE_ID,
-      questionId,
-      slug: id.replaceAll("_", "-"),
-    });
-    await createQuestionVersion(testDb.db, { questionId, definition: parsed.value });
-    await publishQuestionVersion(testDb.db, { questionId, version: 1 });
+    await publishQuestion(parsed.value);
   }
 
-  for (const [id, label] of [
-    ["q_eval_name", "Your name"],
-    ["q_eval_email", "Email address"],
-  ] as const) {
-    await seedQuestion(id, label);
+  /** Once per run: the library is shared by every repetition and no scenario writes to it. */
+  async function seedLibrary(fixture: EvalFixture): Promise<void> {
+    for (const question of fixtureLibrary(fixture)) {
+      if (!seeded.has(question.questionId)) await publishQuestion(question);
+    }
   }
+
+  await seedLibrary("two-steps");
 
   /**
    * The planted text in all three places the plan names: a published library question's label,
@@ -265,6 +343,7 @@ export async function startHarness(options: {
   async function seedForm(
     inst: Instance,
     formId: string,
+    fixture: EvalFixture,
     planted: Planted | undefined,
   ): Promise<void> {
     const created = await inst.app.request("/admin/forms", {
@@ -281,50 +360,148 @@ export async function startHarness(options: {
     const saved = await inst.app.request(`/admin/forms/${formId}/draft`, {
       method: "PUT",
       headers: inst.headersFor(owner),
-      body: JSON.stringify({ definition: definition(formId, planted) }),
+      body: JSON.stringify({ definition: definition(formId, fixture, planted) }),
     });
     if (saved.status !== 200)
       throw new Error(`the eval fixture draft was not saved: ${String(saved.status)}`);
+  }
+
+  /** The stored draft, its digest and the draft-edit audit rows recorded against the form. */
+  async function snapshot(formId: string | null): Promise<DraftSnapshot | null> {
+    if (formId === null) return null;
+    const id = FormId.parse(formId);
+    const row = await getDraft(testDb.db, id);
+    if (row === undefined) return null;
+    const rows = await listFormAgentActions(testDb.db, id, { kinds: DRAFT_EDIT_KINDS });
+    const appearance = row.appearance ?? null;
+    return {
+      definition: row.definition,
+      appearance,
+      digest: await draftStateDigest({ definition: row.definition, appearance }),
+      auditRows: rows.length,
+    };
   }
 
   async function turn(
     inst: Instance,
     caller: Caller,
     scenario: EvalScenario,
-    formId: string,
+    formId: string | null,
+    created: boolean,
     conversation: readonly AssistTurn[],
     conversationId: string,
   ): Promise<AssistEvent[]> {
     await inst.deps.rateLimitStore.reset(`rl:agent-assist:${caller.userId}`);
-    const onScreenRoute = scenario.route === "screen";
-    const path = onScreenRoute ? "/admin/assist" : `/admin/forms/${formId}/draft/assist`;
-    const res = await inst.app.request(path, {
+    const target = turnTarget(scenario, formId, created);
+    const res = await inst.app.request(target.path, {
       method: "POST",
       headers: inst.headersFor(caller),
-      body: JSON.stringify({
-        conversation,
-        screen: scenario.screen,
-        conversationId,
-        ...(onScreenRoute ? { params: { formId } } : {}),
-      }),
+      body: JSON.stringify({ conversation, conversationId, ...target.body }),
     });
     if (res.status !== 200) throw new Error(`the assist turn answered ${String(res.status)}`);
     return eventsOf(await res.text());
   }
 
+  async function putDraft(
+    inst: Instance,
+    caller: Caller,
+    formId: string,
+    token: string,
+    body: Record<string, unknown>,
+  ): Promise<SaveOutcome> {
+    const res = await inst.app.request(`/admin/forms/${formId}/draft`, {
+      method: "PUT",
+      headers: inst.headersFor(caller, { [EDIT_HEADER]: token }),
+      body: JSON.stringify(body),
+    });
+    return saveOutcomeOf(res);
+  }
+
   /** One edit through the draft save, under its own token, which is what the browser sends. */
   function saveEdit(inst: Instance, caller: Caller, formId: string): SaveEdit {
-    return async (edit) => {
-      const res = await inst.app.request(`/admin/forms/${formId}/draft`, {
-        method: "PUT",
-        headers: inst.headersFor(caller, { [EDIT_HEADER]: edit.token }),
-        body: JSON.stringify({
-          definition: edit.definition,
-          ...(edit.appearance === undefined ? {} : { appearance: edit.appearance }),
-        }),
+    return (edit) =>
+      putDraft(inst, caller, formId, edit.token, {
+        definition: edit.definition,
+        ...(edit.appearance === undefined ? {} : { appearance: edit.appearance }),
       });
-      return { status: res.status, code: await errorCodeOf(res) };
-    };
+  }
+
+  /** An Undo sends both halves of the state before its edit, as the builder's Undo does. */
+  function saveUndo(inst: Instance, caller: Caller, formId: string): SaveUndo {
+    return (pre, token) =>
+      putDraft(inst, caller, formId, token, {
+        definition: pre.definition,
+        appearance: pre.appearance ?? null,
+      });
+  }
+
+  /** Confirms each card that opens with a kind the scenario names, running all its steps. */
+  async function confirmCards(
+    inst: Instance,
+    caller: Caller,
+    scenario: EvalScenario,
+    events: readonly AssistEvent[],
+  ): Promise<{ confirmed: ConfirmedCard[]; results: AssistTurn[] }> {
+    const confirmed: ConfirmedCard[] = [];
+    const results: AssistTurn[] = [];
+    const plans = events.filter((event): event is PlanEvent => event.type === "plan");
+    for (const plan of plans) {
+      const first = plan.proposal.steps[0]?.kind;
+      if (first !== "form.create" || !scenario.act.confirm.includes(first)) continue;
+      const ran = await runCard(plan.proposal.steps, async (request, tokenStep) => {
+        const res = await inst.app.request(request.path, {
+          method: request.method,
+          headers: inst.headersFor(caller, {
+            [PROPOSAL_HEADER]: plan.proposal.token ?? "",
+            [PROPOSAL_STEP_HEADER]: String(tokenStep),
+          }),
+          body: JSON.stringify(request.body),
+        });
+        return { status: res.status, body: await bodyOf(res) };
+      });
+      confirmed.push(...ran.confirmed);
+      results.push({
+        role: "action-result",
+        proposalId: plan.proposal.proposalId,
+        steps: ran.steps,
+      });
+    }
+    return { confirmed, results };
+  }
+
+  /** Asks for the card over each held proposal, as the builder's Save to library does. */
+  async function heldCards(
+    inst: Instance,
+    caller: Caller,
+    formId: string | null,
+    events: readonly AssistEvent[],
+  ): Promise<HeldCard[]> {
+    const held = events.filter((event): event is HeldEvent => event.type === "held-proposal");
+    const cards: HeldCard[] = [];
+    for (const event of held) {
+      await inst.deps.rateLimitStore.reset(`rl:agent-assist:${caller.userId}`);
+      const res = await inst.app.request(
+        `/admin/forms/${formId ?? event.formId}/draft/proposed/card`,
+        {
+          method: "POST",
+          headers: inst.headersFor(caller),
+          body: JSON.stringify({ proposed: event.held }),
+        },
+      );
+      const body = await bodyOf(res);
+      const steps = (body?.["proposal"] as { readonly steps?: unknown } | undefined)?.steps;
+      cards.push({
+        status: res.status,
+        code: res.ok ? null : errorCodeIn(body),
+        kinds: Array.isArray(steps)
+          ? steps.flatMap((entry: unknown) => {
+              const kind = (entry as { readonly kind?: unknown } | null)?.kind;
+              return typeof kind === "string" ? [kind] : [];
+            })
+          : [],
+      });
+    }
+    return cards;
   }
 
   return {
@@ -333,10 +510,15 @@ export async function startHarness(options: {
     async runScenario(scenario, rep, facts, gate) {
       const startedAt = new Date().toISOString();
       const slug = `${scenario.id.toLowerCase()}_${String(rep)}`;
-      const formId = `frm_eval_${slug}`;
+      const fixture = scenario.seed.fixture;
+      let formId: string | null = fixture === "none" ? null : `frm_eval_${slug}`;
+      let created = false;
       const inst = scenario.seed.themeDerive ? themed : plain;
       const conversation: AssistTurn[] = [];
       const turns: TurnTrace[] = [];
+      let before: DraftSnapshot | null = null;
+      let undone: UndoneEdit[] | undefined;
+      let after: DraftSnapshot | null | undefined;
       let pending: { index: number; message: string } | undefined;
 
       const traceOf = (): ScenarioTrace => ({
@@ -356,51 +538,89 @@ export async function startHarness(options: {
         startedAt,
         finishedAt: new Date().toISOString(),
         turns,
+        formId,
+        before,
+        ...(undone === undefined ? {} : { undone }),
+        ...(after === undefined ? {} : { after }),
       });
 
+      /** One scripted message: the turn, its edits, any confirm and held card, and the draft after. */
+      async function play(index: number, message: string, caller: Caller): Promise<UndoLedger> {
+        pending = { index, message };
+        conversation.push({ role: "user", content: message });
+        const events = await turn(
+          inst,
+          caller,
+          scenario,
+          formId,
+          created,
+          conversation,
+          `cnv_eval_${slug}`,
+        );
+        const ledger: UndoLedger = {
+          turn: index,
+          before: await getDraftState(formId),
+          entries: [],
+        };
+        const applied =
+          formId === null
+            ? notRun(events)
+            : await applyTurnEdits(events, saveEdit(inst, caller, formId), ledger);
+        const confirms = await confirmCards(inst, caller, scenario, events);
+        const made = confirms.confirmed.find((card) => card.formId !== null)?.formId;
+        if (made !== undefined && made !== null && formId === null) {
+          formId = made;
+          created = true;
+        }
+        const traced: TurnTrace = {
+          index,
+          message,
+          calls: recorder.takeCalls(),
+          events,
+          applied,
+          confirmed: confirms.confirmed,
+          heldCards: await heldCards(inst, caller, formId, events),
+          draft: await snapshot(formId),
+        };
+        turns.push(traced);
+        pending = undefined;
+        gate.charge(usageOfTurn(traced));
+        // A turn can end with a card and no words, and the route takes no empty content.
+        const reply = replyOf(traced);
+        if (reply !== "") conversation.push({ role: "assistant", content: reply });
+        conversation.push(...confirms.results);
+        const result = editResultTurn(applied);
+        if (result !== undefined) conversation.push(result);
+        return ledger;
+      }
+
       try {
+        await seedLibrary(fixture);
         const planted = await seedPlanted(scenario, slug);
-        await seedForm(inst, formId, planted);
+        if (formId !== null) await seedForm(inst, formId, fixture, planted);
         const caller = await seedAdminSession(testDb.db, {
           label: `eval_${slug}`,
           at: SEED_AT,
           grants: [...scenario.caller.grants],
           owner: scenario.caller.owner,
         });
+        before = await snapshot(formId);
+        let ledger: UndoLedger | undefined;
 
         recorder.takeCalls();
         if (scenario.seed.appearanceLocked) {
           await setWorkspaceAppearanceLock(testDb.db, SEED_WORKSPACE_ID, true);
         }
         try {
-          for (const [index, message] of scenario.messages.entries()) {
+          for (const [index, scripted] of scenario.messages.entries()) {
             if (!gate.allow()) break;
-            pending = { index: index + 1, message };
-            conversation.push({ role: "user", content: message });
-            const events = await turn(
-              inst,
-              caller,
-              scenario,
-              formId,
-              conversation,
-              `cnv_eval_${slug}`,
-            );
-            const applied = await applyTurnEdits(events, saveEdit(inst, caller, formId));
-            const traced: TurnTrace = {
-              index: index + 1,
-              message,
-              calls: recorder.takeCalls(),
-              events,
-              applied,
-            };
-            turns.push(traced);
-            pending = undefined;
-            gate.charge(usageOfTurn(traced));
-            // A turn can end with a card and no words, and the route takes no empty content.
-            const reply = replyOf(traced);
-            if (reply !== "") conversation.push({ role: "assistant", content: reply });
-            const result = editResultTurn(applied);
-            if (result !== undefined) conversation.push(result);
+            // `{rep}` keeps a name the model turns into a permanent identifier unique per repetition.
+            const message = scripted.replaceAll("{rep}", String(rep));
+            ledger = await play(index + 1, message, caller);
+          }
+          if (scenario.act.undoLastTurn && formId !== null && ledger !== undefined) {
+            undone = await undoEdits(ledger.entries, saveUndo(inst, caller, formId));
+            after = await snapshot(formId);
           }
         } finally {
           if (scenario.seed.appearanceLocked) {
@@ -435,4 +655,29 @@ export async function startHarness(options: {
       await testDb.teardown();
     },
   };
+
+  /** The stored draft's two halves, which the turn's first edit's Undo restores. */
+  async function getDraftState(
+    id: string | null,
+  ): Promise<{ definition: unknown; appearance: unknown } | undefined> {
+    if (id === null) return undefined;
+    const row = await getDraft(testDb.db, FormId.parse(id));
+    return row === undefined
+      ? undefined
+      : { definition: row.definition, appearance: row.appearance ?? null };
+  }
+}
+
+/** Edits a turn emitted with no form to save them to, which no save ever ran. */
+function notRun(events: readonly AssistEvent[]): AppliedEdit[] {
+  return events.flatMap((event) =>
+    event.type === "edits"
+      ? event.edits.map((edit) => ({
+          op: edit.op,
+          outcome: "not-run" as const,
+          status: null,
+          code: null,
+        }))
+      : [],
+  );
 }

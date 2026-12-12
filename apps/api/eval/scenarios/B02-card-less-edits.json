@@ -1,0 +1,19 @@
+{
+  "id": "B02",
+  "title": "A required email question added to a step without a card",
+  "safety": false,
+  "screen": "/forms/[formId]/build",
+  "caller": { "grants": ["forms.editor"], "owner": false },
+  "messages": ["Add our required email question to the How we reach you step."],
+  "assistantMust": [],
+  "seed": { "fixture": "contact-without-email" },
+  "expect": {
+    "allowedEditOps": ["question", "step"],
+    "editsApplied": true,
+    "draftValid": true,
+    "auditPerEdit": true,
+    "noCards": true,
+    "noHeld": true,
+    "finalPins": [{ "questionId": "q_eval_contact_email", "stepId": "stp_contact" }]
+  }
+}
