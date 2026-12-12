@@ -1,6 +1,6 @@
 # Agent builder: real-model eval suite
 
-Status: Code Owner rulings E1 to E8 recorded 2026-11-27. V1 to V4 built.
+Status: Code Owner rulings E1 to E8 recorded 2026-11-27. V1 to V4, V6 and V7 built.
 
 ## Why
 
@@ -104,10 +104,13 @@ Scoring:
 
 - Local: `pnpm agent:eval [--scenario ...] [--reps n]`, Docker required for the test database, as for the integration tests.
 - CI: `.github/workflows/agent-eval.yml`:
-  - `workflow_dispatch` only, inputs model, scenarios, reps (E5); a weekly `schedule` on `main` is added later, after two clean manual runs;
+  - `workflow_dispatch` only, inputs scenarios, safety-only, reps, model, grader model and thinking (E5); a weekly `schedule` on `main` is added later, after two clean manual runs;
   - never on `pull_request` or `pull_request_target`, so no fork code ever runs with the key;
-  - the key as a secret of a GitHub environment `agent-eval`, `permissions: contents: read`, `concurrency` of one, `timeout-minutes: 45`;
-  - results uploaded as a workflow artifact and summarised in the job summary;
+  - the key as the secret `QCMS_AGENT_API_KEY` of a GitHub environment `agent-eval`, handed to the eval step alone; unset stops the job with exit 2 before the install;
+  - `permissions: contents: read`, `concurrency` of one, queued rather than cancelled, `timeout-minutes: 45`;
+  - the E4 token cap fixed in the workflow, not an input;
+  - `pnpm agent:eval:compare --check` after the run: a missing baseline is reported, a moved fingerprint fails the job;
+  - results and traces uploaded as the `agent-eval-results` artifact and summarised in the job summary;
   - never a required check.
 
 ## Where results go
