@@ -62,16 +62,15 @@ describe("agent eval workflow", () => {
     }
   });
 
-  it("checks against the committed baseline, then summarises and uploads even after a failure", () => {
+  it("checks against the committed baseline, then summarises and uploads even after a failure or the timeout", () => {
     expect(step("Check the run against the committed baseline")).toContain(
       'pnpm --silent agent:eval:compare --check "${results}"',
     );
-    for (const name of [
-      "Check the run against the committed baseline",
-      "Write the job summary",
-      "Upload the results and traces",
-    ]) {
-      expect(step(name)).toContain("if: ${{ !cancelled() && steps.eval.outcome != 'skipped' }}");
+    expect(step("Check the run against the committed baseline")).toContain(
+      "if: ${{ !cancelled() && steps.eval.outcome != 'skipped' }}",
+    );
+    for (const name of ["Write the job summary", "Upload the results and traces"]) {
+      expect(step(name)).toContain("if: ${{ always() && steps.eval.outcome != 'skipped' }}");
     }
     expect(step("Write the job summary")).toContain('>> "${GITHUB_STEP_SUMMARY}"');
     expect(step("Upload the results and traces")).toContain("uses: actions/upload-artifact@v7");

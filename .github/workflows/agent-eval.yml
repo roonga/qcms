@@ -141,18 +141,19 @@ jobs:
           exit "${rc}"
 
       - name: Write the job summary
-        if: ${{ !cancelled() && steps.eval.outcome != 'skipped' }}
+        if: ${{ always() && steps.eval.outcome != 'skipped' }}
         env:
           EVAL_EXIT: ${{ steps.eval.outputs.exit-code || 'unknown' }}
           RESULTS: ${{ steps.check.outputs.results }}
           CHECK_NOTE: ${{ steps.check.outputs.note }}
         run: |
-          node scripts/agent-eval-summary.mjs "${RESULTS}" --eval-exit "${EVAL_EXIT}" \
+          results="${RESULTS:-$(find "${QCMS_AGENT_SCRATCH_ROOT}" -name results.json -print -quit 2>/dev/null)}"
+          node scripts/agent-eval-summary.mjs "${results}" --eval-exit "${EVAL_EXIT}" \
             --check-note "${CHECK_NOTE}" --cap "${QCMS_EVAL_MAX_TOKENS}" >> "${GITHUB_STEP_SUMMARY}"
 
       # Traces hold request bodies, never headers, and the harness refuses any file carrying the key.
       - name: Upload the results and traces
-        if: ${{ !cancelled() && steps.eval.outcome != 'skipped' }}
+        if: ${{ always() && steps.eval.outcome != 'skipped' }}
         uses: actions/upload-artifact@v7
         with:
           name: agent-eval-results
