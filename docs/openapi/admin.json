@@ -306,13 +306,19 @@
             "items": {
               "$ref": "#/components/schemas/QuestionVersionView"
             }
+          },
+          "today": {
+            "type": "string",
+            "description": "The server's calendar date, YYYY-MM-DD, in the installation's QCMS_TIME_ZONE (ADR-45).",
+            "example": "2026-12-04"
           }
         },
         "required": [
           "questionId",
           "slug",
           "createdAt",
-          "versions"
+          "versions",
+          "today"
         ]
       },
       "QuestionPreviewResponse": {
@@ -333,12 +339,18 @@
           "compilerVersion": {
             "type": "string",
             "example": "0.1.0"
+          },
+          "today": {
+            "type": "string",
+            "description": "The server's calendar date, YYYY-MM-DD, in the installation's QCMS_TIME_ZONE (ADR-45).",
+            "example": "2026-12-04"
           }
         },
         "required": [
           "stepId",
           "a2uiSpecVersion",
-          "compilerVersion"
+          "compilerVersion",
+          "today"
         ]
       },
       "CreatedFormResponse": {
@@ -968,6 +980,10 @@
             "type": "string",
             "example": "0.1.0"
           },
+          "today": {
+            "type": "string",
+            "example": "2026-12-04"
+          },
           "flow": {
             "type": "object",
             "properties": {
@@ -1066,6 +1082,7 @@
           "documents",
           "compilerVersion",
           "a2uiSpecVersion",
+          "today",
           "flow"
         ]
       },

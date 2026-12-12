@@ -972,6 +972,7 @@ export function StepFlow({
               // segment order. The no-JS view passes the same tag, so the order does not
               // change at hydration.
               locale={locale}
+              today={snapshot.today}
               specVersion={snapshot.a2uiSpecVersion}
             />
           </div>

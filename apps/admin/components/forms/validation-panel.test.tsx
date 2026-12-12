@@ -137,4 +137,22 @@ describe("the validation panel states what it knows", () => {
 
     expect(html).toContain("2 things would publish but may not behave as written");
   });
+
+  it("explains a pair of date bounds the day decides, rather than showing its code", async () => {
+    const html = await render(
+      "saved",
+      [],
+      [
+        {
+          code: "DATE_BOUNDS_NOT_COMPARABLE",
+          message: "bounds not comparable without a day",
+          path: { question: "q_when" },
+        },
+      ],
+    );
+
+    expect(html).toContain('data-issue-code="DATE_BOUNDS_NOT_COMPARABLE"');
+    expect(html).toContain("cannot be compared until the day they are judged on is known");
+    expect(html).not.toContain("DATE_BOUNDS_NOT_COMPARABLE is not a problem this build");
+  });
 });

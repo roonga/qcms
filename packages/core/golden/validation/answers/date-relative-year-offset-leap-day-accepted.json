@@ -1,0 +1,19 @@
+{
+  "description": "A person born 2008-02-29 first passes an eighteen-year floor on 2026-03-01",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    },
+    "constraints": {
+      "max": { "relativeTo": "today", "offset": { "unit": "years", "amount": -18 } }
+    }
+  },
+  "value": "2008-02-29",
+  "today": "2026-03-01",
+  "expected": {
+    "ok": true,
+    "value": "2008-02-29"
+  }
+}

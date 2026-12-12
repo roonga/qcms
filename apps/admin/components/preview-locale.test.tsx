@@ -48,6 +48,7 @@ const DRAFT: DraftForm = {
 };
 
 const DRAFT_PREVIEW: DraftPreviewPayload = {
+  today: "2026-12-04",
   documents: [STEP],
   compilerVersion: "0.1.0",
   a2uiSpecVersion: "1.0.0",
@@ -73,6 +74,7 @@ const SNAPSHOT = {
 } as unknown as FormVersionSnapshot;
 
 const QUESTION_PREVIEW: PreviewDocument = {
+  today: "2026-12-04",
   stepId: STEP.stepId,
   root: STEP.root,
   a2uiSpecVersion: "1.0.0",

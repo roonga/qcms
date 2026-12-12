@@ -7,6 +7,8 @@ import {
   ALLOWED_LITERAL_COLOURS,
   catalogValues,
   checkAdminTheme,
+  colourTokenReferences,
+  definedColourTokens,
   findLiteralColours,
   literalColourFunctions,
   namesThisApp,
@@ -57,6 +59,41 @@ describe("literal colour detection", () => {
     expect(findLiteralColours("a { color: #123456; }").map((h) => h.hit)).toEqual(["#123456"]);
     expect(findLiteralColours("a { color: #5a3; }").map((h) => h.hit)).toEqual(["#5a3"]);
     expect(findLiteralColours("a { color: #12345678; }").map((h) => h.hit)).toEqual(["#12345678"]);
+  });
+});
+
+describe("colour tokens that resolve to nothing", () => {
+  it("reads the names the sheet defines", () => {
+    const sheet = ":root {\n  --color-danger-fg: red;\n  --spacing-1: 4px;\n}";
+
+    expect([...definedColourTokens(sheet)]).toEqual(["--color-danger-fg"]);
+  });
+
+  it("finds a reference in CSS and in a Tailwind arbitrary value alike", () => {
+    const refs = colourTokenReferences(
+      'a { color: var(--color-a); }\n<p className="text-(--color-b)" />',
+    );
+
+    expect(refs).toEqual([
+      { line: 1, token: "--color-a" },
+      { line: 2, token: "--color-b" },
+    ]);
+  });
+
+  it("passes over a reference that names its own fallback", () => {
+    expect(colourTokenReferences("a { outline-color: var(--color-x, var(--color-y)); }")).toEqual([
+      { line: 1, token: "--color-y" },
+    ]);
+  });
+
+  // The defect this guard exists for: a plausible but undefined name silently inherits.
+  it("reports a name the sheet does not define", () => {
+    const defined = definedColourTokens(":root {\n  --color-danger-fg: red;\n}");
+    const used = colourTokenReferences('<p className="text-(--color-text-danger)" />');
+
+    expect(used.filter(({ token }) => !defined.has(token))).toEqual([
+      { line: 1, token: "--color-text-danger" },
+    ]);
   });
 });
 

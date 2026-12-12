@@ -17,6 +17,7 @@ export {
   useQcmsField,
   useQcmsFormAction,
   useQcmsLocale,
+  useQcmsToday,
   useQcmsValues,
 } from "./field-context.tsx";
 export type {
@@ -36,6 +37,15 @@ export {
   withAuthorMessages,
 } from "./author-messages.ts";
 export type { AuthorMessages } from "./author-messages.ts";
+
+export {
+  DATE_BOUNDS_PROP,
+  DateBoundsSchema,
+  dateBoundsOf,
+  resolveRelativeDateBound,
+  withDateBounds,
+} from "./date-bounds.ts";
+export type { DateBounds, RelativeDateBound } from "./date-bounds.ts";
 
 export { qcmsPropOf, withQcmsProps } from "./qcms-props.ts";
 export type { QcmsPropSchemas } from "./qcms-props.ts";

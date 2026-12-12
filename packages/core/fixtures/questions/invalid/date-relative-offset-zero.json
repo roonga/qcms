@@ -1,0 +1,13 @@
+{
+  "description": "a relative date bound's offset amount must not be zero",
+  "expected": {
+    "code": "DATE_OFFSET_AMOUNT_ZERO",
+    "path": ["constraints", "max", "offset", "amount"]
+  },
+  "definition": {
+    "type": "date",
+    "questionId": "q_dob",
+    "label": { "en": "Date of birth" },
+    "constraints": { "max": { "relativeTo": "today", "offset": { "unit": "years", "amount": 0 } } }
+  }
+}

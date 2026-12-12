@@ -24,6 +24,31 @@ export interface ChoiceOptionView {
   readonly exclusive?: true | undefined;
 }
 
+export const DATE_OFFSET_UNITS = ["days", "months", "years"] as const;
+
+export type DateOffsetUnit = (typeof DATE_OFFSET_UNITS)[number];
+
+export interface DateOffsetView {
+  readonly unit: DateOffsetUnit;
+  readonly amount: number;
+}
+
+// A date bound the server resolves against its own calendar day, never the browser's.
+export interface RelativeDateBoundView {
+  readonly relativeTo: "today";
+  readonly offset?: DateOffsetView | undefined;
+}
+
+export type DateBoundView = string | RelativeDateBoundView;
+
+export function isRelativeDateBoundView(value: unknown): value is RelativeDateBoundView {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { relativeTo?: unknown }).relativeTo === "today"
+  );
+}
+
 // Explicit undefined represents a cleared controlled field under exactOptionalPropertyTypes.
 // forWire removes that intermediate state before sending.
 export interface ConstraintsView {
@@ -33,9 +58,9 @@ export interface ConstraintsView {
 
   readonly pattern?: string | undefined;
 
-  readonly min?: number | string | undefined;
+  readonly min?: number | string | RelativeDateBoundView | undefined;
 
-  readonly max?: number | string | undefined;
+  readonly max?: number | string | RelativeDateBoundView | undefined;
 
   readonly integer?: boolean | undefined;
   // Mutually exclusive with integer: the kernel refuses a definition carrying both.
@@ -120,6 +145,7 @@ export interface QuestionDetail {
   readonly slug: string;
   readonly createdAt: string;
   readonly versions: readonly QuestionVersion[];
+  readonly today: string;
 }
 
 export interface DefinitionIssue {
@@ -133,4 +159,5 @@ export interface PreviewDocument {
   readonly root: unknown;
   readonly a2uiSpecVersion: string;
   readonly compilerVersion: string;
+  readonly today: string;
 }

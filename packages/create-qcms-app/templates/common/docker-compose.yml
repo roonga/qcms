@@ -179,6 +179,8 @@ services:
       QCMS_ENVIRONMENTS: ${QCMS_ENVIRONMENTS:-test,prod}
       QCMS_DATABASE_URL_TEST: postgres://qcms_app_test:${QCMS_DB_APP_TEST_PASSWORD:?set QCMS_DB_APP_TEST_PASSWORD in .env}@postgres:5432/${QCMS_DB_NAME:-qcms}
       QCMS_DATABASE_URL_PROD: postgres://qcms_app_prod:${QCMS_DB_APP_PROD_PASSWORD:?set QCMS_DB_APP_PROD_PASSWORD in .env}@postgres:5432/${QCMS_DB_NAME:-qcms}
+      # The installation's calendar day, which resolves a date bound set relative to today.
+      QCMS_TIME_ZONE: ${QCMS_TIME_ZONE:-UTC}
       PORT: 3000
       # An empty endpoint starts no SDK. Keep it off the migration anchor, which starts no telemetry.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

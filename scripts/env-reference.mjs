@@ -1025,6 +1025,14 @@ export const ENV_REFERENCE = [
       "Prod-pool password for `qcms_app_prod`: DML only on `data_prod` and named control reads. Use distinct application-role passwords. See Least-privilege database roles in `docs/operations.md`.",
   },
   {
+    name: "QCMS_TIME_ZONE",
+    process: "api",
+    requirement: "optional",
+    fallback: "UTC",
+    description:
+      "IANA zone id whose calendar day resolves a date bound set relative to today, for example `Europe/London`. One installation-wide day: respondents in other zones are judged against it. Boot is refused if the id is unknown. Changing it moves every relative bound by at most a day; stored answers and locked submissions are untouched.",
+  },
+  {
     name: "QCMS_ENVIRONMENTS",
     process: "api",
     requirement: "optional",

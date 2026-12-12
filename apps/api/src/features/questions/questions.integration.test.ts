@@ -626,6 +626,38 @@ describe("GET /admin/questions/:id/versions/:v/preview (032)", () => {
     await post("/questions/q_preview_published/versions/1/publish");
   });
 
+  it("carries the server's day on the detail and the preview, neither of them stored", async () => {
+    // One app on the same database and instant, differing only in its zone: a day that
+    // is not UTC's can only have come from the configuration (ADR-45).
+    const zoned = createApp(
+      makeDeps({
+        db: testDb.db,
+        config: { ...deps.config, timeZone: "Pacific/Niue" },
+        clock: deps.clock,
+      }),
+      ADMIN_ONLY,
+      { groups: { admin: [registerAdminAuth, registerGrantCheck, registerQuestions] } },
+    );
+    const zonedGet = async (path: string): Promise<Response> =>
+      zoned.request(`/admin${path}`, { headers: authHeaders() });
+
+    for (const path of [
+      "/questions/q_preview_draft",
+      "/questions/q_preview_draft/versions/1/preview",
+    ]) {
+      const utc = await get(path);
+      expect(utc.status, path).toBe(200);
+      expect(utc.headers.get("cache-control"), path).toBe("no-store");
+      expect(((await utc.json()) as { today: string }).today, path).toBe("2026-07-20");
+
+      // The fixed instant is midnight UTC on the 20th, so a zone behind UTC is on the 19th.
+      const res = await zonedGet(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get("cache-control"), path).toBe("no-store");
+      expect(((await res.json()) as { today: string }).today, path).toBe("2026-07-19");
+    }
+  });
+
   it("previews a draft: Form → Flex → the mapped control, and no honeypot decoy", async () => {
     const res = await get("/questions/q_preview_draft/versions/1/preview");
     expect(res.status).toBe(200);
