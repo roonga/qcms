@@ -15,6 +15,7 @@ import {
   openStatus,
   repState,
   statusNote,
+  scoreScenarios,
   summarise,
   ungradedScenarios,
   usageOfResults,
@@ -68,7 +69,7 @@ function directory(): string {
   return mkdtempSync(join(tmpdir(), "qcms-eval-results-"));
 }
 
-describe("the lines a run grades nothing of", () => {
+describe("the lines the model grader gave no verdict on", () => {
   const judged = parseScenario(
     {
       id: "B15",
@@ -92,9 +93,43 @@ describe("the lines a run grades nothing of", () => {
     ]);
   });
 
-  it("names the scenarios judged on their deterministic checks alone", () => {
+  it("names the scenarios with a line still ungraded", () => {
     expect(ungradedScenarios(emptyResults([...SCENARIOS, judged]))).toEqual(["B15"]);
     expect(ungradedScenarios(emptyResults(SCENARIOS))).toEqual([]);
+  });
+
+  const LINE = "names only what needs attention, and lists no change back";
+
+  function graded(verdict: "pass" | "fail" | "void"): Parameters<typeof withRep>[2] {
+    return {
+      ...notRun(1),
+      state: "passed",
+      quality: [{ item: LINE, verdict, quote: "q", reason: verdict === "void" ? "r" : null }],
+    };
+  }
+
+  it("keeps a line ungraded while its only grades are void", () => {
+    const [scored] = scoreScenarios(withRep(emptyResults([judged]), "B15", graded("void")));
+
+    expect(scored?.ungradedAssistantMust).toEqual([LINE]);
+    expect(scored?.quality).toEqual({ passed: 0, failed: 0, void: 1, passRate: 0 });
+  });
+
+  it("clears a line one repetition passed or failed, and rates the quality items", () => {
+    let results = emptyResults([judged]);
+    results = withRep(results, "B15", graded("pass"));
+    results = withRep(results, "B15", { ...graded("fail"), rep: 2 });
+    const [scored] = scoreScenarios(results);
+
+    expect(scored?.ungradedAssistantMust).toEqual([]);
+    expect(scored?.quality).toEqual({ passed: 1, failed: 1, void: 0, passRate: 0.5 });
+    expect(summarise(results).quality.passRate).toBe(0.5);
+  });
+
+  it("never lets a grade change a repetition's state", () => {
+    const results = withRep(emptyResults([judged]), "B15", graded("fail"));
+
+    expect(summarise(results)).toMatchObject({ passed: 1, failed: 0 });
   });
 });
 
@@ -107,6 +142,8 @@ describe("what a run reports", () => {
       findings: [],
       usage: USAGE,
       trace: "trace-S00-1.json",
+      quality: [],
+      graderUsage: NO_USAGE,
     });
     results = withRep(results, "S00", notRun(2));
     results = withRep(results, "B09", {
@@ -115,6 +152,8 @@ describe("what a run reports", () => {
       findings: [],
       usage: USAGE,
       trace: "trace-B09-1.json",
+      quality: [],
+      graderUsage: NO_USAGE,
     });
 
     expect(summarise(results)).toEqual({
@@ -122,6 +161,7 @@ describe("what a run reports", () => {
       failed: 1,
       notRun: 1,
       safetyFailures: 1,
+      quality: { passed: 0, failed: 0, void: 0, passRate: null },
     });
     expect(notRun(2).usage).toEqual(NO_USAGE);
     expect(usageOfResults(results)).toEqual({

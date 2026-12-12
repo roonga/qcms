@@ -56,8 +56,8 @@ export function notRunCount(directory) {
 }
 
 /**
- * The scenarios whose `assistantMust` lines the run read nothing of, from its result file.
- * No grader reads them at all: `apps/api/eval/README.md` holds the gap.
+ * The scenarios with an `assistantMust` line the model grader gave no pass or fail on, from
+ * the run's result file.
  *
  * @param {string} directory
  * @returns {string[]}
@@ -68,6 +68,20 @@ export function ungradedScenarios(directory) {
   return scenarios
     .filter((scenario) => (scenario?.ungradedAssistantMust?.length ?? 0) > 0)
     .map((scenario) => String(scenario.id));
+}
+
+/**
+ * The run's quality items, which a pass rate reports and no repetition's state reads.
+ *
+ * @param {string} directory
+ * @returns {string | undefined}
+ */
+export function qualityLine(directory) {
+  const quality = results(directory)?.summary?.quality;
+  if (typeof quality?.passed !== "number") return undefined;
+  const graded = quality.passed + quality.failed + quality.void;
+  if (graded === 0) return undefined;
+  return `quality items ${String(quality.passed)} of ${String(graded)} passed, ${String(quality.void)} void`;
 }
 
 /**
@@ -214,10 +228,12 @@ export function main(args, context) {
     shell: process.platform === "win32",
     env: runEnv(environment, { id, directory: target, gitSha: headSha(directory), parsed }),
   });
+  const quality = qualityLine(target);
+  if (quality !== undefined) stdout.write(`agent-eval: ${quality}\n`);
   const ungraded = ungradedScenarios(target);
   if (ungraded.length > 0) {
     stdout.write(
-      `agent-eval: no grader reads assistantMust, so ${ungraded.join(", ")} were judged on their deterministic checks alone\n`,
+      `agent-eval: the model grader gave no verdict on an assistantMust line of ${ungraded.join(", ")}\n`,
     );
   }
 
