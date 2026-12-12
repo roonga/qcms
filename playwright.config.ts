@@ -84,7 +84,8 @@ export default defineConfig({
   // `.pw.ts` so Vitest, which globs `*.{test,spec}.ts`, never collects these (ADR-23).
   testMatch: "**/*.pw.ts",
   outputDir: "./apps/portal/.playwright/output",
-  globalSetup: "./apps/portal/e2e/global-setup.ts",
+  // In order: the admin warm-up signs in against the API the portal's setup boots.
+  globalSetup: ["./apps/portal/e2e/global-setup.ts", "./apps/admin/e2e/global-setup.ts"],
   globalTeardown: "./apps/portal/e2e/global-teardown.ts",
   fullyParallel: false,
   // A single `next dev` compiles routes on demand and slows sharply under concurrent

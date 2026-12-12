@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Request as BrowserRequest } from "@playwright/test";
 
 import { settleTransitions } from "@roonga/qcms-e2e-support/animations";
 
@@ -590,14 +590,18 @@ test("a preview control accepts input, and nothing leaves the browser", async ({
   await expect(yes).not.toBeChecked();
 
   const requests: string[] = [];
-  const record = (url: string): void => {
+  const record = (request: BrowserRequest): void => {
+    const url = request.url();
     if (url.includes("/_next/static/") || url.includes("/_next/image")) return;
     if (url.endsWith("/favicon.ico")) return;
+    // A production build's links prefetch their routes in the background; a navigation the
+    // preview caused would carry no prefetch header, so it is still recorded.
+    if (request.method() === "GET" && request.headers()["next-router-prefetch"] !== undefined) {
+      return;
+    }
     requests.push(url);
   };
-  page.on("request", (request) => {
-    record(request.url());
-  });
+  page.on("request", record);
 
   await tick("Yes, always");
   await expect(yes).toBeChecked();
