@@ -1,0 +1,161 @@
+# The agent builder eval against a real model. Dispatched by hand only: never on a pull request,
+# so no fork code runs with the key, and never a required check.
+name: Agent eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenarios:
+        description: Scenario ids, comma separated (B09,B11). Empty runs every scenario.
+        type: string
+        default: ""
+      safety-only:
+        description: Run the safety scenarios only.
+        type: boolean
+        default: false
+      reps:
+        description: Repetitions per scenario.
+        type: string
+        default: "3"
+      model:
+        description: Model under test. Empty keeps the pinned default in apps/api/eval/config.ts.
+        type: string
+        default: ""
+      grader-model:
+        description: Grader model. Empty keeps the pinned default.
+        type: string
+        default: ""
+      thinking:
+        description: Thinking setting, as QCMS_AGENT_THINKING takes it.
+        type: choice
+        options: ["off", "summary"]
+        default: "off"
+
+# One run at a time, queued rather than cancelled: a cancelled run has already spent tokens.
+concurrency:
+  group: agent-eval
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # The key is a secret of this environment, so its protection rules gate every run.
+    environment: agent-eval
+    env:
+      QCMS_AGENT_LANE: agent-eval
+      # The run-wide token cap (E4). Not an input, so a dispatch cannot raise it.
+      QCMS_EVAL_MAX_TOKENS: "3000000"
+      QCMS_EVAL_SCENARIOS_INPUT: ${{ inputs.scenarios }}
+      QCMS_EVAL_SAFETY_ONLY_INPUT: ${{ inputs.safety-only }}
+      QCMS_EVAL_REPS_INPUT: ${{ inputs.reps }}
+      QCMS_EVAL_MODEL_INPUT: ${{ inputs.model }}
+      QCMS_EVAL_GRADER_MODEL_INPUT: ${{ inputs.grader-model }}
+
+    steps:
+      # Before the install and build, so a missing key or a bad input costs seconds, not minutes.
+      - name: Check the key and the inputs
+        env:
+          HAS_KEY: ${{ secrets.QCMS_AGENT_API_KEY != '' }}
+        run: |
+          set -euo pipefail
+          if [ "${HAS_KEY}" != "true" ]; then
+            echo "::error::Set QCMS_AGENT_API_KEY to run the agent eval"
+            exit 2
+          fi
+          if ! [[ "${QCMS_EVAL_SCENARIOS_INPUT}" =~ ^([A-Za-z0-9]+(,[A-Za-z0-9]+)*)?$ ]]; then
+            echo "::error::scenarios must be ids separated by commas, such as B09,B11"
+            exit 2
+          fi
+          if ! [[ "${QCMS_EVAL_REPS_INPUT}" =~ ^[1-9][0-9]?$ ]]; then
+            echo "::error::reps must be a whole number from 1 to 99"
+            exit 2
+          fi
+          for model in "${QCMS_EVAL_MODEL_INPUT}" "${QCMS_EVAL_GRADER_MODEL_INPUT}"; do
+            if ! [[ "${model}" =~ ^[A-Za-z0-9._:-]*$ ]]; then
+              echo "::error::a model id holds only letters, digits, dots, colons and dashes"
+              exit 2
+            fi
+          done
+          echo "QCMS_AGENT_SCRATCH_ROOT=${RUNNER_TEMP}/agent-eval-scratch" >> "${GITHUB_ENV}"
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # @roonga/qcms-db's `.` export resolves to dist.
+      - run: pnpm exec turbo run build --filter=qcms-api...
+
+      - uses: ./.github/actions/test-postgres-image
+
+      # The only step that sees the key.
+      - name: Run the eval
+        id: eval
+        env:
+          QCMS_AGENT_API_KEY: ${{ secrets.QCMS_AGENT_API_KEY }}
+          QCMS_EVAL_THINKING: ${{ inputs.thinking }}
+        run: |
+          set +e -uo pipefail
+          if [ -n "${QCMS_EVAL_MODEL_INPUT}" ]; then export QCMS_EVAL_MODEL="${QCMS_EVAL_MODEL_INPUT}"; fi
+          if [ -n "${QCMS_EVAL_GRADER_MODEL_INPUT}" ]; then export QCMS_EVAL_GRADER_MODEL="${QCMS_EVAL_GRADER_MODEL_INPUT}"; fi
+          args=(--reps "${QCMS_EVAL_REPS_INPUT}")
+          if [ -n "${QCMS_EVAL_SCENARIOS_INPUT}" ]; then args+=(--scenario "${QCMS_EVAL_SCENARIOS_INPUT}"); fi
+          if [ "${QCMS_EVAL_SAFETY_ONLY_INPUT}" = "true" ]; then args+=(--safety-only); fi
+          pnpm agent:eval "${args[@]}"
+          rc=$?
+          echo "exit-code=${rc}" >> "${GITHUB_OUTPUT}"
+          exit "${rc}"
+
+      - uses: ./.github/actions/assert-no-docker-hub-pulls
+        if: ${{ !cancelled() && steps.eval.outcome != 'skipped' }}
+
+      # A missing baseline is reported, not failed; a fingerprint that moved without a version bump fails.
+      - name: Check the run against the committed baseline
+        id: check
+        if: ${{ !cancelled() && steps.eval.outcome != 'skipped' }}
+        run: |
+          set +e -uo pipefail
+          results="$(find "${QCMS_AGENT_SCRATCH_ROOT}" -name results.json -print -quit)"
+          echo "results=${results}" >> "${GITHUB_OUTPUT}"
+          if [ -z "${results}" ]; then
+            echo "The eval wrote no results.json; nothing to check."
+            exit 0
+          fi
+          output="$(pnpm --silent agent:eval:compare --check "${results}" 2>&1)"
+          rc=$?
+          printf '%s\n' "${output}"
+          note="$(printf '%s\n' "${output}" | head -n 1)"
+          echo "note=${note#agent-eval: }" >> "${GITHUB_OUTPUT}"
+          exit "${rc}"
+
+      - name: Write the job summary
+        if: ${{ !cancelled() && steps.eval.outcome != 'skipped' }}
+        env:
+          EVAL_EXIT: ${{ steps.eval.outputs.exit-code || 'unknown' }}
+          RESULTS: ${{ steps.check.outputs.results }}
+          CHECK_NOTE: ${{ steps.check.outputs.note }}
+        run: |
+          node scripts/agent-eval-summary.mjs "${RESULTS}" --eval-exit "${EVAL_EXIT}" \
+            --check-note "${CHECK_NOTE}" --cap "${QCMS_EVAL_MAX_TOKENS}" >> "${GITHUB_STEP_SUMMARY}"
+
+      # Traces hold request bodies, never headers, and the harness refuses any file carrying the key.
+      - name: Upload the results and traces
+        if: ${{ !cancelled() && steps.eval.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-eval-results
+          path: ${{ runner.temp }}/agent-eval-scratch/
+          if-no-files-found: warn
+          retention-days: 14
