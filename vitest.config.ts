@@ -110,6 +110,9 @@ export default defineConfig({
         test: {
           name: "tooling",
           root: REPO_ROOT,
+          // Idle-host worst case is 5.1 s (a real process-group reap in agent-loop.test.ts); six times
+          // that covers the contention that a lane running beside others produces.
+          testTimeout: 30_000,
           include: ["scripts/**/*.test.ts", ".devcontainer/**/*.test.ts"],
         },
       },
