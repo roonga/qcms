@@ -48,7 +48,11 @@ export default defineConfig({
   test: {
     ...PROJECT_DEFAULTS,
     projects: [
-      ...workspaceProjects("packages"),
+      ...workspaceProjects("packages", {
+        // Idle-host worst case is 1.5 s (the golden-corpus pattern sweep); ten times that, since the axe
+        // and conformance cases are the first to stretch under host load.
+        "@roonga/qcms-ui": { testTimeout: 15_000 },
+      }),
       ...workspaceProjects("apps", {
         // Teardowns (`testDb.teardown()`) wait on the same container host that `CONTAINER_BOOT_TIMEOUT_MS`
         // covers, so they get the same budget as the boot rather than Vitest's 10 s hook default.
