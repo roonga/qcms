@@ -34,6 +34,10 @@ services:
       TEST_PASSWORD: ${QCMS_DB_APP_TEST_PASSWORD:?set QCMS_DB_APP_TEST_PASSWORD in .env - the API's test pool connects as qcms_app_test with it}
       PROD_PASSWORD: ${QCMS_DB_APP_PROD_PASSWORD:?set QCMS_DB_APP_PROD_PASSWORD in .env - the API's prod pool connects as qcms_app_prod with it}
       MIGRATE_PASSWORD: ${QCMS_DB_MIGRATE_PASSWORD:?set QCMS_DB_MIGRATE_PASSWORD in .env - the migration connects as qcms_migrate with it}
+    # The postgres image declares a data VOLUME this one-shot client never uses; mount tmpfs over
+    # it so Compose leaves no anonymous volume behind on every up.
+    tmpfs:
+      - /var/lib/postgresql/data
     # Use psql getenv to keep passwords out of argv; quote the heredoc to prevent shell expansion.
     entrypoint:
       - sh
