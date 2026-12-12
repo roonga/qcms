@@ -36,7 +36,7 @@ const RUN = Date.now().toString(36);
 /** Where the rail, the dock and the content column fit together. */
 const WIDE = 1280;
 
-/** The tag set `e2e/a11y-axe.pw.ts` sweeps with, so the panel is measured at the same bar. */
+/** The tag set `e2e/support/axe-sweep.ts` sweeps with, so the panel is measured at the same bar. */
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 let totpSecret = "";

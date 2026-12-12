@@ -1209,7 +1209,7 @@ Repository-side facts the queue depends on:
 | Wait time to meet minimum group size       | 5 minutes                                            |
 | Required checks (existing rule, unchanged) | `verify`, `api-e2e`, `browser-e2e`, `full-stack-e2e` |
 
-Build concurrency 2 keeps two entries of about a dozen jobs each inside the runner allowance; 60 minutes clears the 30-minute `browser-e2e` shard timeout with room for queueing. The same change from a shell, which keeps every existing rule and adds or replaces only the queue rule:
+Build concurrency 2 keeps two entries of about a dozen jobs each inside the runner allowance; 60 minutes clears the 45-minute `browser-e2e` shard timeout with room for queueing. The same change from a shell, which keeps every existing rule and adds or replaces only the queue rule:
 
 ```sh
 gh api "repos/{owner}/{repo}/rulesets/19714021" \
