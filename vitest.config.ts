@@ -16,7 +16,7 @@ const PROJECT_DEFAULTS = { maxWorkers: MAX_WORKERS, fsModuleCache: false } as co
  * Use explicit projects to apply the shared worker defaults. Always supply a name so --project can select
  * the project rather than its array index.
  */
-function workspaceProjects(parent: string): object[] {
+function workspaceProjects(parent: string, overrides: Record<string, object> = {}): object[] {
   const parentDirectory = fileURLToPath(new URL(parent, import.meta.url));
   return readdirSync(parentDirectory, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -27,8 +27,8 @@ function workspaceProjects(parent: string): object[] {
       const name = String((manifest as { readonly name?: unknown }).name);
       const own = `${root}/vitest.config.ts`;
       return existsSync(own)
-        ? { extends: own, test: { name, root, ...PROJECT_DEFAULTS } }
-        : { extends: true, test: { name, root, ...PROJECT_DEFAULTS } };
+        ? { extends: own, test: { name, root, ...PROJECT_DEFAULTS, ...overrides[name] } }
+        : { extends: true, test: { name, root, ...PROJECT_DEFAULTS, ...overrides[name] } };
     });
 }
 
@@ -49,7 +49,11 @@ export default defineConfig({
     ...PROJECT_DEFAULTS,
     projects: [
       ...workspaceProjects("packages"),
-      ...workspaceProjects("apps"),
+      ...workspaceProjects("apps", {
+        // Teardowns (`testDb.teardown()`) wait on the same container host that `CONTAINER_BOOT_TIMEOUT_MS`
+        // covers, so they get the same budget as the boot rather than Vitest's 10 s hook default.
+        "qcms-api": { hookTimeout: 240_000 },
+      }),
       // Listed explicitly because `workspaceProjects` takes one config per directory,
       // so a sibling config file is invisible to it.
       {
