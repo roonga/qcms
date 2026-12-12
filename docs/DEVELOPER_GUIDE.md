@@ -755,7 +755,7 @@ Nothing prints a secret to stdout, and the sign-in password is never written any
 
 - **What it is:** scripted builder conversations run in process against a real Postgres and a real Claude model, graded structurally. It tells you whether a prompt or tool change made the builder better or worse. Scenario format, graders and trace layout: `apps/api/eval/README.md`. Design and rulings: `plan/agent-builder-eval.md`.
 - **Not `scripts/agent-review/`:** that is the browser-level review of the whole assistant by reviewers; this is the API-level builder eval. They share only the text rules in `scripts/agent-text-checks.mjs`.
-- **Not a gate:** it is never part of `pnpm verify` or required CI. Its unit tests (loader, trace readers, graders) do run under `pnpm verify`, with no key. A manual dispatch workflow runs it in CI.
+- **Not a gate:** it is never part of `pnpm verify` or required CI. Its unit tests (loader, trace readers, graders) do run under `pnpm verify`, with no key. A manual dispatch workflow (`.github/workflows/agent-eval.yml`, "Agent eval") runs it in CI. Before its first run the Code Owner must create the `agent-eval` GitHub environment and add `QCMS_AGENT_API_KEY` as its secret.
 - **Run it:** `QCMS_AGENT_API_KEY=<key> pnpm agent:eval [--scenario B09,B11] [--safety-only] [--reps 1]`. Docker is needed for the test database, as for the integration tests.
 - **Environment:**
   - `QCMS_AGENT_API_KEY`: the Anthropic key. Unset stops the command with exit 2 before any container starts; it never falls back to the fake provider. The key is never written to a result.

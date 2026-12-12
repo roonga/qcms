@@ -1,6 +1,6 @@
 # Agent builder: real-model eval suite
 
-Status: Code Owner rulings E1 to E8 recorded 2026-11-27, E9 2026-12-12. V1 to V7 built.
+Status: Code Owner rulings E1 to E8 recorded 2026-11-27, E9 2026-12-12. V1 to V8 built.
 
 ## Why
 
