@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   LOAD_PRESSURE_PER_CPU,
+  containerCensus,
   describeContainers,
   describeLoad,
   foreignSessions,
@@ -143,5 +144,65 @@ describe("renderHostLine", () => {
   it("names a reading it could not take instead of omitting it", () => {
     expect(describeLoad(undefined)).toContain("no /proc/loadavg");
     expect(describeContainers(undefined)).toContain("docker could not be asked");
+  });
+});
+
+describe("containerCensus", () => {
+  const clock = (...readings: number[]) => {
+    const queue = [...readings];
+    return () => queue.shift() ?? 0;
+  };
+
+  it("tells no Docker apart from a daemon that did not answer", () => {
+    const absent = containerCensus({ binary: undefined });
+    const overrun = containerCensus({
+      binary: "/usr/bin/docker",
+      timeoutMs: 5_000,
+      now: clock(1_000, 6_012),
+      spawn: () => ({
+        status: null,
+        stdout: "",
+        error: Object.assign(new Error("spawnSync docker ETIMEDOUT"), { code: "ETIMEDOUT" }),
+      }),
+    });
+
+    expect(absent).toEqual({ missing: "no-docker", elapsedMs: 0 });
+    expect(overrun).toEqual({ missing: "timed-out", elapsedMs: 5_012 });
+    expect(describeContainers(absent)).toBe("unknown (no docker CLI on this host)");
+    expect(describeContainers(overrun)).toBe(
+      "unknown (the daemon did not answer the census within 5012ms)",
+    );
+  });
+
+  it("reads an overrun from the clock where the platform reports no ETIMEDOUT", () => {
+    const census = containerCensus({
+      binary: "/usr/bin/docker",
+      timeoutMs: 5_000,
+      now: clock(0, 5_000),
+      spawn: () => ({ status: null, stdout: "", error: undefined }),
+    });
+    expect(census).toEqual({ missing: "timed-out", elapsedMs: 5_000 });
+  });
+
+  it("reports a quick failure as a failure, not as an overrun", () => {
+    const census = containerCensus({
+      binary: "/usr/bin/docker",
+      now: clock(0, 40),
+      spawn: () => ({ status: 1, stdout: "", error: undefined }),
+    });
+    expect(census).toEqual({ missing: "failed", elapsedMs: 40 });
+    expect(describeContainers(census)).toBe("unknown (docker ps failed after 40ms)");
+  });
+
+  it("parses an answer and counts no foreign session for a miss", () => {
+    const census = containerCensus({
+      binary: "/usr/bin/docker",
+      spawn: () => ({ status: 0, stdout: "a\ts1\nb\ts2\n", error: undefined }),
+    });
+    expect(census).toEqual({ running: 2, testcontainers: 2, sessions: 2, qcmsStacks: 0 });
+    expect(foreignSessions({ missing: "timed-out", elapsedMs: 5_000 })).toBe(0);
+    expect(hostPressure(undefined, { missing: "timed-out", elapsedMs: 5_000 }).reasons).toEqual(
+      [],
+    );
   });
 });

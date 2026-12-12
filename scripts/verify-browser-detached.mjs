@@ -25,6 +25,7 @@ import { argv, cwd, env, exit, hrtime } from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { scratchPath } from "./agent-scratch.mjs";
+import { nodeEngineRefusal } from "./node-engine.mjs";
 import {
   MAX_PORT_SEAT,
   MIN_PORT_SEAT,
@@ -56,7 +57,7 @@ export const DEFAULT_POLL_MS = 2_000;
 
 export const EXIT_USAGE = 64;
 
-/** The slice ended with the suite still running. Re-invoke; nothing has failed. */
+/** The slice ended with the suite still running. The headline says whether the log already shows a failure. */
 export const EXIT_STILL_RUNNING = 75;
 
 /** The runner process is gone and recorded no rc, so the run was SIGKILLed. */
@@ -98,7 +99,7 @@ export function validateShard(plan) {
 }
 
 /**
- * @typedef {{ mode: "start"; projects: string[]; shard?: string; passthrough: string[] }} StartArgs
+ * @typedef {{ mode: "start"; projects: string[]; shard?: string; lane?: string; passthrough: string[] }} StartArgs
  * @typedef {{ mode: "wait"; directory: string; sliceSeconds: number; tailLines: number }} WaitArgs
  * @typedef {{ mode: "stop"; directory: string }} StopArgs
  * @typedef {{ mode: "supervise"; heartbeat: string; log: string; pid: string; rc: string; releasePorts: number[]; seat?: string; repoRoot?: string; command: string[] }} SuperviseArgs
@@ -149,6 +150,10 @@ export function parseArgs(args) {
         parsed.shard = validateShard(takeValue(remaining, "--shard"));
       } else if (arg.startsWith("--shard=")) {
         parsed.shard = validateShard(arg.slice("--shard=".length));
+      } else if (arg === "--lane") {
+        parsed.lane = takeValue(remaining, "--lane");
+      } else if (arg.startsWith("--lane=")) {
+        parsed.lane = arg.slice("--lane=".length);
       } else if (arg === "--project") {
         parsed.projects.push(takeValue(remaining, "--project"));
       } else if (arg.startsWith("--project=")) {
@@ -379,6 +384,54 @@ export function tailLines(path, count) {
 }
 
 /**
+ * Playwright's `list` reporter marks each failed attempt with a leading `✘` and ends with an
+ * `N failed` summary. Under retries a `✘` is one attempt, not a verdict, hence `retried`.
+ *
+ * @param {string} path
+ * @returns {{ failed: number; retried: boolean }}
+ */
+export function failuresInLog(path) {
+  let text;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    return { failed: 0, retried: false };
+  }
+  let marks = 0;
+  let summary = 0;
+  for (const line of text.split("\n")) {
+    if (/^\s*✘\s/.test(line)) marks += 1;
+    const counted = /^\s*(\d+) failed\b/.exec(line)?.[1];
+    if (counted !== undefined) summary = Math.max(summary, Number(counted));
+  }
+  return { failed: Math.max(marks, summary), retried: /\(retry #\d+\)/.test(text) };
+}
+
+/**
+ * @param {number} sliceSeconds
+ * @param {string} directory
+ * @param {{ failed: number; retried: boolean }} failures
+ * @returns {string}
+ */
+export function stillRunningHeadline(sliceSeconds, directory, { failed, retried }) {
+  const again = `\`pnpm verify:browser:wait ${directory}\``;
+  const after = `still running after ${String(sliceSeconds)}s`;
+  if (failed === 0) return `${after}. The log shows no failed test yet: re-invoke ${again}.`;
+  const tests = `${String(failed)} failed test${failed === 1 ? "" : "s"}`;
+  if (retried) {
+    return (
+      `${after}, and the log shows ${tests}, but this run retries, so a later attempt may ` +
+      `still pass: re-invoke ${again}.`
+    );
+  }
+  return (
+    `${after}, and the log already shows ${tests}: this run cannot go green. Stop it with ` +
+    `\`pnpm verify:browser:stop ${directory}\` rather than waiting it out, or re-invoke ` +
+    `${again} to let it finish.`
+  );
+}
+
+/**
  * @param {number} ms
  * @returns {Promise<void>}
  */
@@ -492,13 +545,14 @@ export function clearDevBuilds({
  * suite itself, because the heartbeat, the rc file and the signal handler all need a
  * process that outlives the caller and knows the suite's process group.
  *
- * @param {{ command?: string[]; directory?: string; environment?: NodeJS.ProcessEnv; out?: (line: string) => void; repoRoot?: string; confirmMs?: number; platform?: NodeJS.Platform; clearDev?: typeof clearDevBuilds }} options
+ * @param {{ command?: string[]; directory?: string; environment?: NodeJS.ProcessEnv; lane?: string; out?: (line: string) => void; repoRoot?: string; confirmMs?: number; platform?: NodeJS.Platform; clearDev?: typeof clearDevBuilds; engineRefusal?: () => string | undefined }} options
  * @returns {Promise<{ code: number; directory: string; pid?: number }>}
  */
 export async function startDetached({
   command,
   directory = cwd(),
   environment = env,
+  lane,
   out = (line) => {
     process.stdout.write(`${line}\n`);
   },
@@ -506,6 +560,7 @@ export async function startDetached({
   confirmMs = START_CONFIRM_MS,
   platform = process.platform,
   clearDev = clearDevBuilds,
+  engineRefusal = nodeEngineRefusal,
 } = {}) {
   // Refused rather than ported: this needs a session of its own, a process group to
   // signal, and `/proc/<pid>/cwd`, and Windows has no equivalent of any of the three.
@@ -517,9 +572,15 @@ export async function startDetached({
     return { code: EXIT_USAGE, directory };
   }
 
+  const refusal = engineRefusal();
+  if (refusal !== undefined) {
+    out(`verify:browser:detached: refused. ${refusal}`);
+    return { code: EXIT_USAGE, directory };
+  }
+
   assertPortSeatChosen(repoRoot, "pnpm verify:browser:detached", environment[PORT_SEAT_ENV_VAR]);
 
-  const laneDirectory = scratchPath({ directory, environment });
+  const laneDirectory = scratchPath({ directory, environment, lane });
 
   // Two browser suites at one seat collide on every harness port, and the run-fresh
   // paths below would delete the live run's own log.
@@ -536,10 +597,10 @@ export async function startDetached({
   // `fresh`: the four files belong to this run, and the check above has just shown that no
   // live run owns the ones a finished run left behind.
   const paths = {
-    heartbeat: scratchPath({ directory, environment, name: RUN_FILES.heartbeat, fresh: true }),
-    log: scratchPath({ directory, environment, name: RUN_FILES.log, fresh: true }),
-    pid: scratchPath({ directory, environment, name: RUN_FILES.pid, fresh: true }),
-    rc: scratchPath({ directory, environment, name: RUN_FILES.rc, fresh: true }),
+    heartbeat: scratchPath({ directory, environment, lane, name: RUN_FILES.heartbeat, fresh: true }),
+    log: scratchPath({ directory, environment, lane, name: RUN_FILES.log, fresh: true }),
+    pid: scratchPath({ directory, environment, lane, name: RUN_FILES.pid, fresh: true }),
+    rc: scratchPath({ directory, environment, lane, name: RUN_FILES.rc, fresh: true }),
   };
 
   const suite = command ?? playwrightCommand();
@@ -1515,10 +1576,7 @@ export async function waitForRun({
     }
     if (Date.now() >= deadline) {
       drainHeartbeat();
-      withTail(
-        `still running after ${String(sliceSeconds)}s. Nothing has failed: re-invoke ` +
-          `\`pnpm verify:browser:wait ${directory}\` for another slice.`,
-      );
+      withTail(stillRunningHeadline(sliceSeconds, directory, failuresInLog(paths.log)));
       return EXIT_STILL_RUNNING;
     }
     drainHeartbeat();
@@ -1669,6 +1727,7 @@ export async function main(args, directory, environment) {
         command: playwrightCommand(parsed),
         directory,
         environment,
+        ...(parsed.lane === undefined ? {} : { lane: parsed.lane }),
       });
       return code;
     }

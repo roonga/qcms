@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "verify": "pnpm check:all && pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm test:golden-drift",
+    "verify": "node scripts/node-engine.mjs \"pnpm verify\" && pnpm check:all && pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm test:golden-drift",
     "verify:browser": "playwright test",
     "verify:browser:detached": "node scripts/verify-browser-detached.mjs start",
     "verify:browser:wait": "node scripts/verify-browser-detached.mjs wait",
