@@ -46,6 +46,10 @@ function shellRoutes(): string[] {
   return routes;
 }
 
+// Under `next dev` the first sweep is most routes' first visit, and each compiles then: about a
+// second apiece locally and two or more on CI, so a fixed budget fails once enough routes exist.
+const SWEEP_BUDGET_MS = 60_000 + shellRoutes().length * 3_000;
+
 // Match accessible names: hidden required markers alter label text, and substring labels match confirmation too.
 function field(page: Page, name: string): Locator {
   return page.getByRole("textbox", { name, exact: true });
@@ -81,6 +85,7 @@ test("first sign-in lands on the password change, BEFORE 2FA enrollment", async 
 });
 
 test("no admin route is reachable until the password is changed", async ({ page }) => {
+  test.setTimeout(SWEEP_BUDGET_MS);
   await submitSignIn(page, EMAIL);
   const routes = shellRoutes();
 
@@ -97,6 +102,7 @@ test("no admin route is reachable until the password is changed", async ({ page 
 test("no admin route is reachable by an ENROLLED account still holding the credential", async ({
   page,
 }) => {
+  test.setTimeout(SWEEP_BUDGET_MS);
   // Use an enrolled provisional account too: an unenrolled account can redirect through enrollment's duplicate guard.
   const enrolledEmail = uniqueAdminEmail("forcedpw-enrolled");
   await createTestAdmin(enrolledEmail);
