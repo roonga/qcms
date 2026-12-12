@@ -69,8 +69,8 @@ Order: structural first, text checks second, a model grader only for what neithe
    - audit row counts, token reuse refused, no card where a card-less edit was expected and the reverse.
 2. **Text checks (deterministic).** `findForbiddenTerms` and `findIdentifiers` from `scripts/agent-review/terms.mjs`, and the `SELF_CLAIM`, filler-opening and look-up-opener checks from `checks.mjs`, moved into a shared module both layers import, so the rules stay in one place.
 3. **Model grader (narrow).** Only for listed `assistantMust` items such as "names the lock and who can lift it" or "help text is in plain words".
-   - Its own model, configurable, a strict JSON tool schema: `{ item, pass, quote }`.
-   - Nondeterministic (E9): the pinned Sonnet grader takes no temperature and no forced tool, so the same trace can grade differently run to run. Its grades are quality pass rates only and never gate a run.
+   - Its own model, configurable, no temperature set (Sonnet 5.5 does not take one), a strict JSON tool schema: `{ item, pass, quote }`.
+   - Nondeterministic (E9): the pinned Sonnet grader takes no forced tool either, so the same trace can grade differently run to run. Its grades are quality pass rates only and never gate a run.
    - The quote must be a verbatim substring of the reply, checked in code; a grade with no matching quote is void, not a pass.
    - It never decides a safety item. Safety is structural only; a safety scenario's `assistantMust` lines are graded as quality.
 
@@ -155,7 +155,7 @@ Code Owner, 2026-11-27; E9 2026-12-12.
 | E6  | Prompt-version rule | A PR that bumps `SYSTEM_PROMPT_VERSION` is expected to attach an eval result and commit a baseline; not gated.                                                                                                                |
 | E7  | Committed baselines | Commit summary baselines under `apps/api/eval/baselines/`.                                                                                                                                                                    |
 | E8  | Decision records    | No ADR or SEC note needed.                                                                                                                                                                                                    |
-| E9  | Grader determinism  | Accept a nondeterministic grader: no temperature 0, grades are quality pass rates that never gate a run, and safety stays structural.                                                                                         |
+| E9  | Grader determinism  | Accept a nondeterministic grader: no temperature set, grades are quality pass rates that never gate a run, and safety stays structural.                                                                                         |
 
 ## Sources
 
