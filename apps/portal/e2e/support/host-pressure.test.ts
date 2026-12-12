@@ -201,8 +201,6 @@ describe("containerCensus", () => {
     });
     expect(census).toEqual({ running: 2, testcontainers: 2, sessions: 2, qcmsStacks: 0 });
     expect(foreignSessions({ missing: "timed-out", elapsedMs: 5_000 })).toBe(0);
-    expect(hostPressure(undefined, { missing: "timed-out", elapsedMs: 5_000 }).reasons).toEqual(
-      [],
-    );
+    expect(hostPressure(undefined, { missing: "timed-out", elapsedMs: 5_000 }).reasons).toEqual([]);
   });
 });

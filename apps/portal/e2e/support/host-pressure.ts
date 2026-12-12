@@ -195,10 +195,7 @@ export interface HostPressure {
  * the shared daemon, and a run queue well past the CPU count. Both are facts about the
  * host that the seat scheme does not partition and that no diff can cause.
  */
-export function hostPressure(
-  load: HostLoad | undefined,
-  census: CensusReading,
-): HostPressure {
+export function hostPressure(load: HostLoad | undefined, census: CensusReading): HostPressure {
   const reasons: string[] = [];
   const foreign = foreignSessions(census);
   if (foreign > 0 && answered(census)) {

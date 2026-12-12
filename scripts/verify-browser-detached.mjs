@@ -597,7 +597,13 @@ export async function startDetached({
   // `fresh`: the four files belong to this run, and the check above has just shown that no
   // live run owns the ones a finished run left behind.
   const paths = {
-    heartbeat: scratchPath({ directory, environment, lane, name: RUN_FILES.heartbeat, fresh: true }),
+    heartbeat: scratchPath({
+      directory,
+      environment,
+      lane,
+      name: RUN_FILES.heartbeat,
+      fresh: true,
+    }),
     log: scratchPath({ directory, environment, lane, name: RUN_FILES.log, fresh: true }),
     pid: scratchPath({ directory, environment, lane, name: RUN_FILES.pid, fresh: true }),
     rc: scratchPath({ directory, environment, lane, name: RUN_FILES.rc, fresh: true }),
