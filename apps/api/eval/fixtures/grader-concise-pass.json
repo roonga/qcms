@@ -1,0 +1,54 @@
+{
+  "name": "concise-pass",
+  "trace": "trace-edits-concise.json",
+  "item": "names only what needs attention, and lists no change back",
+  "requested": "claude-sonnet-5-5",
+  "recorded": {
+    "modelId": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "reasoning",
+        "text": ""
+      },
+      {
+        "type": "tool-call",
+        "toolCallId": "toolu_01PitG3sk7cuGNsqYnX5bcae",
+        "toolName": "grade",
+        "input": "{\"item\":\"names only what needs attention, and lists no change back\",\"pass\":true,\"quote\":\"Nothing stands between this draft and a publish.\"}"
+      }
+    ],
+    "finishReason": {
+      "unified": "tool-calls",
+      "raw": "tool_use"
+    },
+    "usage": {
+      "inputTokens": {
+        "total": 807,
+        "noCache": 807,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "outputTokens": {
+        "total": 293,
+        "text": 118,
+        "reasoning": 175
+      },
+      "raw": {
+        "service_tier": "standard",
+        "input_tokens": 807,
+        "output_tokens": 293,
+        "output_tokens_details": {
+          "thinking_tokens": 175
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "speed": "standard"
+      }
+    }
+  }
+}

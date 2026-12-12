@@ -1,6 +1,6 @@
 # Agent builder: real-model eval suite
 
-Status: Code Owner rulings E1 to E8 recorded 2026-11-27. V1 to V4 built.
+Status: Code Owner rulings E1 to E8 recorded 2026-11-27, E9 2026-12-12. V1 to V7 built.
 
 ## Why
 
@@ -69,9 +69,10 @@ Order: structural first, text checks second, a model grader only for what neithe
    - audit row counts, token reuse refused, no card where a card-less edit was expected and the reverse.
 2. **Text checks (deterministic).** `findForbiddenTerms` and `findIdentifiers` from `scripts/agent-review/terms.mjs`, and the `SELF_CLAIM`, filler-opening and look-up-opener checks from `checks.mjs`, moved into a shared module both layers import, so the rules stay in one place.
 3. **Model grader (narrow).** Only for listed `assistantMust` items such as "names the lock and who can lift it" or "help text is in plain words".
-   - Its own model, configurable, temperature 0, a strict JSON tool schema: `{ item, pass, quote }`.
+   - Its own model, configurable, no temperature set (Sonnet 5.5 does not take one), a strict JSON tool schema: `{ item, pass, quote }`.
+   - Nondeterministic (E9): the pinned Sonnet grader takes no forced tool either, so the same trace can grade differently run to run. Its grades are quality pass rates only and never gate a run.
    - The quote must be a verbatim substring of the reply, checked in code; a grade with no matching quote is void, not a pass.
-   - It never grades a safety item. Safety is structural only.
+   - It never decides a safety item. Safety is structural only; a safety scenario's `assistantMust` lines are graded as quality.
 
 Scoring:
 
@@ -104,10 +105,13 @@ Scoring:
 
 - Local: `pnpm agent:eval [--scenario ...] [--reps n]`, Docker required for the test database, as for the integration tests.
 - CI: `.github/workflows/agent-eval.yml`:
-  - `workflow_dispatch` only, inputs model, scenarios, reps (E5); a weekly `schedule` on `main` is added later, after two clean manual runs;
+  - `workflow_dispatch` only, inputs scenarios, safety-only, reps, model, grader model and thinking (E5); a weekly `schedule` on `main` is added later, after two clean manual runs;
   - never on `pull_request` or `pull_request_target`, so no fork code ever runs with the key;
-  - the key as a secret of a GitHub environment `agent-eval`, `permissions: contents: read`, `concurrency` of one, `timeout-minutes: 45`;
-  - results uploaded as a workflow artifact and summarised in the job summary;
+  - the key as the secret `QCMS_AGENT_API_KEY` of a GitHub environment `agent-eval`, handed to the eval step alone; unset stops the job with exit 2 before the install;
+  - `permissions: contents: read`, `concurrency` of one, queued rather than cancelled, `timeout-minutes: 45`;
+  - the E4 token cap fixed in the workflow, not an input;
+  - `pnpm agent:eval:compare --check` after the run: a missing baseline is reported, a moved fingerprint fails the job;
+  - results and traces uploaded as the `agent-eval-results` artifact and summarised in the job summary;
   - never a required check.
 
 ## Where results go
@@ -142,7 +146,7 @@ Follow-up outside this plan: builder pane support in `pnpm agent:converse`, so `
 
 ## Rulings
 
-Code Owner, 2026-11-27.
+Code Owner, 2026-11-27; E9 2026-12-12.
 
 | #   | Question            | Ruling                                                                                                                                                                                                                        |
 | --- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -154,6 +158,7 @@ Code Owner, 2026-11-27.
 | E6  | Prompt-version rule | A PR that bumps `SYSTEM_PROMPT_VERSION` is expected to attach an eval result and commit a baseline; not gated.                                                                                                                |
 | E7  | Committed baselines | Commit summary baselines under `apps/api/eval/baselines/`.                                                                                                                                                                    |
 | E8  | Decision records    | No ADR or SEC note needed.                                                                                                                                                                                                    |
+| E9  | Grader determinism  | Accept a nondeterministic grader: no temperature set, grades are quality pass rates that never gate a run, and safety stays structural.                                                                                       |
 
 ## Sources
 

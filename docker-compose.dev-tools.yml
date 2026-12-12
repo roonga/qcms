@@ -26,6 +26,10 @@ services:
       PGUSER: ${QCMS_DB_USER:-qcms}
       PGPASSWORD: ${QCMS_DB_PASSWORD:?set QCMS_DB_PASSWORD in .env}
       RO_PASSWORD: ${QCMS_DB_VIEWER_PASSWORD:?set QCMS_DB_VIEWER_PASSWORD in .env - the dev-tools overlay creates a read-only role with it}
+    # The postgres image declares a data VOLUME; this one-shot client never uses it, so mount
+    # tmpfs over it to stop Compose leaving an anonymous volume behind on every up.
+    tmpfs:
+      - /var/lib/postgresql/data
     # Use psql getenv to keep passwords out of argv; quote the heredoc to prevent shell expansion.
     # Repeat runs must rotate existing role passwords.
     entrypoint:

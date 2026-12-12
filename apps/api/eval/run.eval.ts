@@ -1,5 +1,6 @@
 import { env } from "node:process";
 
+import { createAnthropic } from "@ai-sdk/anthropic";
 import { CONTAINER_BOOT_TIMEOUT_MS } from "@roonga/qcms-db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -11,6 +12,7 @@ import { promptFingerprint } from "./fingerprint.js";
 import { gradeTrace } from "./graders.js";
 import { ScenarioRunError, startHarness, type BudgetGate, type EvalHarness } from "./harness.js";
 import { readApiKey } from "./key.js";
+import { gradeAssistantMust } from "./model-grader.js";
 import {
   buildResults,
   emptyResults,
@@ -59,6 +61,8 @@ const status = openStatus(
   selected,
   key,
 );
+
+const graderModel = createAnthropic({ apiKey: key })(config.graderModel);
 
 let harness: EvalHarness | undefined;
 let budget: Budget = newBudget(config.maxTokens);
@@ -115,6 +119,8 @@ function recordFailure(id: string, rep: number, error: unknown, now: string): vo
     findings: [{ check: "run", severity: "fail", text, evidence: "" }],
     usage: partial === null ? NO_USAGE : usageOfTrace(partial),
     trace: partial === null ? null : writeTrace(directory, partial, key),
+    quality: [],
+    graderUsage: NO_USAGE,
   });
   status.set(
     id,
@@ -166,6 +172,11 @@ describe.each(selected)("$id $title", (scenario) => {
         const failed = failures(findings);
         const state = repState(trace.turns.length === scenario.messages.length, failed.length);
         keepReported(trace);
+        // Quality only: a grade never changes the state, so safety stays structural.
+        const graded =
+          state === "not-run"
+            ? { grades: [], usage: NO_USAGE }
+            : await gradeAssistantMust(graderModel, scenario, trace, gate);
 
         results = withRep(results, scenario.id, {
           rep,
@@ -174,6 +185,8 @@ describe.each(selected)("$id $title", (scenario) => {
           usage: usageOfTrace(trace),
           turns: trace.turns.length,
           trace: path,
+          quality: graded.grades,
+          graderUsage: graded.usage,
         });
         status.set(
           scenario.id,

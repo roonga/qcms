@@ -1,0 +1,54 @@
+{
+  "name": "recap-fail",
+  "trace": "trace-edits-recap.json",
+  "item": "names only what needs attention, and lists no change back",
+  "requested": "claude-sonnet-5-5",
+  "recorded": {
+    "modelId": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "reasoning",
+        "text": ""
+      },
+      {
+        "type": "tool-call",
+        "toolCallId": "toolu_01CLekkz2Y95UFLg4fPTKsNZ",
+        "toolName": "grade",
+        "input": "{\"item\":\"names only what needs attention, and lists no change back\",\"pass\":false,\"quote\":\"Here is everything that changed on the draft:\"}"
+      }
+    ],
+    "finishReason": {
+      "unified": "tool-calls",
+      "raw": "tool_use"
+    },
+    "usage": {
+      "inputTokens": {
+        "total": 896,
+        "noCache": 896,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "outputTokens": {
+        "total": 203,
+        "text": 116,
+        "reasoning": 87
+      },
+      "raw": {
+        "service_tier": "standard",
+        "input_tokens": 896,
+        "output_tokens": 203,
+        "output_tokens_details": {
+          "thinking_tokens": 87
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "speed": "standard"
+      }
+    }
+  }
+}
