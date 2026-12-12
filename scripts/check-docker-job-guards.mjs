@@ -36,6 +36,12 @@ export const JOB_GUARDS = {
     prepull: false,
     why: "adds one label to a pull request through the API. No checkout, no container, no registry.",
   },
+  "agent-eval.yml#eval": {
+    mirror: true,
+    assert: true,
+    prepull: false,
+    why: "the agent builder eval boots a Testcontainers Postgres through @roonga/qcms-db/testing, as the API integration suites do. It builds no image.",
+  },
   "audit.yml#audit": {
     mirror: false,
     assert: false,
