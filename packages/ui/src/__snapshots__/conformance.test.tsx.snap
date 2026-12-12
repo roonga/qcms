@@ -2445,6 +2445,83 @@ exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/minima
 ]
 `;
 
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/relative-date-bounds/stp_dates and matches its accessibility tree 1`] = `
+[
+  {
+    "name": "Dates that move with today",
+    "role": "heading1",
+  },
+  {
+    "name": "Dates",
+    "role": "heading2",
+  },
+  {
+    "name": "Collection date",
+    "role": "group",
+  },
+  {
+    "name": "Driver date of birth",
+    "role": "group",
+  },
+  {
+    "name": "Last service date",
+    "role": "group",
+  },
+  {
+    "name": "Inspection due date",
+    "role": "group",
+  },
+  {
+    "name": "month, Collection date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "day, Collection date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "year, Collection date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "month, Driver date of birth",
+    "role": "spinbutton",
+  },
+  {
+    "name": "day, Driver date of birth",
+    "role": "spinbutton",
+  },
+  {
+    "name": "year, Driver date of birth",
+    "role": "spinbutton",
+  },
+  {
+    "name": "month, Last service date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "day, Last service date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "year, Last service date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "month, Inspection due date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "day, Inspection due date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "year, Inspection due date",
+    "role": "spinbutton",
+  },
+]
+`;
+
 exports[`A2UIStepRenderer conformance over the golden corpus > renders v5/repeat-count-sources/stp_drivers and matches its accessibility tree 1`] = `
 [
   {

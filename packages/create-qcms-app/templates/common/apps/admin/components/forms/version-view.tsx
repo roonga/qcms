@@ -86,6 +86,8 @@ export function VersionView({
             })}
           </p>
 
+          {/* No day is passed: this is the version as frozen, and resolving its bounds
+              against the current day would date a document nobody can change. */}
           <PreviewThemeIsland defaultTheme={defaultTheme} frameLabel={t("forms.history.frame")}>
             <A2UIStepRenderer
               document={{ stepId: step.stepId, root: step.root as A2UIStepDocument["root"] }}

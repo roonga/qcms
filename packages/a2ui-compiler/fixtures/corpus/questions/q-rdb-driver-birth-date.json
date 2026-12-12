@@ -1,0 +1,12 @@
+{
+  "type": "date",
+  "questionId": "q_rdb_driver_birth_date",
+  "label": { "en": "Driver date of birth" },
+  "required": true,
+  "constraints": {
+    "max": { "relativeTo": "today", "offset": { "unit": "years", "amount": -18 } }
+  },
+  "messages": {
+    "max": { "en": "The named driver has to be at least eighteen" }
+  }
+}

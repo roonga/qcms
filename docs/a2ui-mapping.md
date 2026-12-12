@@ -53,7 +53,7 @@ authority.
 | `shortText`                   | `TextField` (`text-field`)                                                            | `label`, `description` (help), `name` = questionId                                                                                           | `isRequired`, `minLength`, `maxLength`, `pattern`                                                               |
 | `longText`                    | `TextArea` (`text-area`)                                                              | `label`, `description` (help), `name` = questionId                                                                                           | `isRequired`, `minLength`, `maxLength`                                                                          |
 | `number`                      | `NumberField` (`number-field`)                                                        | `label`, `description`, `name`                                                                                                               | `isRequired`, `minValue`, `maxValue`, `step`: `1` when `integer`, `10^-n` for a scale of `n` decimal places     |
-| `date`                        | `DatePicker` (`date-picker`)                                                          | `label`, `description`, `name`, `granularity: "day"`                                                                                         | `isRequired`, `minValue`, `maxValue` (canonical `YYYY-MM-DD` strings)                                           |
+| `date`                        | `DatePicker` (`date-picker`)                                                          | `label`, `description`, `name`, `granularity: "day"`                                                                                         | `isRequired`, `minValue`, `maxValue` (canonical `YYYY-MM-DD` strings, literal bounds only), `dateBounds`        |
 | `boolean`                     | `RadioGroup` (`radio`) with two `Radio` children, values `"true"` / `"false"`         | `label`, `description`, `name`; child labels are the author's `yesLabel`/`noLabel` if set, else locale-resolved lexicon Yes/No text (ADR-36) | `isRequired`                                                                                                    |
 | `boolean` with `requiredTrue` | `Consent` (QCMS-owned), one checkbox inside a named group                             | `label` names the group, `description` (help), `name`, `yesLabel` labels the checkbox                                                        | `isRequired`                                                                                                    |
 | `singleChoice` (≤ 7 options)  | `RadioGroup` (`radio`) with one `Radio` per option, `value` = optionId                | `label`, `description`, `name`; child `label` from option label                                                                              | `isRequired`                                                                                                    |
@@ -319,6 +319,15 @@ the living record, and the two are kept in step:
   tasks 124 to 127 append one corpus form each. `a2uiSpecVersion` does not move, on the
   precedent above: every new compiled prop travels in a QCMS-owned wrapper prop, so no
   vendored schema moves. The current generation the corpus runner recompiles against.
+
+  Task 127 appends `relative-date-bounds` and adds the `dateBounds` wrapper prop on
+  `DatePicker`. It is emitted **only** for a bound relative to today (ADR-45), carrying
+  the bound in relative form so the compiler reads no clock and the bytes are the same on
+  any day; a literal bound still compiles to `minValue` and `maxValue` alone, which is why
+  every earlier form's document stayed byte-identical. A question mixing the two emits
+  both: the literal end as `minValue` or `maxValue`, the relative end inside `dateBounds`.
+  The renderer resolves `dateBounds` against the day the server serves and lets it win
+  over the stored literal for the same end.
 
 A future breaking change adds `golden/v6/` and appends here.
 

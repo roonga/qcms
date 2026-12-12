@@ -17,6 +17,7 @@ import { z } from "zod";
 import {
   AnswerValue,
   compileDraft,
+  DateAnswerValue,
   GroupId,
   InstanceAnswerKey,
   InstanceId,
@@ -201,13 +202,10 @@ function snapshotLoader(root: string): (ref: string) => FrozenSnapshot {
 const snapshotFor = snapshotLoader(PACKAGE_DIR);
 
 function checkAnswerScenario(file: string, scenario: z.infer<typeof AnswerScenario>): void {
-  if (scenario.today !== undefined) {
-    throw new Error(
-      `scenario answers/${file} carries "today", which no caller passes yet; task 127 wires it through`,
-    );
-  }
   const definition = questionDefinition(`answers/${file}`, scenario.definition);
-  const result = validateAnswer(definition, scenario.value);
+  const context =
+    scenario.today === undefined ? undefined : { today: DateAnswerValue.parse(scenario.today) };
+  const result = validateAnswer(definition, scenario.value, context);
   if (scenario.expected.ok) {
     if (!result.ok) {
       throw new Error(`expected a valid answer, got ${JSON.stringify(result.error)}`);
@@ -423,11 +421,23 @@ describe("the corpus runner refuses a wrong expectation", () => {
     }).toThrow();
   });
 
-  it("rejects a `today` no caller passes yet", () => {
-    const scenario = answerScenario("date-below-min.json");
+  it("rejects a relative-bound scenario run on another day", () => {
+    const scenario = answerScenario("date-relative-max-the-day-after.json");
     expect(() => {
-      checkAnswerScenario("mutated", { ...scenario, today: "2026-12-01" });
-    }).toThrow(/task 127/u);
+      checkAnswerScenario("mutated", { ...scenario, today: "2030-01-01" });
+    }).toThrow();
+  });
+
+  it("rejects a relative-bound scenario whose day is dropped", () => {
+    const scenario = answerScenario("date-relative-max-on-the-day.json");
+    expect(() => {
+      // Omitted rather than undefined, so the runner builds no context at all and the
+      // kernel meets a relative bound with no day.
+      const rest = Object.fromEntries(
+        Object.entries(scenario).filter(([key]) => key !== "today"),
+      ) as typeof scenario;
+      checkAnswerScenario("mutated", rest);
+    }).toThrow();
   });
 
   it("rejects a wrong submission error", async () => {

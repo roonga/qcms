@@ -356,6 +356,7 @@ describe("question labels resolve through the pin", () => {
       questionId: "q_name",
       slug: "name",
       createdAt: "",
+      today: "2026-12-04",
       versions: [
         {
           questionId: "q_name",
@@ -377,6 +378,7 @@ describe("question labels resolve through the pin", () => {
       questionId: "q_age",
       slug: "age",
       createdAt: "",
+      today: "2026-12-04",
       versions: [
         {
           questionId: "q_age",

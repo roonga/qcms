@@ -974,6 +974,34 @@ describe("draft preview: the dry-run compile the admin renders (034)", () => {
     expect(body.a2uiSpecVersion).not.toBe("");
   });
 
+  it("carries the server's day in the configured zone, and is never stored (ADR-45)", async () => {
+    // A second app on the same database and the same instant, differing only in its
+    // zone, so the day in the body can only have come from the configuration.
+    const zoned = createApp(
+      makeDeps({
+        db: testDb.db,
+        config: { ...deps.config, timeZone: "Pacific/Niue" },
+        clock: deps.clock,
+      }),
+      ADMIN_ONLY,
+      { groups: { admin: [registerAdminAuth, registerGrantCheck, registerForms] } },
+    );
+
+    const res = await zoned.request(`/admin/forms/${formId}/draft/preview`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ definition }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    // The fixed instant is midnight UTC on the 20th, so a zone behind UTC is still
+    // on the 19th: the day cannot be UTC's by accident.
+    expect(((await res.json()) as { today: string }).today).toBe("2026-07-19");
+
+    const utc = await preview(formId, { definition });
+    expect(((await utc.json()) as { today: string }).today).toBe("2026-07-20");
+  });
+
   it("is byte-identical to what publishing this draft would freeze (fidelity)", async () => {
     const previewed = (await (await preview(formId, { definition })).json()) as PreviewBody;
 

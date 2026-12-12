@@ -116,6 +116,54 @@ export const AUTHOR_MESSAGES_DEF = readFixture(
   "apps/api/e2e/support/fixtures/author-messages-form.json",
 );
 
+/**
+ * The compiler corpus form, read where it already lives rather than copied: a browser case over a
+ * bound relative to today has to be the same bytes the corpus froze, or the two could disagree
+ * about what was compiled.
+ */
+export const RELATIVE_DATE_DEF = readFixture(
+  "packages/a2ui-compiler/fixtures/corpus/forms/relative-date-bounds.json",
+);
+
+export const RELATIVE_DATE_GOLDEN = readFixture(
+  "packages/a2ui-compiler/golden/v5/relative-date-bounds.a2ui.json",
+) as CompiledForm;
+
+export const RELATIVE_DATE_QUESTIONS: readonly {
+  readonly questionId: string;
+  readonly slug: string;
+  readonly definition: unknown;
+}[] = [
+  {
+    questionId: "q_rdb_collection_date",
+    slug: "rdb-collection-date",
+    definition: readFixture(
+      "packages/a2ui-compiler/fixtures/corpus/questions/q-rdb-collection-date.json",
+    ),
+  },
+  {
+    questionId: "q_rdb_driver_birth_date",
+    slug: "rdb-driver-birth-date",
+    definition: readFixture(
+      "packages/a2ui-compiler/fixtures/corpus/questions/q-rdb-driver-birth-date.json",
+    ),
+  },
+  {
+    questionId: "q_rdb_last_service_date",
+    slug: "rdb-last-service-date",
+    definition: readFixture(
+      "packages/a2ui-compiler/fixtures/corpus/questions/q-rdb-last-service-date.json",
+    ),
+  },
+  {
+    questionId: "q_rdb_mot_due_date",
+    slug: "rdb-mot-due-date",
+    definition: readFixture(
+      "packages/a2ui-compiler/fixtures/corpus/questions/q-rdb-mot-due-date.json",
+    ),
+  },
+];
+
 export const AUTHOR_MESSAGES_QUESTIONS: readonly {
   readonly questionId: string;
   readonly slug: string;

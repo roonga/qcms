@@ -289,6 +289,7 @@ export interface DraftPreview {
   readonly compilerVersion: string;
   readonly a2uiSpecVersion: string;
   readonly flow: PreviewFlow;
+  readonly today: string;
 }
 
 // Show stored audit documents, never a recompilation that could differ from what respondents saw.

@@ -1,0 +1,8 @@
+{
+  "type": "date",
+  "questionId": "q_rdb_mot_due_date",
+  "label": { "en": "Inspection due date" },
+  "constraints": {
+    "min": { "relativeTo": "today", "offset": { "unit": "months", "amount": -6 } }
+  }
+}

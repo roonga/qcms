@@ -61,6 +61,7 @@ export function QuestionPreview({
           onChange={handleChange}
           // Pass the deployment locale explicitly; the renderer default may differ from the portal's controls.
           locale={previewLocale}
+          today={preview.today}
         />
       </PreviewThemeIsland>
     </div>

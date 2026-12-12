@@ -54,7 +54,11 @@ describe("ValidationMessageKey", () => {
       expect(runtime.has(key)).toBe(true);
     }
     const authorable = new Set<string>(VALIDATION_MESSAGE_KEYS);
-    expect([...runtime].filter((c) => !authorable.has(c)).sort()).toEqual(["encoding", "options"]);
+    expect([...runtime].filter((c) => !authorable.has(c)).sort()).toEqual([
+      "encoding",
+      "options",
+      "today",
+    ]);
   });
 
   it("exposes its canonical order, which projections iterate for determinism", () => {

@@ -1,0 +1,19 @@
+{
+  "description": "A date bound of today alone is inclusive of today itself",
+  "definition": {
+    "type": "date",
+    "questionId": "q_corpus_date",
+    "label": {
+      "en": "Corpus date"
+    },
+    "constraints": {
+      "max": { "relativeTo": "today" }
+    }
+  },
+  "value": "2026-12-04",
+  "today": "2026-12-04",
+  "expected": {
+    "ok": true,
+    "value": "2026-12-04"
+  }
+}

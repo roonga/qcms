@@ -300,6 +300,7 @@ export function DraftPreview({
               // Pass the deployment locale explicitly; the renderer's default may differ from the portal's controls.
               locale={previewLocale}
               headingLevelOffset={1}
+              today={state.preview.today}
             />
             {!hasVisibleQuestion(
               draft,

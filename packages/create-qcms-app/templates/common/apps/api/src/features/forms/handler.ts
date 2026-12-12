@@ -93,6 +93,7 @@ import {
   resolveHeldSteps,
   type HeldProposal,
 } from "../agent/held-proposal.js";
+import { calendarDate } from "../../clock.js";
 import type { Deps } from "../../deps.js";
 import { ApiError } from "../../errors.js";
 import { workspaceFilterNarrowedTo } from "../membership/context.js";
@@ -1527,6 +1528,7 @@ function refusedAnswers(
   flow: FlowState,
   answers: ReadonlyMap<AnswerKey, AnswerValue>,
   resolve: ResolveQuestion,
+  today: string,
 ): Record<string, { constraint: string; message: string }> {
   const refused: Record<string, { constraint: string; message: string }> = {};
   for (const entry of flow.visible) {
@@ -1534,7 +1536,7 @@ function refusedAnswers(
     const value = answers.get(key);
     const definition = resolve(entry.questionId);
     if (value === undefined || definition === undefined) continue;
-    const validated = validateAnswer(definition, value);
+    const validated = validateAnswer(definition, value, { today });
     const first = validated.ok ? undefined : validated.error[0];
     if (first !== undefined)
       refused[String(key)] = { constraint: first.constraint, message: first.message };
@@ -1604,8 +1606,10 @@ export function makePreviewDraftHandler(
     // Unreachable after a clean validation; if it ever happens it fails as an evaluation
     // that could not run rather than as a rejection with an empty issue list.
     if (!flow.ok) throw fail.previewUnavailable();
-    const refused = refusedAnswers(flow.value, present, resolve);
+    const today = calendarDate(deps.clock, deps.config.timeZone);
+    const refused = refusedAnswers(flow.value, present, resolve, today);
 
+    c.header("cache-control", "no-store");
     return c.json(
       {
         documents: compiled.documents.map((document) => ({
@@ -1614,6 +1618,7 @@ export function makePreviewDraftHandler(
         })),
         compilerVersion: compiled.compilerVersion,
         a2uiSpecVersion: compiled.a2uiSpecVersion,
+        today,
         flow: {
           visibleSteps: [...flow.value.visibleSteps],
           // The identical projection the portal's serve-step sends: a member question can be

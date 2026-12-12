@@ -27,6 +27,7 @@ import {
 } from "@roonga/qcms-db";
 import type { QuestionStatus, QuestionVersionRow } from "@roonga/qcms-db";
 
+import { calendarDate } from "../../clock.js";
 import type { Deps } from "../../deps.js";
 import { ApiError } from "../../errors.js";
 import { agentStepSite, writeAgentStep } from "../agent/audit.js";
@@ -358,12 +359,14 @@ export function makeGetQuestionHandler(deps: Deps): RouteHandler<typeof getQuest
 
     const versions = await listQuestionVersions(deps.databases.control, questionId);
 
+    c.header("cache-control", "no-store");
     return c.json(
       {
         questionId: identity.questionId,
         slug: identity.slug,
         createdAt: identity.createdAt.toISOString(),
         versions: versions.map(toVersionView),
+        today: calendarDate(deps.clock, deps.config.timeZone),
       },
       200,
     );
@@ -420,6 +423,8 @@ export function makePreviewQuestionVersionHandler(
     // over the row and needs no re-validation here.
     const questionNode = questionToNode(row.definition, previewTextResolver(locale), locale);
 
+    c.header("cache-control", "no-store");
+
     return c.json(
       {
         stepId: PREVIEW_STEP_ID,
@@ -435,6 +440,7 @@ export function makePreviewQuestionVersionHandler(
         },
         a2uiSpecVersion: A2UI_SPEC_VERSION,
         compilerVersion: COMPILER_VERSION,
+        today: calendarDate(deps.clock, deps.config.timeZone),
       },
       200,
     );

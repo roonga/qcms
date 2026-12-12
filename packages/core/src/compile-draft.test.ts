@@ -75,6 +75,10 @@ function textQ(questionId: string, extra: Record<string, unknown> = {}): Questio
   return makeQuestion({ questionId, type: "shortText", label: { en: questionId }, ...extra });
 }
 
+function dateQ(questionId: string, constraints: Record<string, unknown>): QuestionDefinition {
+  return makeQuestion({ questionId, type: "date", label: { en: questionId }, constraints });
+}
+
 function multiQ(
   questionId: string,
   optionIds: readonly string[],
@@ -979,6 +983,75 @@ describe("compileDraft - warnings (issue #123)", () => {
       }),
     ]);
     expect(at(warnings, 0).message).toContain("&&");
+  });
+
+  function dateBoundWarnings(constraints: Record<string, unknown>): readonly PublishWarning[] {
+    const draft = twoStepDraft([]);
+    return warningsOf(
+      compileDraft({
+        ...draft,
+        ...makeStore([record(boolQ("q_a")), record(dateQ("q_b", constraints))]),
+      }),
+    );
+  }
+
+  it("DATE_BOUNDS_NOT_COMPARABLE: a fixed bound paired with a relative one (ADR-45)", () => {
+    const warnings = dateBoundWarnings({ min: "2026-01-01", max: { relativeTo: "today" } });
+    expect(warnings).toEqual([
+      expect.objectContaining({
+        code: "DATE_BOUNDS_NOT_COMPARABLE",
+        path: { question: "q_b" },
+      }),
+    ]);
+  });
+
+  it("DATE_BOUNDS_NOT_COMPARABLE: two relative bounds in different units", () => {
+    const warnings = dateBoundWarnings({
+      min: { relativeTo: "today", offset: { unit: "years", amount: -1 } },
+      max: { relativeTo: "today", offset: { unit: "days", amount: 30 } },
+    });
+    expect(warnings).toEqual([
+      expect.objectContaining({
+        code: "DATE_BOUNDS_NOT_COMPARABLE",
+        path: { question: "q_b" },
+      }),
+    ]);
+  });
+
+  it("DATE_BOUNDS_NOT_COMPARABLE: the pair parse accepted because it needs the day", () => {
+    // Parse cannot order two days against one month, so publish is where the author
+    // hears about it: accepted as a definition, warned about as a window.
+    const warnings = dateBoundWarnings({
+      min: { relativeTo: "today", offset: { unit: "days", amount: 2 } },
+      max: { relativeTo: "today", offset: { unit: "months", amount: 1 } },
+    });
+    expect(warnings).toEqual([
+      expect.objectContaining({
+        code: "DATE_BOUNDS_NOT_COMPARABLE",
+        path: { question: "q_b" },
+      }),
+    ]);
+  });
+
+  it.each([
+    ["two literal bounds", { min: "2026-01-01", max: "2026-12-31" }],
+    [
+      "two relative bounds in one unit",
+      {
+        min: { relativeTo: "today", offset: { unit: "days", amount: 1 } },
+        max: { relativeTo: "today", offset: { unit: "days", amount: 90 } },
+      },
+    ],
+    [
+      "a relative bound paired with an offsetless one",
+      {
+        min: { relativeTo: "today" },
+        max: { relativeTo: "today", offset: { unit: "months", amount: 3 } },
+      },
+    ],
+    ["one bound only", { max: { relativeTo: "today" } }],
+  ])("%s is judged at parse and warns nothing", (_label, constraints) => {
+    expect(dateBoundWarnings(constraints)).toEqual([]);
   });
 
   it("a single '&' in a class reads the same under both flags and is silent", () => {

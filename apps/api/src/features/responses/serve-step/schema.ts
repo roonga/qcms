@@ -107,6 +107,16 @@ export const HeldValues = z.record(z.string(), AnswerValue).openapi({
   example: { q_at_fault_accident: true, q_accident_count: 2 },
 });
 
+/**
+ * The server's own day, never the browser's. The renderer resolves a date bound relative
+ * to today from it, so every response carrying it is `no-store` (ADR-45).
+ */
+export const ServerToday = z.string().openapi({
+  description:
+    "The server's calendar date, YYYY-MM-DD, in the installation's QCMS_TIME_ZONE (ADR-45). A date bound relative to today is drawn from this and never from the respondent's clock. Responses carrying it are no-store.",
+  example: "2026-12-04",
+});
+
 /** A step's title and its state for this session; a rule's condition never crosses. */
 export const StepRailEntry = z
   .object({
@@ -146,6 +156,7 @@ export const PinnedAppearance = z.unknown().openapi({
 export const StepResponse = z
   .object({
     step: StepDocument.nullable(),
+    today: ServerToday,
     values: HeldValues,
     appearance: PinnedAppearance,
     a2uiSpecVersion: z.string().openapi({
@@ -213,6 +224,7 @@ export const BatchAnswerRejection = z
 export const BatchAnswerResponse = z
   .object({
     step: StepDocument.nullable(),
+    today: ServerToday,
     values: HeldValues,
     appearance: PinnedAppearance,
     a2uiSpecVersion: z.string(),
@@ -255,6 +267,7 @@ export type RosterOpBody = z.infer<typeof RosterOpBody>;
 export const RosterOpResponse = z
   .object({
     step: StepDocument.nullable(),
+    today: ServerToday,
     values: HeldValues,
     appearance: PinnedAppearance,
     a2uiSpecVersion: z.string(),
