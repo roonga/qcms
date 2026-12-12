@@ -179,7 +179,7 @@ describe("containerCensus", () => {
       binary: "/usr/bin/docker",
       timeoutMs: 5_000,
       now: clock(0, 5_000),
-      spawn: () => ({ status: null, stdout: "", error: undefined }),
+      spawn: () => ({ status: null, stdout: "" }),
     });
     expect(census).toEqual({ missing: "timed-out", elapsedMs: 5_000 });
   });
@@ -188,7 +188,7 @@ describe("containerCensus", () => {
     const census = containerCensus({
       binary: "/usr/bin/docker",
       now: clock(0, 40),
-      spawn: () => ({ status: 1, stdout: "", error: undefined }),
+      spawn: () => ({ status: 1, stdout: "" }),
     });
     expect(census).toEqual({ missing: "failed", elapsedMs: 40 });
     expect(describeContainers(census)).toBe("unknown (docker ps failed after 40ms)");
@@ -197,7 +197,7 @@ describe("containerCensus", () => {
   it("parses an answer and counts no foreign session for a miss", () => {
     const census = containerCensus({
       binary: "/usr/bin/docker",
-      spawn: () => ({ status: 0, stdout: "a\ts1\nb\ts2\n", error: undefined }),
+      spawn: () => ({ status: 0, stdout: "a\ts1\nb\ts2\n" }),
     });
     expect(census).toEqual({ running: 2, testcontainers: 2, sessions: 2, qcmsStacks: 0 });
     expect(foreignSessions({ missing: "timed-out", elapsedMs: 5_000 })).toBe(0);

@@ -1,4 +1,4 @@
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 
@@ -96,7 +96,11 @@ type CensusSpawn = (
   binary: string,
   args: readonly string[],
   timeoutMs: number,
-) => Pick<SpawnSyncReturns<string>, "status" | "stdout" | "error">;
+) => {
+  readonly status: number | null;
+  readonly stdout: string | undefined;
+  readonly error?: Error | undefined;
+};
 
 const spawnCensus: CensusSpawn = (binary, args, timeoutMs) =>
   spawnSync(binary, [...args], {
