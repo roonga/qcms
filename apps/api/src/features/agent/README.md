@@ -11,6 +11,8 @@ respondent's answers.
 Operator-facing documentation (setup, provider matrix, local-model walkthrough,
 the PII boundary statement) is `docs/agent-authoring.md`.
 
+To check a prompt or tool change against a real model, use the agent builder eval: `apps/api/eval/README.md`, run with `pnpm agent:eval`. It is never part of `pnpm verify` or required CI.
+
 ## Routes
 
 | Method & path                               | Scope (SEC-5)                    | Notes                                                                                                                                                 |
