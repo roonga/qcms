@@ -105,7 +105,11 @@ describe("the history names people and places", () => {
     const markup = renderToStaticMarkup(
       <ReleaseHistory
         releases={[
-          { ...release("prod", false), releasedByEmail: "publisher@qcms.test", fromEnvironment: "test" },
+          {
+            ...release("prod", false),
+            releasedByEmail: "publisher@qcms.test",
+            fromEnvironment: "test",
+          },
           { ...release("test", false), releasedBy: "usr_e2e_seed", sequence: 2 },
         ]}
       />,

@@ -75,9 +75,9 @@ describe("the release dialog's sources", () => {
     const confirm = within(dialog).getByRole("button", {
       name: t("forms.releases.confirm", { environment: "dev" }),
     });
-    expect(confirm.hasAttribute("disabled") || confirm.getAttribute("aria-disabled") === "true").toBe(
-      true,
-    );
+    expect(
+      confirm.hasAttribute("disabled") || confirm.getAttribute("aria-disabled") === "true",
+    ).toBe(true);
   });
 
   it("warns of a rollback only for a version that environment served before", async () => {
