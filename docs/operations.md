@@ -194,13 +194,16 @@ it, or leave it on `PATH` and drop the flag.
 ```sh
 pnpm qcms:build-images -- --output ./dist-images --attestations ./dist-attestations
 pnpm qcms:scan-images -- --attestations ./dist-attestations --report ./dist-image-scan
+pnpm qcms:watch-base-image -- --report ./dist-image-scan --out ./dist-image-base-watch
 ```
 
 `--fail-on <severity>` moves the blocking floor and `--notify-on <severity>` the
 reporting floor; `--fail-on-unfixed` widens the **blocking** floor to findings with no
 published fix (it does not change reporting, which always covers both); and
-`--scanner <path>` names a grype binary that is not on `PATH`. Both output directories
-are in `.gitignore`. The scan refuses to pass
+`--scanner <path>` names a grype binary that is not on `PATH`. The base watch takes
+`--report`, `--out`, `--scanner` and `--notify-on`, and derives the base it compares
+against from `docker/api.Dockerfile` unless `--base <ref>` names one. All three output
+directories are in `.gitignore`. The scan refuses to pass
 vacuously: an SBOM listing no packages, a report with no vulnerability database behind
 it, or deb packages in the SBOM with no distro in the report each fail the run rather
 than reading as clean.
