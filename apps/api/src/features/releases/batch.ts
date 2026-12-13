@@ -298,12 +298,7 @@ async function recheckTargets(
       if (current?.version === version) throw fail.alreadyReleased(version, target.environment);
       requirePrerequisite({ workflow, releases, environment: target.environment, version });
     }
-    if (
-      target.fromEnvironment !== undefined &&
-      (version === undefined || newestIn(releases, target.fromEnvironment)?.version !== version)
-    ) {
-      throw sourceNotServing(target.fromEnvironment, candidate);
-    }
+    requireServingSource(releases, target.fromEnvironment, version, candidate);
     approvals.set(
       target.environment,
       await approvalForRelease(tx, {
@@ -316,6 +311,19 @@ async function recheckTargets(
     );
   }
   return approvals;
+}
+
+/** A draft has no source to serve it, and a named source must serve the exact version now. */
+function requireServingSource(
+  releases: readonly FormReleaseHistoryRow[],
+  source: string | undefined,
+  version: number | undefined,
+  candidate: number,
+): void {
+  if (source === undefined) return;
+  if (version === undefined || newestIn(releases, source)?.version !== version) {
+    throw sourceNotServing(source, candidate);
+  }
 }
 
 async function writeReleases(
