@@ -53,6 +53,15 @@ export function failureAfterSuccess(
 }
 
 /**
+ * The question whose save is still owed. A navigation re-posts it before moving, because
+ * the navigation's own success retires the notice: advancing over it dropped the answer
+ * and said nothing (#1079).
+ */
+export function outstandingAnswer(failure: FlowFailure | undefined): string | undefined {
+  return failure?.kind === "answer" ? failure.questionId : undefined;
+}
+
+/**
  * A count refusal (ADR-42) describes the roster as it was when Submit was pressed, so an
  * Add, a Remove or a navigation makes it stale. An answer post leaves it standing: no
  * answer changes a group's count.
