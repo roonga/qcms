@@ -479,11 +479,9 @@ async function claimContext(
   };
 }
 
-// `matchedRoutes` carries every handler this request matched, middleware included, so a
-// routed path has at least one match that is not middleware. Hono registers `use` as method
-// `ALL`, which is what tells the two apart: a route registered at a wildcard path is still a
-// route, and a `use` at a concrete path is still middleware. The policy table is deliberately
-// not consulted.
+// `matchedRoutes` carries every handler this request matched, middleware included. Hono
+// registers `use` as method `ALL`, which is what tells the two apart: a route at a wildcard
+// path is still a route. The policy table is deliberately not consulted.
 function isRoutedAdminPath(c: Parameters<MiddlewareHandler<ApiEnv>>[0], path: string): boolean {
   const matched: readonly { readonly method?: string }[] = matchedRoutes(c) ?? [];
   // An unclassifiable `/admin/` path is treated as decided by nobody, so refused.
