@@ -90,9 +90,9 @@ test.describe("without scripting", () => {
 
       await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
       await expect(page.getByTestId("error-summary")).toBeVisible();
-      await expect(page.locator('[data-qcms-field="q_annual_km"] [aria-invalid="true"]')).toHaveCount(
-        1,
-      );
+      await expect(
+        page.locator('[data-qcms-field="q_annual_km"] [aria-invalid="true"]'),
+      ).toHaveCount(1);
       await expect(km).toHaveValue("200000");
       expect((await db.latestAnswers(sessionId)).has("q_annual_km")).toBe(false);
       expect(await db.submission(sessionId)).toBeNull();
