@@ -33,13 +33,15 @@ const PROD = "prod";
 
 const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/u;
 
-function single(value: string | string[] | undefined): string | undefined {
+type QueryValue = string | string[] | undefined;
+
+function single(value: QueryValue): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
 /* A promotion link names a published version and two environments; anything else opens the wizard plain. */
 function prefillFrom(
-  query: Record<string, string | string[] | undefined>,
+  query: Record<string, QueryValue>,
   versions: readonly number[],
 ): PublishPrefill | undefined {
   const version = Number(single(query["version"]));
@@ -93,7 +95,7 @@ export default async function FormPublishPage({
   searchParams,
 }: {
   readonly params: Promise<{ formId: string }>;
-  readonly searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  readonly searchParams?: Promise<Record<string, QueryValue>>;
 }) {
   const session = await requireAdminSession();
   const { formId } = await params;
