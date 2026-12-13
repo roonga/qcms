@@ -3940,7 +3940,7 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   background-color: var(--color-background);
 }
 .qcms-combobox__control:has(.qcms-combobox__input:focus-visible) {
-  outline: 2px solid var(--color-focus, var(--color-primary));
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 1px;
 }
 .qcms-combobox__control:hover {
