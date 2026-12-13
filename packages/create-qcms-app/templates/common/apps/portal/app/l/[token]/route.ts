@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { linkErrorKind } from "@/lib/link-error";
+import { linkErrorKind } from "../../../lib/link-error";
+import { maxAgeFrom } from "../../../lib/server/cookie-options";
 import { ApiError, startLinkSession } from "@/lib/server/api";
 import { portalBaseUrl } from "@/lib/server/config";
-import { maxAgeFrom } from "@/lib/server/cookie-options";
 import { currentBasePath } from "@/lib/server/environment";
 import { writeSessionToken } from "@/lib/server/session-cookie";
 

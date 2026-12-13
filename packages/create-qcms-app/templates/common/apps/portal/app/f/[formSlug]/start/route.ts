@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { ApiError, startAnonymousSession } from "@/lib/server/api";
+import { maxAgeFrom } from "../../../../lib/server/cookie-options";
 import { portalBaseUrl } from "@/lib/server/config";
-import { maxAgeFrom } from "@/lib/server/cookie-options";
 import { isSameOriginPost } from "@/lib/server/route-helpers";
 import { writeSessionToken } from "@/lib/server/session-cookie";
 
