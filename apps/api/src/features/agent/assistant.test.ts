@@ -98,6 +98,7 @@ function contextFor(
 async function collect(
   ctx: AssistContext,
   logger: Logger = createNullLogger(),
+  agent: Partial<AgentContext> = {},
 ): Promise<AssistEvent[]> {
   const assistant = aiSdkDraftAssistant({
     model: fakeAssistantModel(),
@@ -106,7 +107,7 @@ async function collect(
   });
   const events: AssistEvent[] = [];
   for await (const event of assistant.assist(
-    builderTurnContext(ctx),
+    { ...builderTurnContext(ctx), ...agent },
     new AbortController().signal,
   )) {
     events.push(event);
@@ -383,6 +384,23 @@ describe("draft assistant tool loop (fake provider)", () => {
       }
     });
 
+    it("reports a refused proposal as refused, so the card that never came is accounted for", async () => {
+      const { ctx } = contextFor("a vehicle-insurance quote");
+      const events = await collect(ctx, createNullLogger(), {
+        propose: () =>
+          Promise.resolve({
+            ok: false,
+            reason: "Step 1 applies a draft, and this turn has proposed none.",
+          }),
+      });
+      expect(stepOutcomes(events)).toEqual([
+        ["search_question_library", "done"],
+        ["propose_draft", "done"],
+        ["propose_plan", "failed"],
+      ]);
+      expect(events.some((event) => event.type === "plan")).toBe(false);
+    });
+
     it("maps a result the executor refused to failed, and an unannounced call to nothing", () => {
       const steps = new Map([["call_1", 1]]);
       expect(toolOutcomeEvent(steps, "call_1", { accepted: false, reason: "x" })).toEqual({
@@ -390,6 +408,23 @@ describe("draft assistant tool loop (fake provider)", () => {
         step: 1,
         outcome: "failed",
       });
+      expect(toolOutcomeEvent(steps, "call_1", { proposed: false, reason: "x" })).toMatchObject({
+        outcome: "failed",
+      });
+      expect(toolOutcomeEvent(steps, "call_1", { proposed: true, proposalId: "prp_1" })).toMatchObject(
+        { outcome: "done" },
+      );
+      // False on a result that succeeded, and `projected` is the kernel's answer about a
+      // draft rather than a refused call, so none of the three is a refusal.
+      expect(
+        toolOutcomeEvent(steps, "call_1", { staged: 1, stored: false, keptBy: "apply-draft" }),
+      ).toMatchObject({ outcome: "done" });
+      expect(
+        toolOutcomeEvent(steps, "call_1", { accepted: true, saved: false, savedBy: "turn-end" }),
+      ).toMatchObject({ outcome: "done" });
+      expect(
+        toolOutcomeEvent(steps, "call_1", { projected: false, reason: "x", complete: false }),
+      ).toMatchObject({ outcome: "done" });
       expect(toolOutcomeEvent(steps, "call_1", { accepted: true })).toMatchObject({
         outcome: "done",
       });

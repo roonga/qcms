@@ -349,8 +349,15 @@ function noteToolFailure(outcome: RunOutcome, toolName: string): void {
 }
 
 /**
- * An executor that refused its input answers `accepted: false`, which is a result and
- * not a success. No text from the result or the error is forwarded.
+ * The flags a refused executor answers false. Enumerated rather than "any false flag":
+ * `stored` and `saved` are false on results that succeeded, and `projected: false` is the
+ * kernel's own answer about a draft rather than a refusal.
+ */
+const REFUSAL_FLAGS = ["accepted", "proposed"] as const;
+
+/**
+ * An executor that refused its input says so in one of {@link REFUSAL_FLAGS}, which is a
+ * result and not a success. No text from the result or the error is forwarded.
  */
 export function toolOutcomeEvent(
   toolSteps: ReadonlyMap<string, number>,
@@ -364,7 +371,7 @@ export function toolOutcomeEvent(
   const refused =
     typeof result === "object" &&
     result !== null &&
-    (result as { accepted?: unknown }).accepted === false;
+    REFUSAL_FLAGS.some((flag) => (result as Record<string, unknown>)[flag] === false);
   return { type: "tool-outcome", step, outcome: errored || refused ? "failed" : "done" };
 }
 
