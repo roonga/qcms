@@ -411,9 +411,9 @@ describe("draft assistant tool loop (fake provider)", () => {
       expect(toolOutcomeEvent(steps, "call_1", { proposed: false, reason: "x" })).toMatchObject({
         outcome: "failed",
       });
-      expect(toolOutcomeEvent(steps, "call_1", { proposed: true, proposalId: "prp_1" })).toMatchObject(
-        { outcome: "done" },
-      );
+      expect(
+        toolOutcomeEvent(steps, "call_1", { proposed: true, proposalId: "prp_1" }),
+      ).toMatchObject({ outcome: "done" });
       // False on a result that succeeded, and `projected` is the kernel's answer about a
       // draft rather than a refused call, so none of the three is a refusal.
       expect(
