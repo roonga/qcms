@@ -197,7 +197,9 @@ test("publishes a version to an environment and records it (task 065)", async ({
     .click();
   await page.waitForURL(`**/forms/${formId}/publish?**`);
   const destinations = page.getByTestId("qcms-publish-destinations");
-  await expect(destinations.getByRole("checkbox", { name: environmentLabel("prod") })).toBeChecked();
+  await expect(
+    destinations.getByRole("checkbox", { name: environmentLabel("prod") }),
+  ).toBeChecked();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByTestId("qcms-publish-from")).toContainText("test");
   await expect(page.getByTestId("qcms-publish-elsewhere")).toHaveCount(0);
@@ -217,7 +219,9 @@ test("publishes a version to an environment and records it (task 065)", async ({
   await expect(history.locator('tr[data-environment="prod"]')).toContainText("v1");
   await expect(history.locator('tr[data-environment="prod"]')).toContainText("test");
   await expect(history.locator('tr[data-environment="prod"]')).toContainText(EMAIL);
-  await expect(now.locator('tr[data-environment="test"] [data-testid="qcms-promote"]')).toHaveCount(0);
+  await expect(now.locator('tr[data-environment="test"] [data-testid="qcms-promote"]')).toHaveCount(
+    0,
+  );
   await expect(history.locator('tr[data-rollback="true"]')).toHaveCount(0);
 
   await expect(history).not.toContainText(ISO_TIMESTAMP);

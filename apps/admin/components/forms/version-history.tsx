@@ -136,19 +136,21 @@ export function VersionHistory({
                   {releasesUnread
                     ? t("forms.releases.unread")
                     : (releasedBy[String(version.version)] ?? []).length === 0
-                    ? t("forms.history.releasedNowhere")
-                    : t("forms.history.releasedIn", {
-                        environments: (releasedBy[String(version.version)] ?? [])
-                          .map(environmentLabel)
-                          .join(", "),
-                      })}
+                      ? t("forms.history.releasedNowhere")
+                      : t("forms.history.releasedIn", {
+                          environments: (releasedBy[String(version.version)] ?? [])
+                            .map(environmentLabel)
+                            .join(", "),
+                        })}
                 </td>
                 <td data-available-in={(availableIn[String(version.version)] ?? []).join(" ")}>
                   {releasesUnread
                     ? t("forms.releases.unread")
                     : (availableIn[String(version.version)] ?? []).length === 0
-                    ? t("forms.versions.availableNowhere")
-                    : (availableIn[String(version.version)] ?? []).map(environmentLabel).join(", ")}
+                      ? t("forms.versions.availableNowhere")
+                      : (availableIn[String(version.version)] ?? [])
+                          .map(environmentLabel)
+                          .join(", ")}
                 </td>
                 <td className="qcms-cell--drop">
                   {version.publishedBy ?? t("forms.versions.publisherUnknown")}

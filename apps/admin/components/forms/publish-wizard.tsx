@@ -30,11 +30,7 @@ import type {
   ReleaseReview,
   ReviewTarget,
 } from "@/lib/forms/release-candidate";
-import {
-  isRollbackTarget,
-  isTargetEligible,
-  promotionSource,
-} from "@/lib/forms/release-candidate";
+import { isRollbackTarget, isTargetEligible, promotionSource } from "@/lib/forms/release-candidate";
 import type { ReadState } from "@/lib/read-state";
 import { t, tPlural } from "@/lib/i18n/en";
 import { unexpected } from "@/lib/ops/unexpected";
@@ -445,7 +441,8 @@ export function PublishWizard({
             const wanted = result.data.targets.find(
               (target) => target.environment === prefill?.to && isTargetEligible(target),
             );
-            if (wanted !== undefined) setChosen((current) => (current.length > 0 ? current : [wanted.environment]));
+            if (wanted !== undefined)
+              setChosen((current) => (current.length > 0 ? current : [wanted.environment]));
             goTo(next);
           })
           .catch(() => {

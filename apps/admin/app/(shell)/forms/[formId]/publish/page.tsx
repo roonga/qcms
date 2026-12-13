@@ -46,7 +46,11 @@ function prefillFrom(
   if (!versions.includes(version)) return undefined;
   const environment = (name: string | undefined) =>
     name !== undefined && ENVIRONMENT_NAME.test(name) ? name : undefined;
-  return { version, from: environment(single(query["from"])), to: environment(single(query["to"])) };
+  return {
+    version,
+    from: environment(single(query["from"])),
+    to: environment(single(query["to"])),
+  };
 }
 
 /* The stored draft is the one a request still bound to it would publish. */
