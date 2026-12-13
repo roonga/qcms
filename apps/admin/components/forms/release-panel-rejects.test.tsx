@@ -166,10 +166,10 @@ describe("the source environment the panel offers", () => {
 
     await user.click(screen.getByRole("button", { name: t("forms.releases.action") }));
     const dialog = await screen.findByRole("alertdialog");
-    // The source select's trigger reads as whatever it has selected, which starts at Nowhere.
+    // Production serves v2, so the source select starts on it rather than at Nowhere.
     const trigger = within(dialog)
       .getAllByRole("button")
-      .find((button) => button.textContent === t("forms.releases.fromNone"));
+      .find((button) => button.textContent === environmentLabel("prod"));
     if (trigger === undefined) throw new Error("no source select trigger");
     await user.click(trigger);
 
