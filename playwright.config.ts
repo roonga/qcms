@@ -25,6 +25,7 @@ import {
   seatPreflight,
 } from "./apps/portal/e2e/support/port-seat.js";
 import { ensureBrowsers } from "./scripts/playwright-browsers.mjs";
+import { clearDevBuilds } from "./scripts/verify-browser-detached.mjs";
 
 // Read BEFORE the preflight, which is what sets the sentinel.
 const FIRST_LOAD = process.env[PREFLIGHT_DONE_VAR] !== "1";
@@ -69,6 +70,16 @@ if (FIRST_LOAD && PRODUCTION_SERVERS) {
   process.stdout.write("[playwright] QCMS_HARNESS_BUILD=1: serving production builds\n");
 }
 
+// A dev server started over a warm `.next-dev` can reload `/sign-in` without end, so a plain
+// run clears it the way the detached gate does, and leaves it while anything may serve from it.
+if (FIRST_LOAD && !PRODUCTION_SERVERS) {
+  clearDevBuilds({
+    note: (line) => {
+      process.stdout.write(`[playwright] ${line}\n`);
+    },
+  });
+}
+
 const MULTI_VIEWPORT_SPECS = [
   "**/kitchen-sink-flow.pw.ts",
   "**/a11y-axe.pw.ts",
@@ -84,7 +95,8 @@ export default defineConfig({
   // `.pw.ts` so Vitest, which globs `*.{test,spec}.ts`, never collects these (ADR-23).
   testMatch: "**/*.pw.ts",
   outputDir: "./apps/portal/.playwright/output",
-  globalSetup: "./apps/portal/e2e/global-setup.ts",
+  // In order: the admin warm-up signs in against the API the portal's setup boots.
+  globalSetup: ["./apps/portal/e2e/global-setup.ts", "./apps/admin/e2e/global-setup.ts"],
   globalTeardown: "./apps/portal/e2e/global-teardown.ts",
   fullyParallel: false,
   // A single `next dev` compiles routes on demand and slows sharply under concurrent

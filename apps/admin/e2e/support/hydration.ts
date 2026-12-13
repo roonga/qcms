@@ -15,11 +15,29 @@ async function scriptingDisabled(page: Page): Promise<boolean> {
   );
 }
 
+const DOCUMENT_REPLACED = /Execution context was destroyed/u;
+const REPLACEMENTS_TOLERATED = 2;
+
 // Pre-hydration interactions can be lost or overwritten; wait for the application's mount signal.
+// A dev server that compiles a route on first visit can reload the document under the wait, so
+// the wait starts over on the replacement, which has to hydrate on its own.
 export async function waitForHydration(
   page: Page,
   options: HydrationWaitOptions = {},
 ): Promise<void> {
+  for (let replaced = 0; ; replaced += 1) {
+    try {
+      await waitForMarker(page, options);
+      return;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (replaced >= REPLACEMENTS_TOLERATED || !DOCUMENT_REPLACED.test(message)) throw error;
+      await page.waitForLoadState("domcontentloaded");
+    }
+  }
+}
+
+async function waitForMarker(page: Page, options: HydrationWaitOptions): Promise<void> {
   if (await scriptingDisabled(page)) return;
   const marker = await page.waitForFunction(
     (attribute: string) => (document.documentElement.hasAttribute(attribute) ? attribute : null),
