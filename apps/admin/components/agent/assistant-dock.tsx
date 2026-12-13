@@ -187,6 +187,7 @@ export function AssistantProvider({
       announcement,
       screen: screenWithFilters(screenForPath(pathname), search ?? undefined),
       environment,
+      userId,
       composerRef,
       show: () => {
         setSheet(sheetWidth());
@@ -222,6 +223,7 @@ export function AssistantProvider({
       search,
       sheet,
       shown,
+      userId,
       width,
       working,
     ],
@@ -251,11 +253,7 @@ export function AssistantProvider({
 
   return (
     <AssistantContext.Provider value={control}>
-      <ProposalSeamProvider onReview={control.show}>
-        <ConversationProvider pathname={pathname} userId={userId}>
-          {children}
-        </ConversationProvider>
-      </ProposalSeamProvider>
+      <ProposalSeamProvider onReview={control.show}>{children}</ProposalSeamProvider>
     </AssistantContext.Provider>
   );
 }
@@ -274,7 +272,20 @@ export function AssistantButtonSlot() {
   );
 }
 
+/* The conversation wraps the panel alone: restoring it after hydration would otherwise change a
+   context above the page and make React render a streamed screen again. */
 export function AssistantPanelSlot() {
+  const control = useAssistant();
+  const pathname = usePathname();
+  if (control === undefined) return null;
+  return (
+    <ConversationProvider pathname={pathname} userId={control.userId}>
+      <AssistantPanel />
+    </ConversationProvider>
+  );
+}
+
+function AssistantPanel() {
   const control = useAssistant();
   const conversation = useConversation();
   const builder = useBuilderAssist();

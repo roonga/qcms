@@ -19,6 +19,8 @@ export interface AssistantControl {
   readonly screen: ResolvedScreen | undefined;
   /** The environment this render was served for; a switch expires a waiting card. */
   readonly environment: string;
+  /** Who the dock's conversation belongs to. */
+  readonly userId: string;
   readonly show: () => void;
   readonly close: () => void;
   readonly toggleExpanded: () => void;
