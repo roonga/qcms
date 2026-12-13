@@ -77,13 +77,17 @@ describe("the dot-file convention", () => {
 });
 
 describe("transformDockerfile", () => {
+  const MANIFESTS =
+    "COPY --parents apps/*/package.json packages/*/package.json tooling/*/package.json ./";
+
   const SOURCE = [
     "COPY package.json ./",
+    MANIFESTS,
+    "RUN pnpm install --frozen-lockfile",
     "COPY apps ./apps",
     "COPY packages ./packages",
-    "# Why tooling has to be here, in prose that explains the line below.",
+    "# Why scripts has to be here, in prose that explains the line below.",
     "COPY scripts ./scripts",
-    "COPY tooling ./tooling",
     "RUN pnpm --filter qcms-api... build",
     'LABEL org.opencontainers.image.title="qcms-api" \\',
     '      org.opencontainers.image.version="${VERSION}" \\',
@@ -94,8 +98,21 @@ describe("transformDockerfile", () => {
     const result = transformDockerfile(SOURCE, "qcms-api", "api");
     expect(result).not.toContain("COPY packages ./packages");
     expect(result).not.toContain("COPY scripts ./scripts");
-    expect(result).not.toContain("COPY tooling ./tooling");
     expect(result).toContain("COPY apps ./apps");
+  });
+
+  it("keeps the manifest copy, naming only the globs a scaffold has", () => {
+    const result = transformDockerfile(SOURCE, "qcms-api", "api");
+    expect(result).toContain("COPY --parents apps/*/package.json ./");
+    expect(result).not.toContain("packages/*/package.json");
+    expect(result).not.toContain("tooling/*/package.json");
+    // The install still runs after it, which is the whole point of the ordering.
+    expect(result.indexOf("COPY --parents")).toBeLessThan(
+      result.indexOf("RUN pnpm install --frozen-lockfile"),
+    );
+    expect(result.indexOf("RUN pnpm install --frozen-lockfile")).toBeLessThan(
+      result.indexOf("COPY apps ./apps"),
+    );
   });
 
   it("takes the comment block that explains a dropped line with it", () => {
@@ -104,11 +121,30 @@ describe("transformDockerfile", () => {
 
   it("throws when a declared monorepo-only COPY is no longer present", () => {
     // A reworded fragment must fail loudly rather than silently stop filtering.
-    const withoutTooling = SOURCE.split("\n")
-      .filter((line) => line !== "COPY tooling ./tooling")
+    const withoutScripts = SOURCE.split("\n")
+      .filter((line) => line !== "COPY scripts ./scripts")
       .join("\n");
-    expect(() => transformDockerfile(withoutTooling, "qcms-api", "api")).toThrow(
+    expect(() => transformDockerfile(withoutScripts, "qcms-api", "api")).toThrow(
       /no longer copies/,
+    );
+  });
+
+  it("throws when the manifest copy is gone, which would ship a wrong install layer", () => {
+    const withoutManifests = SOURCE.split("\n")
+      .filter((line) => line !== MANIFESTS)
+      .join("\n");
+    expect(() => transformDockerfile(withoutManifests, "qcms-api", "api")).toThrow(
+      /0 manifest copies/,
+    );
+  });
+
+  it("throws when the manifest copy names a workspace glob nobody has classified", () => {
+    const withNewGlob = SOURCE.replace(
+      MANIFESTS,
+      `${MANIFESTS.slice(0, -3)} fixtures/*/package.json ./`,
+    );
+    expect(() => transformDockerfile(withNewGlob, "qcms-api", "api")).toThrow(
+      /fixtures\/\*\/package\.json/,
     );
   });
 

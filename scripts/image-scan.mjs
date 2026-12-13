@@ -199,11 +199,18 @@ export function summarizeImage({ image, document, report }, floors) {
  */
 export const MAX_CELL_LENGTH = 200;
 
+/** C0 and C1 controls except tab, plus the bidi marks, overrides and isolates. */
+const UNRENDERABLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F؜‎‏‪-‮⁦-⁩]/g;
+
 export function escapeCell(value) {
   const flattened = String(value)
     // U+2028 and U+2029 are line separators too, and a renderer honouring them ends the
     // row as surely as a newline does.
     .replace(/[\r\n\u2028\u2029]+/g, " ")
+    // A code span does not neutralise these: a NUL truncates the cell in some readers and
+    // a bidi override reorders the text around it, so a reader is shown something other
+    // than the id that matched. Replaced rather than dropped, so their presence is visible.
+    .replace(UNRENDERABLE, "\ufffd")
     // A backtick would close the span this is about to open.
     .replaceAll("`", "'")
     // Backslashes before pipes: escaping only the pipe leaves a literal `\|` as `a\\|b`,

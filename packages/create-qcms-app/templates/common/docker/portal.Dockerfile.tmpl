@@ -9,9 +9,13 @@ COPY package.json ./
 RUN npm install --global "pnpm@$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")"
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
-COPY apps ./apps
+# Manifests before the source tree, so a source-only change reuses the install layer below.
+# A frozen install needs every workspace member's, which is pnpm-workspace.yaml's own globs.
+COPY --parents apps/*/package.json ./
 
 RUN pnpm install --frozen-lockfile
+
+COPY apps ./apps
 
 # A stable action key preserves held no-JS forms across deploys.
 # Next embeds the key in the server manifest: treat images as secrets and never share it in public images.
@@ -41,5 +45,5 @@ COPY --from=build --chown=node:node /workspace/apps/portal/.next/standalone ./
 COPY --from=build --chown=node:node /workspace/apps/portal/.next/static ./apps/portal/.next/static
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=6 CMD node -e "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=6 CMD node -e "fetch('http://127.0.0.1:3000/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 CMD ["node", "apps/portal/server.js"]

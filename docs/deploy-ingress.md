@@ -172,10 +172,10 @@ describes at launch, with mTLS documented as the enterprise upgrade.
 
 Exactly two target groups, both `HTTP` to the containers' port `3000`:
 
-| Target group | ECS service | Health check path | Why that path                                                                                                                                |
-| ------------ | ----------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| portal       | `portal`    | `/`               | The portal's root is a neutral landing page (`apps/portal/app/page.tsx`): credential-free, no database read.                                 |
-| admin        | `admin`     | `/healthz`        | A deliberately trivial liveness probe (`apps/admin/app/healthz/route.ts`): credential-free, database-free, revealing no version or build id. |
+| Target group | ECS service | Health check path | Why that path                                                                                                                                 |
+| ------------ | ----------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| portal       | `portal`    | `/healthz`        | A deliberately trivial liveness probe (`apps/portal/app/healthz/route.ts`): credential-free, database-free, revealing no version or build id. |
+| admin        | `admin`     | `/healthz`        | The same probe, from `apps/admin/app/healthz/route.ts`.                                                                                       |
 
 Both are the same paths the images' own `HEALTHCHECK` instructions use (`docker/portal.Dockerfile`,
 `docker/admin.Dockerfile`), which keeps one answer to "is this process serving HTTP" rather than

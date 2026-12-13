@@ -385,12 +385,21 @@ describe("Markdown that ends up in an issue body", () => {
     expect(escapeCell("")).toBe("``");
   });
 
-  it("caps a cell so the issue body's byte cut cannot land inside a code span", () => {
+  it("caps a cell so no one row can carry the issue body past its limit", () => {
     const long = escapeCell("x".repeat(5_000));
     expect(long.length).toBeLessThanOrEqual(MAX_CELL_LENGTH + 2);
     expect(long.startsWith("`")).toBe(true);
     expect(long.endsWith("...`")).toBe(true);
     expect(long.match(/`/g)).toHaveLength(2);
+  });
+
+  it("replaces a NUL and a bidi override, which a code span does not neutralise", () => {
+    expect(escapeCell("libc\u00006")).toBe("`libc�6`");
+    expect(escapeCell("CVE-2026-‮1000")).toBe("`CVE-2026-�1000`");
+    expect(escapeCell("a⁦b⁩c")).toBe("`a�b�c`");
+    expect(escapeCell("‏deb")).toBe("`�deb`");
+    // Tab is not one of them: it changes no reading order and ends no row.
+    expect(escapeCell("a\tb")).toBe("`a\tb`");
   });
 
   it("never cuts a capped cell on a lone backslash, which would escape the fence", () => {

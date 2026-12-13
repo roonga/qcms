@@ -7,13 +7,15 @@ COPY package.json ./
 RUN npm install --global "pnpm@$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")"
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
+# Manifests before the source tree, so a source-only change reuses the install layer below.
+# A frozen install needs every workspace member's, which is pnpm-workspace.yaml's own globs.
+COPY --parents apps/*/package.json packages/*/package.json tooling/*/package.json ./
+
+RUN pnpm install --frozen-lockfile
+
 COPY apps ./apps
 COPY packages ./packages
 COPY scripts ./scripts
-# Frozen installs need every workspace manifest even when deploy prunes it from the runtime image.
-COPY tooling ./tooling
-
-RUN pnpm install --frozen-lockfile
 RUN pnpm --filter qcms-api... build
 # --prod retains tooling supplied as optional peers; --no-optional keeps it out.
 # Non-legacy deploy requires a workspace injection mode this repository does not use.

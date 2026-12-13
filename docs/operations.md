@@ -56,9 +56,11 @@ can see from outside:
   are read from `HOSTNAME` and `PORT`, which the images set to `0.0.0.0` and `3000`.
   Overriding `PORT` moves the listener, and the image's own `HEALTHCHECK` still dials
   3000, so move the published port instead (`QCMS_PORTAL_PORT`, `QCMS_ADMIN_PORT`).
-- **The front-end images are roughly a quarter of their previous size**, because what
-  used to reach the runtime stage was a pruned production install of the whole app
-  plus every byte of `.next`, cache included.
+- **The front-end images are roughly a third of their previous size** - 0.31 for the
+  portal and 0.28 for the admin, as #291 measured them - because what used to reach the
+  runtime stage was a pruned production install of the whole app plus every byte of
+  `.next`, cache included. "A quarter" stood here until issue #876 and was below both
+  measurements.
 
 Nothing else about the contract moved: the same variables, the same port, the same
 non-root user, the same healthcheck paths in the table below.
@@ -114,11 +116,26 @@ not - also lands in a `security`-labeled issue titled "Image vulnerability scan 
 (scheduled run)", updated by comment rather than duplicated, as the `pnpm audit` run
 does. Two things about it are worth knowing before you wait on one. A week in which the
 reported set has not moved posts **nothing**: the job compares a digest of that set
-against the last digest **it** posted, which it finds by scanning the issue body and
-every comment for its own marker and taking the last one. So a comment from the job
-means the answer changed rather than that a Monday passed, and your own notes on the
-thread in between do not disturb that. And a week in which the scan failed outright
-posts that fact, so silence never means "the scan broke".
+against the last digest **it** posted, which it finds by reading the marker out of the
+issue body and every comment **written by `github-actions[bot]`**, and taking the last
+one. The author check is the load-bearing half and not a tidiness one (issue #971): this
+repository is public, the reported set is computed from public inputs, so a marker read
+from anybody's comment would let a third party suppress one week's reminder by posting
+next week's digest. So a comment from the job means the answer changed rather than that a
+Monday passed, and your own notes on the thread in between do not disturb that. And a
+week in which the scan failed outright posts that fact, so silence never means "the scan
+broke".
+
+**The trixie line in that issue.** Below the finding tables the same issue carries one
+section answering whether a move to the trixie base would clear the findings this
+distribution has no fix for: per advisory id, whether that base is free of it, carries it
+with a published fix, or carries it unfixed too (issue #969). It is the `base-watch` job,
+scheduled only, reading the base straight from the registry; `pnpm qcms:watch-base-image
+-- --report ./dist-image-scan` runs the same comparison locally after a scan. Its verdict
+is part of the digest the silence turns on, so a week in which only that answer moved
+still posts. When it reports nothing left unfixed in that base, that is the trigger the
+standing instruction of 2026-09-19 names and the signal to open a base-move lane; it
+blocks nothing and is in no required check.
 
 **What turns the job red.** A finding at or above `critical` **that has a published
 fix**, and the job exits `2` when that happens against `1` when the scan could not be
@@ -164,7 +181,7 @@ that section. The job is not a required check, so a red scan never blocks a merg
 
 | The finding is against                                                    | It is cleared by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a `deb` package                                                           | a base-image digest bump. Dependabot's `docker` ecosystem opens it; the digest sits beside the tag in each `docker/*.Dockerfile`, and all three move together.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| a `deb` package                                                           | a base-image digest bump. Dependabot's `docker` ecosystem opens it; the digest sits beside the tag in each `docker/*.Dockerfile`, and all three move together. Check first that there is one to make: `docker buildx imagetools inspect node:26-bookworm-slim` resolves the tag, and when it resolves to the digest already pinned, a bump is not an available remedy that week (measured so on 2026-12-14, issue #969).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | a `deb` package Debian has fixed and no published base digest carries yet | an `--only-upgrade` of that one package in each runtime stage. **No such layer is in the tree today** (issue #969): `perl-base` carried one between 2026-10-10 and 2026-10-24 under the Code Owner ruling of 2026-10-10 (issue #1047), which covered that package only, and it was deleted when a published digest brought the fix in. A second package needs its own ruling. Check the position first, in one command, with `docker run --rm node:26-bookworm-slim sh -c 'apt-get update -qq && dpkg -l <package> && apt-cache policy <package>'`. **The `apt-get update` is load-bearing**: the image ships no apt lists, so `apt-cache policy` alone reports the installed version as the candidate and names no `bookworm-security` source, which reads as the opposite of the finding. Such a layer is only justified while the candidate is above the installed version, and it is deleted once a digest bump brings the fix in. |
 | an `npm` package under `/usr/local/lib/node_modules/npm`                  | the same base-image bump. That is npm's own bundled tree, shipped by the Node image, and no change to this workspace's dependencies can reach it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | an `npm` package in the application tree                                  | a dependency bump, or a targeted entry in CONTRIBUTING > Security overrides, which is the removal-condition ledger for one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -317,8 +334,14 @@ front ends have no database of their own to probe:
 | Image         | Healthcheck target |
 | ------------- | ------------------ |
 | `qcms-api`    | `/ready`           |
-| `qcms-portal` | `/`                |
+| `qcms-portal` | `/healthz`         |
 | `qcms-admin`  | `/healthz`         |
+
+Both front ends answer `GET /healthz` with a bare `ok`: no credential, no database read, and no
+version, build id or environment in the body. The portal gained
+one in issue #876; before that its healthcheck dialled `/`, which is a rendered page and so a
+larger surface than the question "is this process serving HTTP" needs. `/` still answers, so an
+operator's existing probe keeps working.
 
 ## Logs
 
