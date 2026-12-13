@@ -15,6 +15,7 @@ const PROD_TARGET = {
   currentSequence: 4,
   closed: false,
   evidence: [],
+  promotableFrom: [],
   blockers: [],
   twoPerson: { applies: true, refusedAsAuthor: false, heldForApproval: false },
   protected: true,

@@ -22,6 +22,7 @@ function review(heldForApproval: boolean): ReleaseReview {
         currentSequence: 2,
         closed: false,
         evidence: [],
+        promotableFrom: [],
         blockers: [],
         twoPerson: { applies: true, refusedAsAuthor: false, heldForApproval },
         protected: true,
