@@ -119,7 +119,7 @@ export function EnvironmentSummary({
                       targets.map((target) => (
                         <Link
                           key={target}
-                          className="qcms-text-link block"
+                          className="qcms-text-link block whitespace-nowrap"
                           data-testid="qcms-promote"
                           data-to={target}
                           href={promoteHref(promoteFormId, released.version, name, target)}
