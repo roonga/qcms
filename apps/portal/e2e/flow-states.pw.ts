@@ -9,11 +9,12 @@ import {
   checkOption,
   chooseRadio,
   continueStep,
+  dateParts,
+  dateSegmentOrder,
   enterDate,
   fillText,
   startKitchenSink,
   stepServed,
-  toggleOption,
 } from "./support/kitchen-sink.js";
 
 import type { Page } from "@playwright/test";
@@ -322,34 +323,34 @@ test("a Continue re-posts every save the outage took, in order (#1079)", async (
   const { kitchenSinkSlug, databaseUrl } = readFixtures();
   await startKitchenSink(page, kitchenSinkSlug);
   const sessionId = sessionIdOf(page.url());
-  await fillText(page, KS.fullName, "Ada Lovelace");
-  await enterDate(page, "05171990");
-  await continueStep(page);
-  await chooseRadio(page, "No");
 
   let outage = true;
-  const owed = ["q_optional_cover", "q_extra_detail"];
+  const owed = ["q_full_name", "q_dob"];
   const posted: string[] = [];
   await page.route("**/answers", async (route) => {
-    const body = JSON.parse(route.request().postData() ?? "{}") as { questionId?: string };
-    const questionId = body.questionId ?? "";
-    if (outage && owed.includes(questionId)) {
+    const questionId =
+      (JSON.parse(route.request().postData() ?? "{}") as { questionId?: string }).questionId ?? "";
+    if (outage) {
       await route.fulfill({ status: 503, body: "" });
       return;
     }
-    if (owed.includes(questionId)) posted.push(questionId);
+    posted.push(questionId);
     await route.continue();
   });
 
-  const coverRefused = answerRefused(page);
-  await toggleOption(page, "Breakdown");
+  const nameRefused = answerRefused(page);
+  await page.getByRole("textbox", { name: KS.fullName }).fill("Ada Lovelace");
   await blurActive(page);
-  await coverRefused;
+  await nameRefused;
 
-  const detailRefused = answerRefused(page);
-  await page.getByRole("textbox", { name: KS.extraDetail }).fill("Kerbed a wheel");
+  const dobRefused = answerRefused(page);
+  const group = page.getByRole("group", { name: KS.dob });
+  const order = await dateSegmentOrder(group);
+  const parts = dateParts("05171990");
+  await group.getByRole("spinbutton", { name: new RegExp(order[0] ?? "month", "i") }).click();
+  await page.keyboard.type(order.map((part) => parts[part]).join(""));
   await blurActive(page);
-  await detailRefused;
+  await dobRefused;
   await expect(page.getByTestId("flow-failure")).toBeVisible();
 
   outage = false;
@@ -357,15 +358,15 @@ test("a Continue re-posts every save the outage took, in order (#1079)", async (
   await page.getByTestId("primary-action").click();
   await served;
 
-  await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Driving history" })).toBeVisible();
   await expect(page.getByTestId("flow-failure")).toHaveCount(0);
   expect(posted).toEqual(owed);
 
   const db = await openDb(databaseUrl);
   try {
     const answers = await db.latestAnswers(sessionId);
-    expect(answers.get("q_extra_detail")).toBe("Kerbed a wheel");
-    expect(answers.get("q_optional_cover")).toEqual(["breakdown"]);
+    expect(answers.get("q_full_name")).toBe("Ada Lovelace");
+    expect(answers.get("q_dob")).toBe("1990-05-17");
   } finally {
     await db.close();
   }
