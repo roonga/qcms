@@ -74,6 +74,10 @@ function wrapTab(event: ReactKeyboardEvent<HTMLDivElement>): void {
   (event.shiftKey ? last : first).focus();
 }
 
+function sheetWidth(): boolean {
+  return window.matchMedia("(max-width: 1023.9px)").matches;
+}
+
 export function AssistantProvider({
   initial,
   secureCookies,
@@ -103,16 +107,19 @@ export function AssistantProvider({
   const sidebar = useSidebar();
   const hold = sidebar.hold;
 
+  /* Read only while open: a context change before a streamed Suspense boundary hydrates makes
+     React render that boundary again on the client, beside its still-hidden server copy. */
   useEffect(() => {
+    if (!open) return undefined;
     const read = (): void => {
-      setSheet(window.matchMedia("(max-width: 1023.9px)").matches);
+      setSheet(sheetWidth());
     };
     read();
     window.addEventListener("resize", read);
     return () => {
       window.removeEventListener("resize", read);
     };
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     const apply = (): void => {
@@ -131,7 +138,7 @@ export function AssistantProvider({
   // The content column keeps its minimum and the dock gives way, so no width can scroll the page sideways.
   useEffect(() => {
     const body = document.querySelector<HTMLElement>(".qcms-shell-body");
-    if (body === null) return undefined;
+    if (!open || body === null) return undefined;
     const measure = (): void => {
       const rail = document.querySelector<HTMLElement>(".qcms-rail");
       const reserve = (rail?.getBoundingClientRect().width ?? 0) + PANEL_CONTENT_MIN_WIDTH;
@@ -182,6 +189,7 @@ export function AssistantProvider({
       environment,
       composerRef,
       show: () => {
+        setSheet(sheetWidth());
         setOpen(true);
         remember({ open: true, width });
       },
