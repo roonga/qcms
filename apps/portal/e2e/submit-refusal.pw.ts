@@ -76,6 +76,59 @@ test("a Submit refusal lands on the step holding the failing question, scripted"
   await expect(summary).toHaveCount(0);
 });
 
+/**
+ * Re-entering the value another tab retracted is the gesture a respondent reaches for,
+ * so the page must hold neither that value nor the record of having posted it: a commit
+ * carrying either is deduped away before it is sent.
+ */
+test("a Submit refusal clears the value the API no longer holds", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 422, url: /\/submit$/ });
+  const { kitchenSinkSlug } = readFixtures();
+
+  await advanceToCoverStep(page, kitchenSinkSlug);
+  await chooseSingleChoice(page, "Standard");
+  await chooseFromSelect(page, "q_body_type", "Wagon");
+  await expect(page.getByTestId("primary-action")).toHaveText("Submit");
+
+  const sessionId = new URL(page.url()).pathname.split("/")[2] ?? "";
+  const other = await page.context().newPage();
+  try {
+    await other.goto(`/s/${sessionId}?step=0`);
+    await waitForHydration(other);
+    await clearText(other, KS.fullName);
+  } finally {
+    await other.close();
+  }
+
+  const refused = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/submit"),
+  );
+  await page.getByTestId("primary-action").click();
+  expect((await refused).status()).toBe(422);
+
+  const field = page.getByRole("textbox", { name: KS.fullName });
+  await expect(page.getByTestId("error-summary")).toContainText(KS.fullName);
+  // Blank, because that is what the server holds: the field no longer shows an answer
+  // beside a message saying it needs one.
+  await expect(field).toHaveValue("");
+
+  // The value that was there before the other tab cleared it posts like any other.
+  const posted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/answers"),
+  );
+  await field.fill("Ada Lovelace");
+  await field.blur();
+  expect((await posted).status()).toBe(200);
+  await expect(page.getByTestId("error-summary")).toHaveCount(0);
+});
+
 // Unreachable until a bound relative to today refuses at Submit what answer-save took,
 // so the refusal is served to the portal rather than provoked.
 test("a Submit refusal carries the kernel's message to the field it names", async ({

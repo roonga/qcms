@@ -37,6 +37,33 @@ test("a valid link into a closed form shows the closed explanation", async ({ pa
   await expect(page.getByText("This form is not accepting responses")).toBeVisible();
 });
 
+/**
+ * The two kinds no browser can provoke, because their cause is between the portal and
+ * the API: the screens are read here, and the code-to-kind map that reaches them in
+ * `apps/portal/lib/link-error.test.ts`.
+ */
+test("a link the portal could not check does not claim it is invalid", async ({ page }) => {
+  await page.goto("/link-error?kind=unavailable");
+  await expect(page.getByRole("heading", { name: "We could not check your link" })).toBeVisible();
+  await expect(
+    page.getByText("We could not check your link just now. Try again in a moment."),
+  ).toBeVisible();
+  await expect(page.getByText("This link is not valid")).toHaveCount(0);
+});
+
+test("a link needing a challenge says what it needs", async ({ page }) => {
+  await page.goto("/link-error?kind=challenge");
+  await expect(
+    page.getByRole("heading", { name: "We could not confirm this request" }),
+  ).toBeVisible();
+  await expect(page.getByText("This link is not valid")).toHaveCount(0);
+});
+
+test("an unrecognised kind stays on the not-valid page", async ({ page }) => {
+  await page.goto("/link-error?kind=constructor");
+  await expect(page.getByText("This link is not valid")).toBeVisible();
+});
+
 test("an unreadable link shows the not-valid page", async ({ page }) => {
   const { invalidToken } = readFixtures();
   await page.goto(`/l/${invalidToken}`);

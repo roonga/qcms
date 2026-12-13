@@ -12,7 +12,9 @@ import {
   withRejection,
   withRollback,
   withServerHeld,
+  withoutAnswers,
   withoutRejection,
+  withoutValues,
   type PostedRecord,
 } from "./answer-record.js";
 
@@ -272,5 +274,33 @@ describe("what focus leaving a control commits (issue #168)", () => {
       ),
     ).toBe(false);
     expect(commitsOnFocusExit({}, "q_dob", "1990-05-17", "completion")).toBe(true);
+  });
+});
+
+describe("forgetting what the server reports it does not hold", () => {
+  it("drops the record of posting it, so the same value can be sent again", () => {
+    const record = withConfirmed(
+      withConfirmed(recordedAnswers({}), "q_name", "Ada"),
+      "q_town",
+      "Hobart",
+    );
+    const next = withoutAnswers(record, ["q_name"]);
+    expect(holdsAnswer(next, "q_name")).toBe(false);
+    expect(isRecorded(next, "q_name", "Ada")).toBe(false);
+    expect(holdsAnswer(next, "q_town")).toBe(true);
+  });
+
+  it("blanks the displayed value and leaves the others alone", () => {
+    expect(withoutValues({ q_name: "Ada", q_town: "Hobart" }, ["q_name"])).toEqual({
+      q_town: "Hobart",
+    });
+  });
+
+  it("returns what it was given when there is nothing to forget", () => {
+    const record = withConfirmed(recordedAnswers({}), "q_name", "Ada");
+    const values = { q_name: "Ada" };
+    expect(withoutAnswers(record, ["q_other"])).toBe(record);
+    expect(withoutAnswers(record, [])).toBe(record);
+    expect(withoutValues(values, ["q_other"])).toBe(values);
   });
 });

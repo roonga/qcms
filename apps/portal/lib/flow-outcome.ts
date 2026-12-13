@@ -53,6 +53,23 @@ export function failureAfterSuccess(
 }
 
 /**
+ * The answers whose saves are owed, oldest first. A navigation re-posts all of them
+ * before moving: its own success retires the one notice they share, and a single outage
+ * can leave several.
+ */
+export function withOwedAnswer(owed: readonly string[], failure: FlowFailure): readonly string[] {
+  if (failure.kind !== "answer") return owed;
+  return owed.includes(failure.questionId) ? owed : [...owed, failure.questionId];
+}
+
+/** A question the server has answered about is owed no longer, accepted or refused. */
+export function owedAfterSuccess(owed: readonly string[], success: FlowSuccess): readonly string[] {
+  if (success.kind === "navigation") return [];
+  if (success.kind !== "answer") return owed;
+  return owed.filter((questionId) => questionId !== success.questionId);
+}
+
+/**
  * A count refusal (ADR-42) describes the roster as it was when Submit was pressed, so an
  * Add, a Remove or a navigation makes it stale. An answer post leaves it standing: no
  * answer changes a group's count.

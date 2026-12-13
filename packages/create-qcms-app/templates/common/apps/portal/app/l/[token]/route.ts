@@ -1,19 +1,11 @@
 import { NextResponse } from "next/server";
 
+import { linkErrorKind } from "../../../lib/link-error";
+import { maxAgeFrom } from "../../../lib/server/cookie-options";
 import { ApiError, startLinkSession } from "@/lib/server/api";
 import { portalBaseUrl } from "@/lib/server/config";
 import { currentBasePath } from "@/lib/server/environment";
 import { writeSessionToken } from "@/lib/server/session-cookie";
-
-const ERROR_KIND: Record<string, string> = {
-  LINK_EXPIRED: "expired",
-  LINK_CONSUMED: "consumed",
-  LINK_REVOKED: "revoked",
-  LINK_INVALID: "invalid",
-  LINK_WRONG_ENVIRONMENT: "invalid",
-  FORM_CLOSED: "closed",
-  NO_PUBLISHED_VERSION: "closed",
-};
 
 export async function GET(
   _request: Request,
@@ -23,15 +15,17 @@ export async function GET(
   const basePath = await currentBasePath();
   try {
     const session = await startLinkSession({ token });
-    await writeSessionToken(session.sessionToken);
+    await writeSessionToken(session.sessionToken, maxAgeFrom(session.expiresAt, new Date()));
     // Standalone Docker requests carry the internal bind address, not the public origin.
     return NextResponse.redirect(
       new URL(`${basePath}/s/${session.sessionId}`, portalBaseUrl()),
       303,
     );
   } catch (error) {
-    const code = error instanceof ApiError ? error.code : "internal";
-    const kind = ERROR_KIND[code] ?? "invalid";
+    const kind =
+      error instanceof ApiError
+        ? linkErrorKind(error.code, error.status)
+        : linkErrorKind(undefined);
     return NextResponse.redirect(
       new URL(`${basePath}/link-error?kind=${kind}`, portalBaseUrl()),
       303,

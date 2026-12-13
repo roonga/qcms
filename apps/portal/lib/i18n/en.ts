@@ -67,6 +67,9 @@ export const messages = {
   "repeat.countOutOfRange":
     "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
   "repeat.added": "{label} added.",
+  // A group that paginates its step puts the new entry on a page of its own, which the
+  // press cannot show without moving the respondent, so it says where it is instead.
+  "repeat.addedOnNextView": "{label} added. Press Continue to fill it in.",
   "repeat.removed": "{label} removed, {count} remaining.",
   "repeat.removedLast": "{label} removed, none remaining.",
   // The flow segment's error boundary, and not the deploy-skew landing, which no page of
@@ -107,6 +110,12 @@ export const messages = {
   "link.invalid.title": "This link is not valid",
   "link.invalid.body":
     "The secure link could not be read. Please check the link or request a new one.",
+  // Said only where the link was never checked, so it claims nothing about the link.
+  "link.unavailable.title": "We could not check your link",
+  "link.unavailable.body": "We could not check your link just now. Try again in a moment.",
+  "link.challenge.title": "We could not confirm this request",
+  "link.challenge.body":
+    "This form asks for a check we could not complete here. Please contact whoever sent you the link.",
 
   "formClosed.title": "This form is not accepting responses",
   "formClosed.body": "The questionnaire is closed. Please check back later or contact the sender.",
@@ -119,10 +128,14 @@ export const messages = {
     "This questionnaire was published by an earlier version of the service and can no longer be filled in. Your answers so far are safe. Please contact whoever sent you this form.",
 
   "recovery.title": "We could not resume your session",
-  "recovery.body": "Your session may have ended. You can start again from the form link.",
+  // Names the respondent's own way back in: a one-time link's holder has no form link to
+  // start from, and this screen has no control of its own.
+  "recovery.body": "Open the link you were sent again, or ask the sender for a new one.",
 
   "expired.title": "Your session has expired",
-  "expired.body": "For your privacy, sessions end after a period of inactivity.",
+  // The API fixes expiry from the session's start, so nothing here promises that staying
+  // active keeps a session alive.
+  "expired.body": "For your privacy, sessions end a fixed time after they start.",
 
   "completion.title": "Thank you, your responses were received",
   "completion.body": "You may now close this page.",

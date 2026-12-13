@@ -1,5 +1,6 @@
 import { MessageScreen } from "@/components/message-screen";
 import { t, type MessageKey } from "@/lib/i18n/en";
+import type { LinkErrorKind } from "@/lib/link-error";
 
 interface ErrorCopy {
   readonly title: MessageKey;
@@ -8,13 +9,23 @@ interface ErrorCopy {
 
 const INVALID: ErrorCopy = { title: "link.invalid.title", body: "link.invalid.body" };
 
-const KIND_KEYS: Record<string, ErrorCopy> = {
+const KIND_KEYS: Readonly<Record<LinkErrorKind, ErrorCopy>> = {
   expired: { title: "link.expired.title", body: "link.expired.body" },
   consumed: { title: "link.consumed.title", body: "link.consumed.body" },
   revoked: { title: "link.revoked.title", body: "link.revoked.body" },
   invalid: INVALID,
   closed: { title: "formClosed.title", body: "formClosed.body" },
+  challenge: { title: "link.challenge.title", body: "link.challenge.body" },
+  unavailable: { title: "link.unavailable.title", body: "link.unavailable.body" },
 };
+
+// A map, so a query string naming something on the prototype reads as the unknown kind
+// it is. The record above it is what keeps the kinds exhaustive.
+const COPY: ReadonlyMap<string, ErrorCopy> = new Map(Object.entries(KIND_KEYS));
+
+function copyFor(kind: string | string[] | undefined): ErrorCopy {
+  return (typeof kind === "string" ? COPY.get(kind) : undefined) ?? INVALID;
+}
 
 export default async function LinkErrorPage({
   searchParams,
@@ -22,6 +33,6 @@ export default async function LinkErrorPage({
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { kind } = await searchParams;
-  const key = (typeof kind === "string" ? KIND_KEYS[kind] : undefined) ?? INVALID;
+  const key = copyFor(kind);
   return <MessageScreen tone="error" title={t(key.title)} body={t(key.body)} />;
 }

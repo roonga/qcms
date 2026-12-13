@@ -54,6 +54,29 @@ export function withServerHeld(record: PostedRecord, held: A2UIValues): PostedRe
 }
 
 /**
+ * Forgets what the record says the server holds for these questions. A value the API has
+ * just reported as unanswered is not the server's any more, and an entry left standing
+ * makes a re-entry of the same value a duplicate the dedupe drops, so the field can never
+ * be confirmed.
+ */
+export function withoutAnswers(record: PostedRecord, names: readonly string[]): PostedRecord {
+  const held = names.filter((name) => record[name] !== undefined);
+  if (held.length === 0) return record;
+  const next = { ...record };
+  for (const name of held) delete next[name];
+  return next;
+}
+
+/** The displayed half of `withoutAnswers`: the field goes blank beside its own message. */
+export function withoutValues(values: A2UIValues, names: readonly string[]): A2UIValues {
+  const shown = names.filter((name) => values[name] !== undefined);
+  if (shown.length === 0) return values;
+  const next = { ...values };
+  for (const name of shown) delete next[name];
+  return next;
+}
+
+/**
  * True also while a post carrying the value is still in flight, which is the point:
  * `withIssued` records at issue time.
  */

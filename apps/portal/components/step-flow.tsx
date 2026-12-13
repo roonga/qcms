@@ -3,7 +3,7 @@
 import { A2UIStepRenderer, expandRepeatGroups } from "@roonga/qcms-ui";
 import type { A2UIAnswerValue, A2UIErrors, A2UIStepDocument, A2UIValues } from "@roonga/qcms-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, RefObject } from "react";
 
 import { HydrationMarker } from "@/components/hydration-marker";
 import { useAppLocale } from "@/components/locale-context";
@@ -29,7 +29,9 @@ import {
   withRejection,
   withRollback,
   withServerHeld,
+  withoutAnswers,
   withoutRejection,
+  withoutValues,
   type PostedRecord,
   type RejectedAnswers,
 } from "@/lib/answer-record";
@@ -37,7 +39,9 @@ import { missingOnStep, refusalsOnStep, stepSummaryEntries } from "@/lib/error-s
 import {
   countRefusalAfterSuccess,
   failureAfterSuccess,
+  owedAfterSuccess,
   refusalOutcome,
+  withOwedAnswer,
   type FlowFailure,
   type FlowSuccess,
   type RefusalOutcome,
@@ -93,6 +97,9 @@ async function readRefusal(res: Response): Promise<RefusalOutcome> {
 }
 
 type RoundTrip = "ok" | "failed" | "leaving";
+
+/** The failure a notice is drawn for, with the sequence that keys its alert. */
+type Outstanding = { readonly op: FlowFailure; readonly seq: number } | undefined;
 
 function branchAnnouncement(added: readonly string[], removed: readonly string[]): string {
   if (added.length > 0) {
@@ -185,13 +192,16 @@ function rosterAnnouncement(input: {
   readonly instanceId: string | undefined;
   readonly templates: ReadonlyMap<string, string>;
   readonly groupId: string;
+  /** The group paginates this step, so the new instance is not on the page (ADR-28). */
+  readonly paginated: boolean;
 }): string {
-  const { op, before, after, instanceId, templates, groupId } = input;
+  const { op, before, after, instanceId, templates, groupId, paginated } = input;
   if (op === "add") {
     const added = after.find((id) => !before.includes(id));
     const label =
       added === undefined ? undefined : resolvedInstanceLabel(templates, groupId, after, added);
-    return t("repeat.added", { label: label ?? groupId });
+    const named = { label: label ?? groupId };
+    return paginated ? t("repeat.addedOnNextView", named) : t("repeat.added", named);
   }
   const label =
     instanceId === undefined
@@ -206,10 +216,12 @@ function rosterAnnouncement(input: {
 function ActionNotices({
   failure,
   countRefused,
+  countRef,
   onRetry,
 }: {
   readonly failure: { readonly seq: number } | undefined;
   readonly countRefused: boolean;
+  readonly countRef: RefObject<HTMLDivElement | null>;
   readonly onRetry: () => void;
 }) {
   return (
@@ -236,9 +248,18 @@ function ActionNotices({
         </div>
       ) : null}
       {countRefused ? (
-        <p role="alert" data-testid="count-refusal" className="text-sm text-(--color-danger-fg)">
-          {t("repeat.countOutOfRange")}
-        </p>
+        // The same card the no-JS path draws this refusal in, and focusable for the same
+        // reason the error summary is: it is the one refusal with no field to send
+        // anybody to.
+        <div
+          ref={countRef}
+          role="alert"
+          tabIndex={-1}
+          data-testid="count-refusal"
+          className="rounded-(--radius-card) border border-(--color-danger) bg-(--color-danger-subtle) p-4 outline-none"
+        >
+          <p className="text-sm text-(--color-danger-fg)">{t("repeat.countOutOfRange")}</p>
+        </div>
       ) : null}
     </>
   );
@@ -279,9 +300,12 @@ export function StepFlow({
   const [summaryRequest, setSummaryRequest] = useState(0);
   // The sequence number keys the alert, so a second failure of the same operation is a
   // new node and is announced again.
-  const [failure, setFailure] = useState<
-    { readonly op: FlowFailure; readonly seq: number } | undefined
-  >(undefined);
+  const [failure, setFailure] = useState<Outstanding>(undefined);
+  // The same notice, readable from a queued navigation: the press has to see the answer
+  // save it is about to move over.
+  const failureRef = useRef<Outstanding>(undefined);
+  // Every answer the notice stands for, in the order they were typed.
+  const owedRef = useRef<readonly string[]>([]);
   // The guard refuses a second navigation while one is pending, which is what keeps a
   // double press from advancing or submitting twice. The ref is the guard, because a
   // gesture is not a render away; the state draws it.
@@ -295,7 +319,14 @@ export function StepFlow({
   const [rosterStatus, setRosterStatus] = useState<
     { readonly groupId: string; readonly message: string } | undefined
   >(undefined);
-  const [pendingFocus, setPendingFocus] = useState<string | undefined>(undefined);
+  /**
+   * `primary` is the landing for a press whose own control left the page: a paginated
+   * group's Add puts the new instance on a page of its own and takes the Add control off
+   * this one, so there is nothing here to go back to.
+   */
+  const [pendingFocus, setPendingFocus] = useState<
+    { readonly kind: "field"; readonly id: string } | { readonly kind: "primary" } | undefined
+  >(undefined);
   const valuesRef = useRef<A2UIValues>(values);
   valuesRef.current = values;
   // Updated only where the snapshot changes, never on every render: a render-time
@@ -336,7 +367,12 @@ export function StepFlow({
   const focusedAtUpdateRef = useRef<string | undefined>(undefined);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
+  const countNoticeRef = useRef<HTMLDivElement>(null);
+  // The notices and the buttons together: a notice that appears above them pushes the
+  // button that caused it off a phone's screen, so the pair is what gets scrolled to.
+  const actionsRef = useRef<HTMLDivElement>(null);
   const [countRefused, setCountRefused] = useState(false);
+  const countRefusedRef = useRef(false);
   /**
    * The sweep's own missing set, which outranks the rendered step's flow state for one
    * render: the press submitted a snapshot the sweep disagreed with, and the API said
@@ -354,21 +390,40 @@ export function StepFlow({
     [],
   );
 
-  const reportFailure = useCallback((op: FlowFailure): void => {
-    setFailure((previous) => ({ op, seq: (previous?.seq ?? 0) + 1 }));
+  // Keeps the refs the queued presses read in step with the state they draw.
+  const updateFailure = useCallback((update: (previous: Outstanding) => Outstanding): void => {
+    failureRef.current = update(failureRef.current);
+    setFailure(failureRef.current);
   }, []);
+
+  const updateCountRefused = useCallback((update: (previous: boolean) => boolean): void => {
+    countRefusedRef.current = update(countRefusedRef.current);
+    setCountRefused(countRefusedRef.current);
+  }, []);
+
+  const reportFailure = useCallback(
+    (op: FlowFailure): void => {
+      owedRef.current = withOwedAnswer(owedRef.current, op);
+      updateFailure((previous) => ({ op, seq: (previous?.seq ?? 0) + 1 }));
+    },
+    [updateFailure],
+  );
 
   // Drops the notices a successful round trip makes stale, or they sit on the card for
   // the rest of a session that is saving normally.
-  const noteSuccess = useCallback((success: FlowSuccess): void => {
-    setFailure((previous) =>
-      failureAfterSuccess(previous?.op, success) === undefined ? undefined : previous,
-    );
-    setCountRefused((previous) => countRefusalAfterSuccess(previous, success));
-    // An answer makes the sweep's set stale wholesale: whatever is still missing is in
-    // the fresh flow state that answer came back with.
-    if (success.kind === "answer") setSubmitMissing([]);
-  }, []);
+  const noteSuccess = useCallback(
+    (success: FlowSuccess): void => {
+      owedRef.current = owedAfterSuccess(owedRef.current, success);
+      updateFailure((previous) =>
+        failureAfterSuccess(previous?.op, success) === undefined ? undefined : previous,
+      );
+      updateCountRefused((previous) => countRefusalAfterSuccess(previous, success));
+      // An answer makes the sweep's set stale wholesale: whatever is still missing is in
+      // the fresh flow state that answer came back with.
+      if (success.kind === "answer") setSubmitMissing([]);
+    },
+    [updateCountRefused, updateFailure],
+  );
 
   // The page's server render owns the screen for a terminal refusal, so the wording for
   // each lives in one place rather than drifting between the two transports.
@@ -467,6 +522,52 @@ export function StepFlow({
     [sendAnswer],
   );
 
+  /**
+   * A field the sweep reports as unanswered is unanswered on the server, whatever this
+   * page shows: another tab's retraction leaves a value here the API does not hold. It
+   * goes with the record of posting it, or no gesture can confirm the field again.
+   */
+  const forgetMissing = useCallback((missing: readonly string[]): void => {
+    if (missing.length === 0) return;
+    setValues((previous) => withoutValues(previous, missing));
+    lastPostedRef.current = withoutAnswers(lastPostedRef.current, missing);
+    confirmedRef.current = withoutAnswers(confirmedRef.current, missing);
+  }, []);
+
+  /**
+   * Re-posts every answer whose save is owed, oldest first, before a press moves off the
+   * step. Sent inline, because `postAnswer` appends to the queue this already runs in and
+   * would land after the navigation. The first one still unreachable stops the press.
+   */
+  const resendOwed = useCallback(async (): Promise<boolean> => {
+    for (const questionId of [...owedRef.current]) {
+      // A re-read of the step settles everything owed, so what the round started with
+      // can be stale by now.
+      if (!owedRef.current.includes(questionId)) continue;
+      const value = valuesRef.current[questionId];
+      if (value === undefined && !holdsAnswer(lastPostedRef.current, questionId)) {
+        // Nothing left to save: the control is empty and the server holds no answer to
+        // retract.
+        noteSuccess({ kind: "answer", questionId });
+        continue;
+      }
+      const key = answerKey(value);
+      lastPostedRef.current = withIssued(lastPostedRef.current, questionId, value);
+      if (await sendAnswer(questionId, value)) {
+        confirmedRef.current = withConfirmed(confirmedRef.current, questionId, value);
+        continue;
+      }
+      lastPostedRef.current = withRollback(
+        lastPostedRef.current,
+        confirmedRef.current,
+        questionId,
+        key,
+      );
+      break;
+    }
+    return owedRef.current.length === 0;
+  }, [noteSuccess, sendAnswer]);
+
   const applyRosterOp = useCallback(
     (op: "add" | "remove", groupId: string, instanceId: string | undefined): void => {
       const before = rosterMap(snapshotRef.current.rosters)[groupId] ?? [];
@@ -497,16 +598,29 @@ export function StepFlow({
           snapshotRef.current = next;
           setSnapshot(next);
           noteSuccess({ kind: "roster" });
+          // A new instance is a fresh gesture, not a refused one: its own questions are
+          // not gaps yet. The next press draws the summary again from the API's answer.
+          setShowSummary(false);
           const after = rosterMap(next.rosters)[groupId] ?? [];
           const templates = instanceLabelTemplates(next.step as unknown as A2UIStepDocument | null);
           setRosterStatus({
             groupId,
-            message: rosterAnnouncement({ op, before, after, instanceId, templates, groupId }),
+            message: rosterAnnouncement({
+              op,
+              before,
+              after,
+              instanceId,
+              templates,
+              groupId,
+              paginated: paginatedBefore,
+            }),
           });
-          setPendingFocus(
+          const landing =
             op === "add"
               ? focusAfterAdd(next.minted, groupId, paginatedBefore)
-              : focusAfterRemoval(before, instanceId ?? "", groupId),
+              : focusAfterRemoval(before, instanceId ?? "", groupId);
+          setPendingFocus(
+            landing === undefined ? { kind: "primary" } : { kind: "field", id: landing },
           );
         } catch {
           setRosterStatus({ groupId, message: t("repeat.failed") });
@@ -635,8 +749,9 @@ export function StepFlow({
         }
         // After the move, never before it: a navigation reports its own success, and
         // that retires a count refusal as stale (ADR-42).
-        setCountRefused(refusal.countRefused);
+        updateCountRefused(() => refusal.countRefused);
         setSubmitMissing(refusal.missing);
+        forgetMissing(refusal.missing);
         showRefusedFields(refusal);
         requestSummary();
         return "ok";
@@ -704,6 +819,7 @@ export function StepFlow({
 
   const attemptAdvance = useCallback((): void => {
     runIntent(async () => {
+      if (!(await resendOwed())) return;
       const snap = snapshotRef.current;
       const index = snap.progress.stepIndex;
       const total = snap.progress.totalVisibleSteps;
@@ -731,26 +847,28 @@ export function StepFlow({
       setShowSummary(false);
       if ((await doNavigate(index + 1)) === "failed") reportFailure({ kind: "advance" });
     });
-  }, [doNavigate, doSubmit]);
+  }, [doNavigate, doSubmit, resendOwed]);
 
   const goBack = useCallback((): void => {
     runIntent(async () => {
+      if (!(await resendOwed())) return;
       const index = snapshotRef.current.progress.stepIndex;
       if (index <= 0) return;
       setShowSummary(false);
       if ((await doNavigate(index - 1)) === "failed") reportFailure({ kind: "back" });
     });
-  }, [doNavigate]);
+  }, [doNavigate, resendOwed]);
 
   /** A rail link: a cursor the API computed, taken through the same guard as Back. */
   const jumpTo = useCallback(
     (cursor: number): void => {
       runIntent(async () => {
+        if (!(await resendOwed())) return;
         setShowSummary(false);
         if ((await doNavigate(cursor)) === "failed") reportFailure({ kind: "jump", cursor });
       });
     },
-    [doNavigate],
+    [doNavigate, resendOwed],
   );
 
   /**
@@ -761,7 +879,7 @@ export function StepFlow({
   const retryFailure = useCallback((): void => {
     const op = failure?.op;
     if (op === undefined) return;
-    setFailure(undefined);
+    updateFailure(() => undefined);
     switch (op.kind) {
       case "answer": {
         const value = valuesRef.current[op.questionId];
@@ -785,7 +903,17 @@ export function StepFlow({
         });
         return;
     }
-  }, [failure, postAnswer, attemptAdvance, goBack, jumpTo, runIntent, doNavigate, reportFailure]);
+  }, [
+    failure,
+    postAnswer,
+    attemptAdvance,
+    goBack,
+    jumpTo,
+    runIntent,
+    doNavigate,
+    reportFailure,
+    updateFailure,
+  ]);
 
   const stepIndex = snapshot.progress.stepIndex;
   const total = snapshot.progress.totalVisibleSteps;
@@ -881,8 +1009,21 @@ export function StepFlow({
   // Keyed on the press alone (WCAG 3.3.1): the entries change as the respondent corrects
   // fields, and moving focus on that would pull them out of the field they are in.
   useEffect(() => {
-    if (summaryRequest > 0 && summaryCountRef.current > 0) {
-      errorSummaryRef.current?.focus();
+    if (summaryRequest === 0) return;
+    if (summaryCountRef.current > 0) {
+      // Scrolled to the top of the page first: the summary sits above the fields, and
+      // `focus()` alone scrolls no further than its own bottom edge, which leaves the
+      // step indicator above it half off the screen.
+      window.scrollTo({ top: 0 });
+      errorSummaryRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    // A count refusal has no summary entry to land on, so the notice is the landing, and
+    // the block it shares with the buttons is what gets scrolled: the notice alone would
+    // push Submit off a phone's screen.
+    if (countRefusedRef.current) {
+      countNoticeRef.current?.focus({ preventScroll: true });
+      actionsRef.current?.scrollIntoView({ block: "end" });
     }
   }, [summaryRequest]);
 
@@ -894,8 +1035,12 @@ export function StepFlow({
   useEffect(() => {
     if (pendingFocus === undefined) return;
     setPendingFocus(undefined);
+    if (pendingFocus.kind === "primary") {
+      primaryRef.current?.focus();
+      return;
+    }
     const container = fieldsRef.current;
-    const target = container?.querySelector<HTMLElement>(`[id="${cssEscape(pendingFocus)}"]`);
+    const target = container?.querySelector<HTMLElement>(`[id="${cssEscape(pendingFocus.id)}"]`);
     target?.focus();
   }, [pendingFocus, snapshot]);
 
@@ -982,39 +1127,48 @@ export function StepFlow({
           </p>
         )}
 
-        {/* Beside the actions that caused them rather than at the top of the card: on a
-            phone the top of the card is usually scrolled away from the button the
-            respondent just pressed, so a notice there was announced and never seen. */}
-        <ActionNotices failure={failure} countRefused={countRefused} onRetry={retryFailure} />
+        {/* One block, so a notice and the button it is about are scrolled into view
+            together rather than the notice pushing the button off a phone's screen. */}
+        <div ref={actionsRef} className="flex flex-col gap-6">
+          {/* Beside the actions that caused them rather than at the top of the card: on a
+              phone the top of the card is usually scrolled away from the button the
+              respondent just pressed, so a notice there was announced and never seen. */}
+          <ActionNotices
+            failure={failure}
+            countRefused={countRefused}
+            countRef={countNoticeRef}
+            onRetry={retryFailure}
+          />
 
-        {/* `aria-disabled` and not `disabled`: a disabled button swallows the click that
-            lands while the blur's post is in flight, which is the first click after
-            typing. The press is queued instead, and `runIntent` refuses a second. */}
-        <div className="flex items-center justify-between gap-3 pt-2">
-          {isFirstStep ? (
-            // A spacer, so the primary action stays right-aligned without Back.
-            <span aria-hidden="true" />
-          ) : (
+          {/* `aria-disabled` and not `disabled`: a disabled button swallows the click that
+              lands while the blur's post is in flight, which is the first click after
+              typing. The press is queued instead, and `runIntent` refuses a second. */}
+          <div className="flex items-center justify-between gap-3 pt-2">
+            {isFirstStep ? (
+              // A spacer, so the primary action stays right-aligned without Back.
+              <span aria-hidden="true" />
+            ) : (
+              <button
+                type="button"
+                className={buttonClass("secondary")}
+                onClick={goBack}
+                aria-disabled={pendingAttr}
+                data-testid="back-action"
+              >
+                {t("action.back")}
+              </button>
+            )}
             <button
+              ref={primaryRef}
               type="button"
-              className={buttonClass("secondary")}
-              onClick={goBack}
+              className={buttonClass("primary")}
+              onClick={attemptAdvance}
               aria-disabled={pendingAttr}
-              data-testid="back-action"
+              data-testid="primary-action"
             >
-              {t("action.back")}
+              {primaryLabel}
             </button>
-          )}
-          <button
-            ref={primaryRef}
-            type="button"
-            className={buttonClass("primary")}
-            onClick={attemptAdvance}
-            aria-disabled={pendingAttr}
-            data-testid="primary-action"
-          >
-            {primaryLabel}
-          </button>
+          </div>
         </div>
       </div>
     </PortalShell>

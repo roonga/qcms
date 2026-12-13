@@ -4,8 +4,13 @@ import { openDb } from "./support/db.js";
 import { readFixtures } from "./support/fixtures.js";
 import {
   KS,
+  answerPosted,
   blurActive,
+  checkOption,
+  chooseRadio,
   continueStep,
+  dateParts,
+  dateSegmentOrder,
   enterDate,
   fillText,
   startKitchenSink,
@@ -16,6 +21,13 @@ import type { Page } from "@playwright/test";
 
 function sessionIdOf(url: string): string {
   return new URL(url).pathname.split("/")[2] ?? "";
+}
+
+/** The save the outage took, which the spec waits for before pressing anything. */
+function answerRefused(page: Page): Promise<unknown> {
+  return page.waitForResponse(
+    (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 503,
+  );
 }
 
 async function settleFrames(page: Page): Promise<void> {
@@ -204,6 +216,209 @@ test("a failed Continue is reported beside the actions and its retry clears it (
   await served;
   await expect(page.getByRole("heading", { name: "Driving history" })).toBeVisible();
   await expect(notice).toHaveCount(0);
+});
+
+/**
+ * A navigation's own success retires the answer notice, so the press has to settle the
+ * save first: nothing else stops an optional answer from being advanced over.
+ */
+test("a Continue after a failed optional save re-posts it before moving (#1079)", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 503, url: /\/answers$/ });
+  const { kitchenSinkSlug, databaseUrl } = readFixtures();
+  await startKitchenSink(page, kitchenSinkSlug);
+  const sessionId = sessionIdOf(page.url());
+  await fillText(page, KS.fullName, "Ada Lovelace");
+  await enterDate(page, "05171990");
+  await continueStep(page);
+  await chooseRadio(page, "No");
+  await checkOption(page, "Breakdown");
+
+  let failOnce = true;
+  await page.route("**/answers", async (route) => {
+    const body = JSON.parse(route.request().postData() ?? "{}") as { questionId?: string };
+    if (failOnce && body.questionId === "q_extra_detail") {
+      failOnce = false;
+      await route.fulfill({ status: 503, body: "" });
+      return;
+    }
+    await route.continue();
+  });
+
+  const detail = page.getByRole("textbox", { name: KS.extraDetail });
+  await detail.fill("Kerbed a wheel");
+  await blurActive(page);
+  await expect(page.getByTestId("flow-failure")).toBeVisible();
+
+  const resent = page.waitForResponse(
+    (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 200,
+  );
+  const served = stepServed(page);
+  await page.getByTestId("primary-action").click();
+  await resent;
+  await served;
+
+  await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
+  await expect(page.getByTestId("flow-failure")).toHaveCount(0);
+
+  const db = await openDb(databaseUrl);
+  try {
+    expect((await db.latestAnswers(sessionId)).get("q_extra_detail")).toBe("Kerbed a wheel");
+  } finally {
+    await db.close();
+  }
+});
+
+test("a Continue whose re-post fails again keeps the step and the notice (#1079)", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 503, url: /\/answers$/ });
+  const { kitchenSinkSlug } = readFixtures();
+  await startKitchenSink(page, kitchenSinkSlug);
+  await fillText(page, KS.fullName, "Ada Lovelace");
+  await enterDate(page, "05171990");
+  await continueStep(page);
+  await chooseRadio(page, "No");
+  await checkOption(page, "Breakdown");
+
+  const reads = countStepReads(page);
+  await page.route("**/answers", async (route) => {
+    const body = JSON.parse(route.request().postData() ?? "{}") as { questionId?: string };
+    if (body.questionId === "q_extra_detail") {
+      await route.fulfill({ status: 503, body: "" });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.getByRole("textbox", { name: KS.extraDetail }).fill("Kerbed a wheel");
+  await blurActive(page);
+  const notice = page.getByTestId("flow-failure");
+  await expect(notice).toBeVisible();
+
+  const refused = page.waitForResponse(
+    (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 503,
+  );
+  await page.getByTestId("primary-action").click();
+  await refused;
+
+  // The press is spent on the save, not on the move: the answer is still on the page with
+  // its notice, and no step was read.
+  await expect(page.getByRole("heading", { name: "Driving history" })).toBeVisible();
+  await expect(notice).toBeVisible();
+  await expect(notice).toBeInViewport();
+  await expect(page.getByRole("textbox", { name: KS.extraDetail })).toHaveValue("Kerbed a wheel");
+  expect(reads.count()).toBe(0);
+});
+
+/** One outage, two answers: the notice stands for both, so the press owes both. */
+test("a Continue re-posts every save the outage took, in order (#1079)", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 503, url: /\/answers$/ });
+  const { kitchenSinkSlug, databaseUrl } = readFixtures();
+  await startKitchenSink(page, kitchenSinkSlug);
+  const sessionId = sessionIdOf(page.url());
+
+  let outage = true;
+  const owed = ["q_full_name", "q_dob"];
+  const posted: string[] = [];
+  await page.route("**/answers", async (route) => {
+    const questionId =
+      (JSON.parse(route.request().postData() ?? "{}") as { questionId?: string }).questionId ?? "";
+    if (outage) {
+      await route.fulfill({ status: 503, body: "" });
+      return;
+    }
+    posted.push(questionId);
+    await route.continue();
+  });
+
+  const nameRefused = answerRefused(page);
+  await page.getByRole("textbox", { name: KS.fullName }).fill("Ada Lovelace");
+  await blurActive(page);
+  await nameRefused;
+
+  const dobRefused = answerRefused(page);
+  const group = page.getByRole("group", { name: KS.dob });
+  const order = await dateSegmentOrder(group);
+  const parts = dateParts("05171990");
+  await group.getByRole("spinbutton", { name: new RegExp(order[0] ?? "month", "i") }).click();
+  await page.keyboard.type(order.map((part) => parts[part]).join(""));
+  await blurActive(page);
+  await dobRefused;
+  await expect(page.getByTestId("flow-failure")).toBeVisible();
+
+  outage = false;
+  const served = stepServed(page);
+  await page.getByTestId("primary-action").click();
+  await served;
+
+  await expect(page.getByRole("heading", { name: "Driving history" })).toBeVisible();
+  await expect(page.getByTestId("flow-failure")).toHaveCount(0);
+  expect(posted).toEqual(owed);
+
+  const db = await openDb(databaseUrl);
+  try {
+    const answers = await db.latestAnswers(sessionId);
+    expect(answers.get("q_full_name")).toBe("Ada Lovelace");
+    expect(answers.get("q_dob")).toBe("1990-05-17");
+  } finally {
+    await db.close();
+  }
+});
+
+/** Back owes the same save Continue does, and the rail jump below it too. */
+test("a Back after a failed save re-posts it before moving (#1079)", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 503, url: /\/answers$/ });
+  const { kitchenSinkSlug, databaseUrl } = readFixtures();
+  await startKitchenSink(page, kitchenSinkSlug);
+  const sessionId = sessionIdOf(page.url());
+  await fillText(page, KS.fullName, "Ada Lovelace");
+  await enterDate(page, "05171990");
+  await continueStep(page);
+  await chooseRadio(page, "No");
+  await checkOption(page, "Breakdown");
+
+  let outage = true;
+  await page.route("**/answers", async (route) => {
+    const body = JSON.parse(route.request().postData() ?? "{}") as { questionId?: string };
+    if (outage && body.questionId === "q_extra_detail") {
+      await route.fulfill({ status: 503, body: "" });
+      return;
+    }
+    await route.continue();
+  });
+
+  const refused = answerRefused(page);
+  await page.getByRole("textbox", { name: KS.extraDetail }).fill("Kerbed a wheel");
+  await blurActive(page);
+  await refused;
+  await expect(page.getByTestId("flow-failure")).toBeVisible();
+
+  outage = false;
+  const resent = answerPosted(page);
+  const served = stepServed(page);
+  await page.getByTestId("back-action").click();
+  await resent;
+  await served;
+
+  await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
+  await expect(page.getByTestId("flow-failure")).toHaveCount(0);
+
+  const db = await openDb(databaseUrl);
+  try {
+    expect((await db.latestAnswers(sessionId)).get("q_extra_detail")).toBe("Kerbed a wheel");
+  } finally {
+    await db.close();
+  }
 });
 
 test("a not-visible refusal re-reads the current step and moves nothing (#1041)", async ({

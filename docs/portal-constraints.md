@@ -296,6 +296,35 @@ Owner, 2026-11-30).
 **ADR-31.** Answer commitment semantics: each control commits at its decided moment, and an
 emptied control reports **absence** rather than an empty string or an empty array.
 
+**Every answer whose save failed is re-posted before the page moves, and the press is
+blocked while one is still owed** (issue #1079). The notice a failed save draws is retired
+by the next successful round trip, so Continue, Back and a rail jump used to advance over
+an answer the server never had, taking the notice with them. Each of the three now re-posts
+what is owed first, oldest first and through the same dedupe and rollback rules as any
+commit, and stands where it is with the notice in view when the server is still
+unreachable. One outage can leave several answers owed and the notice names only the last,
+so the list is kept beside it rather than read off it. An answer the API refuses on that
+post is an ordinary refusal and lands in the step's error summary.
+
+**A value the API reports as unanswered is dropped from the page** (issue #1478). The
+hydrated flow holds the answers it believes the server has, and a second tab's retraction -
+or a bound measured against today - makes a Submit refusal name a field this page still
+shows a value for. The refusal's missing set clears both the displayed value and the record
+of having posted it, so the field is blank beside its own "needs an answer" message and
+re-entering the same value posts it rather than being deduped away as already sent.
+
+**An address a client component builds carries the environment's prefix** (issue #1079).
+The environment is served behind a rewrite, so the router's own path has no prefix in it
+and an address built from that path alone leaves the environment. The flow segment's error
+boundary puts the prefix back from the appearance state, the rule the appearance form's
+`returnTo` already followed (`apps/portal/lib/session-path.ts`).
+
+**A refused Submit lands focus on what the respondent has to read.** That is the error
+summary for every refusal naming a field, and the count notice (ADR-42) for the one refusal
+that names none; both are drawn as the same card the no-JS path draws, and the notice is
+scrolled into view with the buttons it is about rather than on its own, which pushed Submit
+off a phone's screen.
+
 ## Appearance
 
 **ADR-30.** Managed themes. Appearance is operator-configurable, and the portal's tokens live
@@ -331,6 +360,19 @@ that shape portal work directly:
   what also made the belt's `Origin` leg live on the no-JS path (SEC-9 as amended).
 - **SEC-13** is a strict allowlist on anything logged or exported: no answers, no PII, no
   secrets.
+- **SEC-2's session cookie lives as long as the session and no longer** (issue #1079). The
+  API fixes expiry from the session's start and returns it, and both entry routes set the
+  cookie's max age from what is left of it rather than from a fixed day. A session whose
+  expiry has already passed has no lifetime to grant, so the max age is zero: the cookie is
+  written expired, the flow page finds none and serves the recovery screen, which is the
+  truth of it, and the API would refuse that token in any case (Code Owner ruling,
+  2026-12-14). The respondent copy says the same as the rule: a session ends a fixed time
+  after it starts, not after a period of inactivity.
+- **A secure link the portal could not check is reported as unchecked** (issue #1079). A
+  5xx, a 429 or a network failure during redemption is `unavailable` and never `invalid`,
+  because the portal has no verdict to forward; `CHALLENGE_REQUIRED` has its own screen while
+  the Turnstile verifier is a stub (ADR-12). The code-to-kind map is
+  `apps/portal/lib/link-error.ts`.
 
 ## Input controls
 
