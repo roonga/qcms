@@ -45,6 +45,7 @@ export const RESERVED_ENVIRONMENT_NAMES: readonly string[] = [
   "logo",
   "done",
   "expired",
+  "healthz",
   "link-error",
   "_next",
   // API route paths and mount prefixes (`apps/api/src`).
