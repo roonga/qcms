@@ -592,8 +592,8 @@ export function StepFlow({
           setSnapshot(next);
           noteSuccess({ kind: "roster" });
           // A new instance is a fresh gesture, not a refused one: leaving the summary up
-          // reported the empty instance's own questions as gaps the moment it appeared
-          //. The next press draws it again from the API's answer.
+          // reported the empty instance's own questions as gaps the moment it appeared.
+          // The next press draws it again from the API's answer.
           setShowSummary(false);
           const after = rosterMap(next.rosters)[groupId] ?? [];
           const templates = instanceLabelTemplates(next.step as unknown as A2UIStepDocument | null);
