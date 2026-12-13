@@ -470,6 +470,13 @@
             ],
             "example": "open"
           },
+          "releasedVersion": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "example": 2
+          },
           "hasDraft": {
             "type": "boolean",
             "example": true
@@ -496,6 +503,7 @@
           "workspaceId",
           "defaultLocale",
           "status",
+          "releasedVersion",
           "hasDraft",
           "latestVersion",
           "publishedAt"
@@ -528,6 +536,13 @@
               "unreleased"
             ],
             "example": "open"
+          },
+          "releasedVersion": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "example": 2
           },
           "draft": {
             "nullable": true
@@ -644,6 +659,7 @@
           "workspaceId",
           "defaultLocale",
           "status",
+          "releasedVersion",
           "draftSource",
           "draftAgentAssisted",
           "appearanceLocked",
@@ -2348,12 +2364,37 @@
           "releases": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReleaseRecord"
+              "$ref": "#/components/schemas/ReleaseHistoryRecord"
             }
           }
         },
         "required": [
           "releases"
+        ]
+      },
+      "ReleaseHistoryRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ReleaseRecord"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "releasedByEmail": {
+                "type": "string",
+                "nullable": true,
+                "example": "publisher@example.com"
+              },
+              "approvedByEmail": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "releasedByEmail",
+              "approvedByEmail"
+            ]
+          }
         ]
       },
       "ReleasedResponse": {
@@ -2499,6 +2540,12 @@
                     "$ref": "#/components/schemas/ReleaseEvidence"
                   }
                 },
+                "promotableFrom": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
                 "blockers": {
                   "type": "array",
                   "items": {
@@ -2534,6 +2581,7 @@
                 "currentSequence",
                 "closed",
                 "evidence",
+                "promotableFrom",
                 "blockers",
                 "twoPerson",
                 "protected"
@@ -9644,7 +9692,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Every release of this form, newest first, each rollback marked",
+            "description": "Every release of this form, newest first, each rollback marked, with the address of whoever released and approved it where the account still exists",
             "content": {
               "application/json": {
                 "schema": {
@@ -9687,7 +9735,7 @@
       },
       "post": {
         "summary": "Release a published version to an environment, or promote it there (admin)",
-        "description": "Writes one release record and copies nothing: the form id and the version number are the published ones. Releasing an earlier version than the one it replaces is a rollback and is the same act. A release never re-pins a session already open. Where a non-prod environment is served, prod accepts only a version with a prior release in a non-prod environment or in prod itself; no workflow revision lifts this. Under the default revision the refusal keeps the TEST_RELEASE_REQUIRED code.",
+        "description": "Writes one release record and copies nothing: the form id and the version number are the published ones. Releasing a version this environment served before is a rollback and is the same act. A release never re-pins a session already open. `fromEnvironment` must be serving this exact version, or the release is refused with 409 SOURCE_NOT_SERVING. Where a non-prod environment is served, prod accepts only a version with a prior release in a non-prod environment or in prod itself; no workflow revision lifts this. Under the default revision the refusal keeps the TEST_RELEASE_REQUIRED code.",
         "tags": [
           "releases"
         ],
@@ -9776,7 +9824,7 @@
     "/admin/forms/{id}/release-review": {
       "post": {
         "summary": "What releasing a draft or a version into each permitted target would do (admin)",
-        "description": "A read, and it writes nothing: no version, no release, no review token and no access-audit row. It reports one target per environment the caller holds `release: create` in and no others, with what is serving there, whether the form is closed there, the committed release rows that satisfy the target's prerequisite, the blockers that remain, and whether the two-person rule applies and would refuse this account as the version's author. Until a release-workflow revision is configured the review reports `workflowSource: default`, which is the fixed prod floor alone, and a missing production prerequisite keeps the TEST_RELEASE_REQUIRED code. Every revision has the floor applied over it, and `productionFloor` reports whether it is in force, which the caller's own targets cannot show. A version with a prior release in the target itself is a rollback and is eligible there regardless of prerequisites; the two-person rule still applies to it. The review is a report rather than a reservation: the confirmation rechecks every expectation in its own transaction.",
+        "description": "A read, and it writes nothing: no version, no release, no review token and no access-audit row. It reports one target per environment the caller holds `release: create` in and no others, with what is serving there, whether the form is closed there, the committed release rows that satisfy the target's prerequisite, the blockers that remain, and whether the two-person rule applies and would refuse this account as the version's author. Until a release-workflow revision is configured the review reports `workflowSource: default`, which is the fixed prod floor alone, and a missing production prerequisite keeps the TEST_RELEASE_REQUIRED code. Every revision has the floor applied over it, and `productionFloor` reports whether it is in force, which the caller's own targets cannot show. `promotableFrom` names the other environments serving the version now, which are the only valid sources. A version with a prior release in the target itself is a rollback and is eligible there regardless of prerequisites; the two-person rule still applies to it. The review is a report rather than a reservation: the confirmation rechecks every expectation in its own transaction.",
         "tags": [
           "releases"
         ],

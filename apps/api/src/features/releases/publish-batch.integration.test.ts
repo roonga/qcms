@@ -1378,14 +1378,26 @@ describe("the single Publish step", () => {
 
   it("names only environments serving the version as sources, and refuses any other", async () => {
     const formId = await seedForm(2);
-    await insertFormRelease(control, { formId, environment: "test", version: 1, releasedBy: "au_seed" });
-    await insertFormRelease(control, { formId, environment: "test", version: 2, releasedBy: "au_seed" });
+    await insertFormRelease(control, {
+      formId,
+      environment: "test",
+      version: 1,
+      releasedBy: "au_seed",
+    });
+    await insertFormRelease(control, {
+      formId,
+      environment: "test",
+      version: 2,
+      releasedBy: "au_seed",
+    });
 
     const reviewOf = async (version: number) =>
       (
-        (await call(prodPublisher.token, "POST", `/forms/${formId}/release-review`, {
-          source: { kind: "version", version },
-        })).body as { targets: { environment: string; promotableFrom: string[] }[] }
+        (
+          await call(prodPublisher.token, "POST", `/forms/${formId}/release-review`, {
+            source: { kind: "version", version },
+          })
+        ).body as { targets: { environment: string; promotableFrom: string[] }[] }
       ).targets.find((target) => target.environment === "prod");
     expect((await reviewOf(1))?.promotableFrom).toEqual([]);
     expect((await reviewOf(2))?.promotableFrom).toEqual(["test"]);
@@ -1412,7 +1424,12 @@ describe("the single Publish step", () => {
 
   it("refuses a source for a draft frozen in the same confirmation, freezing nothing", async () => {
     const formId = await seedForm(1);
-    await insertFormRelease(control, { formId, environment: "test", version: 1, releasedBy: "au_seed" });
+    await insertFormRelease(control, {
+      formId,
+      environment: "test",
+      version: 1,
+      releasedBy: "au_seed",
+    });
     const draftRevision = await saveDraft(testAuthor.token, formId);
     const refused = await call(testAuthor.token, "POST", `/forms/${formId}/publish-batch`, {
       idempotencyKey: KEYS(),

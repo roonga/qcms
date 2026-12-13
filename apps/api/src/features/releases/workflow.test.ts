@@ -196,12 +196,36 @@ describe("reachability of a configured workflow", () => {
   }[] = [
     { label: "no rules", rules: [], unreachable: undefined },
     { label: "a chain", rules: [after("test", "dev")], unreachable: undefined },
-    { label: "dev after prod, since test then prod then dev", rules: [after("dev", "prod")], unreachable: undefined },
-    { label: "dev, test and prod each waiting on another", rules: [after("dev", "test", "prod"), after("test", "dev", "prod")], unreachable: "dev" },
-    { label: "dev and test waiting on each other", rules: [after("dev", "test"), after("test", "dev")], unreachable: "dev" },
-    { label: "every non-prod environment after prod", rules: [after("dev", "prod"), after("test", "prod")], unreachable: "dev" },
-    { label: "test after dev, dev after prod", rules: [after("test", "dev"), after("dev", "prod")], unreachable: "dev" },
-    { label: "dev after test or prod, test free", rules: [after("dev", "test", "prod")], unreachable: undefined },
+    {
+      label: "dev after prod, since test then prod then dev",
+      rules: [after("dev", "prod")],
+      unreachable: undefined,
+    },
+    {
+      label: "dev, test and prod each waiting on another",
+      rules: [after("dev", "test", "prod"), after("test", "dev", "prod")],
+      unreachable: "dev",
+    },
+    {
+      label: "dev and test waiting on each other",
+      rules: [after("dev", "test"), after("test", "dev")],
+      unreachable: "dev",
+    },
+    {
+      label: "every non-prod environment after prod",
+      rules: [after("dev", "prod"), after("test", "prod")],
+      unreachable: "dev",
+    },
+    {
+      label: "test after dev, dev after prod",
+      rules: [after("test", "dev"), after("dev", "prod")],
+      unreachable: "dev",
+    },
+    {
+      label: "dev after test or prod, test free",
+      rules: [after("dev", "test", "prod")],
+      unreachable: undefined,
+    },
   ];
   for (const one of cases) {
     it(`${one.unreachable === undefined ? "accepts" : "refuses"} ${one.label}`, () => {
