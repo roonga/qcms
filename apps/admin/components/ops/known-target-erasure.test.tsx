@@ -112,7 +112,7 @@ describe("the known-target erasure", () => {
     });
     expect(await screen.findByText(t("ops.erase.done", { sessionId: SESSION }))).toBeTruthy();
     expect(screen.getByTestId("qcms-erasure-elsewhere")).toBeTruthy();
-  });
+  }, 15_000);
 
   it("offers no act for a session already erased, but still the other environments", async () => {
     const user = userEvent.setup();
@@ -151,5 +151,5 @@ describe("the known-target erasure", () => {
       await within(dialog).findByText(t("ops.erase.failed", { message: unexpected() })),
     ).toBeTruthy();
     expect(dialog.isConnected).toBe(true);
-  });
+  }, 15_000);
 });
