@@ -360,9 +360,9 @@ export const ENV_REFERENCE = [
     name: "QCMS_ANTIABUSE_HONEYPOT_FIELD",
     process: "api",
     requirement: "optional",
-    fallback: "the compiler's HONEYPOT_FIELD_NAME",
+    fallback: "website",
     description:
-      "Name of the decoy submit field. It is a contract between the compiler and the API, so override it only if you also change the compiler constant.",
+      "Name of the decoy submit field. It is a contract between the compiler and the API, so override it only if you also change the compiler constant `HONEYPOT_FIELD_NAME`.",
   },
   {
     name: "QCMS_RL_SESSION_CREATE_WINDOW_MS",

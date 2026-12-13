@@ -216,3 +216,29 @@ describe("the comment stripper reads its own input correctly (issue #773)", () =
     );
   });
 });
+
+describe("declared fallbacks that name a literal", () => {
+  it("QCMS_ADMIN_NAME's fallback is the name the bootstrap helper supplies", () => {
+    const entry = ENV_REFERENCE.find((candidate) => candidate.name === "QCMS_ADMIN_NAME");
+    const source = readFileSync(
+      join(REPOSITORY_ROOT, "apps/api/src/features/auth/bootstrap.ts"),
+      "utf8",
+    );
+
+    expect(entry?.fallback).toBeDefined();
+    expect(source).toContain(`input.name ?? "${entry?.fallback ?? ""}"`);
+  });
+
+  it("QCMS_ANTIABUSE_HONEYPOT_FIELD's fallback is the compiler constant's value", () => {
+    const entry = ENV_REFERENCE.find(
+      (candidate) => candidate.name === "QCMS_ANTIABUSE_HONEYPOT_FIELD",
+    );
+    const source = readFileSync(
+      join(REPOSITORY_ROOT, "packages/a2ui-compiler/src/honeypot.ts"),
+      "utf8",
+    );
+
+    expect(entry?.fallback).toBeDefined();
+    expect(source).toContain(`HONEYPOT_FIELD_NAME = "${entry?.fallback ?? ""}"`);
+  });
+});
