@@ -18,12 +18,16 @@ import {
   createQuestion,
   createQuestionVersion,
   deprecateQuestionVersion,
+  enqueueInEnvironment,
   formDrafts,
+  formReleases,
   formVersions,
   forms,
   getForm,
   getQuestion,
   getQuestionVersion,
+  getReleasedVersion,
+  insertFormRelease,
   insertFormVersion,
   listFormVersions,
   listQuestionVersions,
@@ -57,6 +61,12 @@ const FORM_COMPILED_FIXTURE = new URL(
 );
 
 export const FORM_SLUG = "sample-library";
+
+/** Where the seeded form is released, so `/f/sample-library` serves it. */
+export const SEED_ENVIRONMENT = "prod";
+
+/** A synthetic actor: no account has this id, so screens show it as written. */
+export const SEED_ACTOR = "usr_dev_seed";
 
 const SEMANTICS_VERSION = "1";
 
@@ -230,6 +240,7 @@ async function seedForm(db: Db, workspaceId: string): Promise<string | undefined
   const existing = await getForm(db, formId);
   if (existing !== undefined) {
     say(`Form ${formId} already present (slug "${existing.slug}"); published no new version.`);
+    if ((await recogniseForm(db)).mine) await releaseSeededForm(db, formId, 1);
     return undefined;
   }
 
@@ -256,9 +267,47 @@ async function seedForm(db: Db, workspaceId: string): Promise<string | undefined
   say(
     `Published ${formId} v${String(version.version)} as slug "${FORM_SLUG}" ` +
       `(${String(definition.steps.length)} steps, ${String(pins)} pinned questions, ` +
-      `${String(definition.rules.length)} rules). Open it at /f/${FORM_SLUG}.`,
+      `${String(definition.rules.length)} rules).`,
   );
+  await releaseSeededForm(db, formId, version.version);
   return undefined;
+}
+
+/**
+ * The seed image ships this file alone, so it repeats `recordRelease`'s two writes (the
+ * row and its `form.released` event, in one transaction) rather than importing it.
+ */
+async function releaseSeededForm(db: Db, formId: FormId, version: number): Promise<void> {
+  const current = await getReleasedVersion(db, formId, SEED_ENVIRONMENT);
+  if (current === undefined) {
+    await db.transaction(async (tx) => {
+      const release = await insertFormRelease(tx, {
+        formId,
+        environment: SEED_ENVIRONMENT,
+        version,
+        releasedBy: SEED_ACTOR,
+      });
+      await enqueueInEnvironment(tx, SEED_ENVIRONMENT, {
+        eventType: "form.released",
+        payload: {
+          formId: release.formId,
+          version: release.version,
+          environment: release.environment,
+          fromEnvironment: null,
+          releasedBy: release.releasedBy,
+          releasedAt: release.releasedAt.toISOString(),
+          approvedBy: null,
+          closed: release.closed,
+        },
+      });
+    });
+    say(`Released v${String(version)} to ${SEED_ENVIRONMENT}. Open it at /f/${FORM_SLUG}.`);
+    return;
+  }
+  say(
+    `v${String(current.version)} is already live in ${SEED_ENVIRONMENT}. ` +
+      `Open it at /f/${FORM_SLUG}.`,
+  );
 }
 
 export function seededIds(): { questionIds: QuestionId[]; formId: FormId } {
@@ -367,6 +416,10 @@ export async function clearBlockers(db: Db, formId: FormId): Promise<Blocker[]> 
     .select({ n: count() })
     .from(webhooks)
     .where(eq(webhooks.formId, formId));
+  const [releaseRows] = await db
+    .select({ n: count() })
+    .from(formReleases)
+    .where(eq(formReleases.formId, formId));
 
   return (
     [
@@ -375,15 +428,20 @@ export async function clearBlockers(db: Db, formId: FormId): Promise<Blocker[]> 
       { what: "submission(s)", rows: submissionRows?.n ?? 0 },
       { what: "secure link(s)", rows: linkRows?.n ?? 0 },
       { what: "webhook(s)", rows: webhookRows?.n ?? 0 },
+      { what: "release record(s)", rows: releaseRows?.n ?? 0 },
     ] satisfies Blocker[]
   ).filter((blocker) => blocker.rows > 0);
 }
 
 export function refusalMessage(formId: string, blockers: readonly Blocker[]): string {
   return [
-    `Refusing to clear: ${formId} is referenced by rows this seed did not create.`,
+    `Refusing to clear: ${formId} is referenced by rows that cannot be deleted.`,
     "",
     ...blockers.map((blocker) => `  - ${String(blocker.rows)} ${blocker.what}`),
+    "",
+    "A release record is append-only: control.form_releases rejects every DELETE, because it",
+    "is the audit of what was served where, and it holds the form version by foreign key. The",
+    "seed itself releases the form, so a seeded form can never be cleared.",
     "",
     "The answer ledger is append-only and immutable by trigger (migration 0004): DELETE on",
     "answers is rejected outside the sanctioned erasure and retention doors, and a session",

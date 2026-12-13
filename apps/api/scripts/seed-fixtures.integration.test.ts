@@ -17,13 +17,12 @@ import {
   createSession,
   getForm,
   getQuestionVersion,
+  getReleasedVersion,
+  listFormReleases,
   listFormVersions,
   listQuestionVersions,
   listQuestions,
-  questionVersions,
-  questions,
 } from "@roonga/qcms-db";
-import { eq } from "drizzle-orm";
 import {
   CONTAINER_BOOT_TIMEOUT_MS,
   startTestDb,
@@ -36,6 +35,8 @@ import {
   ClearRefused,
   FORM_SLUG,
   PublishRefused,
+  SEED_ACTOR,
+  SEED_ENVIRONMENT,
   clear,
   clearBlockers,
   clearReportLines,
@@ -124,6 +125,21 @@ describe("the sample-data lifecycle against a real database", () => {
     }
   });
 
+  it("releases v1 to prod, so the printed address serves it", async () => {
+    const { formId } = seededIds();
+    expect(SEED_ENVIRONMENT).toBe("prod");
+    const released = await getReleasedVersion(db, formId, SEED_ENVIRONMENT);
+    expect(released?.version).toBe(1);
+    expect(released?.releasedBy).toBe(SEED_ACTOR);
+    expect(released?.closed).toBe(false);
+    const events = await testDb.client.query<{ n: string }>(
+      `select count(*) as n from data_prod.outbox
+        where event_type = 'form.released' and payload->>'formId' = $1`,
+      [formId],
+    );
+    expect(Number(events.rows[0]?.n)).toBe(1);
+  });
+
   it("arranges the three status badges the library screens exist to show", async () => {
     // `listQuestions` summarises a question by its highest version's status, so each
     // status has to be the top version of some question for its badge to be reachable.
@@ -144,31 +160,21 @@ describe("the sample-data lifecycle against a real database", () => {
     );
     expect(after).toEqual(before);
     expect(await listFormVersions(db, formId)).toHaveLength(1);
+    expect(await listFormReleases(db, formId)).toHaveLength(1);
   });
 
-  it("clears only what it seeded, and leaves hand-authored rows standing", async () => {
+  it("refuses to clear or reset the released form legibly, and deletes nothing", async () => {
     await authorByHand();
-
-    await clear(db);
-
     const { questionIds, formId } = seededIds();
-    expect(await getForm(db, formId)).toBeUndefined();
-    expect(await listFormVersions(db, formId)).toHaveLength(0);
-    for (const id of questionIds) expect(await listQuestionVersions(db, id)).toHaveLength(0);
 
-    expect(await libraryIds()).toEqual([String(HAND_AUTHORED)]);
-    expect((await getForm(db, HAND_AUTHORED_FORM))?.slug).toBe("hand-authored");
-  });
+    expect(await clearBlockers(db, formId)).toEqual([{ what: "release record(s)", rows: 1 }]);
+    await expect(clear(db)).rejects.toBeInstanceOf(ClearRefused);
+    await expect(clear(db)).rejects.toThrow(/1 release record\(s\)/u);
+    await expect(reset(db)).rejects.toBeInstanceOf(ClearRefused);
 
-  it("reseeds every question under the id it had (R6)", async () => {
-    const { questionIds } = seededIds();
-
-    await reset(db);
-
+    expect(await listFormVersions(db, formId)).toHaveLength(1);
     expect(await libraryIds()).toEqual([...questionIds.map(String), String(HAND_AUTHORED)].sort());
-    const summarised = new Set((await listQuestions(db)).map((row) => row.latestStatus));
-    expect(summarised).toContain("published");
-    expect(summarised).toContain("deprecated");
+    expect((await getForm(db, HAND_AUTHORED_FORM))?.slug).toBe("hand-authored");
   });
 
   it("refuses to clear once the seeded form has been answered, and deletes nothing", async () => {
@@ -191,6 +197,7 @@ describe("the sample-data lifecycle against a real database", () => {
     expect(blockers.map((blocker) => blocker.what)).toEqual([
       "respondent session(s)",
       "answer ledger row(s)",
+      "release record(s)",
     ]);
     expect(blockers.every((blocker) => blocker.rows === 1)).toBe(true);
 
@@ -272,12 +279,15 @@ describe("the derivation boundary (issue #994 review)", () => {
     expect(await libraryIdsIn(db2)).toEqual([String(TAKEN)]);
   });
 
-  it("keeps a whole question when an operator opened a version on it", async () => {
-    // Start from a stack with none of the corpus taken, so the seed publishes normally.
-    await db2.delete(questionVersions).where(eq(questionVersions.questionId, TAKEN));
-    await db2.delete(questions).where(eq(questions.questionId, TAKEN));
-    await seed(db2);
+  it("reseeds every question under the id it had (R6)", async () => {
+    // The operator's question still holds its corpus id, so the form stays unpublished and
+    // unreleased, which is the only state `clear` can still take apart.
+    await expect(seed(db2)).rejects.toBeInstanceOf(PublishRefused);
+    const { questionIds } = seededIds();
+    expect(await libraryIdsIn(db2)).toEqual(questionIds.map(String).sort());
+  });
 
+  it("keeps a whole question when an operator opened a version on it", async () => {
     const edited = QuestionId.parse("q_full_name");
     const theirs = await getQuestionVersion(db2, edited, 1);
     if (theirs === undefined) throw new Error("the seed wrote no q_full_name");
@@ -288,9 +298,9 @@ describe("the derivation boundary (issue #994 review)", () => {
 
     expect(await listQuestionVersions(db2, edited)).toHaveLength(3);
     expect(outcome.removed).not.toContain(String(edited));
-    expect(outcome.left.map((entry) => entry.id)).toEqual([String(edited)]);
+    expect(outcome.left.map((entry) => entry.id).sort()).toEqual([String(edited), String(TAKEN)]);
     expect(clearReportLines(outcome).join("\n")).toContain("this seed writes at most 2");
     expect(await getForm(db2, seededIds().formId)).toBeUndefined();
-    expect(await libraryIdsIn(db2)).toEqual([String(edited)]);
+    expect(await libraryIdsIn(db2)).toEqual([String(edited), String(TAKEN)].sort());
   });
 });

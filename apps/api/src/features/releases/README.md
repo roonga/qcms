@@ -10,7 +10,7 @@ every environment (ADR-18); what varies per environment is which published versi
 | Method | Path                                | Cell (`route-policy.ts`)                          | Notes                                                                                                                                                    |
 | ------ | ----------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST` | `/forms/{id}/releases`              | `release: create`, environment from body          | Release or promote a published version. Writes one record, copies nothing.                                                                               |
-| `GET`  | `/forms/{id}/releases`              | `release: read`                                   | The release history, newest first, each rollback marked. `?environment=`. It is also what "released where" is read from: the newest row per environment. |
+| `GET`  | `/forms/{id}/releases`              | `release: read`                                   | The release history, newest first, each rollback marked, releaser and approver named by address. `?environment=`. Also "released where": the newest row per environment. |
 | `POST` | `/forms/{id}/release-review`        | `release: read`                                   | What releasing one source into each permitted destination would do. Writes nothing.                                                                      |
 | `POST` | `/forms/{id}/release-batch`         | `release: create`, environment **per target**     | One existing version into every named destination, atomically.                                                                                           |
 | `GET`  | `/forms/{id}/release-batches/{key}` | `release: read`                                   | The stored result of one confirmation, scoped to the calling account.                                                                                    |
@@ -80,12 +80,30 @@ all.
 
 ## Rollback
 
-Releasing an earlier version, and there is no second mechanism. Nothing is reverted,
-undone or deleted: a new row records it, every prior row stays intact (the database rejects
-an UPDATE and a DELETE on this table), and sessions already open stay on the version they
-started. The history **marks** such a row as a rollback, derived from the row's predecessor
-by `lag(version)` partitioned by environment rather than typed by the administrator,
-because "released version 4 after version 7" is the shape an incident review reads.
+Releasing a version that environment served before, and there is no second mechanism.
+Nothing is reverted, undone or deleted: a new row records it, every prior row stays intact
+(the database rejects an UPDATE and a DELETE on this table), and sessions already open stay
+on the version they started. The history **marks** such a row as a rollback, derived from
+that environment's own earlier rows rather than typed by the administrator, because
+"released version 4 after version 7" is the shape an incident review reads. The version
+numbers do not decide it (ADR-40): an older version that environment never served is an
+ordinary release, and a newer one it served before is a rollback. A close or a reopen
+carries the version forward and is never one.
+
+## Provenance
+
+`fromEnvironment` records the path a version took, so a recorded source must be **serving
+that exact version** when the release commits. The single release, the batch and the
+combined publish all refuse anything else with `409 SOURCE_NOT_SERVING`, inside the
+transaction that writes the row; a version frozen in the same act is served nowhere, so it
+takes no source. The review reports `promotableFrom` per destination, the other
+environments serving the version now, so a client offers only valid sources.
+
+The history names the releaser and the approver by account address
+(`releasedByEmail`, `approvedByEmail`) to everyone holding `release: read`: who changed
+what respondents are served is accountability, not a membership listing (Q35 as
+clarified). The raw id stays beside it, and the address is `null` for a synthetic actor
+such as the development seed's `usr_dev_seed`.
 
 ## What this slice deliberately does not do
 
@@ -170,11 +188,18 @@ Three rules per destination, and one exception that is not a rule:
 The refusal code follows the source: `TEST_RELEASE_REQUIRED` on the default revision, which
 is what the existing release dialog reads, and `PRIOR_RELEASE_REQUIRED` once a revision is
 written. The write validates every name against the served set, refuses a destination that
-requires a prior release in itself, refuses a duplicate row and refuses a cycle, and it
+requires a prior release in itself, refuses a duplicate row and refuses an environment no
+version could reach, and it
 creates, renames and drops no environment: that stays the operator command's. Its
 access-audit row summarises the rules **as enforced** (`enforcedRules`, floor included),
 because that is what an owner reading a refusal needs; the revision row keeps the rules as
 written.
+
+Reachability is a fixpoint because prerequisites are any-of: an environment is reachable
+when it requires nothing or when **any** environment it requires is reachable
+(`unreachableEnvironment`). So on `dev, test, prod` a rule putting `dev` after `prod` is
+accepted, since `test`, then `prod`, then `dev` is an order a version can take, while `dev`
+and `test` each requiring only the other is refused.
 
 A revision written before the floor can leave two environments waiting on each other once
 it is read with the floor in place. Writing a new revision clears it.

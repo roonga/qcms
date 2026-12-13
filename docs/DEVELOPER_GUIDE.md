@@ -500,16 +500,17 @@ A freshly created stack has an empty question library and no form, which is the 
 pnpm dev:seed
 ```
 
-That loads the sample question library the kernel ships as fixtures (`packages/core/fixtures/questions/valid`) **and publishes one form over every question in it**, so the admin has a form to open and the portal has something a respondent can answer:
+That loads the sample question library the kernel ships as fixtures (`packages/core/fixtures/questions/valid`) **and publishes one form over every question in it, releasing v1 to `prod`**, so the admin has a form to open and the portal has something a respondent can answer. A published version is served nowhere until it is released (ADR-40), so the release is what makes the printed address work. It is recorded as the synthetic actor `usr_dev_seed`, which no account holds:
 
 ```
 Seeded 7 question(s); 0 already present.
-Published frm_sample_library v1 as slug "sample-library" (4 steps, 7 pinned questions, 2 rules). Open it at /f/sample-library.
+Published frm_sample_library v1 as slug "sample-library" (4 steps, 7 pinned questions, 2 rules).
+Released v1 to prod. Open it at /f/sample-library.
 ```
 
 The form is `apps/api/scripts/fixtures/sample-library-form.json`, four steps over all seven question types, with one rule that reveals a **question** (the accident count, once you answer that there was an at-fault accident) and one that reveals a whole **step** (the follow-up detail step, once you select a pre-existing condition). Its compiled A2UI document is committed beside it and stored verbatim, exactly as the published portal serves it (ADR-18); `apps/api/e2e/support/fixture-drift.test.ts` recompiles it on every `pnpm verify` and fails if the compiler and the committed bytes ever disagree.
 
-It is safe to re-run and reports what it skipped (`Seeded 0 question(s); 7 already present.`, `published no new version`). A question or form that exists is left exactly as it is, because an id is permanent (R6) and a re-run must never look like an attempt to reuse one. The loader goes through the kernel rather than inserting rows, so what lands is what the compiler can render.
+It is safe to re-run and reports what it skipped (`Seeded 0 question(s); 7 already present.`, `published no new version`, `v1 is already live in prod`); a seeded form left unreleased by an older seed is released on the next run. A question or form that exists is left exactly as it is, because an id is permanent (R6) and a re-run must never look like an attempt to reuse one. The loader goes through the kernel rather than inserting rows, so what lands is what the compiler can render.
 
 **The seed publishes the form before it arranges the library's statuses, and that order is forced rather than chosen.** The publish path refuses a form that pins an unpublished question version, and refuses a _new_ pin of a deprecated one, so every question is created and published first, the form goes out over those pins, and only then does the last question get deprecated and the middle ones get a second draft version opened on top. That arrangement is what makes the library list show all three status badges at once.
 
@@ -519,6 +520,8 @@ To take the sample data away again, leaving anything you authored by hand in tha
 pnpm dev:seed:clear     # remove the seeded questions, the seeded form and its versions
 pnpm dev:seed:reset     # clear, then seed again
 ```
+
+**Once the seed has released its form, both refuse.** A release record is append-only: `control.form_releases` rejects every `DELETE` by trigger, because it is the audit of what was served where, and it holds the form version by foreign key. So `clear` names the release record as a blocker, deletes nothing and exits non-zero, and `reset` refuses with it. The way back to an empty library is a fresh stack: `export QCMS_PORT_SEAT=<your seat> && pnpm dev:down && pnpm dev:up && pnpm dev:seed`. The paragraphs below still describe what `clear` removes when it can, which is a stack whose form was never published or released.
 
 `clear` knows its own rows by **deriving** them from the same committed fixtures the seed writes from: the question ids in `packages/core/fixtures/questions/valid` and the `formId` in the committed form definition. There is no manifest table and no id prefix, deliberately - a manifest would mean a migration in the published `@roonga/qcms-db` schema, so a table in every adopter's production database for a development-only script, and it would have to survive its own `clear` for `reset` to restore the same ids. Deriving the set gives that for free: **a reseeded question comes back under the id it had** (R6), which `reset` depends on.
 

@@ -243,6 +243,7 @@ async function seedKitchenSink({ handle, db, core }) {
   const existing = await db.getForm(handle, core.FormId.parse(FORM_ID));
   if (existing !== undefined) {
     log(`form ${FORM_ID} already seeded (slug "${existing.slug}"); skipping seed.`);
+    await releaseKitchenSink({ handle, db, core });
     return;
   }
 
@@ -284,6 +285,20 @@ async function seedKitchenSink({ handle, db, core }) {
     `published ${FORM_ID} as slug "${FORM_SLUG}" ` +
       `(${QUESTIONS.length} pinned questions, ${definition.rules?.length ?? 0} rules).`,
   );
+  await releaseKitchenSink({ handle, db, core });
+}
+
+/** A published version is served nowhere until it is released, so `/f/<slug>` needs this. */
+async function releaseKitchenSink({ handle, db, core }) {
+  const formId = core.FormId.parse(FORM_ID);
+  if ((await db.getReleasedVersion(handle, formId, "prod")) !== undefined) return;
+  await db.insertFormRelease(handle, {
+    formId,
+    environment: "prod",
+    version: 1,
+    releasedBy: "usr_dev_seed",
+  });
+  log(`released ${FORM_ID} v1 to prod.`);
 }
 
 async function ignoreDuplicate(fn) {
