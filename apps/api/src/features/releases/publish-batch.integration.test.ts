@@ -1423,23 +1423,17 @@ describe("the single Publish step", () => {
   });
 
   it("refuses a source for a draft frozen in the same confirmation, freezing nothing", async () => {
-    const formId = await seedForm(1);
-    await insertFormRelease(control, {
-      formId,
-      environment: "test",
-      version: 1,
-      releasedBy: "au_seed",
-    });
+    const formId = await seedForm(0);
     const draftRevision = await saveDraft(testAuthor.token, formId);
     const refused = await call(testAuthor.token, "POST", `/forms/${formId}/publish-batch`, {
       idempotencyKey: KEYS(),
       expectedWorkflowRevision: null,
       source: { kind: "draft", draftRevision },
-      targets: [{ environment: "test", expectedSequence: 1, fromEnvironment: "prod" }],
+      targets: [{ environment: "test", expectedSequence: null, fromEnvironment: "prod" }],
     });
     expect(refused.status).toBe(409);
     expect(codeOf(refused.body)).toBe("SOURCE_NOT_SERVING");
-    expect(await listFormVersions(control, formId)).toHaveLength(1);
+    expect(await listFormVersions(control, formId)).toHaveLength(0);
   });
 });
 

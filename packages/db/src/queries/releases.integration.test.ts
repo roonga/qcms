@@ -312,7 +312,7 @@ describe("the history answers who, when, from where and with whose approval (cri
   });
 
   it("marks only a version the environment served before, whatever its number (ADR-40)", async () => {
-    const formId = await seedForm("served-before", 6);
+    const formId = await seedForm("served_before", 6);
     const release = (environment: string, version: number) =>
       insertFormRelease(testDb.db, { formId, environment, version, releasedBy: "usr_alice" });
     await release("test", 3);
