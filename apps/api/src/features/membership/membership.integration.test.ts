@@ -73,7 +73,7 @@ const registerUndecidedRoute: SliceRegistrar = (group): void => {
   group.all("/all-no-row", (c) => c.json({ served: true }));
   group.on("ALL", "/on-all-no-row", (c) => c.json({ served: true }));
   // A terminal `use`: registered as `ALL` like any middleware, but it answers.
-  group.use("/terminal-use-no-row", async (c, _next) => c.json({ served: true }));
+  group.use("/terminal-use-no-row", (c) => Promise.resolve(c.json({ served: true })));
   const sub = new OpenAPIHono<ApiEnv>();
   sub.all("/leaf", (c) => c.json({ served: true }));
   group.route("/sub-no-row", sub);
