@@ -1,8 +1,7 @@
 /**
- * The flow page's own address, read off the path the caller is rendering at. The
- * environment prefix survives because it is whatever precedes the session segment, which
- * is what a client component can know without the request (Q21); `href="."` resolved to
- * the segment above the session instead (#1079).
+ * The flow page's own address, read off the path the caller renders at: the environment
+ * prefix is whatever precedes the session segment, which is all a client component can
+ * know without the request (Q21). `href="."` resolved above the session instead.
  */
 const SESSION_SEGMENT = /^(?<prefix>.*?)\/s\/(?<id>[^/?#]+)/;
 

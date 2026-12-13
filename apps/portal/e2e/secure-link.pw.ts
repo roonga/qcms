@@ -38,9 +38,8 @@ test("a valid link into a closed form shows the closed explanation", async ({ pa
 });
 
 /**
- * The two kinds whose cause is server to server (a 5xx, a network failure or a 429 on
- * redemption, and a form asking for a challenge this build cannot complete), so the
- * screens are read here and the mapping that reaches them in
+ * The two kinds no browser can provoke, because their cause is between the portal and
+ * the API: the screens are read here, and the code-to-kind map that reaches them in
  * `apps/portal/lib/link-error.test.ts`.
  */
 test("a link the portal could not check does not claim it is invalid", async ({ page }) => {

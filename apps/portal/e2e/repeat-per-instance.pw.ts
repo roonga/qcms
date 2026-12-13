@@ -252,7 +252,7 @@ test("an Add announces without moving the page, and a removal clamps onto Q11's 
   await expect(page.getByRole("heading", { name: "Vehicle 3" })).toBeVisible();
   await expect(page.getByTestId("progress")).toHaveText("Step 3 of 4: Vehicle 3");
   // The new entry is a page on, so the announcement says where it is and the press lands
-  // on the control that gets there: its own Add has left this page (#1478).
+  // on the control that gets there: its own Add has left this page.
   await expect(page.locator(".qcms-repeat__status")).toHaveText(
     "Vehicle 4 added. Press Continue to fill it in.",
   );

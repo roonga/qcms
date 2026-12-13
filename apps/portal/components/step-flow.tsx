@@ -249,7 +249,7 @@ function ActionNotices({
       {countRefused ? (
         // The same card the no-JS path draws this refusal in, and focusable for the same
         // reason the error summary is: it is the one refusal with no field to send
-        // anybody to (#1478).
+        // anybody to.
         <div
           ref={countRef}
           role="alert"
@@ -319,7 +319,7 @@ export function StepFlow({
   /**
    * `primary` is the landing for a press whose own control left the page: a paginated
    * group's Add puts the new instance on a page of its own and takes the Add control off
-   * this one, so there is nothing here to go back to (#1478).
+   * this one, so there is nothing here to go back to.
    */
   const [pendingFocus, setPendingFocus] = useState<
     { readonly kind: "field"; readonly id: string } | { readonly kind: "primary" } | undefined
@@ -519,9 +519,8 @@ export function StepFlow({
 
   /**
    * A field the sweep reports as unanswered is unanswered on the server, whatever this
-   * page still shows for it: another tab's retraction leaves a value here the API does
-   * not hold. The value goes with the record of having posted it, or the field stands
-   * beside "needs an answer" and no gesture can confirm it (#1478).
+   * page shows: another tab's retraction leaves a value here the API does not hold. It
+   * goes with the record of posting it, or no gesture can confirm the field again.
    */
   const forgetMissing = useCallback((missing: readonly string[]): void => {
     if (missing.length === 0) return;
@@ -558,7 +557,7 @@ export function StepFlow({
       );
     }
     // Still unreachable: the press stops here with its notice in view rather than
-    // navigating away from an answer the server does not have (#1079).
+    // navigating away from an answer the server does not have.
     return failureRef.current === undefined;
   }, [sendAnswer, updateFailure]);
 
@@ -594,7 +593,7 @@ export function StepFlow({
           noteSuccess({ kind: "roster" });
           // A new instance is a fresh gesture, not a refused one: leaving the summary up
           // reported the empty instance's own questions as gaps the moment it appeared
-          // (#1478). The next press draws it again from the API's answer.
+          //. The next press draws it again from the API's answer.
           setShowSummary(false);
           const after = rosterMap(next.rosters)[groupId] ?? [];
           const templates = instanceLabelTemplates(next.step as unknown as A2UIStepDocument | null);
@@ -1008,14 +1007,14 @@ export function StepFlow({
     if (summaryCountRef.current > 0) {
       // Scrolled to the top of the page first: the summary sits above the fields, and
       // `focus()` alone scrolls no further than its own bottom edge, which left the step
-      // indicator over it half off the screen (#1478).
+      // indicator over it half off the screen.
       window.scrollTo({ top: 0 });
       errorSummaryRef.current?.focus({ preventScroll: true });
       return;
     }
     // A count refusal has no summary entry to land on, so the notice is the landing, and
     // the block it shares with the buttons is what gets scrolled: the notice alone would
-    // push Submit off a phone's screen (#1478).
+    // push Submit off a phone's screen.
     if (countRefusedRef.current) {
       countNoticeRef.current?.focus({ preventScroll: true });
       actionsRef.current?.scrollIntoView({ block: "end" });

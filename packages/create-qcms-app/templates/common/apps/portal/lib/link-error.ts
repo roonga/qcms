@@ -1,7 +1,7 @@
 /**
  * What a failed secure-link redemption is reported as. The portal forwards the API's own
  * verdict and says so when it has no verdict to forward: a link it could not check is
- * never called invalid (#1079).
+ * never called invalid.
  */
 export type LinkErrorKind =
   | "expired"

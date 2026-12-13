@@ -57,7 +57,7 @@ export function withServerHeld(record: PostedRecord, held: A2UIValues): PostedRe
  * Forgets what the record says the server holds for these questions. A value the API has
  * just reported as unanswered is not the server's any more, and an entry left standing
  * makes a re-entry of the same value a duplicate the dedupe drops, so the field can never
- * be confirmed (#1478).
+ * be confirmed.
  */
 export function withoutAnswers(record: PostedRecord, names: readonly string[]): PostedRecord {
   const held = names.filter((name) => record[name] !== undefined);

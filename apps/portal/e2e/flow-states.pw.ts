@@ -211,7 +211,7 @@ test("a failed Continue is reported beside the actions and its retry clears it (
 /**
  * An optional answer whose save failed is the one case nothing stopped: the notice it
  * drew is cleared by the navigation's own success, so the press used to advance over an
- * answer the server never had (#1079).
+ * answer the server never had.
  */
 test("a Continue after a failed optional save re-posts it before moving (#1079)", async ({
   page,
