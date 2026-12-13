@@ -31,6 +31,7 @@ import type {
   ReviewTarget,
 } from "@/lib/forms/release-candidate";
 import { isRollbackTarget, isTargetEligible, promotionSource } from "@/lib/forms/release-candidate";
+import type { PublishPrefill } from "@/lib/forms/publish-prefill";
 import type { ReadState } from "@/lib/read-state";
 import { t, tPlural } from "@/lib/i18n/en";
 import { unexpected } from "@/lib/ops/unexpected";
@@ -134,13 +135,6 @@ function sourceOf(
 export interface PublishReturn {
   readonly href: string;
   readonly toBuilder: boolean;
-}
-
-/** A promotion started from a live row: the version, where it is live, and where it goes. */
-export interface PublishPrefill {
-  readonly version: number;
-  readonly from?: string | undefined;
-  readonly to?: string | undefined;
 }
 
 function PublishResult({

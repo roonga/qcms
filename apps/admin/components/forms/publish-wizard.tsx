@@ -31,6 +31,7 @@ import type {
   ReviewTarget,
 } from "@/lib/forms/release-candidate";
 import { isRollbackTarget, isTargetEligible, promotionSource } from "@/lib/forms/release-candidate";
+import type { PublishPrefill } from "@/lib/forms/publish-prefill";
 import type { ReadState } from "@/lib/read-state";
 import { t, tPlural } from "@/lib/i18n/en";
 import { unexpected } from "@/lib/ops/unexpected";

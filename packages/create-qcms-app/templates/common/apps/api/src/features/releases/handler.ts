@@ -20,6 +20,7 @@ import {
   listEnvironments,
   listFormReleases,
   listGrantsForUser,
+  lockForm,
   writeAccessAuditRow,
 } from "@roonga/qcms-db";
 import type { Executor, FormReleaseHistoryRow } from "@roonga/qcms-db";
@@ -227,12 +228,15 @@ export function makeReleaseVersionHandler(
 
     // `ALREADY_RELEASED` shares the transaction with the read deciding `replacedVersion` and
     // `rollback`. The race guard is the composite primary key, which `releaseRaced` maps to 409.
+    // The form lock serialises this with every other release of the form, the batch included,
+    // so the source read below still holds when the row commits.
     let current: Awaited<ReturnType<typeof getReleasedVersion>>;
     let release: Awaited<ReturnType<typeof recordRelease>>;
     let rollback = false;
     try {
       const site = agentStepSite(c);
       release = await deps.databases.control.transaction(async (tx) => {
+        await lockForm(tx, formId);
         current = await getReleasedVersion(tx, formId, environment);
         if (current?.version === body.version) {
           throw fail.alreadyReleased(body.version, environment);
