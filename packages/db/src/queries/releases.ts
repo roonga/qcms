@@ -29,11 +29,14 @@ export type _FormReleaseRowMatchesTable = AssignableTo<
 > &
   AssignableTo<typeof formReleases.$inferSelect, FormReleaseRow>;
 
-/** A release row plus whether it moved the environment backwards. */
+/** A release row plus whether it moved the environment back to a version it served before. */
 export interface FormReleaseHistoryRow extends FormReleaseRow {
   /** `null` when this was the environment's first release of the form. */
   readonly replacedVersion: number | null;
-  /** Derived, never stored: a stored flag could disagree with the version numbers. */
+  /**
+   * Derived, never stored: a stored flag could disagree with the history. A close or a
+   * reopen carries the version forward and is never one.
+   */
   readonly rollback: boolean;
 }
 
@@ -235,7 +238,8 @@ export async function getReleasedVersion(
 }
 
 /**
- * The release history of one form, newest first, with each rollback marked. Every
+ * The release history of one form, newest first, with each rollback marked: a release of a
+ * version its environment served before (ADR-40), whatever the version numbers say. Every
  * environment's rows unless `environment` narrows it.
  */
 export async function listFormReleases(
@@ -266,11 +270,22 @@ export async function listFormReleases(
     )
     .orderBy(desc(formReleases.releasedAt), desc(formReleases.sequence));
 
+  const servedBefore = new Set<string>();
+  const rollbacks = new Set<string>();
+  const oldestFirst = [...rows].sort((left, right) => left.sequence - right.sequence);
+  for (const row of oldestFirst) {
+    const key = `${row.environment}:${String(row.version)}`;
+    const replaced = row.replacedVersion === null ? null : Number(row.replacedVersion);
+    if (replaced !== null && replaced !== row.version && servedBefore.has(key)) {
+      rollbacks.add(`${row.environment}:${String(row.sequence)}`);
+    }
+    servedBefore.add(key);
+  }
   return rows.map((row) => ({
     ...row,
     // The cast keeps the comparison numeric whatever the driver's integer mode is.
     replacedVersion: row.replacedVersion === null ? null : Number(row.replacedVersion),
-    rollback: row.replacedVersion !== null && Number(row.replacedVersion) > row.version,
+    rollback: rollbacks.has(`${row.environment}:${String(row.sequence)}`),
   }));
 }
 

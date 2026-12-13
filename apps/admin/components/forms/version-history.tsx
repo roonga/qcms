@@ -20,7 +20,10 @@ export function VersionHistory({
   definitionsByVersion,
   releasedBy = {},
   availableIn = {},
+  releasesUnread = false,
 }: {
+  /** The release history could not be read, so neither release column may claim Nowhere. */
+  readonly releasesUnread?: boolean;
   readonly formId: string;
   readonly versions: readonly FormVersionSummary[];
   readonly definitionsByVersion: Readonly<Record<string, unknown>>;
@@ -130,18 +133,10 @@ export function VersionHistory({
                 <td className="qcms-cell--drop">{version.a2uiSpecVersion}</td>
                 <td className="qcms-cell--drop">{version.semanticsVersion}</td>
                 <td data-released={(releasedBy[String(version.version)] ?? []).join(" ")}>
-                  {(releasedBy[String(version.version)] ?? []).length === 0
-                    ? t("forms.history.releasedNowhere")
-                    : t("forms.history.releasedIn", {
-                        environments: (releasedBy[String(version.version)] ?? [])
-                          .map(environmentLabel)
-                          .join(", "),
-                      })}
+                  {releasedText(releasedBy[String(version.version)] ?? [], releasesUnread)}
                 </td>
                 <td data-available-in={(availableIn[String(version.version)] ?? []).join(" ")}>
-                  {(availableIn[String(version.version)] ?? []).length === 0
-                    ? t("forms.versions.availableNowhere")
-                    : (availableIn[String(version.version)] ?? []).map(environmentLabel).join(", ")}
+                  {availableText(availableIn[String(version.version)] ?? [], releasesUnread)}
                 </td>
                 <td className="qcms-cell--drop">
                   {version.publishedBy ?? t("forms.versions.publisherUnknown")}
@@ -198,6 +193,20 @@ export function VersionHistory({
       </section>
     </div>
   );
+}
+
+function releasedText(environments: readonly string[], unread: boolean): string {
+  if (unread) return t("forms.releases.unread");
+  if (environments.length === 0) return t("forms.history.releasedNowhere");
+  return t("forms.history.releasedIn", {
+    environments: environments.map(environmentLabel).join(", "),
+  });
+}
+
+function availableText(environments: readonly string[], unread: boolean): string {
+  if (unread) return t("forms.releases.unread");
+  if (environments.length === 0) return t("forms.versions.availableNowhere");
+  return environments.map(environmentLabel).join(", ");
 }
 
 function diffSummary(diff: ReturnType<typeof diffDefinitions>): string {

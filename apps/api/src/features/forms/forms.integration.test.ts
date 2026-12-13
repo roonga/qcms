@@ -1905,6 +1905,29 @@ describe("GET /admin/forms - search, status filter and sort", () => {
     expect(await statusOf("frm_lst_charlie")).toBe("unreleased");
   });
 
+  it("names the version live in this environment on the row and the detail (issue #1084)", async () => {
+    const res = await listGet(`/forms?${SCOPE}`);
+    expect(res.status).toBe(200);
+    const { forms } = (await res.json()) as {
+      forms: { slug: string; releasedVersion: number | null }[];
+    };
+    expect(forms.map((form) => [form.slug, form.releasedVersion])).toEqual([
+      ["lst-alpha", null],
+      ["lst-bravo", 1],
+      ["lst-charlie", null],
+    ]);
+
+    async function releasedVersionOf(formId: string): Promise<number | null> {
+      const detail = await listGet(`/forms/${formId}`);
+      expect(detail.status).toBe(200);
+      return ((await detail.json()) as { releasedVersion: number | null }).releasedVersion;
+    }
+    // Closed still names the version it closed, so the screen can say which one.
+    expect(await releasedVersionOf("frm_lst_bravo")).toBe(1);
+    expect(await releasedVersionOf("frm_lst_alpha")).toBeNull();
+    expect(await releasedVersionOf("frm_lst_charlie")).toBeNull();
+  });
+
   it("orders by slug in both directions, and slug ascending is the default", async () => {
     expect(await slugs(SCOPE)).toEqual(["lst-alpha", "lst-bravo", "lst-charlie"]);
     expect(await slugs(`${SCOPE}&sort=slug-asc`)).toEqual([

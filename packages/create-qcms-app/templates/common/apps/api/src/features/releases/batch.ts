@@ -14,9 +14,10 @@ import type { Deps } from "../../deps.js";
 import { ApiError } from "../../errors.js";
 import { writeAgentStep, type AgentStepSite } from "../agent/audit.js";
 import { approvalForRelease } from "../membership/two-person.js";
-import { recordRelease } from "./release.js";
+import { recordRelease, sourceNotServing } from "./release.js";
 import {
   batchNotAllowed,
+  isRollback,
   readWorkflow,
   requireDraftEligible,
   requirePrerequisite,
@@ -297,6 +298,7 @@ async function recheckTargets(
       if (current?.version === version) throw fail.alreadyReleased(version, target.environment);
       requirePrerequisite({ workflow, releases, environment: target.environment, version });
     }
+    requireServingSource(releases, target.fromEnvironment, version, candidate);
     approvals.set(
       target.environment,
       await approvalForRelease(tx, {
@@ -309,6 +311,19 @@ async function recheckTargets(
     );
   }
   return approvals;
+}
+
+/** A draft has no source to serve it, and a named source must serve the exact version now. */
+function requireServingSource(
+  releases: readonly FormReleaseHistoryRow[],
+  source: string | undefined,
+  version: number | undefined,
+  candidate: number,
+): void {
+  if (source === undefined) return;
+  if (version === undefined || newestIn(releases, source)?.version !== version) {
+    throw sourceNotServing(source, candidate);
+  }
 }
 
 async function writeReleases(
@@ -346,7 +361,8 @@ async function writeReleases(
       releasedAt: row.releasedAt.toISOString(),
       approvedBy: row.approvedBy,
       replacedVersion: current?.version ?? null,
-      rollback: current !== undefined && current.version > row.version,
+      rollback:
+        current !== undefined && isRollback(input.releases, target.environment, row.version),
       closed: row.closed,
     });
   }

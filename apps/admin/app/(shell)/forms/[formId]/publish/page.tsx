@@ -8,6 +8,7 @@ import { HeldPublishPanel } from "@/components/forms/held-publish-panel";
 import { PublishWizard } from "@/components/forms/publish-wizard";
 import { builderFormName } from "@/lib/forms/build-access";
 import { publishReturnHref } from "@/lib/forms/build-return";
+import { prefillFrom, type QueryValue } from "@/lib/forms/publish-prefill";
 import { heldPublishViews } from "@/lib/forms/held-publish";
 import { canFreezeDraft, freezeSummary } from "@/lib/forms/publish";
 import { changesSincePublish } from "@/lib/forms/assist-diff";
@@ -71,7 +72,7 @@ export default async function FormPublishPage({
   searchParams,
 }: {
   readonly params: Promise<{ formId: string }>;
-  readonly searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  readonly searchParams?: Promise<Record<string, QueryValue>>;
 }) {
   const session = await requireAdminSession();
   const { formId } = await params;
@@ -132,6 +133,11 @@ export default async function FormPublishPage({
         confirm={confirmPublishAction.bind(null, form.formId)}
         lookup={lookupPublishResultAction.bind(null, form.formId)}
         secureCookies={secureCookies()}
+        prefill={prefillFrom(
+          query,
+          form.versions.map((version) => version.version),
+        )}
+        workingEnvironment={form.workflow?.environment}
         {...(back === undefined ? {} : { returnTo: { href: back, toBuilder } })}
         {...(changes === undefined ? {} : { changes })}
       />

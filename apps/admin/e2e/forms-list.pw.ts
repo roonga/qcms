@@ -83,7 +83,13 @@ test("creates the library this spec reads, and closes one of its forms", async (
   await pinQuestion(page, "q_at_fault_accident", 2);
 
   await waitForSaved(page);
+  const bravoAvailability = page.locator(`tr[data-form-slug="${BRAVO}"] td[data-availability]`);
+  await openLibrary(page);
+  await expect(bravoAvailability).toHaveText("Not live");
+
   await publishDraftThroughWizard(page, { formId: bravoId, version: 1, environment: "test" });
+  await openLibrary(page);
+  await expect(bravoAvailability).toHaveText("Open, v1 live");
 
   await page.goto(`/operations/forms/${bravoId}/availability`);
   await page.getByRole("button", { name: "Close to new responses in test" }).click();

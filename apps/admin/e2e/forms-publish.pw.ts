@@ -38,7 +38,6 @@ import {
   chooseSource,
   openPublishWizard,
   refuseDraftThroughWizard,
-  releaseThroughWizard,
 } from "./support/publish.js";
 import {
   confirmLifecycle,
@@ -189,27 +188,45 @@ test("publishes a version to an environment and records it (task 065)", async ({
   await expect(now.locator('tr[data-environment="prod"] td[data-availability]')).toHaveText(
     "Not live",
   );
-  await expect(page.getByText("Availability: Not live")).toBeVisible();
+  await expect(page.getByText("Availability: Not live", { exact: true })).toBeVisible();
 
-  await page.getByTestId("qcms-publish-entry").click();
-  await page.waitForURL(`**/forms/${formId}/publish`);
-  await releaseThroughWizard(page, { formId, version: 1, environment: "prod" });
+  await now
+    .locator('tr[data-environment="test"]')
+    .getByRole("link", { name: `Publish v1 to ${environmentLabel("prod")}` })
+    .click();
+  await page.waitForURL(`**/forms/${formId}/publish?**`);
+  const destinations = page.getByTestId("qcms-publish-destinations");
+  await expect(
+    destinations.getByRole("checkbox", { name: environmentLabel("prod") }),
+  ).toBeChecked();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByTestId("qcms-publish-from")).toContainText("test");
+  await expect(page.getByTestId("qcms-publish-elsewhere")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Publish to /u }).click();
+  await expect(page.getByTestId("qcms-publish-result")).toContainText("Version 1 is live.", {
+    timeout: 30_000,
+  });
 
   await page.goto(`/forms/${formId}/versions`);
   await expect(now.locator('tr[data-environment="prod"]')).toContainText("v1");
   await expect(now.locator('tr[data-environment="prod"] td[data-availability]')).toHaveText("Open");
-  await expect(page.getByText("Availability: Open")).toBeVisible();
+  await expect(page.getByText("Availability: Open, v1 live", { exact: true })).toBeVisible();
 
   await expect(now.locator('tr[data-environment="test"]')).toContainText("v1");
 
   const history = page.getByTestId("qcms-release-history");
   await expect(history.locator('tr[data-environment="prod"]')).toContainText("v1");
+  await expect(history.locator('tr[data-environment="prod"]')).toContainText("test");
+  await expect(history.locator('tr[data-environment="prod"]')).toContainText(EMAIL);
+  await expect(now.locator('tr[data-environment="test"] [data-testid="qcms-promote"]')).toHaveCount(
+    0,
+  );
   await expect(history.locator('tr[data-rollback="true"]')).toHaveCount(0);
 
   await expect(history).not.toContainText(ISO_TIMESTAMP);
 
   const versions = page.getByRole("table", { name: "Versions" });
-  await expect(versions.getByRole("columnheader", { name: "Published to" })).toBeVisible();
+  await expect(versions.getByRole("columnheader", { name: "Ever published to" })).toBeVisible();
   await expect(versions.locator('tr[data-form-version="1"]')).toContainText(
     environmentLabel("prod"),
   );

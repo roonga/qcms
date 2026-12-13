@@ -35,6 +35,7 @@ const TEST_ONLY: ReleaseReview = {
       currentSequence: null,
       closed: false,
       evidence: [],
+      promotableFrom: [],
       blockers: [],
       twoPerson: { applies: false, refusedAsAuthor: false, heldForApproval: false },
       protected: false,
@@ -201,7 +202,7 @@ describe("the recorded outcome's way into Operations", () => {
 });
 
 describe("a promotion's recorded source", () => {
-  it("names the environment whose release satisfied the destination, and never itself", async () => {
+  it("records an environment serving the version now, and never itself", async () => {
     const user = userEvent.setup();
     const confirm = vi
       .fn<Parameters<typeof PublishWizard>[0]["confirm"]>()
@@ -241,6 +242,7 @@ describe("a promotion's recorded source", () => {
                       releasedAt: "2026-10-02T00:00:00.000Z",
                     },
                   ],
+                  promotableFrom: ["test"],
                   blockers: [],
                   twoPerson: { applies: false, refusedAsAuthor: false, heldForApproval: false },
                   protected: true,

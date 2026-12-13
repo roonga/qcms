@@ -44,7 +44,7 @@ export const ReleaseRecord = z
     releasedAt: z.iso.datetime(),
     approvedBy: z.string().nullable(),
     replacedVersion: z.number().int().positive().nullable(),
-    /** Derived from the row and its predecessor, never sent by the client. */
+    /** True where the environment served this version before; derived, never sent. */
     rollback: z.boolean(),
     /**
      * Closing and reopening append rows here, so a reader needs this to tell the three
@@ -54,8 +54,17 @@ export const ReleaseRecord = z
   })
   .openapi("ReleaseRecord");
 
+/**
+ * The history row a screen shows. The addresses are `null` where no account has that id,
+ * such as a synthetic actor, and the raw id is then the answer.
+ */
+export const ReleaseHistoryRecord = ReleaseRecord.extend({
+  releasedByEmail: z.string().nullable().openapi({ example: "publisher@example.com" }),
+  approvedByEmail: z.string().nullable(),
+}).openapi("ReleaseHistoryRecord");
+
 export const ReleaseHistoryResponse = z
-  .object({ releases: z.array(ReleaseRecord) })
+  .object({ releases: z.array(ReleaseHistoryRecord) })
   .openapi("ReleaseHistoryResponse");
 
 export const ReleasedResponse = z
@@ -128,6 +137,9 @@ export const ReleaseReviewResponse = z
         currentSequence: z.number().int().positive().nullable(),
         closed: z.boolean(),
         evidence: z.array(ReleaseEvidence),
+        // The other environments serving the source version now, in canonical order: the
+        // only sources a confirmation may record. Empty for a draft.
+        promotableFrom: z.array(z.string()),
         blockers: z.array(ReleaseBlocker),
         twoPerson: z.object({
           applies: z.boolean(),

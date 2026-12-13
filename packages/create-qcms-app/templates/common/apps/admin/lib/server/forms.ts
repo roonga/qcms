@@ -122,6 +122,7 @@ export const getForm: (session: AdminSession, formId: string) => Promise<ApiResu
         workspaceId: asString(raw["workspaceId"], ""),
         defaultLocale,
         status: parseAvailability(raw["status"]),
+        releasedVersion: typeof raw["releasedVersion"] === "number" ? raw["releasedVersion"] : null,
         draft: parseDraft(raw["draft"], formId, defaultLocale),
         draftSource: parseDraftSource(raw["draftSource"]),
         releasedDefinition: parseDraft(raw["releasedDefinition"], formId, defaultLocale),

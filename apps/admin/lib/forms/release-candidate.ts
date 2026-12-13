@@ -20,6 +20,8 @@ export interface ReviewTarget {
   readonly currentSequence: number | null;
   readonly closed: boolean;
   readonly evidence: readonly ReleaseEvidenceRecord[];
+  /** Other environments serving the source version now: the only sources the API accepts. */
+  readonly promotableFrom: readonly string[];
   readonly blockers: readonly ReleaseBlockerRecord[];
   readonly twoPerson: {
     readonly applies: boolean;
@@ -128,6 +130,7 @@ function readTargets(value: unknown): readonly ReviewTarget[] {
         currentSequence: typeof row.currentSequence === "number" ? row.currentSequence : null,
         closed: row.closed === true,
         evidence: readEvidence(row.evidence),
+        promotableFrom: readStringArray(row.promotableFrom),
         blockers: readBlockers(row.blockers),
         twoPerson: {
           applies: twoPerson.applies === true,
@@ -162,6 +165,20 @@ export function parseReleaseReview(value: unknown): ReleaseReview | undefined {
 
 export function isTargetEligible(target: ReviewTarget): boolean {
   return target.blockers.length === 0 && !target.twoPerson.refusedAsAuthor;
+}
+
+/** The source to record: the preferred one when it is serving the version, else the first that is. */
+export function promotionSource(target: ReviewTarget, preferred?: string): string | undefined {
+  if (preferred !== undefined && target.promotableFrom.includes(preferred)) return preferred;
+  return target.promotableFrom[0];
+}
+
+/** A rollback is a version this destination served before and is not serving now (ADR-40). */
+export function isRollbackTarget(target: ReviewTarget, version: number): boolean {
+  return (
+    target.currentVersion !== version &&
+    target.evidence.some((row) => row.environment === target.environment && row.version === version)
+  );
 }
 
 export function eligibleTargets(review: ReleaseReview): readonly ReviewTarget[] {

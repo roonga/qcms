@@ -54,6 +54,8 @@ export const FORM_CODE_MESSAGES: Readonly<Record<string, MessageKey>> = {
   DELIVERY_NOT_REDELIVERABLE: "ops.error.deliveryNotRedeliverable",
   // Map approval refusals explicitly so users receive the remedy instead of a raw internal token.
   TEST_RELEASE_REQUIRED: "forms.workflow.testRequired",
+  SOURCE_NOT_SERVING: "forms.error.sourceNotServing",
+  ALREADY_RELEASED: "forms.error.alreadyLive",
   APPROVER_IS_AUTHOR: "forms.error.approverIsAuthor",
   APPROVER_UNKNOWN_AUTHOR: "forms.error.approverUnknownAuthor",
   PROPOSER_CANNOT_CONFIRM: "ops.error.proposerCannotConfirm",

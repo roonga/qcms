@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { CopyEntityId } from "@/components/copy-entity-id";
 import { HelpTip } from "@/components/help-tip";
+import { availabilityText } from "@/lib/forms/availability";
 import type { FormDetail } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 import { sectionHeadingId } from "@/lib/page-headings";
@@ -9,7 +10,7 @@ import { textOf } from "@/lib/questions/definition";
 import type { FormSection } from "@/lib/page-title";
 
 /** What the meta line names the form; omitted on a screen whose form read was refused. */
-export type FormHeaderSubject = Pick<FormDetail, "slug" | "status" | "draft">;
+export type FormHeaderSubject = Pick<FormDetail, "slug" | "status" | "releasedVersion" | "draft">;
 
 export function FormPageHeader({
   formId,
@@ -50,7 +51,7 @@ export function FormPageHeader({
           </span>
           {title === "" ? null : <span>{form.slug}</span>}
           <span>
-            {t("forms.builder.status")}: {t(`forms.status.${form.status}`)}
+            {t("forms.builder.status")}: {availabilityText(form.status, form.releasedVersion)}
           </span>
           {/* The whole id is copied rather than painted: a form id derives from an
    author-entered slug, so an abbreviation of one can be another valid id. */}

@@ -106,8 +106,9 @@ curl -sX POST "$API/admin/forms/frm_auto_quote/links" \
 ## 4. Walk the branching flow (respondent)
 
 ```sh
-# Start a session with the link token (or {"formSlug":"auto"} for an anonymous start).
-curl -sX POST "$API/sessions" \
+# Start a session with the link token. An anonymous start is POST /sessions with {"formSlug":"auto"}.
+# Both need the version released to prod above: a published version is served nowhere until then.
+curl -sX POST "$API/sessions/link" \
   -H "x-qcms-internal-token: $INT" -H 'content-type: application/json' \
   -d '{"token":"<token>"}'
 # → { "sessionId":"ses_…", "sessionToken":"…", "formVersion":1, "expiresAt":"…" }

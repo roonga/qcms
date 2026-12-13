@@ -59,7 +59,7 @@ The schema layout, the roles, the baseline and the environment command (064). Li
 
 **A release never re-pins a live session, and criterion 3 is the assertion that proves it.** Open a session, release a different version into that environment, and assert the session still serves what it started on. ADR-07's invariant I4 has no re-pin path and this task must not add one.
 
-**The rollback presentation is the requirement most likely to be read as optional.** It is criterion 4's second half. A release of an earlier version than the one it replaces is marked as a rollback in the history, and the marking is derived from the row rather than typed by the administrator.
+**The rollback presentation is the requirement most likely to be read as optional.** It is criterion 4's second half. A release of a version the environment served before, other than the one it replaces, is marked as a rollback in the history (ADR-40; an older version never live there is not one, issue #1085), and the marking is derived from the row rather than typed by the administrator.
 
 **The churn is real and the mitigations are presentation only.** Do not add a draft-level "release" that skips publishing, and do not make the combined action publish without keeping the version. The model stays: only an immutable version can be released.
 
