@@ -55,7 +55,8 @@ async function widthOf(page: Page, selector: string): Promise<number> {
 /** Written to the run's own output directory, so a width that looks wrong can be looked at. */
 async function shot(page: Page, name: string): Promise<void> {
   const file = test.info().outputPath(`${name}.png`);
-  await page.screenshot({ path: file });
+  // Hiding the caret writes inline styles, which a streamed section still hydrating reports as a mismatch.
+  await page.screenshot({ path: file, caret: "initial" });
   await test.info().attach(name, { path: file, contentType: "image/png" });
 }
 

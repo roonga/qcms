@@ -74,6 +74,10 @@ function wrapTab(event: ReactKeyboardEvent<HTMLDivElement>): void {
   (event.shiftKey ? last : first).focus();
 }
 
+function sheetWidth(): boolean {
+  return window.matchMedia("(max-width: 1023.9px)").matches;
+}
+
 export function AssistantProvider({
   initial,
   secureCookies,
@@ -103,16 +107,19 @@ export function AssistantProvider({
   const sidebar = useSidebar();
   const hold = sidebar.hold;
 
+  /* Read only while open: a context change before a streamed Suspense boundary hydrates makes
+     React render that boundary again on the client, beside its still-hidden server copy. */
   useEffect(() => {
+    if (!open) return undefined;
     const read = (): void => {
-      setSheet(window.matchMedia("(max-width: 1023.9px)").matches);
+      setSheet(sheetWidth());
     };
     read();
     window.addEventListener("resize", read);
     return () => {
       window.removeEventListener("resize", read);
     };
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     const apply = (): void => {
@@ -131,7 +138,7 @@ export function AssistantProvider({
   // The content column keeps its minimum and the dock gives way, so no width can scroll the page sideways.
   useEffect(() => {
     const body = document.querySelector<HTMLElement>(".qcms-shell-body");
-    if (body === null) return undefined;
+    if (!open || body === null) return undefined;
     const measure = (): void => {
       const rail = document.querySelector<HTMLElement>(".qcms-rail");
       const reserve = (rail?.getBoundingClientRect().width ?? 0) + PANEL_CONTENT_MIN_WIDTH;
@@ -180,8 +187,10 @@ export function AssistantProvider({
       announcement,
       screen: screenWithFilters(screenForPath(pathname), search ?? undefined),
       environment,
+      userId,
       composerRef,
       show: () => {
+        setSheet(sheetWidth());
         setOpen(true);
         remember({ open: true, width });
       },
@@ -214,6 +223,7 @@ export function AssistantProvider({
       search,
       sheet,
       shown,
+      userId,
       width,
       working,
     ],
@@ -243,11 +253,7 @@ export function AssistantProvider({
 
   return (
     <AssistantContext.Provider value={control}>
-      <ProposalSeamProvider onReview={control.show}>
-        <ConversationProvider pathname={pathname} userId={userId}>
-          {children}
-        </ConversationProvider>
-      </ProposalSeamProvider>
+      <ProposalSeamProvider onReview={control.show}>{children}</ProposalSeamProvider>
     </AssistantContext.Provider>
   );
 }
@@ -266,7 +272,20 @@ export function AssistantButtonSlot() {
   );
 }
 
+/* The conversation wraps the panel alone: restoring it after hydration would otherwise change a
+   context above the page and make React render a streamed screen again. */
 export function AssistantPanelSlot() {
+  const control = useAssistant();
+  const pathname = usePathname();
+  if (control === undefined) return null;
+  return (
+    <ConversationProvider pathname={pathname} userId={control.userId}>
+      <AssistantPanel />
+    </ConversationProvider>
+  );
+}
+
+function AssistantPanel() {
   const control = useAssistant();
   const conversation = useConversation();
   const builder = useBuilderAssist();
