@@ -12,6 +12,7 @@ import { formTitleSubject } from "@/lib/server/form-title";
 import { currentEnvironmentsByVersion, environmentsByVersion } from "@/lib/forms/releases";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { getForm, getFormVersion } from "@/lib/server/forms";
+import { readState } from "@/lib/read-state";
 import { listReleases } from "@/lib/server/releases";
 import { requireAdminSession } from "@/lib/server/session";
 
@@ -63,11 +64,21 @@ export default async function FormVersionsPage({
         form={form}
         help={t("forms.history.intro")}
       />
-      {!history.ok && <Alert variant="error">{history.message}</Alert>}
+      {!history.ok && (
+        <div data-testid="qcms-releases-unread">
+          <Alert variant="error">
+            {t("forms.releases.historyUnread")} {history.message}
+          </Alert>
+        </div>
+      )}
 
       <div className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">{t("forms.versions.summaryHeading")}</h2>
-        <EnvironmentSummary releases={releases} environments={environments} />
+        <EnvironmentSummary
+          releases={readState(history)}
+          environments={environments}
+          promoteFormId={form.formId}
+        />
         <div className="flex flex-wrap gap-2">
           <Link
             className="qcms-button-link"
@@ -85,11 +96,16 @@ export default async function FormVersionsPage({
         definitionsByVersion={definitionsByVersion}
         releasedBy={environmentsByVersion(releases)}
         availableIn={currentEnvironmentsByVersion(releases)}
+        releasesUnread={!history.ok}
       />
 
       <div className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">{t("forms.releases.historyHeading")}</h2>
-        <ReleaseHistory releases={releases} />
+        {history.ok ? (
+          <ReleaseHistory releases={releases} />
+        ) : (
+          <p className="text-sm text-(--color-text-muted)">{t("forms.releases.unread")}</p>
+        )}
       </div>
     </div>
   );

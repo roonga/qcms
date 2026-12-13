@@ -753,11 +753,13 @@ export const messages = {
   "forms.column.locale": "Locale",
   "forms.column.status": "Availability",
   "forms.column.draft": "Draft",
-  "forms.column.version": "Published",
+  "forms.column.version": "Newest version",
   "forms.column.actions": "Row actions",
   "forms.status.open": "Open",
   "forms.status.closed": "Closed",
   "forms.status.unreleased": "Not live",
+  /** Beside Open or Closed, so the availability names which version it applies to. */
+  "forms.status.liveVersion": "v{version} live",
   "forms.draft.present": "Unpublished draft",
   "forms.draft.none": "No draft",
   "forms.version.none": "Never published",
@@ -1376,6 +1378,9 @@ export const messages = {
   "forms.error.heldRefused":
     "The proposed questions no longer fit the question library or the draft, so nothing was saved. Ask the assistant to propose them again.",
 
+  "forms.error.sourceNotServing":
+    "The environment named as where this came from is no longer serving this version. Review again and publish from where it is live now.",
+  "forms.error.alreadyLive": "This version is already live there. Nothing changed.",
   "forms.error.approverIsAuthor":
     "You froze this version, so another person with Publish forms in production publishes it.",
   "forms.error.approverUnknownAuthor":
@@ -1510,6 +1515,10 @@ export const messages = {
   "forms.releases.column.releasedBy": "Published by",
   "forms.releases.column.fromEnvironment": "Published from",
   "forms.releases.column.approvedBy": "Approved by",
+  "forms.releases.column.actions": "Actions",
+  "forms.releases.unread": "Could not be read",
+  "forms.releases.historyUnread":
+    "The publish history could not be read, so what is live where is not shown. Reload to try again.",
   "forms.releases.none": "None",
   "forms.releases.noSource": "Published directly",
   "forms.releases.noApproval": "No approval recorded",
@@ -1530,7 +1539,7 @@ export const messages = {
   "forms.releases.dialogBody":
     "Respondents starting in {environment} from now get this version. Sessions already under way stay on the version they pinned, and every earlier publish stays in the history.",
   "forms.releases.rollbackWarning":
-    "This publishes an earlier version: {environment} is on v{current}, and v{version} is older.",
+    "This goes back: {environment} was on v{version} before and is on v{current} now.",
   /** Second approval compares two accounts, not job titles. */
   "forms.releases.twoPersonSelf":
     "You froze v{version}, so another person with Publish forms in {environment} publishes it.",
@@ -1588,7 +1597,12 @@ export const messages = {
   "forms.publish.destinations.prodOnly":
     "Production is the only environment this deployment serves, so a draft is published straight to production.",
   "forms.publish.destinations.rollbackNote": "This moves {environment} back from v{current}.",
-  "forms.publish.destinations.evidence": "Satisfied by v{version} being live in {environment}.",
+  "forms.publish.destinations.evidence":
+    "Satisfied by v{version} having been live in {environment}.",
+  "forms.publish.review.source":
+    "Recorded as published from {environment}, which is serving v{version} now.",
+  "forms.publish.review.otherEnvironment":
+    "You are working in {current}, and this publishes to {environments}.",
   "forms.publish.destinations.pickOne": "Choose at least one destination.",
   "forms.publish.workflow.default":
     "No publishing workflow is configured, so this deployment's default rules apply.",
@@ -1704,7 +1718,8 @@ export const messages = {
 
   "forms.workflow.release": "Publish v{version} to {environment}",
   "forms.workflow.publishedForm": "Published form",
-  "forms.workflow.testCandidate": "This version is live in test.",
+  "forms.workflow.sourceCandidate":
+    "Recorded as published from {environment}, which is serving v{version} now.",
   "forms.workflow.firstRelease": "v{version} will be the first version live in {environment}.",
   "forms.workflow.replacesVersion": "v{version} will replace v{current} in {environment}.",
   "forms.workflow.reviewLoading": "Loading the stored content of v{version}...",
@@ -1765,7 +1780,7 @@ export const messages = {
   "forms.history.filter.legend": "Show",
   "forms.history.filter.hidden":
     "{count} versions are hidden because they were never published anywhere.",
-  "forms.history.column.released": "Published to",
+  "forms.history.column.released": "Ever published to",
   "forms.history.releasedIn": "{environments}",
   "forms.history.releasedNowhere": "Nowhere",
   "forms.history.column.version": "Version",
@@ -1799,7 +1814,7 @@ export const messages = {
 
   "forms.links.heading": "Secure links",
   "forms.links.needsPublish":
-    "Publish this form before creating links: a link opens the newest version, and there is not one yet.",
+    "Publish this form before creating links: a link opens the version live in its environment, and there is none yet.",
   /** Also the screen and card copy for the API's FORM_NOT_RELEASED, so it has to stand alone. */
   "forms.links.notLiveHere":
     "This form is not live in this environment, so a link here would lead nowhere. Publish a version to this environment first.",
