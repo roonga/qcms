@@ -316,9 +316,10 @@ export function budgetFault(spoken, budget) {
 
 /**
  * What makes a participle an adjective rather than a verb: a determiner against it, as in
- * "the added question", which names a thing instead of reporting a change.
+ * "the added question", which names a thing instead of reporting a change. A word that can
+ * stand as a subject or float behind one is left out: "That renamed the step" reports one.
  */
-const NOT_ATTRIBUTIVE = String.raw`(?<!\b(?:the|a|an|this|that|these|those|each|every|any|all|both|its|their|our|your|my)\s)`;
+const NOT_ATTRIBUTIVE = String.raw`(?<!\b(?:the|a|an|every|any|its|their|our|your|my)\s)`;
 
 /**
  * A change spoken of as done, in whichever tense the reply reaches for: the past, the

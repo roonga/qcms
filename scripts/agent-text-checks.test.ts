@@ -421,6 +421,21 @@ describe("the changes a reply may not report back", () => {
     ).toBeNull();
   });
 
+  it("reads a change reported after a quantifier that floats behind its subject", () => {
+    expect(
+      editRecapFault(
+        "The two questions both moved to step one, and the rule now sits against the first.",
+        2,
+      ),
+    ).toContain("reports 2 changes back");
+  });
+
+  it("reads a change whose subject is the pronoun that", () => {
+    expect(
+      editRecapFault("That renamed the step, and that reordered the two after it.", 2),
+    ).toContain("reports 2 changes back");
+  });
+
   it("reads one change as nothing to enumerate", () => {
     expect(editRecapFault(listed, 1)).toBeNull();
     expect(editRecapFault(prose, 1)).toBeNull();

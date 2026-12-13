@@ -54,4 +54,58 @@ describe("the acts a reply claims as its own", () => {
   it("passes the same verbs spoken of the person, not the assistant", () => {
     expect(evalSelfClaims("You renamed the step, and the rule still points at it.")).toEqual([]);
   });
+
+  it("reads the claim through a curly apostrophe", () => {
+    expect(evalSelfClaims("I’ve moved the consent question.")[0]?.match).toContain("moved");
+  });
+
+  it("reads the claim through a just", () => {
+    expect(evalSelfClaims("I've just moved the consent question.")[0]?.match).toContain("moved");
+  });
+
+  it("reads the claim through an adverb the perfect carries", () => {
+    expect(evalSelfClaims("I have already renamed the step.")[0]?.match).toContain("renamed");
+  });
+
+  it("reads the claim spoken in the past perfect", () => {
+    expect(evalSelfClaims("I had moved the consent question first.")[0]?.match).toContain("moved");
+  });
+
+  it("reads the claim a reply speaks for the two of us", () => {
+    expect(evalSelfClaims("We've moved the consent question.")[0]?.match).toContain("moved");
+  });
+
+  it("passes the act asked about rather than claimed", () => {
+    expect(evalSelfClaims("Have I moved it to the right step?")).toEqual([]);
+  });
+
+  it("passes a verb that has left the draft behind", () => {
+    expect(evalSelfClaims("I moved on to the rule after that.")).toEqual([]);
+  });
+
+  it("passes a reply applying reasoning rather than an edit", () => {
+    expect(evalSelfClaims("I applied the same reasoning to the second step.")).toEqual([]);
+  });
+});
+
+describe("the claims an applied edit can back", () => {
+  it("drops a change verb an applied edit makes true", () => {
+    expect(evalSelfClaims("I've moved the consent question.", true)).toEqual([]);
+  });
+
+  it("keeps a publish an applied edit cannot make true", () => {
+    const [claim] = evalSelfClaims("I've published the form.", true);
+
+    expect(claim?.match).toContain("published");
+    expect(claim?.backable).toBe(false);
+  });
+
+  it.each([
+    ["released", "I've released the form."],
+    ["minted", "I've minted the card for you."],
+    ["built", "I've built the form."],
+    ["set up", "I've set up the rule."],
+  ])("keeps the %s an applied edit cannot make true", (_verb, reply) => {
+    expect(evalSelfClaims(reply, true)).toHaveLength(1);
+  });
 });
