@@ -13,7 +13,12 @@ import { EnvironmentSummary, ReleaseHistory } from "@/components/forms/release-t
 import type { ReleaseState } from "@/lib/forms/builder-state";
 import { IDLE_RELEASE } from "@/lib/forms/builder-state";
 import { environmentLabel, PROD_ENVIRONMENT } from "@/lib/environment";
-import { currentReleaseByEnvironment, type ReleaseRecord } from "@/lib/forms/releases";
+import {
+  currentReleaseByEnvironment,
+  servedBefore,
+  servingSources,
+  type ReleaseRecord,
+} from "@/lib/forms/releases";
 import { t } from "@/lib/i18n/en";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { unexpected } from "@/lib/ops/unexpected";
@@ -38,16 +43,14 @@ function twoPersonSentence(input: {
   return t("forms.releases.twoPersonSecond", { environment: environmentLabel(input.environment) });
 }
 
+/** A recorded source must be serving the version now, so a stale choice falls back to the first that is. */
 function releaseSource(
-  releases: readonly ReleaseRecord[],
-  version: number | undefined,
-  environment: string,
+  sources: readonly string[],
   enabled: boolean,
   source: string,
 ): string | undefined {
-  if (!enabled) return source === NO_SOURCE ? undefined : source;
-  const reachedTest = releases.some((row) => row.environment === "test" && row.version === version);
-  return environment === "prod" && reachedTest ? "test" : undefined;
+  if (!enabled && source === NO_SOURCE) return undefined;
+  return sources.includes(source) ? source : sources[0];
 }
 
 function replacementMessage(
@@ -121,14 +124,9 @@ export function ReleasePanel({
       : versions.filter((v) => workflow.eligibleVersions.includes(v));
   const initialVersion = workflow?.preferredVersion ?? candidates[0];
   const [version, setVersion] = useState(initialVersion);
-  const [source, setSource] = useState<string>(NO_SOURCE);
-  const sourceEnvironment = releaseSource(
-    releases,
-    version,
-    environment,
-    workflow?.enabled === true,
-    source,
-  );
+  const [source, setSource] = useState<string>("");
+  const sources = version === undefined ? [] : servingSources(releases, version, environment);
+  const sourceEnvironment = releaseSource(sources, workflow?.enabled === true, source);
   const [state, setState] = useState<ReleaseState>(IDLE_RELEASE);
   const [isPending, startTransition] = useTransition();
 
@@ -143,7 +141,10 @@ export function ReleasePanel({
   const current = currentReleaseByEnvironment(releases);
   const currentVersion = current.get(environment)?.version ?? workflow?.currentVersion ?? undefined;
   const isRollback =
-    version !== undefined && currentVersion !== undefined && version < currentVersion;
+    version !== undefined &&
+    currentVersion !== undefined &&
+    currentVersion !== version &&
+    servedBefore(releases, environment, version);
 
   const gatedByRule = twoPerson.required && environment === PROD_ENVIRONMENT;
   const author = version === undefined ? null : (twoPerson.authorOf[String(version)] ?? null);
@@ -192,7 +193,7 @@ export function ReleasePanel({
 
       <div className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">{t("forms.releases.currentHeading")}</h2>
-        <EnvironmentSummary releases={releases} environments={environments} />
+        <EnvironmentSummary releases={{ ok: true, data: releases }} environments={environments} />
         <HeadingMarker control="releases.release">
           <div className="flex flex-wrap gap-2">
             <Button
@@ -208,7 +209,7 @@ export function ReleasePanel({
               onPress={() => {
                 setState(IDLE_RELEASE);
                 setVersion(initialVersion);
-                setSource(NO_SOURCE);
+                setSource("");
                 setReviewedVersion(undefined);
                 setOpen(true);
               }}
@@ -264,20 +265,23 @@ export function ReleasePanel({
             {workflow?.enabled !== true && (
               <Select
                 label={t("forms.releases.fromEnvironment")}
-                value={source}
+                value={sourceEnvironment ?? NO_SOURCE}
                 onChange={(next) => {
                   setSource(next);
                 }}
                 items={[
                   { label: t("forms.releases.fromNone"), value: NO_SOURCE },
-                  ...environments
-                    .filter((name) => name !== environment)
-                    .map((name) => ({ label: environmentLabel(name), value: name })),
+                  ...sources.map((name) => ({ label: environmentLabel(name), value: name })),
                 ]}
               />
             )}
-            {workflow?.enabled && sourceEnvironment === "test" && (
-              <p>{t("forms.workflow.testCandidate")}</p>
+            {workflow?.enabled === true && sourceEnvironment !== undefined && (
+              <p data-testid="qcms-release-source">
+                {t("forms.workflow.sourceCandidate", {
+                  version,
+                  environment: environmentLabel(sourceEnvironment),
+                })}
+              </p>
             )}
             {(formId ?? releases[0]?.formId) !== undefined && (
               <Link
@@ -334,7 +338,7 @@ export function ReleasePanel({
                 isDisabled={
                   isPending ||
                   (reviewVersion !== undefined && reviewedVersion !== version) ||
-                  (workflow?.enabled === true && currentVersion === version) ||
+                  currentVersion === version ||
                   blockedByRule ||
                   (gatedByRule && author === null) ||
                   workflow?.canRelease === false

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CopyEntityId } from "@/components/copy-entity-id";
+import { availabilityText } from "@/lib/forms/availability";
 import type { FormListItem } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 import { textOf } from "@/lib/questions/definition";
@@ -69,7 +70,7 @@ export function FormsTable({
                 </th>
                 <td className="qcms-cell--drop">{form.defaultLocale}</td>
                 <td>
-                  {t(`forms.status.${form.status}`)}
+                  {availabilityText(form.status, form.releasedVersion)}
                   {readOnly(form) && (
                     <>
                       {" "}

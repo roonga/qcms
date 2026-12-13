@@ -14,9 +14,10 @@ import type { Deps } from "../../deps.js";
 import { ApiError } from "../../errors.js";
 import { writeAgentStep, type AgentStepSite } from "../agent/audit.js";
 import { approvalForRelease } from "../membership/two-person.js";
-import { recordRelease } from "./release.js";
+import { recordRelease, sourceNotServing } from "./release.js";
 import {
   batchNotAllowed,
+  isRollback,
   readWorkflow,
   requireDraftEligible,
   requirePrerequisite,
@@ -297,6 +298,12 @@ async function recheckTargets(
       if (current?.version === version) throw fail.alreadyReleased(version, target.environment);
       requirePrerequisite({ workflow, releases, environment: target.environment, version });
     }
+    if (
+      target.fromEnvironment !== undefined &&
+      (version === undefined || newestIn(releases, target.fromEnvironment)?.version !== version)
+    ) {
+      throw sourceNotServing(target.fromEnvironment, candidate);
+    }
     approvals.set(
       target.environment,
       await approvalForRelease(tx, {
@@ -346,7 +353,8 @@ async function writeReleases(
       releasedAt: row.releasedAt.toISOString(),
       approvedBy: row.approvedBy,
       replacedVersion: current?.version ?? null,
-      rollback: current !== undefined && current.version > row.version,
+      rollback:
+        current !== undefined && isRollback(input.releases, target.environment, row.version),
       closed: row.closed,
     });
   }

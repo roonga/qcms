@@ -690,6 +690,7 @@ export function makeListFormsHandler(deps: Deps): RouteHandler<typeof listFormsR
         workspaceId: row.workspaceId,
         defaultLocale: row.defaultLocale,
         status: statusOf(row.formId),
+        releasedVersion: states.get(row.formId)?.version ?? null,
         hasDraft: draft !== undefined,
         latestVersion: latest === undefined ? null : latest.version,
         publishedAt: latest === undefined ? null : latest.publishedAt.toISOString(),
@@ -833,6 +834,7 @@ export function makeGetFormHandler(deps: Deps): RouteHandler<typeof getFormRoute
         workspaceId: form.workspaceId,
         defaultLocale: form.defaultLocale,
         status: availabilityOf(environmentState),
+        releasedVersion: environmentState?.version ?? null,
         draft,
         draftSource,
         releasedDefinition:

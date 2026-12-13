@@ -148,6 +148,8 @@ export interface FormListItem {
   readonly workspaceId: string;
   readonly defaultLocale: string;
   readonly status: FormAvailability;
+  /** The version live in the selected environment; absent or null where nothing is. */
+  readonly releasedVersion?: number | null;
   readonly hasDraft: boolean;
   readonly latestVersion: number | null;
   readonly publishedAt: string | null;
@@ -186,6 +188,7 @@ export interface FormDetail {
   readonly workspaceId: string;
   readonly defaultLocale: string;
   readonly status: FormAvailability;
+  readonly releasedVersion?: number | null;
   readonly draft: DraftForm | null;
   readonly draftSource: "open" | "seeded" | "none";
   readonly versions: readonly FormVersionSummary[];

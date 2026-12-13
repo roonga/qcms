@@ -30,7 +30,7 @@ import type {
   ReleaseReview,
   ReviewTarget,
 } from "@/lib/forms/release-candidate";
-import { isTargetEligible } from "@/lib/forms/release-candidate";
+import { isRollbackTarget, isTargetEligible, promotionSource } from "@/lib/forms/release-candidate";
 import type { ReadState } from "@/lib/read-state";
 import { t, tPlural } from "@/lib/i18n/en";
 import { unexpected } from "@/lib/ops/unexpected";
@@ -134,6 +134,13 @@ function sourceOf(
 export interface PublishReturn {
   readonly href: string;
   readonly toBuilder: boolean;
+}
+
+/** A promotion started from a live row: the version, where it is live, and where it goes. */
+export interface PublishPrefill {
+  readonly version: number;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
 }
 
 function PublishResult({
@@ -354,7 +361,12 @@ export function PublishWizard({
   secureCookies,
   returnTo,
   changes,
+  prefill,
+  workingEnvironment,
 }: {
+  readonly prefill?: PublishPrefill | undefined;
+  /** The switcher's environment, so a destination elsewhere is said out loud before confirming. */
+  readonly workingEnvironment?: string | undefined;
   readonly formId: string;
   readonly versions: readonly number[];
   readonly hasDraft: boolean;
@@ -378,9 +390,9 @@ export function PublishWizard({
 }) {
   const [step, setStep] = useState<Step>("source");
   const [sourceKind, setSourceKind] = useState<"draft" | "version">(
-    hasDraft && canPublishDraft ? "draft" : "version",
+    prefill === undefined && hasDraft && canPublishDraft ? "draft" : "version",
   );
-  const [version, setVersion] = useState<number | undefined>(versions[0]);
+  const [version, setVersion] = useState<number | undefined>(prefill?.version ?? versions[0]);
   const [chosen, setChosen] = useState<readonly string[]>([]);
   const [review, setReview] = useState<ReleaseReview>();
   const [reviewFailed, setReviewFailed] = useState(false);
@@ -426,6 +438,11 @@ export function PublishWizard({
               return;
             }
             setReview(result.data);
+            const wanted = result.data.targets.find(
+              (target) => target.environment === prefill?.to && isTargetEligible(target),
+            );
+            if (wanted !== undefined)
+              setChosen((current) => (current.length > 0 ? current : [wanted.environment]));
             goTo(next);
           })
           .catch(() => {
@@ -433,20 +450,32 @@ export function PublishWizard({
           });
       });
     },
-    [goTo, readReview, source],
+    [goTo, readReview, source, prefill?.to],
   );
+
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefill === undefined || prefilled.current) return;
+    prefilled.current = true;
+    loadReview("destinations");
+  }, [loadReview, prefill]);
 
   const targets = review?.targets ?? [];
   const selectable = targets.filter((target) => isTargetEligible(target));
   const selected = targets.filter((target) => chosen.includes(target.environment));
   const destinations: readonly PublishDestination[] = selected.map((target) => {
-    const from = target.evidence.find((row) => row.environment !== target.environment);
+    const from = promotionSource(target, prefill?.from);
     return {
       environment: target.environment,
       expectedSequence: target.currentSequence,
-      ...(from === undefined ? {} : { fromEnvironment: from.environment }),
+      ...(from === undefined ? {} : { fromEnvironment: from }),
     };
   });
+  const sourceOfTarget = (target: ReviewTarget): string | undefined =>
+    destinations.find((row) => row.environment === target.environment)?.fromEnvironment;
+  const elsewhere =
+    workingEnvironment !== undefined &&
+    selected.some((target) => target.environment !== workingEnvironment);
   const canConfirm = destinations.length > 0;
   const heldTarget =
     review?.source.kind === "draft"
@@ -765,6 +794,19 @@ export function PublishWizard({
           {review.source.kind === "draft" && draft !== null && (
             <FreezeSummary draft={draft} agentAssisted={agentAssisted} />
           )}
+          {elsewhere && (
+            <div data-testid="qcms-publish-elsewhere">
+              <Alert variant="warning">
+                {t("forms.publish.review.otherEnvironment", {
+                  current: environmentLabel(workingEnvironment ?? ""),
+                  environments: formatList(
+                    selected.map((target) => environmentLabel(target.environment)),
+                    DEFAULT_LOCALE,
+                  ),
+                })}
+              </Alert>
+            </div>
+          )}
           {heldTarget !== undefined && (
             <div
               className="flex flex-col gap-1 rounded-md border border-(--color-border-strong) p-3"
@@ -797,7 +839,7 @@ export function PublishWizard({
                 )}
                 {review.source.kind === "version" &&
                   target.currentVersion !== null &&
-                  review.source.version < target.currentVersion && (
+                  isRollbackTarget(target, review.source.version) && (
                     <span className="text-sm" data-testid="qcms-publish-rollback">
                       {t("forms.publish.destinations.rollbackNote", {
                         environment: environmentLabel(target.environment),
@@ -805,6 +847,14 @@ export function PublishWizard({
                       })}
                     </span>
                   )}
+                {review.source.kind === "version" && sourceOfTarget(target) !== undefined && (
+                  <span className="text-sm" data-testid="qcms-publish-from">
+                    {t("forms.publish.review.source", {
+                      version: review.source.version,
+                      environment: environmentLabel(sourceOfTarget(target) ?? ""),
+                    })}
+                  </span>
+                )}
                 {target.evidence.map((row) => (
                   <span
                     key={`${row.environment}-${row.sequence}`}
