@@ -6,6 +6,7 @@
 
 import type { RouteHandler } from "@hono/zod-openapi";
 import {
+  findUsersByIds,
   getDraft,
   getForm,
   getFormVersion,
@@ -37,7 +38,7 @@ import {
 } from "../membership/resolver.js";
 import { approvalForRelease } from "../membership/two-person.js";
 import { commitReleaseBatch, intentHashOf, type BatchResult } from "./batch.js";
-import { recordRelease } from "./release.js";
+import { recordRelease, sourceNotServing } from "./release.js";
 import {
   enforcedRules,
   evidenceFor,
@@ -48,6 +49,7 @@ import {
   readWorkflow,
   requireReleaseCandidate,
   ruleFor,
+  unreachableEnvironment,
   type EffectiveWorkflow,
 } from "./workflow.js";
 import type {
@@ -227,6 +229,7 @@ export function makeReleaseVersionHandler(
     // `rollback`. The race guard is the composite primary key, which `releaseRaced` maps to 409.
     let current: Awaited<ReturnType<typeof getReleasedVersion>>;
     let release: Awaited<ReturnType<typeof recordRelease>>;
+    let rollback = false;
     try {
       const site = agentStepSite(c);
       release = await deps.databases.control.transaction(async (tx) => {
@@ -234,6 +237,17 @@ export function makeReleaseVersionHandler(
         if (current?.version === body.version) {
           throw fail.alreadyReleased(body.version, environment);
         }
+        if (fromEnvironment !== undefined) {
+          const source = await getReleasedVersion(tx, formId, fromEnvironment);
+          if (source?.version !== body.version) {
+            throw sourceNotServing(fromEnvironment, body.version);
+          }
+        }
+        rollback = isRollback(
+          await listFormReleases(tx, formId, environment),
+          environment,
+          body.version,
+        );
         await writeAgentStep(tx, site, String(body.version), deps.clock.now());
         return recordRelease(tx, {
           formId,
@@ -259,7 +273,7 @@ export function makeReleaseVersionHandler(
           ...releaseBody({
             ...release,
             replacedVersion: current?.version ?? null,
-            rollback: current !== undefined && current.version > release.version,
+            rollback,
           }),
         },
         version: release.version,
@@ -281,7 +295,25 @@ export function makeReleaseHistoryHandler(
     if (form === undefined) throw fail.formNotFound();
 
     const releases = await listFormReleases(deps.databases.control, formId, environment);
-    return c.json({ releases: releases.map((row) => releaseBody(row)) }, 200);
+    // Shown to every `release: read` holder: who changed what respondents are served is
+    // accountability for that change rather than a membership listing (Q35).
+    const actors = new Set<string>();
+    for (const row of releases) {
+      actors.add(row.releasedBy);
+      if (row.approvedBy !== null) actors.add(row.approvedBy);
+    }
+    const accounts = await findUsersByIds(deps.databases.control, [...actors]);
+    const addresses = new Map(accounts.map((account) => [account.userId, account.email]));
+    return c.json(
+      {
+        releases: releases.map((row) => ({
+          ...releaseBody(row),
+          releasedByEmail: addresses.get(row.releasedBy) ?? null,
+          approvedByEmail: row.approvedBy === null ? null : (addresses.get(row.approvedBy) ?? null),
+        })),
+      },
+      200,
+    );
   };
 }
 
@@ -338,6 +370,7 @@ export function makeReleaseReviewHandler(
       .map((environment) =>
         reviewTarget({
           environment,
+          served,
           releases,
           workflow,
           requiresSecond: workspace?.requireSecondApprover ?? false,
@@ -380,6 +413,7 @@ interface Blocker {
  */
 function reviewTarget(input: {
   readonly environment: string;
+  readonly served: readonly string[];
   readonly releases: readonly FormReleaseHistoryRow[];
   readonly workflow: EffectiveWorkflow;
   readonly requiresSecond: boolean;
@@ -394,6 +428,7 @@ function reviewTarget(input: {
   currentSequence: number | null;
   closed: boolean;
   evidence: { environment: string; version: number; sequence: number; releasedAt: string }[];
+  promotableFrom: string[];
   blockers: Blocker[];
   twoPerson: { applies: boolean; refusedAsAuthor: boolean; heldForApproval: boolean };
   protected: boolean;
@@ -442,6 +477,14 @@ function reviewTarget(input: {
       sequence: release.sequence,
       releasedAt: release.releasedAt.toISOString(),
     })),
+    promotableFrom:
+      version === undefined
+        ? []
+        : input.served.filter(
+            (name) =>
+              name !== environment &&
+              releases.find((release) => release.environment === name)?.version === version,
+          ),
     blockers,
     twoPerson: { applies, refusedAsAuthor, heldForApproval },
     protected: environment === PRODUCTION_ENVIRONMENT,
@@ -691,8 +734,8 @@ function ruleSummary(rules: readonly RuleInput[]): string {
 }
 
 /**
- * Every name served, no self-reference, no duplicate row and no cycle once the fixed
- * `prod` floor is in place. Rollback is the ruled exception, so a self-reference is a
+ * Every name served, no self-reference, no duplicate row and every environment reachable
+ * once the fixed `prod` floor is in place. Rollback is the ruled exception, so a self-reference is a
  * defect in the configuration rather than a way to express one.
  */
 function validateWorkflowRules(rules: readonly RuleInput[], served: readonly string[]): void {
@@ -722,32 +765,14 @@ function validateWorkflowRules(rules: readonly RuleInput[], served: readonly str
       }
     }
   }
-  const cycle = findCycle(enforcedRules(rules, served));
-  if (cycle !== undefined) {
-    throw fail.workflowRuleInvalid(cycle, "is on a cycle, so no version could ever reach it");
+  const unreachable = unreachableEnvironment(enforcedRules(rules, served));
+  if (unreachable !== undefined) {
+    throw fail.workflowRuleInvalid(
+      unreachable,
+      "requires a prior release only in environments no version can reach first, so no " +
+        "version could ever reach it",
+    );
   }
-}
-
-function findCycle(rules: readonly RuleInput[]): string | undefined {
-  const edges = new Map(rules.map((rule) => [rule.environment, rule.requiresPriorReleaseIn]));
-  const state = new Map<string, "open" | "done">();
-  const walk = (node: string): string | undefined => {
-    const seen = state.get(node);
-    if (seen === "done") return undefined;
-    if (seen === "open") return node;
-    state.set(node, "open");
-    for (const next of edges.get(node) ?? []) {
-      const found = walk(next);
-      if (found !== undefined) return found;
-    }
-    state.set(node, "done");
-    return undefined;
-  };
-  for (const rule of rules) {
-    const found = walk(rule.environment);
-    if (found !== undefined) return found;
-  }
-  return undefined;
 }
 
 /**

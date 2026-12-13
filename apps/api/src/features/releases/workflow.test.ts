@@ -5,10 +5,12 @@ import type { FormReleaseHistoryRow } from "@roonga/qcms-db";
 import { ApiError } from "../../errors.js";
 import {
   effectiveWorkflow,
+  enforcedRules,
   productionFloorApplies,
   requireDraftEligible,
   requirePrerequisite,
   ruleFor,
+  unreachableEnvironment,
   type WorkflowRule,
 } from "./workflow.js";
 
@@ -176,5 +178,40 @@ describe("the fixed prod floor", () => {
     );
     expect(codeOf(() => requireDraftEligible(workflow, "test"))).toBe("DRAFT_PUBLISH_NOT_ALLOWED");
     expect(ruleFor(workflow, "test").requiresPriorReleaseIn).toEqual([]);
+  });
+});
+
+describe("reachability of a configured workflow", () => {
+  const after = (environment: string, ...requiresPriorReleaseIn: string[]): WorkflowRule => ({
+    environment,
+    requiresPriorReleaseIn,
+    allowsDraftPublish: true,
+    allowsInBatch: true,
+  });
+  const served = ["dev", "test", "prod"];
+  const cases: readonly {
+    readonly label: string;
+    readonly rules: readonly WorkflowRule[];
+    readonly unreachable: string | undefined;
+  }[] = [
+    { label: "no rules", rules: [], unreachable: undefined },
+    { label: "a chain", rules: [after("test", "dev")], unreachable: undefined },
+    { label: "dev after prod, since test then prod then dev", rules: [after("dev", "prod")], unreachable: undefined },
+    { label: "dev, test and prod each waiting on another", rules: [after("dev", "test", "prod"), after("test", "dev", "prod")], unreachable: "dev" },
+    { label: "dev and test waiting on each other", rules: [after("dev", "test"), after("test", "dev")], unreachable: "dev" },
+    { label: "every non-prod environment after prod", rules: [after("dev", "prod"), after("test", "prod")], unreachable: "dev" },
+    { label: "test after dev, dev after prod", rules: [after("test", "dev"), after("dev", "prod")], unreachable: "dev" },
+    { label: "dev after test or prod, test free", rules: [after("dev", "test", "prod")], unreachable: undefined },
+  ];
+  for (const one of cases) {
+    it(`${one.unreachable === undefined ? "accepts" : "refuses"} ${one.label}`, () => {
+      expect(unreachableEnvironment(enforcedRules(one.rules, served))).toBe(one.unreachable);
+    });
+  }
+
+  it("refuses a two-environment loop on a test and prod site", () => {
+    expect(unreachableEnvironment(enforcedRules([after("test", "prod")], ["test", "prod"]))).toBe(
+      "test",
+    );
   });
 });

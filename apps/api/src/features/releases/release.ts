@@ -2,7 +2,23 @@ import { enqueueInEnvironment, insertFormRelease } from "@roonga/qcms-db";
 import type { Executor, FormReleaseRow } from "@roonga/qcms-db";
 import type { FormId } from "@roonga/qcms-core";
 
+import { ApiError } from "../../errors.js";
+
 export const FORM_RELEASED = "form.released" as const;
+
+/**
+ * A recorded source makes the promotion path auditable, so it must be serving the exact
+ * version at the moment of release; a version frozen in the same act is served nowhere yet.
+ */
+export function sourceNotServing(source: string, version: number): ApiError {
+  return new ApiError(
+    "SOURCE_NOT_SERVING",
+    409,
+    `${source} is not serving version ${String(version)}, so it cannot be recorded as where ` +
+      "this release came from. Name the environment serving it, or no source.",
+    { environment: source, version },
+  );
+}
 
 export interface ReleaseInput {
   readonly formId: FormId;

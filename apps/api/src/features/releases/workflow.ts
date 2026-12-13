@@ -86,6 +86,27 @@ export function enforcedRules(
 }
 
 /**
+ * The first environment no version could ever reach, or `undefined`. Prerequisites are
+ * any-of, so this is a reachability fixpoint rather than a cycle search over every edge.
+ */
+export function unreachableEnvironment(rules: readonly WorkflowRule[]): string | undefined {
+  const reachable = new Set<string>();
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const rule of rules) {
+      if (reachable.has(rule.environment)) continue;
+      const required = rule.requiresPriorReleaseIn;
+      if (required.length === 0 || required.some((name) => reachable.has(name))) {
+        reachable.add(rule.environment);
+        grew = true;
+      }
+    }
+  }
+  return rules.find((rule) => !reachable.has(rule.environment))?.environment;
+}
+
+/**
  * The deployment's behaviour with no revision written, stated as data: the `prod` floor
  * and nothing else. A prior release in the destination itself is the rollback exception
  * rather than a rule.

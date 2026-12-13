@@ -37,8 +37,10 @@ export const releaseVersionRoute = createRoute({
   summary: "Release a published version to an environment, or promote it there (admin)",
   description:
     "Writes one release record and copies nothing: the form id and the version number " +
-    "are the published ones. Releasing an earlier version than the one it replaces is a " +
+    "are the published ones. Releasing a version this environment served before is a " +
     "rollback and is the same act. A release never re-pins a session already open. " +
+    "`fromEnvironment` must be serving this exact version, or the release is refused " +
+    "with 409 SOURCE_NOT_SERVING. " +
     "Where a non-prod environment is served, prod accepts only a version with a prior " +
     "release in a non-prod environment or in prod itself; no workflow revision lifts this. " +
     "Under the default revision the refusal keeps the TEST_RELEASE_REQUIRED code.",
@@ -62,7 +64,9 @@ export const releaseHistoryRoute = createRoute({
   request: { params: FormIdParam, query: ReleaseHistoryQuery },
   responses: {
     200: {
-      description: "Every release of this form, newest first, each rollback marked",
+      description:
+        "Every release of this form, newest first, each rollback marked, with the address " +
+        "of whoever released and approved it where the account still exists",
       content: { "application/json": { schema: ReleaseHistoryResponse } },
     },
     ...errorResponses(400, 401, 404),
@@ -84,7 +88,9 @@ export const releaseReviewRoute = createRoute({
     "the review reports `workflowSource: default`, which is the fixed prod floor alone, " +
     "and a missing production prerequisite keeps the TEST_RELEASE_REQUIRED code. Every " +
     "revision has the floor applied over it, and `productionFloor` reports whether it is " +
-    "in force, which the caller's own targets cannot show. A version with a prior release in the target itself is " +
+    "in force, which the caller's own targets cannot show. `promotableFrom` names the " +
+    "other environments serving the version now, which are the only valid sources. A " +
+    "version with a prior release in the target itself is " +
     "a rollback and is eligible there regardless of prerequisites; the two-person rule " +
     "still applies to it. The review is a report rather than a reservation: the " +
     "confirmation rechecks every expectation in its own transaction.",
@@ -147,8 +153,8 @@ export const releaseBatchRoute = createRoute({
       description: "The released version and one record per destination",
       content: { "application/json": { schema: ReleaseBatchResponse } },
     },
-    // 409: STALE_REVIEW, ALREADY_RELEASED, RELEASE_RACED, APPROVER_UNKNOWN_AUTHOR, a
-    // prerequisite or a destination the workflow keeps out of a batch.
+    // 409: STALE_REVIEW, ALREADY_RELEASED, RELEASE_RACED, APPROVER_UNKNOWN_AUTHOR,
+    // SOURCE_NOT_SERVING, a prerequisite or a destination the workflow keeps out of a batch.
     // 422: the same key for a different intent.
     ...errorResponses(400, 401, 403, 404, 409, 422),
   },

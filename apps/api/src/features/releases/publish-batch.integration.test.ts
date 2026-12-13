@@ -1375,6 +1375,55 @@ describe("the single Publish step", () => {
       expect((await listFormReleases(control, formId, environment))[0]?.version).toBe(1);
     }
   });
+
+  it("names only environments serving the version as sources, and refuses any other", async () => {
+    const formId = await seedForm(2);
+    await insertFormRelease(control, { formId, environment: "test", version: 1, releasedBy: "au_seed" });
+    await insertFormRelease(control, { formId, environment: "test", version: 2, releasedBy: "au_seed" });
+
+    const reviewOf = async (version: number) =>
+      (
+        (await call(prodPublisher.token, "POST", `/forms/${formId}/release-review`, {
+          source: { kind: "version", version },
+        })).body as { targets: { environment: string; promotableFrom: string[] }[] }
+      ).targets.find((target) => target.environment === "prod");
+    expect((await reviewOf(1))?.promotableFrom).toEqual([]);
+    expect((await reviewOf(2))?.promotableFrom).toEqual(["test"]);
+
+    const stale = await call(prodPublisher.token, "POST", `/forms/${formId}/release-batch`, {
+      idempotencyKey: KEYS(),
+      expectedWorkflowRevision: null,
+      source: { kind: "version", version: 1 },
+      targets: [{ environment: "prod", expectedSequence: null, fromEnvironment: "test" }],
+    });
+    expect(stale.status).toBe(409);
+    expect(codeOf(stale.body)).toBe("SOURCE_NOT_SERVING");
+    expect(await listFormReleases(control, formId, "prod")).toEqual([]);
+
+    const promoted = await call(prodPublisher.token, "POST", `/forms/${formId}/release-batch`, {
+      idempotencyKey: KEYS(),
+      expectedWorkflowRevision: null,
+      source: { kind: "version", version: 2 },
+      targets: [{ environment: "prod", expectedSequence: null, fromEnvironment: "test" }],
+    });
+    expect(promoted.status, JSON.stringify(promoted.body)).toBe(200);
+    expect((await listFormReleases(control, formId, "prod"))[0]?.fromEnvironment).toBe("test");
+  });
+
+  it("refuses a source for a draft frozen in the same confirmation, freezing nothing", async () => {
+    const formId = await seedForm(1);
+    await insertFormRelease(control, { formId, environment: "test", version: 1, releasedBy: "au_seed" });
+    const draftRevision = await saveDraft(testAuthor.token, formId);
+    const refused = await call(testAuthor.token, "POST", `/forms/${formId}/publish-batch`, {
+      idempotencyKey: KEYS(),
+      expectedWorkflowRevision: null,
+      source: { kind: "draft", draftRevision },
+      targets: [{ environment: "test", expectedSequence: 1, fromEnvironment: "prod" }],
+    });
+    expect(refused.status).toBe(409);
+    expect(codeOf(refused.body)).toBe("SOURCE_NOT_SERVING");
+    expect(await listFormVersions(control, formId)).toHaveLength(1);
+  });
 });
 
 describe("a site whose only environment is prod", () => {

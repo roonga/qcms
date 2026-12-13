@@ -311,6 +311,27 @@ describe("the history answers who, when, from where and with whose approval (cri
     expect(history[2]?.replacedVersion).toBeNull();
   });
 
+  it("marks only a version the environment served before, whatever its number (ADR-40)", async () => {
+    const formId = await seedForm("served-before", 6);
+    const release = (environment: string, version: number) =>
+      insertFormRelease(testDb.db, { formId, environment, version, releasedBy: "usr_alice" });
+    await release("test", 3);
+    await release("prod", 5);
+    await release("prod", 3);
+    await closeFormInEnvironment(testDb.db, { formId, environment: "prod", closedBy: "usr_bob" });
+    await release("prod", 5);
+    await release("prod", 6);
+
+    const prod = await listFormReleases(testDb.db, formId, "prod");
+    expect(prod.map((row) => [row.version, row.closed, row.rollback])).toEqual([
+      [6, false, false],
+      [5, false, true],
+      [3, true, false],
+      [3, false, false],
+      [5, false, false],
+    ]);
+  });
+
   it("reads each environment's predecessor and not another environment's", async () => {
     const formId = await seedForm("partition", 5);
     await insertFormRelease(testDb.db, {

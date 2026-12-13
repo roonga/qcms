@@ -73,6 +73,7 @@ let internalToken: string;
 let linkKey: CryptoKey;
 let adminSessionToken: string;
 let adminUserId: string;
+let adminEmail: string;
 
 function databases(): Databases {
   return {
@@ -109,6 +110,7 @@ beforeAll(async () => {
   const seeded = await seedAdminSession(control);
   adminSessionToken = seeded.token;
   adminUserId = seeded.userId;
+  adminEmail = seeded.email;
   const deps: Deps = makeDeps({ databases: databases(), env: validEnv() });
   internalToken = internalTokenFor(deps.config);
   linkKey = await importCompactTokenKey(new TextEncoder().encode(deps.config.keys.link[0]));
@@ -466,6 +468,99 @@ describe("the release history (criteria 4 and 7)", () => {
     ]);
     expect(body.releases[0]?.releasedBy).toBe(adminUserId);
     expect(Date.parse(body.releases[0]?.releasedAt ?? "")).not.toBeNaN();
+  });
+});
+
+describe("promotion provenance, rollback and the named releaser (issue #1085)", () => {
+  it("refuses a source that is not serving the version, and writes nothing", async () => {
+    const { formId } = await seedForm("stalesource", 2);
+    await post(`/forms/${formId}/releases`, { environment: "test", version: 1 });
+    await post(`/forms/${formId}/releases`, { environment: "test", version: 2 });
+
+    const stale = await post(`/forms/${formId}/releases`, {
+      environment: "prod",
+      version: 1,
+      fromEnvironment: "test",
+    });
+    expect(stale.status).toBe(409);
+    expect(((await stale.json()) as { error: { code: string } }).error.code).toBe(
+      "SOURCE_NOT_SERVING",
+    );
+    expect(await getReleasedVersion(control, formId, "prod")).toBeUndefined();
+    expect(await releasedEvents("prod", formId)).toBe(0);
+
+    const never = await post(`/forms/${formId}/releases`, {
+      environment: "test",
+      version: 1,
+      fromEnvironment: "prod",
+    });
+    expect(((await never.json()) as { error: { code: string } }).error.code).toBe(
+      "SOURCE_NOT_SERVING",
+    );
+
+    const current = await post(`/forms/${formId}/releases`, {
+      environment: "prod",
+      version: 2,
+      fromEnvironment: "test",
+    });
+    expect(current.status).toBe(200);
+  });
+
+  it("marks a rollback only for a version the environment served before", async () => {
+    const { formId } = await seedForm("servedbefore", 3);
+    const release = async (environment: string, version: number): Promise<boolean> => {
+      const res = await post(`/forms/${formId}/releases`, { environment, version });
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { release: { rollback: boolean } }).release.rollback;
+    };
+    expect(await release("test", 3)).toBe(false);
+    expect(await release("test", 1)).toBe(false);
+    expect(await release("test", 3)).toBe(true);
+    expect(await release("test", 2)).toBe(false);
+
+    const history = (await (await get(`/forms/${formId}/releases?environment=test`)).json()) as {
+      releases: { version: number; rollback: boolean }[];
+    };
+    expect(history.releases.map((row) => [row.version, row.rollback])).toEqual([
+      [2, false],
+      [3, true],
+      [1, false],
+      [3, false],
+    ]);
+  });
+
+  it("names the releaser by address, and keeps the raw id for an actor with no account", async () => {
+    const { formId } = await seedForm("named", 1);
+    await insertFormRelease(control, {
+      formId,
+      environment: "test",
+      version: 1,
+      releasedBy: "usr_e2e_seed",
+    });
+    await insertFormRelease(control, {
+      formId,
+      environment: "prod",
+      version: 1,
+      releasedBy: adminUserId,
+      approvedBy: adminUserId,
+      fromEnvironment: "test",
+    });
+    const history = (await (await get(`/forms/${formId}/releases`)).json()) as {
+      releases: {
+        environment: string;
+        releasedBy: string;
+        releasedByEmail: string | null;
+        approvedByEmail: string | null;
+      }[];
+    };
+    const prod = history.releases.find((row) => row.environment === "prod");
+    const test = history.releases.find((row) => row.environment === "test");
+    expect(prod?.releasedByEmail).toBe(adminEmail);
+    expect(prod?.approvedByEmail).toBe(adminEmail);
+    expect(prod?.releasedBy).toBe(adminUserId);
+    expect(test?.releasedBy).toBe("usr_e2e_seed");
+    expect(test?.releasedByEmail).toBeNull();
+    expect(test?.approvedByEmail).toBeNull();
   });
 });
 

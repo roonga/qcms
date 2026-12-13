@@ -282,6 +282,8 @@ export const FormListItem = z
     workspaceId: z.string().openapi({ example: "org_default_workspace" }),
     defaultLocale: z.string().openapi({ example: "en" }),
     status: FormAvailability.openapi({ example: "open" }),
+    /** The version live in the request environment, `null` where nothing is. */
+    releasedVersion: z.number().int().positive().nullable().openapi({ example: 2 }),
     hasDraft: z.boolean().openapi({ example: true }),
     latestVersion: z.number().int().positive().nullable().openapi({ example: 2 }),
     publishedAt: z.iso.datetime().nullable(),
@@ -317,6 +319,8 @@ export const FormDetailResponse = z
     workspaceId: z.string().openapi({ example: "org_default_workspace" }),
     defaultLocale: z.string().openapi({ example: "en" }),
     status: FormAvailability.openapi({ example: "open" }),
+    /** The version live in the request environment, `null` where nothing is. */
+    releasedVersion: z.number().int().positive().nullable().openapi({ example: 2 }),
     /** The open draft, else the latest published definition as a seed, else null. */
     draft: z.unknown(),
     releasedDefinition: z.unknown(),
