@@ -200,7 +200,11 @@ export function summarizeImage({ image, document, report }, floors) {
 export const MAX_CELL_LENGTH = 200;
 
 /** C0 and C1 controls except tab, plus the bidi marks, overrides and isolates. */
-const UNRENDERABLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F؜‎‏‪-‮⁦-⁩]/g;
+const UNRENDERABLE = new RegExp(
+  "[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F-\\u009F" +
+    "\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]",
+  "gu",
+);
 
 export function escapeCell(value) {
   const flattened = String(value)
