@@ -1,11 +1,8 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * Answers one question the trixie standing instruction needs answered every week (#894, #969):
- * of the findings these images report with no fix in this distribution, which would a move to the
- * trixie base clear, which would it make actionable, and which would it leave. It reports and
- * never blocks. The reference is derived from `docker/*.Dockerfile`, so a Node major bump carries
- * it without a second copy to drift.
+ * Of the findings these images report with no fix in this distribution, which would a move to the
+ * trixie base clear, which would it make actionable, and which would it leave. Reports, never blocks.
  */
 
 import { execFileSync } from "node:child_process";
