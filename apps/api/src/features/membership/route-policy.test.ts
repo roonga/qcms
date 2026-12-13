@@ -56,8 +56,8 @@ const WRITES_NO_AUDIT_ROW: readonly string[] = [
   "POST /admin/forms/{id}/draft/preview",
   "POST /admin/forms/{id}/draft/preview-condition",
   "PATCH /admin/forms/{id}/settings",
-  // Freezing, releasing and closing are recorded as versions and releases. Where one is
-  // held for an approver instead, the holding route above carries the `approval` kind.
+  // Freezing, releasing and closing are recorded as versions and releases. The two routes
+  // that can hold a publish for an approver instead carry `approval` on their own rows.
   "POST /admin/forms/{id}/publish",
   "POST /admin/forms/{id}/release-review",
   "POST /admin/forms/{id}/releases",
@@ -66,8 +66,8 @@ const WRITES_NO_AUDIT_ROW: readonly string[] = [
   "POST /admin/forms/{id}/reopen",
   // Delivery state, never response content: the outbox row is its own record.
   "POST /admin/forms/{id}/deliveries/{deliveryId}/redeliver",
-  // A disposition on a flag rather than a read or an erasure, which the criterion 8 case
-  // above asserts separately.
+  // A disposition on a flag rather than a read or an erasure; the criterion 8 case asserts
+  // that this one carries no response audit kind.
   "POST /admin/forms/{id}/responses/{sessionId}/unflag",
 ];
 
