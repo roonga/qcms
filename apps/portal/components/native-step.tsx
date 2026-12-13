@@ -19,6 +19,7 @@ import { buttonClass } from "@/lib/ui";
 import { authorMessageFor } from "@/lib/validation-message";
 import { documentForVisible, messagesOf } from "@/lib/visible";
 import { rosterMap } from "@/lib/rosters";
+import { STEP_INTENT_FIELD } from "@/lib/step-intent";
 import type { StepContext } from "@/lib/server/route-helpers";
 import type { StepResponse } from "@/lib/server/api";
 
@@ -69,7 +70,6 @@ export function NativeStep({
   context,
   opToken,
   basePath,
-  cursor,
 }: {
   readonly sessionId: string;
   readonly initial: StepResponse;
@@ -86,14 +86,13 @@ export function NativeStep({
    * component would differ between the two.
    */
   readonly opToken: string;
-  /** Set when the page was opened at a rail link, so a refused post returns to that step. */
-  readonly cursor?: number | undefined;
 }) {
-  const action = `${basePath}/s/${encodeURIComponent(sessionId)}/step${
-    cursor === undefined ? "" : `?step=${String(initial.progress.stepIndex)}`
-  }`;
+  const action = `${basePath}/s/${encodeURIComponent(sessionId)}/step?step=${String(
+    initial.progress.stepIndex,
+  )}`;
   const readyToSubmit = initial.flowState.readyToSubmit;
   const submitLabel = readyToSubmit ? t("action.submit") : t("action.continue");
+  const intentField = { [STEP_INTENT_FIELD]: readyToSubmit ? "submit" : "continue" };
 
   const [rosterState, rosterFormAction] = useActionState(rosterOperation, NO_ROSTER_ACTION);
   const locale = useAppLocale();
@@ -214,11 +213,12 @@ export function NativeStep({
               action,
               submitLabel,
               submitClassName: buttonClass("primary"),
+              hiddenFields: repeating
+                ? { ...intentField, [SESSION_FIELD]: sessionId }
+                : intentField,
               // Only when the step has a group: a step without one keeps its string
               // action and grows no framework entry point it has no use for.
-              ...(repeating
-                ? { formAction: rosterFormAction, hiddenFields: { [SESSION_FIELD]: sessionId } }
-                : {}),
+              ...(repeating ? { formAction: rosterFormAction } : {}),
             }}
             repeat={{
               rosters,
@@ -234,6 +234,7 @@ export function NativeStep({
           // The flow is already complete, so a bare native form is all the respondent
           // needs to POST the submit.
           <form method="post" action={action} className="flex flex-col gap-6">
+            <input type="hidden" name={STEP_INTENT_FIELD} value="submit" />
             <p className="text-sm leading-relaxed text-(--color-text-muted)">
               {t("flow.submitReady")}
             </p>

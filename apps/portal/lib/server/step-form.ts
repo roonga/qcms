@@ -16,6 +16,7 @@ import {
 } from "@roonga/qcms-ui/repeat-node";
 
 import { SESSION_FIELD } from "../repeat";
+import { readStepIntent, STEP_INTENT_FIELD, type StepIntent } from "../step-intent";
 
 export interface DecodedAnswer {
   readonly questionId: string;
@@ -38,6 +39,7 @@ export interface DecodedStepForm {
   /** A label rather than a credential: see {@link SESSION_FIELD}. */
   readonly sessionId?: string;
   readonly cleared: Readonly<Record<string, NativeFieldKind>>;
+  readonly intent: StepIntent;
   /** The honeypot decoy, to forward to the submit body. */
   readonly extras: Readonly<Record<string, string>>;
   readonly fields: readonly string[];
@@ -112,6 +114,7 @@ interface Partitioned {
   readonly datePartsByName: ReadonlyMap<string, Partial<Record<DatePart, string>>>;
   readonly rosterOp: RosterOpRequest | undefined;
   readonly sessionId: string | undefined;
+  readonly intent: string | undefined;
 }
 
 function partition(entries: Iterable<[string, FormDataEntryValue]>): Partitioned {
@@ -121,7 +124,8 @@ function partition(entries: Iterable<[string, FormDataEntryValue]>): Partitioned
   const datePartsByName = new Map<string, Partial<Record<DatePart, string>>>();
   let rosterOp: RosterOpRequest | undefined;
   let sessionId: string | undefined;
-  // The reserved whole-name fields, taken before anything else so neither can land in
+  let intent: string | undefined;
+  // The reserved whole-name fields, taken before anything else so none can land in
   // `extras` or be mistaken for an answer or for the honeypot.
   const takeReserved = (key: string, entry: string): boolean => {
     if (key === SESSION_FIELD) {
@@ -130,6 +134,10 @@ function partition(entries: Iterable<[string, FormDataEntryValue]>): Partitioned
     }
     if (key === ROSTER_OP_FIELD) {
       rosterOp ??= parseRosterOpValue(entry);
+      return true;
+    }
+    if (key === STEP_INTENT_FIELD) {
+      intent ??= entry;
       return true;
     }
     return false;
@@ -164,12 +172,12 @@ function partition(entries: Iterable<[string, FormDataEntryValue]>): Partitioned
     if (list === undefined) rawByName.set(key, [entry]);
     else list.push(entry);
   }
-  return { rawByName, kindByName, answered, datePartsByName, rosterOp, sessionId };
+  return { rawByName, kindByName, answered, datePartsByName, rosterOp, sessionId, intent };
 }
 
 /** File entries and unknown kind tags are ignored. */
 export function decodeStepForm(entries: Iterable<[string, FormDataEntryValue]>): DecodedStepForm {
-  const { rawByName, kindByName, answered, datePartsByName, rosterOp, sessionId } =
+  const { rawByName, kindByName, answered, datePartsByName, rosterOp, sessionId, intent } =
     partition(entries);
   const answers: DecodedAnswer[] = [];
   const cleared: Record<string, NativeFieldKind> = {};
@@ -199,6 +207,7 @@ export function decodeStepForm(entries: Iterable<[string, FormDataEntryValue]>):
     extras,
     fields,
     cleared,
+    intent: readStepIntent(intent),
     ...(rosterOp !== undefined ? { rosterOp } : {}),
     ...(sessionId !== undefined ? { sessionId } : {}),
   };

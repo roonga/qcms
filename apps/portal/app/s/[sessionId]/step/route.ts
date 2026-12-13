@@ -45,10 +45,21 @@ async function backToStep(
   return NextResponse.redirect(new URL(`${basePath}/s/${sessionId}${query}`, request.url), 303);
 }
 
-/** The step a rail link opened; a post from it that is refused returns there. */
+/** The view the native form was rendered on. */
 function postedCursor(request: Request): number | undefined {
   const raw = new URL(request.url).searchParams.get("step");
   return raw !== null && /^\d{1,6}$/.test(raw) ? Number(raw) : undefined;
+}
+
+/**
+ * A refused post stays on its view. A Continue that made the session ready moves one view
+ * on, where the API clamps the last view to itself, now labelled Submit: the cursor-less
+ * serve would walk back to any earlier step holding an unanswered optional question.
+ */
+function nextCursor(refused: boolean, ready: boolean, posted?: number): number | undefined {
+  if (posted === undefined) return undefined;
+  if (refused) return posted;
+  return ready ? posted + 1 : undefined;
 }
 
 // Omitting `step` serves the first incomplete step, which is what a blocked Submit
@@ -192,7 +203,7 @@ export async function POST(
   } catch {
     return await backToStep(request, sessionId);
   }
-  const { answers, extras, fields } = decodeStepForm(form);
+  const { answers, extras, fields, intent } = decodeStepForm(form);
   const cursor = postedCursor(request);
   const { values, errors, constraints, last, fatal } = await forwardAnswers(
     sessionId,
@@ -222,10 +233,11 @@ export async function POST(
 
   const refused =
     projection === undefined || Object.keys(errors).length > 0 || missingRequired.length > 0;
-  if (refused || !projection.flowState.readyToSubmit) {
+  const ready = !refused && projection.flowState.readyToSubmit;
+  if (!ready || intent !== "submit") {
     const context: StepContext = { values, errors, constraints, missingRequired };
     await writeStepContext(context);
-    return await backToStep(request, sessionId, refused ? cursor : undefined);
+    return await backToStep(request, sessionId, nextCursor(refused, ready, cursor));
   }
 
   try {

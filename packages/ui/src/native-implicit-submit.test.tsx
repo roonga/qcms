@@ -161,3 +161,16 @@ describe("what the default does not touch", () => {
     expect(container.querySelectorAll('button[type="submit"]')).toHaveLength(0);
   });
 });
+
+describe("host hidden fields", () => {
+  it("are posted with a plain URL action, not only with a Server Action", () => {
+    const { container } = renderStacked({
+      action: ACTION,
+      submitLabel: "Continue",
+      hiddenFields: { __qintent: "continue" },
+    });
+    const form = container.querySelector("form")!;
+    expect(form.getAttribute("action")).toBe(ACTION);
+    expect(new FormData(form).get("__qintent")).toBe("continue");
+  });
+});
