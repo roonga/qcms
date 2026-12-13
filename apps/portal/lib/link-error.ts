@@ -4,13 +4,7 @@
  * never called invalid.
  */
 export type LinkErrorKind =
-  | "expired"
-  | "consumed"
-  | "revoked"
-  | "invalid"
-  | "closed"
-  | "challenge"
-  | "unavailable";
+  "expired" | "consumed" | "revoked" | "invalid" | "closed" | "challenge" | "unavailable";
 
 const BY_CODE: Readonly<Record<string, LinkErrorKind>> = {
   LINK_EXPIRED: "expired",

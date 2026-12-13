@@ -23,7 +23,9 @@ export async function GET(
     );
   } catch (error) {
     const kind =
-      error instanceof ApiError ? linkErrorKind(error.code, error.status) : linkErrorKind(undefined);
+      error instanceof ApiError
+        ? linkErrorKind(error.code, error.status)
+        : linkErrorKind(undefined);
     return NextResponse.redirect(
       new URL(`${basePath}/link-error?kind=${kind}`, portalBaseUrl()),
       303,
