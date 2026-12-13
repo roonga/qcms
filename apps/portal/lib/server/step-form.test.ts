@@ -340,3 +340,26 @@ describe("the consent kind (a lone checkbox)", () => {
     expect(decoded.answers).toEqual([{ questionId: "q_terms", value: null }]);
   });
 });
+
+describe("the step intent (the label the native form rendered)", () => {
+  it("reads Submit only from the exact value", () => {
+    expect(decodeStepForm(form(["__qintent", "submit"])).intent).toBe("submit");
+    expect(decodeStepForm(form(["__qintent", "continue"])).intent).toBe("continue");
+    expect(decodeStepForm(form(["__qintent", "Submit"])).intent).toBe("continue");
+  });
+
+  it("reads a post with no intent as Continue", () => {
+    expect(decodeStepForm(form(["__qk__q_n", "number"], ["q_n", "3"])).intent).toBe("continue");
+  });
+
+  it("takes the first of two, which a browser cannot produce", () => {
+    const decoded = decodeStepForm(form(["__qintent", "continue"], ["__qintent", "submit"]));
+    expect(decoded.intent).toBe("continue");
+  });
+
+  it("is neither an answer nor an extra forwarded to the submit", () => {
+    const decoded = decodeStepForm(form(["__qintent", "submit"], ["website", ""]));
+    expect(decoded.answers).toEqual([]);
+    expect(decoded.extras).toEqual({ website: "" });
+  });
+});

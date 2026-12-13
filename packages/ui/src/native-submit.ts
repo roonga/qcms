@@ -123,8 +123,8 @@ export interface NativeSubmitOptions {
    */
   readonly formAction?: NativeFormAction;
   /**
-   * Bound Server Actions can hang useActionState during server rendering.
-   * Pass request context through host-reserved hidden field names instead.
+   * Host-reserved hidden fields, posted with either kind of action. Request context rides
+   * here because bound Server Actions can hang useActionState during server rendering.
    */
   readonly hiddenFields?: Readonly<Record<string, string>>;
 }

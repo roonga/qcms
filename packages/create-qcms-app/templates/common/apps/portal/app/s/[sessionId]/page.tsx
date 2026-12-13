@@ -40,7 +40,6 @@ export default async function FlowPage({
         initial={step}
         context={context}
         opToken={newOperationToken()}
-        {...(cursor === undefined ? {} : { cursor })}
         // Every address the step emits has to stay inside the environment the
         // respondent entered (Q21).
         basePath={await currentBasePath()}

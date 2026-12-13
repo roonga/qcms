@@ -22,6 +22,7 @@ import {
   seedTwoStepRepeatForm,
   seedRepeatTableForm,
   seedRailForm,
+  seedOptionalLastStepForm,
   seedUnpublishedPinForm,
   siteAdminLogin,
   startTestDb,
@@ -114,6 +115,8 @@ export interface PortalFixtures {
   /** The kitchen sink as a side rail, and again with no progress shown. */
   readonly railSlug: string;
   readonly railNoneSlug: string;
+  /** The kitchen sink whose last step holds only an optional question. */
+  readonly optionalLastStepSlug: string;
   readonly databaseUrl: string;
   readonly validToken: string;
   readonly expiredToken: string;
@@ -256,6 +259,7 @@ export async function startApiServer(): Promise<void> {
     slug: "rail-none",
     progress: "none",
   });
+  const { slug: optionalLastStepSlug } = await seedOptionalLastStepForm(testDb.db);
 
   const nowMs = NOW.getTime();
   const oneHour = 60 * 60 * 1000;
@@ -342,6 +346,7 @@ export async function startApiServer(): Promise<void> {
     repeatTableSlug,
     railSlug,
     railNoneSlug,
+    optionalLastStepSlug,
     databaseUrl: testDb.connectionUri,
     validToken,
     expiredToken,

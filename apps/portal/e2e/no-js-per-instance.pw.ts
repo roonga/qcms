@@ -1,7 +1,7 @@
 import { expect, test } from "./support/gates.js";
 import { openDb } from "./support/db.js";
 import { readFixtures } from "./support/fixtures.js";
-import { stepSubmit, submitStep } from "./support/no-js.js";
+import { pressSubmit, stepSubmit, submitStep } from "./support/no-js.js";
 
 test.use({ javaScriptEnabled: false });
 
@@ -54,11 +54,9 @@ test("the walk completes through all three views with one button and no Back", a
       await submitStep(page);
       continue;
     }
-    const served = page.waitForResponse(
-      (response) => response.request().isNavigationRequest() && response.status() === 200,
-    );
-    await stepSubmit(page).click();
-    await served;
+    await submitStep(page);
+    await expect(page.getByTestId("progress")).toHaveText("Step 3 of 3: Vehicle 3");
+    await pressSubmit(page);
     await expect(page).toHaveURL(/\/done$/);
   }
 
@@ -67,7 +65,8 @@ test("the walk completes through all three views with one button and no Back", a
     const rows = (await db.instanceAnswerRows(sessionId)).filter(
       (row) => row.questionId === "q_pi_plate",
     );
-    expect(rows.map((row) => row.value)).toEqual(["AAA111", "BBB222", "CCC333"]);
+    // The Submit press posts the last view again, so its plate is appended twice.
+    expect(rows.map((row) => row.value)).toEqual(["AAA111", "BBB222", "CCC333", "CCC333"]);
     expect(new Set(rows.map((row) => row.instanceId)).size).toBe(3);
     const locked = (await db.lockedAnswers(sessionId)).filter(
       (answer) => answer.questionId === "q_pi_plate",

@@ -4,7 +4,13 @@ import { openDb } from "./support/db.js";
 import { readFixtures } from "./support/fixtures.js";
 import { expect, test } from "./support/gates.js";
 import { KS } from "./support/kitchen-sink.js";
-import { countStepPosts, stepSubmit, walkToCoverStep } from "./support/no-js.js";
+import {
+  countStepPosts,
+  pressSubmit,
+  stepSubmit,
+  submitStep,
+  walkToCoverStep,
+} from "./support/no-js.js";
 
 test.use({ javaScriptEnabled: false });
 
@@ -43,8 +49,8 @@ test("a JS-disabled respondent answers a required single choice and it lands in 
 
     await chooseCoverLevel(page);
     await bodyType.selectOption("opt_wagon");
-    await stepSubmit(page).click();
-    await page.waitForURL(/\/done/);
+    await submitStep(page);
+    await pressSubmit(page);
 
     expect((await db.latestAnswers(sessionId)).get("q_body_type")).toBe("opt_wagon");
   } finally {
@@ -65,9 +71,10 @@ test("the browser refuses a blank required single choice, and the POST count say
   await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
 
   await page.locator(BODY_TYPE).selectOption("opt_sedan");
-  await stepSubmit(page).click();
-  await page.waitForURL(/\/done/);
+  await submitStep(page);
+  await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
   expect(postCount()).toBe(1);
+  await pressSubmit(page);
 });
 
 test("an optional single choice can be cleared without scripting, and the server lets go of it", async ({
@@ -95,8 +102,8 @@ test("an optional single choice can be cleared without scripting, and the server
     await parking.selectOption("");
     await chooseCoverLevel(page);
     await page.locator(BODY_TYPE).selectOption("opt_wagon");
-    await stepSubmit(page).click();
-    await page.waitForURL(/\/done/);
+    await submitStep(page);
+    await pressSubmit(page);
 
     expect((await db.latestAnswers(sessionId)).has("q_overnight_parking")).toBe(false);
     const rows = (await db.answerRows(sessionId)).filter(

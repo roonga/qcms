@@ -235,6 +235,15 @@ they get one render per POST and nothing re-validates under them as they type. T
 flow draws the summary alone. That asymmetry is deliberate on this side and open on the
 other: **issue #967** asks whether the hydrated path should mark the field too.
 
+**Only a press on Submit submits without scripting** (issues #1080 and #1487). The one
+button's label is fixed when the page renders, so the native form posts that label as a
+hidden `__qintent` field, and the whole-step route submits only on `submit`; a post with no
+intent is a Continue. A Continue that answers the last required question saves and moves one
+view on, where the button now reads Submit, so a later step holding only optional questions
+is shown rather than skipped. The form's action always carries the rendered view's cursor,
+so a post the API refuses returns to the step it was posted from rather than to whichever
+step the cursor-less serve picks (`apps/portal/e2e/no-js-step-intent.pw.ts`).
+
 **Clearing an answer works without scripting too** (issue #127). A native form cannot say
 "I emptied this": it posts an emptied text box exactly as it posts a never-touched one,
 and posts an all-unchecked checkbox group as nothing at all, so the BFF - which holds no

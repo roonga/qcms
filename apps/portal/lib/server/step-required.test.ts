@@ -122,10 +122,13 @@ function projection(options: {
   };
 }
 
-async function postStep(fields: readonly (readonly [string, string])[]): Promise<Response> {
+async function postStep(
+  fields: readonly (readonly [string, string])[],
+  query = "",
+): Promise<Response> {
   const body = new FormData();
   for (const [name, value] of fields) body.append(name, value);
-  const request = new Request(`${PORTAL_BASE}/s/${SESSION_ID}/step`, {
+  const request = new Request(`${PORTAL_BASE}/s/${SESSION_ID}/step${query}`, {
     method: "POST",
     headers: { "sec-fetch-site": "same-origin" },
     body,
@@ -326,6 +329,7 @@ describe("a required question left blank is reported, not silently reloaded (iss
     });
 
     const response = await postStep([
+      ["__qintent", "submit"],
       ["__qk__q_dob", "string"],
       ["q_dob", "1990-05-17"],
     ]);
@@ -379,6 +383,7 @@ describe("a Submit refusal lands on the step holding the failing question (task 
 
   async function postReadyStep(): Promise<Response> {
     return await postStep([
+      ["__qintent", "submit"],
       ["__qk__q_cover", "string"],
       ["q_cover", "opt_standard"],
     ]);
@@ -538,5 +543,115 @@ describe("a Submit refusal lands on the step holding the failing question (task 
 
     expect(response.status).toBe(303);
     expect(cookieJar.get(STEP_CTX_COOKIE)).toBeUndefined();
+  });
+});
+
+describe("only a press on Submit submits the session (issue #1080)", () => {
+  const ANSWER = [
+    ["__qk__q_dob", "string"],
+    ["q_dob", "1990-05-17"],
+  ] as const;
+
+  beforeEach(() => {
+    api.batchAnswers.mockResolvedValue(
+      projection({ readyToSubmit: true, visibleQuestions: ["q_dob"] }),
+    );
+    api.submitSession.mockResolvedValue({
+      submittedAt: "2026-09-18T00:00:00.000Z",
+      contentHash: "a",
+    });
+  });
+
+  it("saves a Continue that made the session ready and moves one view on", async () => {
+    const response = await postStep([["__qintent", "continue"], ...ANSWER], "?step=1");
+
+    expect(api.batchAnswers).toHaveBeenCalledTimes(1);
+    expect(api.submitSession).not.toHaveBeenCalled();
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/s/${SESSION_ID}?step=2`);
+  });
+
+  it("never submits a post that carries no intent", async () => {
+    const response = await postStep(ANSWER, "?step=1");
+
+    expect(api.submitSession).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/s/${SESSION_ID}?step=2`);
+  });
+
+  it("serves the first incomplete view when the post names no view", async () => {
+    const response = await postStep([["__qintent", "continue"], ...ANSWER]);
+
+    expect(api.submitSession).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/s/${SESSION_ID}`);
+  });
+
+  it("keeps the cursor-less walk for a Continue that leaves the session not ready", async () => {
+    api.batchAnswers.mockResolvedValue(
+      projection({ readyToSubmit: false, visibleQuestions: ["q_dob"] }),
+    );
+
+    const response = await postStep([["__qintent", "continue"], ...ANSWER], "?step=1");
+
+    expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/s/${SESSION_ID}`);
+  });
+
+  it("submits on a Submit press, as before", async () => {
+    const response = await postStep([["__qintent", "submit"], ...ANSWER], "?step=1");
+
+    expect(api.submitSession).toHaveBeenCalledTimes(1);
+    expect(response.headers.get("location")).toContain("/done");
+  });
+});
+
+describe("a refused step post stays on the step it was posted from (issue #1487)", () => {
+  const REFUSED_OPTIONAL = projection({
+    readyToSubmit: false,
+    missingRequired: ["q_body_type"],
+    visibleQuestions: ["q_annual_km"],
+    rejected: [
+      {
+        questionId: "q_annual_km",
+        code: "INVALID_ANSWER",
+        details: {
+          questionId: "q_annual_km",
+          errors: [{ code: "VALUE_ABOVE_MAX", constraint: "max", message: "Too far" }],
+        },
+      },
+    ],
+  });
+
+  it("returns to the posted view when the only refusal is an optional question's", async () => {
+    api.batchAnswers.mockResolvedValue(REFUSED_OPTIONAL);
+
+    const response = await postStep(
+      [
+        ["__qintent", "continue"],
+        ["__qk__q_annual_km", "number"],
+        ["q_annual_km", "200001"],
+      ],
+      "?step=1",
+    );
+
+    expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/s/${SESSION_ID}?step=1`);
+    expect(writtenContext().errors).toEqual({ q_annual_km: "Too far" });
+    expect(api.submitSession).not.toHaveBeenCalled();
+  });
+
+  it("returns to the posted view when a required question is left blank", async () => {
+    api.batchAnswers.mockResolvedValue(
+      projection({ missingRequired: ["q_dob"], visibleQuestions: ["q_full_name", "q_dob"] }),
+    );
+
+    const response = await postStep(
+      [
+        ["__qk__q_full_name", "string"],
+        ["q_full_name", "Ada Lovelace"],
+        ["__qk__q_dob", "string"],
+        ["q_dob", ""],
+      ],
+      "?step=0",
+    );
+
+    expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/s/${SESSION_ID}?step=0`);
   });
 });

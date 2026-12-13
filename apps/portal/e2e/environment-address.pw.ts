@@ -32,7 +32,7 @@ test.describe("with JavaScript disabled", () => {
       .locator("form[method='post']")
       .first()
       .getAttribute("action");
-    expect(action).toMatch(/^\/test\/s\/ses_[^/]+\/step$/);
+    expect(action).toMatch(/^\/test\/s\/ses_[^/]+\/step\?step=\d+$/);
   });
 });
 

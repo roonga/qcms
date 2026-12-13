@@ -318,6 +318,9 @@ test.describe("without scripting", () => {
     await submitStep(page);
     await expect(page.getByRole("heading", { name: "Anything else" })).toBeVisible();
     await page.getByLabel(NOTE).fill("All sound");
+    await submitStep(page);
+    await expect(page.getByRole("heading", { name: "Anything else" })).toBeVisible();
+    await expect(stepSubmit(page)).toHaveText("Submit");
 
     await submitStep(page);
 

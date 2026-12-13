@@ -14,8 +14,18 @@ export function FormField(props: Readonly<FormProps>) {
   const formAction = useQcmsFormAction();
   const hiddenFields = useQcmsFormHiddenFields();
   const { gap = "md", validationBehavior = "native", children, ...rest } = props;
+  const hidden = Object.entries(hiddenFields ?? {}).map(([name, value]) => (
+    <input key={name} type="hidden" name={name} value={value} />
+  ));
   if (formAction === undefined) {
-    return <Form {...props} />;
+    return hidden.length === 0 ? (
+      <Form {...props} />
+    ) : (
+      <Form {...props}>
+        {hidden}
+        {children}
+      </Form>
+    );
   }
   // Named rather than spread because `method` must not be forwarded: React owns it for
   // a function action and spells it `POST` against the stored node's `post`, which is
@@ -29,9 +39,7 @@ export function FormField(props: Readonly<FormProps>) {
         autoComplete={rest.autoComplete}
         target={rest.target}
       >
-        {Object.entries(hiddenFields ?? {}).map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
+        {hidden}
         {children}
       </form>
     </FormContext.Provider>
