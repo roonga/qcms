@@ -17,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { validEnv } from "../../test-support.js";
 import { loadAdminAuthConfig } from "../../config.js";
+import { createWorkspaceWithStarterGroups } from "../workspaces/create.js";
 import { SEED_AUDIT_DETAIL_PREFIX, createInitialAdmin, describeRefusal } from "./bootstrap.js";
 import { createAdminAuth, type AdminAuth } from "./instance.js";
 
@@ -197,6 +198,33 @@ describe("createInitialAdmin against an empty database", () => {
     const message = describeRefusal({ kind: "weak-password", minLength: 12 });
     expect(message).toContain("QCMS_ADMIN_PASSWORD");
     expect(message).not.toContain(PASSWORD);
+  });
+
+  it("leaves neither the seeded group nor its grant row when the seed fails part-way (Q70)", async () => {
+    // Every write of the seed is on the caller's transaction, so a failure after the groups
+    // are inserted leaves no group with a missing audit row. A write that reached a plain
+    // executor instead would survive this rollback.
+    const before = await listWorkspaces(testDb.db);
+    const [account] = await testDb.db.select().from(authUser);
+    const actor = account?.id ?? "";
+
+    await expect(
+      testDb.db.transaction(async (tx) => {
+        const { workspace } = await createWorkspaceWithStarterGroups(tx, {
+          name: "Rolled back",
+          slug: "rolled-back-seed",
+          firstAdministratorId: actor,
+          actor,
+          auditPrefix: SEED_AUDIT_DETAIL_PREFIX,
+        });
+        expect(await listAccessGroups(tx, workspace.id)).toHaveLength(4);
+        throw new Error("injected after the group insert");
+      }),
+    ).rejects.toThrow("injected after the group insert");
+
+    const after = await listWorkspaces(testDb.db);
+    expect(after.map((row) => row.slug)).toEqual(before.map((row) => row.slug));
+    expect(after.find((row) => row.slug === "rolled-back-seed")).toBeUndefined();
   });
 });
 

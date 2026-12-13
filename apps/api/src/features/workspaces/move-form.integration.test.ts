@@ -37,6 +37,7 @@ import {
   seedAdminSession,
   seedGrants,
   validEnv,
+  whileHolding as whileHoldingOn,
 } from "../../test-support.js";
 import { registerGrantCheck } from "../membership/middleware.js";
 import { registerMembership } from "../membership/route.js";
@@ -225,33 +226,11 @@ async function workspaceOf(formId: FormId): Promise<string | undefined> {
 }
 
 /** Resolves once some session waits on a lock, which is the request reaching the held row. */
-async function untilBlocked(): Promise<void> {
-  for (let attempt = 0; attempt < 400; attempt += 1) {
-    const { rows } = await testDb.client.query<{ n: string }>(
-      "select count(*) as n from pg_locks where not granted",
-    );
-    if (Number(rows[0]?.n ?? "0") > 0) return;
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-  throw new Error("the request never waited on the held lock");
-}
-
-/**
- * Run `hold` in a transaction, send the request once it holds, and commit once the request
- * waits on what the transaction holds, so the request decides after the commit.
- */
 async function whileHolding(
   hold: (tx: Executor) => Promise<unknown>,
   send: () => Promise<Response>,
 ): Promise<Response> {
-  let pending: Promise<Response> | undefined;
-  await testDb.db.transaction(async (tx) => {
-    await hold(tx);
-    pending = send();
-    await untilBlocked();
-  });
-  if (pending === undefined) throw new Error("the request was never sent");
-  return pending;
+  return whileHoldingOn(testDb, hold, send);
 }
 
 async function libraryRows(workspaceId: string): Promise<{ site: string[]; mirrored: string[] }> {

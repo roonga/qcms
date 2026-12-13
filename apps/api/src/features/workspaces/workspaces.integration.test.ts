@@ -3,12 +3,14 @@ import type { CompiledForm } from "@roonga/qcms-a2ui-compiler";
 import type { FormDefinition } from "@roonga/qcms-core";
 import {
   SEED_WORKSPACE_ID,
+  archiveWorkspace,
   closeFormInEnvironment,
   countAccessAuditByKind,
   createForm,
   getForm,
   getQuestion,
   getWorkspace,
+  getWorkspaceForShare,
   insertFormRelease,
   insertFormVersion,
   listAccessAudit,
@@ -29,6 +31,7 @@ import {
   seedAdminSession,
   seedGrants,
   validEnv,
+  whileHolding,
 } from "../../test-support.js";
 import { registerForms } from "../forms/route.js";
 import { registerQuestions } from "../questions/route.js";
@@ -566,6 +569,53 @@ describe("archiving a workspace (criterion 98)", () => {
     const moved = await send("POST", `/forms/${formId}/workspace`, { workspaceId });
     expect(moved.status).toBe(409);
     expect(((await moved.json()) as ErrorBody).error.code).toBe("WORKSPACE_ARCHIVED");
+  });
+
+  it("refuses a create into a workspace archived while the create waited", async () => {
+    const workspaceId = await createWorkspace("archive-race-create");
+
+    const refused = await whileHolding(
+      testDb,
+      (tx) => archiveWorkspace(tx, workspaceId, new Date()),
+      () =>
+        send("POST", "/forms", {
+          formId: "frm_archive_race_a",
+          slug: "archive-race-a",
+          workspaceId,
+          defaultLocale: "en",
+        }),
+    );
+
+    expect(refused.status).toBe(409);
+    expect(((await refused.json()) as ErrorBody).error.code).toBe("WORKSPACE_ARCHIVED");
+    expect(await getForm(testDb.db, FormId.parse("frm_archive_race_a"))).toBeUndefined();
+  });
+
+  it("refuses an archive that waited on a create in the workspace", async () => {
+    const workspaceId = await createWorkspace("archive-race-archive");
+    const formId = FormId.parse("frm_archive_race_b");
+
+    const refused = await whileHolding(
+      testDb,
+      async (tx) => {
+        await getWorkspaceForShare(tx, workspaceId);
+        await createForm(tx, {
+          workspaceId,
+          formId,
+          slug: "archive-race-b",
+          defaultLocale: "en",
+        });
+      },
+      () => send("POST", `/workspaces/${workspaceId}/archive`),
+    );
+
+    expect(refused.status).toBe(409);
+    const body = (await refused.json()) as ErrorBody;
+    expect(body.error.code).toBe("WORKSPACE_NOT_EMPTY");
+    expect(body.error.details).toMatchObject({ forms: [formId] });
+    expect(
+      (await listWorkspaces(testDb.db)).find((row) => row.id === workspaceId)?.archivedAt,
+    ).toBeNull();
   });
 });
 

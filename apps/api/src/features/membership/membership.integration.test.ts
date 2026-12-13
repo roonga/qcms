@@ -60,6 +60,13 @@ const registerUndecidedRoute: SliceRegistrar = (group): void => {
   // Group-relative: the admin group is mounted at `/admin`, so this serves
   // `/admin/not-in-the-matrix`.
   group.get("/not-in-the-matrix", (c) => c.json({ served: true }));
+  // A route whose template is a wildcard. Hono registers it with its own method, where a
+  // `use` is `ALL`, so the grant check must read it as a route rather than as middleware.
+  group.get("/wildcard-no-row/*", (c) => c.json({ served: true }));
+  // Middleware at a concrete path serving nothing, the shape the assist limiter has.
+  group.use("/middleware-only", async (_c, next) => {
+    await next();
+  });
 };
 
 beforeAll(async () => {
@@ -1263,8 +1270,24 @@ describe("an admin route with no row in the matrix is refused at runtime", () =>
     expect(body.error?.code).toBe("ROUTE_NOT_AUTHORIZED");
   });
 
+  it("refuses a mounted admin route registered at a wildcard path", async () => {
+    const res = await undecidedApp.request("/admin/wildcard-no-row/anything", {
+      headers: { "x-qcms-internal-token": internalToken, [ADMIN_SESSION_HEADER]: ownerToken },
+    });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error?: { code?: string } };
+    expect(body.error?.code).toBe("ROUTE_NOT_AUTHORIZED");
+  });
+
   it("still lets the router answer 404 for a path nothing serves", async () => {
     const res = await undecidedApp.request("/admin/no-such-thing-at-all", {
+      headers: { "x-qcms-internal-token": internalToken, [ADMIN_SESSION_HEADER]: ownerToken },
+    });
+    expect(res.status).toBe(404);
+  });
+
+  it("lets the router answer 404 where only middleware matched a concrete path", async () => {
+    const res = await undecidedApp.request("/admin/middleware-only", {
       headers: { "x-qcms-internal-token": internalToken, [ADMIN_SESSION_HEADER]: ownerToken },
     });
     expect(res.status).toBe(404);
