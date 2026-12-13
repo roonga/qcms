@@ -104,23 +104,26 @@ export async function createTestAdmin(input: TestAdminInput): Promise<void> {
   });
   const body = (await created.json()) as { user?: { id?: unknown } };
   const userId = body.user?.id;
+  if (typeof userId !== "string") {
+    throw new Error(
+      `createTestAdmin: signUpEmail did not return { user: { id: string } } for ${input.email}`,
+    );
+  }
 
   // Before the credential state: an account sent to the password-change screen still
   // needs grants for the screens it reaches afterwards.
-  if (typeof userId === "string") {
-    if (input.claimed !== false) await markAccountClaimed(db, userId, new Date());
-    if (input.siteAdministrator === true) await makeSiteAdministrator(db, userId);
-    await seedGrants(db, {
-      userId,
-      ...(input.grants === undefined ? {} : { grants: input.grants }),
-      ...(input.owner === undefined ? {} : { owner: input.owner }),
-    });
-  }
+  if (input.claimed !== false) await markAccountClaimed(db, userId, new Date());
+  if (input.siteAdministrator === true) await makeSiteAdministrator(db, userId);
+  await seedGrants(db, {
+    userId,
+    ...(input.grants === undefined ? {} : { grants: input.grants }),
+    ...(input.owner === undefined ? {} : { owner: input.owner }),
+  });
 
   if (input.mustChangePassword === true) return;
   // The same write the API's password-change hook makes, through the same helper, so this
   // harness cannot arrive at a state the product cannot.
-  if (typeof userId === "string") await clearMustChangePassword(db, userId);
+  await clearMustChangePassword(db, userId);
 }
 
 /**

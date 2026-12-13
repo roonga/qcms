@@ -77,4 +77,4 @@ Decisions are surface-specific unless explicitly shared (ADR-26). The **admin** 
 
 ## 8. What this project is not
 
-Not a SaaS (though a multi-tenant derivative remains a documented recipe). Not a form-painting WYSIWYG competing on drag-and-drop. Not an analytics product - it hands clean data to tools that are. Not an LLM-at-runtime product - the admin agent is flag-gated and governed by `docs/agent-principle.md` (ADR-25); it never sits in the serving path.
+Not a SaaS (a multi-tenant derivative is possible because the core carries no tenant cost, but no recipe is written yet). Not a form-painting WYSIWYG competing on drag-and-drop. Not an analytics product - it hands clean data to tools that are. Not an LLM-at-runtime product - the admin agent is flag-gated and governed by `docs/agent-principle.md` (ADR-25); it never sits in the serving path.

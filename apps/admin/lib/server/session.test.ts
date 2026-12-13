@@ -216,11 +216,23 @@ describe("the forced password change (task 061, SEC-1)", () => {
     it("refuses an admin whose flag is clear, so it is not a second change surface", async () => {
       mocks.proxiedSession.mockResolvedValue(signedIn(HOUR_MS, true, false));
       await expect(requirePasswordChangeSession()).rejects.toThrow(`REDIRECT:${SHELL_HOME_PATH}`);
+      const outcome = await requirePasswordChangeSessionForRequest();
+      expect(outcome).toBeInstanceOf(Response);
+      if (outcome instanceof Response) {
+        expect(outcome.status).toBe(303);
+        expect(outcome.headers.get("location")).toBe(SHELL_HOME_PATH);
+      }
     });
 
     it("sends a cleared-but-unenrolled admin straight on to enrollment", async () => {
       mocks.proxiedSession.mockResolvedValue(signedIn(HOUR_MS, false, false));
       await expect(requirePasswordChangeSession()).rejects.toThrow(`REDIRECT:${ENROLL_PATH}`);
+      const outcome = await requirePasswordChangeSessionForRequest();
+      expect(outcome).toBeInstanceOf(Response);
+      if (outcome instanceof Response) {
+        expect(outcome.status).toBe(303);
+        expect(outcome.headers.get("location")).toBe(ENROLL_PATH);
+      }
     });
   });
 

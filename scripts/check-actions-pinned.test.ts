@@ -309,6 +309,7 @@ const SPELLINGS: [name: string, replacement: string][] = [
 /** Reject obfuscated keys rather than skipping them; a shape-based reader cannot safely classify them. */
 const ADVERSARIAL_SPELLINGS: [name: string, replacement: string][] = [
   ["a tagged key", String.raw`      - !!str uses: evil/action@v1`],
+  ["a verbatim-tagged key", String.raw`      - !<tag:yaml.org,2002:str> uses: evil/action@v1`],
   ["an anchored and tagged key", String.raw`      - &a !!str uses: evil/action@v1`],
   // YAML decodes `\x75` to `u`, so this is `uses` spelled past any textual comparison. The
   // reader refuses a double-quoted key carrying a backslash rather than implementing YAML's
@@ -317,6 +318,10 @@ const ADVERSARIAL_SPELLINGS: [name: string, replacement: string][] = [
   ["an explicit key inside a flow mapping", String.raw`      - { ? uses : evil/action@v1 }`],
   ["an anchored key inside a flow mapping", String.raw`      - { &a uses: evil/action@v1 }`],
   ["a tagged key inside a flow mapping", String.raw`      - { !!str uses: evil/action@v1 }`],
+  [
+    "a verbatim-tagged key inside a flow mapping",
+    String.raw`      - { !<tag:yaml.org,2002:str> uses: evil/action@v1 }`,
+  ],
   // Escaped quotes must not let a hash hide a later uses key.
   [
     "a flow mapping whose earlier value contains an escaped quote and a hash",

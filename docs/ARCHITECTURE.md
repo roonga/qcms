@@ -15,7 +15,7 @@ Three properties are non-negotiable: published form versions are **immutable**; 
 
 ## 2. Architectural principles
 
-One repeated move: take the boring default now, engineer the structural seam so the ambitious option remains a feature away rather than a migration away. Concretely: question-level versioning in the schema with minimal launch UX; a localizable text schema with a single-locale product; single-tenant deployments with multi-tenancy as a recipe; a compiled-UI pipeline with a reserved agent extension point; a fetch-pure API that keeps a Bun migration one Dockerfile away.
+One repeated move: take the boring default now, engineer the structural seam so the ambitious option remains a feature away rather than a migration away. Concretely: question-level versioning in the schema with minimal launch UX; a localizable text schema with a single-locale product; single-tenant deployments with multi-tenancy kept out of the core (a derivative recipe is not yet written); a compiled-UI pipeline with a reserved agent extension point; a fetch-pure API that keeps a Bun migration one Dockerfile away.
 
 The second principle is the **ownership seam**: code a customizer would reasonably change (routes, pages, UI, adapters, theming) is scaffolded owned source; code whose modification would break audit or versioning guarantees (domain model, rules evaluation, publish compiler, migration history) is a versioned package.
 
@@ -247,7 +247,7 @@ Instrumentation is an **explicit list of official packages**; `auto-instrumentat
 | Question library machinery        | Schema already question-versioned           | Impact analysis, breaking-change detection                         |
 | Link target policy                | Start-session slice and secure-link state   | Always latest or exact-version distribution (ADR-39, Phase 4)      |
 | Fetch-pure handlers               | `apps/api`                                  | Bun (or edge) runtime by base-image change                         |
-| Multi-tenancy                     | Documented recipe                           | Org-scoped SaaS derivative                                         |
+| Multi-tenancy                     | None in the core (recipe not yet written)   | Org-scoped SaaS derivative                                         |
 | A2UI spec versioning              | Snapshot stamps + append-only golden corpus | Breaking A2UI evolution without snapshot migration                 |
 
 ## 13. Repository layout (monorepo, full tree)
