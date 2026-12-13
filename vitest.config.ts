@@ -54,14 +54,10 @@ export default defineConfig({
   test: {
     ...PROJECT_DEFAULTS,
     projects: [
-      ...workspaceProjects("packages", {
-        // Idle-host worst case is 1.5 s (the golden-corpus pattern sweep); ten times that, since the axe
-        // and conformance cases are the first to stretch under host load.
-        "@roonga/qcms-ui": { testTimeout: 15_000 },
-      }),
+      ...workspaceProjects("packages"),
       ...workspaceProjects("apps", {
         // Teardowns (`testDb.teardown()`) wait on the same container host that `CONTAINER_BOOT_TIMEOUT_MS`
-        // covers, so they get the same budget as the boot rather than Vitest's 10 s hook default.
+        // covers, so they get the same budget as the boot rather than the 10 s hook default of Vitest.
         "qcms-api": { hookTimeout: 240_000 },
       }),
       // Listed explicitly because `workspaceProjects` takes one config per directory,
@@ -120,9 +116,6 @@ export default defineConfig({
         test: {
           name: "tooling",
           root: REPO_ROOT,
-          // Idle-host worst case is 5.1 s (a real process-group reap in agent-loop.test.ts); six times
-          // that covers the contention that a lane running beside others produces.
-          testTimeout: 30_000,
           include: ["scripts/**/*.test.ts", ".devcontainer/**/*.test.ts"],
         },
       },

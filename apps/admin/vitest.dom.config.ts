@@ -7,9 +7,6 @@ export default defineProject({
     name: "qcms-admin-dom",
     root: APP_ROOT,
     environment: "jsdom",
-    // Idle-host worst case is 2.5 s (the form-builder accept retries); six times that, so host load
-    // does not turn a slow render into a bare timeout.
-    testTimeout: 15_000,
     setupFiles: ["./vitest.setup.ts"],
     include: ["**/*.test.tsx"],
   },
