@@ -229,7 +229,6 @@ describe("createInitialAdmin against an empty database", () => {
     expect(message).toContain("QCMS_ADMIN_PASSWORD");
     expect(message).not.toContain(PASSWORD);
   });
-
 });
 
 describe("createInitialAdmin re-run after a first run that never promoted its account (criterion 85)", () => {

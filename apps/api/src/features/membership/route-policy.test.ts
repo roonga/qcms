@@ -573,9 +573,13 @@ describe("what the grant check will read as middleware", () => {
         QCMS_FLAG_THEME_DERIVE: "on",
       }),
     });
-    const app = createApp(deps, { public: false, internal: false, admin: true }, {
-      groups: appGroups,
-    });
+    const app = createApp(
+      deps,
+      { public: false, internal: false, admin: true },
+      {
+        groups: appGroups,
+      },
+    );
 
     const unknown = app.routes
       .filter((route) => route.method === "ALL" && route.path.startsWith("/admin"))

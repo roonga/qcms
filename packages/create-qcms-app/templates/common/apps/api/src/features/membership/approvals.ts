@@ -22,7 +22,7 @@ import { parseFormId } from "@roonga/qcms-core";
 
 import { ApprovalRequestView, HeldResponse, requestView } from "../site-admins/schema.js";
 import { applyFormMove, moveFail, moveLapse } from "../workspaces/move.js";
-import { requireOpenWorkspace } from "../workspaces/resolve.js";
+import { requireOpenWorkspaceForShare } from "../workspaces/resolve.js";
 import {
   applyGrant,
   applyGroupEdit,
@@ -305,7 +305,7 @@ export async function approveWorkspaceRequest(
     if (request.kind !== "move-form" && !administrators.includes(request.requestedBy)) {
       throw workspaceRequestFailures.requesterNotAdministrator();
     }
-    const workspace = await requireOpenWorkspace(tx, input.workspaceId);
+    const workspace = await requireOpenWorkspaceForShare(tx, input.workspaceId);
 
     const lapse = await heldLapse(tx, request, input.workspaceId);
     if (lapse !== undefined) {
