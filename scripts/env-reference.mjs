@@ -1462,6 +1462,14 @@ function functionBody(source, signature) {
   throw new Error(`env-reference: unbalanced braces after "${signature}" in ${API_CONFIG}.`);
 }
 
+/** `loadConfig`'s body with comments stripped, the text the requirement scan reads. */
+export function apiConfigEntrySource() {
+  return functionBody(
+    stripComments(readFileSync(join(REPOSITORY_ROOT, API_CONFIG), "utf8")),
+    UNCONDITIONAL_ENTRY,
+  );
+}
+
 /**
  * Bounded to `loadConfig`'s own body: a helper name says how strictly a value is
  * validated if the parse is reached, not whether an operator must set it. A helper
@@ -1471,10 +1479,7 @@ function functionBody(source, signature) {
  * @returns {Map<string, string>}
  */
 export function apiRequirementFromParsers() {
-  const source = functionBody(
-    stripComments(readFileSync(join(REPOSITORY_ROOT, API_CONFIG), "utf8")),
-    UNCONDITIONAL_ENTRY,
-  );
+  const source = apiConfigEntrySource();
   const suffixes = rateClassSuffixes();
   /** @type {Map<string, string>} */
   const classified = new Map();

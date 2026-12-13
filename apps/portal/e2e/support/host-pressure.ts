@@ -20,6 +20,18 @@ export interface ContainerCensus {
   readonly qcmsStacks: number;
 }
 
+/** A census that was not taken. No Docker and a daemon too busy to answer are opposite facts. */
+export interface CensusMiss {
+  readonly missing: "no-docker" | "timed-out" | "failed";
+  readonly elapsedMs: number;
+}
+
+export type CensusReading = ContainerCensus | CensusMiss | undefined;
+
+function answered(reading: CensusReading): reading is ContainerCensus {
+  return reading !== undefined && !("missing" in reading);
+}
+
 export function parseLoadAverage(text: string, cpus: number): HostLoad | undefined {
   const fields = text.trim().split(/\s+/).slice(0, 3).map(Number);
   if (fields.length < 3 || fields.some((value) => !Number.isFinite(value))) return undefined;
@@ -74,20 +86,60 @@ export function parseContainerCensus(stdout: string): ContainerCensus {
   return { running: lines.length, testcontainers, sessions: sessions.size, qcmsStacks };
 }
 
-export function containerCensus(): ContainerCensus | undefined {
-  const binary = dockerBinary();
-  if (binary === undefined) return undefined;
+const DOCKER_CENSUS_ARGS: readonly string[] = [
+  "ps",
+  "--format",
+  '{{.Names}}\t{{.Label "org.testcontainers.session-id"}}',
+];
+
+type CensusSpawn = (
+  binary: string,
+  args: readonly string[],
+  timeoutMs: number,
+) => {
+  readonly status: number | null;
+  readonly stdout: string | undefined;
+  readonly error?: Error | undefined;
+};
+
+const spawnCensus: CensusSpawn = (binary, args, timeoutMs) =>
+  spawnSync(binary, [...args], {
+    encoding: "utf8",
+    timeout: timeoutMs,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+
+/** Injectable so each kind of miss can be tested without a daemon. */
+export interface CensusProbe {
+  /** `null` when Docker is not installed here. */
+  readonly binary?: string | null;
+  readonly spawn?: CensusSpawn;
+  readonly timeoutMs?: number;
+  readonly now?: () => number;
+}
+
+export function containerCensus({
+  binary = dockerBinary() ?? null,
+  spawn = spawnCensus,
+  timeoutMs = DOCKER_CENSUS_TIMEOUT_MS,
+  now = Date.now,
+}: CensusProbe = {}): ContainerCensus | CensusMiss {
+  if (binary === null) return { missing: "no-docker", elapsedMs: 0 };
+  const started = now();
+  let probed: ReturnType<CensusSpawn> | undefined;
   try {
-    const probed = spawnSync(
-      binary,
-      ["ps", "--format", '{{.Names}}\t{{.Label "org.testcontainers.session-id"}}'],
-      { encoding: "utf8", timeout: DOCKER_CENSUS_TIMEOUT_MS, stdio: ["ignore", "pipe", "ignore"] },
-    );
-    if (probed.status !== 0 || typeof probed.stdout !== "string") return undefined;
-    return parseContainerCensus(probed.stdout);
+    probed = spawn(binary, DOCKER_CENSUS_ARGS, timeoutMs);
   } catch {
-    return undefined;
+    probed = undefined;
   }
+  const elapsedMs = now() - started;
+  if (probed?.status === 0 && typeof probed.stdout === "string") {
+    return parseContainerCensus(probed.stdout);
+  }
+  // The elapsed comparison covers a platform that does not report `ETIMEDOUT`.
+  const code = (probed?.error as NodeJS.ErrnoException | undefined)?.code;
+  const timedOut = code === "ETIMEDOUT" || elapsedMs >= timeoutMs;
+  return { missing: timedOut ? "timed-out" : "failed", elapsedMs };
 }
 
 export function describeLoad(load: HostLoad | undefined): string {
@@ -99,8 +151,16 @@ export function describeLoad(load: HostLoad | undefined): string {
   );
 }
 
-export function describeContainers(census: ContainerCensus | undefined): string {
+export function describeContainers(census: CensusReading): string {
   if (census === undefined) return "unknown (docker could not be asked)";
+  if ("missing" in census) {
+    if (census.missing === "no-docker") return "unknown (no docker CLI on this host)";
+    const elapsed = String(census.elapsedMs);
+    if (census.missing === "timed-out") {
+      return `unknown (the daemon did not answer the census within ${elapsed}ms)`;
+    }
+    return `unknown (docker ps failed after ${elapsed}ms)`;
+  }
   return (
     `${String(census.running)} running, of which ${String(census.testcontainers)} ` +
     `Testcontainers across ${String(census.sessions)} session${census.sessions === 1 ? "" : "s"} ` +
@@ -115,8 +175,8 @@ export function describeContainers(census: ContainerCensus | undefined): string 
  * so subtracting one is the conservative reading: it can under-report a neighbour (when
  * this run has started nothing), never invent one.
  */
-export function foreignSessions(census: ContainerCensus | undefined): number {
-  if (census === undefined) return 0;
+export function foreignSessions(census: CensusReading): number {
+  if (!answered(census)) return 0;
   return Math.max(0, census.sessions - 1);
 }
 
@@ -135,13 +195,10 @@ export interface HostPressure {
  * the shared daemon, and a run queue well past the CPU count. Both are facts about the
  * host that the seat scheme does not partition and that no diff can cause.
  */
-export function hostPressure(
-  load: HostLoad | undefined,
-  census: ContainerCensus | undefined,
-): HostPressure {
+export function hostPressure(load: HostLoad | undefined, census: CensusReading): HostPressure {
   const reasons: string[] = [];
   const foreign = foreignSessions(census);
-  if (foreign > 0 && census !== undefined) {
+  if (foreign > 0 && answered(census)) {
     reasons.push(
       `${String(census.sessions)} Testcontainers sessions on the shared daemon ` +
         `(${String(foreign)} of them not this run's), ${String(census.testcontainers)} containers between them`,
@@ -165,7 +222,7 @@ export function hostPressure(
  */
 export function renderHostLine(
   load: HostLoad | undefined = hostLoad(),
-  census: ContainerCensus | undefined = containerCensus(),
+  census: CensusReading = containerCensus(),
 ): string {
   return `host: load ${describeLoad(load)}; containers ${describeContainers(census)}`;
 }

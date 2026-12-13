@@ -2,6 +2,8 @@
 
 Scenarios, a rubric and deterministic checks for reviewing the admin authoring assistant. On demand only: a run needs a real model key on the API and costs money, so nothing here is in CI. `docs/DEVELOPER_GUIDE.md` has the operator's version, and `.claude/skills/review-assistant/` is the agent's.
 
+Not the agent builder eval: this layer drives the whole assistant through a running stack and the browser, and reviewers judge the transcripts. `apps/api/eval/` (`pnpm agent:eval`, see `apps/api/eval/README.md`) runs scripted builder turns in process against a real model with structural graders. They share `../agent-text-checks.mjs` and nothing else.
+
 | File                       | What it is                                                                                                                                         |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `scenarios/*.json`         | One conversation each, runnable by `pnpm agent:converse --script`, with a budget and an expected end state.                                        |

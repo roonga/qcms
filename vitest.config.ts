@@ -3,6 +3,12 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";
 
+import { nodeEngineRefusal } from "./scripts/node-engine.mjs";
+
+// Every package's test task loads this file, so the forced turbo run refuses the wrong Node here.
+const engineRefusal = nodeEngineRefusal();
+if (engineRefusal !== undefined) throw new Error(engineRefusal);
+
 // Scheduling groups require the same worker budget across projects.
 const MAX_WORKERS = "25%";
 

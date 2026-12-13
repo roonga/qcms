@@ -31,6 +31,8 @@ import {
   devBuildPath,
   devServerPorts,
   describeForeignListener,
+  failuresInLog,
+  suiteRetries,
   describeListener,
   isAlive,
   isOtherSupervisor,
@@ -47,6 +49,7 @@ import {
   stopRun,
   signalProvenance,
   startDetached,
+  stillRunningHeadline,
   tailLines,
   validateShard,
   waitForRun,
@@ -348,6 +351,17 @@ describe("parseArgs", () => {
     expect(() => parseArgs(["stop"])).toThrow(/requires the run directory/);
     expect(() => parseArgs(["stop", "/a", "/b"])).toThrow(/unexpected argument/);
     expect(() => parseArgs(["stop", "--force"])).toThrow(/unknown option for stop/);
+  });
+
+  it("takes a lane for the run directory, in either spelling", () => {
+    expect(parseArgs(["start", "--lane", "fix-966-review"])).toEqual({
+      mode: "start",
+      projects: [],
+      lane: "fix-966-review",
+      passthrough: [],
+    });
+    expect(parseArgs(["start", "--lane=fix-966-review"])).toMatchObject({ lane: "fix-966-review" });
+    expect(() => parseArgs(["start", "--lane"])).toThrow(/--lane requires a value/);
   });
 
   it("refuses an unknown start option rather than passing it on", () => {
@@ -1046,6 +1060,46 @@ describe("waitForRun", () => {
     SPAWN_BUDGET_MS,
   );
 
+  it("says the run cannot go green once the log shows a failed test", async () => {
+    const directory = temporaryDirectory();
+    // A live pid with no rc: this test process stands in for a runner still going.
+    writeFileSync(join(directory, RUN_FILES.pid), `${String(process.pid)}\n`, "utf8");
+    writeFileSync(
+      join(directory, RUN_FILES.log),
+      [
+        "  ✓  11 [portal-chromium] › a.pw.ts:3:1 › passes (1.1s)",
+        "  ✘  12 [portal-chromium] › a.pw.ts:9:1 › fails (4.0s)",
+        "  ✓  13 [portal-chromium] › a.pw.ts:15:1 › passes (0.9s)",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    const lines: string[] = [];
+    const code = await waitForRun({
+      directory,
+      sliceSeconds: 1,
+      pollMs: 25,
+      environment: {},
+      out: (line) => lines.push(line),
+    });
+    expect(code).toBe(EXIT_STILL_RUNNING);
+    const headline = lines.at(-1) ?? "";
+    expect(headline).toContain("the log already shows 1 failed test: this run cannot go green");
+    expect(headline).toContain(`pnpm verify:browser:stop ${directory}`);
+    expect(lines.join("\n")).not.toMatch(/nothing has failed/i);
+
+    const underCi: string[] = [];
+    await waitForRun({
+      directory,
+      sliceSeconds: 1,
+      pollMs: 25,
+      environment: { CI: "true" },
+      out: (line) => underCi.push(line),
+    });
+    expect(underCi.at(-1)).toContain("this run retries, so a later attempt may still pass");
+    expect(underCi.at(-1)).not.toContain("cannot go green");
+  });
+
   it(
     "exits 77 for a killed runner, so a caller never reads it as a red suite",
     async () => {
@@ -1357,6 +1411,49 @@ describe("clearing the dev build output before a run", () => {
   });
 });
 
+describe("failuresInLog", () => {
+  it("counts the list reporter's failure marks and its summary, whichever is larger", () => {
+    const directory = temporaryDirectory();
+    const log = join(directory, RUN_FILES.log);
+    writeFileSync(log, "  ✓  1 [p] › ok (1s)\n  ✘  2 [p] › bad (1s)\n  ✘  3 [p] › bad (1s)\n");
+    expect(failuresInLog(log)).toBe(2);
+    writeFileSync(log, "  ✘  2 [p] › bad (1s)\n\n  3 failed\n  10 passed (2.0m)\n");
+    expect(failuresInLog(log)).toBe(3);
+    writeFileSync(log, "  ✓  1 [p] › ok (1s)\n  1 passed (2s)\n");
+    expect(failuresInLog(log)).toBe(0);
+    expect(failuresInLog(join(directory, "absent.log"))).toBe(0);
+  });
+});
+
+describe("suiteRetries", () => {
+  it("reads retries from the configuration, not from a retry line the log may not hold yet", () => {
+    expect(suiteRetries({ CI: "true" })).toBe(true);
+    expect(suiteRetries({})).toBe(false);
+    expect(suiteRetries({ CI: "" })).toBe(false);
+  });
+
+  it("agrees with playwright.config.ts, so the two cannot drift apart", () => {
+    expect(readFileSync(join(REPO_ROOT, "playwright.config.ts"), "utf8")).toMatch(
+      /^\s*retries: process\.env\.CI \? [1-9]\d* : 0,$/mu,
+    );
+  });
+});
+
+describe("stillRunningHeadline", () => {
+  it("claims no verdict the log does not support", () => {
+    expect(stillRunningHeadline(540, "/lane", { failed: 0, retries: false })).toBe(
+      "still running after 540s. The log shows no failed test yet: re-invoke " +
+        "`pnpm verify:browser:wait /lane`.",
+    );
+    const red = stillRunningHeadline(540, "/lane", { failed: 2, retries: false });
+    expect(red).toContain("the log already shows 2 failed tests: this run cannot go green");
+    expect(red).toContain("`pnpm verify:browser:stop /lane`");
+    const retried = stillRunningHeadline(540, "/lane", { failed: 1, retries: true });
+    expect(retried).toContain("this run retries, so a later attempt may still pass");
+    expect(retried).not.toContain("cannot go green");
+  });
+});
+
 describe("startDetached", () => {
   it(
     "returns immediately with the paths, leaving the run in a session of its own",
@@ -1364,7 +1461,7 @@ describe("startDetached", () => {
       const root = temporaryDirectory();
       const environment = {
         ...process.env,
-        QCMS_AGENT_LANE: "fix-846-start-detached",
+        QCMS_AGENT_LANE: "fix-966-not-this-lane",
         QCMS_AGENT_SCRATCH_ROOT: root,
         // A seat this test does not own, left as it is: the point is that the value cannot
         // matter, and avoiding the collision would stop proving that.
@@ -1376,6 +1473,7 @@ describe("startDetached", () => {
         command: SLEEPER,
         directory: REPO_ROOT,
         environment,
+        lane: "fix-846-start-detached",
         out: (line) => lines.push(line),
         // Never the real clear: this test runs in the live checkout, whose dev output
         // belongs to whatever gate is running there.
@@ -1391,6 +1489,7 @@ describe("startDetached", () => {
       expect(started.pid).toBeGreaterThan(0);
       if (started.pid !== undefined) spawnedPids.push(started.pid);
       expect(started.directory).toBe(join(root, "fix-846-start-detached"));
+      expect(existsSync(join(root, "fix-966-not-this-lane"))).toBe(false);
       expect(lines.join("\n")).toContain("pnpm verify:browser:wait");
       expect(readPid(join(started.directory, RUN_FILES.pid))).toBe(started.pid);
 
@@ -1402,6 +1501,7 @@ describe("startDetached", () => {
         command: SLEEPER,
         directory: REPO_ROOT,
         environment,
+        lane: "fix-846-start-detached",
         out: (line) => refusal.push(line),
         clearDev: () => {
           throw new Error("a refused start must clear nothing");
@@ -1415,6 +1515,27 @@ describe("startDetached", () => {
     },
     SPAWN_BUDGET_MS,
   );
+
+  it("refuses a Node below the engines floor before it spawns anything", async () => {
+    const scratch = temporaryDirectory();
+    const lines: string[] = [];
+    const refused = await startDetached({
+      command: SLEEPER,
+      directory: REPO_ROOT,
+      environment: { ...process.env, QCMS_AGENT_SCRATCH_ROOT: scratch, QCMS_PORT_SEAT: "3" },
+      lane: "fix-984-old-node",
+      out: (line) => lines.push(line),
+      platform: "linux",
+      engineRefusal: () => "Node v24.8.0 is below this repository's engines.node '>=26'",
+      clearDev: () => {
+        throw new Error("a refused start must clear nothing");
+      },
+    });
+    expect(refused.code).toBe(EXIT_USAGE);
+    expect(refused.pid).toBeUndefined();
+    expect(lines.join("\n")).toContain("refused. Node v24.8.0 is below");
+    expect(existsSync(join(scratch, "fix-984-old-node"))).toBe(false);
+  });
 
   it("refuses a native Windows start and names where the gate does run", async () => {
     const lines: string[] = [];

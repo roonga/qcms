@@ -11,7 +11,7 @@ import {
   describeLoad,
   hostLoad,
   hostPressure,
-  type ContainerCensus,
+  type CensusReading,
   type HostLoad,
 } from "./host-pressure.js";
 import { occupantOfPort } from "./port-seat.js";
@@ -33,7 +33,7 @@ export interface HostSnapshot {
   readonly at: string;
   readonly load: HostLoad | undefined;
   readonly neighbours: readonly NeighbourStack[];
-  readonly containers: ContainerCensus | undefined;
+  readonly containers: CensusReading;
 }
 
 /** Every seat except `selfSeat`, in order. Exported so the sweep is testable. */

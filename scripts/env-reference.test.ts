@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { REPOSITORY_ROOT } from "./docker.mjs";
 import {
+  apiConfigEntrySource,
   apiRequirementFromParsers,
   BEGIN_MARKER,
   currentBlock,
@@ -13,6 +14,7 @@ import {
   OPERATIONS_DOC,
   rateClassSuffixes,
   renderEnvReference,
+  REQUIREMENT_BY_HELPER,
   scanEnvNames,
   scanSourceText,
   stripComments,
@@ -62,9 +64,26 @@ describe("env reference matches the code that reads the variables", () => {
         entry.requirement,
       ]),
     );
-    expect(fromParsers.size).toBeGreaterThan(10);
+    // A floor with room for a few removed variables, set high enough that a scan losing a
+    // fifth of the schema is red; the next test catches a single dropped call.
+    expect(fromParsers.size).toBeGreaterThanOrEqual(30);
     for (const [name, requirement] of fromParsers) {
       expect(fromTable.get(name), `${name} requirement`).toBe(requirement);
+    }
+  });
+
+  it("classifies every variable loadConfig hands to a parse helper", () => {
+    // Read with a looser pattern than the scan's own, so a call the scan stops matching
+    // (a reformat, a renamed helper) is named here instead of silently dropped.
+    const fromParsers = apiRequirementFromParsers();
+    const calls = [
+      ...apiConfigEntrySource().matchAll(/\b([A-Za-z_]\w*)\(\s*env\s*,\s*"([A-Z][A-Z0-9_]*)"/g),
+    ];
+    expect(calls.length).toBeGreaterThan(0);
+    for (const [, helper = "", name = ""] of calls) {
+      expect(Object.keys(REQUIREMENT_BY_HELPER), `${helper}(env, "${name}")`).toContain(helper);
+      const names = helper === "parseRateClass" ? rateClassSuffixes().map((s) => name + s) : [name];
+      for (const variable of names) expect(fromParsers.has(variable), variable).toBe(true);
     }
   });
 
