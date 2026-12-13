@@ -1594,10 +1594,12 @@ export async function waitForRun({
     }
     if (Date.now() >= deadline) {
       drainHeartbeat();
-      withTail(stillRunningHeadline(sliceSeconds, directory, {
+      withTail(
+        stillRunningHeadline(sliceSeconds, directory, {
           failed: failuresInLog(paths.log),
           retries: suiteRetries(environment),
-        }));
+        }),
+      );
       return EXIT_STILL_RUNNING;
     }
     drainHeartbeat();
