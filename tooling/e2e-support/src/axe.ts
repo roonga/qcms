@@ -1,5 +1,6 @@
-// `AxeBuilder#options` replaces the accumulated options rather than merging, so reaching back for
-// `.withTags()` silently drops the `rules` map. Typed structurally so this package needs no axe dependency.
+// Replacing `.options({ runOnly, rules })` with `.withTags(TAGS)` silently drops the `rules` map; appending
+// `.withTags()` after `.options()` keeps it, because `withTags` mutates the options in place.
+// Typed structurally so this package needs no axe dependency.
 
 interface RuleOutcome {
   readonly id: string;
