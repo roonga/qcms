@@ -25,6 +25,7 @@ import {
   seatPreflight,
 } from "./apps/portal/e2e/support/port-seat.js";
 import { ensureBrowsers } from "./scripts/playwright-browsers.mjs";
+import { clearDevBuilds } from "./scripts/verify-browser-detached.mjs";
 
 // Read BEFORE the preflight, which is what sets the sentinel.
 const FIRST_LOAD = process.env[PREFLIGHT_DONE_VAR] !== "1";
@@ -67,6 +68,16 @@ const SERVER_TIMEOUT_MS = PRODUCTION_SERVERS ? 900_000 : 180_000;
 
 if (FIRST_LOAD && PRODUCTION_SERVERS) {
   process.stdout.write("[playwright] QCMS_HARNESS_BUILD=1: serving production builds\n");
+}
+
+// A dev server started over a warm `.next-dev` can reload `/sign-in` without end, so a plain
+// run clears it the way the detached gate does, and leaves it while anything may serve from it.
+if (FIRST_LOAD && !PRODUCTION_SERVERS) {
+  clearDevBuilds({
+    note: (line) => {
+      process.stdout.write(`[playwright] ${line}\n`);
+    },
+  });
 }
 
 const MULTI_VIEWPORT_SPECS = [
