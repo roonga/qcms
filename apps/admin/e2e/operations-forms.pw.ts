@@ -171,6 +171,32 @@ test("the legacy responses picker redirects to the Operations table", async ({ p
   await expect(page.getByTestId("qcms-operations-table")).toBeVisible();
 });
 
+test("the streamed table hydrates in place rather than rendering a second copy", async ({
+  page,
+}) => {
+  await signInWithTotp(page, EMAIL, totpSecret);
+  // A shell screen first, so the tab holds a stored assistant conversation to restore.
+  await page.goto("/operations");
+  await waitForHydration(page);
+  await page.addInitScript(() => {
+    const seen = new Set<Element>();
+    const record = { most: 0, nodes: 0 };
+    Object.assign(window, { __qcmsTables: record });
+    new MutationObserver(() => {
+      const tables = document.querySelectorAll('[data-testid="qcms-operations-table"]');
+      record.most = Math.max(record.most, tables.length);
+      for (const table of tables) seen.add(table);
+      record.nodes = seen.size;
+    }).observe(document, { subtree: true, childList: true });
+  });
+
+  await page.goto("/operations");
+  await waitForHydration(page);
+  await expect(page.getByTestId("qcms-operations-table")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __qcmsTables: unknown }).__qcmsTables))
+    .toEqual({ most: 1, nodes: 1 });
+});
+
 test("the global queues are Operations destinations, reached from its rail", async ({ page }) => {
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto("/operations");
