@@ -17,7 +17,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { validEnv } from "../../test-support.js";
 import { loadAdminAuthConfig } from "../../config.js";
-import { createWorkspaceWithStarterGroups } from "../workspaces/create.js";
 import { SEED_AUDIT_DETAIL_PREFIX, createInitialAdmin, describeRefusal } from "./bootstrap.js";
 import { createAdminAuth, type AdminAuth } from "./instance.js";
 
@@ -83,6 +82,37 @@ describe("createInitialAdmin against an empty database", () => {
       await testDb.db.execute(sql`alter table control."user" drop constraint refuse_claim`);
       // Every case below starts from an empty database, as a first run does.
       await testDb.db.delete(authUser).where(eq(authUser.email, stranded));
+    }
+    expect(await countAdminUsers(testDb.db)).toBe(0);
+  });
+
+  it("rolls the whole seed back when its last write fails, leaving no group and no grant row (Q70)", async () => {
+    const seeder = "seed.admin@example.test";
+    // The seed writes the workspace, then its four starter groups, then the `grant` row, so
+    // refusing that kind fails the last write of the sequence. A seed on a plain executor
+    // would leave the workspace and the groups behind.
+    await testDb.db.execute(
+      sql`alter table control.access_audit add constraint refuse_grant check (kind <> 'grant')`,
+    );
+    try {
+      const refused = await createInitialAdmin(auth, testDb.db, {
+        email: seeder,
+        password: PASSWORD,
+      });
+      expect(refused.ok === false && refused.refusal.kind).toBe("workspace-seed-failed");
+      expect(await listWorkspaces(testDb.db)).toEqual([]);
+      const groups = await testDb.client.query<{ n: string }>(
+        `select count(*) as n from control."team"`,
+      );
+      expect(Number(groups.rows[0]?.n ?? "-1")).toBe(0);
+      const rows = await testDb.client.query<{ n: string }>(
+        "select count(*) as n from control.access_audit where kind = 'grant'",
+      );
+      expect(Number(rows.rows[0]?.n ?? "-1")).toBe(0);
+    } finally {
+      await testDb.db.execute(sql`alter table control.access_audit drop constraint refuse_grant`);
+      // Every case below starts from an empty database, as a first run does.
+      await testDb.db.delete(authUser).where(eq(authUser.email, seeder));
     }
     expect(await countAdminUsers(testDb.db)).toBe(0);
   });
@@ -200,32 +230,6 @@ describe("createInitialAdmin against an empty database", () => {
     expect(message).not.toContain(PASSWORD);
   });
 
-  it("leaves neither the seeded group nor its grant row when the seed fails part-way (Q70)", async () => {
-    // Every write of the seed is on the caller's transaction, so a failure after the groups
-    // are inserted leaves no group with a missing audit row. A write that reached a plain
-    // executor instead would survive this rollback.
-    const before = await listWorkspaces(testDb.db);
-    const [account] = await testDb.db.select().from(authUser);
-    const actor = account?.id ?? "";
-
-    await expect(
-      testDb.db.transaction(async (tx) => {
-        const { workspace } = await createWorkspaceWithStarterGroups(tx, {
-          name: "Rolled back",
-          slug: "rolled-back-seed",
-          firstAdministratorId: actor,
-          actor,
-          auditPrefix: SEED_AUDIT_DETAIL_PREFIX,
-        });
-        expect(await listAccessGroups(tx, workspace.id)).toHaveLength(4);
-        throw new Error("injected after the group insert");
-      }),
-    ).rejects.toThrow("injected after the group insert");
-
-    const after = await listWorkspaces(testDb.db);
-    expect(after.map((row) => row.slug)).toEqual(before.map((row) => row.slug));
-    expect(after.find((row) => row.slug === "rolled-back-seed")).toBeUndefined();
-  });
 });
 
 describe("createInitialAdmin re-run after a first run that never promoted its account (criterion 85)", () => {

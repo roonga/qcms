@@ -67,7 +67,7 @@ import { ApiError } from "../../errors.js";
 import type { ApiEnv } from "../../openapi.js";
 import { agentStepSite, writeAgentStep } from "../agent/audit.js";
 import { requestView } from "../site-admins/schema.js";
-import { requireOpenWorkspace } from "../workspaces/resolve.js";
+import { requireOpenWorkspaceForShare } from "../workspaces/resolve.js";
 import { accountsNamedIn, readAuditDetail, textField } from "./audit-detail.js";
 import { holdsStatement, type Resource } from "./policy.js";
 import { holdsInstallationClaim, resolveCallerWorkspaces } from "./resolver.js";
@@ -1196,7 +1196,7 @@ export function makeWorkspaceSettingsHandler(
       // The same lock the membership writes take: this switch is what their self-grant
       // check turns on, and who could approve is read from them.
       await lockWorkspaceMembership(tx, workspaceId);
-      const workspace = await requireOpenWorkspace(tx, workspaceId);
+      const workspace = await requireOpenWorkspaceForShare(tx, workspaceId);
       if (body.requireSecondApprover === workspace.requireSecondApprover) {
         await writeAgentStep(tx, site, workspaceId, deps.clock.now());
         return { value: workspace.requireSecondApprover, held: undefined };

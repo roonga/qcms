@@ -32,7 +32,12 @@ import { LogoRefused } from "./brand-fetcher/port.js";
 import type { ReencodedLogo } from "./brand-fetcher/port.js";
 import { LOGO_MAX_PIXELS, LOGO_MAX_SIDE } from "./brand-fetcher/logo-dimensions.js";
 import { sha256Hex } from "./logo-digest.js";
-import { requireOpenWorkspace, requireWorkspace, workspaceFail } from "./resolve.js";
+import {
+  requireOpenWorkspace,
+  requireOpenWorkspaceForShare,
+  requireWorkspace,
+  workspaceFail,
+} from "./resolve.js";
 import { ThemeId } from "./schema.js";
 import type {
   createWorkspaceThemeRoute,
@@ -339,6 +344,9 @@ export function makeUploadThemeLogoHandler(
     const key = await sha256Hex(logo.bytes);
     try {
       await deps.databases.control.transaction(async (tx) => {
+        // Re-read under the archive handler's lock: the re-encode above can take long
+        // enough for an archive to commit between the check and this write.
+        await requireOpenWorkspaceForShare(tx, id);
         await insertAppearanceLogo(tx, {
           key,
           contentType,

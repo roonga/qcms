@@ -395,4 +395,33 @@ describe("rate limits per user and per workspace (SEC-18 W3)", { timeout: TIMEOU
     }
     expect(statuses).toStrictEqual([200, 200, 429, 200, 429]);
   });
+
+  it("spends none of the workspace's budget on a method the path does not serve", async () => {
+    const limited = compose({ QCMS_RL_THEME_DERIVE_WORKSPACE_MAX: "2" }, site());
+    const workspaceId = await newWorkspace("derive-unrouted");
+    const stranger = await seedAdminSession(testDb.db, { label: "derive-stranger" });
+
+    // Only the two limiters are mounted at this path, both as `ALL`, so a method with no
+    // route of its own must still be refused by the grant check before either of them runs.
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const refused = await as(
+        limited.app,
+        stranger.token,
+        "PATCH",
+        `/workspaces/${workspaceId}/themes/derive`,
+        { url: "https://brand.example/" },
+      );
+      expect(refused.status).toBe(403);
+      const body = (await refused.json()) as { error?: { code?: string } };
+      expect(body.error?.code).toBe("ROUTE_NOT_AUTHORIZED");
+    }
+
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      statuses.push(
+        (await derive(workspaceId, "https://brand.example/", editor.token, limited.app)).status,
+      );
+    }
+    expect(statuses).toStrictEqual([200, 200, 429]);
+  });
 });

@@ -591,7 +591,29 @@ describe("archiving a workspace (criterion 98)", () => {
     expect(await getForm(testDb.db, FormId.parse("frm_archive_race_a"))).toBeUndefined();
   });
 
-  it("refuses an archive that waited on a create in the workspace", async () => {
+  it("refuses a question create into a workspace archived while the create waited", async () => {
+    const workspaceId = await createWorkspace("archive-race-question");
+    const questionId = QuestionId.parse("q_archive_race");
+
+    const refused = await whileHolding(
+      testDb,
+      (tx) => archiveWorkspace(tx, workspaceId, new Date()),
+      () =>
+        send("POST", "/questions", {
+          slug: "q-archive-race",
+          workspaceId,
+          definition: definitionFor(questionId),
+        }),
+    );
+
+    expect(refused.status).toBe(409);
+    expect(((await refused.json()) as ErrorBody).error.code).toBe("WORKSPACE_ARCHIVED");
+    expect(await getQuestion(testDb.db, questionId)).toBeUndefined();
+  });
+
+  // The archive side of the same race, and green before this PR: it holds the share lock
+  // and inserts the form itself rather than going through the create handler.
+  it("refuses an archive that waited on a form insert holding the workspace", async () => {
     const workspaceId = await createWorkspace("archive-race-archive");
     const formId = FormId.parse("frm_archive_race_b");
 

@@ -367,8 +367,10 @@ export function builderTurnContext(
 
 export type { MountFlags };
 
+// Bounded well under a test's own 5s timeout, so a request that never waits fails with the
+// reason below rather than with the timeout. The green path takes about two polls.
 async function untilBlocked(testDb: TestDb): Promise<void> {
-  for (let attempt = 0; attempt < 400; attempt += 1) {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
     const { rows } = await testDb.client.query<{ n: string }>(
       "select count(*) as n from pg_locks where not granted",
     );

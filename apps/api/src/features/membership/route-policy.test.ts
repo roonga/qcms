@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { createApp } from "../../app.js";
+import { appGroups } from "../../registrars.js";
+import { makeDeps, validEnv } from "../../test-support.js";
 import { ACTIONS, isEnvironmentScoped, readsOneEnvironment } from "./policy.js";
 import {
   AGENT_SCREEN_CELLS,
@@ -544,5 +547,46 @@ describe("matching a request to a row", () => {
   it("answers undefined for a path with no row, which the middleware refuses", () => {
     expect(policyForRequest("GET", "/admin/not-a-route")).toBeUndefined();
     expect(policyForRequest("DELETE", "/admin/forms")).toBeUndefined();
+  });
+});
+
+describe("what the grant check will read as middleware", () => {
+  // The check reads an `ALL` match at a wildcard template as middleware and lets the router
+  // answer. A handler registered that way would be served with no grant check, which no
+  // rule the check can apply would catch, so the registrations themselves are the guard.
+  const ADMIN_MIDDLEWARE: readonly string[] = [
+    // The admin group's own middleware, each mounted with `use("*")`: the session gate, the
+    // environment, this check and the agent provenance reader.
+    "/admin/*",
+    // Rate limiters at a concrete path, which the check reads as routed and refuses.
+    "/admin/assist",
+    "/admin/forms/:id/draft/assist",
+    "/admin/forms/:id/draft/proposed/card",
+    "/admin/workspaces/:id/themes/derive",
+  ];
+
+  it("registers no admin handler at an `ALL` wildcard the check cannot see", () => {
+    const deps = makeDeps({
+      env: validEnv({
+        QCMS_FLAG_AGENT_AUTHORING: "fake",
+        QCMS_AGENT_MODEL: "fake-model",
+        QCMS_FLAG_THEME_DERIVE: "on",
+      }),
+    });
+    const app = createApp(deps, { public: false, internal: false, admin: true }, {
+      groups: appGroups,
+    });
+
+    const unknown = app.routes
+      .filter((route) => route.method === "ALL" && route.path.startsWith("/admin"))
+      .map((route) => route.path)
+      .filter((path) => !ADMIN_MIDDLEWARE.includes(path));
+
+    expect(
+      [...new Set(unknown)],
+      "an admin path is registered as `ALL`, which the grant check reads as middleware " +
+        "wherever the template is a wildcard. Register the handler with its own method, " +
+        "or add the path here once it is confirmed to serve nothing.",
+    ).toEqual([]);
   });
 });

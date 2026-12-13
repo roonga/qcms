@@ -5,6 +5,7 @@ import type { Appearance, FormDefinition } from "@roonga/qcms-core";
 import { FormId, QuestionId, deriveAppearance, parseQuestionDefinition } from "@roonga/qcms-core";
 import {
   LOGO_MAX_BYTES,
+  archiveWorkspace,
   createForm,
   createQuestion,
   createQuestionVersion,
@@ -39,6 +40,7 @@ import {
   seedAdminSession,
   seedGrants,
   validEnv,
+  whileHolding,
 } from "../../test-support.js";
 import { argumentsDigest, signProposalToken } from "../agent/proposal-token.js";
 import { registerAgentProvenance } from "../agent/provenance-mount.js";
@@ -1490,3 +1492,19 @@ describe(
     });
   },
 );
+
+describe("a logo upload racing an archive of its workspace", () => {
+  it("refuses the upload and stores no logo when the archive commits while it waits", async () => {
+    const workspaceId = await newWorkspace("logo-archive-race");
+    const themeId = await createTheme(workspaceId, "Race", "#0f766e");
+
+    const refused = await whileHolding(
+      testDb,
+      (tx) => archiveWorkspace(tx, workspaceId, new Date()),
+      () => uploadLogo(workspaceId, themeId, pngBase64(0x31)),
+    );
+
+    expect(refused.status).toBe(409);
+    expect(await codeOf(refused)).toBe("WORKSPACE_ARCHIVED");
+  });
+});
