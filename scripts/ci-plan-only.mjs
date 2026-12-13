@@ -161,6 +161,7 @@ export function isDockerPath(path) {
  * import closure and fails when this list misses a member.
  */
 export const HARNESS_SCRIPTS = [
+  "scripts/agent-scratch.mjs",
   "scripts/clean-dist.mjs",
   "scripts/compose-admin.mjs",
   "scripts/compose-e2e.mjs",
@@ -173,6 +174,7 @@ export const HARNESS_SCRIPTS = [
   "scripts/ports.mjs",
   "scripts/prompt-sources.mjs",
   "scripts/tracked-files.mjs",
+  "scripts/verify-browser-detached.mjs",
 ];
 
 const UNIT_TEST = /\.test\.tsx?$/;
