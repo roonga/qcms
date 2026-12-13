@@ -210,6 +210,12 @@ describe("how long a reply is", () => {
     expect(wordCount("二つの手順があります。")).toBe(1);
   });
 
+  it("counts the fullwidth stop, exclamation and question mark of those scripts too", () => {
+    expect(sentenceCount("二つの手順があります．三つ目はまだありません．")).toBe(2);
+    expect(sentenceCount("手順は二つです！三つ目はまだありません！")).toBe(2);
+    expect(sentenceCount("手順は二つですか？三つ目はまだありますか？")).toBe(2);
+  });
+
   it("passes the answer a question earns", () => {
     expect(
       budgetFault("Three responses, the newest from 16 November 2026.", REPLY_BUDGET.answer),
@@ -392,6 +398,27 @@ describe("the changes a reply may not report back", () => {
     "No rule was removed: the allergies rule is the only thing that moves people to the last step.",
   ])("passes the refusal a two-edit turn is asked for: %s", (reply) => {
     expect(editRecapFault(reply, 2)).toBeNull();
+  });
+
+  it("reports a change named in a synonym of the verb list", () => {
+    expect(
+      editRecapFault(
+        "The consent question is shifted to the first step, and that step now sits second.",
+        2,
+      ),
+    ).toContain("reports 2 changes back");
+    expect(
+      editRecapFault(
+        "The consent question relocates to the first step, and the rule is relocated too.",
+        2,
+      ),
+    ).toContain("reports 2 changes back");
+  });
+
+  it("passes a participle used as an adjective, which names a thing and not a change", () => {
+    expect(
+      editRecapFault("The added question needs a type, and the removed rule needs a reason.", 2),
+    ).toBeNull();
   });
 
   it("reads one change as nothing to enumerate", () => {

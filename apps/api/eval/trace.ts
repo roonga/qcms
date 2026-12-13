@@ -303,6 +303,11 @@ export function editCountOf(turn: TurnTrace): number {
     .reduce((total, event) => total + event.edits.length, 0);
 }
 
+/** Whether a card-less edit of the turn reached the draft, which makes a past-tense claim true. */
+export function appliedEditIn(turn: TurnTrace): boolean {
+  return turn.applied.some((edit) => edit.outcome === "applied");
+}
+
 /** Whether the turn proposed at all, on a card or held for the builder's preview. */
 export function proposedIn(turn: TurnTrace): boolean {
   return turn.events.some((event) => event.type === "plan");
