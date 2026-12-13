@@ -431,6 +431,47 @@ export async function seedRailForm(
   return { formId: opts.formId, slug: opts.slug };
 }
 
+/**
+ * The kitchen sink with its last step holding only the optional `q_annual_km`, so a no-JS
+ * Continue that answers the last required question has a step left to land on. Seed the
+ * kitchen sink first: this pins its questions.
+ */
+export async function seedOptionalLastStepForm(
+  db: Db,
+  opts: { formId?: string; slug?: string } = {},
+): Promise<SeededForm> {
+  const formId = opts.formId ?? "frm_optional_last_step";
+  const slug = opts.slug ?? "optional-last-step";
+  const definition = KITCHEN_SINK_DEF as {
+    steps: readonly { stepId: string; items: readonly { questionId: string }[] }[];
+  };
+  await createForm(db, {
+    workspaceId: SEED_WORKSPACE_ID,
+    formId: FormId.parse(formId),
+    slug,
+    defaultLocale: "en",
+  });
+  const seeded = await insertFormVersion(db, {
+    formId: FormId.parse(formId),
+    definition: {
+      ...definition,
+      formId,
+      steps: definition.steps.map((step) =>
+        step.stepId === "stp_cover"
+          ? { ...step, items: step.items.filter((item) => item.questionId === "q_annual_km") }
+          : step,
+      ),
+    } as unknown as FormVersionInput["definition"],
+    appearance: null,
+    compiled: KS_COMPILED,
+    compilerVersion: KITCHEN_SINK_GOLDEN.compilerVersion,
+    a2uiSpecVersion: KITCHEN_SINK_GOLDEN.a2uiSpecVersion,
+    semanticsVersion: "1",
+  });
+  await releaseSeededVersion(db, formId, seeded.version);
+  return { formId, slug };
+}
+
 export async function seedAuthorMessagesForm(
   db: Db,
   opts: { formId?: string; slug?: string } = {},

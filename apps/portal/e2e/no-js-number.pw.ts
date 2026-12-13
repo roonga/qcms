@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { openDb } from "./support/db.js";
 import { readFixtures } from "./support/fixtures.js";
 import { expect, test } from "./support/gates.js";
-import { countStepPosts, fillNativeDate, submitStep } from "./support/no-js.js";
+import { countStepPosts, fillNativeDate, pressSubmit, submitStep } from "./support/no-js.js";
 
 test.use({ javaScriptEnabled: false });
 
@@ -152,8 +152,9 @@ test("an optional number can be cleared without scripting, and the server lets g
     await km.fill("");
     await page.getByText("Standard", { exact: true }).click();
     await page.locator('select[name="q_body_type"]').selectOption("opt_wagon");
-    await page.getByTestId("step-card").locator('form button[type="submit"]').click();
-    await page.waitForURL(/\/done/);
+    await submitStep(page);
+    await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
+    await pressSubmit(page);
 
     expect((await db.latestAnswers(sessionId)).has("q_annual_km")).toBe(false);
     const rows = (await db.answerRows(sessionId)).filter((r) => r.questionId === "q_annual_km");

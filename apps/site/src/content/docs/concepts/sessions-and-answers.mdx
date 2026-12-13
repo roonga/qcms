@@ -80,6 +80,8 @@ projections the API computed. That is a correctness boundary.
 Without scripting there is one readiness-labelled button and no Back control. That is the accepted
 shape by design: with no per-step validation round trip to gate a Continue on, one button whose
 label follows overall submit-readiness is the honest control to render.
+Only a press on a button labelled Submit submits: a Continue that answers the last required
+question moves on to the next step, whose button then reads Submit.
 
 ## Respondent routes
 

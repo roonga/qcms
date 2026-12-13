@@ -2,7 +2,7 @@ import { expect, test } from "./support/gates.js";
 
 import { ACCIDENT_LABEL, FORM_HEADING } from "./support/flow.js";
 import { readFixtures } from "./support/fixtures.js";
-import { stepSubmit } from "./support/no-js.js";
+import { pressSubmit, stepSubmit, submitStep } from "./support/no-js.js";
 
 test.use({ javaScriptEnabled: false });
 
@@ -19,9 +19,11 @@ test("a JS-disabled respondent completes and submits the fixture via native form
   await expect(page.getByText(ACCIDENT_LABEL)).toBeVisible();
 
   await page.getByText("No", { exact: true }).click();
+  await expect(stepSubmit(page)).toHaveText("Continue");
 
-  await stepSubmit(page).click();
+  await submitStep(page);
+  await expect(page.getByText(ACCIDENT_LABEL)).toBeVisible();
 
-  await page.waitForURL(/\/done/);
+  await pressSubmit(page);
   await expect(page.getByTestId("content-hash")).toHaveText(/^[0-9a-f]{64}$/);
 });

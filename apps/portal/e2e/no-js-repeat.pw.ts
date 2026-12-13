@@ -2,7 +2,7 @@ import { expect, test } from "./support/gates.js";
 import { openDb } from "./support/db.js";
 import { readFixtures } from "./support/fixtures.js";
 import { SESSION_FIELD } from "../lib/repeat.js";
-import { countStepPosts, stepSubmit, submitStep } from "./support/no-js.js";
+import { countStepPosts, pressSubmit, stepSubmit, submitStep } from "./support/no-js.js";
 
 test.use({ javaScriptEnabled: false });
 
@@ -99,7 +99,7 @@ test("case 28: the whole walk completes without scripting, add and remove includ
   await expect(card(page, 2).getByLabel("Registration plate")).toHaveValue("CCC333");
 
   await submitStep(page);
-  await expect(page).toHaveURL(/\/done/);
+  await pressSubmit(page);
 
   const db = await openDb(databaseUrl);
   try {
@@ -188,6 +188,7 @@ test("case 30: exactly one __qop entry reaches the server, or none", async ({ pa
   const continueBody = (await continueRequest).postData() ?? "";
   expect(postedValues(continueBody, "__qop")).toEqual([]);
   expect(postedValues(continueBody, SESSION_FIELD)).toEqual([sessionId]);
+  expect(postedValues(continueBody, "__qintent")).toEqual(["continue"]);
 });
 
 test("Enter in a member field continues and leaves the roster alone (local UX list P3)", async ({
@@ -215,8 +216,9 @@ test("Enter in a member field continues and leaves the roster alone (local UX li
   await plate.press("Enter");
   await served;
 
-  await expect(page).toHaveURL(/\/done/);
+  await expect(page).not.toHaveURL(/\/done/);
   expect(posts()).toBe(1);
+  await pressSubmit(page);
 
   const db = await openDb(databaseUrl);
   try {

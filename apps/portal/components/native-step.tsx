@@ -64,6 +64,16 @@ function noticeFor(key: string | undefined): string | undefined {
   return undefined;
 }
 
+/** The intent names the label rendered, so the route never submits from a Continue press. */
+function hiddenFieldsFor(
+  readyToSubmit: boolean,
+  repeating: boolean,
+  sessionId: string,
+): Record<string, string> {
+  const intent = { [STEP_INTENT_FIELD]: readyToSubmit ? "submit" : "continue" };
+  return repeating ? { ...intent, [SESSION_FIELD]: sessionId } : intent;
+}
+
 export function NativeStep({
   sessionId,
   initial,
@@ -92,7 +102,6 @@ export function NativeStep({
   )}`;
   const readyToSubmit = initial.flowState.readyToSubmit;
   const submitLabel = readyToSubmit ? t("action.submit") : t("action.continue");
-  const intentField = { [STEP_INTENT_FIELD]: readyToSubmit ? "submit" : "continue" };
 
   const [rosterState, rosterFormAction] = useActionState(rosterOperation, NO_ROSTER_ACTION);
   const locale = useAppLocale();
@@ -213,9 +222,7 @@ export function NativeStep({
               action,
               submitLabel,
               submitClassName: buttonClass("primary"),
-              hiddenFields: repeating
-                ? { ...intentField, [SESSION_FIELD]: sessionId }
-                : intentField,
+              hiddenFields: hiddenFieldsFor(readyToSubmit, repeating, sessionId),
               // Only when the step has a group: a step without one keeps its string
               // action and grows no framework entry point it has no use for.
               ...(repeating ? { formAction: rosterFormAction } : {}),

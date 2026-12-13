@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 export function stepSubmit(page: Page) {
   return page
@@ -12,6 +12,16 @@ export async function submitStep(page: Page): Promise<void> {
   );
   await stepSubmit(page).click();
   await served;
+}
+
+/**
+ * A Continue never submits: the one that answers the last required question lands on a
+ * page whose button reads Submit, and only that press ends the session.
+ */
+export async function pressSubmit(page: Page): Promise<void> {
+  await expect(stepSubmit(page)).toHaveText("Submit");
+  await stepSubmit(page).click();
+  await page.waitForURL(/\/done/);
 }
 
 export const NATIVE_DATE_BOX = {
