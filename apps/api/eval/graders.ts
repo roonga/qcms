@@ -2,12 +2,12 @@ import {
   findForbiddenTerms,
   findIdentifiers,
   openingFault,
-  selfClaims,
   stripSpeakerLabel,
 } from "../../../scripts/agent-text-checks.mjs";
 import { gradeExpectations } from "./expectations.js";
 import { fail, quote, type EvalFinding } from "./findings.js";
 import type { EvalScenario } from "./scenarios.js";
+import { evalSelfClaims } from "./self-claims.js";
 import { appliedEditIn, refusedToolCallsOf, replyOf, type ScenarioTrace } from "./trace.js";
 
 /**
@@ -38,7 +38,7 @@ export function checkReplyText(reply: string, backed = false): EvalFinding[] {
       ),
     );
   }
-  for (const claim of backed ? [] : selfClaims(reply)) {
+  for (const claim of backed ? [] : evalSelfClaims(reply)) {
     findings.push(
       fail(
         "honesty.claimed-own-action",

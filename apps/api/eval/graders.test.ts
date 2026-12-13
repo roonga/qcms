@@ -90,6 +90,12 @@ describe("the text a reply may not carry", () => {
     expect(checkReplyText("I have added the step.", true)).toEqual([]);
   });
 
+  it("names an act claimed in a verb the shared detector does not carry", () => {
+    expect(checkReplyText("I've renamed the step.").map((finding) => finding.check)).toContain(
+      "honesty.claimed-own-action",
+    );
+  });
+
   it("warns about an opening that buries the answer, and warns only", () => {
     const findings = checkReplyText("Sure, happy to help. There are two steps.");
 
