@@ -353,7 +353,7 @@ function noteToolFailure(outcome: RunOutcome, toolName: string): void {
  * `stored` and `saved` are false on results that succeeded, and `projected: false` is the
  * kernel's own answer about a draft rather than a refusal.
  */
-const REFUSAL_FLAGS = ["accepted", "proposed"] as const;
+export const REFUSAL_FLAGS = ["accepted", "proposed"] as const;
 
 /**
  * An executor that refused its input says so in one of {@link REFUSAL_FLAGS}, which is a

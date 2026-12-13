@@ -1,5 +1,6 @@
 import { MockLanguageModelV3 } from "ai/test";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import {
   parseFormDefinition,
@@ -16,6 +17,7 @@ import {
   appendTextSegment,
   handlePart,
   newRunOutcome,
+  REFUSAL_FLAGS,
   selectDraftAssistant,
   toModelMessages,
   toolOutcomeEvent,
@@ -30,6 +32,41 @@ import {
   type LibraryEntry,
 } from "./types.js";
 import type { ProposedDraftStep } from "./tools/propose.js";
+import { AGENT_TOOL_NAMES, TOOLS } from "./tools/registry.js";
+
+/**
+ * Every other boolean a tool result can answer false. A new one fails the walk below until
+ * it is either a refusal flag or listed here, so a refused call cannot reach the panel as
+ * done because nobody classified its answer.
+ */
+const NOT_A_REFUSAL: readonly string[] = [
+  "appearanceLocked",
+  "challengeRequired",
+  "closed",
+  "complete",
+  "fromFound",
+  "hasDraft",
+  "held",
+  "identical",
+  "projected",
+  "requireSecondApprover",
+  "saved",
+  "shared",
+  "stored",
+  "toFound",
+  "truncated",
+  "valid",
+];
+
+/** A member that holds `false` and no text, so opaque author content is not read as a flag. */
+function falseMembers(outputSchema: z.ZodType): string[] {
+  // Every tool result is a `strictObject`, so its shape is the member list.
+  const { shape } = outputSchema as z.ZodObject<Record<string, z.ZodType>>;
+  return Object.keys(shape).filter((key) => {
+    const member = shape[key];
+    return member !== undefined && member.safeParse(false).success && !member.safeParse("").success;
+  });
+}
 
 function questionFixture(id: string, label: string) {
   const parsed = parseQuestionDefinition({
@@ -401,6 +438,20 @@ describe("draft assistant tool loop (fake provider)", () => {
       expect(events.some((event) => event.type === "plan")).toBe(false);
     });
 
+    it("classifies every boolean a tool result can answer false", () => {
+      const classified = new Set<string>([...REFUSAL_FLAGS, ...NOT_A_REFUSAL]);
+      const seen = new Set<string>();
+      for (const name of AGENT_TOOL_NAMES) {
+        for (const member of falseMembers(TOOLS[name].outputSchema)) {
+          seen.add(member);
+          expect(classified.has(member), `${name}.${member} is unclassified`).toBe(true);
+        }
+      }
+      // The walk reached the shapes rather than finding nothing to classify.
+      for (const flag of REFUSAL_FLAGS) expect(seen.has(flag), flag).toBe(true);
+      expect(REFUSAL_FLAGS.filter((flag) => NOT_A_REFUSAL.includes(flag))).toEqual([]);
+    });
+
     it("maps a result the executor refused to failed, and an unannounced call to nothing", () => {
       const steps = new Map([["call_1", 1]]);
       expect(toolOutcomeEvent(steps, "call_1", { accepted: false, reason: "x" })).toEqual({
@@ -414,8 +465,6 @@ describe("draft assistant tool loop (fake provider)", () => {
       expect(
         toolOutcomeEvent(steps, "call_1", { proposed: true, proposalId: "prp_1" }),
       ).toMatchObject({ outcome: "done" });
-      // False on a result that succeeded, and `projected` is the kernel's answer about a
-      // draft rather than a refused call, so none of the three is a refusal.
       expect(
         toolOutcomeEvent(steps, "call_1", { staged: 1, stored: false, keptBy: "apply-draft" }),
       ).toMatchObject({ outcome: "done" });

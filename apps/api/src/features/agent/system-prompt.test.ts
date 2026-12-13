@@ -300,9 +300,10 @@ describe("the draft assistant system prompt", () => {
     const example = FORMAT_PATTERNS.phone.pattern;
     expect(buildSystemPrompt()).toContain(example);
     expect(() => new RegExp(example, "v")).not.toThrow();
-    // Both escapes earn their place: `v` rejects the bare bracket and the trailing hyphen.
-    expect(() => new RegExp(example.replaceAll("\\(", "("), "v")).toThrow();
-    expect(() => new RegExp(example.replaceAll("\\-", "-"), "v")).toThrow();
+    for (const escape of ["\\(", "\\)", "\\-"]) {
+      const bare = example.replaceAll(escape, escape.slice(1));
+      expect(() => new RegExp(bare, "v"), escape).toThrow();
+    }
   });
 
   it("asks for complete question definitions, naming every field a type supports", () => {
