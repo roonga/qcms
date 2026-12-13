@@ -193,8 +193,9 @@ test("the streamed table hydrates in place rather than rendering a second copy",
   await page.goto("/operations");
   await waitForHydration(page);
   await expect(page.getByTestId("qcms-operations-table")).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { __qcmsTables: unknown }).__qcmsTables))
-    .toEqual({ most: 1, nodes: 1 });
+  expect(
+    await page.evaluate(() => (window as unknown as { __qcmsTables: unknown }).__qcmsTables),
+  ).toEqual({ most: 1, nodes: 1 });
 });
 
 test("the global queues are Operations destinations, reached from its rail", async ({ page }) => {
