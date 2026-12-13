@@ -21,8 +21,13 @@ export async function waitForHydration(
   options: HydrationWaitOptions = {},
 ): Promise<void> {
   if (await scriptingDisabled(page)) return;
+  // A streamed section arrives hidden and React reveals it on a throttle, which can land after the mount signal.
   const marker = await page.waitForFunction(
-    (attribute: string) => (document.documentElement.hasAttribute(attribute) ? attribute : null),
+    (attribute: string) =>
+      document.documentElement.hasAttribute(attribute) &&
+      document.querySelector('[hidden][id^="S:"]') === null
+        ? attribute
+        : null,
     HYDRATED_ATTRIBUTE,
     options,
   );
