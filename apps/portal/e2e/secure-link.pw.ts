@@ -44,7 +44,7 @@ test("a valid link into a closed form shows the closed explanation", async ({ pa
  */
 test("a link the portal could not check does not claim it is invalid", async ({ page }) => {
   await page.goto("/link-error?kind=unavailable");
-  await expect(page.getByText("We could not check your link")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "We could not check your link" })).toBeVisible();
   await expect(
     page.getByText("We could not check your link just now. Try again in a moment."),
   ).toBeVisible();
@@ -53,7 +53,9 @@ test("a link the portal could not check does not claim it is invalid", async ({ 
 
 test("a link needing a challenge says what it needs", async ({ page }) => {
   await page.goto("/link-error?kind=challenge");
-  await expect(page.getByText("We could not confirm this request")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "We could not confirm this request" }),
+  ).toBeVisible();
   await expect(page.getByText("This link is not valid")).toHaveCount(0);
 });
 
