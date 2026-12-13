@@ -385,17 +385,17 @@ export function tailLines(path, count) {
 
 /**
  * Playwright's `list` reporter marks each failed attempt with a leading `✘` and ends with an
- * `N failed` summary. Under retries a `✘` is one attempt, not a verdict, hence `retried`.
+ * `N failed` summary.
  *
  * @param {string} path
- * @returns {{ failed: number; retried: boolean }}
+ * @returns {number}
  */
 export function failuresInLog(path) {
   let text;
   try {
     text = readFileSync(path, "utf8");
   } catch {
-    return { failed: 0, retried: false };
+    return 0;
   }
   let marks = 0;
   let summary = 0;
@@ -404,21 +404,32 @@ export function failuresInLog(path) {
     const counted = /^\s*(\d+) failed\b/.exec(line)?.[1];
     if (counted !== undefined) summary = Math.max(summary, Number(counted));
   }
-  return { failed: Math.max(marks, summary), retried: /\(retry #\d+\)/.test(text) };
+  return Math.max(marks, summary);
+}
+
+/**
+ * Mirrors `retries` in `playwright.config.ts`, which a test pins. Under retries a `✘` is one
+ * attempt rather than a verdict, and the next attempt may not have started when a slice ends.
+ *
+ * @param {NodeJS.ProcessEnv} environment
+ * @returns {boolean}
+ */
+export function suiteRetries(environment) {
+  return Boolean(environment.CI);
 }
 
 /**
  * @param {number} sliceSeconds
  * @param {string} directory
- * @param {{ failed: number; retried: boolean }} failures
+ * @param {{ failed: number; retries: boolean }} failures
  * @returns {string}
  */
-export function stillRunningHeadline(sliceSeconds, directory, { failed, retried }) {
+export function stillRunningHeadline(sliceSeconds, directory, { failed, retries }) {
   const again = `\`pnpm verify:browser:wait ${directory}\``;
   const after = `still running after ${String(sliceSeconds)}s`;
   if (failed === 0) return `${after}. The log shows no failed test yet: re-invoke ${again}.`;
   const tests = `${String(failed)} failed test${failed === 1 ? "" : "s"}`;
-  if (retried) {
+  if (retries) {
     return (
       `${after}, and the log shows ${tests}, but this run retries, so a later attempt may ` +
       `still pass: re-invoke ${again}.`
@@ -1460,7 +1471,7 @@ function signalNumber(signal) {
  * before it with {@link EXIT_STILL_RUNNING} rather than being killed at it with a code
  * that looks like a red suite. A caller re-invokes while it sees that code.
  *
- * @param {{ directory: string; sliceSeconds?: number; tailLines?: number; pollMs?: number; out?: (line: string) => void }} options
+ * @param {{ directory: string; sliceSeconds?: number; tailLines?: number; pollMs?: number; environment?: NodeJS.ProcessEnv; out?: (line: string) => void }} options
  * @returns {Promise<number>}
  */
 export async function waitForRun({
@@ -1468,6 +1479,7 @@ export async function waitForRun({
   sliceSeconds = DEFAULT_SLICE_SECONDS,
   tailLines: tail = DEFAULT_TAIL_LINES,
   pollMs = DEFAULT_POLL_MS,
+  environment = env,
   out = (line) => {
     process.stdout.write(`${line}\n`);
   },
@@ -1582,7 +1594,10 @@ export async function waitForRun({
     }
     if (Date.now() >= deadline) {
       drainHeartbeat();
-      withTail(stillRunningHeadline(sliceSeconds, directory, failuresInLog(paths.log)));
+      withTail(stillRunningHeadline(sliceSeconds, directory, {
+          failed: failuresInLog(paths.log),
+          retries: suiteRetries(environment),
+        }));
       return EXIT_STILL_RUNNING;
     }
     drainHeartbeat();
@@ -1745,6 +1760,7 @@ export async function main(args, directory, environment) {
         directory: parsed.directory,
         sliceSeconds: parsed.sliceSeconds,
         tailLines: parsed.tailLines,
+        environment,
       });
     }
     return await supervise(parsed);

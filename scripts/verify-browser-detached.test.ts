@@ -32,6 +32,7 @@ import {
   devServerPorts,
   describeForeignListener,
   failuresInLog,
+  suiteRetries,
   describeListener,
   isAlive,
   isOtherSupervisor,
@@ -1078,6 +1079,7 @@ describe("waitForRun", () => {
       directory,
       sliceSeconds: 1,
       pollMs: 25,
+      environment: {},
       out: (line) => lines.push(line),
     });
     expect(code).toBe(EXIT_STILL_RUNNING);
@@ -1085,6 +1087,17 @@ describe("waitForRun", () => {
     expect(headline).toContain("the log already shows 1 failed test: this run cannot go green");
     expect(headline).toContain(`pnpm verify:browser:stop ${directory}`);
     expect(lines.join("\n")).not.toMatch(/nothing has failed/i);
+
+    const underCi: string[] = [];
+    await waitForRun({
+      directory,
+      sliceSeconds: 1,
+      pollMs: 25,
+      environment: { CI: "true" },
+      out: (line) => underCi.push(line),
+    });
+    expect(underCi.at(-1)).toContain("this run retries, so a later attempt may still pass");
+    expect(underCi.at(-1)).not.toContain("cannot go green");
   });
 
   it(
@@ -1403,32 +1416,39 @@ describe("failuresInLog", () => {
     const directory = temporaryDirectory();
     const log = join(directory, RUN_FILES.log);
     writeFileSync(log, "  ✓  1 [p] › ok (1s)\n  ✘  2 [p] › bad (1s)\n  ✘  3 [p] › bad (1s)\n");
-    expect(failuresInLog(log)).toEqual({ failed: 2, retried: false });
+    expect(failuresInLog(log)).toBe(2);
     writeFileSync(log, "  ✘  2 [p] › bad (1s)\n\n  3 failed\n  10 passed (2.0m)\n");
-    expect(failuresInLog(log)).toEqual({ failed: 3, retried: false });
+    expect(failuresInLog(log)).toBe(3);
     writeFileSync(log, "  ✓  1 [p] › ok (1s)\n  1 passed (2s)\n");
-    expect(failuresInLog(log)).toEqual({ failed: 0, retried: false });
-    expect(failuresInLog(join(directory, "absent.log"))).toEqual({ failed: 0, retried: false });
+    expect(failuresInLog(log)).toBe(0);
+    expect(failuresInLog(join(directory, "absent.log"))).toBe(0);
+  });
+});
+
+describe("suiteRetries", () => {
+  it("reads retries from the configuration, not from a retry line the log may not hold yet", () => {
+    expect(suiteRetries({ CI: "true" })).toBe(true);
+    expect(suiteRetries({})).toBe(false);
+    expect(suiteRetries({ CI: "" })).toBe(false);
   });
 
-  it("notices retries, under which a failure mark is one attempt rather than a verdict", () => {
-    const directory = temporaryDirectory();
-    const log = join(directory, RUN_FILES.log);
-    writeFileSync(log, "  ✘  2 [p] › bad (1s)\n  ✓  3 [p] › bad (retry #1) (1s)\n");
-    expect(failuresInLog(log)).toEqual({ failed: 1, retried: true });
+  it("agrees with playwright.config.ts, so the two cannot drift apart", () => {
+    expect(readFileSync(join(REPO_ROOT, "playwright.config.ts"), "utf8")).toMatch(
+      /^\s*retries: process\.env\.CI \? [1-9]\d* : 0,$/mu,
+    );
   });
 });
 
 describe("stillRunningHeadline", () => {
   it("claims no verdict the log does not support", () => {
-    expect(stillRunningHeadline(540, "/lane", { failed: 0, retried: false })).toBe(
+    expect(stillRunningHeadline(540, "/lane", { failed: 0, retries: false })).toBe(
       "still running after 540s. The log shows no failed test yet: re-invoke " +
         "`pnpm verify:browser:wait /lane`.",
     );
-    const red = stillRunningHeadline(540, "/lane", { failed: 2, retried: false });
+    const red = stillRunningHeadline(540, "/lane", { failed: 2, retries: false });
     expect(red).toContain("the log already shows 2 failed tests: this run cannot go green");
     expect(red).toContain("`pnpm verify:browser:stop /lane`");
-    const retried = stillRunningHeadline(540, "/lane", { failed: 1, retried: true });
+    const retried = stillRunningHeadline(540, "/lane", { failed: 1, retries: true });
     expect(retried).toContain("this run retries, so a later attempt may still pass");
     expect(retried).not.toContain("cannot go green");
   });

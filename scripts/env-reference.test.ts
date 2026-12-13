@@ -64,7 +64,8 @@ describe("env reference matches the code that reads the variables", () => {
         entry.requirement,
       ]),
     );
-    // A floor just under the real count, so a scan that loses most of the schema is red.
+    // A floor with room for a few removed variables, set high enough that a scan losing a
+    // fifth of the schema is red; the next test catches a single dropped call.
     expect(fromParsers.size).toBeGreaterThanOrEqual(30);
     for (const [name, requirement] of fromParsers) {
       expect(fromTable.get(name), `${name} requirement`).toBe(requirement);
