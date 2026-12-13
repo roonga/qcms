@@ -34,6 +34,22 @@ test.describe("with JavaScript disabled", () => {
       .getAttribute("action");
     expect(action).toMatch(/^\/test\/s\/ses_[^/]+\/step\?step=\d+$/);
   });
+
+  /**
+   * What a client component sees behind the rewrite: a router path with no prefix, so an
+   * address built from it puts the prefix back. The flow segment's error boundary builds
+   * its Continue link by that rule (`apps/portal/lib/session-path.ts`).
+   */
+  test("an address built on this page from the router's path carries the prefix", async ({
+    page,
+  }) => {
+    const { testEnvironmentToken } = readFixtures();
+    await page.goto(`/test/l/${testEnvironmentToken}`);
+    await page.waitForURL(/\/test\/s\/ses_/);
+
+    const returnTo = await page.locator("input[name='returnTo']").first().getAttribute("value");
+    expect(returnTo).toMatch(/^\/test\/s\/ses_[^/]+$/);
+  });
 });
 
 test("the prod address is unchanged, which is the half criterion 7 is about", async ({ page }) => {

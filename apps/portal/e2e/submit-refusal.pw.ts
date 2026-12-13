@@ -77,9 +77,9 @@ test("a Submit refusal lands on the step holding the failing question, scripted"
 });
 
 /**
- * The same second tab, re-entering the value that was there: the page used to keep the
- * retracted value, and the record of having posted it, so every gesture a respondent
- * reaches for was deduped away and only a different value got out.
+ * Re-entering the value another tab retracted is the gesture a respondent reaches for,
+ * so the page must hold neither that value nor the record of having posted it: a commit
+ * carrying either is deduped away before it is sent.
  */
 test("a Submit refusal clears the value the API no longer holds", async ({
   page,

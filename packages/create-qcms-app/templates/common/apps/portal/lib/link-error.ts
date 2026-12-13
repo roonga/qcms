@@ -6,7 +6,7 @@
 export type LinkErrorKind =
   "expired" | "consumed" | "revoked" | "invalid" | "closed" | "challenge" | "unavailable";
 
-const BY_CODE: Readonly<Record<string, LinkErrorKind>> = {
+const KINDS: Readonly<Record<string, LinkErrorKind>> = {
   LINK_EXPIRED: "expired",
   LINK_CONSUMED: "consumed",
   LINK_REVOKED: "revoked",
@@ -19,13 +19,16 @@ const BY_CODE: Readonly<Record<string, LinkErrorKind>> = {
   CHALLENGE_REQUIRED: "challenge",
 };
 
+// A map, so a code naming something on the prototype reads as the unknown code it is.
+const BY_CODE: ReadonlyMap<string, LinkErrorKind> = new Map(Object.entries(KINDS));
+
 /**
  * `status` is absent when the call never reached the API, which is the same answer as a
  * 5xx: nothing about the link was decided. A 429 is the same again, because the limit is
  * counted before the token is read.
  */
 export function linkErrorKind(code: string | undefined, status?: number): LinkErrorKind {
-  const known = code === undefined ? undefined : BY_CODE[code];
+  const known = code === undefined ? undefined : BY_CODE.get(code);
   if (known !== undefined) return known;
   if (status === undefined || status >= 500 || status === 429 || status === 408) {
     return "unavailable";

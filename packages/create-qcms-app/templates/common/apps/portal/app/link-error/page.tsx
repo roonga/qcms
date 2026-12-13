@@ -19,9 +19,12 @@ const KIND_KEYS: Readonly<Record<LinkErrorKind, ErrorCopy>> = {
   unavailable: { title: "link.unavailable.title", body: "link.unavailable.body" },
 };
 
+// A map, so a query string naming something on the prototype reads as the unknown kind
+// it is. The record above it is what keeps the kinds exhaustive.
+const COPY: ReadonlyMap<string, ErrorCopy> = new Map(Object.entries(KIND_KEYS));
+
 function copyFor(kind: string | string[] | undefined): ErrorCopy {
-  if (typeof kind !== "string") return INVALID;
-  return Object.hasOwn(KIND_KEYS, kind) ? (KIND_KEYS[kind as LinkErrorKind] ?? INVALID) : INVALID;
+  return (typeof kind === "string" ? COPY.get(kind) : undefined) ?? INVALID;
 }
 
 export default async function LinkErrorPage({

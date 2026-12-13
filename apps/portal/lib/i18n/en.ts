@@ -110,8 +110,7 @@ export const messages = {
   "link.invalid.title": "This link is not valid",
   "link.invalid.body":
     "The secure link could not be read. Please check the link or request a new one.",
-  // Said only where the link was never checked, so it claims nothing about the link
-  // itself: the alternative was calling a link we could not read invalid.
+  // Said only where the link was never checked, so it claims nothing about the link.
   "link.unavailable.title": "We could not check your link",
   "link.unavailable.body": "We could not check your link just now. Try again in a moment.",
   "link.challenge.title": "We could not confirm this request",

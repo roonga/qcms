@@ -39,8 +39,9 @@ import { missingOnStep, refusalsOnStep, stepSummaryEntries } from "@/lib/error-s
 import {
   countRefusalAfterSuccess,
   failureAfterSuccess,
-  outstandingAnswer,
+  owedAfterSuccess,
   refusalOutcome,
+  withOwedAnswer,
   type FlowFailure,
   type FlowSuccess,
   type RefusalOutcome,
@@ -303,6 +304,8 @@ export function StepFlow({
   // The same notice, readable from a queued navigation: the press has to see the answer
   // save it is about to move over.
   const failureRef = useRef<Outstanding>(undefined);
+  // Every answer the notice stands for, in the order they were typed.
+  const owedRef = useRef<readonly string[]>([]);
   // The guard refuses a second navigation while one is pending, which is what keeps a
   // double press from advancing or submitting twice. The ref is the guard, because a
   // gesture is not a render away; the state draws it.
@@ -400,6 +403,7 @@ export function StepFlow({
 
   const reportFailure = useCallback(
     (op: FlowFailure): void => {
+      owedRef.current = withOwedAnswer(owedRef.current, op);
       updateFailure((previous) => ({ op, seq: (previous?.seq ?? 0) + 1 }));
     },
     [updateFailure],
@@ -409,6 +413,7 @@ export function StepFlow({
   // the rest of a session that is saving normally.
   const noteSuccess = useCallback(
     (success: FlowSuccess): void => {
+      owedRef.current = owedAfterSuccess(owedRef.current, success);
       updateFailure((previous) =>
         failureAfterSuccess(previous?.op, success) === undefined ? undefined : previous,
       );
@@ -530,36 +535,38 @@ export function StepFlow({
   }, []);
 
   /**
-   * Re-posts an answer whose save failed, before a press moves off the step. Sent inline
-   * rather than through `postAnswer`, because this already runs inside the one queue and
-   * a post appended to it would land after the navigation it has to precede.
+   * Re-posts every answer whose save is owed, oldest first, before a press moves off the
+   * step. Sent inline, because `postAnswer` appends to the queue this already runs in and
+   * would land after the navigation. The first one still unreachable stops the press.
    */
-  const resendOutstanding = useCallback(async (): Promise<boolean> => {
-    const questionId = outstandingAnswer(failureRef.current?.op);
-    if (questionId === undefined) return true;
-    const value = valuesRef.current[questionId];
-    // Nothing left to save: the control is empty and the server holds no answer to
-    // retract, so the notice outlived what it was about.
-    if (value === undefined && !holdsAnswer(lastPostedRef.current, questionId)) {
-      updateFailure(() => undefined);
-      return true;
-    }
-    const key = answerKey(value);
-    lastPostedRef.current = withIssued(lastPostedRef.current, questionId, value);
-    if (await sendAnswer(questionId, value)) {
-      confirmedRef.current = withConfirmed(confirmedRef.current, questionId, value);
-    } else {
+  const resendOwed = useCallback(async (): Promise<boolean> => {
+    for (const questionId of [...owedRef.current]) {
+      // A re-read of the step settles everything owed, so what the round started with
+      // can be stale by now.
+      if (!owedRef.current.includes(questionId)) continue;
+      const value = valuesRef.current[questionId];
+      if (value === undefined && !holdsAnswer(lastPostedRef.current, questionId)) {
+        // Nothing left to save: the control is empty and the server holds no answer to
+        // retract.
+        noteSuccess({ kind: "answer", questionId });
+        continue;
+      }
+      const key = answerKey(value);
+      lastPostedRef.current = withIssued(lastPostedRef.current, questionId, value);
+      if (await sendAnswer(questionId, value)) {
+        confirmedRef.current = withConfirmed(confirmedRef.current, questionId, value);
+        continue;
+      }
       lastPostedRef.current = withRollback(
         lastPostedRef.current,
         confirmedRef.current,
         questionId,
         key,
       );
+      break;
     }
-    // Still unreachable: the press stops here with its notice in view rather than
-    // navigating away from an answer the server does not have.
-    return failureRef.current === undefined;
-  }, [sendAnswer, updateFailure]);
+    return owedRef.current.length === 0;
+  }, [noteSuccess, sendAnswer]);
 
   const applyRosterOp = useCallback(
     (op: "add" | "remove", groupId: string, instanceId: string | undefined): void => {
@@ -591,9 +598,8 @@ export function StepFlow({
           snapshotRef.current = next;
           setSnapshot(next);
           noteSuccess({ kind: "roster" });
-          // A new instance is a fresh gesture, not a refused one: leaving the summary up
-          // reported the empty instance's own questions as gaps the moment it appeared.
-          // The next press draws it again from the API's answer.
+          // A new instance is a fresh gesture, not a refused one: its own questions are
+          // not gaps yet. The next press draws the summary again from the API's answer.
           setShowSummary(false);
           const after = rosterMap(next.rosters)[groupId] ?? [];
           const templates = instanceLabelTemplates(next.step as unknown as A2UIStepDocument | null);
@@ -813,7 +819,7 @@ export function StepFlow({
 
   const attemptAdvance = useCallback((): void => {
     runIntent(async () => {
-      if (!(await resendOutstanding())) return;
+      if (!(await resendOwed())) return;
       const snap = snapshotRef.current;
       const index = snap.progress.stepIndex;
       const total = snap.progress.totalVisibleSteps;
@@ -841,28 +847,28 @@ export function StepFlow({
       setShowSummary(false);
       if ((await doNavigate(index + 1)) === "failed") reportFailure({ kind: "advance" });
     });
-  }, [doNavigate, doSubmit, resendOutstanding]);
+  }, [doNavigate, doSubmit, resendOwed]);
 
   const goBack = useCallback((): void => {
     runIntent(async () => {
-      if (!(await resendOutstanding())) return;
+      if (!(await resendOwed())) return;
       const index = snapshotRef.current.progress.stepIndex;
       if (index <= 0) return;
       setShowSummary(false);
       if ((await doNavigate(index - 1)) === "failed") reportFailure({ kind: "back" });
     });
-  }, [doNavigate, resendOutstanding]);
+  }, [doNavigate, resendOwed]);
 
   /** A rail link: a cursor the API computed, taken through the same guard as Back. */
   const jumpTo = useCallback(
     (cursor: number): void => {
       runIntent(async () => {
-        if (!(await resendOutstanding())) return;
+        if (!(await resendOwed())) return;
         setShowSummary(false);
         if ((await doNavigate(cursor)) === "failed") reportFailure({ kind: "jump", cursor });
       });
     },
-    [doNavigate, resendOutstanding],
+    [doNavigate, resendOwed],
   );
 
   /**
@@ -1006,8 +1012,8 @@ export function StepFlow({
     if (summaryRequest === 0) return;
     if (summaryCountRef.current > 0) {
       // Scrolled to the top of the page first: the summary sits above the fields, and
-      // `focus()` alone scrolls no further than its own bottom edge, which left the step
-      // indicator over it half off the screen.
+      // `focus()` alone scrolls no further than its own bottom edge, which leaves the
+      // step indicator above it half off the screen.
       window.scrollTo({ top: 0 });
       errorSummaryRef.current?.focus({ preventScroll: true });
       return;

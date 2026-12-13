@@ -296,13 +296,15 @@ Owner, 2026-11-30).
 **ADR-31.** Answer commitment semantics: each control commits at its decided moment, and an
 emptied control reports **absence** rather than an empty string or an empty array.
 
-**An answer whose save failed is re-posted before the page moves, and blocks the press if
-that fails too** (issue #1079). The notice a failed save draws is retired by the next
-successful round trip, so Continue, Back and a rail jump used to advance over an answer the
-server never had, taking the notice with them. Each of the three now re-posts the owed
-answer first, through the same dedupe and rollback rules as any commit, and stands where it
-is with the notice in view when the server is still unreachable. An answer the API refuses
-on that post is an ordinary refusal and lands in the step's error summary.
+**Every answer whose save failed is re-posted before the page moves, and the press is
+blocked while one is still owed** (issue #1079). The notice a failed save draws is retired
+by the next successful round trip, so Continue, Back and a rail jump used to advance over
+an answer the server never had, taking the notice with them. Each of the three now re-posts
+what is owed first, oldest first and through the same dedupe and rollback rules as any
+commit, and stands where it is with the notice in view when the server is still
+unreachable. One outage can leave several answers owed and the notice names only the last,
+so the list is kept beside it rather than read off it. An answer the API refuses on that
+post is an ordinary refusal and lands in the step's error summary.
 
 **A value the API reports as unanswered is dropped from the page** (issue #1478). The
 hydrated flow holds the answers it believes the server has, and a second tab's retraction -
@@ -310,6 +312,12 @@ or a bound measured against today - makes a Submit refusal name a field this pag
 shows a value for. The refusal's missing set clears both the displayed value and the record
 of having posted it, so the field is blank beside its own "needs an answer" message and
 re-entering the same value posts it rather than being deduped away as already sent.
+
+**An address a client component builds carries the environment's prefix** (issue #1079).
+The environment is served behind a rewrite, so the router's own path has no prefix in it
+and an address built from that path alone leaves the environment. The flow segment's error
+boundary puts the prefix back from the appearance state, the rule the appearance form's
+`returnTo` already followed (`apps/portal/lib/session-path.ts`).
 
 **A refused Submit lands focus on what the respondent has to read.** That is the error
 summary for every refusal naming a field, and the count notice (ADR-42) for the one refusal

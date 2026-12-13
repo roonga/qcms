@@ -1,12 +1,14 @@
 /**
- * The flow page's own address, read off the path the caller renders at: the environment
- * prefix is whatever precedes the session segment, which is all a client component can
- * know without the request (Q21). `href="."` resolved above the session instead.
+ * The flow page's own address. The environment serves its pages behind a prefix the
+ * router does not see, so the prefix is put back when the path arrives without it, the
+ * same rule the appearance form's `returnTo` follows (Q21).
  */
 const SESSION_SEGMENT = /^(?<prefix>.*?)\/s\/(?<id>[^/?#]+)/;
 
-export function sessionPath(pathname: string): string {
+export function sessionPath(pathname: string, basePath = ""): string {
   const groups = SESSION_SEGMENT.exec(pathname)?.groups;
-  if (groups === undefined) return pathname;
-  return `${groups["prefix"] ?? ""}/s/${groups["id"] ?? ""}`;
+  const path =
+    groups === undefined ? pathname : `${groups["prefix"] ?? ""}/s/${groups["id"] ?? ""}`;
+  if (basePath === "" || path === basePath || path.startsWith(`${basePath}/`)) return path;
+  return `${basePath}${path}`;
 }

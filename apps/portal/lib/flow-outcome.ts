@@ -53,12 +53,20 @@ export function failureAfterSuccess(
 }
 
 /**
- * The question whose save is still owed. A navigation re-posts it before moving, because
- * the navigation's own success retires the notice: advancing over it dropped the answer
- * and said nothing.
+ * The answers whose saves are owed, oldest first. A navigation re-posts all of them
+ * before moving: its own success retires the one notice they share, and a single outage
+ * can leave several.
  */
-export function outstandingAnswer(failure: FlowFailure | undefined): string | undefined {
-  return failure?.kind === "answer" ? failure.questionId : undefined;
+export function withOwedAnswer(owed: readonly string[], failure: FlowFailure): readonly string[] {
+  if (failure.kind !== "answer") return owed;
+  return owed.includes(failure.questionId) ? owed : [...owed, failure.questionId];
+}
+
+/** A question the server has answered about is owed no longer, accepted or refused. */
+export function owedAfterSuccess(owed: readonly string[], success: FlowSuccess): readonly string[] {
+  if (success.kind === "navigation") return [];
+  if (success.kind !== "answer") return owed;
+  return owed.filter((questionId) => questionId !== success.questionId);
 }
 
 /**

@@ -4,6 +4,7 @@ import { openDb } from "./support/db.js";
 import { readFixtures } from "./support/fixtures.js";
 import {
   KS,
+  answerPosted,
   blurActive,
   checkOption,
   chooseRadio,
@@ -12,12 +13,20 @@ import {
   fillText,
   startKitchenSink,
   stepServed,
+  toggleOption,
 } from "./support/kitchen-sink.js";
 
 import type { Page } from "@playwright/test";
 
 function sessionIdOf(url: string): string {
   return new URL(url).pathname.split("/")[2] ?? "";
+}
+
+/** The save the outage took, which the spec waits for before pressing anything. */
+function answerRefused(page: Page): Promise<unknown> {
+  return page.waitForResponse(
+    (r) => r.url().includes("/answers") && r.request().method() === "POST" && r.status() === 503,
+  );
 }
 
 async function settleFrames(page: Page): Promise<void> {
@@ -209,9 +218,8 @@ test("a failed Continue is reported beside the actions and its retry clears it (
 });
 
 /**
- * An optional answer whose save failed is the one case nothing stopped: the notice it
- * drew is cleared by the navigation's own success, so the press used to advance over an
- * answer the server never had.
+ * A navigation's own success retires the answer notice, so the press has to settle the
+ * save first: nothing else stops an optional answer from being advanced over.
  */
 test("a Continue after a failed optional save re-posts it before moving (#1079)", async ({
   page,
@@ -303,6 +311,113 @@ test("a Continue whose re-post fails again keeps the step and the notice (#1079)
   await expect(notice).toBeInViewport();
   await expect(page.getByRole("textbox", { name: KS.extraDetail })).toHaveValue("Kerbed a wheel");
   expect(reads.count()).toBe(0);
+});
+
+/** One outage, two answers: the notice stands for both, so the press owes both. */
+test("a Continue re-posts every save the outage took, in order (#1079)", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 503, url: /\/answers$/ });
+  const { kitchenSinkSlug, databaseUrl } = readFixtures();
+  await startKitchenSink(page, kitchenSinkSlug);
+  const sessionId = sessionIdOf(page.url());
+  await fillText(page, KS.fullName, "Ada Lovelace");
+  await enterDate(page, "05171990");
+  await continueStep(page);
+  await chooseRadio(page, "No");
+
+  let outage = true;
+  const owed = ["q_optional_cover", "q_extra_detail"];
+  const posted: string[] = [];
+  await page.route("**/answers", async (route) => {
+    const body = JSON.parse(route.request().postData() ?? "{}") as { questionId?: string };
+    const questionId = body.questionId ?? "";
+    if (outage && owed.includes(questionId)) {
+      await route.fulfill({ status: 503, body: "" });
+      return;
+    }
+    if (owed.includes(questionId)) posted.push(questionId);
+    await route.continue();
+  });
+
+  const coverRefused = answerRefused(page);
+  await toggleOption(page, "Breakdown");
+  await blurActive(page);
+  await coverRefused;
+
+  const detailRefused = answerRefused(page);
+  await page.getByRole("textbox", { name: KS.extraDetail }).fill("Kerbed a wheel");
+  await blurActive(page);
+  await detailRefused;
+  await expect(page.getByTestId("flow-failure")).toBeVisible();
+
+  outage = false;
+  const served = stepServed(page);
+  await page.getByTestId("primary-action").click();
+  await served;
+
+  await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
+  await expect(page.getByTestId("flow-failure")).toHaveCount(0);
+  expect(posted).toEqual(owed);
+
+  const db = await openDb(databaseUrl);
+  try {
+    const answers = await db.latestAnswers(sessionId);
+    expect(answers.get("q_extra_detail")).toBe("Kerbed a wheel");
+    expect(answers.get("q_optional_cover")).toEqual(["breakdown"]);
+  } finally {
+    await db.close();
+  }
+});
+
+/** Back owes the same save Continue does, and the rail jump below it too. */
+test("a Back after a failed save re-posts it before moving (#1079)", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 503, url: /\/answers$/ });
+  const { kitchenSinkSlug, databaseUrl } = readFixtures();
+  await startKitchenSink(page, kitchenSinkSlug);
+  const sessionId = sessionIdOf(page.url());
+  await fillText(page, KS.fullName, "Ada Lovelace");
+  await enterDate(page, "05171990");
+  await continueStep(page);
+  await chooseRadio(page, "No");
+  await checkOption(page, "Breakdown");
+
+  let outage = true;
+  await page.route("**/answers", async (route) => {
+    const body = JSON.parse(route.request().postData() ?? "{}") as { questionId?: string };
+    if (outage && body.questionId === "q_extra_detail") {
+      await route.fulfill({ status: 503, body: "" });
+      return;
+    }
+    await route.continue();
+  });
+
+  const refused = answerRefused(page);
+  await page.getByRole("textbox", { name: KS.extraDetail }).fill("Kerbed a wheel");
+  await blurActive(page);
+  await refused;
+  await expect(page.getByTestId("flow-failure")).toBeVisible();
+
+  outage = false;
+  const resent = answerPosted(page);
+  const served = stepServed(page);
+  await page.getByTestId("back-action").click();
+  await resent;
+  await served;
+
+  await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
+  await expect(page.getByTestId("flow-failure")).toHaveCount(0);
+
+  const db = await openDb(databaseUrl);
+  try {
+    expect((await db.latestAnswers(sessionId)).get("q_extra_detail")).toBe("Kerbed a wheel");
+  } finally {
+    await db.close();
+  }
 });
 
 test("a not-visible refusal re-reads the current step and moves nothing (#1041)", async ({

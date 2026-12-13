@@ -2,13 +2,14 @@
 
 import { usePathname } from "next/navigation";
 
+import { useAppearance } from "@/components/appearance-context";
 import { MessageScreen } from "@/components/message-screen";
 import { t } from "@/lib/i18n/en";
 import { sessionPath } from "@/lib/session-path";
 import { buttonClass } from "@/lib/ui";
 
 export default function FlowError() {
-  const href = sessionPath(usePathname());
+  const href = sessionPath(usePathname(), useAppearance()?.basePath ?? "");
   return (
     <MessageScreen
       tone="neutral"

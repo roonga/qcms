@@ -52,7 +52,7 @@ describe.each(["", "/test"])("secure-link redirects with prefix '%s'", (basePath
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(`http://localhost:7000${basePath}/s/ses_created`);
     expect(mocks.start).toHaveBeenCalledWith({ token: "opaque-link" });
-    // SEC-2: the cookie lives as long as the session the API minted, not a fixed day.
+    // SEC-2: the cookie lives as long as the session the API minted.
     expect(mocks.writeCookie).toHaveBeenCalledWith("session-bearer", 2 * 60 * 60);
   });
 
