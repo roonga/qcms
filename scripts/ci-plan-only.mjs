@@ -170,6 +170,7 @@ export const HARNESS_SCRIPTS = [
   "scripts/docker.mjs",
   "scripts/env-reference.mjs",
   "scripts/next-build.mjs",
+  "scripts/node-engine.mjs",
   "scripts/playwright-browsers.mjs",
   "scripts/ports.mjs",
   "scripts/prompt-sources.mjs",
