@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { ApiError, startAnonymousSession } from "@/lib/server/api";
 import { portalBaseUrl } from "@/lib/server/config";
+import { maxAgeFrom } from "@/lib/server/cookie-options";
 import { isSameOriginPost } from "@/lib/server/route-helpers";
 import { writeSessionToken } from "@/lib/server/session-cookie";
 
@@ -34,7 +35,7 @@ export async function POST(
     const session = await startAnonymousSession(
       challengeToken === undefined ? { formSlug } : { formSlug, challengeToken },
     );
-    await writeSessionToken(session.sessionToken);
+    await writeSessionToken(session.sessionToken, maxAgeFrom(session.expiresAt, new Date()));
     return NextResponse.redirect(new URL(`/s/${session.sessionId}`, portalBaseUrl()), 303);
   } catch (error) {
     const code = error instanceof ApiError ? error.code : "internal";

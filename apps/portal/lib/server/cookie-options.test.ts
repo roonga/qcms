@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { sessionCookieOptions } from "./cookie-options";
+import {
+  DEFAULT_SESSION_MAX_AGE_SECONDS,
+  maxAgeFrom,
+  sessionCookieOptions,
+} from "./cookie-options";
 
 /**
  * Exit criterion 4: the session cookie is httpOnly + SameSite, and secure in
@@ -18,5 +22,25 @@ describe("session cookie options", () => {
   it("is secure in production and not secure in local http dev", () => {
     expect(sessionCookieOptions(true).secure).toBe(true);
     expect(sessionCookieOptions(false).secure).toBe(false);
+  });
+});
+
+describe("maxAgeFrom", () => {
+  const now = new Date("2026-07-20T12:00:00.000Z");
+
+  it("is what is left of the session's own lifetime", () => {
+    expect(maxAgeFrom("2026-07-20T13:00:00.000Z", now)).toBe(3600);
+  });
+
+  it("floors a part second rather than rounding up past the session", () => {
+    expect(maxAgeFrom("2026-07-20T12:00:01.900Z", now)).toBe(1);
+  });
+
+  it("is 0 for an expiry already past", () => {
+    expect(maxAgeFrom("2026-07-20T11:59:59.000Z", now)).toBe(0);
+  });
+
+  it("falls back to the default when the expiry cannot be read", () => {
+    expect(maxAgeFrom("not-a-date", now)).toBe(DEFAULT_SESSION_MAX_AGE_SECONDS);
   });
 });
