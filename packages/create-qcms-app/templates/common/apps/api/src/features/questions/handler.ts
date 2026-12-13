@@ -33,7 +33,10 @@ import { ApiError } from "../../errors.js";
 import { agentStepSite, writeAgentStep } from "../agent/audit.js";
 import { type GrantContext, workspaceFilterNarrowedTo } from "../membership/context.js";
 import type { ApiEnv } from "../../openapi.js";
-import { requireOpenWorkspaceForShare, resolveWorkspaceForNewObject } from "../workspaces/resolve.js";
+import {
+  requireOpenWorkspaceForShare,
+  resolveWorkspaceForNewObject,
+} from "../workspaces/resolve.js";
 import {
   createQuestionWithFirstDraft,
   requireQuestionDefinition,
