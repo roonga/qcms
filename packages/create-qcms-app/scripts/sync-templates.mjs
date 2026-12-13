@@ -646,28 +646,7 @@ export function transformDockerfile(text, app, role) {
     );
   }
 
-  /** @type {string[]} */
-  const kept = [];
-  /** @type {Set<string>} */
-  const dropped = new Set();
-  let manifestCopies = 0;
-  for (const line of text.split("\n")) {
-    const copy = DIRECTORY_COPY.exec(line);
-    if (copy !== null && copy[1] === copy[2] && MONOREPO_ONLY_COPY_DIRECTORIES.includes(copy[1])) {
-      dropped.add(copy[1]);
-      // The comment block immediately above a dropped COPY exists to explain that
-      // line. Leaving it would leave prose explaining a line the adopter cannot see.
-      while (kept.length > 0 && /^\s*#/.test(kept.at(-1) ?? "")) kept.pop();
-      continue;
-    }
-    const manifests = MANIFEST_COPY.exec(line);
-    if (manifests !== null) {
-      manifestCopies += 1;
-      kept.push(`COPY --parents ${scaffoldManifestGlobs(manifests[1], role).join(" ")} ./`);
-      continue;
-    }
-    kept.push(line);
-  }
+  const { kept, dropped, manifestCopies } = rewriteCopyLines(text, role);
 
   const missing = MONOREPO_ONLY_COPY_DIRECTORIES.filter((directory) => !dropped.has(directory));
   if (missing.length > 0) {
@@ -699,6 +678,39 @@ export function transformDockerfile(text, app, role) {
   }
 
   return stampImageIdentity(kept.join("\n"), role).replace(workspaceBuild, `--filter ${app} build`);
+}
+
+/**
+ * Drops each monorepo-only directory copy and narrows the manifest copy to the scaffold's globs.
+ * The counts come back so the caller can hold the result to the classification in both directions.
+ *
+ * @param {string} text
+ * @param {string} role
+ * @returns {{ kept: string[], dropped: Set<string>, manifestCopies: number }}
+ */
+function rewriteCopyLines(text, role) {
+  /** @type {string[]} */
+  const kept = [];
+  /** @type {Set<string>} */
+  const dropped = new Set();
+  let manifestCopies = 0;
+  for (const line of text.split("\n")) {
+    const copy = DIRECTORY_COPY.exec(line);
+    if (copy !== null && copy[1] === copy[2] && MONOREPO_ONLY_COPY_DIRECTORIES.includes(copy[1])) {
+      dropped.add(copy[1]);
+      // The comment block immediately above a dropped COPY exists to explain that
+      // line. Leaving it would leave prose explaining a line the adopter cannot see.
+      while (kept.length > 0 && /^\s*#/.test(kept.at(-1) ?? "")) kept.pop();
+      continue;
+    }
+    const manifests = MANIFEST_COPY.exec(line);
+    if (manifests === null) kept.push(line);
+    else {
+      manifestCopies += 1;
+      kept.push(`COPY --parents ${scaffoldManifestGlobs(manifests[1], role).join(" ")} ./`);
+    }
+  }
+  return { kept, dropped, manifestCopies };
 }
 
 /**
