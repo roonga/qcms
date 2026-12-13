@@ -46,6 +46,16 @@ function temporaryDirectory(prefix: string): string {
   return directory;
 }
 
+/**
+ * The ambient environment minus any lane override: bash keeps an inherited variable's export
+ * attribute across reassignment, so an exported lane would defeat the assignments-only prefix.
+ */
+function childEnvironment(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  const environment = { ...process.env };
+  delete environment["QCMS_AGENT_LANE"];
+  return { ...environment, ...extra };
+}
+
 function scratchRoot(): string {
   return temporaryDirectory("qcms-scratch-root-");
 }
@@ -302,7 +312,7 @@ describe("as a command", () => {
     const output = execFileSync("node", [SCRIPT, "verify.log"], {
       cwd: worktree,
       encoding: "utf8",
-      env: { ...process.env, QCMS_AGENT_SCRATCH_ROOT: root, QCMS_AGENT_LANE: "" },
+      env: childEnvironment({ QCMS_AGENT_SCRATCH_ROOT: root }),
     });
     expect(output.trim()).toBe(join(root, "fix-396-command", "verify.log"));
     expect(output.split("\n").filter((line) => line !== "")).toHaveLength(1);
@@ -353,7 +363,7 @@ describe("the lane override works the way the briefings spell it", () => {
     const output = execFileSync(
       "node",
       [SCRIPT, "--lane", "fix/396-reviewer-review", "verify.log"],
-      { cwd: worktree, encoding: "utf8", env: { ...process.env, QCMS_AGENT_SCRATCH_ROOT: root } },
+      { cwd: worktree, encoding: "utf8", env: childEnvironment({ QCMS_AGENT_SCRATCH_ROOT: root }) },
     );
     expect(output.trim()).toBe(join(root, "fix-396-reviewer-review", "verify.log"));
   });
@@ -364,11 +374,10 @@ describe("the lane override works the way the briefings spell it", () => {
     const exported = execFileSync("node", [SCRIPT, "verify.log"], {
       cwd: worktree,
       encoding: "utf8",
-      env: {
-        ...process.env,
+      env: childEnvironment({
         QCMS_AGENT_SCRATCH_ROOT: root,
         QCMS_AGENT_LANE: "fix/396-reviewer-review",
-      },
+      }),
     });
     expect(exported.trim()).toBe(join(root, "fix-396-reviewer-review", "verify.log"));
 
@@ -378,8 +387,20 @@ describe("the lane override works the way the briefings spell it", () => {
         "-c",
         `QCMS_AGENT_LANE=fix-396-reviewer-review out=$(node ${SCRIPT} verify.log); printf '%s' "$out"`,
       ],
-      { cwd: worktree, encoding: "utf8", env: { ...process.env, QCMS_AGENT_SCRATCH_ROOT: root } },
+      { cwd: worktree, encoding: "utf8", env: childEnvironment({ QCMS_AGENT_SCRATCH_ROOT: root }) },
     );
     expect(viaPrefix.trim()).toBe(join(root, "fix-396-reviewer", "verify.log"));
+  });
+
+  it("hands no child the lane exported in the shell that runs the suite", () => {
+    const inherited = process.env["QCMS_AGENT_LANE"];
+    process.env["QCMS_AGENT_LANE"] = "lane-exported-by-the-seat";
+    try {
+      expect(childEnvironment()).not.toHaveProperty("QCMS_AGENT_LANE");
+      expect(childEnvironment({ QCMS_AGENT_LANE: "own" })["QCMS_AGENT_LANE"]).toBe("own");
+    } finally {
+      if (inherited === undefined) delete process.env["QCMS_AGENT_LANE"];
+      else process.env["QCMS_AGENT_LANE"] = inherited;
+    }
   });
 });
