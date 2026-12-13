@@ -36,11 +36,10 @@ describe("maxAgeFrom", () => {
     expect(maxAgeFrom("2026-07-20T12:00:01.900Z", now)).toBe(1);
   });
 
-  it("is 0 for an expiry already past", () => {
-    expect(maxAgeFrom("2026-07-20T11:59:59.000Z", now)).toBe(0);
-  });
-
-  it("falls back to the default when the expiry cannot be read", () => {
-    expect(maxAgeFrom("not-a-date", now)).toBe(DEFAULT_SESSION_MAX_AGE_SECONDS);
-  });
+  it.each(["2026-07-20T11:59:59.000Z", "2026-07-20T12:00:00.000Z", "not-a-date"])(
+    "falls back to the API's own TTL default rather than dropping the cookie for %s",
+    (expiresAt) => {
+      expect(maxAgeFrom(expiresAt, now)).toBe(DEFAULT_SESSION_MAX_AGE_SECONDS);
+    },
+  );
 });

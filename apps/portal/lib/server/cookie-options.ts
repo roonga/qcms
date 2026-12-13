@@ -15,15 +15,14 @@ export interface SessionCookieOptions {
 export const DEFAULT_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24;
 
 /**
- * SEC-2: the cookie's lifetime is the session's. The API fixes expiry from the session's
- * start, so what is left of it is what the cookie gets; a past expiry floors at 0, which
- * is a cookie the browser drops at once. The default stands in for an expiry that cannot
- * be read, where a 0 would end a session the API still holds.
+ * SEC-2: the cookie's lifetime is the session's own, which the API fixes from the
+ * session's start. The default stands in where the remainder is not a readable future
+ * instant, because the two clocks are the API's and this one's and a cookie dropped on
+ * arrival would end a session the API still holds; it is the API's own TTL default.
  */
 export function maxAgeFrom(expiresAt: string, now: Date): number {
-  const expiry = Date.parse(expiresAt);
-  if (Number.isNaN(expiry)) return DEFAULT_SESSION_MAX_AGE_SECONDS;
-  return Math.max(0, Math.floor((expiry - now.getTime()) / 1000));
+  const remaining = Math.floor((Date.parse(expiresAt) - now.getTime()) / 1000);
+  return remaining > 0 ? remaining : DEFAULT_SESSION_MAX_AGE_SECONDS;
 }
 
 export function sessionCookieOptions(

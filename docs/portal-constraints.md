@@ -354,9 +354,12 @@ that shape portal work directly:
   secrets.
 - **SEC-2's session cookie lives as long as the session and no longer** (issue #1079). The
   API fixes expiry from the session's start and returns it, and both entry routes set the
-  cookie's max age from what is left of it rather than from a fixed day. The respondent copy
-  says the same: a session ends a fixed time after it starts, not after a period of
-  inactivity.
+  cookie's max age from what is left of it rather than from a fixed day. The remainder is
+  measured against the portal's clock, not the API's, so a remainder that is not a readable
+  future instant falls back to the API's TTL default instead of to zero: a cookie dropped on
+  arrival would end a session the API still holds, and the API refuses an expired token
+  whatever the browser kept. The respondent copy says the same as the rule: a session ends a
+  fixed time after it starts, not after a period of inactivity.
 - **A secure link the portal could not check is reported as unchecked** (issue #1079). A
   5xx, a 429 or a network failure during redemption is `unavailable` and never `invalid`,
   because the portal has no verdict to forward; `CHALLENGE_REQUIRED` has its own screen while
