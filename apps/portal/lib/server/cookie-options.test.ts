@@ -37,9 +37,15 @@ describe("maxAgeFrom", () => {
   });
 
   it.each(["2026-07-20T11:59:59.000Z", "2026-07-20T12:00:00.000Z", "not-a-date"])(
-    "falls back to the API's own TTL default rather than dropping the cookie for %s",
+    "is nothing at all for %s, which is no lifetime to grant",
     (expiresAt) => {
-      expect(maxAgeFrom(expiresAt, now)).toBe(DEFAULT_SESSION_MAX_AGE_SECONDS);
+      expect(maxAgeFrom(expiresAt, now)).toBe(0);
     },
   );
+
+  // The flat default is still what a caller naming no lifetime gets.
+  it("is not the cookie's own default, which only an absent argument reaches", () => {
+    expect(sessionCookieOptions(true).maxAge).toBe(DEFAULT_SESSION_MAX_AGE_SECONDS);
+    expect(sessionCookieOptions(true, maxAgeFrom("not-a-date", now)).maxAge).toBe(0);
+  });
 });

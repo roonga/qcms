@@ -16,13 +16,12 @@ export const DEFAULT_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24;
 
 /**
  * SEC-2: the cookie's lifetime is the session's own, which the API fixes from the
- * session's start. The default stands in where the remainder is not a readable future
- * instant, because the two clocks are the API's and this one's and a cookie dropped on
- * arrival would end a session the API still holds; it is the API's own TTL default.
+ * session's start. A remainder that is not a readable future instant is no lifetime at
+ * all, so the cookie is written expired and the next request is a fresh entry.
  */
 export function maxAgeFrom(expiresAt: string, now: Date): number {
   const remaining = Math.floor((Date.parse(expiresAt) - now.getTime()) / 1000);
-  return remaining > 0 ? remaining : DEFAULT_SESSION_MAX_AGE_SECONDS;
+  return remaining > 0 ? remaining : 0;
 }
 
 export function sessionCookieOptions(

@@ -51,6 +51,15 @@ import {
 const INTERNAL_TOKEN_HEADER = "x-qcms-internal-token";
 const ADMIN_SESSION_HEADER = "x-qcms-admin-session";
 
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * How long a link or session minted here stays live: the gap between the suite's pinned
+ * clock and the real one the browser and portal run on, and then a day. The portal
+ * compares `expiresAt` with its own clock, and SEC-2 takes the cookie's max age from it.
+ */
+const LIVE_WINDOW_MS = Math.max(Date.now() - NOW.getTime(), 0) + 24 * ONE_HOUR_MS;
+
 /** The minimal shape of `@hono/node-server`'s returned server we depend on. */
 interface ClosableServer {
   close(callback?: (err?: Error) => void): void;
@@ -203,6 +212,9 @@ export async function startApiServer(): Promise<void> {
   });
 
   const env = buildEnv({
+    // A session minted on the pinned clock has to be live on the real one too, or the
+    // portal writes its cookie already expired (SEC-2) and the browser drops it.
+    QCMS_SESSION_TTL_MS: String(LIVE_WINDOW_MS),
     QCMS_INTERNAL_TOKEN: FIXED_INTERNAL_TOKEN,
     QCMS_APP_KEY: FIXED_APP_KEY,
     DATABASE_URL: testDb.connectionUri,
@@ -262,11 +274,10 @@ export async function startApiServer(): Promise<void> {
   const { slug: optionalLastStepSlug } = await seedOptionalLastStepForm(testDb.db);
 
   const nowMs = NOW.getTime();
-  const oneHour = 60 * 60 * 1000;
 
   const validToken = await mintInsuranceLink(testDb.db, config, formId, {
     linkId: "lnk_valid",
-    expiresAt: new Date(nowMs + oneHour),
+    expiresAt: new Date(nowMs + LIVE_WINDOW_MS),
   });
   const expiredToken = await mintInsuranceLink(testDb.db, config, formId, {
     linkId: "lnk_expired",
@@ -275,7 +286,7 @@ export async function startApiServer(): Promise<void> {
 
   const consumedToken = await mintInsuranceLink(testDb.db, config, formId, {
     linkId: "lnk_consumed",
-    expiresAt: new Date(nowMs + oneHour),
+    expiresAt: new Date(nowMs + LIVE_WINDOW_MS),
     oneTime: true,
   });
   const consumeRes = await app.request("/sessions/link", {
@@ -292,7 +303,7 @@ export async function startApiServer(): Promise<void> {
 
   const revokedToken = await mintInsuranceLink(testDb.db, config, formId, {
     linkId: "lnk_revoked",
-    expiresAt: new Date(nowMs + oneHour),
+    expiresAt: new Date(nowMs + LIVE_WINDOW_MS),
   });
   const adminSessionToken = await adminLogin(testDb.db);
   const revokeRes = await app.request(`/admin/forms/${formId}/links/lnk_revoked/revoke`, {
@@ -315,13 +326,13 @@ export async function startApiServer(): Promise<void> {
   });
   const closedFormToken = await mintInsuranceLink(testDb.db, config, closedFormId, {
     linkId: "lnk_closed_form",
-    expiresAt: new Date(nowMs + oneHour),
+    expiresAt: new Date(nowMs + LIVE_WINDOW_MS),
   });
 
   await releaseSeededVersionTo(testDb.db, formId, 1, "test");
   const testEnvironmentToken = await mintInsuranceLink(testDb.db, config, formId, {
     linkId: "lnk_test_env",
-    expiresAt: new Date(nowMs + oneHour),
+    expiresAt: new Date(nowMs + LIVE_WINDOW_MS),
     environment: "test",
   });
 
