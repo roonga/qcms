@@ -9,5 +9,5 @@ export function availabilityText(
 ): string {
   const word = t(`forms.status.${status}`);
   if (status === "unreleased" || releasedVersion == null) return word;
-  return `${word}, ${t("forms.status.liveVersion", { version: releasedVersion })}`;
+  return t("forms.status.withLiveVersion", { status: word, version: releasedVersion });
 }

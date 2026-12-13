@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PublishWizard } from "./publish-wizard.tsx";
 import { ReleasePanel } from "./release-panel.tsx";
+import { VersionHistory } from "./version-history.tsx";
 import { environmentLabel } from "../../lib/environment.ts";
 import { availabilityText } from "../../lib/forms/availability.ts";
 import type { ReleaseReview, ReviewTarget } from "../../lib/forms/release-candidate.ts";
@@ -213,11 +214,58 @@ describe("a promotion started from a live row", () => {
   });
 });
 
+describe("a promotion link naming a destination the review refuses", () => {
+  it("leaves every destination unchosen rather than checking a blocked one", async () => {
+    render(
+      wizard({
+        targets: [
+          target("test", { promotableFrom: [] }),
+          target("prod", {
+            promotableFrom: ["test"],
+            blockers: [{ code: "TEST_RELEASE_REQUIRED", requiresAnyOf: ["test"] }],
+          }),
+        ],
+        confirm: vi.fn<Parameters<typeof PublishWizard>[0]["confirm"]>(),
+        workingEnvironment: "prod",
+      }),
+    );
+
+    await screen.findByTestId("qcms-publish-destinations");
+    for (const checkbox of screen.getAllByRole("checkbox")) {
+      expect((checkbox as HTMLInputElement).checked).toBe(false);
+    }
+  });
+});
+
+describe("a version table whose release read failed", () => {
+  it("says could not be read in both release columns instead of Nowhere", () => {
+    render(
+      <VersionHistory
+        formId="frm_intake"
+        versions={[
+          {
+            version: 1,
+            publishedAt: "2026-10-01T00:00:00.000Z",
+            compilerVersion: "0.4.0",
+            a2uiSpecVersion: "1.0.0",
+            semanticsVersion: "1",
+            publishedBy: null,
+          },
+        ]}
+        definitionsByVersion={{}}
+        releasesUnread
+      />,
+    );
+    const row = screen.getByRole("row", { name: /v1/u });
+    expect(within(row).getAllByText(t("forms.releases.unread"))).toHaveLength(2);
+    expect(within(row).queryByText(t("forms.history.releasedNowhere"))).toBeNull();
+    expect(within(row).queryByText(t("forms.versions.availableNowhere"))).toBeNull();
+  });
+});
+
 describe("availability beside the live version", () => {
   it("names the version for Open and Closed, and stands alone for Not live", () => {
-    expect(availabilityText("open", 3)).toBe(
-      `${t("forms.status.open")}, ${t("forms.status.liveVersion", { version: 3 })}`,
-    );
+    expect(availabilityText("open", 3)).toBe("Open, v3 live");
     expect(availabilityText("closed", 1)).toContain(t("forms.status.closed"));
     expect(availabilityText("unreleased", null)).toBe(t("forms.status.unreleased"));
     expect(availabilityText("open", undefined)).toBe(t("forms.status.open"));

@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+
 import type { CompiledForm } from "@roonga/qcms-a2ui-compiler";
 import {
   FormId,
   QuestionId,
   SessionId,
+  parseFormDefinition,
   parseQuestionDefinition,
   type FormDefinition,
   type QuestionRef,
@@ -18,6 +21,7 @@ import {
   getForm,
   getQuestionVersion,
   getReleasedVersion,
+  insertFormVersion,
   listFormReleases,
   listFormVersions,
   listQuestionVersions,
@@ -279,9 +283,7 @@ describe("the derivation boundary (issue #994 review)", () => {
     expect(await libraryIdsIn(db2)).toEqual([String(TAKEN)]);
   });
 
-  it("reseeds every question under the id it had (R6)", async () => {
-    // The operator's question still holds its corpus id, so the form stays unpublished and
-    // unreleased, which is the only state `clear` can still take apart.
+  it("reseeds every question under the id it had, and still refuses the form (R6)", async () => {
     await expect(seed(db2)).rejects.toBeInstanceOf(PublishRefused);
     const { questionIds } = seededIds();
     expect(await libraryIdsIn(db2)).toEqual(questionIds.map(String).sort());
@@ -302,5 +304,69 @@ describe("the derivation boundary (issue #994 review)", () => {
     expect(clearReportLines(outcome).join("\n")).toContain("this seed writes at most 2");
     expect(await getForm(db2, seededIds().formId)).toBeUndefined();
     expect(await libraryIdsIn(db2)).toEqual([String(edited), String(TAKEN)].sort());
+  });
+});
+
+// Its own database: the state an earlier seed left, the form published and released nowhere,
+// is the one `clear` can still take apart, and a release row can never be deleted after.
+describe("a seeded form released nowhere (a stack an earlier seed wrote)", () => {
+  let earlierDb: TestDb;
+  let db3: Db;
+
+  beforeAll(async () => {
+    earlierDb = await startTestDb();
+    db3 = earlierDb.db;
+  }, CONTAINER_BOOT_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await earlierDb.teardown();
+  });
+
+  async function publishUnreleased(): Promise<FormId> {
+    const repository = new URL("../../../", import.meta.url);
+    const read = (path: string): unknown =>
+      JSON.parse(readFileSync(new URL(path, repository), "utf8"));
+    const parsed = parseFormDefinition(read("apps/api/scripts/fixtures/sample-library-form.json"));
+    if (!parsed.ok) throw new Error("the form fixture did not parse");
+    const definition = parsed.value;
+    const compiled = read("apps/api/scripts/fixtures/sample-library.a2ui.json") as CompiledForm;
+    await createForm(db3, {
+      workspaceId: SEED_WORKSPACE_ID,
+      formId: definition.formId,
+      slug: FORM_SLUG,
+      defaultLocale: definition.defaultLocale,
+    });
+    await insertFormVersion(db3, {
+      appearance: null,
+      formId: definition.formId,
+      definition,
+      compiled,
+      compilerVersion: compiled.compilerVersion,
+      a2uiSpecVersion: compiled.a2uiSpecVersion,
+      semanticsVersion: "1",
+    });
+    return definition.formId;
+  }
+
+  it("clears it: deletes the form and its version", async () => {
+    const formId = await publishUnreleased();
+    expect(await clearBlockers(db3, formId)).toEqual([]);
+
+    const outcome = await clear(db3);
+
+    expect(outcome.forms).toBe(1);
+    expect(outcome.formVersions).toBe(1);
+    expect(await getForm(db3, formId)).toBeUndefined();
+    expect(await listFormVersions(db3, formId)).toHaveLength(0);
+  });
+
+  it("resets it: clears, then seeds and releases v1 to prod again", async () => {
+    const formId = await publishUnreleased();
+
+    await reset(db3);
+
+    expect(await listFormVersions(db3, formId)).toHaveLength(1);
+    expect((await getReleasedVersion(db3, formId, SEED_ENVIRONMENT))?.version).toBe(1);
+    expect(await libraryIdsIn(db3)).toEqual(seededIds().questionIds.map(String).sort());
   });
 });

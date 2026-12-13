@@ -11,12 +11,17 @@ export const ENVIRONMENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 /** Mirror the API wire vocabulary without importing across deployables. */
 const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/;
 
+/** True for a name the API's environment vocabulary could hold. */
+export function isEnvironmentName(raw: string | undefined): raw is string {
+  return raw !== undefined && ENVIRONMENT_NAME.test(raw);
+}
+
 /** Stale names fall back to prod instead of poisoning every API request. */
 export function parseEnvironment(
   raw: string | undefined,
   available: readonly string[],
 ): string | undefined {
-  if (raw === undefined || !ENVIRONMENT_NAME.test(raw)) return undefined;
+  if (!isEnvironmentName(raw)) return undefined;
   return available.includes(raw) ? raw : undefined;
 }
 

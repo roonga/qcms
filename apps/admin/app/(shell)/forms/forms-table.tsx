@@ -69,7 +69,7 @@ export function FormsTable({
                   </span>
                 </th>
                 <td className="qcms-cell--drop">{form.defaultLocale}</td>
-                <td>
+                <td data-availability={form.status}>
                   {availabilityText(form.status, form.releasedVersion)}
                   {readOnly(form) && (
                     <>

@@ -5,9 +5,10 @@ import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { publishChangesFor } from "@/components/forms/publish-changes";
 import { HeldPublishPanel } from "@/components/forms/held-publish-panel";
-import { PublishWizard, type PublishPrefill } from "@/components/forms/publish-wizard";
+import { PublishWizard } from "@/components/forms/publish-wizard";
 import { builderFormName } from "@/lib/forms/build-access";
 import { publishReturnHref } from "@/lib/forms/build-return";
+import { prefillFrom, type QueryValue } from "@/lib/forms/publish-prefill";
 import { heldPublishViews } from "@/lib/forms/held-publish";
 import { canFreezeDraft, freezeSummary } from "@/lib/forms/publish";
 import { changesSincePublish } from "@/lib/forms/assist-diff";
@@ -30,30 +31,6 @@ import {
 } from "../../actions";
 
 const PROD = "prod";
-
-const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/u;
-
-type QueryValue = string | string[] | undefined;
-
-function single(value: QueryValue): string | undefined {
-  return typeof value === "string" ? value : undefined;
-}
-
-/* A promotion link names a published version and two environments; anything else opens the wizard plain. */
-function prefillFrom(
-  query: Record<string, QueryValue>,
-  versions: readonly number[],
-): PublishPrefill | undefined {
-  const version = Number(single(query["version"]));
-  if (!versions.includes(version)) return undefined;
-  const environment = (name: string | undefined) =>
-    name !== undefined && ENVIRONMENT_NAME.test(name) ? name : undefined;
-  return {
-    version,
-    from: environment(single(query["from"])),
-    to: environment(single(query["to"])),
-  };
-}
 
 /* The stored draft is the one a request still bound to it would publish. */
 function draftSubject(form: FormDetail, base: DraftForm | null | undefined): string {

@@ -758,8 +758,8 @@ export const messages = {
   "forms.status.open": "Open",
   "forms.status.closed": "Closed",
   "forms.status.unreleased": "Not live",
-  /** Beside Open or Closed, so the availability names which version it applies to. */
-  "forms.status.liveVersion": "v{version} live",
+  /** Open or Closed with the version it applies to. */
+  "forms.status.withLiveVersion": "{status}, v{version} live",
   "forms.draft.present": "Unpublished draft",
   "forms.draft.none": "No draft",
   "forms.version.none": "Never published",
@@ -1379,7 +1379,7 @@ export const messages = {
     "The proposed questions no longer fit the question library or the draft, so nothing was saved. Ask the assistant to propose them again.",
 
   "forms.error.sourceNotServing":
-    "The environment named as where this came from is no longer serving this version. Review again and publish from where it is live now.",
+    "This version is no longer live in the environment named as where it came from. Review again and publish from where it is live now.",
   "forms.error.alreadyLive": "This version is already live there. Nothing changed.",
   "forms.error.approverIsAuthor":
     "You froze this version, so another person with Publish forms in production publishes it.",
@@ -1600,7 +1600,7 @@ export const messages = {
   "forms.publish.destinations.evidence":
     "Satisfied by v{version} having been live in {environment}.",
   "forms.publish.review.source":
-    "Recorded as published from {environment}, which is serving v{version} now.",
+    "Recorded as published from {environment}, where v{version} is live now.",
   "forms.publish.review.otherEnvironment":
     "You are working in {current}, and this publishes to {environments}.",
   "forms.publish.destinations.pickOne": "Choose at least one destination.",
@@ -1719,7 +1719,7 @@ export const messages = {
   "forms.workflow.release": "Publish v{version} to {environment}",
   "forms.workflow.publishedForm": "Published form",
   "forms.workflow.sourceCandidate":
-    "Recorded as published from {environment}, which is serving v{version} now.",
+    "Recorded as published from {environment}, where v{version} is live now.",
   "forms.workflow.firstRelease": "v{version} will be the first version live in {environment}.",
   "forms.workflow.replacesVersion": "v{version} will replace v{current} in {environment}.",
   "forms.workflow.reviewLoading": "Loading the stored content of v{version}...",

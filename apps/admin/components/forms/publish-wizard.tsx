@@ -136,13 +136,6 @@ export interface PublishReturn {
   readonly toBuilder: boolean;
 }
 
-/** A promotion started from a live row: the version, where it is live, and where it goes. */
-export interface PublishPrefill {
-  readonly version: number;
-  readonly from?: string | undefined;
-  readonly to?: string | undefined;
-}
-
 function PublishResult({
   formId,
   state,

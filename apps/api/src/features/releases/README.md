@@ -95,7 +95,8 @@ carries the version forward and is never one.
 `fromEnvironment` records the path a version took, so a recorded source must be **serving
 that exact version** when the release commits. The single release, the batch and the
 combined publish all refuse anything else with `409 SOURCE_NOT_SERVING`, inside the
-transaction that writes the row; a version frozen in the same act is served nowhere, so it
+transaction that writes the row and under the form lock every release of the form takes, so
+no other release can change the source between the check and the commit; a version frozen in the same act is served nowhere, so it
 takes no source. The review reports `promotableFrom` per destination, the other
 environments serving the version now, so a client offers only valid sources.
 

@@ -188,9 +188,8 @@ test("publishes a version to an environment and records it (task 065)", async ({
   await expect(now.locator('tr[data-environment="prod"] td[data-availability]')).toHaveText(
     "Not live",
   );
-  await expect(page.getByText("Availability: Not live")).toBeVisible();
+  await expect(page.getByText("Availability: Not live", { exact: true })).toBeVisible();
 
-  // Promote from the live test row: the version, the source and the destination arrive filled in.
   await now
     .locator('tr[data-environment="test"]')
     .getByRole("link", { name: `Publish v1 to ${environmentLabel("prod")}` })
@@ -211,7 +210,7 @@ test("publishes a version to an environment and records it (task 065)", async ({
   await page.goto(`/forms/${formId}/versions`);
   await expect(now.locator('tr[data-environment="prod"]')).toContainText("v1");
   await expect(now.locator('tr[data-environment="prod"] td[data-availability]')).toHaveText("Open");
-  await expect(page.getByText("Availability: Open")).toBeVisible();
+  await expect(page.getByText("Availability: Open, v1 live", { exact: true })).toBeVisible();
 
   await expect(now.locator('tr[data-environment="test"]')).toContainText("v1");
 

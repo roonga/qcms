@@ -288,15 +288,34 @@ async function seedKitchenSink({ handle, db, core }) {
   await releaseKitchenSink({ handle, db, core });
 }
 
-/** A published version is served nowhere until it is released, so `/f/<slug>` needs this. */
+/**
+ * A published version is served nowhere until it is released, so `/f/<slug>` needs this. It
+ * repeats `recordRelease`'s two writes, the row and its `form.released` event in one
+ * transaction, because this script loads the built db package and not the API.
+ */
 async function releaseKitchenSink({ handle, db, core }) {
   const formId = core.FormId.parse(FORM_ID);
   if ((await db.getReleasedVersion(handle, formId, "prod")) !== undefined) return;
-  await db.insertFormRelease(handle, {
-    formId,
-    environment: "prod",
-    version: 1,
-    releasedBy: "usr_dev_seed",
+  await handle.transaction(async (tx) => {
+    const release = await db.insertFormRelease(tx, {
+      formId,
+      environment: "prod",
+      version: 1,
+      releasedBy: "usr_dev_seed",
+    });
+    await db.enqueueInEnvironment(tx, "prod", {
+      eventType: "form.released",
+      payload: {
+        formId: release.formId,
+        version: release.version,
+        environment: release.environment,
+        fromEnvironment: null,
+        releasedBy: release.releasedBy,
+        releasedAt: release.releasedAt.toISOString(),
+        approvedBy: null,
+        closed: release.closed,
+      },
+    });
   });
   log(`released ${FORM_ID} v1 to prod.`);
 }

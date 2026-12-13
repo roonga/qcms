@@ -24,6 +24,7 @@ import {
   insertSecureLink,
   listFormReleases,
   listFormVersions,
+  lockForm,
   publishQuestionVersion,
   setRequireSecondApprover,
   schema,
@@ -504,6 +505,48 @@ describe("promotion provenance, rollback and the named releaser (issue #1085)", 
       fromEnvironment: "test",
     });
     expect(current.status).toBe(200);
+  });
+
+  it("rechecks the source after a release into it that held the form lock first", async () => {
+    const { formId } = await seedForm("lockedsource", 2);
+    await post(`/forms/${formId}/releases`, { environment: "test", version: 1 });
+
+    let finish!: () => void;
+    const held = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let locked!: () => void;
+    const holding = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const writer = control.transaction(async (tx) => {
+      await lockForm(tx, formId);
+      await insertFormRelease(tx, {
+        formId,
+        environment: "test",
+        version: 2,
+        releasedBy: adminUserId,
+      });
+      locked();
+      await held;
+    });
+    await holding;
+
+    const promotion = post(`/forms/${formId}/releases`, {
+      environment: "prod",
+      version: 1,
+      fromEnvironment: "test",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    finish();
+    await writer;
+
+    const res = await promotion;
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "SOURCE_NOT_SERVING",
+    );
+    expect(await getReleasedVersion(control, formId, "prod")).toBeUndefined();
   });
 
   it("marks a rollback only for a version the environment served before", async () => {
