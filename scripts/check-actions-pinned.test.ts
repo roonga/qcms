@@ -309,6 +309,7 @@ const SPELLINGS: [name: string, replacement: string][] = [
 /** Reject obfuscated keys rather than skipping them; a shape-based reader cannot safely classify them. */
 const ADVERSARIAL_SPELLINGS: [name: string, replacement: string][] = [
   ["a tagged key", String.raw`      - !!str uses: evil/action@v1`],
+  ["a verbatim-tagged key", String.raw`      - !<tag:yaml.org,2002:str> uses: evil/action@v1`],
   ["an anchored and tagged key", String.raw`      - &a !!str uses: evil/action@v1`],
   // YAML decodes `\x75` to `u`, so this is `uses` spelled past any textual comparison. The
   // reader refuses a double-quoted key carrying a backslash rather than implementing YAML's

@@ -672,8 +672,9 @@ export const ENV_REFERENCE = [
     name: "QCMS_ADMIN_NAME",
     process: "api",
     requirement: "optional",
-    fallback: "the email local part",
-    description: "Display name for the bootstrapped administrator.",
+    fallback: "Administrator",
+    description:
+      "Display name for the bootstrapped administrator. The CLI omits it when unset and the bootstrap helper supplies the fallback.",
   },
 
   {

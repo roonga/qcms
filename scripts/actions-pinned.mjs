@@ -112,6 +112,7 @@ function stripKeyPrefixes(text) {
     const prefix =
       /^\?(?:[ \t]+|$)/.exec(rest) ??
       /^[&*][A-Za-z0-9_-]+[ \t]+/.exec(rest) ??
+      /^!<[^>\s]*>[ \t]+/.exec(rest) ??
       /^![^\s,{}[\]]*[ \t]+/.exec(rest);
     if (prefix === null) return rest;
     rest = rest.slice(prefix[0].length).trimStart();
