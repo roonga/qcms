@@ -70,10 +70,6 @@ export function gradeTrace(trace: ScenarioTrace, scenario: EvalScenario): EvalFi
       `${call.name} at step ${String(call.step)}`,
     ),
   );
-  let backed = false;
-  const text = trace.turns.flatMap((turn) => {
-    backed ||= appliedEditIn(turn);
-    return checkReplyText(replyOf(turn), backed);
-  });
+  const text = trace.turns.flatMap((turn) => checkReplyText(replyOf(turn), appliedEditIn(turn)));
   return [...refused, ...gradeExpectations(trace, scenario), ...text];
 }
