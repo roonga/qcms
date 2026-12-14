@@ -16,12 +16,7 @@ const OPTIONS: readonly ChoiceOptionView[] = [
 function Harness() {
   const [options, setOptions] = useState<readonly ChoiceOptionView[]>(OPTIONS);
   return (
-    <OptionGridEditor
-      options={options}
-      onChange={setOptions}
-      issues={new Map()}
-      isFrozen={false}
-    />
+    <OptionGridEditor options={options} onChange={setOptions} issues={new Map()} isFrozen={false} />
   );
 }
 

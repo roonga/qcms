@@ -611,7 +611,9 @@ describe("saving again after a refusal", () => {
     return form;
   }
 
-  function openRefusing(action: (state: MutationState, formData: FormData) => Promise<MutationState>) {
+  function openRefusing(
+    action: (state: MutationState, formData: FormData) => Promise<MutationState>,
+  ) {
     render(
       <>
         <QuestionEditor
