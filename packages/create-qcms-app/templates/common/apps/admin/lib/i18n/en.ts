@@ -3567,7 +3567,7 @@ export const messages = {
   "site.requests.kind.demote": "Demote Site administrator",
   "site.requests.kind.disable": "Disable account",
   "site.requests.kind.reset": "Reset sign-in",
-  "site.requests.kind.selfGrant": "Access asked for by its holder",
+  "site.requests.kind.selfGrant": "Give themselves access",
   "site.requests.kind.secondApprovalOff": "Turn Second approval off",
   "site.requests.kind.moveForm": "Move a form",
   "site.requests.scope.site": "Site",
