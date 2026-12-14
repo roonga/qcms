@@ -46,6 +46,7 @@ describe("query helper import surface", () => {
     "getWorkspaceForShare",
     "getWorkspaceForUpdate",
     "lockSharedAndWorkspace",
+    "lockWorkspacesForShare",
     "getWorkspaceBySlug",
     "getSharedWorkspace",
     "setWorkspaceShared",
