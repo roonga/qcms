@@ -229,6 +229,63 @@ describe("the workspace list narrowed to the caller's own", () => {
     expect(full["requireSecondApprover"]).toBe(false);
     expect(full["forms"]).toBe(0);
     expect(full["questions"]).toBe(0);
+    expect(full["administrators"]).toContainEqual({
+      userId: administrator.userId,
+      email: administrator.email,
+      name: "Test list-reduced-admin",
+      counts: true,
+    });
+  });
+
+  it("names each workspace's administration only to a caller who administers it", async () => {
+    const mine = await createWorkspace("list-admins-mine");
+    const theirs = await createWorkspace("list-admins-theirs");
+    const administrator = await seedAdminSession(testDb.db, {
+      label: "list-admins-mine-admin",
+      workspaceId: mine,
+      grants: [],
+    });
+    const stranger = await seedAdminSession(testDb.db, {
+      label: "list-admins-theirs-admin",
+      workspaceId: theirs,
+      grants: [],
+    });
+
+    const rows = await listedRows(administrator.token);
+    expect(rows.map((row) => row["workspaceId"])).toEqual([mine]);
+    const named = rows[0]?.["administrators"] as { userId: string }[];
+    expect(named.map((entry) => entry.userId)).toContain(administrator.userId);
+    expect(named.map((entry) => entry.userId)).not.toContain(stranger.userId);
+  });
+
+  it("marks an administrator that administers nothing, and the claim stays in the list", async () => {
+    const workspaceId = await createWorkspace("list-admins-counts");
+    const active = await seedAdminSession(testDb.db, {
+      label: "list-counts-active",
+      workspaceId,
+      grants: [],
+    });
+    const unclaimed = await seedAdminSession(testDb.db, {
+      label: "list-counts-unclaimed",
+      workspaceId,
+      grants: [],
+      claimed: false,
+    });
+    const disabled = await seedAdminSession(testDb.db, {
+      label: "list-counts-disabled",
+      workspaceId,
+      grants: [],
+      disabledAt: new Date("2026-07-01T00:00:00.000Z"),
+    });
+
+    const row = (await listedRows(active.token)).find(
+      (entry) => entry["workspaceId"] === workspaceId,
+    );
+    const named = row?.["administrators"] as { userId: string; counts: boolean }[];
+    const counts = new Map(named.map((entry) => [entry.userId, entry.counts]));
+    expect(counts.get(active.userId)).toBe(true);
+    expect(counts.get(unclaimed.userId)).toBe(false);
+    expect(counts.get(disabled.userId)).toBe(false);
   });
 
   it("refuses the list to an account holding nothing anywhere", async () => {

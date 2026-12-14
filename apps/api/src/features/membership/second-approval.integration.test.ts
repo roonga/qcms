@@ -847,6 +847,22 @@ describe("the Requests row and Site configuration list", () => {
     );
   });
 
+  it("narrows to one kind, and refuses the kind this list never carries", async () => {
+    const { workspaceId, a } = await ruledWorkspace();
+    const off = await requestIdOf(await setSwitch(a, workspaceId, false));
+    const ids = async (query: string): Promise<string[]> =>
+      (
+        (await (await as(site, "GET", `/approval-requests${query}`)).json()) as {
+          requests: { requestId: string }[];
+        }
+      ).requests.map((request) => request.requestId);
+
+    expect(await ids("?kind=second-approval-off")).toContain(off);
+    expect(await ids("?kind=promote")).not.toContain(off);
+    const refused = await as(site, "GET", "/approval-requests?kind=draft-publish");
+    expect(refused.status, await refused.clone().text()).toBe(400);
+  });
+
   it("is not readable or decidable by a publisher", async () => {
     const { workspaceId, a } = await ruledWorkspace();
     const holder = await publisher(workspaceId);

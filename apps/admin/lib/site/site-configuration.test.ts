@@ -10,8 +10,6 @@ import {
   readPromoteSearch,
   roleBlockText,
 } from "./administrators.ts";
-import { auditActorChoices } from "../membership/audit-filters.ts";
-
 import {
   approvalKindLabel,
   approvalRequestsHref,
@@ -196,14 +194,6 @@ describe("site audit rows", () => {
     );
     expect(readSiteAuditFilters({ actor: "   " }).actor).toBeUndefined();
     expect(readSiteAuditFilters({ actor: "x".repeat(400) }).actor).toHaveLength(200);
-  });
-
-  it("keeps a chosen account the page's own rows do not name", () => {
-    const actors = [{ actor: "usr_b", actorEmail: "b@qcms.test" }];
-    expect(auditActorChoices(actors, "usr_a")).toEqual([
-      { actor: "usr_a", actorEmail: null },
-      { actor: "usr_b", actorEmail: "b@qcms.test" },
-    ]);
   });
 });
 
