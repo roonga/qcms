@@ -1,8 +1,10 @@
 import { render as renderClient } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { resetQuestionPanel } from "../../lib/questions/editor-bridge.ts";
 import { questionPanels } from "../../lib/questions/panels.ts";
 import { QuestionNavigator } from "./question-navigator.tsx";
 import type {
@@ -154,5 +156,62 @@ describe("the question navigator's markup", () => {
 
   it("badges no panel before a save has been refused", () => {
     expect(render()).not.toContain("data-issues");
+  });
+});
+
+/* A replaceState that changes the hash alone is a history traversal: the router answers it from the tree
+   the entry recorded, which is older than the last save, and the preview reverts to the version before it. */
+describe("opening a panel from its row", () => {
+  async function clickRow(
+    at: "content" | "constraints",
+    selected: "content" | "constraints",
+  ): Promise<{ calls: number; close: () => void }> {
+    const write = vi.spyOn(window.history, "replaceState");
+    const user = userEvent.setup();
+    const { container, unmount } = renderClient(
+      <QuestionNavigator
+        questionId="q_smoking_status"
+        versions={VERSIONS}
+        selected={3}
+        panels={PANELS}
+        panel={selected}
+      />,
+    );
+    const row = container.querySelector<HTMLElement>(`[data-nav-panel="${at}"]`);
+    expect(row).toBeTruthy();
+    await user.click(row as HTMLElement);
+    const calls = write.mock.calls.length;
+    return {
+      calls,
+      close: () => {
+        write.mockRestore();
+        unmount();
+        resetQuestionPanel();
+      },
+    };
+  }
+
+  it("names the panel and its section in one write", async () => {
+    window.history.replaceState(null, "", "/questions/q_smoking_status?v=3&panel=content");
+
+    const { calls, close } = await clickRow("constraints", "content");
+
+    expect(calls).toBe(1);
+    expect(window.location.search).toBe("?v=3&panel=constraints");
+    expect(window.location.hash).toBe("#panel-constraints");
+    close();
+  });
+
+  it("writes nothing when the open panel's own row is clicked", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/questions/q_smoking_status?v=3&panel=constraints#panel-constraints",
+    );
+
+    const { calls, close } = await clickRow("constraints", "constraints");
+
+    expect(calls).toBe(0);
+    close();
   });
 });

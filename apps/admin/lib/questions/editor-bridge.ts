@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import { PANEL_PARAM, type QuestionPanel, type QuestionPanelId } from "./panels.ts";
+import { PANEL_PARAM, type QuestionPanel, type QuestionPanelId, panelAnchorId } from "./panels.ts";
 
 // The rail and editor are separate React trees sharing this module; the editor retains document ownership.
 // Use the server-resolved panel until the reader chooses one to keep SSR and hydration aligned.
@@ -59,7 +59,8 @@ function getNothing(): undefined {
 }
 
 // Use replaceState to preserve unsaved editor state without a server rerender or a Back entry per panel.
-// Keep the version parameter when changing panels so the address still names the edited version.
+// Keep the version parameter when changing panels so the address still names the edited version, and
+// address the open panel's own section.
 export function chooseQuestionPanel(panel: QuestionPanelId): void {
   if (chosen !== panel) {
     chosen = panel;
@@ -67,7 +68,14 @@ export function chooseQuestionPanel(panel: QuestionPanelId): void {
   }
   const url = new URL(window.location.href);
   url.searchParams.set(PANEL_PARAM, panel);
-  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  url.hash = panelAnchorId(panel);
+  const address = `${url.pathname}${url.search}${url.hash}`;
+  if (address === `${window.location.pathname}${window.location.search}${window.location.hash}`)
+    return;
+  /* One write, carrying the panel and its section: a replaceState that changes the hash alone is read
+     as a history traversal and answered from the tree the entry recorded, which is older than the last
+     save, so the preview would then show the version from before it. */
+  window.history.replaceState(null, "", address);
 }
 
 // Module state outlives the route; clear the selection on unmount so another question or version uses its own address.

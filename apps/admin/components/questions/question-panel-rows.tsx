@@ -49,9 +49,6 @@ export function QuestionPanelRows({
                 // Native fragment navigation would move focus off this row onto the panel.
                 event.preventDefault();
                 chooseQuestionPanel(panel.id);
-                const url = new URL(window.location.href);
-                url.hash = panel.anchorId;
-                window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
               }}
             >
               <span className="qcms-navigator__line">
