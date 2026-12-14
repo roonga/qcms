@@ -81,13 +81,7 @@ async function enrolAfterClaim(
 }
 
 type ClaimMarker =
-  | "linkRefused"
-  | "error"
-  | "throttled"
-  | "mismatch"
-  | "compromised"
-  | "weak"
-  | "passwordIncorrect";
+  "linkRefused" | "error" | "throttled" | "mismatch" | "compromised" | "weak" | "passwordIncorrect";
 
 /**
  * Retyping fixes a mismatch and a refused password, so those three keep the token and the

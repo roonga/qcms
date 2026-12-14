@@ -36,7 +36,11 @@ export function CopyButton({
       <Button variant="secondary" size="sm" onPress={copy}>
         {t(action)}
       </Button>
-      <p aria-live="polite" data-testid={statusTestId} className="text-sm text-(--color-text-muted)">
+      <p
+        aria-live="polite"
+        data-testid={statusTestId}
+        className="text-sm text-(--color-text-muted)"
+      >
         {note}
       </p>
     </div>
