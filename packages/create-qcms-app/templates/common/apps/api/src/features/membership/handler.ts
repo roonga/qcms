@@ -279,10 +279,9 @@ function refuseLastAdministrator(
 }
 
 /**
- * Which act a suspension answers to. The suspension itself records only its performer, so
- * the act is read from the newest sign-in link the account was sent: a reset and a
- * reactivation each issue one, and whichever is newest is the act that is still owed a
- * re-confirmation.
+ * Which act a suspension answers to. The suspension records only its performer, so the act is
+ * read from the newest sign-in link the account was sent: a reset and a reactivation each issue
+ * one, and the newest is the act still owed a re-confirmation.
  */
 function suspensionReason(purpose: string | undefined): "reset" | "reactivated" | null {
   return purpose === "reset" || purpose === "reactivated" ? purpose : null;

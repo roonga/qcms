@@ -1137,9 +1137,7 @@ describe("the directory (criterion 57)", { timeout: CLAIM_TIMEOUT_MS }, () => {
       accounts: { userId: string; workspaces: { workspaceId: string; name: string }[] }[];
     };
     expect(accounts[0]?.userId).toBe(holder.userId);
-    expect(accounts[0]?.workspaces).toEqual([
-      { workspaceId, name: workspace?.name ?? "" },
-    ]);
+    expect(accounts[0]?.workspaces).toEqual([{ workspaceId, name: workspace?.name ?? "" }]);
 
     const alone = await createAccount("no.workspace.column@example.test");
     const empty = (await (

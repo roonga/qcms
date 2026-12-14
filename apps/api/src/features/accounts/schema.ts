@@ -64,9 +64,7 @@ export const AccountDetailView = AccountView.extend({
   linkDelivery: z.enum(SIGN_IN_LINK_DELIVERIES).nullable(),
 }).openapi("AccountDetailView");
 
-export const AccountResponse = z
-  .object({ account: AccountDetailView })
-  .openapi("AccountResponse");
+export const AccountResponse = z.object({ account: AccountDetailView }).openapi("AccountResponse");
 
 /** The workspaces one account belongs to, by membership or by a group it holds. */
 const AccountWorkspaceView = z.object({ workspaceId: z.string(), name: z.string() });

@@ -1,5 +1,6 @@
 ---
 "@roonga/qcms-db": minor
+"create-qcms-app": patch
 ---
 
 Add the batched reads the Site configuration lists need, so each screen costs one query per
@@ -19,3 +20,6 @@ own.
 `AccessGroupHolderRow` now carries `suspendedBy`, the account that performed the reset or
 reactivation. It never re-confirms what it suspended, so a reader needs it to tell a refused
 re-confirmation from an offered one before the route answers.
+
+The scaffolded admin and API carry the same list fields, columns and filters, so a new app
+starts with the Site configuration screens the repository ships.

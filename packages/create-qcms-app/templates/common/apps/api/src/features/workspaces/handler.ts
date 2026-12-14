@@ -201,7 +201,10 @@ export function makeListWorkspacesHandler(
     for (const row of rows) {
       workspaces.push(
         administers.has(row.id)
-          ? { ...(await workspaceView(deps, row)), administrators: administrators.get(row.id) ?? [] }
+          ? {
+              ...(await workspaceView(deps, row)),
+              administrators: administrators.get(row.id) ?? [],
+            }
           : workspaceIdentity(row),
       );
     }

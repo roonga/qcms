@@ -109,9 +109,7 @@ export async function listSiteAudit(
   const where = and(
     options.kind === undefined ? undefined : eq(siteAudit.kind, options.kind),
     options.actor === undefined ? undefined : eq(siteAudit.actor, options.actor),
-    options.workspaceId === undefined
-      ? undefined
-      : eq(siteAudit.workspaceId, options.workspaceId),
+    options.workspaceId === undefined ? undefined : eq(siteAudit.workspaceId, options.workspaceId),
   );
 
   const rows = await exec

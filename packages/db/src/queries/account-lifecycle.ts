@@ -11,10 +11,7 @@ import {
   authUser,
   authVerification,
 } from "../schema/control/auth.js";
-import {
-  signInLinks,
-  type SignInLinkDelivery,
-} from "../schema/control/sign-in-links.js";
+import { signInLinks, type SignInLinkDelivery } from "../schema/control/sign-in-links.js";
 import { suspensionMarkers } from "../schema/control/suspension-markers.js";
 import { SITE_ADMINISTRATOR_ROLE } from "./auth.js";
 import type { Executor } from "./executor.js";

@@ -35,8 +35,20 @@ const VIEWERS: AccessGroup = {
   environments: ["prod"],
   externalGroupId: null,
   holders: [
-    { userId: "aiko", email: "aiko@example.test", suspended: true, suspendedBy: null, suspendedReason: null },
-    { userId: "priya", email: "priya@example.test", suspended: false, suspendedBy: null, suspendedReason: null },
+    {
+      userId: "aiko",
+      email: "aiko@example.test",
+      suspended: true,
+      suspendedBy: null,
+      suspendedReason: null,
+    },
+    {
+      userId: "priya",
+      email: "priya@example.test",
+      suspended: false,
+      suspendedBy: null,
+      suspendedReason: null,
+    },
   ],
 };
 
@@ -46,7 +58,15 @@ const AUTHORS: AccessGroup = {
   roles: ["forms.editor"],
   environments: [],
   externalGroupId: null,
-  holders: [{ userId: "aiko", email: "aiko@example.test", suspended: false, suspendedBy: null, suspendedReason: null }],
+  holders: [
+    {
+      userId: "aiko",
+      email: "aiko@example.test",
+      suspended: false,
+      suspendedBy: null,
+      suspendedReason: null,
+    },
+  ],
 };
 
 const ROWS = peopleRows(
