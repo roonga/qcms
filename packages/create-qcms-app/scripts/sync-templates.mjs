@@ -614,12 +614,32 @@ function compareImports(app, declared, used) {
 }
 
 /** Each must be present in every Dockerfile, so a reworded `COPY` fails the generator instead of no-opping. */
-const MONOREPO_ONLY_COPY_DIRECTORIES = ["packages", "scripts", "tooling"];
+const MONOREPO_ONLY_COPY_DIRECTORIES = ["packages", "scripts"];
 
 /** Root directories a scaffolded project HAS, so a `COPY` of one is legitimate. */
 const SCAFFOLD_COPY_DIRECTORIES = new Set(["apps"]);
 
 const DIRECTORY_COPY = /^COPY (\S+) \.\/(\S+)$/;
+
+/** The manifest copy that precedes the install, so a source-only change reuses that layer. */
+const MANIFEST_COPY = /^COPY --parents (.+) \.\/$/;
+
+/** Workspace globs a scaffolded project has none of, so the manifest copy must not name them. */
+const MONOREPO_ONLY_MANIFEST_GLOBS = ["packages/*/package.json", "tooling/*/package.json"];
+
+/** Where `create-qcms-app` resolves a vendored QCMS tarball from, if a project vendors any. */
+export const SCAFFOLD_VENDOR_DIRECTORY = "apps/.qcms-tarballs";
+
+/**
+ * Emitted after the scaffold's manifest copy. A `file:` dependency resolves to a tarball in the
+ * tree, which the frozen install needs before the sources arrive; the trailing `*` is what lets
+ * the glob copy nothing in a project that vendors none, rather than failing the build.
+ */
+const SCAFFOLD_VENDOR_COPY = [
+  "# A `file:` dependency resolves to a tarball in the tree, which the install below needs. The",
+  "# `*` copies nothing, rather than failing, in a project that vendors none.",
+  `COPY --parents ${SCAFFOLD_VENDOR_DIRECTORY}*/ ./`,
+];
 
 /** The provenance label a scaffolded image must not inherit: it would point at a repository without the code. */
 const SOURCE_LABEL_LINE = '      org.opencontainers.image.source="https://github.com/roonga/qcms"';
@@ -640,21 +660,7 @@ export function transformDockerfile(text, app, role) {
     );
   }
 
-  /** @type {string[]} */
-  const kept = [];
-  /** @type {Set<string>} */
-  const dropped = new Set();
-  for (const line of text.split("\n")) {
-    const copy = DIRECTORY_COPY.exec(line);
-    if (copy !== null && copy[1] === copy[2] && MONOREPO_ONLY_COPY_DIRECTORIES.includes(copy[1])) {
-      dropped.add(copy[1]);
-      // The comment block immediately above a dropped COPY exists to explain that
-      // line. Leaving it would leave prose explaining a line the adopter cannot see.
-      while (kept.length > 0 && /^\s*#/.test(kept.at(-1) ?? "")) kept.pop();
-      continue;
-    }
-    kept.push(line);
-  }
+  const { kept, dropped, manifestCopies } = rewriteCopyLines(text, role);
 
   const missing = MONOREPO_ONLY_COPY_DIRECTORIES.filter((directory) => !dropped.has(directory));
   if (missing.length > 0) {
@@ -663,6 +669,14 @@ export function transformDockerfile(text, app, role) {
         `MONOREPO_ONLY_COPY_DIRECTORIES in ${GENERATOR_PATH} says it does. Either the line moved ` +
         `and this transform is now a no-op that ships a broken image, or the directory is gone ` +
         `and the entry should be too.`,
+    );
+  }
+  if (manifestCopies !== 1) {
+    throw new Error(
+      `sync-templates: docker/${role}.Dockerfile has ${String(manifestCopies)} manifest copies ` +
+        `(\`COPY --parents ... ./\`), not one. That line is what puts the workspace manifests in ` +
+        `before the source tree, and an adopter's copy of it must name only globs a scaffolded ` +
+        `project has; a silent no-op here ships an image whose install layer is wrong.`,
     );
   }
 
@@ -678,6 +692,74 @@ export function transformDockerfile(text, app, role) {
   }
 
   return stampImageIdentity(kept.join("\n"), role).replace(workspaceBuild, `--filter ${app} build`);
+}
+
+/**
+ * Drops each monorepo-only directory copy and narrows the manifest copy to the scaffold's globs.
+ * The counts come back so the caller can hold the result to the classification in both directions.
+ *
+ * @param {string} text
+ * @param {string} role
+ * @returns {{ kept: string[], dropped: Set<string>, manifestCopies: number }}
+ */
+function rewriteCopyLines(text, role) {
+  /** @type {string[]} */
+  const kept = [];
+  /** @type {Set<string>} */
+  const dropped = new Set();
+  let manifestCopies = 0;
+  for (const line of text.split("\n")) {
+    const copy = DIRECTORY_COPY.exec(line);
+    if (copy !== null && copy[1] === copy[2] && MONOREPO_ONLY_COPY_DIRECTORIES.includes(copy[1])) {
+      dropped.add(copy[1]);
+      // The comment block immediately above a dropped COPY exists to explain that
+      // line. Leaving it would leave prose explaining a line the adopter cannot see.
+      while (kept.length > 0 && /^\s*#/.test(kept.at(-1) ?? "")) kept.pop();
+      continue;
+    }
+    const manifests = MANIFEST_COPY.exec(line);
+    if (manifests === null) kept.push(line);
+    else {
+      manifestCopies += 1;
+      kept.push(`COPY --parents ${scaffoldManifestGlobs(manifests[1], role).join(" ")} ./`);
+      kept.push(...SCAFFOLD_VENDOR_COPY);
+    }
+  }
+  return { kept, dropped, manifestCopies };
+}
+
+/**
+ * Total in both directions, like the directory copies above: a glob is either one the scaffold
+ * has or one this list drops, and an unrecognised one fails rather than reaching an adopter.
+ *
+ * @param {string} globs
+ * @param {string} role
+ * @returns {string[]}
+ */
+function scaffoldManifestGlobs(globs, role) {
+  /** @type {string[]} */
+  const kept = [];
+  /** @type {string[]} */
+  const unknown = [];
+  for (const glob of globs.split(/\s+/).filter(Boolean)) {
+    if (MONOREPO_ONLY_MANIFEST_GLOBS.includes(glob)) continue;
+    if (SCAFFOLD_COPY_DIRECTORIES.has(glob.split("/")[0])) kept.push(glob);
+    else unknown.push(glob);
+  }
+  if (unknown.length > 0) {
+    throw new Error(
+      `sync-templates: docker/${role}.Dockerfile copies the manifests at ${unknown.join(", ")}, ` +
+        `which a scaffolded project has not got. Add each to MONOREPO_ONLY_MANIFEST_GLOBS (to ` +
+        `drop it) or its root to SCAFFOLD_COPY_DIRECTORIES in ${GENERATOR_PATH}.`,
+    );
+  }
+  if (kept.length === 0) {
+    throw new Error(
+      `sync-templates: docker/${role}.Dockerfile's manifest copy would name nothing in a ` +
+        `scaffolded project, and a COPY with no source is not a Dockerfile this generator may write.`,
+    );
+  }
+  return kept;
 }
 
 /**

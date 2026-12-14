@@ -23,13 +23,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { DOCKER } from "../../../scripts/docker.mjs";
 import { isInDockerContainer } from "../../../scripts/docker-host.mjs";
 import { assertPortSeatChosen, composeProjectName, harnessPort } from "../../../scripts/ports.mjs";
+import { SCAFFOLD_VENDOR_DIRECTORY } from "./sync-templates.mjs";
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 /** Mirrors `PUBLISHED_PACKAGES` in `sync-templates.mjs`; `assertPacksEveryStampedPackage` fails on drift. */
 const PACKED = ["core", "a2ui-compiler", "db", "ui", "observability", "csv"];
 
-const VENDOR_DIRECTORY = "apps/.qcms-tarballs";
+/** The generated Dockerfiles copy this before the frozen install, so both must name one path. */
+const VENDOR_DIRECTORY = SCAFFOLD_VENDOR_DIRECTORY;
 
 const PORTS = {
   portal: harnessPort("portal"),

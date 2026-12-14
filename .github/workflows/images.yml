@@ -44,6 +44,16 @@ concurrency:
 permissions:
   contents: read
 
+# One pin for every job that installs the scanner, so two copies cannot drift apart.
+env:
+  # Update the binary checksum manually after comparing the asset hash with release checksums and API metadata.
+  # Observe the release-age hold; Dependabot does not track these environment pins.
+  # The asset and digest are architecture-specific.
+  GRYPE_VERSION: "0.119.0"
+  GRYPE_SHA256: "3fa2dc4b924621ab65404cf08d0b8438d896d80ab949c9d5a4ca283c36004c9b"
+  # The binary is pinned; only its vulnerability database needs a network update.
+  GRYPE_CHECK_FOR_APP_UPDATE: "false"
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -147,16 +157,6 @@ jobs:
     permissions:
       contents: read
 
-    env:
-      # Update the binary checksum manually after comparing the asset hash with release checksums and API metadata.
-      # Observe the release-age hold; Dependabot does not track these environment pins.
-      # The asset and digest are architecture-specific.
-      GRYPE_VERSION: "0.119.0"
-      GRYPE_SHA256: "3fa2dc4b924621ab65404cf08d0b8438d896d80ab949c9d5a4ca283c36004c9b"
-
-      # The binary is pinned; only its vulnerability database needs a network update.
-      GRYPE_CHECK_FOR_APP_UPDATE: "false"
-
     steps:
       - uses: actions/checkout@v7
 
@@ -209,12 +209,70 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+  # The trixie trigger the standing instruction names must be observed rather than remembered.
+  # Its own job, so the scan job keeps reading SBOMs only and contacts no registry.
+  base-watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: scan
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Fetch the scan report this run produced
+        uses: actions/download-artifact@v8
+        with:
+          name: image-scan-report
+          path: ${{ runner.temp }}/image-scan
+
+      - name: Install the scanner, verified against its recorded digest
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --output grype.tar.gz \
+            "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz"
+          printf '%s  grype.tar.gz\n' "${GRYPE_SHA256}" | sha256sum --check --strict -
+          tar --extract --gzip --file grype.tar.gz grype
+          ./grype version
+
+      # Reads the trixie base straight from the registry: no daemon pull, no credential.
+      - name: Compare the unfixed findings with the trixie base
+        env:
+          QCMS_IMAGE_SCAN_NOTIFY_ON: high
+        run: |
+          node scripts/image-base-watch.mjs \
+            --report "${RUNNER_TEMP}/image-scan" \
+            --out "${RUNNER_TEMP}/base-watch" \
+            --scanner "${RUNNER_TEMP}/grype"
+
+      - name: Publish the summary on the run page
+        if: ${{ !cancelled() }}
+        run: cat "${RUNNER_TEMP}/base-watch/summary.md" >> "${GITHUB_STEP_SUMMARY}" || true
+
+      - name: Upload the base watch
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-base-watch
+          path: ${{ runner.temp }}/base-watch/
+          if-no-files-found: warn
+          retention-days: 90
+
   # Confine issue-write permission to scheduled reporting.
   # Report missing scans as failures and suppress unchanged finding sets.
   scan-issue:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: scan
+    needs: [scan, base-watch]
     # A failed or missing scan is precisely when scheduled reporting must run.
     if: ${{ !cancelled() && github.event_name == 'schedule' }}
 
@@ -230,18 +288,38 @@ jobs:
           name: image-scan-report
           path: ${{ runner.temp }}/image-scan
 
+      # A missing base watch is reported in the body, not allowed to hold back the findings.
+      - name: Fetch the base watch
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: image-base-watch
+          path: ${{ runner.temp }}/base-watch
+
       - name: File or update the findings issue
         env:
           GH_TOKEN: ${{ github.token }}
           # Without a checkout, gh cannot infer the repository from a remote.
           GH_REPO: ${{ github.repository }}
           SCAN_RESULT: ${{ needs.scan.result }}
+          WATCH_RESULT: ${{ needs.base-watch.result }}
         run: |
           set -euo pipefail
           report="${RUNNER_TEMP}/image-scan"
+          watch="${RUNNER_TEMP}/base-watch"
           title="Image vulnerability scan findings (scheduled run)"
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           digest=""
+
+          # Whole lines only: a byte cut lands inside a table row or a code span and renders
+          # the rest of the body as code. The artifact retains the complete report either way.
+          clip() {
+            awk -v limit="$1" '
+              { size += length($0) + 1; if (size > limit) { cut = 1; exit } }
+              { print }
+              END { if (cut) print "\n_Truncated here. The complete report is the run artifact._" }
+            '
+          }
 
           if [ ! -f "${report}/summary.json" ]; then
             body=$(printf 'The scheduled image scan produced no report this week (scan job result: **%s**).\n\nNothing is known about the images from this run. The run log is at %s.\n\nThis is a failure of the scan, not a verdict about the images.' \
@@ -258,18 +336,41 @@ jobs:
               echo "Nothing at or above the reporting floor. No issue to file."
               exit 0
             fi
-            # Stay below the issue body limit; the artifact retains the complete report.
-            body=$(printf 'Scheduled image scan, run %s.\n\nFindings with no available fix are listed as well as fixable ones: a finding that cannot turn a job red has only this issue to reach anyone, and whether the unfixed ones are accepted is an open Code Owner decision (see `docs/SECURITY_DESIGN.md` section 9).\n\n%s' \
-              "${run_url}" "$(head -c 50000 "${report}/summary.md")")
+            # A share of the body each, so neither half can crowd the other out entirely.
+            summary=$(clip 40000 < "${report}/summary.md")
+            if [ -f "${watch}/summary.json" ]; then
+              watch_note=$(clip 20000 < "${watch}/summary.md")
+              # The marker covers both halves, so a week in which only the trixie answer
+              # moved breaks the silence the same way a new finding does.
+              digest=$(printf '%s\n%s' "${digest}" "$(jq -er '.digest' "${watch}/summary.json")" \
+                       | sha256sum | cut -d' ' -f1)
+            else
+              watch_note=$(printf '### Would a move to the trixie base clear them?\n\nThe base watch produced no result this week (job result: **%s**), so this report says nothing about the trixie trigger.' \
+                "${WATCH_RESULT}")
+              # The ISO week, so a watch that keeps failing is reported again every week it
+              # fails rather than once. A fixed token would be suppressed from the second week.
+              digest=$(printf '%s\nwatch-absent %s' "${digest}" "$(date -u +%G-W%V)" \
+                       | sha256sum | cut -d' ' -f1)
+            fi
+            body=$(printf 'Scheduled image scan, run %s.\n\nFindings with no available fix are listed as well as fixable ones: a finding that cannot turn a job red has only this issue to reach anyone. The tables below separate the unfixed ids the Code Owner has accepted per id, each of which has a row in the acceptance ledger in `docs/SECURITY_DESIGN.md` section 9, from those no ledger row covers, which are reported and accepted by nobody.\n\n%s\n%s' \
+              "${run_url}" "${summary}" "${watch_note}")
+            # The marker and this bound keep the whole body below the 65,536-character issue limit.
+            # A here-string rather than a pipe: under `pipefail`, an `awk` that exits early on a
+            # body larger than a pipe buffer would fail the step and post nothing.
+            body=$(clip 60000 <<< "${body}")
           fi
 
           existing=$(gh issue list --state open --label security --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
 
           if [ -n "${existing}" ] && [ -n "${digest}" ]; then
-            # Find the last bot digest across body and comments; human replies must not trigger duplicates.
+            # Only this job's own author is trusted for the marker. The repository is public,
+            # so anyone can compute the next reported-set digest and post it to suppress a
+            # reminder; an unbound read would then call a changed set unchanged.
             # API failure may duplicate a report but must never suppress findings.
-            previous=$({ gh api "repos/${GH_REPO}/issues/${existing}" --jq .body;
-                         gh api --paginate "repos/${GH_REPO}/issues/${existing}/comments" --jq '.[].body'; } 2>/dev/null \
+            previous=$({ gh api "repos/${GH_REPO}/issues/${existing}" \
+                           --jq 'select(.user.login == "github-actions[bot]") | .body';
+                         gh api --paginate "repos/${GH_REPO}/issues/${existing}/comments" \
+                           --jq '.[] | select(.user.login == "github-actions[bot]") | .body'; } 2>/dev/null \
                        | grep -o 'image-scan-digest: [0-9a-f]\{64\}' | tail -1 || true)
             if [ "${previous}" = "image-scan-digest: ${digest}" ]; then
               echo "The reported finding set is unchanged since this job last posted. Not repeating it."

@@ -5,6 +5,7 @@ dist/
 dist-images/
 dist-attestations/
 dist-image-scan/
+dist-image-base-watch/
 .turbo/
 coverage/
 # Reports are generated even by ad hoc reporters; untracked report trees must not enter source gates.

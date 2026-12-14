@@ -6,9 +6,11 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { IMAGES } from "./build-images.mjs";
 import {
+  ACCEPTED_IDS,
   assertScanIsAnswerable,
   atOrAbove,
   escapeCell,
+  isAccepted,
   EXIT_BLOCKED,
   EXIT_OK,
   MAX_CELL_LENGTH,
@@ -24,6 +26,11 @@ import {
   spdxDocument,
   summarizeImage,
 } from "./image-scan.mjs";
+
+/** Spelled out, because the formatter rewrites a `\u` escape in a literal into the character. */
+function codePoints(...codes: readonly number[]): string {
+  return String.fromCodePoint(...codes);
+}
 
 const temporary: string[] = [];
 
@@ -235,9 +242,42 @@ describe("the two axes are decoupled", () => {
   it("NAMES an unfixed critical by id in the rendered report", () => {
     const markdown = renderReport([summary], FLOORS);
     expect(markdown).toContain("CVE-2026-5450");
-    expect(markdown).toContain("NO FIX AVAILABLE");
-    expect(markdown).toMatch(/NO FIX AVAILABLE[\s\S]*?CVE-2026-5450[\s\S]*?wont-fix/);
+    expect(markdown).toContain("no fix in this distribution");
+    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?CVE-2026-5450[\s\S]*?wont-fix/);
     expect(markdown).toMatch(/### Blocking:[\s\S]*?None\./);
+  });
+
+  it("puts an accepted id under the ledger and an unaccepted one under its own heading", () => {
+    const markdown = renderReport([summary], FLOORS);
+    const accepted = markdown.indexOf("ACCEPTED per id");
+    const notAccepted = markdown.indexOf("NOT accepted");
+    expect(accepted).toBeGreaterThan(-1);
+    expect(notAccepted).toBeGreaterThan(accepted);
+    // CVE-2026-5450 has a ledger row, so it belongs above the NOT accepted heading.
+    expect(markdown.indexOf("CVE-2026-5450", accepted)).toBeLessThan(notAccepted);
+    expect(markdown.slice(notAccepted)).toContain("None.");
+    expect(markdown).toContain("acceptance ledger in `docs/SECURITY_DESIGN.md` section 9");
+    expect(markdown).not.toContain("recorded rather than accepted");
+  });
+
+  it("reports an unfixed id with no ledger row as accepted by nobody", () => {
+    const unlisted = {
+      ...summary,
+      reportedUnfixed: summary.reportedUnfixed.map((finding) => ({
+        ...finding,
+        id: "CVE-2099-00001",
+      })),
+    };
+    const markdown = renderReport([unlisted], FLOORS);
+    const notAccepted = markdown.indexOf("NOT accepted");
+    expect(markdown.indexOf("CVE-2099-00001")).toBeGreaterThan(notAccepted);
+    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?None\./);
+  });
+
+  it("drives the split from the one accepted-id source, so it cannot drift from the ledger", () => {
+    expect(ACCEPTED_IDS).toContain("CVE-2026-5450");
+    expect(isAccepted("CVE-2026-5450")).toBe(true);
+    expect(isAccepted("CVE-2099-00001")).toBe(false);
   });
 
   it("summarises the image and keeps every finding in the counts", () => {
@@ -261,7 +301,7 @@ describe("the two axes are decoupled", () => {
       widened,
     );
     expect(markdown).toMatch(/### Blocking:[\s\S]*?CVE-2026-5450/);
-    expect(markdown).toMatch(/NO FIX AVAILABLE[\s\S]*?CVE-2026-5450/);
+    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?CVE-2026-5450/);
   });
 });
 
@@ -385,12 +425,30 @@ describe("Markdown that ends up in an issue body", () => {
     expect(escapeCell("")).toBe("``");
   });
 
-  it("caps a cell so the issue body's byte cut cannot land inside a code span", () => {
+  it("caps a cell so no one row can carry the issue body past its limit", () => {
     const long = escapeCell("x".repeat(5_000));
     expect(long.length).toBeLessThanOrEqual(MAX_CELL_LENGTH + 2);
     expect(long.startsWith("`")).toBe(true);
     expect(long.endsWith("...`")).toBe(true);
     expect(long.match(/`/g)).toHaveLength(2);
+  });
+
+  it("replaces a NUL and a bidi override, which a code span does not neutralise", () => {
+    expect(escapeCell(`libc${codePoints(0x00)}6`)).toBe("`libc�6`");
+    // U+202E right-to-left override, then the U+2066 and U+2069 isolate pair, then U+200F.
+    expect(escapeCell(`CVE-2026-${codePoints(0x202e)}1000`)).toBe("`CVE-2026-�1000`");
+    expect(escapeCell(`a${codePoints(0x2066)}b${codePoints(0x2069)}c`)).toBe("`a�b�c`");
+    expect(escapeCell(`${codePoints(0x200f)}deb`)).toBe("`�deb`");
+    // Tab is not one of them: it changes no reading order and ends no row.
+    expect(escapeCell("a\tb")).toBe("`a\tb`");
+  });
+
+  it("replaces the zero-width and deprecated format characters, which make two ids look alike", () => {
+    // U+200B, U+200C, U+200D, U+2060 and U+FEFF are the zero-width ones a reader cannot see.
+    const zeroWidth = codePoints(0x200b, 0x200c, 0x200d, 0x2060, 0xfeff);
+    expect(escapeCell(`CVE${zeroWidth}-1`)).toBe("`CVE�����-1`");
+    // U+206A to U+206F are the deprecated format characters, U+2061 to U+2064 the invisible maths.
+    expect(escapeCell(`a${codePoints(0x206a, 0x206f, 0x2061, 0x2064)}b`)).toBe("`a����b`");
   });
 
   it("never cuts a capped cell on a lone backslash, which would escape the fence", () => {

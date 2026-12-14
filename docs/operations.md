@@ -56,9 +56,10 @@ can see from outside:
   are read from `HOSTNAME` and `PORT`, which the images set to `0.0.0.0` and `3000`.
   Overriding `PORT` moves the listener, and the image's own `HEALTHCHECK` still dials
   3000, so move the published port instead (`QCMS_PORTAL_PORT`, `QCMS_ADMIN_PORT`).
-- **The front-end images are roughly a quarter of their previous size**, because what
-  used to reach the runtime stage was a pruned production install of the whole app
-  plus every byte of `.next`, cache included.
+- **The front-end images are roughly a third of their previous size** - 0.31 for the
+  portal and 0.28 for the admin, as #291 measured them - because what used to reach the
+  runtime stage was a pruned production install of the whole app plus every byte of
+  `.next`, cache included.
 
 Nothing else about the contract moved: the same variables, the same port, the same
 non-root user, the same healthcheck paths in the table below.
@@ -114,11 +115,35 @@ not - also lands in a `security`-labeled issue titled "Image vulnerability scan 
 (scheduled run)", updated by comment rather than duplicated, as the `pnpm audit` run
 does. Two things about it are worth knowing before you wait on one. A week in which the
 reported set has not moved posts **nothing**: the job compares a digest of that set
-against the last digest **it** posted, which it finds by scanning the issue body and
-every comment for its own marker and taking the last one. So a comment from the job
-means the answer changed rather than that a Monday passed, and your own notes on the
-thread in between do not disturb that. And a week in which the scan failed outright
-posts that fact, so silence never means "the scan broke".
+against the last digest **it** posted, which it finds by reading the marker out of the
+issue body and every comment **written by `github-actions[bot]`**, and taking the last
+one. The author check is the load-bearing half and not a tidiness one: this
+repository is public, the reported set is computed from public inputs, so a marker read
+from anybody's comment would let a third party suppress one week's reminder by posting
+next week's digest. So a comment from the job means the answer changed rather than that a
+Monday passed, and your own notes on the thread in between do not disturb that. And a
+week in which the scan failed outright posts that fact, so silence never means "the scan
+broke".
+
+**The trixie line in that issue.** Below the finding tables the same issue carries one
+section answering whether a move to the trixie base would clear the findings this
+distribution has no fix for: per advisory id, whether that base is free of it, carries it
+with a published fix, or carries it unfixed too. It is the `base-watch` job,
+scheduled only, reading the base straight from the registry; `pnpm qcms:watch-base-image
+-- --report ./dist-image-scan` runs the same comparison locally after a scan. Its verdict
+is part of the digest the silence turns on, so a week in which only that answer moved
+still posts, and a week in which the watch failed says so and keeps saying so every week
+it fails. It blocks nothing and is in no required check.
+
+It reports two things, and the difference between them matters. **The condition the
+standing instruction of 2026-09-19 names** is about the ids that instruction accepted:
+whether a published trixie image clears those. **The wider count** is whether any watched
+id at all is left unfixed in that base, which the instruction does not state and which is
+the stricter reading. When the named condition reads as met, opening a base-move lane is
+a decision owed rather than a step the watch has authorised. Findings on packages the base
+does not provide are set aside and counted separately: no Dockerfile here installs an apt
+package, so every `deb` row is the base's, while an application-tree `npm` row would
+otherwise count as "absent from that base" and read as progress a base move cannot buy.
 
 **What turns the job red.** A finding at or above `critical` **that has a published
 fix**, and the job exits `2` when that happens against `1` when the scan could not be
@@ -156,19 +181,21 @@ is still the remedy for a `deb` package Debian has fixed ahead of the base, it i
 not in use today.
 
 **Two criticals remain unfixed in Debian 12**, `CVE-2026-5450` against `libc6` and `libc-bin`, tagged
-`<no-dsa> (Minor issue)` on the `glibc` source in the image. Whether to accept those,
-move the base, or wait for a point release is an open Code Owner decision recorded in
-that section. The job is not a required check, so a red scan never blocks a merge.
+`<no-dsa> (Minor issue)` on the `glibc` source in the image. They are **accepted**, per
+id, by the Code Owner ruling of 2026-09-19, and section 9 now carries the acceptance
+ledger that says so: the reason, Debian's state as the ruling read it, the tracker link
+and the condition that removes the acceptance (a bookworm fix, or a base move that clears
+it). The job is not a required check, so a red scan never blocks a merge.
 
 **Triage, in the order the causes actually occur.**
 
 | The finding is against                                                    | It is cleared by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a `deb` package                                                           | a base-image digest bump. Dependabot's `docker` ecosystem opens it; the digest sits beside the tag in each `docker/*.Dockerfile`, and all three move together.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| a `deb` package                                                           | a base-image digest bump. Dependabot's `docker` ecosystem opens it; the digest sits beside the tag in each `docker/*.Dockerfile`, and all three move together. Check first that there is one to make: `docker buildx imagetools inspect node:26-bookworm-slim` resolves the tag, and when it resolves to the digest already pinned, a bump is not an available remedy that week (measured so on 2026-12-14, issue #969).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | a `deb` package Debian has fixed and no published base digest carries yet | an `--only-upgrade` of that one package in each runtime stage. **No such layer is in the tree today** (issue #969): `perl-base` carried one between 2026-10-10 and 2026-10-24 under the Code Owner ruling of 2026-10-10 (issue #1047), which covered that package only, and it was deleted when a published digest brought the fix in. A second package needs its own ruling. Check the position first, in one command, with `docker run --rm node:26-bookworm-slim sh -c 'apt-get update -qq && dpkg -l <package> && apt-cache policy <package>'`. **The `apt-get update` is load-bearing**: the image ships no apt lists, so `apt-cache policy` alone reports the installed version as the candidate and names no `bookworm-security` source, which reads as the opposite of the finding. Such a layer is only justified while the candidate is above the installed version, and it is deleted once a digest bump brings the fix in. |
 | an `npm` package under `/usr/local/lib/node_modules/npm`                  | the same base-image bump. That is npm's own bundled tree, shipped by the Node image, and no change to this workspace's dependencies can reach it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | an `npm` package in the application tree                                  | a dependency bump, or a targeted entry in CONTRIBUTING > Security overrides, which is the removal-condition ledger for one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| nothing with a fix available in this distribution                         | nothing in this repository, yet. It is reported and not silenced, and `wont-fix` is the scanner's label rather than upstream's verdict; check the Debian security tracker before repeating it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| nothing with a fix available in this distribution                         | nothing in this repository, yet. It is reported and not silenced, and `wont-fix` is the scanner's label rather than upstream's verdict; check the Debian security tracker before repeating it. An id the Code Owner has accepted has a row in section 9's acceptance ledger naming the condition that removes the acceptance; an id with no row there has not been accepted, only reported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Reproducing a finding locally.** Build the images with their attestations, then scan
 them. grype is not a workspace dependency; install it yourself and point the script at
@@ -177,13 +204,16 @@ it, or leave it on `PATH` and drop the flag.
 ```sh
 pnpm qcms:build-images -- --output ./dist-images --attestations ./dist-attestations
 pnpm qcms:scan-images -- --attestations ./dist-attestations --report ./dist-image-scan
+pnpm qcms:watch-base-image -- --report ./dist-image-scan --out ./dist-image-base-watch
 ```
 
 `--fail-on <severity>` moves the blocking floor and `--notify-on <severity>` the
 reporting floor; `--fail-on-unfixed` widens the **blocking** floor to findings with no
 published fix (it does not change reporting, which always covers both); and
-`--scanner <path>` names a grype binary that is not on `PATH`. Both output directories
-are in `.gitignore`. The scan refuses to pass
+`--scanner <path>` names a grype binary that is not on `PATH`. The base watch takes
+`--report`, `--out`, `--scanner` and `--notify-on`, and derives the base it compares
+against from `docker/api.Dockerfile` unless `--base <ref>` names one. All three output
+directories are in `.gitignore`. The scan refuses to pass
 vacuously: an SBOM listing no packages, a report with no vulnerability database behind
 it, or deb packages in the SBOM with no distro in the report each fail the run rather
 than reading as clean.
@@ -317,8 +347,21 @@ front ends have no database of their own to probe:
 | Image         | Healthcheck target |
 | ------------- | ------------------ |
 | `qcms-api`    | `/ready`           |
-| `qcms-portal` | `/`                |
+| `qcms-portal` | `/healthz`         |
 | `qcms-admin`  | `/healthz`         |
+
+Both front ends answer `GET /healthz` with a bare `ok`: no credential, no database read, and no
+version, build id or environment in the body. The portal gained
+one in issue #876; before that its healthcheck dialled `/`, which is a rendered page and so a
+larger surface than the question "is this process serving HTTP" needs. `/` still answers, so an
+operator's existing probe keeps working.
+
+One case to know about: `healthz` is now a reserved environment name, but the refusal applies
+when an environment is created, so a deployment that already lists `healthz` in
+`QCMS_PORTAL_ENVIRONMENTS` keeps it. The portal resolves a listed environment before the route
+tree, so there a probe of `/healthz` is rewritten to that environment's `/` and renders the
+landing page. It answers 200 and the environment goes on working, so nothing breaks; the probe
+is just measuring a rendered page again. Rename the environment to get the route back.
 
 ## Logs
 

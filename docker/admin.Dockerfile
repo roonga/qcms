@@ -7,13 +7,15 @@ COPY package.json ./
 RUN npm install --global "pnpm@$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")"
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
+# Manifests before the source tree, so a source-only change reuses the install layer below.
+# A frozen install needs every workspace member's, which is pnpm-workspace.yaml's own globs.
+COPY --parents apps/*/package.json packages/*/package.json tooling/*/package.json ./
+
+RUN pnpm install --frozen-lockfile
+
 COPY apps ./apps
 COPY packages ./packages
 COPY scripts ./scripts
-# Frozen installs need every workspace manifest even when tracing excludes it from the runtime image.
-COPY tooling ./tooling
-
-RUN pnpm install --frozen-lockfile
 RUN pnpm --filter qcms-admin... build
 
 FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS runtime
