@@ -1388,19 +1388,23 @@ describe("a backup code never finishes a claim", { timeout: CLAIM_TIMEOUT_MS }, 
 
 describe("the two acts an account makes on itself (issue 1321)", { timeout: CLAIM_TIMEOUT_MS }, () => {
   it("signs out every other session, keeps this one, and records the count", async () => {
-    const created = await createAccount("own.sessions@example.test");
+    const email = "own.sessions@example.test";
+    const created = await createAccount(email);
     const password = freshPassword();
-    await finishClaim(created.token, password);
-    // Two more sessions, as a second browser and a phone would be.
-    for (const _ of [0, 1]) {
-      const signedIn = await authPost("/sign-in/email", {
-        email: "own.sessions@example.test",
-        password,
-      });
-      expect(signedIn.status, await signedIn.clone().text()).toBe(200);
-    }
-    const mine = await liveSessionTokenFor(created.userId);
+    const { secret } = await finishClaim(created.token, password);
+
+    // A second place the account is signed in. A sign-in mints no session until the factor
+    // is verified, so the second factor is part of standing one up.
+    const signedIn = await authPost("/sign-in/email", { email, password });
+    expect(signedIn.status, await signedIn.clone().text()).toBe(200);
+    const verified = await authPost(
+      "/two-factor/verify-totp",
+      { code: await freshTotpCode(secret) },
+      cookieHeader(signedIn),
+    );
+    expect(verified.status, await verified.clone().text()).toBe(200);
     expect((await sessionTokensFor(created.userId)).length).toBeGreaterThan(1);
+    const mine = await liveSessionTokenFor(created.userId);
 
     const response = await adminPost("/admin/me/sessions/revoke-others", mine);
     expect(response.status, await response.clone().text()).toBe(200);
@@ -1451,7 +1455,13 @@ describe("the two acts an account makes on itself (issue 1321)", { timeout: CLAI
     //    second factor at every instant of the replacement.
     const parked = await adminPost("/admin/me/two-factor/replace", mine);
     expect(parked.status, await parked.clone().text()).toBe(200);
-    expect((await factorRow(created.userId))?.verified).toBe(false);
+    const row = await factorRow(created.userId);
+    expect(row?.verified).toBe(false);
+    // The replay step and the lockout state belong to the secret being replaced: a step the
+    // old factor spent would otherwise refuse the new factor's first code.
+    expect(row?.lastTotpStep).toBeNull();
+    expect(row?.failedVerificationCount).toBe(0);
+    expect(row?.lockedUntil).toBeNull();
     expect((await accountRow(created.userId)).twoFactorEnabled).toBe(true);
     expect(await siteAuditDetails(created.userId)).toContain("act=two-factor-replace");
 
@@ -1507,7 +1517,11 @@ describe("the two acts an account makes on itself (issue 1321)", { timeout: CLAI
   });
 
   it("refuses to park a factor an account has not got", async () => {
-    const stranger = await seedAdminSession(testDb.db, { label: "no-factor-row" });
+    // This suite runs on a real clock, so a seeded session has to be stamped with one.
+    const stranger = await seedAdminSession(testDb.db, {
+      label: "no-factor-row",
+      at: new Date(),
+    });
     const response = await adminPost("/admin/me/two-factor/replace", stranger.token);
     expect(response.status).toBe(409);
     expect(await errorCodeOf(response)).toBe("TWO_FACTOR_NOT_ENROLLED");
