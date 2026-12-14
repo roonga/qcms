@@ -58,13 +58,17 @@ describe("a refused sign-in (issue 1088)", () => {
     render(await SignInPage({ searchParams: Promise.resolve({}) }));
 
     const email = screen.getByLabelText<HTMLInputElement>(/email/i);
+    const password = screen.getByLabelText<HTMLInputElement>(/password/i);
     await userEvent.type(email, "someone@qcms.test");
-    await userEvent.type(screen.getByLabelText(/password/i), "not-the-password-either");
+    await userEvent.type(password, "not-the-password-either");
     await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(await screen.findByText("Those details did not match. Please try again.")).toBeTruthy();
     // The whole point: the address is still where it was typed.
     expect(email.value).toBe("someone@qcms.test");
+    // The password is not: it is emptied and takes focus, which is the retry.
+    expect(password.value).toBe("");
+    expect(document.activeElement).toBe(password);
     expect(refuse).toHaveBeenCalledTimes(1);
   });
 
