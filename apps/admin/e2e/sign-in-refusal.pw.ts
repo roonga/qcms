@@ -13,7 +13,11 @@ test.beforeAll(async () => {
 // in a URL; keeping it is the hydrated form's job, and only a browser runs that path.
 test("a refused sign-in keeps the address and empties the password (issue #1088)", async ({
   page,
+  browserGuard,
 }) => {
+  // The refusal under test is the 401 itself; every other fault still fails the console gate.
+  browserGuard.expectRequestFailure({ status: 401, url: /\/sign-in\/submit$/ });
+
   await warmSignIn(page);
   await fillStable(page.getByLabel("Email"), EMAIL);
   await fillStable(page.getByLabel("Password"), "not-the-password-of-this-account");
