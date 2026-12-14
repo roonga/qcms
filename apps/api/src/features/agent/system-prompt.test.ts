@@ -296,12 +296,14 @@ describe("the draft assistant system prompt", () => {
     expect(prompt).toContain("start from its `definition`");
   });
 
-  // The hyphen is not what 'v' rejects: an unescaped bracket is, so the example has to be
-  // one that actually compiles.
   it("gives a pattern example that compiles under the v flag", () => {
     const example = FORMAT_PATTERNS.phone.pattern;
     expect(buildSystemPrompt()).toContain(example);
     expect(() => new RegExp(example, "v")).not.toThrow();
+    for (const escape of ["\\(", "\\)", "\\-"]) {
+      const bare = example.replaceAll(escape, escape.slice(1));
+      expect(() => new RegExp(bare, "v"), escape).toThrow();
+    }
   });
 
   it("asks for complete question definitions, naming every field a type supports", () => {
