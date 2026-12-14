@@ -151,8 +151,6 @@ test("an abandoned ghost row consumes no option id (the minting ruling, 2026-08-
   await expect(pendingRow(page)).toHaveCount(0);
   expect(await optionIds(page)).toEqual(before);
 
-  // Abandoning with Enter mints nothing either, and the focus the row held goes somewhere a
-  // keyboard can carry on from rather than back to the document.
   await page.getByRole("button", { name: "Add option" }).click();
   await expect(pendingRow(page)).toBeFocused();
   await pendingRow(page).press("Enter");
@@ -587,7 +585,10 @@ test("a consent draft previews before and after the agreement is written", async
   // The first save's sentence is still on screen, so waiting for it again proves nothing: this
   // save is awaited by its own post.
   const written = page.waitForResponse(
-    (response) => response.request().method() === "POST" && response.ok(),
+    (response) =>
+      response.request().method() === "POST" &&
+      response.ok() &&
+      response.url().includes(questionIdFor("consent")),
   );
   await page.getByRole("button", { name: "Save draft" }).click();
   await written;

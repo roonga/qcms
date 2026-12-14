@@ -218,8 +218,6 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
     readonly stored: () => ConstraintsView;
   } {
     const user = userEvent.setup();
-    // The panel reports updates rather than values, so the store the editor keeps is what
-    // these assertions read.
     let held = constraints;
     const onChange = vi.fn((update: (previous: ConstraintsView) => ConstraintsView) => {
       held = update(held);

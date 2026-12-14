@@ -44,7 +44,6 @@ test("a refused bound is corrected on the other field and the next save posts", 
   await expect(page.getByText("Draft saved.")).toHaveCount(0);
   expect(posts.length, "the refusal came from the action, not from the page").toBeGreaterThan(0);
 
-  // The refusal names the smallest value; the author corrects the other end of the same pair.
   await expect(field(page, SMALLEST)).toHaveAttribute("aria-invalid", "true");
   expect(
     await field(page, SMALLEST).evaluate((node) => (node as HTMLInputElement).validity.customError),

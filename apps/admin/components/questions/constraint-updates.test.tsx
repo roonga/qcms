@@ -3,9 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { t } from "@/lib/i18n/en";
-import type { ConstraintsView, QuestionType } from "@/lib/questions/types";
+import { IDLE_MUTATION, type MutationState } from "@/lib/questions/editor-state";
+import { formatPatternNamed } from "@/lib/questions/format-patterns";
+import type { ConstraintsView, QuestionDefinitionView, QuestionType } from "@/lib/questions/types";
 
 import { ConstraintsEditor } from "./constraints-editor";
+import { QuestionEditor } from "./question-editor";
 
 type Update = (previous: ConstraintsView) => ConstraintsView;
 
@@ -94,5 +97,50 @@ describe("a constraint panel composes onto the live constraints", () => {
       min: "2026-02-02",
       max: { relativeTo: "today" },
     });
+  });
+});
+
+describe("applying a format writes onto the live document", () => {
+  const CONTACT = {
+    questionId: "q_contact",
+    type: "shortText",
+    label: { en: "Contact" },
+    required: true,
+    constraints: { minLength: 2 },
+  } as unknown as QuestionDefinitionView;
+
+  function documentOf(): { readonly constraints?: unknown; readonly messages?: unknown } {
+    const input = document.querySelector<HTMLInputElement>('input[name="definition"]');
+    return JSON.parse(input?.value ?? "{}") as { readonly constraints?: unknown };
+  }
+
+  it("keeps the bounds the author already wrote", { timeout: 30_000 }, async () => {
+    const user = userEvent.setup();
+    render(
+      <QuestionEditor
+        mode="edit"
+        action={vi.fn<(state: MutationState, formData: FormData) => Promise<MutationState>>(() =>
+          Promise.resolve(IDLE_MUTATION),
+        )}
+        initialSlug="contact"
+        initialDefinition={CONTACT}
+        version={1}
+        addressedPanel="constraints"
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: new RegExp(t("questions.constraint.format"), "u") }),
+    );
+    await user.click(screen.getByRole("option", { name: t("questions.format.email") }));
+    await user.click(screen.getByRole("button", { name: t("questions.constraint.formatApply") }));
+
+    const email = formatPatternNamed("email");
+    expect(documentOf().constraints).toEqual({
+      minLength: 2,
+      pattern: email?.pattern,
+      maxLength: email?.maxLength,
+    });
+    expect(documentOf().messages).toEqual({ pattern: { en: email?.message } });
   });
 });
