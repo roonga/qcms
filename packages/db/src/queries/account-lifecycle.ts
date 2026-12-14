@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, like, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, like, ne, sql } from "drizzle-orm";
 
 import { carriesResponsesRole } from "../access-groups.js";
 import {
@@ -11,7 +11,10 @@ import {
   authUser,
   authVerification,
 } from "../schema/control/auth.js";
-import { signInLinks } from "../schema/control/sign-in-links.js";
+import {
+  signInLinks,
+  type SignInLinkDelivery,
+} from "../schema/control/sign-in-links.js";
 import { suspensionMarkers } from "../schema/control/suspension-markers.js";
 import { SITE_ADMINISTRATOR_ROLE } from "./auth.js";
 import type { Executor } from "./executor.js";
@@ -173,6 +176,47 @@ export async function newestSignInLinkPurpose(
   userId: string,
 ): Promise<string | undefined> {
   return (await newestSignInLink(exec, userId))?.purpose;
+}
+
+/** When the newest link the account was sent went out, and what the relay made of it. */
+export interface NewestSignInLinkSending {
+  readonly sentAt: Date;
+  readonly delivery: SignInLinkDelivery;
+}
+
+/** {@link newestSignInLink}'s sending, or `undefined` when the account has no link. */
+export async function newestSignInLinkSending(
+  exec: Executor,
+  userId: string,
+): Promise<NewestSignInLinkSending | undefined> {
+  const [row] = await exec
+    .select({ sentAt: signInLinks.createdAt, delivery: signInLinks.delivery })
+    .from(signInLinks)
+    .where(eq(signInLinks.userId, userId))
+    .orderBy(sql`${signInLinks.createdAt} desc`, sql`${signInLinks.id} desc`)
+    .limit(1);
+  // Laundering the text column, whose CHECK pins the values, into its union.
+  return row as NewestSignInLinkSending | undefined;
+}
+
+/**
+ * The purpose of the newest link each of these accounts was sent, in one read. It names the
+ * act an open suspension answers to, which is why a reader of several suspended holds wants
+ * it without a read per hold.
+ */
+export async function newestSignInLinkPurposes(
+  exec: Executor,
+  userIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await exec
+    .select({ userId: signInLinks.userId, purpose: signInLinks.purpose })
+    .from(signInLinks)
+    .where(inArray(signInLinks.userId, [...userIds]))
+    .orderBy(asc(signInLinks.userId), sql`${signInLinks.createdAt} desc`, desc(signInLinks.id));
+  const newest = new Map<string, string>();
+  for (const row of rows) if (!newest.has(row.userId)) newest.set(row.userId, row.purpose);
+  return newest;
 }
 
 /** How many Site administrators are active and claimed, the only ones any guard counts. */
@@ -372,6 +416,54 @@ export async function listAccountHoldings(
     responseGroups: groups.filter((group) => carriesResponsesRole(group.roles)),
     administratorOf,
   };
+}
+
+/** One workspace one account belongs to, as the account directory reports it. */
+export interface AccountWorkspaceRow {
+  readonly userId: string;
+  readonly workspaceId: string;
+  readonly workspaceName: string;
+}
+
+/**
+ * The workspaces each of these accounts belongs to, by membership or by a group it holds,
+ * in one read: the directory shows them a page at a time rather than one read per row.
+ */
+export async function listWorkspacesForAccounts(
+  exec: Executor,
+  userIds: readonly string[],
+): Promise<readonly AccountWorkspaceRow[]> {
+  if (userIds.length === 0) return [];
+  const ids = [...userIds];
+  const [members, holders] = await Promise.all([
+    exec
+      .select({
+        userId: authMember.userId,
+        workspaceId: authOrganization.id,
+        workspaceName: authOrganization.name,
+      })
+      .from(authMember)
+      .innerJoin(authOrganization, eq(authOrganization.id, authMember.organizationId))
+      .where(inArray(authMember.userId, ids)),
+    exec
+      .select({
+        userId: authTeamMember.userId,
+        workspaceId: authOrganization.id,
+        workspaceName: authOrganization.name,
+      })
+      .from(authTeamMember)
+      .innerJoin(authTeam, eq(authTeam.id, authTeamMember.teamId))
+      .innerJoin(authOrganization, eq(authOrganization.id, authTeam.organizationId))
+      .where(inArray(authTeamMember.userId, ids)),
+  ]);
+  const seen = new Map<string, AccountWorkspaceRow>();
+  for (const row of [...members, ...holders]) seen.set(`${row.userId} ${row.workspaceId}`, row);
+  return [...seen.values()].sort(
+    (left, right) =>
+      left.userId.localeCompare(right.userId) ||
+      left.workspaceName.localeCompare(right.workspaceName) ||
+      left.workspaceId.localeCompare(right.workspaceId),
+  );
 }
 
 /** Every workspace the account holds anything in, which is where a site act is mirrored. */

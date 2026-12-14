@@ -1,5 +1,6 @@
 import { createRoute, z, type RouteHandler } from "@hono/zod-openapi";
 import {
+  APPROVAL_KINDS,
   APPROVAL_SCOPES,
   APPROVAL_STATUSES,
   getApprovalRequest,
@@ -28,6 +29,10 @@ const tags = ["site-administrators"];
 
 const RoleChangedResponse = z.object({ account: AccountView }).openapi("SiteAdministratorChanged");
 
+// A held publish to prod is approved on its form, so this list never carries one and the
+// filter must not ask for one either: `kind=draft-publish` is a 400, not an empty page.
+const EXCLUDED_KINDS = ["draft-publish"] as const;
+
 const ApprovalListQuery = z.object({
   scope: z
     .enum(APPROVAL_SCOPES)
@@ -37,6 +42,11 @@ const ApprovalListQuery = z.object({
     .enum(APPROVAL_STATUSES)
     .optional()
     .openapi({ param: { name: "status", in: "query" } }),
+  kind: z
+    .enum(APPROVAL_KINDS)
+    .exclude(EXCLUDED_KINDS)
+    .optional()
+    .openapi({ param: { name: "kind", in: "query" } }),
   page: z
     .string()
     .regex(/^[1-9]\d{0,3}$/)
@@ -119,7 +129,7 @@ export const listApprovalRequestsRoute = createRoute({
   method: "get",
   path: "/approval-requests",
   summary: "Site and workspace approval requests (Site administrator)",
-  description: "Newest first, fifty to a page, filterable by scope and status.",
+  description: "Newest first, fifty to a page, filterable by scope, status and kind.",
   tags,
   request: { query: ApprovalListQuery },
   responses: {
@@ -217,11 +227,11 @@ export const registerSiteAdministrators: SliceRegistrar = (group, deps) => {
     const query = c.req.valid("query");
     const page = query.page === undefined ? 1 : Number(query.page);
     if (!Number.isInteger(page) || page < 1) throw badPage();
-    // A held publish to prod is approved on its form, so it is not listed here.
     const { rows, total } = await listApprovalRequests(deps.databases.control, {
-      excludeKinds: ["draft-publish"],
+      excludeKinds: EXCLUDED_KINDS,
       ...(query.scope === undefined ? {} : { scope: query.scope }),
       ...(query.status === undefined ? {} : { status: query.status }),
+      ...(query.kind === undefined ? {} : { kinds: [query.kind] }),
       limit: PAGE_SIZE,
       offset: (page - 1) * PAGE_SIZE,
     });

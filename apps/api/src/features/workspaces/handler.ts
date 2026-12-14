@@ -8,6 +8,7 @@ import {
   getWorkspaceBySlug,
   getWorkspaceForUpdate,
   isAccountActive,
+  listWorkspaceAdministratorsFor,
   listWorkspaces,
   lockSharedAndWorkspace,
   lockWorkspaceMembership,
@@ -134,6 +135,12 @@ interface WorkspaceViewRow {
   requireSecondApprover?: boolean;
   forms?: number;
   questions?: number;
+  administrators?: {
+    userId: string;
+    email: string;
+    name: string;
+    counts: boolean;
+  }[];
 }
 
 /** Identity alone, which is what a caller holding no `workspace: read` there is shown. */
@@ -179,10 +186,23 @@ export function makeListWorkspacesHandler(
     const rows = (await listWorkspaces(deps.databases.control)).filter((row) =>
       held.includes(row.id),
     );
+    // One read for the whole page, and only for the workspaces this caller administers: the
+    // identity-only rows carry no administration at all.
+    const administrators = new Map<string, NonNullable<WorkspaceViewRow["administrators"]>>();
+    for (const row of await listWorkspaceAdministratorsFor(
+      deps.databases.control,
+      rows.filter((entry) => administers.has(entry.id)).map((entry) => entry.id),
+    )) {
+      const listed = administrators.get(row.workspaceId) ?? [];
+      listed.push({ userId: row.userId, email: row.email, name: row.name, counts: row.counts });
+      administrators.set(row.workspaceId, listed);
+    }
     const workspaces = [];
     for (const row of rows) {
       workspaces.push(
-        administers.has(row.id) ? await workspaceView(deps, row) : workspaceIdentity(row),
+        administers.has(row.id)
+          ? { ...(await workspaceView(deps, row)), administrators: administrators.get(row.id) ?? [] }
+          : workspaceIdentity(row),
       );
     }
     return c.json({ workspaces }, 200);

@@ -33,7 +33,9 @@ import {
   listSuspendedGrantsForUser,
   listMemberWorkspacesForUser,
   listSiteAudit,
+  listSiteAuditActors,
   listWorkspaceAdministrators,
+  newestSignInLinkPurposes,
   listWorkspaceMembers,
   lockWorkspaceMembership,
   markHoldSuspended,
@@ -276,6 +278,16 @@ function refuseLastAdministrator(
   if (administrators.filter((row) => row.counts).length <= 1) throw fail.lastAdministrator();
 }
 
+/**
+ * Which act a suspension answers to. The suspension itself records only its performer, so
+ * the act is read from the newest sign-in link the account was sent: a reset and a
+ * reactivation each issue one, and whichever is newest is the act that is still owed a
+ * re-confirmation.
+ */
+function suspensionReason(purpose: string | undefined): "reset" | "reactivated" | null {
+  return purpose === "reset" || purpose === "reactivated" ? purpose : null;
+}
+
 export async function groupView(
   exec: Executor,
   group: AccessGroupRow,
@@ -285,9 +297,19 @@ export async function groupView(
   roles: string[];
   environments: string[];
   externalGroupId: string | null;
-  holders: { userId: string; email: string; suspended: boolean }[];
+  holders: {
+    userId: string;
+    email: string;
+    suspended: boolean;
+    suspendedBy: string | null;
+    suspendedReason: "reset" | "reactivated" | null;
+  }[];
 }> {
   const holders = await listAccessGroupHolders(exec, group.teamId);
+  const purposes = await newestSignInLinkPurposes(
+    exec,
+    holders.filter((holder) => holder.suspendedAt !== null).map((holder) => holder.userId),
+  );
   return {
     teamId: group.teamId,
     name: group.name,
@@ -298,6 +320,9 @@ export async function groupView(
       userId: holder.userId,
       email: holder.email,
       suspended: holder.suspendedAt !== null,
+      suspendedBy: holder.suspendedAt === null ? null : holder.suspendedBy,
+      suspendedReason:
+        holder.suspendedAt === null ? null : suspensionReason(purposes.get(holder.userId)),
     })),
   };
 }
@@ -1366,14 +1391,21 @@ export function makeSiteAuditHandler(deps: Deps): RouteHandler<typeof siteAuditR
     const { page, pageSize } = auditWindow(query);
 
     const exec = deps.databases.control;
-    const { rows, total } = await listSiteAudit(exec, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      ...(query.kind === undefined ? {} : { kind: query.kind }),
-    });
+    const [{ rows, total }, named] = await Promise.all([
+      listSiteAudit(exec, {
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
+        ...(query.kind === undefined ? {} : { kind: query.kind }),
+        ...(query.actor === undefined ? {} : { actor: query.actor }),
+        ...(query.workspaceId === undefined ? {} : { workspaceId: query.workspaceId }),
+      }),
+      listSiteAuditActors(exec, { limit: AUDIT_ACTORS_LIMIT }),
+    ]);
 
-    const actors = await findUsersByIds(exec, [...new Set(rows.map((row) => row.actor))]);
-    const addresses = new Map(actors.map((actor) => [actor.userId, actor.email]));
+    const accounts = await findUsersByIds(exec, [
+      ...new Set([...rows.map((row) => row.actor), ...named]),
+    ]);
+    const addresses = new Map(accounts.map((account) => [account.userId, account.email]));
 
     return c.json(
       {
@@ -1390,6 +1422,7 @@ export function makeSiteAuditHandler(deps: Deps): RouteHandler<typeof siteAuditR
         page,
         pageSize,
         total,
+        actors: named.map((actor) => ({ actor, actorEmail: addresses.get(actor) ?? null })),
       },
       200,
     );
