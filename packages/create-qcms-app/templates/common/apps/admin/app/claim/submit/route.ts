@@ -23,15 +23,22 @@ export async function POST(request: Request): Promise<Response> {
   const form = await request.formData();
   const token = formField(form, "token");
   const newPassword = formField(form, "newPassword");
+  const currentPassword = formField(form, "currentPassword");
   const confirmPassword = formField(form, "confirmPassword");
   if (token === undefined) return claimRedirect("linkRefused");
-  if (newPassword === undefined) return claimRedirect("weak", token);
-  if (newPassword !== confirmPassword) return claimRedirect("mismatch", token);
 
-  const claimed = await claimAccount(request.headers, { token, password: newPassword });
+  // A factor-only reset asks for the password the account kept, once. Which the link is
+  // stays the API's decision: it refuses either shape the purpose does not call for.
+  const password = newPassword ?? currentPassword;
+  if (password === undefined) return claimRedirect("weak", token);
+  if (newPassword !== undefined && newPassword !== confirmPassword) {
+    return claimRedirect("mismatch", token);
+  }
+
+  const claimed = await claimAccount(request.headers, { token, password });
   return authRefused(claimed)
     ? refusedClaim(claimed, token)
-    : enrolAfterClaim(request, claimed, newPassword);
+    : enrolAfterClaim(request, claimed, password);
 }
 
 async function refusedClaim(claimed: Response, token: string): Promise<Response> {
@@ -39,6 +46,7 @@ async function refusedClaim(claimed: Response, token: string): Promise<Response>
   const refusal = await claimRefusalOf(claimed);
   if (refusal === "link") return claimRedirect("linkRefused");
   if (refusal === "compromised") return claimRedirect("compromised", token);
+  if (refusal === "passwordIncorrect") return claimRedirect("passwordIncorrect");
   return refusal === "weak" ? claimRedirect("weak", token) : claimRedirect("error");
 }
 
@@ -72,12 +80,19 @@ async function enrolAfterClaim(
   ]);
 }
 
-type ClaimMarker = "linkRefused" | "error" | "throttled" | "mismatch" | "compromised" | "weak";
+type ClaimMarker =
+  | "linkRefused"
+  | "error"
+  | "throttled"
+  | "mismatch"
+  | "compromised"
+  | "weak"
+  | "passwordIncorrect";
 
 /**
  * Retyping fixes a mismatch and a refused password, so those three keep the token and the
- * form. A throttle, an unexplained refusal and a spent link do not, so the screen drops
- * the token and sends the person back to the link they were sent.
+ * form. A throttle, an unexplained refusal, a spent link and a wrong kept password do not:
+ * the last of those spends the link, so the remedy is a resend rather than another try.
  */
 const KEEPS_TOKEN = new Set<ClaimMarker>(["mismatch", "compromised", "weak"]);
 

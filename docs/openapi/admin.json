@@ -5527,6 +5527,29 @@
         ],
         "additionalProperties": false
       },
+      "SessionsRevokedResponse": {
+        "type": "object",
+        "properties": {
+          "signedOut": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "signedOut"
+        ]
+      },
+      "TwoFactorReplaceResponse": {
+        "type": "object",
+        "properties": {
+          "replaced": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "replaced"
+        ]
+      },
       "StepUpResponse": {
         "type": "object",
         "properties": {
@@ -14072,6 +14095,112 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/me/sessions/revoke-others": {
+      "post": {
+        "summary": "Sign out every other session of your own account (admin)",
+        "description": "Deletes every session the calling account holds except the one the request rides on, and writes one site-audit row. It takes no password: ending a session can only narrow what a stolen session reaches, the screen it is on draws a single button, and a route that took one would be an unthrottled password oracle for anybody who already held a session. It reaches no other account.",
+        "tags": [
+          "accounts"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "forms:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many sessions were ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionsRevokedResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/me/two-factor/replace": {
+      "post": {
+        "summary": "Park your own second factor so a new one can be enrolled (admin)",
+        "description": "Marks the calling account's enrolled factor unverified, under the account's own lock, and writes one site-audit row. `twoFactorEnabled` is deliberately left set, so the account is never password-only for an instant. It takes no password: the BFF proves the password through the vendor's own rate-limited enrolment endpoint before calling this, and that endpoint mints the new secret and recovery codes immediately after. Until a code from the new authenticator verifies, the account's existing recovery codes remain its way in, and asking to replace again is safe.",
+        "tags": [
+          "accounts"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "forms:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The factor is parked and a new one may now be enrolled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorReplaceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {

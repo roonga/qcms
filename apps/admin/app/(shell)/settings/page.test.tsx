@@ -1,0 +1,92 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import SettingsPage from "./page";
+
+let session = {
+  userId: "au_me",
+  token: "st_me",
+  email: "me@qcms.test",
+  name: "Me",
+  twoFactorEnabled: true,
+  mustChangePassword: false,
+  role: null,
+};
+
+vi.mock("@/lib/server/session", () => ({
+  requireAdminSession: () => Promise.resolve(session),
+}));
+
+beforeEach(() => {
+  session = { ...session, twoFactorEnabled: true };
+});
+
+afterEach(cleanup);
+
+function formActions(container: HTMLElement): string[] {
+  return [...container.querySelectorAll("form")].map((form) => form.getAttribute("action") ?? "");
+}
+
+describe("My account on one page (issues 1321, 1088)", () => {
+  it("draws every section as a heading of its own", async () => {
+    render(await SettingsPage({ searchParams: Promise.resolve({}) }));
+    for (const heading of ["My account", "Change password", "Sessions"]) {
+      expect(screen.getByRole("heading", { name: heading }), heading).toBeTruthy();
+    }
+  });
+
+  it("sends each act to its own route, and ends other sessions from one button", async () => {
+    const { container } = render(await SettingsPage({ searchParams: Promise.resolve({}) }));
+    expect(formActions(container)).toEqual([
+      "/settings/password",
+      "/settings/two-factor/replace",
+      "/settings/recovery-codes",
+      "/settings/sessions/revoke-others",
+    ]);
+    expect(screen.getByRole("button", { name: "Sign out other sessions" })).toBeTruthy();
+    expect(screen.getByText("Ends every other session of this account.")).toBeTruthy();
+  });
+
+  it("names the password rule where the password is chosen", async () => {
+    render(await SettingsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText(/at least 12 characters/i)).toBeTruthy();
+  });
+
+  it("takes the password to replace the second factor, and says what replacing costs", async () => {
+    render(await SettingsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("button", { name: "Replace second factor" })).toBeTruthy();
+    expect(screen.getByText(/the app you use now stops working/i)).toBeTruthy();
+  });
+
+  it("summarises the account and links to the panels below it", async () => {
+    render(await SettingsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("link", { name: "Change your password" })).toHaveProperty(
+      "hash",
+      "#change-password",
+    );
+    expect(screen.getByRole("link", { name: "Manage your second factor" })).toHaveProperty(
+      "hash",
+      "#two-factor",
+    );
+  });
+
+  it("offers nothing to replace or regenerate on an account with no factor", async () => {
+    session = { ...session, twoFactorEnabled: false };
+    const { container } = render(await SettingsPage({ searchParams: Promise.resolve({}) }));
+    expect(formActions(container)).toEqual([
+      "/settings/password",
+      "/settings/sessions/revoke-others",
+    ]);
+  });
+
+  it("confirms the sign-out and keeps every refusal opaque", async () => {
+    render(
+      await SettingsPage({ searchParams: Promise.resolve({ sessionsSignedOut: "1" }) }),
+    );
+    expect(screen.getByText("Every other session of this account was signed out.")).toBeTruthy();
+
+    cleanup();
+    render(await SettingsPage({ searchParams: Promise.resolve({ factorError: "1" }) }));
+    expect(screen.getByText("Those details did not match. Please try again.")).toBeTruthy();
+  });
+});

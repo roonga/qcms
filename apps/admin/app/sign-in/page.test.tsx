@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CONVERSATION_STORAGE_KEY } from "@/lib/agent/conversation-state";
@@ -13,6 +14,7 @@ vi.mock("@/lib/server/session", () => ({
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   window.sessionStorage.clear();
 });
 
@@ -42,5 +44,63 @@ describe("the assistant conversation a session left in this tab", () => {
     render(await SignInPage({ searchParams: Promise.resolve({}) }));
 
     expect(window.sessionStorage.getItem(CONVERSATION_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe("a refused sign-in (issue 1088)", () => {
+  it("stays on the page, keeps the address and says only what every refusal says", async () => {
+    const refuse = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ ok: false, reason: "error" }), { status: 401 }),
+      );
+    vi.stubGlobal("fetch", refuse);
+    render(await SignInPage({ searchParams: Promise.resolve({}) }));
+
+    const email = screen.getByLabelText<HTMLInputElement>(/email/i);
+    await userEvent.type(email, "someone@qcms.test");
+    await userEvent.type(screen.getByLabelText(/password/i), "not-the-password-either");
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    expect(await screen.findByText("Those details did not match. Please try again.")).toBeTruthy();
+    // The whole point: the address is still where it was typed.
+    expect(email.value).toBe("someone@qcms.test");
+    expect(refuse).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a throttle as a throttle, not as a wrong password", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ ok: false, reason: "throttled" }), { status: 401 }),
+        ),
+    );
+    render(await SignInPage({ searchParams: Promise.resolve({}) }));
+
+    await userEvent.type(screen.getByLabelText(/email/i), "someone@qcms.test");
+    await userEvent.type(screen.getByLabelText(/password/i), "not-the-password-either");
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    expect(await screen.findByText("Too many attempts. Please try again later.")).toBeTruthy();
+  });
+
+  it("says the same thing when the request never arrives", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    render(await SignInPage({ searchParams: Promise.resolve({}) }));
+
+    await userEvent.type(screen.getByLabelText(/email/i), "someone@qcms.test");
+    await userEvent.type(screen.getByLabelText(/password/i), "not-the-password-either");
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    expect(await screen.findByText("Those details did not match. Please try again.")).toBeTruthy();
+  });
+
+  it("is still a real form post, so a browser without JavaScript signs in", async () => {
+    const { container } = render(await SignInPage({ searchParams: Promise.resolve({}) }));
+    const form = container.querySelector("form");
+    expect(form?.getAttribute("method")).toBe("post");
+    expect(form?.getAttribute("action")).toBe("/sign-in/submit");
   });
 });

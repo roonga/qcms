@@ -503,7 +503,7 @@ export function createAdminAuth(input: AdminAuthInput) {
           storeBackupCodes: "encrypted",
           // Verification is an exact string match, so the vendor's mixed-case alphabet would
           // refuse a correctly read code.
-          // `dist/plugins/two-factor/backup-codes/index.mjs:29` <!-- expect: options?.customBackupCodesGenerate ? options.customBackupCodesGenerate() -->
+          // `dist/plugins/two-factor/backup-codes/index.mjs:27` <!-- expect: options?.customBackupCodesGenerate ? options.customBackupCodesGenerate() -->
           customBackupCodesGenerate: generateRecoveryCodes,
         },
       }),

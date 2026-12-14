@@ -50,8 +50,15 @@ export function formField(form: FormData, name: string): string | undefined {
   return trimmed === "" ? undefined : trimmed;
 }
 
-/** Settings needs separate markers for its two forms, but every pair maps to the same opaque failure vocabulary. */
-export type FailureMarker = "error" | "throttled" | "codesError" | "codesThrottled";
+/** My account needs separate markers per form, but every pair maps to the same opaque failure vocabulary. */
+export type FailureMarker =
+  | "error"
+  | "throttled"
+  | "codesError"
+  | "codesThrottled"
+  | "factorError"
+  | "factorThrottled"
+  | "sessionsError";
 
 /** Use opaque markers, never library messages: unknown email and wrong password must remain indistinguishable. A throttle says the credential was not judged. */
 export function redirectWithGenericFailure(

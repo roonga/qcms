@@ -9,7 +9,10 @@ export const CLAIM_LINK_REFUSED_CODE = "CLAIM_LINK_REFUSED";
 /** The API's code for a body the claim schema refuses, which in practice is a short password. */
 export const CLAIM_INVALID_BODY_CODE = "INVALID_BODY";
 
-export type ClaimRefusal = "link" | "compromised" | "weak" | "generic";
+/** The API's code for a factor-only reset answered with the wrong kept password. */
+export const CLAIM_PASSWORD_INCORRECT_CODE = "CLAIM_PASSWORD_INCORRECT";
+
+export type ClaimRefusal = "link" | "compromised" | "weak" | "passwordIncorrect" | "generic";
 
 /**
  * The claim answers through the API's error envelope, so the code sits one level deeper
@@ -21,5 +24,6 @@ export async function claimRefusalOf(response: Response): Promise<ClaimRefusal> 
   const code = (body as { error?: { code?: unknown } } | undefined)?.error?.code;
   if (code === CLAIM_LINK_REFUSED_CODE) return "link";
   if (code === PASSWORD_COMPROMISED_CODE) return "compromised";
+  if (code === CLAIM_PASSWORD_INCORRECT_CODE) return "passwordIncorrect";
   return code === CLAIM_INVALID_BODY_CODE ? "weak" : "generic";
 }

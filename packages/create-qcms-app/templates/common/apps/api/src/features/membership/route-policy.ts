@@ -33,6 +33,11 @@ export interface RoutePolicy {
   // No role reaches the route: a caller holding every grant in the installation is still
   // refused.
   readonly installationOnly?: true;
+  // The act is on the caller's own account and reaches nothing else, so no grant decides
+  // it and no workspace is resolved; the account's own password is what authorises it
+  // (`docs/WORKSPACE_ACCESS.md`, section 3). A row here rather than in
+  // {@link GRANT_EXEMPT_ROUTES} so the audit column still covers it.
+  readonly selfService?: true;
   // The kind of row the route writes, where it writes one: here rather than in the handler
   // so "no path acts without an audit row" is checkable against the route list. A route
   // writing several kinds names the one recording the act; a conditional row still counts.
@@ -216,6 +221,30 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "installation",
     installationOnly: true,
     audit: "approval",
+  },
+  {
+    // Everybody manages their own sessions and second factor (`docs/WORKSPACE_ACCESS.md`,
+    // section 3); the same act on somebody else's account is a Site administrator's
+    // `/admin/accounts/{id}/reset`, which is why the cell named here is the one that act
+    // takes. `selfService` is what decides these two: the caller is the subject, so there
+    // is no cell to check and no workspace to resolve, and the row exists to put them
+    // under the audit column rather than outside it.
+    method: "POST",
+    path: "/admin/me/sessions/revoke-others",
+    resource: "membership",
+    action: "write",
+    workspace: "installation",
+    selfService: true,
+    audit: "account",
+  },
+  {
+    method: "POST",
+    path: "/admin/me/two-factor/replace",
+    resource: "membership",
+    action: "write",
+    workspace: "installation",
+    selfService: true,
+    audit: "account",
   },
   {
     // Only Site administrator acts take a step-up, so nobody else needs a password oracle on their session.

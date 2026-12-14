@@ -262,6 +262,11 @@ async function decideRequest(
 ): Promise<GrantContext | undefined> {
   const { policy, path, claim } = input;
 
+  // Nothing to decide: the caller is the subject, so the act reaches that one account and
+  // no workspace, and there is no cell to check nor workspace to resolve. What authorises
+  // it is holding the session, which the auth gate above has already established.
+  if (policy.selfService === true) return { policy };
+
   // No role reaches these, so a caller holding every grant in the installation is still
   // refused.
   if (policy.installationOnly === true) {

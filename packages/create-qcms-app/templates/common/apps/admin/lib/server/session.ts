@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { proxiedSession } from "./auth-api.ts";
 import { sessionMaxAgeMs, twoFactorOptional } from "./config.ts";
+import { pendingEnrollment } from "./enrollment.ts";
 import { redirectAfterPost } from "./route-helpers.ts";
 
 export interface AdminSession {
@@ -83,12 +84,23 @@ export async function requireAdminSessionForRequest(): Promise<AdminSession | Re
   return outcome.session ?? redirectAfterPost(outcome.redirectTo);
 }
 
+/**
+ * An enrolled account reaches the enrolment screen only while a pending enrolment is live,
+ * which only the replace route mints: a replacement keeps the account's factor set until
+ * the new one verifies, so `twoFactorEnabled` alone can no longer stand for "has nothing
+ * to enrol". Nothing else is admitted, and the screen still reads the stored secret.
+ */
+async function replacingSecondFactor(): Promise<boolean> {
+  const pending = await pendingEnrollment();
+  return pending !== undefined && pending !== "";
+}
+
 /** Skip completed-2FA gating for enrollment, but enforce password replacement first. Already-enrolled accounts cannot reprovision by visiting this URL. */
 export async function requireEnrollingSession(): Promise<AdminSession> {
   const session = await currentAdminSession();
   if (session === undefined) redirect(SIGN_IN_PATH);
   if (session.mustChangePassword) redirect(CHANGE_PASSWORD_PATH);
-  if (session.twoFactorEnabled) redirect(SHELL_HOME_PATH);
+  if (session.twoFactorEnabled && !(await replacingSecondFactor())) redirect(SHELL_HOME_PATH);
   return session;
 }
 
@@ -97,7 +109,9 @@ export async function requireEnrollingSessionForRequest(): Promise<AdminSession 
   const session = await currentAdminSession();
   if (session === undefined) return redirectAfterPost(SIGN_IN_PATH);
   if (session.mustChangePassword) return redirectAfterPost(CHANGE_PASSWORD_PATH);
-  if (session.twoFactorEnabled) return redirectAfterPost(SHELL_HOME_PATH);
+  if (session.twoFactorEnabled && !(await replacingSecondFactor())) {
+    return redirectAfterPost(SHELL_HOME_PATH);
+  }
   return session;
 }
 

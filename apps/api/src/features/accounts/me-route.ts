@@ -15,10 +15,8 @@ import { ApiError } from "../../errors.js";
 import { errorResponses, withScopes, type ApiEnv } from "../../openapi.js";
 
 // Everybody manages their own password, second factor, recovery codes and sessions
-// (`docs/WORKSPACE_ACCESS.md`, section 3), so these two routes take no grant: they are
-// `selfService` rows in the route policy and reach the caller's own account and nothing
-// else. Neither takes a password, for opposite reasons, both recorded in the route
-// descriptions below.
+// (`docs/WORKSPACE_ACCESS.md`, section 3), so these two routes take no grant and reach the
+// caller's own account alone. Why neither takes a password is in its route description.
 
 const fail = {
   noSession: (): ApiError =>

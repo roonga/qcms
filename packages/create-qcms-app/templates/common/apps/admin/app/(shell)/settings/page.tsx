@@ -30,6 +30,12 @@ export default async function SettingsPage({
     throttled: params.codesThrottled,
     error: params.codesError,
   });
+  const factorFailure = authFailureMessage({
+    throttled: params.factorThrottled,
+    error: params.factorError,
+  });
+  const sessionsFailure = authFailureMessage({ error: params.sessionsError });
+  const passwordRules = t("settings.passwordRules", { min: MIN_PASSWORD_LENGTH });
 
   return (
     <MyAccountSections
@@ -40,6 +46,33 @@ export default async function SettingsPage({
               <p className="text-sm text-(--color-text-muted)">
                 {t("settings.signedInAs", { email: session.email })}
               </p>
+              <p
+                className={
+                  session.twoFactorEnabled
+                    ? "text-sm text-(--color-success-fg)"
+                    : "text-sm text-(--color-warning-fg)"
+                }
+              >
+                {session.twoFactorEnabled ? t("settings.twoFactorOn") : t("settings.twoFactorOff")}
+              </p>
+              <ul className="flex flex-col gap-2 text-sm">
+                <li>
+                  <a
+                    href="#change-password"
+                    className="text-(--color-primary) underline underline-offset-2"
+                  >
+                    {t("settings.goToPassword")}
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#two-factor"
+                    className="text-(--color-primary) underline underline-offset-2"
+                  >
+                    {t("settings.goToTwoFactor")}
+                  </a>
+                </li>
+              </ul>
               <p className="text-sm text-(--color-text-muted)">{t("settings.lostFactor")}</p>
             </div>
           </Card>
@@ -73,6 +106,7 @@ export default async function SettingsPage({
                   name="newPassword"
                   type="password"
                   label={t("settings.newPassword")}
+                  description={passwordRules}
                   autoComplete="new-password"
                   minLength={MIN_PASSWORD_LENGTH}
                   isRequired
@@ -99,6 +133,29 @@ export default async function SettingsPage({
               {session.twoFactorEnabled && (
                 <>
                   <h3 className="text-sm font-semibold text-(--color-text)">
+                    {t("settings.twoFactorAppTitle")}
+                  </h3>
+                  {factorFailure !== undefined && <Alert variant="error">{factorFailure}</Alert>}
+                  <p className="text-sm text-(--color-text-muted)">
+                    {t("settings.twoFactorReplaceIntro")}
+                  </p>
+                  <form
+                    method="post"
+                    action="/settings/two-factor/replace"
+                    className="flex max-w-sm flex-col gap-4"
+                  >
+                    <TextField
+                      name="password"
+                      type="password"
+                      label={t("settings.recoveryCodesPassword")}
+                      autoComplete="current-password"
+                      isRequired
+                    />
+                    <Button type="submit" variant="secondary" size="md">
+                      {t("settings.twoFactorReplaceAction")}
+                    </Button>
+                  </form>
+                  <h3 className="text-sm font-semibold text-(--color-text)">
                     {t("settings.recoveryCodesTitle")}
                   </h3>
                   {codesFailure !== undefined && <Alert variant="error">{codesFailure}</Alert>}
@@ -123,6 +180,22 @@ export default async function SettingsPage({
                   </form>
                 </>
               )}
+            </div>
+          </Card>
+        ),
+        sessions: (
+          <Card padding="md" radius="md" border>
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-(--color-text-muted)">{t("settings.sessionsIntro")}</p>
+              {params.sessionsSignedOut !== undefined && (
+                <Alert variant="success">{t("settings.sessionsSignedOut")}</Alert>
+              )}
+              {sessionsFailure !== undefined && <Alert variant="error">{sessionsFailure}</Alert>}
+              <form method="post" action="/settings/sessions/revoke-others">
+                <Button type="submit" variant="secondary" size="md">
+                  {t("settings.sessionsAction")}
+                </Button>
+              </form>
             </div>
           </Card>
         ),

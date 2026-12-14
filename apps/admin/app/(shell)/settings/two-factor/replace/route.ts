@@ -28,14 +28,10 @@ async function refusalCode(response: Response): Promise<string | undefined> {
 }
 
 /**
- * Replacing the second factor, in the order that keeps the account whole at every step.
- *
- * The first enrolment call is the password check: the vendor validates the password before
- * it looks at the enrolled factor (`dist/plugins/two-factor/index.mjs:107-113`
- * <!-- expect: if (!await validatePassword(ctx, { --> then `:133`
- * <!-- expect: TWO_FACTOR_ERROR_CODES.TOTP_ALREADY_ENABLED -->), so only a correct
- * password reaches that refusal, and the attempt is rate limited where a check of our own
- * would not be. Nothing is parked until it does.
+ * The first enrolment call is the password check: the vendor judges the password
+ * (`dist/plugins/two-factor/index.mjs:109` <!-- expect: if (!await validatePassword(ctx, { -->)
+ * before the enrolled factor (`:133` <!-- expect: TWO_FACTOR_ERROR_CODES.TOTP_ALREADY_ENABLED -->),
+ * on an endpoint it rate limits. Nothing is parked until a password reaches that refusal.
  */
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOriginPost(request)) return redirectWithGenericFailure(SETTINGS_PATH, "factorError");

@@ -85,10 +85,9 @@ export async function requireAdminSessionForRequest(): Promise<AdminSession | Re
 }
 
 /**
- * An enrolled account reaches the enrolment screen only while a pending enrolment is live,
- * which only the replace route mints: a replacement keeps the account's factor set until
- * the new one verifies, so `twoFactorEnabled` alone can no longer stand for "has nothing
- * to enrol". Nothing else is admitted, and the screen still reads the stored secret.
+ * A replacement keeps the account's factor set until the new one verifies, so
+ * `twoFactorEnabled` no longer stands for "has nothing to enrol". The pending-enrolment
+ * cookie, which only the replace route mints, is what admits an enrolled account.
  */
 async function replacingSecondFactor(): Promise<boolean> {
   const pending = await pendingEnrollment();
