@@ -9,8 +9,8 @@ import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
 import { currentAdminSession, SHELL_HOME_PATH } from "@/lib/server/session";
 
-/* The no-JS post is the fallback; with JavaScript the form submits in place, so a refusal
-   keeps the address typed into it. The handler answers both shapes. */
+/* The form submits in place, so a refusal keeps the address typed into it. It is still a
+   real `method="post"` form, which is what a submit made before hydration reaches. */
 
 export function generateMetadata(): Metadata {
   return pageMetadata(t("action.signIn"));

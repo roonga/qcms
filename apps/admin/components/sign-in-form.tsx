@@ -6,9 +6,9 @@ import { Alert, Button, TextField } from "@/components/kit";
 import { t } from "@/lib/i18n/en";
 
 /**
- * The same form twice over: a real `method="post"` form with uncontrolled fields, which a
- * browser without JavaScript posts on its own, and the same post made here when there is
- * JavaScript, so a refusal stays on the page with the address still in the field.
+ * A real `method="post"` form with uncontrolled fields, which is what a submit made before
+ * this component hydrates reaches, and the same post made here once it has, so a refusal
+ * stays on the page with the address still in the field it was typed into.
  */
 export function SignInForm({
   action,

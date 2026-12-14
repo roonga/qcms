@@ -41,14 +41,20 @@ test("copies every visible code to the clipboard and says so", async ({ page, co
 
   // Normalise line endings because Windows clipboard reads return CRLF independently of what the page wrote.
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
-  expect(clipboard.replace(/\r\n/g, "\n")).toBe(codes.join("\n"));
+  // The list groups each code in fours to be read back; the clipboard carries it as issued.
+  expect(clipboard.replace(/\r\n/g, "\n").split("\n")).toEqual(
+    codes.map((code) => code.replaceAll(" ", "")),
+  );
+  expect(clipboard, "a grouped code is for reading, not for pasting").not.toContain(" ");
 
   const logged: string[] = [];
   page.on("console", (message) => logged.push(message.text()));
   await copyButton(page).click();
   await expect(status(page)).toHaveText("Codes copied.");
   for (const code of codes) {
-    expect(logged.join("\n"), "a recovery code must never be logged").not.toContain(code);
+    for (const form of [code, code.replaceAll(" ", "")]) {
+      expect(logged.join("\n"), "a recovery code must never be logged").not.toContain(form);
+    }
   }
 });
 

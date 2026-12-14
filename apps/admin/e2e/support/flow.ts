@@ -40,8 +40,10 @@ export async function submitSignIn(page: Page, email: string): Promise<void> {
 }
 
 // Read within the enrollment flow: each unconfirmed sign-in provisions a fresh secret.
+/** The screen groups the key in fours for reading; the key itself carries no spaces. */
 export async function readSetupKey(page: Page): Promise<string> {
-  return page.getByLabel(/Setup key/).inputValue();
+  const shown = await page.getByTestId("qcms-setup-key").innerText();
+  return shown.replaceAll(" ", "");
 }
 
 const TOTP_PERIOD_MS = 30_000;

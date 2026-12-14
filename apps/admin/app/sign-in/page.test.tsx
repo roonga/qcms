@@ -97,7 +97,7 @@ describe("a refused sign-in (issue 1088)", () => {
     expect(await screen.findByText("Those details did not match. Please try again.")).toBeTruthy();
   });
 
-  it("is still a real form post, so a browser without JavaScript signs in", async () => {
+  it("is still a real form post, which is what a submit before hydration reaches", async () => {
     const { container } = render(await SignInPage({ searchParams: Promise.resolve({}) }));
     const form = container.querySelector("form");
     expect(form?.getAttribute("method")).toBe("post");

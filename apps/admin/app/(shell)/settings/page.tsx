@@ -132,9 +132,6 @@ export default async function SettingsPage({
               </p>
               {session.twoFactorEnabled && (
                 <>
-                  <h3 className="text-sm font-semibold text-(--color-text)">
-                    {t("settings.twoFactorAppTitle")}
-                  </h3>
                   {factorFailure !== undefined && <Alert variant="error">{factorFailure}</Alert>}
                   <p className="text-sm text-(--color-text-muted)">
                     {t("settings.twoFactorReplaceIntro")}
@@ -155,9 +152,16 @@ export default async function SettingsPage({
                       {t("settings.twoFactorReplaceAction")}
                     </Button>
                   </form>
-                  <h3 className="text-sm font-semibold text-(--color-text)">
-                    {t("settings.recoveryCodesTitle")}
-                  </h3>
+                </>
+              )}
+            </div>
+          </Card>
+        ),
+        "recovery-codes": (
+          <Card padding="md" radius="md" border>
+            <div className="flex flex-col gap-3">
+              {session.twoFactorEnabled ? (
+                <>
                   {codesFailure !== undefined && <Alert variant="error">{codesFailure}</Alert>}
                   <p className="text-sm text-(--color-text-muted)">
                     {t("settings.recoveryCodesIntro")}
@@ -179,6 +183,8 @@ export default async function SettingsPage({
                     </Button>
                   </form>
                 </>
+              ) : (
+                <p className="text-sm text-(--color-text-muted)">{t("settings.twoFactorOff")}</p>
               )}
             </div>
           </Card>

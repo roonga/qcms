@@ -96,7 +96,10 @@ export async function rewindTotpStep(email: string): Promise<void> {
 /** The token an emailed sign-in link would carry, for a spec that drives the claim screen. */
 export async function signInLinkFor(
   email: string,
-  options: { readonly expiresAt?: Date } = {},
+  options: {
+    readonly expiresAt?: Date;
+    readonly purpose?: "account-created" | "reactivated" | "reset";
+  } = {},
 ): Promise<string> {
   return issueTestSignInLink({
     databaseUrl: readFixtures().databaseUrl,
@@ -104,5 +107,6 @@ export async function signInLinkFor(
     adminBaseUrl: ADMIN_BASE_URL,
     email,
     ...(options.expiresAt === undefined ? {} : { expiresAt: options.expiresAt }),
+    ...(options.purpose === undefined ? {} : { purpose: options.purpose }),
   });
 }

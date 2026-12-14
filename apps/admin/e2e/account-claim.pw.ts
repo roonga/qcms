@@ -128,14 +128,32 @@ test("the claim sets a password, then forces the second factor before the shell"
   await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
 });
 
-test("the spent link is refused on a second use", async ({ page }) => {
+test("the spent link is refused on arrival, before a password is typed into it", async ({
+  page,
+}) => {
   await page.goto(`/claim?token=${encodeURIComponent(token)}`);
-  await fillClaim(page, `${CHOSEN_PASSWORD}-again`, `${CHOSEN_PASSWORD}-again`);
+  await expectRefusedLink(page);
+});
+
+test("a factor-only reset asks for the password the account kept, once", async ({ page }) => {
+  const reset = await signInLinkFor(EMAIL, { purpose: "reset" });
+  await page.goto(`/claim?token=${encodeURIComponent(reset)}`);
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Set up your second factor again" }),
+  ).toBeVisible();
+  await expect(field(page, "Your current password")).toBeVisible();
+  await expect(field(page, "Password")).toHaveCount(0);
+  await expect(field(page, "Confirm password")).toHaveCount(0);
+
+  // A wrong password spends the link, so the remedy named is a resend rather than a retry.
+  await fillStable(field(page, "Your current password"), `${CHOSEN_PASSWORD}-not-it`);
   await Promise.all([
-    page.waitForURL(/\/claim\?linkRefused=1$/),
+    page.waitForURL(/\/claim\?passwordIncorrect=1$/),
     page.getByRole("button", { name: "Continue" }).click(),
   ]);
-  await expectRefusedLink(page);
+  await expect(alertText(page)).toContainText("the link has now been used");
+  await expect(alertText(page)).toContainText("Ask a Site administrator to send you a new one.");
 });
 
 test("the claimed account signs in with the password it chose", async ({ page }) => {

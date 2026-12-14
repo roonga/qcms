@@ -8,9 +8,9 @@ import {
 } from "./settings-sections.js";
 
 describe("the sections of My account", () => {
-  it("carries four sections with unique ids and real catalog keys", () => {
-    expect(SETTINGS_SECTIONS).toHaveLength(4);
-    expect(new Set(SETTINGS_SECTIONS.map((section) => section.id)).size).toBe(4);
+  it("carries five sections with unique ids and real catalog keys", () => {
+    expect(SETTINGS_SECTIONS).toHaveLength(5);
+    expect(new Set(SETTINGS_SECTIONS.map((section) => section.id)).size).toBe(5);
     for (const section of SETTINGS_SECTIONS) {
       expect(messages[section.labelKey], `the ${section.id} section's name`).toBeTruthy();
     }

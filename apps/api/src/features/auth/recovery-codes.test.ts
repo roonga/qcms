@@ -7,15 +7,22 @@ import {
   RECOVERY_CODE_LENGTH,
 } from "./recovery-codes.js";
 
-/** Bytes 0, 1, 2, ... across calls, so every symbol of the alphabet is reached in order. */
-function countingFill(): (into: Uint8Array<ArrayBuffer>) => void {
-  let next = 0;
+/** Bytes 0, 1, 2, ... for the first code only; the rest of the set is drawn for real. */
+function countingFirstFill(): (into: Uint8Array<ArrayBuffer>) => void {
+  let first = true;
   return (into) => {
-    for (let index = 0; index < into.length; index += 1) {
-      into[index] = next % 256;
-      next += 1;
+    if (!first) {
+      crypto.getRandomValues(into);
+      return;
     }
+    for (let index = 0; index < into.length; index += 1) into[index] = index;
+    first = false;
   };
+}
+
+/** A source with no entropy at all, which is the shape that must fail rather than spin. */
+function oneCodeForever(into: Uint8Array<ArrayBuffer>): void {
+  into.fill(0);
 }
 
 describe("the recovery-code alphabet", () => {
@@ -54,8 +61,12 @@ describe("a generated set", () => {
   });
 
   it("maps consecutive bytes onto consecutive symbols", () => {
-    const [first] = generateRecoveryCodes(countingFill());
+    const [first] = generateRecoveryCodes(countingFirstFill());
     expect(first).toBe(RECOVERY_CODE_ALPHABET.slice(0, RECOVERY_CODE_LENGTH));
+  });
+
+  it("refuses to hand back a set a repeating source could not fill", () => {
+    expect(() => generateRecoveryCodes(oneCodeForever)).toThrow(/repeated a recovery code/);
   });
 
   it("does not repeat a code over many draws", () => {

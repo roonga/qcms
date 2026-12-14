@@ -17,9 +17,9 @@ import {
   SIGN_IN_PATH,
 } from "@/lib/server/session";
 
-/* Two shapes, one handler: a native post without JavaScript, `fetch` with it. The second
-   exists so a refusal stays on the page, because the failure redirect is value-free by
-   design and the address cannot travel in a URL. */
+/* Two shapes, one handler: the form's own post, and the `fetch` the page makes once it has
+   hydrated. The second exists so a refusal stays on the page, because the failure redirect
+   is value-free by design and the address cannot travel in a URL. */
 
 type SignInOutcome =
   | { readonly next: `/${string}`; readonly cookies: readonly string[] }

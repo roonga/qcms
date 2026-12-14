@@ -136,6 +136,8 @@ export async function issueTestSignInLink(input: {
   readonly adminBaseUrl: string;
   readonly email: string;
   readonly expiresAt?: Date;
+  /** Which act the link stands for; the claim screen asks a different question per purpose. */
+  readonly purpose?: "account-created" | "reactivated" | "reset";
 }): Promise<string> {
   const { db } = authFor(input.databaseUrl, input.authSecret, input.adminBaseUrl);
   const [account] = await findAdminsByEmail(db, input.email);
@@ -145,7 +147,7 @@ export async function issueTestSignInLink(input: {
   await issueSignInLink(db, {
     userId: account.userId,
     tokenHash: await signInTokenHash(token),
-    purpose: "account-created",
+    purpose: input.purpose ?? "account-created",
     expiresAt: input.expiresAt ?? new Date(now.getTime() + 72 * 60 * 60 * 1000),
     issuedBy: account.userId,
     now,

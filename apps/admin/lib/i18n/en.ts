@@ -295,7 +295,6 @@ export const messages = {
   /** The rule is stated where a password is chosen, so a refusal is never the first the operator hears of it. */
   "settings.passwordRules":
     "Use at least {min} characters and a password you have not used elsewhere. Passwords found in public breach data are refused.",
-  "settings.twoFactorAppTitle": "Authenticator app",
   "settings.twoFactorReplaceIntro":
     "Replace this account's authenticator app, for a new phone or a new app. The app you use now stops working as soon as you confirm, and you are given a new set of recovery codes.",
   "settings.twoFactorReplaceAction": "Replace second factor",
