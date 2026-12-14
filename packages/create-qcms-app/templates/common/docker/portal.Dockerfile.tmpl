@@ -12,6 +12,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json .
 # Manifests before the source tree, so a source-only change reuses the install layer below.
 # A frozen install needs every workspace member's, which is pnpm-workspace.yaml's own globs.
 COPY --parents apps/*/package.json ./
+# A `file:` dependency resolves to a tarball in the tree, which the install below needs. The
+# `*` copies nothing, rather than failing, in a project that vendors none.
+COPY --parents apps/.qcms-tarballs*/ ./
 
 RUN pnpm install --frozen-lockfile
 

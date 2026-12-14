@@ -22,10 +22,35 @@ describe("the marker the weekly silence turns on", () => {
   });
 });
 
-describe("the issue body stays renderable", () => {
+describe("the issue body stays renderable and postable", () => {
   it("truncates on whole lines rather than on a byte count", () => {
     expect(workflow).not.toContain("head -c");
-    expect(workflow).toMatch(/awk -v limit=50000/);
+    expect(workflow).toMatch(/awk -v limit="\$1"/);
+  });
+
+  it("bounds the whole body, not only the halves it is built from", () => {
+    const limits = [...workflow.matchAll(/\| clip (\d+)|clip (\d+) </g)].map((match) =>
+      Number(match[1] ?? match[2]),
+    );
+    expect(limits.length).toBeGreaterThanOrEqual(3);
+    // Every part bounded, their sum bounded again, and the total below GitHub's 65,536.
+    const whole = Math.max(...limits);
+    expect(whole).toBeLessThan(65_536);
+    expect(workflow).toMatch(/body=\$\(printf '%s' "\$\{body\}" \| clip \d+\)/);
+  });
+
+  it("appends the trusted marker after the bound, so truncation cannot drop it", () => {
+    const bound = workflow.indexOf("| clip 60000)");
+    const marker = workflow.indexOf("image-scan-digest: %s");
+    expect(bound).toBeGreaterThan(-1);
+    expect(marker).toBeGreaterThan(bound);
+  });
+});
+
+describe("the scanner pin", () => {
+  it("is defined once, so two jobs cannot drift apart", () => {
+    expect(workflow.match(/^ *GRYPE_VERSION:/gm)).toHaveLength(1);
+    expect(workflow.match(/^ *GRYPE_SHA256:/gm)).toHaveLength(1);
   });
 });
 
@@ -43,5 +68,10 @@ describe("the trixie trigger is observed", () => {
   it("folds its verdict into the marker, so a trixie-only change still reports", () => {
     expect(workflow).toContain("jq -er '.digest' \"${watch}/summary.json\"");
     expect(workflow).toContain("sha256sum");
+  });
+
+  it("reports a failing watch every week it fails, rather than once", () => {
+    // A fixed token would match the previous marker from the second week and be suppressed.
+    expect(workflow).toMatch(/watch-absent %s' "\$\{digest\}" "\$\(date -u \+%G-W%V\)"/);
   });
 });

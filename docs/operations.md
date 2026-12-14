@@ -59,8 +59,7 @@ can see from outside:
 - **The front-end images are roughly a third of their previous size** - 0.31 for the
   portal and 0.28 for the admin, as #291 measured them - because what used to reach the
   runtime stage was a pruned production install of the whole app plus every byte of
-  `.next`, cache included. "A quarter" stood here until issue #876 and was below both
-  measurements.
+  `.next`, cache included.
 
 Nothing else about the contract moved: the same variables, the same port, the same
 non-root user, the same healthcheck paths in the table below.
@@ -118,7 +117,7 @@ does. Two things about it are worth knowing before you wait on one. A week in wh
 reported set has not moved posts **nothing**: the job compares a digest of that set
 against the last digest **it** posted, which it finds by reading the marker out of the
 issue body and every comment **written by `github-actions[bot]`**, and taking the last
-one. The author check is the load-bearing half and not a tidiness one (issue #971): this
+one. The author check is the load-bearing half and not a tidiness one: this
 repository is public, the reported set is computed from public inputs, so a marker read
 from anybody's comment would let a third party suppress one week's reminder by posting
 next week's digest. So a comment from the job means the answer changed rather than that a
@@ -129,13 +128,22 @@ broke".
 **The trixie line in that issue.** Below the finding tables the same issue carries one
 section answering whether a move to the trixie base would clear the findings this
 distribution has no fix for: per advisory id, whether that base is free of it, carries it
-with a published fix, or carries it unfixed too (issue #969). It is the `base-watch` job,
+with a published fix, or carries it unfixed too. It is the `base-watch` job,
 scheduled only, reading the base straight from the registry; `pnpm qcms:watch-base-image
 -- --report ./dist-image-scan` runs the same comparison locally after a scan. Its verdict
 is part of the digest the silence turns on, so a week in which only that answer moved
-still posts. When it reports nothing left unfixed in that base, that is the trigger the
-standing instruction of 2026-09-19 names and the signal to open a base-move lane; it
-blocks nothing and is in no required check.
+still posts, and a week in which the watch failed says so and keeps saying so every week
+it fails. It blocks nothing and is in no required check.
+
+It reports two things, and the difference between them matters. **The condition the
+standing instruction of 2026-09-19 names** is about the ids that instruction accepted:
+whether a published trixie image clears those. **The wider count** is whether any watched
+id at all is left unfixed in that base, which the instruction does not state and which is
+the stricter reading. When the named condition reads as met, opening a base-move lane is
+a decision owed rather than a step the watch has authorised. Findings on packages the base
+does not provide are set aside and counted separately: no Dockerfile here installs an apt
+package, so every `deb` row is the base's, while an application-tree `npm` row would
+otherwise count as "absent from that base" and read as progress a base move cannot buy.
 
 **What turns the job red.** A finding at or above `critical` **that has a published
 fix**, and the job exits `2` when that happens against `1` when the scan could not be
@@ -345,6 +353,13 @@ version, build id or environment in the body. The portal gained
 one in issue #876; before that its healthcheck dialled `/`, which is a rendered page and so a
 larger surface than the question "is this process serving HTTP" needs. `/` still answers, so an
 operator's existing probe keeps working.
+
+One case to know about: `healthz` is now a reserved environment name, but the refusal applies
+when an environment is created, so a deployment that already lists `healthz` in
+`QCMS_PORTAL_ENVIRONMENTS` keeps it. The portal resolves a listed environment before the route
+tree, so there a probe of `/healthz` is rewritten to that environment's `/` and renders the
+landing page. It answers 200 and the environment goes on working, so nothing breaks; the probe
+is just measuring a rendered page again. Rename the environment to get the route back.
 
 ## Logs
 

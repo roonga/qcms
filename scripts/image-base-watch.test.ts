@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ACCEPTED_IDS,
   baseReferenceFrom,
   compareAgainstBase,
+  namedTrigger,
   renderWatch,
+  splitByBaseCarriage,
   unfixedInImages,
   watchDigest,
 } from "./image-base-watch.mjs";
@@ -15,10 +18,11 @@ function match(
   name: string,
   version: string,
   fix: { state: string; versions: string[] },
+  type = "deb",
 ) {
   return {
     vulnerability: { id, severity, fix },
-    artifact: { type: "deb", name, version },
+    artifact: { type, name, version },
   };
 }
 
@@ -26,7 +30,7 @@ function report(matches: ReturnType<typeof match>[]) {
   return findings({ matches });
 }
 
-const IMAGE = report([
+const IMAGE_MATCHES = [
   match("CVE-2026-5450", "Critical", "libc6", "2.36-9+deb12u14", {
     state: "wont-fix",
     versions: [],
@@ -44,7 +48,29 @@ const IMAGE = report([
     state: "fixed",
     versions: ["1.5.2-6+deb12u3"],
   }),
-]);
+];
+
+const IMAGE = report(IMAGE_MATCHES);
+
+/** A base move cannot clear this one whatever that base carries. */
+const APPLICATION_TREE = match(
+  "CVE-2026-7777",
+  "High",
+  "undici",
+  "6.28.0",
+  { state: "not-fixed", versions: [] },
+  "npm",
+);
+
+const EMPTY_TRIGGER = namedTrigger([]);
+
+const BASE_ARGUMENTS = {
+  base: "node:26-trixie-slim",
+  floor: "high",
+  databaseBuilt: "2026-12-14T00:00:00Z",
+  named: EMPTY_TRIGGER,
+  setAside: 0,
+};
 
 describe("deriving the watched reference", () => {
   it("takes the tag from the FROM line and drops the digest", () => {
@@ -69,10 +95,77 @@ describe("the set the question is asked about", () => {
       "CVE-2026-54369 libacl1",
     ]);
   });
+
+  it("sets aside a finding on a package the base does not provide", () => {
+    const mixed = unfixedInImages([report([...IMAGE_MATCHES, APPLICATION_TREE])], "high");
+    const { watched, setAside } = splitByBaseCarriage(mixed);
+    expect(setAside.map((finding) => `${finding.id} ${finding.name}`)).toEqual([
+      "CVE-2026-7777 undici",
+    ]);
+    expect(watched.every((finding) => finding.ecosystem === "deb")).toBe(true);
+  });
+
+  it("keeps an application-tree row out of the verdict it would otherwise read as absent", () => {
+    const mixed = unfixedInImages([report([...IMAGE_MATCHES, APPLICATION_TREE])], "high");
+    const unfiltered = compareAgainstBase(mixed, []);
+    const filtered = compareAgainstBase(splitByBaseCarriage(mixed).watched, []);
+    expect(unfiltered.filter((row) => row.id === "CVE-2026-7777")).toHaveLength(1);
+    expect(filtered.filter((row) => row.id === "CVE-2026-7777")).toHaveLength(0);
+  });
+});
+
+describe("the condition the standing instruction names", () => {
+  it("reads as met only when every accepted id is absent from that base", () => {
+    expect(namedTrigger([]).met).toBe(true);
+    const stillThere = namedTrigger(
+      report([
+        match("CVE-2026-5450", "Critical", "libc6", "2.41-12+deb13u3", {
+          state: "wont-fix",
+          versions: [],
+        }),
+      ]),
+    );
+    expect(stillThere.met).toBe(false);
+    expect(stillThere.ids.find((row) => row.id === "CVE-2026-5450")?.state).toBe("unfixed");
+  });
+
+  it("counts an accepted id with a published fix there as not cleared", () => {
+    const fixable = namedTrigger(
+      report([
+        match("CVE-2026-8376", "Critical", "perl-base", "5.40.1-6", {
+          state: "fixed",
+          versions: ["5.40.1-6+deb13u1"],
+        }),
+      ]),
+    );
+    expect(fixable.met).toBe(false);
+    expect(fixable.ids.find((row) => row.id === "CVE-2026-8376")?.state).toBe("fixable");
+  });
+
+  it("reports the observed version of each package the instruction names a version for", () => {
+    const named = namedTrigger(
+      report([
+        match("CVE-2026-9999", "High", "libc6", "2.41-12+deb13u6", {
+          state: "wont-fix",
+          versions: [],
+        }),
+      ]),
+    );
+    expect(named.carried["libc6"]).toBe("2.41-12+deb13u6");
+    expect(named.carried["perl-base"]).toBe("");
+    const rendered = renderWatch({ ...BASE_ARGUMENTS, rows: [], named });
+    expect(rendered).toContain("2.41-12+deb13u6");
+    expect(rendered).toContain("no finding in that base");
+  });
+
+  it("covers every id the instruction accepted", () => {
+    expect(ACCEPTED_IDS).toContain("CVE-2026-5450");
+    expect(namedTrigger([]).ids.map((row) => row.id)).toEqual([...ACCEPTED_IDS]);
+  });
 });
 
 describe("what a move to the base would buy", () => {
-  const watched = unfixedInImages([IMAGE], "high");
+  const watched = splitByBaseCarriage(unfixedInImages([IMAGE], "high")).watched;
 
   it("sorts an id into absent, fixable there, or unfixed there", () => {
     const base = report([
@@ -89,7 +182,7 @@ describe("what a move to the base would buy", () => {
     ]);
   });
 
-  it("names the trigger only when nothing is left unfixed in that base", () => {
+  it("keeps the named condition apart from the wider count", () => {
     const clear = compareAgainstBase(
       watched,
       report([
@@ -99,18 +192,22 @@ describe("what a move to the base would buy", () => {
         }),
       ]),
     );
-    const rendered = renderWatch({
-      base: "node:26-trixie-slim",
-      floor: "high",
-      rows: clear,
-      databaseBuilt: "2026-12-14T00:00:00Z",
-    });
-    expect(rendered).toContain("open the base-move lane");
+    const rendered = renderWatch({ ...BASE_ARGUMENTS, rows: clear });
+    expect(rendered).toContain("the condition the instruction names");
+    expect(rendered).toContain("The wider count");
+    expect(rendered).toContain("a decision owed");
     expect(rendered).toContain("`CVE-2026-5450`");
 
     const stuck = renderWatch({
-      base: "node:26-trixie-slim",
-      floor: "high",
+      ...BASE_ARGUMENTS,
+      named: namedTrigger(
+        report([
+          match("CVE-2026-5450", "Critical", "libc6", "2.41-12+deb13u3", {
+            state: "wont-fix",
+            versions: [],
+          }),
+        ]),
+      ),
       rows: compareAgainstBase(
         watched,
         report([
@@ -120,32 +217,27 @@ describe("what a move to the base would buy", () => {
           }),
         ]),
       ),
-      databaseBuilt: "2026-12-14T00:00:00Z",
     });
-    expect(stuck).not.toContain("open the base-move lane");
-    expect(stuck).toContain("not the clean win yet");
+    expect(stuck).not.toContain("a decision owed");
+    expect(stuck).toContain("does not read as met");
+    expect(stuck).toContain("not the clean win");
   });
 
-  it("says so plainly when there is nothing to compare", () => {
-    expect(
-      renderWatch({
-        base: "node:26-trixie-slim",
-        floor: "high",
-        rows: [],
-        databaseBuilt: "2026-12-14T00:00:00Z",
-      }),
-    ).toContain("nothing for a base move to clear");
+  it("says how many it set aside, and why, rather than hiding them", () => {
+    const rendered = renderWatch({ ...BASE_ARGUMENTS, rows: [], setAside: 3 });
+    expect(rendered).toContain("3 finding(s) on packages outside the base");
+    expect(rendered).toContain("nothing else for a base move to clear");
   });
 });
 
 describe("the digest the weekly silence turns on", () => {
-  const watched = unfixedInImages([IMAGE], "high");
+  const watched = splitByBaseCarriage(unfixedInImages([IMAGE], "high")).watched;
   const base = report([
     match("CVE-2026-41992", "High", "gzip", "1.13-1", { state: "fixed", versions: ["1.13-2"] }),
   ]);
 
   it("moves when an id changes its verdict", () => {
-    const before = watchDigest(compareAgainstBase(watched, base));
+    const before = watchDigest(compareAgainstBase(watched, base), EMPTY_TRIGGER);
     const after = watchDigest(
       compareAgainstBase(
         watched,
@@ -156,13 +248,27 @@ describe("the digest the weekly silence turns on", () => {
           }),
         ]),
       ),
+      EMPTY_TRIGGER,
     );
     expect(after).not.toBe(before);
   });
 
+  it("moves when the named condition changes, with the wider set unmoved", () => {
+    const rows = compareAgainstBase(watched, base);
+    const moved = namedTrigger(
+      report([
+        match("CVE-2026-5450", "Critical", "libc6", "2.41-12+deb13u3", {
+          state: "wont-fix",
+          versions: [],
+        }),
+      ]),
+    );
+    expect(watchDigest(rows, moved)).not.toBe(watchDigest(rows, EMPTY_TRIGGER));
+  });
+
   it("holds still when the answer has not changed", () => {
-    expect(watchDigest(compareAgainstBase(watched, base))).toBe(
-      watchDigest(compareAgainstBase(watched, base)),
+    expect(watchDigest(compareAgainstBase(watched, base), EMPTY_TRIGGER)).toBe(
+      watchDigest(compareAgainstBase(watched, base), EMPTY_TRIGGER),
     );
   });
 });

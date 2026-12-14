@@ -1255,7 +1255,7 @@ The two runs compared are the red `scan` on `main` at `37a29f9e` (run 3796944781
 So the exchange is **ten named findings cleared and nothing added**: the five blocking criticals, plus those five reported highs that were one `perl` revision from being fixed and are now fixed.
 The per-image totals say the same thing and reach a little further, because they count what the report does not itemize: `qcms-api` moves from 7 critical, 68 high and 87 medium to 2 critical, 63 high and 84 medium, and both front ends from 7, 69, 91 to 2, 64, 88.
 Thirteen findings per image go, three of them mediums below the reporting floor, and the `No fix` column holds at 217 throughout, which is the arithmetic statement that nothing was traded away.
-**The per-id acceptance ledger that rides with the open question is still not built**, and this change does not build one either.
+**The per-id acceptance ledger that rides with the open question is still not built**, and this change does not build one either; one is built at the end of this section (2026-12-14).
 
 **What a trixie base would buy, measured.**
 The sentence a few paragraphs up records "what a different base would buy remains unmeasured" as the open half of the #372 ruling.
@@ -1338,6 +1338,7 @@ Triage is the same shape as that run's: a `deb` finding is cleared by a base-ima
 **Removal conditions.**
 The scan goes when an equivalent one runs against these images somewhere the repository already reads - a registry-side scanner covering `ghcr.io/roonga/qcms-*` whose findings reach the same place - at which point running a second one only doubles the noise.
 The published-fix rule on the blocking floor is an interim and goes when the Code Owner answers the open question above - by accepting the unfixed criticals per id with removal conditions, by moving the base, or by ruling that the blocking floor should count them; until then `--fail-on-unfixed` turns it off for a one-off run, and no finding is hidden by it in the meantime.
+The first of those three is the answer that was given, and the ledger at the end of this section is it.
 
 **The trixie trigger is observed every week rather than remembered (2026-12-14, issue #969).**
 The standing instruction of 2026-09-19 is to open a base-move lane once a published trixie image carries fixes for the findings bookworm has none for, and nothing was watching for that: the trigger versions were written down here and the next reader was expected to go and check them by hand.
@@ -1345,16 +1346,56 @@ The standing instruction of 2026-09-19 is to open a base-move lane once a publis
 `scripts/image-base-watch.mjs` is the whole of it, and three properties are deliberate.
 The reference is **derived** from `docker/api.Dockerfile`'s own `FROM` line with `bookworm` replaced by `trixie` and the digest dropped, so a Node major bump carries the watch with it and there is no second copy of the base to drift; the watch refuses outright if that line no longer names a bookworm Node image, because a comparison of an image with itself is worse than no comparison.
 The **watched set is this week's own unfixed findings** rather than the six ids the 2026-09-18 measurement named, which is why it still answers after Debian fixed the perl half: a hard-coded list would have rotted into a check that always passed.
+It is narrowed to findings on packages the base provides, which is every `deb` row, since no Dockerfile here installs an apt package: an application-tree `npm` row is in no base image at all, so an unnarrowed set would report it "absent from that base" and count it as progress a base move cannot buy.
+The set-aside count is printed rather than dropped silently, and npm's own bundled tree is set aside with it, because an SBOM-based scan carries no path to tell that tree from the application's.
 And it is **its own job**, not a step of `scan`, because `scan` pulls no image and holds no registry credential and that property is asserted a few paragraphs above; the watch reads the base with grype's `registry:` source, so nothing reaches the daemon, but it is one deliberate Docker Hub read and it belongs where it can be seen as one (`scripts/check-docker-job-guards.mjs` classifies it).
 Its verdict is folded into the weekly issue's suppression marker, so a week in which only the trixie answer moved breaks the silence exactly as a new finding does, and a week in which the watch itself failed says so in the body rather than omitting the section.
 It blocks nothing: it is in no required check, and the job cannot fail the images.
 
-**The digest bump #969 asks for has nothing to move to, and the three `deb` rows with a published fix are not reachable by one (measured 2026-12-14).**
+**The digest bump #969 asks for has nothing to move to, and what the archive has fixed ahead of the base is not reachable by one (measured 2026-12-14).**
 `docker buildx imagetools inspect node:26-bookworm-slim` resolves to `sha256:4a580776...`, which is verbatim the digest the six `FROM` lines already pin, so the pin is current and a bump is not an available remedy this week.
 What the archive is ahead of it on, read in that image with `apt-get update -qq && apt-cache policy <package>` (the `apt-get update` is as load-bearing as the paragraphs above say): `libpam-modules`, `libpam-modules-bin`, `libpam-runtime` and `libpam0g` installed at `1.5.2-6+deb12u2` against a candidate of `1.5.2-6+deb12u3` (`CVE-2025-6020`), `zlib1g` at `1:1.2.13.dfsg-1` against `1:1.2.13.dfsg-1+deb12u1` (`CVE-2026-85091`), and `libc6` at `2.36-9+deb12u14` against `2.36-9+deb12u15`.
-Those are the exact rows the weekly issue of 2026-12-07 reports as fixable `deb` findings, and the only remedy this section records for a package Debian has fixed ahead of the base is an `--only-upgrade` layer in each runtime stage, which **needs its own Code Owner ruling per package** and is in use for none.
+What the weekly issue reports and what `apt-cache policy` shows are two different lists, and conflating them is how a count goes wrong here.
+The issue of 2026-12-07 reports **five fixable `deb` rows over two ids**: `CVE-2025-6020` on each of the four `libpam*` packages, and `CVE-2026-85091` on `zlib1g`.
+`libc6` has **no fixable row** in it: its `CVE-2026-84243` is reported under no fix (`not-fixed`), and the `2.36-9+deb12u15` candidate above is something `apt-cache policy` shows rather than something the scanner calls fixable, because the advisory the newer revision closes is not one the scanner has matched in this base.
+The only remedy this section records for a package Debian has fixed ahead of the base is an `--only-upgrade` layer in each runtime stage, which **needs its own Code Owner ruling per package** and is in use for none but `perl-base`.
 So they are recorded here and not taken.
 The `npm` rows of that same issue are npm 11.21.3's bundled tree in the Node 26.15.0 image (`tar@7.5.22`, `undici@6.28.0`, `brace-expansion@5.0.9`), which the triage table above already says moves only when Node's bundled npm does.
+
+**The glibc acceptance was ruled on 2026-09-19 and nothing since reopened it (recorded 2026-12-14, issue #969).**
+Two statements in this section read as a standing open question about `CVE-2026-5450`, and they are the record of the days they were written rather than a live question.
+The 2026-10-10 ruling says in terms that it "decides nothing about the glibc pair", and an abstention is not a reversal: it leaves the earlier ruling exactly where it stood.
+That earlier ruling is the Code Owner's of 2026-09-19 (issue #894), which accepted all seven findings **per CVE**, glibc included, with the standing instruction to move the base once a published trixie image carries the fixes.
+So the acceptance stands, option 1 above is the option that was taken for this id, and what was outstanding was the ledger rather than the decision.
+The sentences above that call it open are left standing, as the perl paragraphs are, because they record what each change knew at the time.
+
+**The per-id acceptance ledger that ruling asks for, built (2026-12-14, issue #969).**
+One row per accepted id, with the reason it was accepted and the condition that removes it, in the style CONTRIBUTING's security-overrides table uses.
+The evidence for each reason is the table and the upstream facts recorded earlier in this section, not a fresh assessment.
+
+| Advisory         | Package in these images | Why it was accepted                                                                                        | Removal condition                                                     | State on 2026-12-14                                 |
+| ---------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------- |
+| `CVE-2026-5450`  | `libc6`, `libc-bin`     | Debian tags it minor on the source package that is in the image, and Debian 12 publishes no fixed version. | A bookworm fix, or a base move to a trixie image that clears it.      | **Accepted and still open**, the last of the seven. |
+| `CVE-2026-8376`  | `perl-base`             | Upstream scopes the heap overflow to 32-bit builds; these images are amd64.                                | A bookworm fix.                                                       | Cleared by `perl 5.36.0-7+deb12u4`.                 |
+| `CVE-2026-12087` | `perl-base`             | Debian notes it only on `libsocket-perl`, which this image does not carry.                                 | A bookworm note on the source package that is in the image, or a fix. | Cleared by the same revision.                       |
+| `CVE-2026-13221` | `perl-base`             | Untriaged for bookworm, and recorded upstream as introduced in perl v5.37.10 while bookworm ships 5.36.0.  | A bookworm triage above minor, or a fix.                              | Cleared by the same revision.                       |
+| `CVE-2026-42496` | `perl-base`             | Debian tags it minor on the source package that is in the image.                                           | A bookworm fix.                                                       | Cleared by the same revision.                       |
+| `CVE-2026-57433` | `perl-base`             | Untriaged for bookworm.                                                                                    | A bookworm triage above minor, or a fix.                              | Cleared by the same revision.                       |
+
+Five of the six are history: the row is kept so a reader can see what was accepted and on what ground, and the ledger is the place to look rather than the prose above.
+The acceptance is re-decided earlier if Debian ships a bookworm fix for `CVE-2026-5450` or assesses it as more than minor, which is the condition the 2026-09-19 ruling itself recorded.
+
+**An `--only-upgrade` layer for `libpam*` and `zlib1g` is not taken (2026-12-14, issue #969).**
+Both ids are `high`, so they block nothing and the published-fix rule on the blocking floor does not reach them.
+The 2026-09-19 ruling's third item rejected an upgrade layer for exactly the cost recorded above, the digest reproducibility SEC-11's pinning exists for, which is given up in these three images and in every scaffolded adopter's; the 2026-10-10 exception was granted for a **critical** with a published fix that had turned the scan red, which is not this case.
+Neither package is on a request path in a non-root Node container, and a base move would retire the question for both.
+Re-decide if either id is reassessed at `critical` with a published fix, or if the layer is wanted for another package, which needs its own ruling as `perl-base`'s did.
+
+**The trigger is reported as two readings rather than one (2026-12-14, issue #969).**
+The 2026-09-19 instruction names the trigger as a published trixie image carrying glibc `2.41-12+deb13u4` and perl `5.40.1-6+deb13u1` or later, which is the accepted ids above cleared in that base.
+The watch reports that named condition per accepted id, and reports separately the wider count of whether any watched id at all is unfixed there, which is the stricter reading and one the instruction does not state.
+On the 2026-12-14 measurement the named condition reads as **met**: `CVE-2026-5450` is absent from `node:26-trixie-slim` and the perl ids were cleared in bookworm, while ten watched ids are unfixed in that base, so the wider reading says the move is no clean win.
+**Opening the base-move lane on the named reading is a decision owed, this change does not take it, and the weekly issue says so in those words** rather than letting the watch read as an authorisation.
 
 **GitHub Actions: third-party actions are pinned by full commit SHA, and GitHub's own are not (Code Owner, 2026-09-19, issue #948).**
 The argument is the one the base-image digests above are built on, one layer up: a tag is a mutable pointer the action's owner can move at any time, so a workflow that names one runs whatever it points at on the day it runs, while "pinning an action to a full-length commit SHA is currently the only way to use an action as an immutable release" ([GitHub, secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use), read 2026-09-19).

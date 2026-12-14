@@ -44,6 +44,16 @@ concurrency:
 permissions:
   contents: read
 
+# One pin for every job that installs the scanner, so two copies cannot drift apart.
+env:
+  # Update the binary checksum manually after comparing the asset hash with release checksums and API metadata.
+  # Observe the release-age hold; Dependabot does not track these environment pins.
+  # The asset and digest are architecture-specific.
+  GRYPE_VERSION: "0.119.0"
+  GRYPE_SHA256: "3fa2dc4b924621ab65404cf08d0b8438d896d80ab949c9d5a4ca283c36004c9b"
+  # The binary is pinned; only its vulnerability database needs a network update.
+  GRYPE_CHECK_FOR_APP_UPDATE: "false"
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -147,16 +157,6 @@ jobs:
     permissions:
       contents: read
 
-    env:
-      # Update the binary checksum manually after comparing the asset hash with release checksums and API metadata.
-      # Observe the release-age hold; Dependabot does not track these environment pins.
-      # The asset and digest are architecture-specific.
-      GRYPE_VERSION: "0.119.0"
-      GRYPE_SHA256: "3fa2dc4b924621ab65404cf08d0b8438d896d80ab949c9d5a4ca283c36004c9b"
-
-      # The binary is pinned; only its vulnerability database needs a network update.
-      GRYPE_CHECK_FOR_APP_UPDATE: "false"
-
     steps:
       - uses: actions/checkout@v7
 
@@ -209,7 +209,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-  # The trixie trigger must be observed rather than remembered (#894, #969).
+  # The trixie trigger the standing instruction names must be observed rather than remembered.
   # Its own job, so the scan job keeps reading SBOMs only and contacts no registry.
   base-watch:
     runs-on: ubuntu-latest
@@ -219,12 +219,6 @@ jobs:
 
     permissions:
       contents: read
-
-    env:
-      # Keep in step with the scan job; both pins move together after the same verification.
-      GRYPE_VERSION: "0.119.0"
-      GRYPE_SHA256: "3fa2dc4b924621ab65404cf08d0b8438d896d80ab949c9d5a4ca283c36004c9b"
-      GRYPE_CHECK_FOR_APP_UPDATE: "false"
 
     steps:
       - uses: actions/checkout@v7
@@ -317,6 +311,16 @@ jobs:
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           digest=""
 
+          # Whole lines only: a byte cut lands inside a table row or a code span and renders
+          # the rest of the body as code. The artifact retains the complete report either way.
+          clip() {
+            awk -v limit="$1" '
+              { size += length($0) + 1; if (size > limit) { cut = 1; exit } }
+              { print }
+              END { if (cut) print "\n_Truncated here. The complete report is the run artifact._" }
+            '
+          }
+
           if [ ! -f "${report}/summary.json" ]; then
             body=$(printf 'The scheduled image scan produced no report this week (scan job result: **%s**).\n\nNothing is known about the images from this run. The run log is at %s.\n\nThis is a failure of the scan, not a verdict about the images.' \
               "${SCAN_RESULT}" "${run_url}")
@@ -332,25 +336,26 @@ jobs:
               echo "Nothing at or above the reporting floor. No issue to file."
               exit 0
             fi
-            # Stay below the issue body limit; the artifact retains the complete report.
-            # Whole lines only: a byte cut lands inside a table row or a code span and
-            # renders the rest of the body as code.
-            summary=$(awk -v limit=50000 '
-              { size += length($0) + 1; if (size > limit) exit }
-              { print }
-            ' "${report}/summary.md")
+            # A share of the body each, so neither half can crowd the other out entirely.
+            summary=$(clip 40000 < "${report}/summary.md")
             if [ -f "${watch}/summary.json" ]; then
-              watch_note=$(cat "${watch}/summary.md")
+              watch_note=$(clip 20000 < "${watch}/summary.md")
               # The marker covers both halves, so a week in which only the trixie answer
               # moved breaks the silence the same way a new finding does.
               digest=$(printf '%s\n%s' "${digest}" "$(jq -er '.digest' "${watch}/summary.json")" \
                        | sha256sum | cut -d' ' -f1)
             else
-              watch_note=$(printf '### Would a move to the trixie base clear them?\n\nThe base watch produced no result this week (job result: **%s**), so this report says nothing about the trixie trigger (issue #969).' \
+              watch_note=$(printf '### Would a move to the trixie base clear them?\n\nThe base watch produced no result this week (job result: **%s**), so this report says nothing about the trixie trigger.' \
                 "${WATCH_RESULT}")
+              # The ISO week, so a watch that keeps failing is reported again every week it
+              # fails rather than once. A fixed token would be suppressed from the second week.
+              digest=$(printf '%s\nwatch-absent %s' "${digest}" "$(date -u +%G-W%V)" \
+                       | sha256sum | cut -d' ' -f1)
             fi
             body=$(printf 'Scheduled image scan, run %s.\n\nFindings with no available fix are listed as well as fixable ones: a finding that cannot turn a job red has only this issue to reach anyone, and whether the unfixed ones are accepted is an open Code Owner decision (see `docs/SECURITY_DESIGN.md` section 9).\n\n%s\n%s' \
               "${run_url}" "${summary}" "${watch_note}")
+            # The marker and this bound keep the whole body below the 65,536-character issue limit.
+            body=$(printf '%s' "${body}" | clip 60000)
           fi
 
           existing=$(gh issue list --state open --label security --search "in:title \"$title\"" --json number --jq '.[0].number // empty')

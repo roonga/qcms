@@ -134,6 +134,13 @@ describe("a scaffolded QCMS deployment", () => {
     expect((await fetch(`${ADMIN}/healthz`)).ok).toBe(true);
   });
 
+  it("answers the portal health probe its own image healthcheck dials", async () => {
+    const response = await fetch(`${PORTAL}/healthz`);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("ok\n");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
   it("reports ready, which means the one-shot migration ran before the API started", async () => {
     const ready = await fetch(`${API}/ready`, { headers: headers() });
     expect(ready.ok).toBe(true);

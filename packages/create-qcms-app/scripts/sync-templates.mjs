@@ -627,6 +627,20 @@ const MANIFEST_COPY = /^COPY --parents (.+) \.\/$/;
 /** Workspace globs a scaffolded project has none of, so the manifest copy must not name them. */
 const MONOREPO_ONLY_MANIFEST_GLOBS = ["packages/*/package.json", "tooling/*/package.json"];
 
+/** Where `create-qcms-app` resolves a vendored QCMS tarball from, if a project vendors any. */
+export const SCAFFOLD_VENDOR_DIRECTORY = "apps/.qcms-tarballs";
+
+/**
+ * Emitted after the scaffold's manifest copy. A `file:` dependency resolves to a tarball in the
+ * tree, which the frozen install needs before the sources arrive; the trailing `*` is what lets
+ * the glob copy nothing in a project that vendors none, rather than failing the build.
+ */
+const SCAFFOLD_VENDOR_COPY = [
+  "# A `file:` dependency resolves to a tarball in the tree, which the install below needs. The",
+  "# `*` copies nothing, rather than failing, in a project that vendors none.",
+  `COPY --parents ${SCAFFOLD_VENDOR_DIRECTORY}*/ ./`,
+];
+
 /** The provenance label a scaffolded image must not inherit: it would point at a repository without the code. */
 const SOURCE_LABEL_LINE = '      org.opencontainers.image.source="https://github.com/roonga/qcms"';
 
@@ -708,6 +722,7 @@ function rewriteCopyLines(text, role) {
     else {
       manifestCopies += 1;
       kept.push(`COPY --parents ${scaffoldManifestGlobs(manifests[1], role).join(" ")} ./`);
+      kept.push(...SCAFFOLD_VENDOR_COPY);
     }
   }
   return { kept, dropped, manifestCopies };

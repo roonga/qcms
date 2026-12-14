@@ -23,6 +23,31 @@ const BOOKWORM = "bookworm";
 const TRIXIE = "trixie";
 
 /**
+ * The ids the standing instruction accepted. Whether that base clears these is the condition it
+ * names, which is narrower than "no watched id is unfixed there" and is reported separately.
+ */
+export const ACCEPTED_IDS = [
+  "CVE-2026-5450",
+  "CVE-2026-8376",
+  "CVE-2026-12087",
+  "CVE-2026-13221",
+  "CVE-2026-42496",
+  "CVE-2026-57433",
+];
+
+/** The versions the instruction names, reported beside what that base is observed to carry. */
+export const NAMED_VERSIONS = {
+  libc6: "2.41-12+deb13u4",
+  "perl-base": "5.40.1-6+deb13u1",
+};
+
+/**
+ * The ecosystems a base move can act on. No Dockerfile here installs an apt package, so every
+ * `deb` row is one the base provides.
+ */
+const BASE_ECOSYSTEMS = new Set(["deb"]);
+
+/**
  * The digest is deliberately dropped: the question is what the newest PUBLISHED trixie image
  * carries, which is what a base-move lane would pin.
  *
@@ -87,6 +112,46 @@ export function unfixedInImages(imageReports, floor) {
 }
 
 /**
+ * A base move clears nothing on a package the base does not provide, so an application-tree row
+ * would otherwise be counted "absent" from it and read as progress. npm's own bundled tree does
+ * move with the base, but an SBOM-based scan carries no path to tell the two apart.
+ *
+ * @param {ReturnType<typeof findings>} list
+ * @returns {{ watched: ReturnType<typeof findings>, setAside: ReturnType<typeof findings> }}
+ */
+export function splitByBaseCarriage(list) {
+  return {
+    watched: list.filter((finding) => BASE_ECOSYSTEMS.has(finding.ecosystem)),
+    setAside: list.filter((finding) => !BASE_ECOSYSTEMS.has(finding.ecosystem)),
+  };
+}
+
+/**
+ * The state of each accepted id in that base, with the observed versions of the two packages the
+ * instruction names, so a reader can check the named condition against what is actually published.
+ *
+ * @param {ReturnType<typeof findings>} base
+ * @returns {{ ids: { id: string, state: string }[], carried: Record<string, string>, met: boolean }}
+ */
+export function namedTrigger(base) {
+  const inBase = byId(base);
+  const ids = ACCEPTED_IDS.map((id) => {
+    const rows = inBase.get(id) ?? [];
+    const fixes = rows.filter((finding) => finding.fixState === FIXED);
+    return { id, state: rows.length === 0 ? "gone" : fixes.length > 0 ? "fixable" : "unfixed" };
+  });
+  const carried = Object.fromEntries(
+    Object.keys(NAMED_VERSIONS).map((name) => [
+      name,
+      [...new Set(base.filter((finding) => finding.name === name).map((f) => f.version))]
+        .sort()
+        .join(", "),
+    ]),
+  );
+  return { ids, carried, met: ids.every((row) => row.state === "gone") };
+}
+
+/**
  * `gone`: the base does not carry the id at all. `fixable`: it does, with a published fix, so the
  * move converts a silent finding into an actionable one. `unfixed`: the move buys nothing for it.
  *
@@ -122,10 +187,42 @@ export function compareAgainstBase(watched, base) {
 }
 
 /**
- * @param {{ base: string, floor: string, rows: ReturnType<typeof compareAgainstBase>, databaseBuilt: string }} input
+ * The named condition first, then the wider count: the instruction states the one and not the
+ * other, so a reader must not have to infer which of the two they are looking at.
+ *
+ * @param {{ base: string, named: ReturnType<typeof namedTrigger> }} input
+ * @returns {string[]}
+ */
+function renderNamedTrigger({ base, named }) {
+  const lines = [`**The condition the instruction names**, for the ids it accepted:`, ""];
+  lines.push("| Accepted advisory | In that base |");
+  lines.push("| --- | --- |");
+  for (const row of named.ids) {
+    lines.push(`| ${escapeCell(row.id)} | ${escapeCell(row.state)} |`);
+  }
+  lines.push("");
+  const carried = Object.entries(NAMED_VERSIONS)
+    .map(
+      ([name, wanted]) =>
+        `\`${name}\` at or above \`${wanted}\`, observed ${escapeCell(named.carried[name] === "" ? "no finding in that base" : (named.carried[name] ?? ""))}`,
+    )
+    .join("; ");
+  lines.push(`The instruction names ${carried}.`);
+  lines.push("");
+  lines.push(
+    named.met
+      ? `**Every accepted id is absent from \`${base}\`, so the named condition reads as met. Whether to open the base-move lane on that reading is a decision owed, and this watch does not take it.**`
+      : `Not every accepted id is cleared in \`${base}\`, so the named condition does not read as met this week.`,
+  );
+  lines.push("");
+  return lines;
+}
+
+/**
+ * @param {{ base: string, floor: string, rows: ReturnType<typeof compareAgainstBase>, databaseBuilt: string, named: ReturnType<typeof namedTrigger>, setAside: number }} input
  * @returns {string}
  */
-export function renderWatch({ base, floor, rows, databaseBuilt }) {
+export function renderWatch({ base, floor, rows, databaseBuilt, named, setAside }) {
   const counts = {
     gone: rows.filter((row) => row.state === "gone").length,
     fixable: rows.filter((row) => row.state === "fixable").length,
@@ -135,25 +232,31 @@ export function renderWatch({ base, floor, rows, databaseBuilt }) {
   lines.push(
     `The standing instruction of 2026-09-19 (issue #894) is to move the base once a published trixie image carries fixes for the findings this distribution has none for. This is that check, run weekly against the newest published \`${base}\`, scanned base-only rather than through one of these images, with the vulnerability database built ${escapeCell(databaseBuilt)}. It blocks nothing and is in no required check.`,
   );
-  lines.push("");
+  lines.push(...renderNamedTrigger({ base, named }));
+  if (setAside > 0) {
+    lines.push(
+      `Set aside: ${String(setAside)} finding(s) on packages outside the base, which a base move cannot clear whatever it carries. The weekly scan report lists them.`,
+    );
+    lines.push("");
+  }
   if (rows.length === 0) {
     lines.push(
-      `Nothing at or above \`${floor}\` is reported without a fix in these images this week, so there is nothing for a base move to clear.`,
+      `Nothing at or above \`${floor}\` is reported without a fix on a base package this week, so there is nothing else for a base move to clear.`,
     );
     lines.push("");
     return lines.join("\n");
   }
   lines.push(
-    `Of ${String(rows.length)} advisory id(s) at or above \`${floor}\` with no fix in this distribution: **${String(counts.gone)} absent** from that base, **${String(counts.fixable)} present with a published fix** there, and **${String(counts.unfixed)} still unfixed** there.`,
+    `**The wider count**, which the instruction does not state: of ${String(rows.length)} advisory id(s) at or above \`${floor}\` with no fix in this distribution, **${String(counts.gone)} absent** from that base, **${String(counts.fixable)} present with a published fix** there, and **${String(counts.unfixed)} still unfixed** there.`,
   );
   lines.push("");
   if (counts.unfixed === 0) {
     lines.push(
-      `**None of them is still unfixed in \`${base}\`. That is the trigger the standing instruction names: open the base-move lane, with this scan as the before-and-after measure.**`,
+      `No watched id is still unfixed in \`${base}\` either, so a move would leave none of them where it is.`,
     );
   } else {
     lines.push(
-      `The move is not the clean win yet: ${String(counts.unfixed)} id(s) are unfixed in that base too, so it would convert the rest into findings a published fix can clear and leave those where they are.`,
+      `The move is not the clean win on that wider reading: ${String(counts.unfixed)} id(s) are unfixed in that base too, so it would convert the rest into findings a published fix can clear and leave those where they are.`,
     );
   }
   lines.push("");
@@ -179,11 +282,17 @@ export function renderWatch({ base, floor, rows, databaseBuilt }) {
  * not the counts, which drift with findings below the floor.
  *
  * @param {ReturnType<typeof compareAgainstBase>} rows
+ * @param {ReturnType<typeof namedTrigger>} named
  * @returns {string}
  */
-export function watchDigest(rows) {
+export function watchDigest(rows, named) {
   return createHash("sha256")
-    .update(rows.map((row) => [row.id, row.state, row.fix].join("|")).join("\n"))
+    .update(
+      [
+        ...named.ids.map((row) => ["named", row.id, row.state].join("|")),
+        ...rows.map((row) => [row.id, row.state, row.fix].join("|")),
+      ].join("\n"),
+    )
     .digest("hex");
 }
 
@@ -256,12 +365,34 @@ export function main(argv = process.argv.slice(2), env = process.env) {
     );
   }
 
-  const rows = compareAgainstBase(unfixedInImages(imageReports, options.floor), findings(report));
-  const markdown = renderWatch({ base, floor: options.floor, rows, databaseBuilt });
+  const baseFindings = findings(report);
+  const { watched, setAside } = splitByBaseCarriage(unfixedInImages(imageReports, options.floor));
+  const rows = compareAgainstBase(watched, baseFindings);
+  const named = namedTrigger(baseFindings);
+  const markdown = renderWatch({
+    base,
+    floor: options.floor,
+    rows,
+    databaseBuilt,
+    named,
+    setAside: setAside.length,
+  });
   writeFileSync(join(options.outputRoot, "summary.md"), markdown);
   writeFileSync(
     join(options.outputRoot, "summary.json"),
-    `${JSON.stringify({ base, floor: options.floor, databaseBuilt, digest: watchDigest(rows), rows }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        base,
+        floor: options.floor,
+        databaseBuilt,
+        digest: watchDigest(rows, named),
+        named,
+        setAside: setAside.length,
+        rows,
+      },
+      null,
+      2,
+    )}\n`,
   );
   process.stdout.write(`${markdown}\n`);
   return EXIT_OK;

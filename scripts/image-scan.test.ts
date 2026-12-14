@@ -25,6 +25,11 @@ import {
   summarizeImage,
 } from "./image-scan.mjs";
 
+/** Spelled out, because the formatter rewrites a `\u` escape in a literal into the character. */
+function codePoints(...codes: readonly number[]): string {
+  return String.fromCodePoint(...codes);
+}
+
 const temporary: string[] = [];
 
 afterAll(() => {
@@ -394,12 +399,21 @@ describe("Markdown that ends up in an issue body", () => {
   });
 
   it("replaces a NUL and a bidi override, which a code span does not neutralise", () => {
-    expect(escapeCell("libc\u00006")).toBe("`libc�6`");
-    expect(escapeCell("CVE-2026-‮1000")).toBe("`CVE-2026-�1000`");
-    expect(escapeCell("a⁦b⁩c")).toBe("`a�b�c`");
-    expect(escapeCell("‏deb")).toBe("`�deb`");
+    expect(escapeCell(`libc${codePoints(0x00)}6`)).toBe("`libc�6`");
+    // U+202E right-to-left override, then the U+2066 and U+2069 isolate pair, then U+200F.
+    expect(escapeCell(`CVE-2026-${codePoints(0x202e)}1000`)).toBe("`CVE-2026-�1000`");
+    expect(escapeCell(`a${codePoints(0x2066)}b${codePoints(0x2069)}c`)).toBe("`a�b�c`");
+    expect(escapeCell(`${codePoints(0x200f)}deb`)).toBe("`�deb`");
     // Tab is not one of them: it changes no reading order and ends no row.
     expect(escapeCell("a\tb")).toBe("`a\tb`");
+  });
+
+  it("replaces the zero-width and deprecated format characters, which make two ids look alike", () => {
+    // U+200B, U+200C, U+200D, U+2060 and U+FEFF are the zero-width ones a reader cannot see.
+    const zeroWidth = codePoints(0x200b, 0x200c, 0x200d, 0x2060, 0xfeff);
+    expect(escapeCell(`CVE${zeroWidth}-1`)).toBe("`CVE�����-1`");
+    // U+206A to U+206F are the deprecated format characters, U+2061 to U+2064 the invisible maths.
+    expect(escapeCell(`a${codePoints(0x206a, 0x206f, 0x2061, 0x2064)}b`)).toBe("`a����b`");
   });
 
   it("never cuts a capped cell on a lone backslash, which would escape the fence", () => {

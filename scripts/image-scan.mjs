@@ -199,10 +199,13 @@ export function summarizeImage({ image, document, report }, floors) {
  */
 export const MAX_CELL_LENGTH = 200;
 
-/** C0 and C1 controls except tab, plus the bidi marks, overrides and isolates. */
+/**
+ * C0 and C1 controls except tab, the bidi and zero-width characters, and the deprecated format
+ * ones. From escapes because the formatter rewrites a `\u` escape in a literal into the character.
+ */
 const UNRENDERABLE = new RegExp(
   "[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F-\\u009F" +
-    "\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]",
+    "\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF]",
   "gu",
 );
 
@@ -211,9 +214,9 @@ export function escapeCell(value) {
     // U+2028 and U+2029 are line separators too, and a renderer honouring them ends the
     // row as surely as a newline does.
     .replace(/[\r\n\u2028\u2029]+/g, " ")
-    // A code span does not neutralise these: a NUL truncates the cell in some readers and
-    // a bidi override reorders the text around it, so a reader is shown something other
-    // than the id that matched. Replaced rather than dropped, so their presence is visible.
+    // A code span neutralises none of these: a NUL truncates the cell, a bidi override reorders
+    // the text and a zero-width character makes two ids look alike, so the reader is shown
+    // something other than the id that matched. Replaced, not dropped, so they stay visible.
     .replace(UNRENDERABLE, "\ufffd")
     // A backtick would close the span this is about to open.
     .replaceAll("`", "'")
@@ -225,8 +228,8 @@ export function escapeCell(value) {
   if (flattened.length <= MAX_CELL_LENGTH) {
     return flattened === "" ? "``" : `\`${flattened}\``;
   }
-  // Structural, not cosmetic: the scheduled job truncates the issue body, and without a
-  // bound per cell that cut can land inside a code span and render the rest as code.
+  // Structural, not cosmetic: the issue body is bounded, so one cell carrying a scanner's whole
+  // description would push later rows out of a report that is meant to list every id.
   const cut = flattened.slice(0, MAX_CELL_LENGTH - 3);
   // Never end on a lone backslash: it would escape the closing backtick.
   const trailing = /(\\*)$/.exec(cut)?.[1].length ?? 0;

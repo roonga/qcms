@@ -23,6 +23,7 @@ import {
   renderEnvExample,
   renderSeamInventory,
   REPOSITORY_ROOT,
+  SCAFFOLD_VENDOR_DIRECTORY,
   SEAM_DOC,
   seamDocumentProblems,
   stampedPackages,
@@ -113,6 +114,16 @@ describe("transformDockerfile", () => {
     expect(result.indexOf("RUN pnpm install --frozen-lockfile")).toBeLessThan(
       result.indexOf("COPY apps ./apps"),
     );
+  });
+
+  it("copies a vendored tarball in before the install, since a `file:` dependency needs it", () => {
+    const result = transformDockerfile(SOURCE, "qcms-api", "api");
+    expect(result).toContain(`COPY --parents ${SCAFFOLD_VENDOR_DIRECTORY}*/ ./`);
+    expect(result.indexOf(SCAFFOLD_VENDOR_DIRECTORY)).toBeLessThan(
+      result.indexOf("RUN pnpm install --frozen-lockfile"),
+    );
+    // The monorepo vendors none, so its own Dockerfiles must not carry the line.
+    expect(SOURCE).not.toContain(SCAFFOLD_VENDOR_DIRECTORY);
   });
 
   it("takes the comment block that explains a dropped line with it", () => {
