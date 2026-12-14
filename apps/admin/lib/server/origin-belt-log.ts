@@ -13,6 +13,8 @@ export type BeltRoute =
   | "/forms/{formId}/assist"
   | "/settings/password"
   | "/settings/recovery-codes"
+  | "/settings/sessions/revoke-others"
+  | "/settings/two-factor/replace"
   | "/sign-in/submit"
   | "/sign-out"
   | "/two-factor/challenge/verify"
@@ -78,6 +80,16 @@ const BELTED_ROUTES: readonly BeltedRoute[] = [
   {
     route: "/settings/recovery-codes",
     pattern: /^\/settings\/recovery-codes\/?$/,
+    outcome: "redirect-with-failure",
+  },
+  {
+    route: "/settings/sessions/revoke-others",
+    pattern: /^\/settings\/sessions\/revoke-others\/?$/,
+    outcome: "redirect-with-failure",
+  },
+  {
+    route: "/settings/two-factor/replace",
+    pattern: /^\/settings\/two-factor\/replace\/?$/,
     outcome: "redirect-with-failure",
   },
   {

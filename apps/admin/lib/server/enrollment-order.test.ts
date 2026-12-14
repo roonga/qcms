@@ -42,6 +42,8 @@ vi.mock("next/headers", () => ({
 }));
 
 vi.mock("@/lib/server/enrollment", () => ({
+  // An enrolment in flight is what tells a replacement apart from a first enrolment.
+  pendingEnrollment: (): Promise<undefined> => Promise.resolve(undefined),
   pendingEnrollmentCookie: (): string => "qcms_admin.enrollment=uri; Path=/",
   recoveryCodesCookie: (): string => "qcms_admin.recovery_codes=%5B%5D; Path=/",
   clearEnrollmentCookie: (): string => "qcms_admin.enrollment=; Max-Age=0; Path=/",

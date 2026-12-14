@@ -27,6 +27,7 @@ const seams = {
   generateBackupCodes: vi.fn(),
   changePassword: vi.fn(),
   signOut: vi.fn(),
+  enableTwoFactorOnSession: vi.fn(),
 };
 
 vi.mock("@/lib/server/auth-api", () => ({
@@ -39,6 +40,7 @@ vi.mock("@/lib/server/auth-api", () => ({
   generateBackupCodes: seams.generateBackupCodes,
   changePassword: seams.changePassword,
   signOut: seams.signOut,
+  enableTwoFactorOnSession: seams.enableTwoFactorOnSession,
 }));
 
 vi.mock("next/headers", () => ({
@@ -46,6 +48,8 @@ vi.mock("next/headers", () => ({
 }));
 
 vi.mock("@/lib/server/enrollment", () => ({
+  // An enrolment in flight is what tells a replacement apart from a first enrolment.
+  pendingEnrollment: (): Promise<undefined> => Promise.resolve(undefined),
   pendingEnrollmentCookie: (): string => "qcms_admin.enrollment=uri; Path=/",
   recoveryCodesCookie: (): string => "qcms_admin.recovery_codes=%5B%5D; Path=/",
   clearEnrollmentCookie: (): string => "qcms_admin.enrollment=; Max-Age=0; Path=/",
@@ -60,6 +64,7 @@ const recoveryRoute = await import("../../app/two-factor/recovery/verify/route.t
 const passwordRoute = await import("../../app/(shell)/settings/password/route.ts");
 const forcedPasswordRoute = await import("../../app/change-password/submit/route.ts");
 const codesRoute = await import("../../app/(shell)/settings/recovery-codes/route.ts");
+const replaceRoute = await import("../../app/(shell)/settings/two-factor/replace/route.ts");
 const { authFailureMessage } = await import("../auth-failure-message.ts");
 const { messages } = await import("../i18n/en.ts");
 
@@ -84,12 +89,17 @@ const SHARED_MARKERS = { throttled: "throttled", refused: "error" } as const;
 
 const CODES_MARKERS = { throttled: "codesThrottled", refused: "codesError" } as const;
 
+const FACTOR_MARKERS = { throttled: "factorThrottled", refused: "factorError" } as const;
+
 interface RefusingRoute {
   readonly path: string;
 
   readonly screen: string;
 
   readonly markers: { readonly throttled: string; readonly refused: string };
+
+  /** Where on a long screen the refusal lands, where the screen has sections. */
+  readonly fragment?: string;
 
   readonly refuseWith: (status: number) => void;
   readonly post: () => Promise<Response>;
@@ -196,6 +206,19 @@ const ROUTES: readonly RefusingRoute[] = [
         formPost("/settings/recovery-codes", { password: "correct horse battery staple" }),
       ),
   },
+  {
+    // The refusal here is the vendor's own answer to the password, which is what this
+    // route sends first and what it never gets past when the password is wrong.
+    path: "app/(shell)/settings/two-factor/replace/route.ts",
+    screen: "/settings",
+    fragment: "#two-factor",
+    markers: FACTOR_MARKERS,
+    refuseWith: (status) => seams.enableTwoFactorOnSession.mockResolvedValue(refusal(status)),
+    post: () =>
+      replaceRoute.POST(
+        formPost("/settings/two-factor/replace", { password: "correct horse battery staple" }),
+      ),
+  },
 ];
 
 function signedInSession(): unknown {
@@ -253,7 +276,9 @@ describe.each(ROUTES)("$path", (route) => {
     route.refuseWith(429);
     const response = await route.post();
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(`${route.screen}?${route.markers.throttled}=1`);
+    expect(response.headers.get("location")).toBe(
+      `${route.screen}?${route.markers.throttled}=1${route.fragment ?? ""}`,
+    );
 
     expect(sentenceRenderedFor(route, response)).toBe(messages["signIn.throttled"]);
   });
@@ -262,7 +287,9 @@ describe.each(ROUTES)("$path", (route) => {
     route.refuseWith(401);
     const response = await route.post();
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(`${route.screen}?${route.markers.refused}=1`);
+    expect(response.headers.get("location")).toBe(
+      `${route.screen}?${route.markers.refused}=1${route.fragment ?? ""}`,
+    );
     expect(sentenceRenderedFor(route, response)).toBe(messages["signIn.error"]);
   });
 

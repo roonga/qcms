@@ -27,12 +27,11 @@ type SignInOutcome =
 
 export async function POST(request: Request): Promise<Response> {
   const asJson = request.headers.get("accept")?.includes("application/json") === true;
+  if (!isSameOriginPost(request)) return answer({ failure: "error" }, asJson);
   return answer(await signIn(request), asJson);
 }
 
 async function signIn(request: Request): Promise<SignInOutcome> {
-  if (!isSameOriginPost(request)) return { failure: "error" };
-
   const form = await request.formData();
   const email = formField(form, "email");
   const password = formField(form, "password");
