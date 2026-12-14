@@ -20,5 +20,9 @@ const DISPLAY_GROUP = 4;
 /** Grouped for reading back. A code of any other length is shown exactly as it was issued. */
 export function displayRecoveryCode(code: string): string {
   if (code.length !== CURRENT_CODE_LENGTH) return code;
-  return (code.match(new RegExp(`.{1,${String(DISPLAY_GROUP)}}`, "gu")) ?? []).join(" ");
+  const groups: string[] = [];
+  for (let at = 0; at < code.length; at += DISPLAY_GROUP) {
+    groups.push(code.slice(at, at + DISPLAY_GROUP));
+  }
+  return groups.join(" ");
 }
