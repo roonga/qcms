@@ -64,8 +64,9 @@ export type FailureMarker =
 export function redirectWithGenericFailure(
   path: `/${string}`,
   marker: FailureMarker = "error",
+  fragment: `#${string}` | "" = "",
 ): Response {
-  return redirectAfterPost(`${path}?${marker}=1`);
+  return redirectAfterPost(`${path}?${marker}=1${fragment}`);
 }
 
 /** Breach-corpus feedback is deliberately specific and stays outside the generic authentication marker vocabulary. */

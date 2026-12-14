@@ -34,6 +34,18 @@ export function SignInForm({
     const body = new FormData(form);
     setBusy(true);
     setRefusal(undefined);
+
+    // A refused attempt empties the password and takes focus back to it: the address is what
+    // the account keeps, the password is what it retypes.
+    const refuse = (reason: "error" | "throttled"): void => {
+      const field = form.elements.namedItem("password");
+      if (field instanceof HTMLInputElement) {
+        field.value = "";
+        field.focus();
+      }
+      setRefusal(reason);
+    };
+
     const run = async (): Promise<void> => {
       try {
         const response = await fetch(form.action, {
@@ -48,11 +60,11 @@ export function SignInForm({
           window.location.assign(answer.next);
           return;
         }
-        setRefusal(answer?.reason === "throttled" ? "throttled" : "error");
+        refuse(answer?.reason === "throttled" ? "throttled" : "error");
       } catch {
         // A transport failure is not a judgement on the credential, so it reads as the
         // same opaque refusal rather than as a wrong password.
-        setRefusal("error");
+        refuse("error");
       }
       setBusy(false);
     };
