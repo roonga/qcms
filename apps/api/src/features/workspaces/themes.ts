@@ -230,10 +230,15 @@ export function makeCreateWorkspaceThemeHandler(
     const input = await checkedTheme(deps, c.req.valid("json"));
 
     try {
-      const row = await insertWorkspaceTheme(deps.databases.control, {
-        ...input,
-        workspaceId,
-        actor: principal.userId,
+      const row = await deps.databases.control.transaction(async (tx) => {
+        // The check above re-made under the archive handler's lock, where it can hold:
+        // validating the theme between the two can take long enough for an archive to land.
+        await requireOpenWorkspaceForShare(tx, workspaceId);
+        return insertWorkspaceTheme(tx, {
+          ...input,
+          workspaceId,
+          actor: principal.userId,
+        });
       });
       return c.json({ theme: view(row) }, 201);
     } catch (err: unknown) {
@@ -256,12 +261,17 @@ export function makeUpdateWorkspaceThemeHandler(
     const input = await checkedTheme(deps, c.req.valid("json"));
 
     try {
-      const row = await updateWorkspaceTheme(deps.databases.control, {
-        ...input,
-        workspaceId: id,
-        themeId,
-        actor: principal.userId,
-        now: deps.clock.now(),
+      const row = await deps.databases.control.transaction(async (tx) => {
+        // As the create does: the archive state is re-read under the lock, so an archive
+        // committed while the theme was validated refuses this write rather than losing it.
+        await requireOpenWorkspaceForShare(tx, id);
+        return updateWorkspaceTheme(tx, {
+          ...input,
+          workspaceId: id,
+          themeId,
+          actor: principal.userId,
+          now: deps.clock.now(),
+        });
       });
       if (row === undefined) throw fail.themeNotFound();
       return c.json({ theme: view(row) }, 200);

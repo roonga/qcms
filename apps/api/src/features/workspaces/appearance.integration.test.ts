@@ -15,6 +15,7 @@ import {
   insertFormRelease,
   insertFormVersion,
   listAccessAudit,
+  listWorkspaceThemes,
   listSiteAudit,
   publishQuestionVersion,
   setRequireSecondApprover,
@@ -1493,8 +1494,8 @@ describe(
   },
 );
 
-describe("a logo upload racing an archive of its workspace", () => {
-  it("refuses the upload and stores no logo when the archive commits while it waits", async () => {
+describe("a theme write racing an archive of its workspace", () => {
+  it("refuses the logo upload and stores no logo when the archive commits while it waits", async () => {
     const workspaceId = await newWorkspace("logo-archive-race");
     const themeId = await createTheme(workspaceId, "Race", "#0f766e");
 
@@ -1506,5 +1507,40 @@ describe("a logo upload racing an archive of its workspace", () => {
 
     expect(refused.status).toBe(409);
     expect(await codeOf(refused)).toBe("WORKSPACE_ARCHIVED");
+  });
+
+  it("refuses a theme create into a workspace archived while the create waited", async () => {
+    const workspaceId = await newWorkspace("theme-create-race");
+
+    const refused = await whileHolding(
+      testDb,
+      (tx) => archiveWorkspace(tx, workspaceId, new Date()),
+      () => send("POST", `/workspaces/${workspaceId}/themes`, themeBody("Created", "#0f766e")),
+    );
+
+    expect(refused.status).toBe(409);
+    expect(await codeOf(refused)).toBe("WORKSPACE_ARCHIVED");
+    expect(await listWorkspaceThemes(testDb.db, workspaceId)).toEqual([]);
+  });
+
+  it("refuses a theme update into a workspace archived while the update waited", async () => {
+    const workspaceId = await newWorkspace("theme-update-race");
+    const themeId = await createTheme(workspaceId, "Before", "#0f766e");
+
+    const refused = await whileHolding(
+      testDb,
+      (tx) => archiveWorkspace(tx, workspaceId, new Date()),
+      () =>
+        send(
+          "PUT",
+          `/workspaces/${workspaceId}/themes/${themeId}`,
+          themeBody("After", "#0f766e"),
+        ),
+    );
+
+    expect(refused.status).toBe(409);
+    expect(await codeOf(refused)).toBe("WORKSPACE_ARCHIVED");
+    const themes = await listWorkspaceThemes(testDb.db, workspaceId);
+    expect(themes.map((theme) => theme.name)).toEqual(["Before"]);
   });
 });
