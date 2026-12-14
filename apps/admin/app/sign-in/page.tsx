@@ -34,10 +34,11 @@ export default async function SignInPage({
       : "";
 
   return (
-    <AuthScreen title={t("signIn.title")} error={error}>
+    <AuthScreen title={t("signIn.title")}>
       <ClearStoredConversation />
       <SignInForm
         action="/sign-in/submit"
+        serverError={error}
         emailLabel={t("signIn.email")}
         passwordLabel={t("signIn.password")}
         submitLabel={t("action.signIn")}
