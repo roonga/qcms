@@ -44,6 +44,9 @@ const seams = {
   assist: vi.fn(),
   screenAssist: vi.fn(),
   requireAdminSessionForRequest: vi.fn(),
+  enableTwoFactorOnSession: vi.fn(),
+  parkSecondFactor: vi.fn(),
+  revokeOtherSessions: vi.fn(),
   pendingEnrollmentCookie: vi.fn(() => "qcms_admin.enrollment=uri; Path=/"),
   recoveryCodesCookie: vi.fn(() => "qcms_admin.recovery_codes=%5B%5D; Path=/"),
   clearEnrollmentCookie: vi.fn(() => "qcms_admin.enrollment=; Max-Age=0; Path=/"),
@@ -59,7 +62,13 @@ vi.mock("@/lib/server/auth-api", () => ({
   generateBackupCodes: seams.generateBackupCodes,
   changePassword: seams.changePassword,
   enableTwoFactor: seams.enableTwoFactor,
+  enableTwoFactorOnSession: seams.enableTwoFactorOnSession,
   proxiedSession: seams.proxiedSession,
+}));
+
+vi.mock("@/lib/server/my-account", () => ({
+  parkSecondFactor: seams.parkSecondFactor,
+  revokeOtherSessions: seams.revokeOtherSessions,
 }));
 
 vi.mock("@/lib/server/forms", async () => ({
@@ -69,6 +78,7 @@ vi.mock("@/lib/server/forms", async () => ({
 }));
 
 vi.mock("@/lib/server/enrollment", () => ({
+  pendingEnrollment: (): Promise<undefined> => Promise.resolve(undefined),
   pendingEnrollmentCookie: seams.pendingEnrollmentCookie,
   recoveryCodesCookie: seams.recoveryCodesCookie,
   clearEnrollmentCookie: seams.clearEnrollmentCookie,
@@ -119,6 +129,8 @@ const confirmRoute = await import("../../app/two-factor/recovery-codes/confirm/r
 const passwordRoute = await import("../../app/(shell)/settings/password/route.ts");
 const forcedPasswordRoute = await import("../../app/change-password/submit/route.ts");
 const codesRoute = await import("../../app/(shell)/settings/recovery-codes/route.ts");
+const replaceRoute = await import("../../app/(shell)/settings/two-factor/replace/route.ts");
+const revokeRoute = await import("../../app/(shell)/settings/sessions/revoke-others/route.ts");
 const assistRoute = await import("../../app/(shell)/forms/[formId]/assist/route.ts");
 const screenAssistRoute = await import("../../app/(shell)/assist/route.ts");
 
@@ -351,6 +363,24 @@ const ROUTES: readonly GuardedRoute[] = [
     logged: { beltRoute: "/settings/recovery-codes", beltOutcome: "redirect-with-failure" },
   },
   {
+    path: "app/(shell)/settings/two-factor/replace/route.ts",
+    post: (headers) =>
+      replaceRoute.POST(
+        formPost("/settings/two-factor/replace", headers, form({ password: "old password here" })),
+      ),
+    reached: () => seams.enableTwoFactorOnSession,
+    refusalLocation: "/settings?factorError=1#two-factor",
+    logged: { beltRoute: "/settings/two-factor/replace", beltOutcome: "redirect-with-failure" },
+  },
+  {
+    path: "app/(shell)/settings/sessions/revoke-others/route.ts",
+    post: (headers) =>
+      revokeRoute.POST(formPost("/settings/sessions/revoke-others", headers, form({}))),
+    reached: () => seams.revokeOtherSessions,
+    refusalLocation: "/settings?sessionsError=1#sessions",
+    logged: { beltRoute: "/settings/sessions/revoke-others", beltOutcome: "redirect-with-failure" },
+  },
+  {
     path: "app/(shell)/forms/[formId]/assist/route.ts",
     post: (headers) => {
       vi.stubEnv("QCMS_FLAG_AGENT_AUTHORING", "fake");
@@ -438,6 +468,15 @@ describe.each(ROUTES)("$path", (route) => {
     seams.changePassword.mockResolvedValue(authResponse({}));
     seams.enableTwoFactor.mockResolvedValue(
       authResponse({ totpURI: "otpauth://", backupCodes: [] }),
+    );
+    // The replace route's first call is the password proof, so a plain success is the
+    // shape of an account that had nothing enrolled: it enrols and parks nothing.
+    seams.enableTwoFactorOnSession.mockResolvedValue(
+      authResponse({ totpURI: "otpauth://", backupCodes: [] }),
+    );
+    seams.parkSecondFactor.mockResolvedValue(new Response(null, { status: 200 }));
+    seams.revokeOtherSessions.mockResolvedValue(
+      Response.json({ signedOut: 2 }, { status: 200 }),
     );
     seams.proxiedSession.mockResolvedValue({ user: { twoFactorEnabled: true } });
 
