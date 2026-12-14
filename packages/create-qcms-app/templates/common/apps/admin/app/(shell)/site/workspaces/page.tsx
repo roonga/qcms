@@ -58,13 +58,13 @@ export default async function WorkspacesListPage() {
             <thead>
               <tr>
                 <th scope="col">{t("membership.allWorkspaces.column.name")}</th>
+                <th scope="col">{t("membership.allWorkspaces.column.administrators")}</th>
                 <th scope="col" className="qcms-cell--num">
                   {t("membership.allWorkspaces.column.forms")}
                 </th>
                 <th scope="col" className="qcms-cell--num">
                   {t("membership.allWorkspaces.column.questions")}
                 </th>
-                <th scope="col">{t("membership.allWorkspaces.column.administrators")}</th>
               </tr>
             </thead>
             <tbody>
@@ -89,11 +89,11 @@ export default async function WorkspacesListPage() {
                       </span>
                     )}
                   </th>
-                  <td className="qcms-cell--num">{workspace.forms}</td>
-                  <td className="qcms-cell--num">{workspace.questions}</td>
                   <td data-testid="qcms-all-workspaces-administrators">
                     {administratorNames(workspace.administrators, locale)}
                   </td>
+                  <td className="qcms-cell--num">{workspace.forms}</td>
+                  <td className="qcms-cell--num">{workspace.questions}</td>
                 </tr>
               ))}
             </tbody>

@@ -423,11 +423,6 @@ async function holderSeen(group: string, userId: string): Promise<HolderSeen | u
     ?.holders.find((holder) => holder.userId === userId);
 }
 
-/** Whether the administration list reports this hold as suspended. */
-async function holdSeen(group: string, userId: string): Promise<boolean | undefined> {
-  return (await holderSeen(group, userId))?.suspended;
-}
-
 async function memberStatusSeen(userId: string): Promise<string | undefined> {
   const response = await adminGet(`/admin/workspaces/${workspaceId}/members`, workspaceAdminToken);
   const body = (await response.json()) as { members: { userId: string; status: string }[] };
