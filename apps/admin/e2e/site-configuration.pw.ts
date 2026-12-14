@@ -5,7 +5,12 @@ import { readFixtures } from "../../portal/e2e/support/fixtures.js";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 import { API_BASE_URL, FIXED_INTERNAL_TOKEN } from "../../portal/e2e/support/harness-config.js";
 
-import { createTestAdmin, TEST_PASSWORD, uniqueAdminEmail } from "./support/admin-account.js";
+import {
+  createTestAdmin,
+  signInLinkFor,
+  TEST_PASSWORD,
+  uniqueAdminEmail,
+} from "./support/admin-account.js";
 import { enrollNewAdmin, freshTotpCode, signInWithTotp } from "./support/flow.js";
 import { chooseOption, openRail } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
@@ -391,9 +396,19 @@ test("every site list carries its new column, and its filters narrow on the addr
 
   await open(page, `/site/accounts?q=${encodeURIComponent(WORKSPACE_ADMIN)}`);
   await expect(main(page).getByTestId("qcms-accounts-workspaces")).toContainText(WORKSPACE_NAME);
+  const [seeded] = await query<{ name: string }>(
+    `select o.name from control."organization" o
+       join control."member" m on m."organizationId" = o.id
+       join control."user" u on u.id = m."userId"
+      where u.email = $1`,
+    [PROMOTEE],
+  );
+  expect(seeded?.name, "the harness seeds every account into one workspace").toBeTruthy();
   await open(page, `/site/accounts?q=${encodeURIComponent(PROMOTEE)}`);
-  await expect(main(page).getByTestId("qcms-accounts-workspaces")).toHaveText("None");
+  await expect(main(page).getByTestId("qcms-accounts-workspaces")).toHaveText(seeded?.name ?? "");
 
+  // This harness relays no mail, so the link the account would have been emailed is issued here.
+  await signInLinkFor(UNCLAIMED);
   await open(page, `/site/accounts/${await userIdOf(UNCLAIMED)}`);
   const sent = main(page).getByTestId("qcms-account-link-sent");
   await expect(sent).toContainText("Link sent");
