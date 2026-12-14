@@ -4,10 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   SEED_WORKSPACE_ID,
   addAccessGroupHolder,
+  archiveWorkspace,
   authTeam,
   authTeamMember,
   countAccessAuditByKind,
   createEnvironment,
+  getWorkspace,
   listAccessGroupHolders,
   listAccessGroups,
   listWorkspaceMembers,
@@ -20,7 +22,10 @@ import {
 } from "@roonga/qcms-db";
 import { CONTAINER_BOOT_TIMEOUT_MS, startTestDb, type TestDb } from "@roonga/qcms-db/testing";
 
+import { OpenAPIHono } from "@hono/zod-openapi";
+
 import { createApp, type SliceRegistrar } from "../../app.js";
+import type { ApiEnv } from "../../openapi.js";
 import type { Deps } from "../../deps.js";
 import { ADMIN_SESSION_HEADER, registerAdminAuth } from "../../middleware/admin-auth.js";
 import { registerRequestEnvironment } from "../../middleware/request-environment.js";
@@ -32,6 +37,7 @@ import {
   seedGrants,
   suspendSeededGrant,
   validEnv,
+  whileHolding,
 } from "../../test-support.js";
 import { createAdminAuth, MEMBERSHIP_LIMIT } from "../auth/instance.js";
 import { pluginWriteBackstop } from "../auth/plugin-write-backstop.js";
@@ -56,10 +62,25 @@ let editorId: string;
 let nobodyToken: string;
 let workspaceOwnerToken: string;
 
+// Every shape Hono will serve an admin path from, none of them carrying a policy row. The
+// grant check reads a match as middleware only where an `ALL` method and a wildcard
+// template agree, so each of these has to be refused rather than served.
 const registerUndecidedRoute: SliceRegistrar = (group): void => {
   // Group-relative: the admin group is mounted at `/admin`, so this serves
   // `/admin/not-in-the-matrix`.
   group.get("/not-in-the-matrix", (c) => c.json({ served: true }));
+  group.get("/wildcard-no-row/*", (c) => c.json({ served: true }));
+  group.all("/all-no-row", (c) => c.json({ served: true }));
+  group.on("ALL", "/on-all-no-row", (c) => c.json({ served: true }));
+  // A terminal `use`: registered as `ALL` like any middleware, but it answers.
+  group.use("/terminal-use-no-row", (c) => Promise.resolve(c.json({ served: true })));
+  const sub = new OpenAPIHono<ApiEnv>();
+  sub.all("/leaf", (c) => c.json({ served: true }));
+  group.route("/sub-no-row", sub);
+  // Middleware at a concrete path serving nothing, the shape the assist limiter has.
+  group.use("/middleware-only", async (_c, next) => {
+    await next();
+  });
 };
 
 beforeAll(async () => {
@@ -701,6 +722,22 @@ describe("the workspace settings body is the one switch (criterion 22)", () => {
     }
   });
 
+  it("refuses a settings write into a workspace archived while the write waited", async () => {
+    const workspaceId = await createWorkspace("Settings race", "settings-archive-race");
+    await makeApprovable(workspaceId);
+
+    const refused = await whileHolding(
+      testDb,
+      (tx) => archiveWorkspace(tx, workspaceId, new Date()),
+      () => send("PUT", `/workspaces/${workspaceId}/settings`, { requireSecondApprover: true }),
+    );
+
+    expect(refused.status).toBe(409);
+    const body = (await refused.json()) as { error?: { code?: string } };
+    expect(body.error?.code).toBe("WORKSPACE_ARCHIVED");
+    expect((await getWorkspace(testDb.db, workspaceId))?.requireSecondApprover).toBe(false);
+  });
+
   it("leaves the removed seed setting out of the workspace list", async () => {
     const res = await send("GET", "/workspaces");
     expect(res.status).toBe(200);
@@ -1256,6 +1293,22 @@ describe("the configuration guards hold against the running instance (criterion 
 describe("an admin route with no row in the matrix is refused at runtime", () => {
   it("refuses a mounted admin route the table has never heard of", async () => {
     const res = await undecidedApp.request("/admin/not-in-the-matrix", {
+      headers: { "x-qcms-internal-token": internalToken, [ADMIN_SESSION_HEADER]: ownerToken },
+    });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error?: { code?: string } };
+    expect(body.error?.code).toBe("ROUTE_NOT_AUTHORIZED");
+  });
+
+  it.each([
+    ["a wildcard template", "/admin/wildcard-no-row/anything"],
+    ["group.all", "/admin/all-no-row"],
+    ['group.on("ALL")', "/admin/on-all-no-row"],
+    ["a terminal use", "/admin/terminal-use-no-row"],
+    ["a sub-app mounted with route()", "/admin/sub-no-row/leaf"],
+    ["middleware at a concrete path", "/admin/middleware-only"],
+  ])("refuses an admin path served from %s with no row", async (_shape, path) => {
+    const res = await undecidedApp.request(path, {
       headers: { "x-qcms-internal-token": internalToken, [ADMIN_SESSION_HEADER]: ownerToken },
     });
     expect(res.status).toBe(403);

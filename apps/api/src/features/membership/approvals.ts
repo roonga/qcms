@@ -10,6 +10,7 @@ import {
   listActiveAdministratorsFor,
   listApprovalRequests,
   lockWorkspaceMembership,
+  lockWorkspacesForShare,
   type AccessGroupRow,
   type ApprovalRequestRow,
   type Executor,
@@ -22,7 +23,7 @@ import { parseFormId } from "@roonga/qcms-core";
 
 import { ApprovalRequestView, HeldResponse, requestView } from "../site-admins/schema.js";
 import { applyFormMove, moveFail, moveLapse } from "../workspaces/move.js";
-import { requireOpenWorkspace } from "../workspaces/resolve.js";
+import { requireOpenWorkspaceForShare } from "../workspaces/resolve.js";
 import {
   applyGrant,
   applyGroupEdit,
@@ -305,7 +306,12 @@ export async function approveWorkspaceRequest(
     if (request.kind !== "move-form" && !administrators.includes(request.requestedBy)) {
       throw workspaceRequestFailures.requesterNotAdministrator();
     }
-    const workspace = await requireOpenWorkspace(tx, input.workspaceId);
+    // A move approval ends up holding the destination too, from `moveLapse` below, so both
+    // rows are taken here in the id order the shared marking locks workspaces in.
+    if (request.kind === "move-form") {
+      await lockWorkspacesForShare(tx, [input.workspaceId, destinationOf(request)]);
+    }
+    const workspace = await requireOpenWorkspaceForShare(tx, input.workspaceId);
 
     const lapse = await heldLapse(tx, request, input.workspaceId);
     if (lapse !== undefined) {

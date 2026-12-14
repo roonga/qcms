@@ -33,7 +33,10 @@ import { ApiError } from "../../errors.js";
 import { agentStepSite, writeAgentStep } from "../agent/audit.js";
 import { type GrantContext, workspaceFilterNarrowedTo } from "../membership/context.js";
 import type { ApiEnv } from "../../openapi.js";
-import { resolveWorkspaceForNewObject } from "../workspaces/resolve.js";
+import {
+  requireOpenWorkspaceForShare,
+  resolveWorkspaceForNewObject,
+} from "../workspaces/resolve.js";
 import {
   createQuestionWithFirstDraft,
   requireQuestionDefinition,
@@ -125,6 +128,10 @@ export function makeCreateQuestionHandler(
 
     const site = agentStepSite(c);
     const created = await deps.databases.control.transaction(async (tx) => {
+      // `FOR SHARE` against the archive handler's `FOR UPDATE`, as form create does: an
+      // archive committed between the read above and this insert would otherwise leave an
+      // archived workspace owning a question.
+      await requireOpenWorkspaceForShare(tx, workspaceId);
       const row = await createQuestionWithFirstDraft(tx, {
         definition,
         slug: body.slug,

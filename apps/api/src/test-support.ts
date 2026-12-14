@@ -36,6 +36,7 @@ import { createJsonLogger, createNullLogger, type Logger } from "./logger.js";
 import { InMemoryRateLimitStore, type RateLimitStore } from "./rate-limit.js";
 import type { Clock } from "./clock.js";
 import type { Executor } from "@roonga/qcms-db";
+import type { TestDb } from "@roonga/qcms-db/testing";
 
 export function synthSecret(): string {
   const bytes = new Uint8Array(32);
@@ -365,6 +366,42 @@ export function builderTurnContext(
 }
 
 export type { MountFlags };
+
+/** Elapsed rather than counted, so a slow poll cannot push the red path past the 5s timeout. */
+const BLOCKED_WAIT_MS = 2_000;
+
+// The green path waits about two polls; only a request that never waits spends the budget,
+// and it has to fail with the reason below rather than with a test's own timeout.
+async function untilBlocked(testDb: TestDb): Promise<void> {
+  const deadline = Date.now() + BLOCKED_WAIT_MS;
+  do {
+    const { rows } = await testDb.client.query<{ n: string }>(
+      "select count(*) as n from pg_locks where not granted",
+    );
+    if (Number(rows[0]?.n ?? "0") > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  } while (Date.now() < deadline);
+  throw new Error("the request never waited on the held lock");
+}
+
+/**
+ * Run `hold` in a transaction, send the request once it holds, and commit once the request
+ * waits on what the transaction holds, so the request decides after the commit.
+ */
+export async function whileHolding(
+  testDb: TestDb,
+  hold: (tx: Executor) => Promise<unknown>,
+  send: () => Promise<Response>,
+): Promise<Response> {
+  let pending: Promise<Response> | undefined;
+  await testDb.db.transaction(async (tx) => {
+    await hold(tx);
+    pending = send();
+    await untilBlocked(testDb);
+  });
+  if (pending === undefined) throw new Error("the request was never sent");
+  return pending;
+}
 
 const TOTP_PERIOD_MS = 30_000;
 const spentTotpSteps = new Map<string, number>();

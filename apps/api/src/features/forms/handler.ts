@@ -111,7 +111,10 @@ import {
 } from "../releases/workflow.js";
 import { resolveGrants, holdsInstallationClaim } from "../membership/resolver.js";
 import { decideAccess } from "../membership/policy.js";
-import { resolveWorkspaceForNewObject } from "../workspaces/resolve.js";
+import {
+  requireOpenWorkspaceForShare,
+  resolveWorkspaceForNewObject,
+} from "../workspaces/resolve.js";
 import { mayPinQuestion } from "../workspaces/rules.js";
 import type {
   closeFormRoute,
@@ -612,7 +615,8 @@ export function makeCreateFormHandler(deps: Deps): RouteHandler<typeof createFor
       rules: [],
     };
 
-    // Resolved before the transaction, so a refusal costs no database work.
+    // Resolved before the transaction, so a refusal costs no database work. The archive
+    // check it makes is re-made under a lock below, where it can hold.
     const workspaceId = await resolveWorkspaceForNewObject(
       deps.databases.control,
       body.workspaceId,
@@ -620,6 +624,10 @@ export function makeCreateFormHandler(deps: Deps): RouteHandler<typeof createFor
 
     const site = agentStepSite(c);
     const created = await deps.databases.control.transaction(async (tx) => {
+      // `FOR SHARE` against the archive handler's `FOR UPDATE`, as the move paths do: an
+      // archive committed between the read above and this insert would otherwise leave an
+      // archived workspace owning a form.
+      await requireOpenWorkspaceForShare(tx, workspaceId);
       try {
         await createForm(tx, { formId, slug: body.slug, workspaceId, defaultLocale: locale.value });
       } catch (err: unknown) {

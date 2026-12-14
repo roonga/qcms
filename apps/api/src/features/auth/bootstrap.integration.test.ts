@@ -86,6 +86,37 @@ describe("createInitialAdmin against an empty database", () => {
     expect(await countAdminUsers(testDb.db)).toBe(0);
   });
 
+  it("rolls the whole seed back when its last write fails, leaving no group and no grant row (Q70)", async () => {
+    const seeder = "seed.admin@example.test";
+    // The seed writes the workspace, then its four starter groups, then the `grant` row, so
+    // refusing that kind fails the last write of the sequence. A seed on a plain executor
+    // would leave the workspace and the groups behind.
+    await testDb.db.execute(
+      sql`alter table control.access_audit add constraint refuse_grant check (kind <> 'grant')`,
+    );
+    try {
+      const refused = await createInitialAdmin(auth, testDb.db, {
+        email: seeder,
+        password: PASSWORD,
+      });
+      expect(refused.ok === false && refused.refusal.kind).toBe("workspace-seed-failed");
+      expect(await listWorkspaces(testDb.db)).toEqual([]);
+      const groups = await testDb.client.query<{ n: string }>(
+        `select count(*) as n from control."team"`,
+      );
+      expect(Number(groups.rows[0]?.n ?? "-1")).toBe(0);
+      const rows = await testDb.client.query<{ n: string }>(
+        "select count(*) as n from control.access_audit where kind = 'grant'",
+      );
+      expect(Number(rows.rows[0]?.n ?? "-1")).toBe(0);
+    } finally {
+      await testDb.db.execute(sql`alter table control.access_audit drop constraint refuse_grant`);
+      // Every case below starts from an empty database, as a first run does.
+      await testDb.db.delete(authUser).where(eq(authUser.email, seeder));
+    }
+    expect(await countAdminUsers(testDb.db)).toBe(0);
+  });
+
   it("creates the first admin, leaves no session behind, and that admin can sign in", async () => {
     const created = await createInitialAdmin(auth, testDb.db, {
       email: EMAIL,

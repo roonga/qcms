@@ -479,14 +479,15 @@ async function claimContext(
   };
 }
 
-// `matchedRoutes` carries every handler this request matched, middleware included, so a
-// routed path has at least one match that is not a middleware wildcard. The policy table
-// is deliberately not consulted.
+// `matchedRoutes` carries every handler this request matched, middleware included. A match
+// counts as middleware only where both marks agree: Hono registers `use` as method `ALL`,
+// and the admin group's own middleware is mounted at a wildcard. Anything else is served.
 function isRoutedAdminPath(c: Parameters<MiddlewareHandler<ApiEnv>>[0], path: string): boolean {
-  const matched: readonly { readonly path?: string }[] = matchedRoutes(c) ?? [];
+  const matched: readonly { readonly method?: string; readonly path?: string }[] =
+    matchedRoutes(c) ?? [];
   // An unclassifiable `/admin/` path is treated as decided by nobody, so refused.
   if (matched.length === 0) return path.startsWith("/admin/");
-  return matched.some((route) => route.path !== undefined && !route.path.endsWith("*"));
+  return matched.some((route) => route.method !== "ALL" || route.path?.endsWith("*") !== true);
 }
 
 // Must be third in the admin bucket: the session gate refuses an unauthenticated request

@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { createApp } from "../../app.js";
+import { appGroups } from "../../registrars.js";
+import { makeDeps, validEnv } from "../../test-support.js";
 import { ACTIONS, isEnvironmentScoped, readsOneEnvironment } from "./policy.js";
 import {
   AGENT_SCREEN_CELLS,
@@ -25,6 +28,50 @@ const FLAG_GATED_ROUTES: readonly string[] = [
   "POST /admin/forms/{id}/draft/assist",
   "POST /admin/forms/{id}/draft/assist/accept",
   "POST /admin/forms/{id}/draft/proposed/card",
+];
+
+// The mutating admin routes whose handlers write no audit row at all, each checked against
+// its handler. A route added here is a claim about that handler, so adding one is a change
+// somebody reviews; the alternative is naming the kind on the row itself.
+const WRITES_NO_AUDIT_ROW: readonly string[] = [
+  // Proves a password to open a step-up window; nothing is changed and nothing is recorded.
+  "POST /admin/step-up",
+  // Authoring a theme, a logo or a palette changes no form and no workspace setting. Only
+  // the appearance lock beside them is a setting, and only the derive fetch is audited.
+  "POST /admin/workspaces/{id}/themes",
+  "PUT /admin/workspaces/{id}/themes/{themeId}",
+  "DELETE /admin/workspaces/{id}/themes/{themeId}",
+  "POST /admin/workspaces/{id}/themes/{themeId}/logo",
+  "POST /admin/workspaces/{id}/themes/palette",
+  // Question authoring: the version history is the record, as a draft's own history is.
+  "POST /admin/questions",
+  "POST /admin/questions/{id}/versions",
+  "PUT /admin/questions/{id}/versions/{v}",
+  "POST /admin/questions/{id}/versions/{v}/deprecate",
+  "POST /admin/questions/{id}/versions/{v}/publish",
+  // Form authoring, including the agent's own writes: the draft, the version and the agent
+  // action rows are each their own record, and none of them reaches response data.
+  "POST /admin/forms",
+  "PUT /admin/forms/{id}/draft",
+  "POST /admin/forms/{id}/draft/assist/accept",
+  "POST /admin/forms/{id}/draft/proposed/card",
+  "POST /admin/forms/{id}/draft/validate",
+  "POST /admin/forms/{id}/draft/preview",
+  "POST /admin/forms/{id}/draft/preview-condition",
+  "PATCH /admin/forms/{id}/settings",
+  // Freezing, releasing and closing are recorded as versions and releases. The two routes
+  // that can hold a publish for an approver instead carry `approval` on their own rows.
+  "POST /admin/forms/{id}/publish",
+  "POST /admin/forms/{id}/release-review",
+  "POST /admin/forms/{id}/releases",
+  "POST /admin/forms/{id}/release-batch",
+  "POST /admin/forms/{id}/close",
+  "POST /admin/forms/{id}/reopen",
+  // Delivery state, never response content: the outbox row is its own record.
+  "POST /admin/forms/{id}/deliveries/{deliveryId}/redeliver",
+  // A disposition on a flag rather than a read or an erasure; the criterion 8 case asserts
+  // that this one carries no response audit kind.
+  "POST /admin/forms/{id}/responses/{sessionId}/unflag",
 ];
 
 function servedRoutes(): readonly string[] {
@@ -382,6 +429,22 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
     }
   });
 
+  it("gives every mutating route an audit kind, or names it as writing no row", () => {
+    const undeclared = ROUTE_POLICIES.filter(
+      (row) => row.method !== "GET" && row.audit === undefined,
+    ).map((row) => `${row.method} ${row.path}`);
+
+    expect(
+      undeclared.filter((route) => !WRITES_NO_AUDIT_ROW.includes(route)),
+      "a mutating admin route declares no audit kind and is not named as writing no row. " +
+        "Read its handler: give the row its kind, or add the route to WRITES_NO_AUDIT_ROW.",
+    ).toEqual([]);
+    expect(
+      WRITES_NO_AUDIT_ROW.filter((route) => !undeclared.includes(route)),
+      "WRITES_NO_AUDIT_ROW names a route that is gone, is a GET, or now declares a kind",
+    ).toEqual([]);
+  });
+
   it("marks every membership write with its audit kind (criterion 19)", () => {
     const writes = ROUTE_POLICIES.filter(
       (row) => row.resource === "membership" && row.action === "write",
@@ -484,5 +547,52 @@ describe("matching a request to a row", () => {
   it("answers undefined for a path with no row, which the middleware refuses", () => {
     expect(policyForRequest("GET", "/admin/not-a-route")).toBeUndefined();
     expect(policyForRequest("DELETE", "/admin/forms")).toBeUndefined();
+  });
+});
+
+describe("what the grant check will read as middleware", () => {
+  // An `ALL` match at a wildcard template is read as middleware, so a handler registered
+  // that way is served with no grant check. Counted rather than listed, because a second
+  // handler at `/admin/*` is what a list of paths cannot tell from the middleware there.
+  const ADMIN_ALL_HANDLERS: Readonly<Record<string, number>> = {
+    // `use("*")` each: the internal-token gate, the session gate, the request environment,
+    // this check, and the agent provenance reader's pair.
+    "/admin/*": 6,
+    // Rate limiters at a concrete path, which the check reads as routed and refuses.
+    "/admin/assist": 1,
+    "/admin/forms/:id/draft/assist": 1,
+    "/admin/forms/:id/draft/proposed/card": 1,
+    // One derive limiter per key, per user and per workspace.
+    "/admin/workspaces/:id/themes/derive": 2,
+  };
+
+  it("mounts exactly the `ALL` handlers named here and no others", () => {
+    const deps = makeDeps({
+      env: validEnv({
+        QCMS_FLAG_AGENT_AUTHORING: "fake",
+        QCMS_AGENT_MODEL: "fake-model",
+        QCMS_FLAG_THEME_DERIVE: "on",
+      }),
+    });
+    const app = createApp(
+      deps,
+      { public: false, internal: false, admin: true },
+      {
+        groups: appGroups,
+      },
+    );
+
+    const counted: Record<string, number> = {};
+    for (const route of app.routes) {
+      if (route.method !== "ALL" || !route.path.startsWith("/admin")) continue;
+      counted[route.path] = (counted[route.path] ?? 0) + 1;
+    }
+
+    expect(
+      counted,
+      "the admin group's `ALL` handlers have changed. The grant check reads an `ALL` match " +
+        "at a wildcard template as middleware, so register a handler with its own method, " +
+        "or update the count here once the new one is confirmed to serve nothing.",
+    ).toEqual(ADMIN_ALL_HANDLERS);
   });
 });

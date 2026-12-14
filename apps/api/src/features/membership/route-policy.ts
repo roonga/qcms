@@ -1,5 +1,7 @@
 // Refuse routes with no policy row; whether the router serves the path is a separate decision.
 
+import type { AccessAuditKind, SiteAuditKind } from "@roonga/qcms-db";
+
 import type { Resource } from "./policy.js";
 
 // `caller` yields a filter rather than a yes: the handler narrows its read to the
@@ -31,19 +33,10 @@ export interface RoutePolicy {
   // No role reaches the route: a caller holding every grant in the installation is still
   // refused.
   readonly installationOnly?: true;
-  // Here rather than in the handler so "no path reads or exports without an audit row" is
-  // checkable against the route list; the handlers write the row inside the read's own
-  // transaction.
-  readonly audit?:
-    | "read"
-    | "export"
-    | "erasure"
-    | "grant"
-    | "revoke"
-    | "setting"
-    | "group"
-    | "administrator"
-    | "derive";
+  // The kind of row the route writes, where it writes one: here rather than in the handler
+  // so "no path acts without an audit row" is checkable against the route list. A route
+  // writing several kinds names the one recording the act; a conditional row still counts.
+  readonly audit?: AccessAuditKind | SiteAuditKind;
 }
 
 /**
@@ -117,6 +110,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "account",
   },
   {
     method: "GET",
@@ -133,6 +127,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "administrator",
   },
   {
     method: "POST",
@@ -141,6 +136,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "account",
   },
   {
     method: "GET",
@@ -157,6 +153,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "administrator",
   },
   {
     method: "POST",
@@ -165,6 +162,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "account",
   },
   {
     method: "POST",
@@ -173,6 +171,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "account",
   },
   {
     method: "POST",
@@ -181,6 +180,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "account",
   },
   {
     // Site and workspace approval requests: Site administrators decide site ones here.
@@ -206,6 +206,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "approval",
   },
   {
     method: "POST",
@@ -214,6 +215,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "approval",
   },
   {
     // Only Site administrator acts take a step-up, so nobody else needs a password oracle on their session.
@@ -231,6 +233,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "workspace",
   },
   {
     // Marking the shared question library changes what every other workspace may pin, so
@@ -241,6 +244,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "library",
   },
   {
     // The installation-wide release workflow uses workspace: update authority; no individual workspace grant
@@ -402,6 +406,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     resource: "workspace",
     action: "update",
     workspace: "path",
+    audit: "approval",
   },
   {
     method: "POST",
@@ -409,6 +414,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     resource: "workspace",
     action: "update",
     workspace: "path",
+    audit: "approval",
   },
   {
     // Theming is authoring, so these are the editor's `form: write` cell rather than a
@@ -491,6 +497,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "installation",
     installationOnly: true,
+    audit: "logo",
   },
   {
     method: "GET",
@@ -619,6 +626,9 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     anyOf: AGENT_SCREEN_CELLS,
     namesEnvironment: true,
     environmentFrom: "switcher",
+    // A turn on a response screen reads response data on the user's behalf, so it writes the
+    // same SEC-15 `read` row that screen's own read does.
+    audit: "read",
   },
   {
     method: "POST",
@@ -626,6 +636,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     resource: "form",
     action: "write",
     workspace: "form",
+    audit: "read",
   },
   {
     method: "POST",
@@ -702,6 +713,9 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     ],
     namesEnvironment: true,
     environmentFrom: "body",
+    // The release itself is recorded as a release, not as an audit row; the one row this
+    // route writes is the hold's, where a prod-only site holds the publish for an approver.
+    audit: "approval",
   },
   {
     // One snapshot and several destinations: the freeze and draft cells once, and
@@ -718,6 +732,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     ],
     namesEnvironment: true,
     environmentFrom: "targets",
+    audit: "approval",
   },
   {
     // A held publish to prod on a prod-only site: read by whoever reads the history, and
@@ -736,6 +751,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "query",
+    audit: "approval",
   },
   {
     method: "POST",
@@ -745,6 +761,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "query",
+    audit: "approval",
   },
   {
     method: "GET",
@@ -818,6 +835,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     resource: "form",
     action: "write",
     workspace: "form",
+    audit: "setting",
   },
   {
     // The preview of that same act, so the same cell: it names the two workspaces' people.
@@ -845,6 +863,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "body",
+    audit: "link",
   },
   {
     method: "POST",
@@ -854,6 +873,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "switcher",
+    audit: "link",
   },
 
   {
@@ -866,6 +886,8 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     environmentFrom: "switcher",
   },
   {
+    // The three endpoint-change routes write their `setting` row where a production change
+    // is proposed rather than applied (Q61); an immediate apply elsewhere writes none.
     method: "POST",
     path: "/admin/forms/{id}/webhooks",
     resource: "webhook",
@@ -873,6 +895,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "switcher",
+    audit: "setting",
   },
   {
     method: "PUT",
@@ -882,6 +905,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "switcher",
+    audit: "setting",
   },
   {
     method: "DELETE",
@@ -891,6 +915,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "switcher",
+    audit: "setting",
   },
   {
     method: "GET",
@@ -912,6 +937,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "switcher",
+    audit: "setting",
   },
   {
     // Same cell as confirming: ending a proposed production change is the same authority
@@ -923,6 +949,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "switcher",
+    audit: "setting",
   },
   {
     method: "GET",
