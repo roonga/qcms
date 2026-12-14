@@ -1531,11 +1531,7 @@ describe("a theme write racing an archive of its workspace", () => {
       testDb,
       (tx) => archiveWorkspace(tx, workspaceId, new Date()),
       () =>
-        send(
-          "PUT",
-          `/workspaces/${workspaceId}/themes/${themeId}`,
-          themeBody("After", "#0f766e"),
-        ),
+        send("PUT", `/workspaces/${workspaceId}/themes/${themeId}`, themeBody("After", "#0f766e")),
     );
 
     expect(refused.status).toBe(409);
