@@ -581,82 +581,108 @@ describe("claiming an account (criteria 52, 53, 54)", { timeout: CLAIM_TIMEOUT_M
     expect(claimed.status).toBe(400);
   });
 
-  describe("what the claim screen asks before it asks anything (issue 1319)", () => {
-    it("names the purpose and the password use without spending the link", async () => {
-      const created = await createAccount("context.created@example.test");
+  describe("the hint the link carries (issue 1319)", () => {
+    async function resetLinkFor(userId: string): Promise<string> {
+      const token = mintSignInToken();
+      await issueSignInLink(testDb.db, {
+        userId,
+        tokenHash: await signInTokenHash(token),
+        purpose: "reset",
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        issuedBy: userId,
+        now: new Date(),
+      });
+      return token;
+    }
 
-      const context = await authPost("/claim/context", { token: created.token });
-      expect(context.status, await context.clone().text()).toBe(200);
-      expect(await context.json()).toEqual({ purpose: "account-created", passwordUse: "set" });
-
-      // Read twice and then used: a person who closes the screen opens the link again.
-      expect((await authPost("/claim/context", { token: created.token })).status).toBe(200);
-      const claimed = await authPost("/claim", { token: created.token, password: freshPassword() });
-      expect(claimed.status, await claimed.clone().text()).toBe(200);
+    it("is read by no endpoint: nothing tells a caller what a live link is for", async () => {
+      const created = await createAccount("hint.noroute@example.test");
+      const probe = await authPost("/claim/context", { token: created.token });
+      expect(probe.status).toBe(404);
     });
 
     it(
-      "says a factor-only reset verifies the password the account kept",
+      "admits a factor-only reset whose carried hint matches the record",
       async () => {
-        const created = await createAccount("context.reset@example.test");
+        const created = await createAccount("hint.match@example.test");
         const password = freshPassword();
         expect((await authPost("/claim", { token: created.token, password })).status).toBe(200);
 
-        const token = mintSignInToken();
-        await issueSignInLink(testDb.db, {
-          userId: created.userId,
-          tokenHash: await signInTokenHash(token),
+        const token = await resetLinkFor(created.userId);
+        const claimed = await authPost("/claim", {
+          token,
+          password,
           purpose: "reset",
-          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-          issuedBy: created.userId,
-          now: new Date(),
+          passwordUse: "verify",
         });
-
-        const context = await authPost("/claim/context", { token });
-        expect(context.status, await context.clone().text()).toBe(200);
-        expect(await context.json()).toEqual({ purpose: "reset", passwordUse: "verify" });
-        // Still live, so the read cost the person nothing.
-        expect((await authPost("/claim", { token, password })).status).toBe(200);
+        expect(claimed.status, await claimed.clone().text()).toBe(200);
       },
       CLAIM_TIMEOUT_MS,
     );
 
-    it("answers an unknown, spent or expired token with the claim's one refusal", async () => {
-      const unknown = await authPost("/claim/context", { token: "never-issued-to-anybody" });
-      expect(unknown.status).toBe(400);
-      expect(await errorCodeOf(unknown)).toBe("CLAIM_LINK_REFUSED");
+    it(
+      "refuses a tampered hint with the one refusal, and leaves the link live",
+      async () => {
+        const created = await createAccount("hint.tampered@example.test");
+        const password = freshPassword();
+        expect((await authPost("/claim", { token: created.token, password })).status).toBe(200);
+        const token = await resetLinkFor(created.userId);
 
-      const created = await createAccount("context.spent@example.test");
-      await finishClaim(created.token, freshPassword());
-      const spent = await authPost("/claim/context", { token: created.token });
-      expect(spent.status).toBe(400);
-      expect(await errorCodeOf(spent)).toBe("CLAIM_LINK_REFUSED");
+        // Drawn as a link that sets a password, so the person would be asked for a new one.
+        for (const hint of [
+          { purpose: "account-created", passwordUse: "set" },
+          { purpose: "reset", passwordUse: "set" },
+          { purpose: "reactivated", passwordUse: "verify" },
+        ]) {
+          const refused = await authPost("/claim", { token, password, ...hint });
+          expect(refused.status, JSON.stringify(hint)).toBe(400);
+          expect(await errorCodeOf(refused)).toBe("CLAIM_LINK_REFUSED");
+        }
 
-      const stale = await createAccount("context.stale@example.test");
-      await testDb.db
-        .update(signInLinks)
-        .set({ expiresAt: new Date(Date.now() - 1000) })
-        .where(eq(signInLinks.userId, stale.userId));
-      expect((await authPost("/claim/context", { token: stale.token })).status).toBe(400);
+        // Every refusal above rolled back, so the link the person was sent still works.
+        const claimed = await authPost("/claim", {
+          token,
+          password,
+          purpose: "reset",
+          passwordUse: "verify",
+        });
+        expect(claimed.status, await claimed.clone().text()).toBe(200);
+      },
+      CLAIM_TIMEOUT_MS,
+    );
+
+    it("refuses a hint swapped in from another live link", async () => {
+      const creation = await createAccount("hint.swap.creation@example.test");
+      const other = await createAccount("hint.swap.other@example.test");
+      const otherReset = await resetLinkFor(other.userId);
+
+      // The creation link, drawn as the other account's reset link.
+      const refused = await authPost("/claim", {
+        token: creation.token,
+        password: freshPassword(),
+        purpose: "reset",
+        passwordUse: "verify",
+      });
+      expect(refused.status).toBe(400);
+      expect(await errorCodeOf(refused)).toBe("CLAIM_LINK_REFUSED");
+      expect(otherReset).not.toBe(creation.token);
     });
 
-    it("refuses a read made from another account's session, and keeps the link live", async () => {
-      const owner = await createAccount("context.owner@example.test");
-      const other = await createAccount("context.other@example.test");
-      const otherSignedIn = await finishClaim(other.token, freshPassword());
-
-      const wrong = await authPost("/claim/context", { token: owner.token }, otherSignedIn.cookie);
-      expect(wrong.status).toBe(400);
-      expect(await errorCodeOf(wrong)).toBe("CLAIM_LINK_REFUSED");
-      expect((await authPost("/claim/context", { token: owner.token })).status).toBe(200);
+    it("admits a link that carries no hint, which is every link minted before it", async () => {
+      const created = await createAccount("hint.legacy@example.test");
+      const claimed = await authPost("/claim", { token: created.token, password: freshPassword() });
+      expect(claimed.status, await claimed.clone().text()).toBe(200);
     });
 
-    it("refuses a body that is not one token", async () => {
-      const created = await createAccount("context.body@example.test");
-      for (const body of [{}, { token: "" }, { token: created.token, password: "x" }]) {
-        const response = await authPost("/claim/context", body);
-        expect(response.status, JSON.stringify(body)).toBe(400);
-      }
+    it("refuses a body carrying a hint that is not one of the two uses", async () => {
+      const created = await createAccount("hint.body@example.test");
+      const refused = await authPost("/claim", {
+        token: created.token,
+        password: freshPassword(),
+        purpose: "account-created",
+        passwordUse: "sideways",
+      });
+      expect(refused.status).toBe(400);
     });
   });
 

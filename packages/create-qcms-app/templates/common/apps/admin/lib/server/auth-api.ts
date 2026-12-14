@@ -69,7 +69,13 @@ export function signInEmail(
 /** The claim is unauthenticated: the emailed token is what identifies the account. */
 export function claimAccount(
   requestHeaders: Headers,
-  claim: { readonly token: string; readonly password: string },
+  claim: {
+    readonly token: string;
+    readonly password: string;
+    /** Echoed from the link so the API can refuse one drawn as something it is not. */
+    readonly purpose?: string | undefined;
+    readonly passwordUse?: string | undefined;
+  },
 ): Promise<Response> {
   return authApiFetch("/claim", { method: "POST", body: claim, from: requestHeaders });
 }

@@ -987,17 +987,6 @@ export const SURFACES: readonly Surface[] = [
     body: { token: "not-a-real-claim-token", ...WRONG_CREDENTIAL },
     anonymousReachable: true,
   },
-  // Says what the claim screen should ask for, without spending the link. Anonymous for
-  // the same reason the claim is: the token is all a person holding no session has.
-  {
-    name: "POST /api/auth/claim/context",
-    row: "membership",
-    group: "auth",
-    method: "POST",
-    path: () => "/api/auth/claim/context",
-    body: { token: "not-a-real-claim-token" },
-    anonymousReachable: true,
-  },
   {
     // Anonymous like the two entry rows: a logo is served to whoever the form is served
     // to, and the route takes no session and no grant.

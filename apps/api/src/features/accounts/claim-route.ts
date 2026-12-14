@@ -21,6 +21,7 @@ import {
   claimSignInHeaders,
   MIN_PASSWORD_LENGTH,
 } from "../auth/instance.js";
+import { hintAgrees, parseClaimHint, passwordUseFor } from "./claim-hint.js";
 import { PasswordRefused, setAccountPassword, verifyAccountPassword } from "./credential.js";
 import { CLAIM_PATH, signInTokenHash } from "./tokens.js";
 
@@ -28,21 +29,7 @@ import { CLAIM_PATH, signInTokenHash } from "./tokens.js";
 // cannot sit behind the admin-session gate. It needs no rate limit of its own: the token is
 // 256 random bits, and an unknown one is refused by one indexed read before any hashing.
 
-/**
- * A reset link that kept the password only signs in with it, and a creation link sets nothing
- * on an account that was ever reset or reactivated, so no link replaces a kept password.
- */
-type PasswordUse = "set" | "verify";
-
-export function passwordUseFor(
-  purpose: string,
-  account: { readonly holdsPassword: boolean; readonly wasReset: boolean },
-): PasswordUse | undefined {
-  if (purpose === "account-created") return account.wasReset ? undefined : "set";
-  if (purpose === "reactivated") return "set";
-  if (purpose === "reset") return account.holdsPassword ? "verify" : "set";
-  return undefined;
-}
+export { passwordUseFor } from "./claim-hint.js";
 
 function passwordIncorrect(): ApiError {
   return new ApiError(
@@ -57,12 +44,11 @@ function passwordIncorrect(): ApiError {
 const ClaimBody = z.strictObject({
   token: z.string().min(1).max(512),
   password: z.string().min(MIN_PASSWORD_LENGTH).max(1024),
+  // The hint the link carried, echoed back by the screen so the server can refuse a link
+  // that was drawn as something other than what it is. Absent on a link minted before it.
+  purpose: z.string().max(64).optional(),
+  passwordUse: z.string().max(16).optional(),
 });
-
-const ClaimContextBody = z.strictObject({ token: z.string().min(1).max(512) });
-
-/** The path the screen reads a link's purpose from, relative to the auth mount. */
-export const CLAIM_CONTEXT_PATH = `${CLAIM_PATH}/context`;
 
 /**
  * One answer for an unknown, used, expired or superseded token, and for an account that
@@ -91,39 +77,6 @@ function passwordRefused(error: unknown): ApiError {
   return new ApiError("PASSWORD_REFUSED", 400, "That password was refused");
 }
 
-/**
- * What the claim screen needs to ask the right question: which act sent the link, and
- * whether this claim sets a password or verifies the one the account kept. The token is
- * not spent, so a person who closes the screen can open the link again. A caller holding
- * no live token learns nothing: the refusal is the claim's own single answer.
- */
-export const registerAccountClaimContext: SliceRegistrar = (group, deps: Deps) => {
-  group.post(CLAIM_CONTEXT_PATH, async (c) => {
-    const parsed = ClaimContextBody.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) throw linkRefused();
-
-    const exec = deps.databases.control;
-    const now = deps.clock.now();
-    const link = await findSignInLinkByHash(exec, await signInTokenHash(parsed.data.token));
-    if (link === undefined || !signInLinkIsLive(link, now)) throw linkRefused();
-
-    const resolved = await adminAuthFor(deps).api.getSession({ headers: c.req.raw.headers });
-    if (resolved !== null && resolved.user.id !== link.userId) throw linkRefused();
-
-    const account = await findAccountById(exec, link.userId);
-    if (account === undefined || account.disabledAt !== null) throw linkRefused();
-    if (account.claimedAt !== null) throw linkRefused();
-
-    const passwordUse = passwordUseFor(link.purpose, {
-      holdsPassword: await holdsAccountPassword(exec, account.userId),
-      wasReset: await wasSentResetOrReactivationLink(exec, account.userId),
-    });
-    if (passwordUse === undefined) throw linkRefused();
-
-    return c.json({ purpose: link.purpose, passwordUse }, 200);
-  });
-};
-
 export const registerAccountClaim: SliceRegistrar = (group, deps: Deps) => {
   group.post(CLAIM_PATH, async (c) => {
     const parsed = ClaimBody.safeParse(await c.req.json().catch(() => null));
@@ -135,6 +88,12 @@ export const registerAccountClaim: SliceRegistrar = (group, deps: Deps) => {
       );
     }
     const { token, password } = parsed.data;
+    // What the link told the screen to draw. It decides nothing here: it is compared with
+    // this account's own record below, and a disagreement refuses the link. A hint that is
+    // half given or does not parse is a tampered one rather than a link that carries none.
+    const carriedHint = parseClaimHint(parsed.data.purpose, parsed.data.passwordUse);
+    const hintGiven = parsed.data.purpose !== undefined || parsed.data.passwordUse !== undefined;
+    if (hintGiven && carriedHint === undefined) throw linkRefused();
 
     const exec = deps.databases.control;
     const now = deps.clock.now();
@@ -155,21 +114,28 @@ export const registerAccountClaim: SliceRegistrar = (group, deps: Deps) => {
     const claimed = await exec.transaction(async (tx) => {
       await boundAccountTransaction(tx);
       if (!(await tryLockAccount(tx, link.userId))) throw linkRefused();
-      if ((await consumeSignInLink(tx, tokenHash, now)) === undefined) throw linkRefused();
       const found = await findAccountById(tx, link.userId);
       if (found === undefined || found.disabledAt !== null) throw linkRefused();
       // A claimed account already holds a password, so a link that outlived the claim is
       // not a way to set another one. A reset and a reactivation unclaim the account.
       if (found.claimedAt !== null) throw linkRefused();
-      // A challenge from a sign-in that raced the reset's commit would otherwise let the
-      // claim session be finished with the old password and the kept factor.
-      await deletePendingTwoFactorSignIns(tx, found.userId);
 
       const use = passwordUseFor(link.purpose, {
         holdsPassword: await holdsAccountPassword(tx, found.userId),
         wasReset: await wasSentResetOrReactivationLink(tx, found.userId),
       });
       if (use === undefined) throw linkRefused();
+      // Everything above reads; the spend below writes. A link whose carried hint does not
+      // match this record is refused while it is still live, so a tampered or swapped link
+      // asks for the wrong thing and then costs the person nothing.
+      if (!hintAgrees(carriedHint, { purpose: link.purpose, passwordUse: use })) {
+        throw linkRefused();
+      }
+
+      if ((await consumeSignInLink(tx, tokenHash, now)) === undefined) throw linkRefused();
+      // A challenge from a sign-in that raced the reset's commit would otherwise let the
+      // claim session be finished with the old password and the kept factor.
+      await deletePendingTwoFactorSignIns(tx, found.userId);
       const txAuth = adminAuthOn(deps, tx);
       if (use === "verify") {
         if (!(await verifyAccountPassword(txAuth, found.userId, password))) return undefined;

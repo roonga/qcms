@@ -1,8 +1,5 @@
 import type { RouteGroups } from "./app.js";
-import {
-  registerAccountClaim,
-  registerAccountClaimContext,
-} from "./features/accounts/claim-route.js";
+import { registerAccountClaim } from "./features/accounts/claim-route.js";
 import { registerMyAccount } from "./features/accounts/me-route.js";
 import { registerAccounts } from "./features/accounts/route.js";
 import { registerAdminAuthProxy } from "./features/auth/route.js";
@@ -89,5 +86,5 @@ export const appGroups: RouteGroups = {
   ],
   // The claim comes first: the proxy below answers 404 to every path that is not a
   // better-auth endpoint, so a registrar after it would never be reached.
-  auth: [registerAccountClaimContext, registerAccountClaim, registerAdminAuthProxy],
+  auth: [registerAccountClaim, registerAdminAuthProxy],
 };

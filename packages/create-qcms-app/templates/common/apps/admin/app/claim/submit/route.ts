@@ -27,27 +27,35 @@ export async function POST(request: Request): Promise<Response> {
   const confirmPassword = formField(form, "confirmPassword");
   if (token === undefined) return claimRedirect("linkRefused");
 
+  // The hint the link carried, echoed straight back. It decides nothing here: the API
+  // compares it with its own record and refuses a link drawn as something it is not.
+  const link: ClaimLink = {
+    token,
+    purpose: formField(form, "purpose"),
+    passwordUse: formField(form, "passwordUse"),
+  };
+
   // A factor-only reset asks for the password the account kept, once. Which the link is
   // stays the API's decision: it refuses either shape the purpose does not call for.
   const password = newPassword ?? currentPassword;
-  if (password === undefined) return claimRedirect("weak", token);
+  if (password === undefined) return claimRedirect("weak", link);
   if (newPassword !== undefined && newPassword !== confirmPassword) {
-    return claimRedirect("mismatch", token);
+    return claimRedirect("mismatch", link);
   }
 
-  const claimed = await claimAccount(request.headers, { token, password });
+  const claimed = await claimAccount(request.headers, { ...link, password });
   return authRefused(claimed)
-    ? refusedClaim(claimed, token)
+    ? refusedClaim(claimed, link)
     : enrolAfterClaim(request, claimed, password);
 }
 
-async function refusedClaim(claimed: Response, token: string): Promise<Response> {
+async function refusedClaim(claimed: Response, link: ClaimLink): Promise<Response> {
   if (authThrottled(claimed)) return claimRedirect("throttled");
   const refusal = await claimRefusalOf(claimed);
   if (refusal === "link") return claimRedirect("linkRefused");
-  if (refusal === "compromised") return claimRedirect("compromised", token);
+  if (refusal === "compromised") return claimRedirect("compromised", link);
   if (refusal === "passwordIncorrect") return claimRedirect("passwordIncorrect");
-  return refusal === "weak" ? claimRedirect("weak", token) : claimRedirect("error");
+  return refusal === "weak" ? claimRedirect("weak", link) : claimRedirect("error");
 }
 
 /**
@@ -90,9 +98,22 @@ type ClaimMarker =
  */
 const KEEPS_TOKEN = new Set<ClaimMarker>(["mismatch", "compromised", "weak"]);
 
-function claimRedirect(marker: ClaimMarker, token?: string): Response {
+/** The token and the hint the link carried, as the form holds them. */
+interface ClaimLink {
+  readonly token: string;
+  readonly purpose: string | undefined;
+  readonly passwordUse: string | undefined;
+}
+
+// A retype returns to the same form, so the hint goes back with the token: without it the
+// screen would redraw as a link with no hint and ask for the wrong thing.
+function claimRedirect(marker: ClaimMarker, link?: ClaimLink): Response {
   const query = new URLSearchParams();
-  if (token !== undefined && KEEPS_TOKEN.has(marker)) query.set("token", token);
+  if (link !== undefined && KEEPS_TOKEN.has(marker)) {
+    query.set("token", link.token);
+    if (link.purpose !== undefined) query.set("purpose", link.purpose);
+    if (link.passwordUse !== undefined) query.set("use", link.passwordUse);
+  }
   query.set(marker, "1");
   return redirectAfterPost(`${CLAIM_PATH}?${query.toString()}`);
 }

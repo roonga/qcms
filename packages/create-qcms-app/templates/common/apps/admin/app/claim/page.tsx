@@ -1,12 +1,11 @@
-import { headers } from "next/headers";
 import type { Metadata } from "next";
 
 import { AuthScreen } from "@/components/auth-screen";
 import { Alert, Button, TextField } from "@/components/kit";
 import { claimScreenCopy } from "@/lib/claim-copy";
+import { claimHintFrom, type ClaimHint } from "@/lib/claim-link";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
-import { readClaimContext, type ClaimContext } from "@/lib/server/claim-context";
 import { MIN_PASSWORD_LENGTH } from "@/lib/server/config";
 
 export async function generateMetadata({
@@ -46,10 +45,9 @@ function withoutTokenMessage(params: Query): WithoutToken | undefined {
 }
 
 /**
- * The emailed link lands here. No session is required and none is read: the token is what
- * identifies the account, and the API refuses a token that belongs to somebody other than
- * the caller's session. The screen sits outside the shell so its own gates cannot redirect
- * an account that holds nothing yet.
+ * The emailed link lands here, outside the shell so its gates cannot redirect an account
+ * that holds nothing yet. Nothing is asked of any server before the submit, so an unknown,
+ * spent or expired token is refused there and never by opening the link.
  */
 export default async function ClaimPage({
   searchParams,
@@ -75,18 +73,8 @@ export default async function ClaimPage({
     );
   }
 
-  // Read without spending the link, so a person who closes this screen can open the link
-  // again. A token the API would refuse never reaches a form.
-  const context = await readClaimContext(await headers(), token);
-  if (context === undefined) {
-    return (
-      <AuthScreen title={t("claim.refusedTitle")}>
-        <Alert variant="error">{t("claim.linkRefused")}</Alert>
-      </AuthScreen>
-    );
-  }
-
-  const copy = claimScreenCopy(context);
+  const hint = claimHintFrom(firstValue(params.purpose), firstValue(params.use));
+  const copy = claimScreenCopy(hint);
   return (
     <AuthScreen title={t(copy.title)} intro={t(copy.intro)}>
       {params.mismatch !== undefined && <Alert variant="error">{t("claim.mismatch")}</Alert>}
@@ -96,7 +84,13 @@ export default async function ClaimPage({
       {params.weak !== undefined && <Alert variant="error">{t("claim.weakPassword")}</Alert>}
       <form method="post" action="/claim/submit" className="flex flex-col gap-4">
         <input type="hidden" name="token" value={token} />
-        <ClaimFields passwordUse={context.passwordUse} />
+        {hint !== undefined && (
+          <>
+            <input type="hidden" name="purpose" value={hint.purpose} />
+            <input type="hidden" name="passwordUse" value={hint.passwordUse} />
+          </>
+        )}
+        <ClaimFields passwordUse={hint?.passwordUse ?? "set"} />
         <Button type="submit" variant="primary" size="md">
           {t("claim.action")}
         </Button>
@@ -106,7 +100,7 @@ export default async function ClaimPage({
 }
 
 /** A kept password is confirmed once; a password this link sets is typed twice. */
-function ClaimFields({ passwordUse }: { readonly passwordUse: ClaimContext["passwordUse"] }) {
+function ClaimFields({ passwordUse }: { readonly passwordUse: ClaimHint["passwordUse"] }) {
   if (passwordUse === "verify") {
     return (
       <TextField

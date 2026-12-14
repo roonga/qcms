@@ -1,11 +1,13 @@
 import {
   clearMustChangePassword,
   findAdminsByEmail,
+  holdsAccountPassword,
   issueSignInLink,
   makeSiteAdministrator,
   markAccountClaimed,
   schema,
   unclaimAccount,
+  wasSentResetOrReactivationLink,
 } from "@roonga/qcms-db";
 import type { Executor } from "@roonga/qcms-db";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -13,7 +15,12 @@ import pg from "pg";
 
 import { loadAdminAuthConfig } from "../../src/config.js";
 import { createAdminAuth, type AdminAuth } from "../../src/features/auth/instance.js";
-import { mintSignInToken, signInTokenHash } from "../../src/features/accounts/tokens.js";
+import { passwordUseFor } from "../../src/features/accounts/claim-hint.js";
+import {
+  claimPathFor,
+  mintSignInToken,
+  signInTokenHash,
+} from "../../src/features/accounts/tokens.js";
 import { seedGrants } from "../../src/test-support.js";
 
 const instances = new Map<string, { readonly auth: AdminAuth; readonly db: Executor }>();
@@ -140,6 +147,21 @@ export async function issueTestSignInLink(input: {
   /** Which act the link stands for; the claim screen asks a different question per purpose. */
   readonly purpose?: "account-created" | "reactivated" | "reset";
 }): Promise<string> {
+  return (await issueTestClaimLink(input)).token;
+}
+
+/**
+ * The link as the message carries it: the token and the path, hint and all, built by the
+ * same code the mailer uses, so a test walks the screen a person is actually sent to.
+ */
+export async function issueTestClaimLink(input: {
+  readonly databaseUrl: string;
+  readonly authSecret: string;
+  readonly adminBaseUrl: string;
+  readonly email: string;
+  readonly expiresAt?: Date;
+  readonly purpose?: "account-created" | "reactivated" | "reset";
+}): Promise<{ readonly token: string; readonly claimPath: string }> {
   const { db } = authFor(input.databaseUrl, input.authSecret, input.adminBaseUrl);
   const [account] = await findAdminsByEmail(db, input.email);
   if (account === undefined) throw new Error(`no account for ${input.email}`);
@@ -158,7 +180,15 @@ export async function issueTestSignInLink(input: {
     issuedBy: account.userId,
     now,
   });
-  return token;
+  const passwordUse = passwordUseFor(input.purpose ?? "account-created", {
+    holdsPassword: await holdsAccountPassword(db, account.userId),
+    wasReset: await wasSentResetOrReactivationLink(db, account.userId),
+  });
+  const hint =
+    passwordUse === undefined
+      ? undefined
+      : { purpose: input.purpose ?? "account-created", passwordUse };
+  return { token, claimPath: claimPathFor(token, hint) };
 }
 
 const HARNESS_SEARCH_PATH = "-c search_path=data_prod,control";

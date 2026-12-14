@@ -1,31 +1,26 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { messages } from "@/lib/i18n/en";
-import type { ClaimContext } from "@/lib/server/claim-context";
 
 import ClaimPage from "./page";
-
-let context: ClaimContext | undefined;
-
-vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
-
-vi.mock("@/lib/server/claim-context", () => ({
-  readClaimContext: () => Promise.resolve(context),
-}));
-
-beforeEach(() => {
-  context = { purpose: "account-created", passwordUse: "set" };
-});
 
 afterEach(cleanup);
 
 const TOKEN = "a-token-this-screen-only-passes-through";
 
+function hiddenFields(container: HTMLElement): Record<string, string> {
+  const hidden = container.querySelectorAll<HTMLInputElement>('input[type="hidden"]');
+  return Object.fromEntries([...hidden].map((input) => [input.name, input.value]));
+}
+
 describe("the claim screen asks what the link is for (issue 1319)", () => {
   it("asks for the kept password once on a factor-only reset", async () => {
-    context = { purpose: "reset", passwordUse: "verify" };
-    render(await ClaimPage({ searchParams: Promise.resolve({ token: TOKEN }) }));
+    render(
+      await ClaimPage({
+        searchParams: Promise.resolve({ token: TOKEN, purpose: "reset", use: "verify" }),
+      }),
+    );
 
     expect(screen.getByRole("heading", { name: "Set up your second factor again" })).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>(/current password/i).name).toBe(
@@ -35,8 +30,11 @@ describe("the claim screen asks what the link is for (issue 1319)", () => {
   });
 
   it("asks for a new password twice on a password reset", async () => {
-    context = { purpose: "reset", passwordUse: "set" };
-    render(await ClaimPage({ searchParams: Promise.resolve({ token: TOKEN }) }));
+    render(
+      await ClaimPage({
+        searchParams: Promise.resolve({ token: TOKEN, purpose: "reset", use: "set" }),
+      }),
+    );
 
     expect(screen.getByRole("heading", { name: "Set a new password" })).toBeTruthy();
     expect(screen.getByLabelText(/^password/i)).toBeTruthy();
@@ -49,22 +47,43 @@ describe("the claim screen asks what the link is for (issue 1319)", () => {
     expect(screen.getByText(/at least 12 characters/i)).toBeTruthy();
   });
 
-  it("carries the token on, and nothing else of the link", async () => {
+  it("echoes the link's own hint back, so the API can refuse a link drawn wrongly", async () => {
     const { container } = render(
-      await ClaimPage({ searchParams: Promise.resolve({ token: TOKEN }) }),
+      await ClaimPage({
+        searchParams: Promise.resolve({ token: TOKEN, purpose: "reactivated", use: "set" }),
+      }),
     );
-    const hidden = container.querySelectorAll<HTMLInputElement>('input[type="hidden"]');
-    expect([...hidden].map((input) => input.name)).toEqual(["token"]);
-    expect(hidden[0]?.value).toBe(TOKEN);
+    expect(hiddenFields(container)).toEqual({
+      token: TOKEN,
+      purpose: "reactivated",
+      passwordUse: "set",
+    });
   });
 
-  it("offers no form at all for a link the API would refuse", async () => {
-    context = undefined;
+  /**
+   * Links minted before the hint existed, and links whose hint was tampered into something
+   * that does not parse, both land here. The screen asks for a new password, which is what
+   * every link asked for before, and the API decides from its own record either way.
+   */
+  it("asks for a new password where the link carries no usable hint", async () => {
+    for (const params of [
+      { token: TOKEN },
+      { token: TOKEN, purpose: "not-a-purpose", use: "set" },
+      { token: TOKEN, purpose: "reset", use: "sideways" },
+    ]) {
+      const { container } = render(await ClaimPage({ searchParams: Promise.resolve(params) }));
+      expect(screen.getAllByRole("heading", { name: messages["claim.title"] }).length).toBe(1);
+      expect(screen.getAllByLabelText(/confirm password/i).length).toBe(1);
+      expect(hiddenFields(container)).toEqual({ token: TOKEN });
+      cleanup();
+    }
+  });
+
+  it("still offers the form for a token it cannot judge, because judging it is the submit", async () => {
     const { container } = render(
-      await ClaimPage({ searchParams: Promise.resolve({ token: TOKEN }) }),
+      await ClaimPage({ searchParams: Promise.resolve({ token: "spent-or-unknown" }) }),
     );
-    expect(container.querySelector("form")).toBeNull();
-    expect(screen.getByRole("heading", { name: /cannot be used|link/i })).toBeTruthy();
+    expect(container.querySelector("form")).toBeTruthy();
   });
 
   it("says a spent link needs a resend when the kept password was wrong", async () => {

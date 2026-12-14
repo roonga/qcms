@@ -2,7 +2,12 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
-import { createTestAdmin, signInLinkFor, uniqueAdminEmail } from "./support/admin-account.js";
+import {
+  claimLinkFor,
+  createTestAdmin,
+  signInLinkFor,
+  uniqueAdminEmail,
+} from "./support/admin-account.js";
 import { fillStable, readSetupKey, submitTotp } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 
@@ -128,16 +133,20 @@ test("the claim sets a password, then forces the second factor before the shell"
   await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
 });
 
-test("the spent link is refused on arrival, before a password is typed into it", async ({
-  page,
-}) => {
+test("the spent link is refused on a second use", async ({ page }) => {
   await page.goto(`/claim?token=${encodeURIComponent(token)}`);
+  await fillClaim(page, `${CHOSEN_PASSWORD}-again`, `${CHOSEN_PASSWORD}-again`);
+  await Promise.all([
+    page.waitForURL(/\/claim\?linkRefused=1$/),
+    page.getByRole("button", { name: "Continue" }).click(),
+  ]);
   await expectRefusedLink(page);
 });
 
 test("a factor-only reset asks for the password the account kept, once", async ({ page }) => {
-  const reset = await signInLinkFor(EMAIL, { purpose: "reset" });
-  await page.goto(`/claim?token=${encodeURIComponent(reset)}`);
+  // The path the message carries, hint and all: the screen reads the form from the link.
+  const { claimPath } = await claimLinkFor(EMAIL, { purpose: "reset" });
+  await page.goto(claimPath);
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Set up your second factor again" }),

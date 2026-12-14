@@ -2,13 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { appGroups } from "../../registrars.js";
 import { ALLOWED_AUTH_ENDPOINTS, registerAdminAuthProxy } from "../auth/route.js";
-import {
-  CLAIM_CONTEXT_PATH,
-  passwordUseFor,
-  registerAccountClaim,
-  registerAccountClaimContext,
-} from "./claim-route.js";
-import { CLAIM_PATH } from "./tokens.js";
+import { hintAgrees, parseClaimHint, passwordUseFor } from "./claim-hint.js";
+import { registerAccountClaim } from "./claim-route.js";
+import { claimPathFor, CLAIM_PATH } from "./tokens.js";
 
 describe("where the claim is mounted", () => {
   const auth = appGroups.auth ?? [];
@@ -21,22 +17,52 @@ describe("where the claim is mounted", () => {
     expect(claim).toBeLessThan(proxy);
   });
 
-  it("mounts the context read before the proxy too, and under the claim's own path", () => {
-    const context = auth.indexOf(registerAccountClaimContext);
-    expect(context).toBeGreaterThanOrEqual(0);
-    expect(context).toBeLessThan(auth.indexOf(registerAdminAuthProxy));
-    // A sub-path of the claim, so nothing reaches it that could not reach the claim.
-    expect(CLAIM_CONTEXT_PATH.startsWith(`${CLAIM_PATH}/`)).toBe(true);
+  it("is the only route on the claim's path: nothing reads a link without spending it", () => {
+    const paths = auth.map((registrar) => registrar.name);
+    expect(paths.filter((name) => name.includes("Claim"))).toEqual(["registerAccountClaim"]);
   });
 
   it("is not a better-auth endpoint, so the allowlist neither admits nor needs it", () => {
     expect(ALLOWED_AUTH_ENDPOINTS).not.toContain(`POST ${CLAIM_PATH}`);
-    expect(ALLOWED_AUTH_ENDPOINTS).not.toContain(`POST ${CLAIM_CONTEXT_PATH}`);
   });
 
   it("is outside the admin group, because it issues the session that group's gate reads", () => {
     expect(appGroups.admin ?? []).not.toContain(registerAccountClaim);
-    expect(appGroups.admin ?? []).not.toContain(registerAccountClaimContext);
+  });
+});
+
+describe("the hint the link carries", () => {
+  const stored = { purpose: "reset", passwordUse: "verify" } as const;
+
+  it("is in the link's own query, so the screen asks no server before the submit", () => {
+    expect(claimPathFor("abc", { purpose: "reset", passwordUse: "verify" })).toBe(
+      "/claim?token=abc&purpose=reset&use=verify",
+    );
+  });
+
+  it("is left out of a link that has none, which is every link minted before it", () => {
+    expect(claimPathFor("abc")).toBe("/claim?token=abc");
+    expect(parseClaimHint(undefined, undefined)).toBe(undefined);
+    expect(parseClaimHint("reset", undefined)).toBe(undefined);
+    expect(parseClaimHint("reset", "sideways")).toBe(undefined);
+  });
+
+  it("agrees with the record it was minted from", () => {
+    expect(hintAgrees(parseClaimHint("reset", "verify"), stored)).toBe(true);
+  });
+
+  it("refuses a tampered purpose and a tampered use", () => {
+    expect(hintAgrees(parseClaimHint("account-created", "verify"), stored)).toBe(false);
+    expect(hintAgrees(parseClaimHint("reset", "set"), stored)).toBe(false);
+  });
+
+  it("refuses a hint swapped in from another live link", () => {
+    const other = { purpose: "account-created", passwordUse: "set" } as const;
+    expect(hintAgrees(parseClaimHint(other.purpose, other.passwordUse), stored)).toBe(false);
+  });
+
+  it("admits a legacy link, which carries nothing to disagree with", () => {
+    expect(hintAgrees(undefined, stored)).toBe(true);
   });
 });
 
