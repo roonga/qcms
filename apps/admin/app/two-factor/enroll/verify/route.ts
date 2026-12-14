@@ -30,8 +30,12 @@ export async function POST(request: Request): Promise<Response> {
     return redirectWithGenericFailure(ENROLL_PATH, authThrottled(verified) ? "throttled" : "error");
   }
 
+  // A first enrolment depends on the session the vendor mints here. A replacement verifies on
+  // a session that already carries a factor, so no new cookie comes back and none is owed.
   const cookies = cookiesFrom(verified);
-  if (cookies.length === 0) return redirectAfterPost(`${SIGN_IN_PATH}?expired=1`);
+  if (cookies.length === 0 && !session.twoFactorEnabled) {
+    return redirectAfterPost(`${SIGN_IN_PATH}?expired=1`);
+  }
 
   // Keep the newly issued recovery codes until their display consumes them; only the TOTP URI is finished
   // here.
