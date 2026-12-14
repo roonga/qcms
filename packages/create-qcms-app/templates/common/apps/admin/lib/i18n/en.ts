@@ -240,7 +240,7 @@ export const messages = {
   "claim.useLinkAgain":
     "Open the sign-in link in your email again. If it no longer works, ask a Site administrator to send you a new one.",
 
-  "enroll.title": "Set up two-factor authentication",
+  "enroll.title": "Set up your second factor",
   "enroll.intro":
     "Scan this code with your authenticator app, then enter the six-digit code it shows.",
   "enroll.manualLabel": "Setup key (use this if you cannot scan the code)",
@@ -262,7 +262,7 @@ export const messages = {
   "recovery.copyFailed": "Could not copy automatically. Select the codes above and copy manually.",
   "recovery.confirm": "I have saved these codes",
 
-  "challenge.title": "Two-factor authentication",
+  "challenge.title": "Second factor",
   "challenge.intro": "Enter the six-digit code from your authenticator app.",
   "challenge.codeLabel": "Six-digit code",
   "challenge.useRecovery": "Use a recovery code instead",
@@ -284,9 +284,9 @@ export const messages = {
   /** Breach-corpus feedback may be specific because it says nothing about the account. */
   "settings.passwordCompromised":
     "That new password appears in public breach data, so it was not accepted. Choose a different password.",
-  "settings.twoFactorTitle": "Two-factor authentication",
-  "settings.twoFactorOn": "Two-factor authentication is on for this account.",
-  "settings.twoFactorOff": "Two-factor authentication is not set up for this account.",
+  "settings.twoFactorTitle": "Second factor",
+  "settings.twoFactorOn": "A second factor is set up for this account.",
+  "settings.twoFactorOff": "No second factor is set up for this account.",
   "settings.recoveryCodesTitle": "Recovery codes",
   "settings.recoveryCodesIntro":
     "Your saved codes cannot be shown again. If you have lost them, generate a new set: the codes you have now will stop working.",
