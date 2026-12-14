@@ -2,6 +2,9 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
+import { t } from "../lib/i18n/en.js";
+import { SETTINGS_SECTIONS } from "../lib/settings-sections.js";
+
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 
@@ -96,11 +99,9 @@ test("1479 shows every My account section on the page, each under its own headin
 
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("My account");
-  await expect(main.getByRole("heading", { level: 2 })).toHaveText([
-    "Account",
-    "Change password",
-    "Two-factor authentication",
-  ]);
+  await expect(main.getByRole("heading", { level: 2 })).toHaveText(
+    SETTINGS_SECTIONS.map((section) => t(section.labelKey)),
+  );
   await expect(page.getByLabel("Current password")).toBeVisible();
 
   await page.goto("/settings#two-factor");
