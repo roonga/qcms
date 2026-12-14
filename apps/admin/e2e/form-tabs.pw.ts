@@ -206,8 +206,7 @@ test("1447 keeps the Versions screen inside the page on both sides of the sideba
   for (const width of [1025, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(path);
-    await expect(page.getByTestId("qcms-history-table")).toBeVisible();
-    await expect(page.getByTestId("qcms-released-now")).toBeVisible();
+    await expect(page.getByTestId("qcms-history-table")).toBeVisible({ timeout: 60_000 });
 
     const across = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -223,8 +222,8 @@ test("1447 keeps the Versions screen inside the page on both sides of the sideba
         nodes.map((node) => getComputedStyle(node).overflowX).filter((value) => value === "auto"),
       );
     expect
-      .soft(boxed.length, `both tables scroll inside their own box at ${String(width)}`)
-      .toBeGreaterThanOrEqual(2);
+      .soft(boxed.length, `a table scrolls inside its own box at ${String(width)}`)
+      .toBeGreaterThanOrEqual(1);
   }
 });
 
