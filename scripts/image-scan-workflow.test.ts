@@ -29,18 +29,19 @@ describe("the issue body stays renderable and postable", () => {
   });
 
   it("bounds the whole body, not only the halves it is built from", () => {
-    const limits = [...workflow.matchAll(/\| clip (\d+)|clip (\d+) </g)].map((match) =>
-      Number(match[1] ?? match[2]),
-    );
+    const limits = [...workflow.matchAll(/clip (\d+) <+/g)].map((match) => Number(match[1]));
     expect(limits.length).toBeGreaterThanOrEqual(3);
     // Every part bounded, their sum bounded again, and the total below GitHub's 65,536.
-    const whole = Math.max(...limits);
-    expect(whole).toBeLessThan(65_536);
-    expect(workflow).toMatch(/body=\$\(printf '%s' "\$\{body\}" \| clip \d+\)/);
+    expect(Math.max(...limits)).toBeLessThan(65_536);
+    expect(workflow).toMatch(/body=\$\(clip \d+ <<< "\$\{body\}"\)/);
+  });
+
+  it("feeds the whole-body bound without a pipe, which pipefail would fail the step on", () => {
+    expect(workflow).not.toMatch(/\| clip \d+/);
   });
 
   it("appends the trusted marker after the bound, so truncation cannot drop it", () => {
-    const bound = workflow.indexOf("| clip 60000)");
+    const bound = workflow.indexOf('clip 60000 <<< "${body}"');
     const marker = workflow.indexOf("image-scan-digest: %s");
     expect(bound).toBeGreaterThan(-1);
     expect(marker).toBeGreaterThan(bound);

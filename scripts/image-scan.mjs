@@ -190,9 +190,8 @@ export function summarizeImage({ image, document, report }, floors) {
 }
 
 /**
- * The ids the Code Owner accepted per CVE, each with a row in the acceptance ledger in
- * `docs/SECURITY_DESIGN.md` section 9. The one source for it, so the weekly report and the
- * base watch cannot disagree about what has been accepted and what is merely reported.
+ * The advisory ids with a row in the acceptance ledger in `docs/SECURITY_DESIGN.md` section 9.
+ * One source, so the weekly report and the base watch cannot disagree about what is accepted.
  */
 export const ACCEPTED_IDS = [
   "CVE-2026-5450",
