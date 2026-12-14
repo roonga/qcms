@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ScreenSubject } from "@/components/agent/screen-subject";
 import { Alert } from "@/components/kit";
 import { DeniedRecovery } from "@/components/shell/denied-recovery";
 import { RememberWorkspace } from "@/components/shell/shell-chrome";
@@ -81,7 +82,10 @@ export function WorkspaceScreenFrame({
           </Link>
         </Alert>
       ) : (
-        <RememberWorkspace workspaceId={workspaceId} secureCookies={secureCookies()} />
+        <>
+          <RememberWorkspace workspaceId={workspaceId} secureCookies={secureCookies()} />
+          <ScreenSubject name={workspace.name} />
+        </>
       )}
       {children}
     </div>

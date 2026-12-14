@@ -21,8 +21,6 @@ export interface AssistantControl {
   readonly environment: string;
   /** Who the dock's conversation belongs to. */
   readonly userId: string;
-  /** The name of the workspace this screen is about, where the shell knows one. */
-  readonly workspaceName: string | undefined;
   readonly show: () => void;
   readonly close: () => void;
   readonly toggleExpanded: () => void;
