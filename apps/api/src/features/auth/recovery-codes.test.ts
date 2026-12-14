@@ -8,7 +8,7 @@ import {
 } from "./recovery-codes.js";
 
 /** Bytes 0, 1, 2, ... across calls, so every symbol of the alphabet is reached in order. */
-function countingFill(): (into: Uint8Array) => void {
+function countingFill(): (into: Uint8Array<ArrayBuffer>) => void {
   let next = 0;
   return (into) => {
     for (let index = 0; index < into.length; index += 1) {

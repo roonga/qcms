@@ -19,8 +19,14 @@ function symbolOf(byte: number): string {
   return RECOVERY_CODE_ALPHABET[byte % RECOVERY_CODE_ALPHABET.length] ?? "";
 }
 
-/** `fill` is the entropy source; only a test passes its own. */
-function drawCode(fill: (into: Uint8Array) => void): string {
+/**
+ * The entropy source. `Uint8Array<ArrayBuffer>` rather than a bare `Uint8Array`, because
+ * `getRandomValues` refuses a view over shared memory and the type says so.
+ */
+type RandomFill = (into: Uint8Array<ArrayBuffer>) => void;
+
+/** Only a test passes a fill of its own. */
+function drawCode(fill: RandomFill): string {
   const bytes = new Uint8Array(RECOVERY_CODE_LENGTH);
   fill(bytes);
   return Array.from(bytes, symbolOf).join("");
@@ -31,7 +37,7 @@ function drawCode(fill: (into: Uint8Array) => void): string {
  * every entry equal to the code that was spent.
  */
 export function generateRecoveryCodes(
-  fill: (into: Uint8Array) => void = (into) => {
+  fill: RandomFill = (into) => {
     crypto.getRandomValues(into);
   },
 ): string[] {
