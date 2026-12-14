@@ -17,11 +17,9 @@ import {
   SIGN_IN_PATH,
 } from "@/lib/server/session";
 
-/* The form posts natively without JavaScript and through `fetch` with it. The second shape
-   exists so a refusal can stay on the page and keep the address typed into it (Code Owner,
-   2026-10-21): the failure redirect is value-free by design, so the address cannot travel
-   in the URL. Both shapes reach this one handler, answer the same opaque vocabulary and
-   carry the same Set-Cookie headers. */
+/* Two shapes, one handler: the form's own post, and the `fetch` the page makes once it has
+   hydrated. The second exists so a refusal stays on the page, because the failure redirect
+   is value-free by design and the address cannot travel in a URL. */
 
 type SignInOutcome =
   | { readonly next: `/${string}`; readonly cookies: readonly string[] }

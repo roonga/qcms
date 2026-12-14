@@ -6,12 +6,9 @@ import { Alert, Button, TextField } from "@/components/kit";
 import { t } from "@/lib/i18n/en";
 
 /**
- * The same form twice over. Without JavaScript the browser posts it and the handler
- * redirects, which is why the markup is a real `method="post"` form and the fields are
- * uncontrolled. With JavaScript the post is made here instead and a refusal stays on the
- * page, so the address the person typed is still in the field they typed it into: the
- * failure redirect carries no values by design (SEC-1, SEC-8), so the address cannot
- * travel back in a URL.
+ * A real `method="post"` form with uncontrolled fields, which is what a submit made before
+ * this component hydrates reaches, and the same post made here once it has, so a refusal
+ * stays on the page with the address still in the field it was typed into.
  */
 export function SignInForm({
   action,

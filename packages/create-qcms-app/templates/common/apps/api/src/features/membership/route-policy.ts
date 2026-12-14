@@ -33,10 +33,9 @@ export interface RoutePolicy {
   // No role reaches the route: a caller holding every grant in the installation is still
   // refused.
   readonly installationOnly?: true;
-  // The act is on the caller's own account and reaches nothing else, so no grant decides
-  // it and no workspace is resolved; the account's own password is what authorises it
+  // The caller is the subject, so no grant decides the act and no workspace is resolved
   // (`docs/WORKSPACE_ACCESS.md`, section 3). A row here rather than in
-  // {@link GRANT_EXEMPT_ROUTES} so the audit column still covers it.
+  // {@link GRANT_EXEMPT_ROUTES}, so the audit column still covers it.
   readonly selfService?: true;
   // The kind of row the route writes, where it writes one: here rather than in the handler
   // so "no path acts without an audit row" is checkable against the route list. A route
@@ -223,12 +222,9 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     audit: "approval",
   },
   {
-    // Everybody manages their own sessions and second factor (`docs/WORKSPACE_ACCESS.md`,
-    // section 3); the same act on somebody else's account is a Site administrator's
-    // `/admin/accounts/{id}/reset`, which is why the cell named here is the one that act
-    // takes. `selfService` is what decides these two: the caller is the subject, so there
-    // is no cell to check and no workspace to resolve, and the row exists to put them
-    // under the audit column rather than outside it.
+    // The cell named is the one a Site administrator's `/admin/accounts/{id}/reset` takes
+    // to do this to somebody else. `selfService` is what decides these two, so the cell is
+    // never checked: it says who else would need what.
     method: "POST",
     path: "/admin/me/sessions/revoke-others",
     resource: "membership",

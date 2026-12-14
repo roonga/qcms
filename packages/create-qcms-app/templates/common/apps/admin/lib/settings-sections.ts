@@ -10,6 +10,7 @@ export const SETTINGS_SECTION_IDS = {
   account: "account",
   changePassword: "change-password",
   twoFactor: "two-factor",
+  recoveryCodes: "recovery-codes",
   sessions: "sessions",
 } as const;
 
@@ -19,6 +20,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { id: SETTINGS_SECTION_IDS.account, labelKey: "settings.account" },
   { id: SETTINGS_SECTION_IDS.changePassword, labelKey: "settings.passwordTitle" },
   { id: SETTINGS_SECTION_IDS.twoFactor, labelKey: "settings.twoFactorTitle" },
+  { id: SETTINGS_SECTION_IDS.recoveryCodes, labelKey: "settings.recoveryCodesTitle" },
   { id: SETTINGS_SECTION_IDS.sessions, labelKey: "settings.sessionsTitle" },
 ];
 

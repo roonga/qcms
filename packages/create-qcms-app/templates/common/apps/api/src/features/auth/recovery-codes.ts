@@ -33,6 +33,12 @@ function drawCode(fill: RandomFill): string {
 }
 
 /**
+ * Enough draws that a real source never runs out, and few enough that a source returning
+ * the same code over and over fails loudly instead of spinning.
+ */
+const MAX_DRAWS = RECOVERY_CODE_COUNT * 4;
+
+/**
  * Distinct codes, because a repeat would be one code presented as two: the vendor drops
  * every entry equal to the code that was spent.
  */
@@ -42,6 +48,11 @@ export function generateRecoveryCodes(
   },
 ): string[] {
   const codes = new Set<string>();
-  while (codes.size < RECOVERY_CODE_COUNT) codes.add(drawCode(fill));
+  for (let draw = 0; draw < MAX_DRAWS && codes.size < RECOVERY_CODE_COUNT; draw += 1) {
+    codes.add(drawCode(fill));
+  }
+  if (codes.size < RECOVERY_CODE_COUNT) {
+    throw new Error("The entropy source repeated a recovery code; no set was generated");
+  }
   return [...codes];
 }

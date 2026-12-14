@@ -1,6 +1,7 @@
 /** Clipboard success means the write completed, not merely that a promise was started. Always report success or a manual-copy remedy. */
 
-/** Use one code per line for password-manager bulk paste, matching the displayed list. */
+/** One code per line for password-manager bulk paste, each exactly as it was issued: the
+ * screen groups a code in fours to be read, and the clipboard must not carry those spaces. */
 export function recoveryCodesText(codes: readonly string[]): string {
   return codes.join("\n");
 }
