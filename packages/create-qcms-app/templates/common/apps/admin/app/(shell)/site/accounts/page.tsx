@@ -73,7 +73,9 @@ export default async function AccountsPage({
                   <th scope="col">{t("site.accounts.column.name")}</th>
                   <th scope="col">{t("site.accounts.column.email")}</th>
                   <th scope="col">{t("site.accounts.column.status")}</th>
-                  <th scope="col">{t("site.accounts.column.workspaces")}</th>
+                  <th scope="col" className="qcms-cell--drop">
+                    {t("site.accounts.column.workspaces")}
+                  </th>
                   <th scope="col">{t("site.accounts.column.siteAdministrator")}</th>
                 </tr>
               </thead>
@@ -89,7 +91,7 @@ export default async function AccountsPage({
                     <td>
                       <AccountStatusTag status={account.status} />
                     </td>
-                    <td data-testid="qcms-accounts-workspaces">
+                    <td className="qcms-cell--drop" data-testid="qcms-accounts-workspaces">
                       {account.workspaces.length === 0
                         ? t("site.accounts.noWorkspace")
                         : formatList(
