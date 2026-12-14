@@ -483,6 +483,55 @@ test("clamps the remembered width to the space the content column leaves (issue 
   await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
 });
 
+test("keeps the open dock inside the window on every kind of screen (issue #1476)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  // The widest the operator can remember, so each width is checked against a panel asking for
+  // more room than it has.
+  await withPanelCookie(page, "open:560");
+
+  const screens: readonly string[] = [
+    "/operations",
+    "/questions",
+    "/forms",
+    `/forms/${FORM_ID}`,
+    `/forms/${FORM_ID}/versions`,
+    "/settings",
+    `/workspaces/${WORKSPACE_ID}/members`,
+  ];
+
+  for (const width of [1023, 1025, WIDE]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of screens) {
+      await page.goto(path);
+      await waitForHydration(page);
+      await expect(panel(page)).toBeVisible();
+
+      await expect
+        .poll(() => sideways(page), { message: `${path} at ${String(width)} scrolls sideways` })
+        .toBeLessThanOrEqual(0);
+      const controls = await page.evaluate(() => {
+        const node = document.querySelector(".qcms-assistant__controls");
+        return node === null
+          ? undefined
+          : {
+              right: Math.round(node.getBoundingClientRect().right),
+              edge: document.documentElement.clientWidth,
+            };
+      });
+      expect(controls, `${path} at ${String(width)} draws the dock's controls`).toBeDefined();
+      expect
+        .soft(
+          controls?.right ?? 0,
+          `${path} at ${String(width)} pushes the dock's controls past the window`,
+        )
+        .toBeLessThanOrEqual(controls?.edge ?? 0);
+    }
+  }
+});
+
 test("names the screen in the context chip, and keeps the conversation across a form's subtree (exit criteria 3, 9)", async ({
   page,
 }) => {
