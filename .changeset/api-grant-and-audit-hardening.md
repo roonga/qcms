@@ -15,8 +15,9 @@ all served paths, and with no policy row each is refused rather than served unch
 Creating a form or a question resolved its workspace outside the transaction, so an object
 inserted after the archive handler's blocker read could leave an archived workspace owning
 it. Both creates now take the workspace row `FOR SHARE` in their own transaction, as the
-move paths do, and so do the theme logo upload, the workspace settings write and a workspace
-approval, each of which read the archive state unlocked inside a transaction it already had
+move paths do. Six more writes that read the archive state without the lock take it the same
+way: the theme logo upload, the workspace settings write and a workspace approval inside the
+transaction each already had, and creating or updating a theme in a transaction each now has
 (issue #1381).
 
 Every mutating admin route now declares the kind of audit row it writes, or is named in the
