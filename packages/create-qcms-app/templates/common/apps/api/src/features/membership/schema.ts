@@ -97,7 +97,17 @@ const AccessGroupView = z.object({
   environments: z.array(z.string()),
   externalGroupId: z.string().nullable(),
   // `suspended`: held until another administrator re-confirms it, so it grants nothing yet.
-  holders: z.array(z.object({ userId: z.string(), email: z.string(), suspended: z.boolean() })),
+  // `suspendedBy` is who performed the act it answers to, who never re-confirms it;
+  // `suspendedReason` names that act. Both are null on a hold that is not suspended.
+  holders: z.array(
+    z.object({
+      userId: z.string(),
+      email: z.string(),
+      suspended: z.boolean(),
+      suspendedBy: z.string().nullable(),
+      suspendedReason: z.enum(["reset", "reactivated"]).nullable(),
+    }),
+  ),
 });
 
 export const AccessGroupListResponse = z
@@ -267,6 +277,18 @@ export const SiteAuditQuery = z.object({
     .enum(SITE_AUDIT_KINDS)
     .optional()
     .openapi({ param: { name: "kind", in: "query" } }),
+  actor: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .openapi({ param: { name: "actor", in: "query" } }),
+  workspaceId: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .openapi({ param: { name: "workspaceId", in: "query" } }),
   page: z
     .string()
     .optional()
@@ -298,6 +320,9 @@ export const SiteAuditListResponse = z
     page: z.number().int(),
     pageSize: z.number().int(),
     total: z.number().int(),
+    // The accounts the whole audit names, capped, whatever `kind`, `actor` and `workspaceId`
+    // narrow the rows to: the Person filter offers them.
+    actors: z.array(z.object({ actor: z.string(), actorEmail: z.string().nullable() })),
   })
   .openapi("SiteAuditListResponse");
 

@@ -4,6 +4,7 @@
  */
 
 import { t, type MessageKey } from "../i18n/en.ts";
+import type { AuditActor } from "../membership/types.ts";
 
 export const SITE_AUDIT_PATH = "/site/audit";
 export const SITE_AUDIT_PAGE_SIZE = 25;
@@ -36,10 +37,17 @@ export interface SiteAuditPage {
   readonly page: number;
   readonly pageSize: number;
   readonly total: number;
+  /** The accounts the whole audit names, capped by the API, whatever the filters narrow. */
+  readonly actors: readonly AuditActor[];
 }
+
+export const SITE_AUDIT_ACTOR_MAX_LENGTH = 200;
 
 export interface SiteAuditFilters {
   readonly kind: SiteAuditKind | undefined;
+  /** One account's stored id. */
+  readonly actor: string | undefined;
+  readonly workspaceId: string | undefined;
   readonly page: number;
   readonly activeCount: number;
 }
@@ -50,23 +58,41 @@ function first(value: string | readonly string[] | undefined): string {
   return (typeof value === "string" ? value : value?.[0]) ?? "";
 }
 
+/** The filters a query string asks for; a kind the audit does not store is dropped, not sent on. */
 export function readSiteAuditFilters(params: SearchParams): SiteAuditFilters {
   const kind = SITE_AUDIT_KINDS.find((entry) => entry === first(params["kind"]));
+  const typed = first(params["actor"]).trim().slice(0, SITE_AUDIT_ACTOR_MAX_LENGTH);
+  const actor = typed === "" ? undefined : typed;
+  const named = first(params["workspaceId"]).trim().slice(0, SITE_AUDIT_ACTOR_MAX_LENGTH);
+  const workspaceId = named === "" ? undefined : named;
   const requested = Number(first(params["page"]));
   const page = Number.isInteger(requested) && requested >= 1 && requested <= 9999 ? requested : 1;
-  return { kind, page, activeCount: kind === undefined ? 0 : 1 };
+  return {
+    kind,
+    actor,
+    workspaceId,
+    page,
+    activeCount: [kind, actor, workspaceId].filter((entry) => entry !== undefined).length,
+  };
+}
+
+function filterParams(filters: SiteAuditFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.kind !== undefined) params.set("kind", filters.kind);
+  if (filters.actor !== undefined) params.set("actor", filters.actor);
+  if (filters.workspaceId !== undefined) params.set("workspaceId", filters.workspaceId);
+  return params;
 }
 
 export function siteAuditQuery(filters: SiteAuditFilters): string {
-  const params = new URLSearchParams({ pageSize: String(SITE_AUDIT_PAGE_SIZE) });
-  if (filters.kind !== undefined) params.set("kind", filters.kind);
+  const params = filterParams(filters);
+  params.set("pageSize", String(SITE_AUDIT_PAGE_SIZE));
   if (filters.page > 1) params.set("page", String(filters.page));
   return `?${params.toString()}`;
 }
 
 export function siteAuditHref(filters: SiteAuditFilters, page: number): string {
-  const params = new URLSearchParams();
-  if (filters.kind !== undefined) params.set("kind", filters.kind);
+  const params = filterParams(filters);
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query === "" ? SITE_AUDIT_PATH : `${SITE_AUDIT_PATH}?${query}`;

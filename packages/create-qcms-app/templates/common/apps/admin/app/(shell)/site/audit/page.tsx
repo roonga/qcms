@@ -43,6 +43,9 @@ export default async function SiteAuditPage({
     (workspaces.ok ? workspaces.data : []).map((entry) => [entry.workspaceId, entry.name]),
   );
   const names: AuditNames = { people, workspaces: workspaceNames, locale: appLocale() };
+  const workspaceChoices = [...(workspaces.ok ? workspaces.data : [])]
+    .map((entry) => ({ workspaceId: entry.workspaceId, name: entry.name }))
+    .sort((left, right) => left.name.localeCompare(right.name, "en"));
 
   return (
     <div className="flex min-w-0 flex-col gap-6" data-testid="qcms-site-audit-screen">
@@ -52,7 +55,11 @@ export default async function SiteAuditPage({
       </div>
       <p className="text-sm text-(--color-text-muted)">{t("site.audit.note")}</p>
 
-      <SiteAuditFilters filters={filters} />
+      <SiteAuditFilters
+        filters={filters}
+        actors={audit.ok ? audit.data.actors : []}
+        workspaces={workspaceChoices}
+      />
 
       {!audit.ok && (
         <Alert variant="error">{t("site.audit.loadFailed", { message: audit.message })}</Alert>

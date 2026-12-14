@@ -15,7 +15,12 @@ import { t } from "@/lib/i18n/en";
 import { groupScope, isStarterName, roleName } from "@/lib/membership/access-group-form";
 import { uncoveredScope, type AccessCapabilities } from "@/lib/membership/access-patterns";
 import { draftOf, uncoveredAfterDelete, type GroupPayload } from "@/lib/membership/group-edit";
-import { grantOf, offersReconfirm } from "@/lib/membership/people";
+import {
+  grantOf,
+  offersReconfirm,
+  reconfirmBlocked,
+  suspensionReasonText,
+} from "@/lib/membership/people";
 import type {
   AccessGroup,
   AccessGroupHolder,
@@ -403,16 +408,32 @@ function GroupSheet({
               >
                 <span className="min-w-0 flex-1 text-sm break-all">
                   {person(holder)} {holder.suspended && <SuspendedTag />}
+                  {holder.suspended && holder.suspendedReason !== null && (
+                    <span
+                      className="block text-xs text-(--color-text-muted)"
+                      data-testid="qcms-holder-suspended-reason"
+                    >
+                      {suspensionReasonText(holder.suspendedReason)}
+                    </span>
+                  )}
                   {holder.suspended && !offersReconfirm(viewerId, holder.userId, true) && (
                     <span className="block text-xs text-(--color-text-muted)">
                       {t("membership.person.reconfirmOwn")}
+                    </span>
+                  )}
+                  {holder.suspended && reconfirmBlocked(viewerId, holder.suspendedBy) && (
+                    <span
+                      className="block text-xs text-(--color-text-muted)"
+                      data-testid="qcms-holder-reconfirm-blocked"
+                    >
+                      {t("membership.refusal.reconfirmByPerformer")}
                     </span>
                   )}
                 </span>
                 {offersReconfirm(viewerId, holder.userId, holder.suspended) && (
                   <Button
                     size="md"
-                    isDisabled={pending}
+                    isDisabled={pending || reconfirmBlocked(viewerId, holder.suspendedBy)}
                     onPress={() => {
                       onAct({ kind: "reconfirm", holder });
                     }}

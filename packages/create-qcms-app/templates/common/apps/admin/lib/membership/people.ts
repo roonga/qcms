@@ -1,5 +1,7 @@
+import { t, type MessageKey } from "../i18n/en.ts";
+
 import { ACCESS_SEARCH_MAX_LENGTH, type AccessStatus, type GroupGrant } from "./access-patterns.ts";
-import type { AccessGroup, WorkspaceMember } from "./types.ts";
+import type { AccessGroup, SuspensionReason, WorkspaceMember } from "./types.ts";
 
 export const WORKSPACE_ADMINISTRATOR_ROLE = "forms.owner";
 
@@ -15,6 +17,8 @@ export const MEMBERS_PAGE_SIZE = 50;
 export interface PersonHold {
   readonly group: AccessGroup;
   readonly suspended: boolean;
+  readonly suspendedBy: string | null;
+  readonly suspendedReason: SuspensionReason | null;
 }
 
 export interface PersonRow {
@@ -34,7 +38,16 @@ export function peopleRows(
   return members.map((member) => {
     const holds = groups.flatMap((group) => {
       const holder = group.holders.find((entry) => entry.userId === member.userId);
-      return holder === undefined ? [] : [{ group, suspended: holder.suspended }];
+      return holder === undefined
+        ? []
+        : [
+            {
+              group,
+              suspended: holder.suspended,
+              suspendedBy: holder.suspendedBy,
+              suspendedReason: holder.suspendedReason,
+            },
+          ];
     });
     return {
       userId: member.userId,
@@ -81,6 +94,24 @@ export function isLastAdministrator(rows: readonly PersonRow[], userId: string):
 /** Nobody re-confirms their own suspended membership, so the control is never offered to its subject. */
 export function offersReconfirm(viewerId: string, subjectId: string, suspended: boolean): boolean {
   return suspended && viewerId !== subjectId;
+}
+
+/**
+ * Whoever performed the reset or reactivation does not re-confirm what it suspended, so the
+ * control is offered to them and refused: the route answers `RECONFIRM_BY_PERFORMER_REFUSED`.
+ */
+export function reconfirmBlocked(viewerId: string, suspendedBy: string | null): boolean {
+  return suspendedBy !== null && suspendedBy === viewerId;
+}
+
+const SUSPENSION_REASONS: Readonly<Record<SuspensionReason, MessageKey>> = {
+  reset: "membership.suspended.afterReset",
+  reactivated: "membership.suspended.afterReactivation",
+};
+
+/** Which act a suspension answers to, or an empty string when the API named none. */
+export function suspensionReasonText(reason: SuspensionReason | null): string {
+  return reason === null ? "" : t(SUSPENSION_REASONS[reason]);
 }
 
 export interface MemberFilters {

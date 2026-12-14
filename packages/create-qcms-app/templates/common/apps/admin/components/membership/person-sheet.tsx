@@ -12,6 +12,8 @@ import type { AccessCapabilities } from "@/lib/membership/access-patterns";
 import {
   liveGrants,
   offersReconfirm,
+  reconfirmBlocked,
+  suspensionReasonText,
   type PersonHold,
   type PersonRow,
 } from "@/lib/membership/people";
@@ -124,16 +126,32 @@ export function PersonSheet({
                     <span className="block text-xs text-(--color-text-muted)">
                       {groupScope(hold.group)}
                     </span>
+                    {hold.suspended && hold.suspendedReason !== null && (
+                      <span
+                        className="block text-xs text-(--color-text-muted)"
+                        data-testid="qcms-hold-suspended-reason"
+                      >
+                        {suspensionReasonText(hold.suspendedReason)}
+                      </span>
+                    )}
                     {hold.suspended && !offersReconfirm(viewerId, person.userId, true) && (
                       <span className="block text-xs text-(--color-text-muted)">
                         {t("membership.person.reconfirmOwn")}
+                      </span>
+                    )}
+                    {hold.suspended && reconfirmBlocked(viewerId, hold.suspendedBy) && (
+                      <span
+                        className="block text-xs text-(--color-text-muted)"
+                        data-testid="qcms-hold-reconfirm-blocked"
+                      >
+                        {t("membership.refusal.reconfirmByPerformer")}
                       </span>
                     )}
                   </span>
                   {offersReconfirm(viewerId, person.userId, hold.suspended) && (
                     <Button
                       size="md"
-                      isDisabled={pending}
+                      isDisabled={pending || reconfirmBlocked(viewerId, hold.suspendedBy)}
                       onPress={() => {
                         onAct({ kind: "reconfirm", hold });
                       }}
