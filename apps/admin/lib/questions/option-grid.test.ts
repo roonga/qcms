@@ -4,7 +4,6 @@ import { addOption } from "./definition.ts";
 import {
   abandonPendingRow,
   commitPendingRow,
-  committedIndexOf,
   gridRows,
   insertOptionAt,
   moveOptionTo,
@@ -68,7 +67,6 @@ describe("deferred minting (the ruling of 2026-08-06)", () => {
     const committed = commitPendingRow(setPendingLabel(openPendingRow(start, 1), "   "));
     expect(committed.options).toEqual(start.options);
     expect(committed.pending).toBeUndefined();
-    expect(committedIndexOf(setPendingLabel(openPendingRow(start, 1), "   "))).toBeUndefined();
   });
 
   it("has no shape that could carry an id on a pending row", () => {
@@ -228,20 +226,6 @@ describe("gridRows", () => {
   it("keys committed rows by their option id, so a reorder relocates DOM instead of rebuilding it", () => {
     const state: OptionGridState = { options: addOption(seeded(), "Blue"), pending: undefined };
     expect(gridRows(state).map((row) => row.key)).toEqual(["opt_red", "opt_blue"]);
-  });
-});
-
-describe("committedIndexOf", () => {
-  it("names the index a named row will land at", () => {
-    const state: OptionGridState = {
-      options: addOption(seeded(), "Blue"),
-      pending: { index: 1, label: "Green" },
-    };
-    expect(committedIndexOf(state)).toBe(1);
-  });
-
-  it("is undefined when nothing will land", () => {
-    expect(committedIndexOf({ options: seeded(), pending: undefined })).toBeUndefined();
   });
 });
 

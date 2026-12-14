@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "@/lib/i18n/en";
+import { QUESTION_FORM_ID } from "@/lib/questions/editor-bridge";
 import { IDLE_MUTATION, type MutationState } from "@/lib/questions/editor-state";
 import type { DefinitionIssue, QuestionDefinitionView } from "@/lib/questions/types";
 
@@ -588,6 +589,81 @@ describe("a number's decimal scale", () => {
     });
     expect(smallest().value).toBe("0.000005");
     expect(largest().value).toBe("1,000.1235");
+  });
+});
+
+describe("saving again after a refusal", () => {
+  function refusingOnce(issues: readonly DefinitionIssue[]) {
+    let calls = 0;
+    return vi.fn<(state: MutationState, formData: FormData) => Promise<MutationState>>(() => {
+      calls += 1;
+      return Promise.resolve(
+        (calls === 1
+          ? { status: "error", message: "That definition was refused.", issues }
+          : { status: "saved" }) as MutationState,
+      );
+    });
+  }
+
+  function editorForm(): HTMLFormElement {
+    const form = document.getElementById(QUESTION_FORM_ID);
+    if (!(form instanceof HTMLFormElement)) throw new Error("the editor renders a form");
+    return form;
+  }
+
+  function openRefusing(action: (state: MutationState, formData: FormData) => Promise<MutationState>) {
+    render(
+      <>
+        <QuestionEditor
+          mode="edit"
+          action={action}
+          initialSlug="accident-count"
+          initialDefinition={NUMBER_DEFINITION}
+          version={1}
+          addressedPanel="constraints"
+        />
+        <SaveStandIn />
+      </>,
+    );
+  }
+
+  it("leaves the browser nothing to refuse, so correcting the paired field posts again", async () => {
+    const action = refusingOnce([
+      issue(["constraints", "min"], t("questions.issue.numberMinAboveMax")),
+    ]);
+    openRefusing(action);
+    await save();
+
+    const min = await screen.findByRole<HTMLInputElement>("textbox", { name: "Smallest value" });
+    expect(min.getAttribute("aria-invalid"), "the refusal still marks the field").toBe("true");
+    expect(min.validity.customError, "and marks it in the ARIA encoding alone").toBe(false);
+    expect(editorForm().checkValidity(), "so the browser blocks no later submit").toBe(true);
+
+    const max = screen.getByRole<HTMLInputElement>("textbox", { name: "Largest value" });
+    fireEvent.change(max, { target: { value: "40" } });
+    fireEvent.blur(max);
+    await save();
+
+    expect(action).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText(t("questions.editor.saved"))).toBeTruthy();
+  });
+
+  it("posts the correction the author made, not the document that was refused", async () => {
+    const action = refusingOnce([
+      issue(["constraints", "min"], t("questions.issue.numberMinAboveMax")),
+    ]);
+    openRefusing(action);
+    await save();
+
+    await screen.findByText(t("questions.issue.numberMinAboveMax"));
+    const max = screen.getByRole<HTMLInputElement>("textbox", { name: "Largest value" });
+    fireEvent.change(max, { target: { value: "40" } });
+    fireEvent.blur(max);
+
+    const wire = editorForm().querySelector<HTMLInputElement>('input[name="definition"]');
+    await waitFor(() => {
+      expect(JSON.parse(wire?.value ?? "{}").constraints).toMatchObject({ min: 0, max: 40 });
+    });
   });
 });
 

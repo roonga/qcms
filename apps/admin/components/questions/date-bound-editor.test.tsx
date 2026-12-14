@@ -215,9 +215,15 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
   function editor(constraints: ConstraintsView): {
     readonly user: ReturnType<typeof userEvent.setup>;
     readonly onChange: ReturnType<typeof vi.fn>;
+    readonly stored: () => ConstraintsView;
   } {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    // The panel reports updates rather than values, so the store the editor keeps is what
+    // these assertions read.
+    let held = constraints;
+    const onChange = vi.fn((update: (previous: ConstraintsView) => ConstraintsView) => {
+      held = update(held);
+    });
     render(
       <ConstraintsEditor
         type="date"
@@ -228,7 +234,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
         today={TODAY}
       />,
     );
-    return { user, onChange };
+    return { user, onChange, stored: () => held };
   }
 
   async function chooseMode(
@@ -247,19 +253,19 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
   }
 
   it("writes a bare today when today is chosen", async () => {
-    const { user, onChange } = editor({});
+    const { user, stored } = editor({});
 
     await chooseMode(user, "earliest", t("questions.constraint.boundModeToday"));
 
-    expect(onChange).toHaveBeenCalledWith({ min: { relativeTo: "today" } });
+    expect(stored()).toEqual({ min: { relativeTo: "today" } });
   });
 
   it("writes an interval with a usable default when an interval is chosen", async () => {
-    const { user, onChange } = editor({});
+    const { user, stored } = editor({});
 
     await chooseMode(user, "latest", t("questions.constraint.boundModeOffset"));
 
-    expect(onChange).toHaveBeenCalledWith({
+    expect(stored()).toEqual({
       max: { relativeTo: "today", offset: { unit: "years", amount: -1 } },
     });
   });
@@ -295,7 +301,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
       { typed: "45", expected: bound(45) },
     ];
 
-    const { user, onChange } = editor({ max: STORED });
+    const { user, onChange, stored } = editor({ max: STORED });
     const amount = screen.getByRole("textbox", {
       name: t("questions.constraint.boundControl", {
         bound: t("questions.constraint.latest"),
@@ -315,33 +321,28 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
         `wrote nothing for ${JSON.stringify(typed)}`,
       ).toBeGreaterThan(0);
 
-      // What a store applying every patch in order would hold afterwards.
-      let stored: unknown = STORED;
-      for (const [patch] of onChange.mock.calls as [Partial<ConstraintsView>][]) {
-        if ("max" in patch) stored = patch.max;
-      }
-      expect(stored, `for ${JSON.stringify(typed)}`).toEqual(expected);
+      expect(stored().max, `for ${JSON.stringify(typed)}`).toEqual(expected);
     }
   });
 
   it("clears the bound when no bound is chosen, leaving no empty object behind", async () => {
-    const { user, onChange } = editor({ min: { relativeTo: "today" } });
+    const { user, stored } = editor({ min: { relativeTo: "today" } });
 
     await chooseMode(user, "earliest", t("questions.constraint.boundModeNone"));
 
-    expect(onChange).toHaveBeenCalledWith({ min: undefined });
+    expect(stored()).toEqual({ min: undefined });
   });
 
   it("keeps the other bound untouched while one is changed", async () => {
-    const { user, onChange } = editor({ min: "2026-01-01" });
+    const { user, stored } = editor({ min: "2026-01-01" });
 
     await chooseMode(user, "latest", t("questions.constraint.boundModeToday"));
 
-    expect(onChange).toHaveBeenCalledWith({ min: "2026-01-01", max: { relativeTo: "today" } });
+    expect(stored()).toEqual({ min: "2026-01-01", max: { relativeTo: "today" } });
   });
 
   it("flips the sign when the direction changes, keeping the unit and the amount", async () => {
-    const { user, onChange } = editor({
+    const { user, stored } = editor({
       max: { relativeTo: "today", offset: { unit: "months", amount: -6 } },
     });
 
@@ -354,13 +355,13 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
       screen.getByRole("option", { name: t("questions.constraint.boundDirectionAfter") }),
     );
 
-    expect(onChange).toHaveBeenCalledWith({
+    expect(stored()).toEqual({
       max: { relativeTo: "today", offset: { unit: "months", amount: 6 } },
     });
   });
 
   it("changes the unit while keeping how far and which way", async () => {
-    const { user, onChange } = editor({
+    const { user, stored } = editor({
       min: { relativeTo: "today", offset: { unit: "days", amount: -30 } },
     });
 
@@ -373,7 +374,7 @@ describe("choosing a mode writes the bound the API will store", { timeout: 30_00
       screen.getByRole("option", { name: t("questions.constraint.boundUnitMonths") }),
     );
 
-    expect(onChange).toHaveBeenCalledWith({
+    expect(stored()).toEqual({
       min: { relativeTo: "today", offset: { unit: "months", amount: -30 } },
     });
   });
