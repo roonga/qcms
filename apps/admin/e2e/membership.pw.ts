@@ -407,6 +407,69 @@ test("Re-confirm is never offered on your own suspended membership", async ({ pa
   await expect(page.locator(`[data-group-name="${own}"]`)).toHaveCount(0);
 });
 
+test("a suspension names its act, and whoever performed it cannot re-confirm", async ({ page }) => {
+  await signInWithTotp(page, EMAIL, totpSecret);
+  const held = `Reactivated hold ${RUN}`;
+  await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups?new=1`);
+  await waitForHydration(page);
+  const create = page.getByTestId("qcms-access-group-create");
+  await create.getByRole("textbox", { name: "Name", exact: true }).fill(held);
+  await tick(create, "View responses", true);
+  await chooseEnvironment(page, create, "test");
+  await create.getByRole("button", { name: "Create group" }).click();
+  await expect(page.getByText(`The access group ${held} was created`)).toBeVisible();
+
+  await page.goto(`/workspaces/${WORKSPACE_ID}/members?grant=1`);
+  await waitForHydration(page);
+  const grant = page.getByTestId("qcms-grant-form");
+  await grant.getByRole("textbox", { name: "Email address" }).fill(MEMBER);
+  await chooseOption(grant, "Access group", `${held} - View responses, in test`);
+  await grant.getByRole("button", { name: "Grant", exact: true }).click();
+  await expect(page.getByText(`${MEMBER} is now in ${held}.`)).toBeVisible();
+
+  // The signed-in administrator performed the reactivation, so the control is refused to them.
+  await suspendHold(WORKSPACE_ID, held, MEMBER, EMAIL, "reactivated");
+
+  await page.goto(`/workspaces/${WORKSPACE_ID}/members?q=${encodeURIComponent(MEMBER)}`);
+  await waitForHydration(page);
+  await page
+    .getByRole("table", { name: /members/iu })
+    .getByRole("row")
+    .filter({ hasText: MEMBER })
+    .getByRole("button", { name: /^Open / })
+    .click();
+  const sheet = page.getByTestId("qcms-person-sheet");
+  await expect(sheet.getByTestId("qcms-hold-suspended-reason")).toHaveText("After a reactivation");
+  await expect(sheet.getByTestId("qcms-hold-reconfirm-blocked")).toContainText(
+    "another administrator re-confirms its memberships",
+  );
+  await expect(
+    sheet.getByRole("button", { name: new RegExp(`^Re-confirm .* in ${held}$`, "u") }),
+  ).toBeDisabled();
+
+  await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups`);
+  await waitForHydration(page);
+  await page.getByRole("button", { name: `Open ${held}`, exact: true }).click();
+  const groupSheet = page.getByTestId("qcms-group-sheet");
+  await expect(groupSheet.getByTestId("qcms-holder-suspended-reason")).toHaveText(
+    "After a reactivation",
+  );
+  await expect(
+    groupSheet.getByRole("button", { name: new RegExp(`^Re-confirm .* in ${held}$`, "u") }),
+  ).toBeDisabled();
+
+  await page
+    .getByRole("dialog", { name: held })
+    .getByRole("button", { name: `More actions for ${held}` })
+    .click();
+  await page.getByRole("menuitem", { name: "Delete group" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: `Delete ${held}` })
+    .click();
+  await expect(page.locator(`[data-group-name="${held}"]`)).toHaveCount(0);
+});
+
 test("a person who administers nothing is shown the denied recovery, not the lists", async ({
   page,
 }) => {
