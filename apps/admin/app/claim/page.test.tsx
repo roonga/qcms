@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { messages } from "@/lib/i18n/en";
 import type { ClaimContext } from "@/lib/server/claim-context";
 
 import ClaimPage from "./page";
@@ -69,5 +70,12 @@ describe("the claim screen asks what the link is for (issue 1319)", () => {
   it("says a spent link needs a resend when the kept password was wrong", async () => {
     render(await ClaimPage({ searchParams: Promise.resolve({ passwordIncorrect: "1" }) }));
     expect(screen.getByText(/the link has now been used/i)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: messages["claim.refusedTitle"] })).toBeTruthy();
+    expect(screen.queryByText(messages["claim.useLinkAgain"])).toBeNull();
+  });
+
+  it("does invite a retry where the link survives the refusal", async () => {
+    render(await ClaimPage({ searchParams: Promise.resolve({ throttled: "1" }) }));
+    expect(screen.getByText(messages["claim.useLinkAgain"])).toBeTruthy();
   });
 });
