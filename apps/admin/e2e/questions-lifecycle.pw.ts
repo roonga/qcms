@@ -584,7 +584,13 @@ test("a consent draft previews before and after the agreement is written", async
 
   await openPanel(page, "booleanLabels");
   await fillStable(field(page, t("questions.consentLabel.yes")), "I agree to the terms");
+  // The first save's sentence is still on screen, so waiting for it again proves nothing: this
+  // save is awaited by its own post.
+  const written = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.ok(),
+  );
   await page.getByRole("button", { name: "Save draft" }).click();
+  await written;
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
   await openPanel(page, "preview");
