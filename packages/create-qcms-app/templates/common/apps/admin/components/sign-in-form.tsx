@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import type { FormEvent } from "react";
 
 import { Alert, Button, TextField } from "@/components/kit";
 import { t } from "@/lib/i18n/en";
@@ -31,7 +32,7 @@ export function SignInForm({
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  const submit = useCallback((event: React.FormEvent<HTMLFormElement>) => {
+  const submit = useCallback((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const body = new FormData(form);
