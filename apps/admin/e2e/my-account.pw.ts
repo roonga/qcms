@@ -127,8 +127,9 @@ test("an abandoned replacement never leaves the account password-only", async ({
   await factor.getByRole("button", { name: "Replace second factor" }).click();
   await expect(page).toHaveURL(/\/two-factor\/enroll$/);
 
-  // Abandoned here: no code from the new app is ever entered.
-  await signOut(page);
+  // Abandoned here: no code from the new app is ever entered. The enrolment screen carries no
+  // shell, so the session is dropped rather than signed out of through the account menu.
+  await page.context().clearCookies();
   await submitSignIn(page, email);
   await expect(page).toHaveURL(/\/two-factor\/challenge$/);
   await page.goto("/questions");
