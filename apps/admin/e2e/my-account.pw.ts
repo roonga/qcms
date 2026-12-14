@@ -75,7 +75,7 @@ test("replaces the second factor, and the app used before stops working", async 
   // A wrong password reaches the vendor's own rate-limited check, and parks nothing.
   await fillStable(factor.getByLabel("Your password"), "not-the-current-password");
   await factor.getByRole("button", { name: "Replace second factor" }).click();
-  await expect(page).toHaveURL(/\/settings\?factorError=1$/);
+  await expect(page).toHaveURL(/\/settings\?factorError=1#two-factor$/);
   await expect(authAlert(page)).toContainText("Those details did not match");
 
   const again = await openPanel(page, "two-factor");

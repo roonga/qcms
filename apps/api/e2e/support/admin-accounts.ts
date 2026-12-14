@@ -5,6 +5,7 @@ import {
   makeSiteAdministrator,
   markAccountClaimed,
   schema,
+  unclaimAccount,
 } from "@roonga/qcms-db";
 import type { Executor } from "@roonga/qcms-db";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -144,6 +145,11 @@ export async function issueTestSignInLink(input: {
   if (account === undefined) throw new Error(`no account for ${input.email}`);
   const token = mintSignInToken();
   const now = new Date();
+  // A reset and a reactivation return the account to unclaimed, which is what lets the link
+  // be used at all. Issuing one without that would stand for a state the product never has.
+  if (input.purpose === "reset" || input.purpose === "reactivated") {
+    await unclaimAccount(db, account.userId, now);
+  }
   await issueSignInLink(db, {
     userId: account.userId,
     tokenHash: await signInTokenHash(token),
