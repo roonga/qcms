@@ -151,14 +151,10 @@ export async function revokeOtherAccountSessions(
 }
 
 /**
- * Park the enrolled factor for a replacement: the row stops counting as verified, which is
- * what lets the vendor's enable endpoint mint a new secret over it. `twoFactorEnabled` is
- * deliberately left alone, so the account is never password-only.
- *
- * The replay step and the lockout state go with it, because both belong to the secret
- * about to be replaced: a step accepted for the old factor would otherwise refuse the new
- * factor's first codes, and a lockout earned against a secret nobody holds any more
- * protects nothing.
+ * Park the enrolled factor for a replacement, so the vendor's enable endpoint mints a new
+ * secret over it. `twoFactorEnabled` is deliberately left alone, so the account is never
+ * password-only. The replay step and the lockout go too: both belong to the secret being
+ * replaced, and a step the old factor spent would refuse the new factor's first codes.
  */
 export async function unverifyAdminTwoFactor(exec: Executor, userId: string): Promise<number> {
   const updated = await exec
