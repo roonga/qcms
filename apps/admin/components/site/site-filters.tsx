@@ -15,12 +15,12 @@ import {
   approvalStatusLabel,
   type ApprovalFilters,
 } from "@/lib/site/approvals";
+import { auditActorChoices } from "@/lib/membership/audit-filters";
+import type { AuditActor } from "@/lib/membership/types";
 import {
   SITE_AUDIT_KINDS,
   SITE_AUDIT_PATH,
-  siteAuditActorChoices,
   siteAuditKindLabel,
-  type SiteAuditActor,
   type SiteAuditFilters as AuditFilters,
 } from "@/lib/site/audit";
 
@@ -102,11 +102,11 @@ export function SiteAuditFilters({
   workspaces,
 }: {
   readonly filters: AuditFilters;
-  readonly actors: readonly SiteAuditActor[];
+  readonly actors: readonly AuditActor[];
   readonly workspaces: readonly { readonly workspaceId: string; readonly name: string }[];
 }) {
   const anyone = { label: t("membership.audit.filter.personAny"), value: "" };
-  const people = siteAuditActorChoices(actors, filters.actor);
+  const people = auditActorChoices(actors, filters.actor);
 
   return (
     <ListFilters activeCount={filters.activeCount} clearHref={SITE_AUDIT_PATH}>

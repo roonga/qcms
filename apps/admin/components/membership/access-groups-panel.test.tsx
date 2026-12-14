@@ -28,7 +28,7 @@ const STARTERS: AccessGroupList = {
       "Authors",
       ["forms.editor", "forms.publisher", "responses.viewer"],
       ["test"],
-      [{ userId: "u_me", email: "me@qcms.test", suspended: false }],
+      [{ userId: "u_me", email: "me@qcms.test", suspended: false, suspendedBy: null, suspendedReason: null }],
     ),
     group("tm_p", "Publishers", ["forms.publisher"], ["prod"]),
     group(
@@ -37,8 +37,8 @@ const STARTERS: AccessGroupList = {
       ["responses.viewer"],
       ["prod"],
       [
-        { userId: "u_aiko", email: "aiko@qcms.test", suspended: true },
-        { userId: "u_me", email: "me@qcms.test", suspended: true },
+        { userId: "u_aiko", email: "aiko@qcms.test", suspended: true, suspendedBy: null, suspendedReason: null },
+        { userId: "u_me", email: "me@qcms.test", suspended: true, suspendedBy: null, suspendedReason: null },
       ],
     ),
     group("tm_e", "Response erasers", ["responses.eraser"], ["prod"]),

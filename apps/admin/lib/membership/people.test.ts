@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { t } from "../i18n/en.ts";
+
 import {
   isLastAdministrator,
   liveGrants,
@@ -9,6 +11,8 @@ import {
   pageOf,
   peopleRows,
   readMemberFilters,
+  reconfirmBlocked,
+  suspensionReasonText,
 } from "./people.ts";
 import type { AccessGroup, WorkspaceMember } from "./types.ts";
 
@@ -31,8 +35,8 @@ const VIEWERS: AccessGroup = {
   environments: ["prod"],
   externalGroupId: null,
   holders: [
-    { userId: "aiko", email: "aiko@example.test", suspended: true },
-    { userId: "priya", email: "priya@example.test", suspended: false },
+    { userId: "aiko", email: "aiko@example.test", suspended: true, suspendedBy: null, suspendedReason: null },
+    { userId: "priya", email: "priya@example.test", suspended: false, suspendedBy: null, suspendedReason: null },
   ],
 };
 
@@ -42,7 +46,7 @@ const AUTHORS: AccessGroup = {
   roles: ["forms.editor"],
   environments: [],
   externalGroupId: null,
-  holders: [{ userId: "aiko", email: "aiko@example.test", suspended: false }],
+  holders: [{ userId: "aiko", email: "aiko@example.test", suspended: false, suspendedBy: null, suspendedReason: null }],
 };
 
 const ROWS = peopleRows(
@@ -99,6 +103,47 @@ describe("re-confirm", () => {
     expect(offersReconfirm("aiko", "aiko", true)).toBe(false);
     expect(offersReconfirm("priya", "aiko", true)).toBe(true);
     expect(offersReconfirm("priya", "aiko", false)).toBe(false);
+  });
+
+  it("is blocked for whoever performed the act, and open to anyone else", () => {
+    expect(reconfirmBlocked("priya", "priya")).toBe(true);
+    expect(reconfirmBlocked("priya", "tom")).toBe(false);
+    expect(reconfirmBlocked("priya", null)).toBe(false);
+  });
+
+  it("names the act a suspension answers to, and nothing where the API named none", () => {
+    expect(suspensionReasonText("reset")).toBe(t("membership.suspended.afterReset"));
+    expect(suspensionReasonText("reactivated")).toBe(t("membership.suspended.afterReactivation"));
+    expect(suspensionReasonText(null)).toBe("");
+  });
+
+  it("carries the performer and the act onto each hold", () => {
+    const suspended = peopleRows(
+      [member("aiko")],
+      [
+        {
+          teamId: "tm_viewers",
+          name: "Response viewers",
+          roles: ["responses.viewer"],
+          environments: ["prod"],
+          externalGroupId: null,
+          holders: [
+            {
+              userId: "aiko",
+              email: "aiko@example.test",
+              suspended: true,
+              suspendedBy: "priya",
+              suspendedReason: "reactivated",
+            },
+          ],
+        },
+      ],
+    );
+    expect(suspended[0]?.holds[0]).toMatchObject({
+      suspended: true,
+      suspendedBy: "priya",
+      suspendedReason: "reactivated",
+    });
   });
 });
 

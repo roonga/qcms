@@ -4,6 +4,7 @@
  */
 
 import { t, type MessageKey } from "../i18n/en.ts";
+import type { AuditActor } from "../membership/types.ts";
 
 export const SITE_AUDIT_PATH = "/site/audit";
 export const SITE_AUDIT_PAGE_SIZE = 25;
@@ -31,19 +32,13 @@ export interface SiteAuditRow {
   readonly detail: string | null;
 }
 
-/** One account the Site audit names, for its Person filter. */
-export interface SiteAuditActor {
-  readonly actor: string;
-  readonly actorEmail: string | null;
-}
-
 export interface SiteAuditPage {
   readonly rows: readonly SiteAuditRow[];
   readonly page: number;
   readonly pageSize: number;
   readonly total: number;
   /** The accounts the whole audit names, capped by the API, whatever the filters narrow. */
-  readonly actors: readonly SiteAuditActor[];
+  readonly actors: readonly AuditActor[];
 }
 
 export const SITE_AUDIT_ACTOR_MAX_LENGTH = 200;
@@ -101,23 +96,6 @@ export function siteAuditHref(filters: SiteAuditFilters, page: number): string {
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query === "" ? SITE_AUDIT_PATH : `${SITE_AUDIT_PATH}?${query}`;
-}
-
-/**
- * The accounts the Person filter offers, by address and then by id. A chosen account the
- * list does not carry is kept, so Apply does not silently drop the filter it asked for.
- */
-export function siteAuditActorChoices(
-  actors: readonly SiteAuditActor[],
-  chosen: string | undefined,
-): readonly SiteAuditActor[] {
-  const listed =
-    chosen === undefined || actors.some((entry) => entry.actor === chosen)
-      ? actors
-      : [...actors, { actor: chosen, actorEmail: null }];
-  return [...listed].sort((left, right) =>
-    (left.actorEmail ?? left.actor).localeCompare(right.actorEmail ?? right.actor),
-  );
 }
 
 const KIND_LABELS: Readonly<Record<SiteAuditKind, MessageKey>> = {

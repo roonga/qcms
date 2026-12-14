@@ -18,8 +18,8 @@ const VIEWERS: AccessGroup = {
   environments: ["prod"],
   externalGroupId: null,
   holders: [
-    { userId: "u_aiko", email: "aiko@qcms.test", suspended: true },
-    { userId: "u_me", email: "me@qcms.test", suspended: true },
+    { userId: "u_aiko", email: "aiko@qcms.test", suspended: true, suspendedBy: null, suspendedReason: null },
+    { userId: "u_me", email: "me@qcms.test", suspended: true, suspendedBy: null, suspendedReason: null },
   ],
 };
 
@@ -29,7 +29,7 @@ const AUTHORS: AccessGroup = {
   roles: ["forms.editor"],
   environments: [],
   externalGroupId: null,
-  holders: [{ userId: "u_aiko", email: "aiko@qcms.test", suspended: false }],
+  holders: [{ userId: "u_aiko", email: "aiko@qcms.test", suspended: false, suspendedBy: null, suspendedReason: null }],
 };
 
 function member(userId: string, name: string, role = "member"): WorkspaceMember {
