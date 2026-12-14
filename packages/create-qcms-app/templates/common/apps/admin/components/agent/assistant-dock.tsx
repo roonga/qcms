@@ -317,8 +317,8 @@ function AssistantPanel() {
   const { mode, width, limit } = control;
   // Keep the closed panel mounted and hidden so in-progress turns survive closing it.
   const closed = !control.open;
-  // The builder holds the open draft's title; elsewhere the screen publishes its own subject,
-  // and a workspace screen would otherwise be named by its id.
+  // The builder holds the title as it is being edited; every other screen publishes its own
+  // subject, and a form or workspace screen would otherwise be named by its id.
   const subject =
     builder === undefined ? screenSubject : builder.draft.title[builder.draft.defaultLocale];
 

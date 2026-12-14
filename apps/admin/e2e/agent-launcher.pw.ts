@@ -27,6 +27,7 @@ const COMPACT = 640;
 const DEFAULT_WIDTH = 400;
 
 const FORM_ID = "frm_auto_quote";
+const FORM_SLUG = "auto";
 
 const WORKSPACE_ID = "org_default_workspace";
 
@@ -563,10 +564,22 @@ test("names the screen in the context chip, and keeps the conversation across a 
   const chip = page.getByTestId("qcms-assistant-context");
   await expect(chip).toHaveText("Workspace settings");
 
+  // Each area names the form the way its own rail and trail do: Operations by its slug, the
+  // Forms area by its draft title and the slug when there is none. Neither shows the id.
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
   await expect(chip).toContainText("no answers");
+  await expect(chip, "Operations names the form by its slug").toContainText(FORM_SLUG);
+  await expect(chip).not.toContainText(FORM_ID);
+
   await page.goto(`/forms/${FORM_ID}/publish`);
   await expect(chip).toContainText("publish");
+  await expect(chip, "the Forms area names the form, not its id").toContainText(FORM_SLUG);
+  await expect(chip).not.toContainText(FORM_ID);
+
+  await page.goto(`/forms/${FORM_ID}/versions`);
+  await expect(chip, "and names it on every screen of the subtree").toHaveText(
+    `Form ${FORM_SLUG}: versions`,
+  );
 
   // A workspace screen names its workspace: an id here reads as noise and, unbroken, used to
   // push the panel's own controls past the window's edge.
