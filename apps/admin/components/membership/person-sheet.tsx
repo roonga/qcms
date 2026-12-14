@@ -120,7 +120,7 @@ export function PersonSheet({
                   className="flex min-w-0 flex-wrap items-center gap-2 border-t border-(--color-border) pt-2"
                   data-hold={hold.group.name}
                 >
-                  <span className="min-w-0 flex-1">
+                  <span className="qcms-holdrow__lines">
                     <span className="text-sm">{hold.group.name}</span>{" "}
                     {hold.suspended && <SuspendedTag />}
                     <span className="block text-xs text-(--color-text-muted)">

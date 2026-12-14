@@ -406,7 +406,7 @@ function GroupSheet({
                 className="flex min-w-0 flex-wrap items-center gap-2 border-t border-(--color-border) pt-2"
                 data-holder={holder.email}
               >
-                <span className="min-w-0 flex-1 text-sm">
+                <span className="qcms-holdrow__lines text-sm">
                   <span className="break-all">{person(holder)}</span>{" "}
                   {holder.suspended && <SuspendedTag />}
                   {holder.suspended && holder.suspendedReason !== null && (
