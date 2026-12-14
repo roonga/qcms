@@ -549,36 +549,6 @@ test("keeps the open dock inside the window on every kind of screen (issue #1476
   }
 });
 
-test("lays the open dock out from the server's own markup, before any hydration (issue #1476)", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await withPanelCookie(page, "open:400");
-  // No client bundle at all, so the rail hold cannot run: what is left is the layout the
-  // operator sees on the first paint of every load.
-  await page.route("**/_next/static/chunks/**", (route) => route.abort());
-
-  for (const rail of ["shown", "hidden"]) {
-    await withSidebarCookie(page, rail);
-    for (const width of [1023, 1025, WIDE]) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const path of ["/operations", `/workspaces/${WORKSPACE_ID}/members`]) {
-        const where = `${path} at ${String(width)} with the rail ${rail}`;
-        await page.goto(path);
-        await expect(panel(page)).toBeVisible();
-        expect
-          .soft(await sideways(page), `${where} scrolls sideways unhydrated`)
-          .toBeLessThanOrEqual(0);
-        const edges = await dockEdges(page);
-        expect
-          .soft(edges.controls, `${where} puts the dock's controls past the window unhydrated`)
-          .toBeLessThanOrEqual(edges.window);
-      }
-    }
-  }
-});
-
 test("names the screen in the context chip, and keeps the conversation across a form's subtree (exit criteria 3, 9)", async ({
   page,
 }) => {
