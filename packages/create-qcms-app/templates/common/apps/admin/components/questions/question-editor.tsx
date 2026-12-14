@@ -119,12 +119,6 @@ export function QuestionEditor({
     setDefinition((current) => ({ ...current, constraints: update(current.constraints ?? {}) }));
   }
 
-  function patchMessages(
-    update: (previous: ValidationMessagesView) => ValidationMessagesView,
-  ): void {
-    setDefinition((current) => ({ ...current, messages: update(current.messages ?? {}) }));
-  }
-
   const locale = useAppLocale();
   const panels = useMemo(
     () => questionPanels(definition, { withPreview: preview !== undefined, locale }),
@@ -251,7 +245,6 @@ export function QuestionEditor({
               onType={changeType}
               onPatch={patch}
               onPatchConstraints={patchConstraints}
-              onPatchMessages={patchMessages}
               today={today}
             />
           </section>
@@ -292,9 +285,6 @@ interface PanelBodyProps {
   readonly onType: (next: QuestionType) => void;
   readonly onPatch: (fields: Partial<QuestionDefinitionView>) => void;
   readonly onPatchConstraints: (update: (previous: ConstraintsView) => ConstraintsView) => void;
-  readonly onPatchMessages: (
-    update: (previous: ValidationMessagesView) => ValidationMessagesView,
-  ) => void;
   readonly today?: string | undefined;
 }
 
@@ -335,7 +325,9 @@ function PanelBody(props: PanelBodyProps) {
           definition={definition}
           issues={issues}
           isFrozen={isFrozen}
-          onChange={props.onPatchMessages}
+          onChange={(messages: ValidationMessagesView) => {
+            onPatch({ messages });
+          }}
         />
       );
     case "booleanLabels":
