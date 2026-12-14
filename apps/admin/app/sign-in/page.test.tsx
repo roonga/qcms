@@ -73,6 +73,27 @@ describe("a refused sign-in (issue 1088)", () => {
     expect(refuse).toHaveBeenCalledTimes(1);
   });
 
+  it("replaces the answer a pre-hydration submit got rather than stacking under it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ ok: false, reason: "error" }), { status: 401 }),
+        ),
+    );
+    // What a submit made before the form hydrated is answered with: a value-free redirect.
+    render(await SignInPage({ searchParams: Promise.resolve({ error: "1" }) }));
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+
+    await userEvent.type(screen.getByLabelText(/email/i), "someone@qcms.test");
+    await userEvent.type(screen.getByLabelText(/password/i), "not-the-password-either");
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    expect(await screen.findByText("Those details did not match. Please try again.")).toBeTruthy();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
   it("reads a throttle as a throttle, not as a wrong password", async () => {
     vi.stubGlobal(
       "fetch",
