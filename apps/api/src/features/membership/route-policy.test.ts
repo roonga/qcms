@@ -551,10 +551,9 @@ describe("matching a request to a row", () => {
 });
 
 describe("what the grant check will read as middleware", () => {
-  // The check reads an `ALL` match at a wildcard template as middleware and lets the router
-  // answer, so a handler registered that way is served with no grant check and no rule the
-  // check can apply would catch it. Counted rather than listed: a second handler at
-  // `/admin/*` is the case a list of paths cannot tell from the middleware already there.
+  // An `ALL` match at a wildcard template is read as middleware, so a handler registered
+  // that way is served with no grant check. Counted rather than listed, because a second
+  // handler at `/admin/*` is what a list of paths cannot tell from the middleware there.
   const ADMIN_ALL_HANDLERS: Readonly<Record<string, number>> = {
     // `use("*")` each: the internal-token gate, the session gate, the request environment,
     // this check, and the agent provenance reader's pair.
