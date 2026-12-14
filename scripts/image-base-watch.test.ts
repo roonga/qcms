@@ -62,13 +62,18 @@ const APPLICATION_TREE = match(
   "npm",
 );
 
-const EMPTY_TRIGGER = namedTrigger([]);
+/** Non-empty, so the condition is evaluated, and carrying no accepted id, so it reads as met. */
+const CLEARED_BASE = report([
+  match("CVE-2026-41992", "High", "gzip", "1.13-1", { state: "fixed", versions: ["1.13-2"] }),
+]);
+
+const MET_TRIGGER = namedTrigger(CLEARED_BASE);
 
 const BASE_ARGUMENTS = {
   base: "node:26-trixie-slim",
   floor: "high",
   databaseBuilt: "2026-12-14T00:00:00Z",
-  named: EMPTY_TRIGGER,
+  named: MET_TRIGGER,
   setAside: 0,
 };
 
@@ -115,8 +120,9 @@ describe("the set the question is asked about", () => {
 });
 
 describe("the condition the standing instruction names", () => {
-  it("reads as met only when every accepted id is absent from that base", () => {
-    expect(namedTrigger([]).met).toBe(true);
+  it("reads as met only when every accepted id is absent from a base that matched something", () => {
+    expect(MET_TRIGGER.met).toBe(true);
+    expect(MET_TRIGGER.evaluated).toBe(true);
     const stillThere = namedTrigger(
       report([
         match("CVE-2026-5450", "Critical", "libc6", "2.41-12+deb13u3", {
@@ -160,7 +166,19 @@ describe("the condition the standing instruction names", () => {
 
   it("covers every id the instruction accepted", () => {
     expect(ACCEPTED_IDS).toContain("CVE-2026-5450");
-    expect(namedTrigger([]).ids.map((row) => row.id)).toEqual([...ACCEPTED_IDS]);
+    expect(MET_TRIGGER.ids.map((row) => row.id)).toEqual([...ACCEPTED_IDS]);
+  });
+
+  it("is not evaluated at all when the base scan matched nothing", () => {
+    // Every accepted id looks absent from an empty report, which is the clean answer for the
+    // wrong reason, so neither `met` nor a per-id verdict may be claimed from one.
+    const unevaluated = namedTrigger([]);
+    expect(unevaluated.evaluated).toBe(false);
+    expect(unevaluated.met).toBe(false);
+    expect(unevaluated.ids.map((row) => row.state)).toEqual(ACCEPTED_IDS.map(() => "unknown"));
+    const rendered = renderWatch({ ...BASE_ARGUMENTS, rows: [], named: unevaluated });
+    expect(rendered).toContain("was not evaluated this week");
+    expect(rendered).not.toContain("a decision owed");
   });
 });
 
@@ -237,7 +255,7 @@ describe("the digest the weekly silence turns on", () => {
   ]);
 
   it("moves when an id changes its verdict", () => {
-    const before = watchDigest(compareAgainstBase(watched, base), EMPTY_TRIGGER);
+    const before = watchDigest(compareAgainstBase(watched, base), MET_TRIGGER);
     const after = watchDigest(
       compareAgainstBase(
         watched,
@@ -248,7 +266,7 @@ describe("the digest the weekly silence turns on", () => {
           }),
         ]),
       ),
-      EMPTY_TRIGGER,
+      MET_TRIGGER,
     );
     expect(after).not.toBe(before);
   });
@@ -263,12 +281,12 @@ describe("the digest the weekly silence turns on", () => {
         }),
       ]),
     );
-    expect(watchDigest(rows, moved)).not.toBe(watchDigest(rows, EMPTY_TRIGGER));
+    expect(watchDigest(rows, moved)).not.toBe(watchDigest(rows, MET_TRIGGER));
   });
 
   it("holds still when the answer has not changed", () => {
-    expect(watchDigest(compareAgainstBase(watched, base), EMPTY_TRIGGER)).toBe(
-      watchDigest(compareAgainstBase(watched, base), EMPTY_TRIGGER),
+    expect(watchDigest(compareAgainstBase(watched, base), MET_TRIGGER)).toBe(
+      watchDigest(compareAgainstBase(watched, base), MET_TRIGGER),
     );
   });
 });

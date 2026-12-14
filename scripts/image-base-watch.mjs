@@ -13,7 +13,14 @@ import { pathToFileURL } from "node:url";
 
 import { IMAGES } from "./build-images.mjs";
 import { REPOSITORY_ROOT } from "./docker.mjs";
-import { atOrAbove, escapeCell, findings, FIXED, severityRank } from "./image-scan.mjs";
+import {
+  ACCEPTED_IDS,
+  atOrAbove,
+  escapeCell,
+  findings,
+  FIXED,
+  severityRank,
+} from "./image-scan.mjs";
 
 export const EXIT_OK = 0;
 export const EXIT_ERROR = 1;
@@ -23,17 +30,10 @@ const BOOKWORM = "bookworm";
 const TRIXIE = "trixie";
 
 /**
- * The ids the standing instruction accepted. Whether that base clears these is the condition it
- * names, which is narrower than "no watched id is unfixed there" and is reported separately.
+ * Re-exported from the one source the weekly report uses: whether that base clears the accepted
+ * ids is the condition the instruction names, narrower than "no watched id is unfixed there".
  */
-export const ACCEPTED_IDS = [
-  "CVE-2026-5450",
-  "CVE-2026-8376",
-  "CVE-2026-12087",
-  "CVE-2026-13221",
-  "CVE-2026-42496",
-  "CVE-2026-57433",
-];
+export { ACCEPTED_IDS };
 
 /** The versions the instruction names, reported beside what that base is observed to carry. */
 export const NAMED_VERSIONS = {
@@ -131,14 +131,18 @@ export function splitByBaseCarriage(list) {
  * instruction names, so a reader can check the named condition against what is actually published.
  *
  * @param {ReturnType<typeof findings>} base
- * @returns {{ ids: { id: string, state: string }[], carried: Record<string, string>, met: boolean }}
+ * @returns {{ ids: { id: string, state: string }[], carried: Record<string, string>, evaluated: boolean, met: boolean }}
  */
 export function namedTrigger(base) {
   const inBase = byId(base);
+  // A base scan that matched nothing makes every accepted id look absent, which is the clean
+  // answer for the wrong reason: an id is only "gone" relative to a scan that found something.
+  const evaluated = base.length > 0;
   const ids = ACCEPTED_IDS.map((id) => {
     const rows = inBase.get(id) ?? [];
     const fixes = rows.filter((finding) => finding.fixState === FIXED);
-    return { id, state: rows.length === 0 ? "gone" : fixes.length > 0 ? "fixable" : "unfixed" };
+    const state = rows.length === 0 ? "gone" : fixes.length > 0 ? "fixable" : "unfixed";
+    return { id, state: evaluated ? state : "unknown" };
   });
   const carried = Object.fromEntries(
     Object.keys(NAMED_VERSIONS).map((name) => [
@@ -148,7 +152,7 @@ export function namedTrigger(base) {
         .join(", "),
     ]),
   );
-  return { ids, carried, met: ids.every((row) => row.state === "gone") };
+  return { ids, carried, evaluated, met: evaluated && ids.every((row) => row.state === "gone") };
 }
 
 /**
@@ -209,11 +213,17 @@ function renderNamedTrigger({ base, named }) {
     .join("; ");
   lines.push(`The instruction names ${carried}.`);
   lines.push("");
-  lines.push(
-    named.met
-      ? `**Every accepted id is absent from \`${base}\`, so the named condition reads as met. Whether to open the base-move lane on that reading is a decision owed, and this watch does not take it.**`
-      : `Not every accepted id is cleared in \`${base}\`, so the named condition does not read as met this week.`,
-  );
+  if (!named.evaluated) {
+    lines.push(
+      `**The scan of \`${base}\` matched nothing at all, so the named condition was not evaluated this week.** Every accepted id would read as absent from an empty report, which is the clean answer for the wrong reason, so none is claimed.`,
+    );
+  } else {
+    lines.push(
+      named.met
+        ? `**Every accepted id is absent from \`${base}\`, so the named condition reads as met. Whether to open the base-move lane on that reading is a decision owed, and this watch does not take it.**`
+        : `Not every accepted id is cleared in \`${base}\`, so the named condition does not read as met this week.`,
+    );
+  }
   lines.push("");
   return lines;
 }

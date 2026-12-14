@@ -1257,7 +1257,7 @@ The two runs compared are the red `scan` on `main` at `37a29f9e` (run 3796944781
 So the exchange is **ten named findings cleared and nothing added**: the five blocking criticals, plus those five reported highs that were one `perl` revision from being fixed and are now fixed.
 The per-image totals say the same thing and reach a little further, because they count what the report does not itemize: `qcms-api` moves from 7 critical, 68 high and 87 medium to 2 critical, 63 high and 84 medium, and both front ends from 7, 69, 91 to 2, 64, 88.
 Thirteen findings per image go, three of them mediums below the reporting floor, and the `No fix` column holds at 217 throughout, which is the arithmetic statement that nothing was traded away.
-**The per-id acceptance ledger that rides with the open question is still not built**, and this change does not build one either; one is built at the end of this section (2026-12-14).
+**The per-id acceptance ledger that rides with the open question was not built by this change**, which built none; it is built at the end of this section (2026-12-14).
 
 **What a trixie base would buy, measured.**
 The sentence a few paragraphs up records "what a different base would buy remains unmeasured" as the open half of the #372 ruling.
@@ -1340,7 +1340,7 @@ Triage is the same shape as that run's: a `deb` finding is cleared by a base-ima
 **Removal conditions.**
 The scan goes when an equivalent one runs against these images somewhere the repository already reads - a registry-side scanner covering `ghcr.io/roonga/qcms-*` whose findings reach the same place - at which point running a second one only doubles the noise.
 The published-fix rule on the blocking floor is an interim and goes when the Code Owner answers the open question above - by accepting the unfixed criticals per id with removal conditions, by moving the base, or by ruling that the blocking floor should count them; until then `--fail-on-unfixed` turns it off for a one-off run, and no finding is hidden by it in the meantime.
-The first of those three is the answer that was given, and the ledger at the end of this section is it.
+The first of those three is the answer that was given, and the ledger at the end of this section is it. **The rule itself was kept**, though: the 2026-09-19 ruling accepted the unfixed criticals and said in the same breath that the scan keeps blocking on criticals with a published fix, so writing the ledger satisfies the condition for revisiting the rule and does not remove it. It goes when a Code Owner says so, not when a ledger exists.
 
 **The trixie trigger is observed every week rather than remembered (2026-12-14, issue #969).**
 The standing instruction of 2026-09-19 is to open a base-move lane once a published trixie image carries fixes for the findings bookworm has none for, and nothing was watching for that: the trigger versions were written down here and the next reader was expected to go and check them by hand.
@@ -1360,7 +1360,7 @@ What the archive is ahead of it on, read in that image with `apt-get update -qq 
 What the weekly issue reports and what `apt-cache policy` shows are two different lists, and conflating them is how a count goes wrong here.
 The issue of 2026-12-07 reports **five fixable `deb` rows over two ids**: `CVE-2025-6020` on each of the four `libpam*` packages, and `CVE-2026-85091` on `zlib1g`.
 `libc6` has **no fixable row** in it: its `CVE-2026-84243` is reported under no fix (`not-fixed`), and the `2.36-9+deb12u15` candidate above is something `apt-cache policy` shows rather than something the scanner calls fixable, because the advisory the newer revision closes is not one the scanner has matched in this base.
-The only remedy this section records for a package Debian has fixed ahead of the base is an `--only-upgrade` layer in each runtime stage, which **needs its own Code Owner ruling per package** and is in use for none but `perl-base`.
+The only remedy this section records for a package Debian has fixed ahead of the base is an `--only-upgrade` layer in each runtime stage, which **needs its own Code Owner ruling per package** and is in use for none: `perl-base` carried the one such layer there has ever been, between 2026-10-10 and 2026-10-24, and it was deleted when a published digest brought the fix in.
 So they are recorded here and not taken.
 The `npm` rows of that same issue are npm 11.21.3's bundled tree in the Node 26.15.0 image (`tar@7.5.22`, `undici@6.28.0`, `brace-expansion@5.0.9`), which the triage table above already says moves only when Node's bundled npm does.
 
@@ -1386,7 +1386,8 @@ The evidence for each reason is the table and the upstream facts recorded earlie
 
 The state column is the ruling's own reading of 2026-09-19 as recorded in the table earlier in this section, not a re-check: the tracker link is there so the next reader checks it on the day they need it rather than trusting a date in prose.
 Five of the six are history: the row is kept so a reader can see what was accepted and on what ground, and the ledger is the place to look rather than the prose above.
-The acceptance is re-decided earlier if Debian ships a bookworm fix for `CVE-2026-5450` or assesses it as more than minor, which is the condition the 2026-09-19 ruling itself recorded.
+The ruling's own re-decide condition is "if Debian ships a bookworm fix for any of the six or assesses either untriaged CVE as more than minor", so for `CVE-2026-5450` the condition it recorded is a published bookworm fix; the "more than minor" half belongs to `CVE-2026-13221` and `CVE-2026-57433`, the two it had not triaged.
+A reassessment of `CVE-2026-5450` above minor is treated here as reopening it too, which is stricter than the ruling asks and is recorded as this document's reading rather than as the ruling's words.
 
 **An `--only-upgrade` layer for `libpam*` and `zlib1g` is not taken (2026-12-14, issue #969).**
 Both ids are `high`, so they block nothing and the published-fix rule on the blocking floor does not reach them.

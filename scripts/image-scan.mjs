@@ -190,6 +190,28 @@ export function summarizeImage({ image, document, report }, floors) {
 }
 
 /**
+ * The ids the Code Owner accepted per CVE, each with a row in the acceptance ledger in
+ * `docs/SECURITY_DESIGN.md` section 9. The one source for it, so the weekly report and the
+ * base watch cannot disagree about what has been accepted and what is merely reported.
+ */
+export const ACCEPTED_IDS = [
+  "CVE-2026-5450",
+  "CVE-2026-8376",
+  "CVE-2026-12087",
+  "CVE-2026-13221",
+  "CVE-2026-42496",
+  "CVE-2026-57433",
+];
+
+/**
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function isAccepted(id) {
+  return ACCEPTED_IDS.includes(id);
+}
+
+/**
  * Every value here reaches the issue body from data. A `|` injects a column, a newline
  * ends the table, an `@name` notifies a person. The code span neutralises `#`, `@` and
  * `[`, but not the pipe or the newline inside a table, so those are handled first.
@@ -300,18 +322,39 @@ export function renderReport(summaries, floors) {
     );
   }
 
-  for (const [heading, key] of /** @type {const} */ ([
-    [`Blocking: at or above \`${floors.failOn}\`, ${blockingScope}`, "blocking"],
-    [`Reported: at or above \`${floors.notifyOn}\`, fix available`, "reportedFixable"],
-    [
-      `Reported: at or above \`${floors.notifyOn}\`, NO FIX AVAILABLE (not blocking, not accepted)`,
-      "reportedUnfixed",
-    ],
-  ])) {
-    const rows = mergeFindings(summaries, key);
+  const unfixed = mergeFindings(summaries, "reportedUnfixed");
+  // Accepted and unaccepted are two different things to a reader, and the split is driven by
+  // ACCEPTED_IDS so this report and the ledger it points at cannot come to disagree.
+  const sections = [
+    {
+      heading: `Blocking: at or above \`${floors.failOn}\`, ${blockingScope}`,
+      rows: mergeFindings(summaries, "blocking"),
+      note: "",
+    },
+    {
+      heading: `Reported: at or above \`${floors.notifyOn}\`, fix available`,
+      rows: mergeFindings(summaries, "reportedFixable"),
+      note: "",
+    },
+    {
+      heading: `Reported: at or above \`${floors.notifyOn}\`, no fix in this distribution, ACCEPTED per id`,
+      rows: unfixed.filter((row) => isAccepted(row.id)),
+      note: "Each of these has a row in the acceptance ledger in `docs/SECURITY_DESIGN.md` section 9, naming the reason it was accepted and the condition that removes the acceptance.",
+    },
+    {
+      heading: `Reported: at or above \`${floors.notifyOn}\`, no fix in this distribution, NOT accepted`,
+      rows: unfixed.filter((row) => !isAccepted(row.id)),
+      note: "No ledger row covers these, so nothing has accepted them: they are reported, not silenced, and not blocking.",
+    },
+  ];
+  for (const { heading, rows, note } of sections) {
     lines.push("");
     lines.push(`### ${heading}`);
     lines.push("");
+    if (note !== "") {
+      lines.push(note);
+      lines.push("");
+    }
     if (rows.length === 0) {
       lines.push("None.");
       continue;
@@ -323,7 +366,7 @@ export function renderReport(summaries, floors) {
 
   lines.push("");
   lines.push(
-    "Triage: a `deb` finding is cleared by a base-image digest bump (Dependabot's `docker` ecosystem opens it; `docker/*.Dockerfile` carries the digest beside the tag), or, when Debian has published the fix and no base digest carries it yet, by an `--only-upgrade` of that one package in each runtime stage, which needs its own ruling per package and is in use for none today (issue #1047 covered `perl-base` until a published digest carried the fix, issue #969); an `npm` finding under `/usr/local/lib/node_modules/npm` by the same digest bump, and by nothing else, since that is npm's own bundled tree and it moves only when Node's bundled npm does; and an `npm` finding in the application tree by a dependency bump or a targeted entry in CONTRIBUTING > Security overrides, which is the removal-condition ledger. A finding with no fix in this distribution is recorded rather than accepted, and `wont-fix` is the scanner's label for that rather than upstream's verdict: see `docs/SECURITY_DESIGN.md` section 9 and `docs/operations.md`.",
+    "Triage: a `deb` finding is cleared by a base-image digest bump (Dependabot's `docker` ecosystem opens it; `docker/*.Dockerfile` carries the digest beside the tag), or, when Debian has published the fix and no base digest carries it yet, by an `--only-upgrade` of that one package in each runtime stage, which needs its own ruling per package and is in use for none today (issue #1047 covered `perl-base` until a published digest carried the fix, issue #969); an `npm` finding under `/usr/local/lib/node_modules/npm` by the same digest bump, and by nothing else, since that is npm's own bundled tree and it moves only when Node's bundled npm does; and an `npm` finding in the application tree by a dependency bump or a targeted entry in CONTRIBUTING > Security overrides, which is the removal-condition ledger. A finding with no fix in this distribution is accepted only if it has a row in the acceptance ledger in `docs/SECURITY_DESIGN.md` section 9, which names the reason and the condition that removes the acceptance; the two tables above say which, and an id with no row there is reported and accepted by nobody. `wont-fix` is the scanner's label for the absence of a fix rather than upstream's verdict: see that section and `docs/operations.md`.",
   );
   lines.push("");
   return lines.join("\n");

@@ -352,10 +352,12 @@ jobs:
               digest=$(printf '%s\nwatch-absent %s' "${digest}" "$(date -u +%G-W%V)" \
                        | sha256sum | cut -d' ' -f1)
             fi
-            body=$(printf 'Scheduled image scan, run %s.\n\nFindings with no available fix are listed as well as fixable ones: a finding that cannot turn a job red has only this issue to reach anyone, and whether the unfixed ones are accepted is an open Code Owner decision (see `docs/SECURITY_DESIGN.md` section 9).\n\n%s\n%s' \
+            body=$(printf 'Scheduled image scan, run %s.\n\nFindings with no available fix are listed as well as fixable ones: a finding that cannot turn a job red has only this issue to reach anyone. The tables below separate the unfixed ids the Code Owner has accepted per id, each of which has a row in the acceptance ledger in `docs/SECURITY_DESIGN.md` section 9, from those no ledger row covers, which are reported and accepted by nobody.\n\n%s\n%s' \
               "${run_url}" "${summary}" "${watch_note}")
             # The marker and this bound keep the whole body below the 65,536-character issue limit.
-            body=$(printf '%s' "${body}" | clip 60000)
+            # A here-string rather than a pipe: under `pipefail`, an `awk` that exits early on a
+            # body larger than a pipe buffer would fail the step and post nothing.
+            body=$(clip 60000 <<< "${body}")
           fi
 
           existing=$(gh issue list --state open --label security --search "in:title \"$title\"" --json number --jq '.[0].number // empty')

@@ -6,9 +6,11 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { IMAGES } from "./build-images.mjs";
 import {
+  ACCEPTED_IDS,
   assertScanIsAnswerable,
   atOrAbove,
   escapeCell,
+  isAccepted,
   EXIT_BLOCKED,
   EXIT_OK,
   MAX_CELL_LENGTH,
@@ -240,9 +242,42 @@ describe("the two axes are decoupled", () => {
   it("NAMES an unfixed critical by id in the rendered report", () => {
     const markdown = renderReport([summary], FLOORS);
     expect(markdown).toContain("CVE-2026-5450");
-    expect(markdown).toContain("NO FIX AVAILABLE");
-    expect(markdown).toMatch(/NO FIX AVAILABLE[\s\S]*?CVE-2026-5450[\s\S]*?wont-fix/);
+    expect(markdown).toContain("no fix in this distribution");
+    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?CVE-2026-5450[\s\S]*?wont-fix/);
     expect(markdown).toMatch(/### Blocking:[\s\S]*?None\./);
+  });
+
+  it("puts an accepted id under the ledger and an unaccepted one under its own heading", () => {
+    const markdown = renderReport([summary], FLOORS);
+    const accepted = markdown.indexOf("ACCEPTED per id");
+    const notAccepted = markdown.indexOf("NOT accepted");
+    expect(accepted).toBeGreaterThan(-1);
+    expect(notAccepted).toBeGreaterThan(accepted);
+    // CVE-2026-5450 has a ledger row, so it belongs above the NOT accepted heading.
+    expect(markdown.indexOf("CVE-2026-5450", accepted)).toBeLessThan(notAccepted);
+    expect(markdown.slice(notAccepted)).toContain("None.");
+    expect(markdown).toContain("acceptance ledger in `docs/SECURITY_DESIGN.md` section 9");
+    expect(markdown).not.toContain("recorded rather than accepted");
+  });
+
+  it("reports an unfixed id with no ledger row as accepted by nobody", () => {
+    const unlisted = {
+      ...summary,
+      reportedUnfixed: summary.reportedUnfixed.map((finding) => ({
+        ...finding,
+        id: "CVE-2099-00001",
+      })),
+    };
+    const markdown = renderReport([unlisted], FLOORS);
+    const notAccepted = markdown.indexOf("NOT accepted");
+    expect(markdown.indexOf("CVE-2099-00001")).toBeGreaterThan(notAccepted);
+    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?None\./);
+  });
+
+  it("drives the split from the one accepted-id source, so it cannot drift from the ledger", () => {
+    expect(ACCEPTED_IDS).toContain("CVE-2026-5450");
+    expect(isAccepted("CVE-2026-5450")).toBe(true);
+    expect(isAccepted("CVE-2099-00001")).toBe(false);
   });
 
   it("summarises the image and keeps every finding in the counts", () => {
@@ -266,7 +301,7 @@ describe("the two axes are decoupled", () => {
       widened,
     );
     expect(markdown).toMatch(/### Blocking:[\s\S]*?CVE-2026-5450/);
-    expect(markdown).toMatch(/NO FIX AVAILABLE[\s\S]*?CVE-2026-5450/);
+    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?CVE-2026-5450/);
   });
 });
 
