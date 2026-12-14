@@ -1,6 +1,10 @@
 ---
 "create-qcms-app": patch
+"@roonga/qcms-db": patch
 ---
+
+`lockWorkspacesForShare` locks the named workspaces `FOR SHARE` in id order, so an act that
+holds two of them takes them in the same order `lockSharedAndWorkspace` does.
 
 Scaffolded apps carry three authorization fixes in the admin API.
 
