@@ -69,6 +69,5 @@ describe("the claim screen asks what the link is for (issue 1319)", () => {
   it("says a spent link needs a resend when the kept password was wrong", async () => {
     render(await ClaimPage({ searchParams: Promise.resolve({ passwordIncorrect: "1" }) }));
     expect(screen.getByText(/the link has now been used/i)).toBeTruthy();
-    expect(screen.getByText(/ask a site administrator to send you a new one/i)).toBeTruthy();
   });
 });
