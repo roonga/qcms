@@ -946,6 +946,27 @@ export const SURFACES: readonly Surface[] = [
     body: {},
     anonymousReachable: false,
   },
+  // The two self-service acts. They reach the caller's own account and no grant decides
+  // them, so holding a live admin session is the whole of what authorises them: a request
+  // holding none has to be refused here like every other admin route.
+  {
+    name: "POST /admin/me/sessions/revoke-others",
+    row: "membership",
+    group: "admin",
+    method: "POST",
+    path: () => "/admin/me/sessions/revoke-others",
+    body: {},
+    anonymousReachable: false,
+  },
+  {
+    name: "POST /admin/me/two-factor/replace",
+    row: "membership",
+    group: "admin",
+    method: "POST",
+    path: () => "/admin/me/two-factor/replace",
+    body: {},
+    anonymousReachable: false,
+  },
   {
     name: "POST /api/auth/sign-in/email",
     row: "authoring",
@@ -964,6 +985,17 @@ export const SURFACES: readonly Surface[] = [
     method: "POST",
     path: () => "/api/auth/claim",
     body: { token: "not-a-real-claim-token", ...WRONG_CREDENTIAL },
+    anonymousReachable: true,
+  },
+  // Says what the claim screen should ask for, without spending the link. Anonymous for
+  // the same reason the claim is: the token is all a person holding no session has.
+  {
+    name: "POST /api/auth/claim/context",
+    row: "membership",
+    group: "auth",
+    method: "POST",
+    path: () => "/api/auth/claim/context",
+    body: { token: "not-a-real-claim-token" },
     anonymousReachable: true,
   },
   {

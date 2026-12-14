@@ -59,6 +59,11 @@ const ClaimBody = z.strictObject({
   password: z.string().min(MIN_PASSWORD_LENGTH).max(1024),
 });
 
+const ClaimContextBody = z.strictObject({ token: z.string().min(1).max(512) });
+
+/** The path the screen reads a link's purpose from, relative to the auth mount. */
+export const CLAIM_CONTEXT_PATH = `${CLAIM_PATH}/context`;
+
 /**
  * One answer for an unknown, used, expired or superseded token, and for an account that
  * cannot be claimed: a caller holding a token learns nothing else about it.
@@ -85,6 +90,39 @@ function passwordRefused(error: unknown): ApiError {
   }
   return new ApiError("PASSWORD_REFUSED", 400, "That password was refused");
 }
+
+/**
+ * What the claim screen needs to ask the right question: which act sent the link, and
+ * whether this claim sets a password or verifies the one the account kept. The token is
+ * not spent, so a person who closes the screen can open the link again. A caller holding
+ * no live token learns nothing: the refusal is the claim's own single answer.
+ */
+export const registerAccountClaimContext: SliceRegistrar = (group, deps: Deps) => {
+  group.post(CLAIM_CONTEXT_PATH, async (c) => {
+    const parsed = ClaimContextBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) throw linkRefused();
+
+    const exec = deps.databases.control;
+    const now = deps.clock.now();
+    const link = await findSignInLinkByHash(exec, await signInTokenHash(parsed.data.token));
+    if (link === undefined || !signInLinkIsLive(link, now)) throw linkRefused();
+
+    const resolved = await adminAuthFor(deps).api.getSession({ headers: c.req.raw.headers });
+    if (resolved !== null && resolved.user.id !== link.userId) throw linkRefused();
+
+    const account = await findAccountById(exec, link.userId);
+    if (account === undefined || account.disabledAt !== null) throw linkRefused();
+    if (account.claimedAt !== null) throw linkRefused();
+
+    const passwordUse = passwordUseFor(link.purpose, {
+      holdsPassword: await holdsAccountPassword(exec, account.userId),
+      wasReset: await wasSentResetOrReactivationLink(exec, account.userId),
+    });
+    if (passwordUse === undefined) throw linkRefused();
+
+    return c.json({ purpose: link.purpose, passwordUse }, 200);
+  });
+};
 
 export const registerAccountClaim: SliceRegistrar = (group, deps: Deps) => {
   group.post(CLAIM_PATH, async (c) => {

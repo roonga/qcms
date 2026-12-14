@@ -452,9 +452,27 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
     expect(writes.length).toBeGreaterThan(4);
     // Every write path records something: no membership write is unaudited.
     expect(writes.filter((row) => row.audit === undefined)).toEqual([]);
+    // `account` is the self-service pair's kind: the caller is the subject, so what the row
+    // records is an account act rather than a grant somebody else was given.
     expect(new Set(writes.map((row) => row.audit))).toEqual(
-      new Set(["grant", "revoke", "group", "administrator"]),
+      new Set(["grant", "revoke", "group", "administrator", "account"]),
     );
+  });
+
+  it("names exactly the two self-service rows, each audited and reaching no grant", () => {
+    const selfService = ROUTE_POLICIES.filter((row) => row.selfService === true);
+    expect(selfService.map((row) => `${row.method} ${row.path}`)).toEqual([
+      "POST /admin/me/sessions/revoke-others",
+      "POST /admin/me/two-factor/replace",
+    ]);
+    for (const row of selfService) {
+      expect(row.audit, `${row.method} ${row.path}`).toBe("account");
+      expect(row.workspace, `${row.method} ${row.path}`).toBe("installation");
+      // Not installation-only: an installation-only row is one no role reaches, and these
+      // reach every account for itself.
+      expect(row.installationOnly, `${row.method} ${row.path}`).toBeUndefined();
+      expect(row.path.startsWith("/admin/me/"), `${row.method} ${row.path}`).toBe(true);
+    }
   });
 
   it("gives the member row's routes the administrator and revoke kinds (criteria 86, 111)", () => {

@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { appGroups } from "../../registrars.js";
 import { ALLOWED_AUTH_ENDPOINTS, registerAdminAuthProxy } from "../auth/route.js";
-import { passwordUseFor, registerAccountClaim } from "./claim-route.js";
+import {
+  CLAIM_CONTEXT_PATH,
+  passwordUseFor,
+  registerAccountClaim,
+  registerAccountClaimContext,
+} from "./claim-route.js";
 import { CLAIM_PATH } from "./tokens.js";
 
 describe("where the claim is mounted", () => {
@@ -16,12 +21,22 @@ describe("where the claim is mounted", () => {
     expect(claim).toBeLessThan(proxy);
   });
 
+  it("mounts the context read before the proxy too, and under the claim's own path", () => {
+    const context = auth.indexOf(registerAccountClaimContext);
+    expect(context).toBeGreaterThanOrEqual(0);
+    expect(context).toBeLessThan(auth.indexOf(registerAdminAuthProxy));
+    // A sub-path of the claim, so nothing reaches it that could not reach the claim.
+    expect(CLAIM_CONTEXT_PATH.startsWith(`${CLAIM_PATH}/`)).toBe(true);
+  });
+
   it("is not a better-auth endpoint, so the allowlist neither admits nor needs it", () => {
     expect(ALLOWED_AUTH_ENDPOINTS).not.toContain(`POST ${CLAIM_PATH}`);
+    expect(ALLOWED_AUTH_ENDPOINTS).not.toContain(`POST ${CLAIM_CONTEXT_PATH}`);
   });
 
   it("is outside the admin group, because it issues the session that group's gate reads", () => {
     expect(appGroups.admin ?? []).not.toContain(registerAccountClaim);
+    expect(appGroups.admin ?? []).not.toContain(registerAccountClaimContext);
   });
 });
 

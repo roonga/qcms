@@ -213,9 +213,23 @@ export const messages = {
   "claim.title": "Set up your sign-in",
   "claim.intro":
     "You opened your emailed sign-in link. It can be used once and lasts 72 hours. Set your password, then enrol a second factor.",
+  /** One screen, four states: the link says which act sent it, and the copy follows that. */
+  "claim.resetTitle": "Set a new password",
+  "claim.resetIntro":
+    "Your password was reset. Choose a new one, then enrol a second factor. This link can be used once and lasts 72 hours.",
+  "claim.factorTitle": "Set up your second factor again",
+  "claim.factorIntro":
+    "Your second factor was reset. Confirm the password you already have, then set up a new authenticator app. This link can be used once and lasts 72 hours.",
+  "claim.reactivatedTitle": "Set up your sign-in again",
+  "claim.reactivatedIntro":
+    "Your account has been reactivated. Set a new password, then enrol a second factor. This link can be used once and lasts 72 hours.",
   "claim.new": "Password",
+  "claim.current": "Your current password",
   "claim.confirm": "Confirm password",
   "claim.action": "Continue",
+  /** The link is spent whether or not the password was right, so the remedy is a resend. */
+  "claim.passwordIncorrect":
+    "That was not this account's password, and the link has now been used. Ask a Site administrator to send you a new one.",
   "claim.mismatch": "The two passwords did not match. Please type them again.",
   "claim.weakPassword":
     "That password was refused. Choose a longer one you have not used elsewhere.",
@@ -231,6 +245,12 @@ export const messages = {
     "Scan this code with your authenticator app, then enter the six-digit code it shows.",
   "enroll.manualLabel": "Setup key (use this if you cannot scan the code)",
   "enroll.codeLabel": "Six-digit code from your app",
+  "enroll.copyKey": "Copy setup key",
+  "enroll.keyCopied": "Setup key copied.",
+  "enroll.keyCopyFailed": "Could not copy automatically. Select the key above and copy manually.",
+  "enroll.replaceTitle": "Set up your new authenticator app",
+  "enroll.replaceIntro":
+    "Scan this code with the app you want to use from now on, then enter the six-digit code it shows. The app you used before no longer works.",
 
   "recovery.title": "Save your recovery codes",
   "recovery.intro":
@@ -272,6 +292,19 @@ export const messages = {
     "Your saved codes cannot be shown again. If you have lost them, generate a new set: the codes you have now will stop working.",
   "settings.recoveryCodesPassword": "Your password",
   "settings.recoveryCodesAction": "Generate new recovery codes",
+  /** The rule is stated where a password is chosen, so a refusal is never the first the operator hears of it. */
+  "settings.passwordRules":
+    "Use at least {min} characters and a password you have not used elsewhere. Passwords found in public breach data are refused.",
+  "settings.twoFactorAppTitle": "Authenticator app",
+  "settings.twoFactorReplaceIntro":
+    "Replace this account's authenticator app, for a new phone or a new app. The app you use now stops working as soon as you confirm, and you are given a new set of recovery codes.",
+  "settings.twoFactorReplaceAction": "Replace second factor",
+  "settings.goToPassword": "Change your password",
+  "settings.goToTwoFactor": "Manage your second factor",
+  "settings.sessionsTitle": "Sessions",
+  "settings.sessionsIntro": "Ends every other session of this account.",
+  "settings.sessionsAction": "Sign out other sessions",
+  "settings.sessionsSignedOut": "Every other session of this account was signed out.",
 
   /** Confirmations teach immutable versions and permanent IDs; refusal copy names the rule and remedy without blaming the author. */
   "questions.title": "Questions",

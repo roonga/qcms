@@ -88,6 +88,18 @@ export function enableTwoFactor(
   return authApiFetch("/two-factor/enable", { method: "POST", body: { password }, from: headers });
 }
 
+/** Enrol on the session the request already carries, rather than one just issued. */
+export function enableTwoFactorOnSession(
+  requestHeaders: Headers,
+  password: string,
+): Promise<Response> {
+  return authApiFetch("/two-factor/enable", {
+    method: "POST",
+    body: { password },
+    from: requestHeaders,
+  });
+}
+
 export function verifyTotp(requestHeaders: Headers, code: string): Promise<Response> {
   return authApiFetch("/two-factor/verify-totp", {
     method: "POST",

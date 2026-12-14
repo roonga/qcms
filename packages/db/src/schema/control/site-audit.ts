@@ -11,7 +11,11 @@ import { controlSchema } from "../schemas.js";
 
 /** The audited kinds of site-level act. `detail` names the act within a kind. */
 export const SITE_AUDIT_KINDS = [
-  /** An account created, disabled, reactivated, reset, or granted something while unclaimed. */
+  /**
+   * An account created, disabled, reactivated, reset, or granted something while unclaimed,
+   * and the acts an account makes on itself: other sessions signed out, second factor
+   * replaced. On a self-service row the actor and the subject are the same account.
+   */
   "account",
   /** A Site administrator promoted or demoted. */
   "administrator",

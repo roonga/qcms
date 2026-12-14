@@ -17,6 +17,8 @@ export {
   makeSiteAdministrator,
   markAccountClaimed,
   revokeAccountSessions,
+  revokeOtherAccountSessions,
+  unverifyAdminTwoFactor,
 } from "./auth.js";
 
 export {

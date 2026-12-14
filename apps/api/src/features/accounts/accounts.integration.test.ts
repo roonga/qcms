@@ -1,5 +1,6 @@
 import {
   authSession,
+  authTwoFactor,
   authUser,
   issueSignInLink,
   listSiteAudit,
@@ -272,6 +273,20 @@ async function accountRow(userId: string): Promise<typeof authUser.$inferSelect>
 async function siteAuditDetails(subject: string): Promise<string[]> {
   const { rows } = await listSiteAudit(testDb.db, { limit: 200 });
   return rows.filter((row) => row.subject === subject).map((row) => row.detail ?? "");
+}
+
+async function factorRow(userId: string): Promise<typeof authTwoFactor.$inferSelect | undefined> {
+  const [row] = await testDb.db
+    .select()
+    .from(authTwoFactor)
+    .where(eq(authTwoFactor.userId, userId));
+  return row;
+}
+
+/** A vendor refusal arrives as the library's own body, not the QCMS error envelope. */
+async function vendorCodeOf(response: Response): Promise<string> {
+  const body = (await response.json()) as { code?: string };
+  return body.code ?? "";
 }
 
 beforeAll(async () => {
@@ -564,6 +579,89 @@ describe("claiming an account (criteria 52, 53, 54)", { timeout: CLAIM_TIMEOUT_M
       password: freshPassword(),
     });
     expect(claimed.status).toBe(400);
+  });
+
+  describe("what the claim screen asks before it asks anything (issue 1319)", () => {
+    it("names the purpose and the password use without spending the link", async () => {
+      const created = await createAccount("context.created@example.test");
+
+      const context = await authPost("/claim/context", { token: created.token });
+      expect(context.status, await context.clone().text()).toBe(200);
+      expect(await context.json()).toEqual({ purpose: "account-created", passwordUse: "set" });
+
+      // Read twice and then used: a person who closes the screen opens the link again.
+      expect((await authPost("/claim/context", { token: created.token })).status).toBe(200);
+      const claimed = await authPost("/claim", { token: created.token, password: freshPassword() });
+      expect(claimed.status, await claimed.clone().text()).toBe(200);
+    });
+
+    it(
+      "says a factor-only reset verifies the password the account kept",
+      async () => {
+        const created = await createAccount("context.reset@example.test");
+        const password = freshPassword();
+        expect((await authPost("/claim", { token: created.token, password })).status).toBe(200);
+
+        const token = mintSignInToken();
+        await issueSignInLink(testDb.db, {
+          userId: created.userId,
+          tokenHash: await signInTokenHash(token),
+          purpose: "reset",
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          issuedBy: created.userId,
+          now: new Date(),
+        });
+
+        const context = await authPost("/claim/context", { token });
+        expect(context.status, await context.clone().text()).toBe(200);
+        expect(await context.json()).toEqual({ purpose: "reset", passwordUse: "verify" });
+        // Still live, so the read cost the person nothing.
+        expect((await authPost("/claim", { token, password })).status).toBe(200);
+      },
+      CLAIM_TIMEOUT_MS,
+    );
+
+    it("answers an unknown, spent or expired token with the claim's one refusal", async () => {
+      const unknown = await authPost("/claim/context", { token: "never-issued-to-anybody" });
+      expect(unknown.status).toBe(400);
+      expect(await errorCodeOf(unknown)).toBe("CLAIM_LINK_REFUSED");
+
+      const created = await createAccount("context.spent@example.test");
+      await finishClaim(created.token, freshPassword());
+      const spent = await authPost("/claim/context", { token: created.token });
+      expect(spent.status).toBe(400);
+      expect(await errorCodeOf(spent)).toBe("CLAIM_LINK_REFUSED");
+
+      const stale = await createAccount("context.stale@example.test");
+      await testDb.db
+        .update(signInLinks)
+        .set({ expiresAt: new Date(Date.now() - 1000) })
+        .where(eq(signInLinks.userId, stale.userId));
+      expect((await authPost("/claim/context", { token: stale.token })).status).toBe(400);
+    });
+
+    it("refuses a read made from another account's session, and keeps the link live", async () => {
+      const owner = await createAccount("context.owner@example.test");
+      const other = await createAccount("context.other@example.test");
+      const otherSignedIn = await finishClaim(other.token, freshPassword());
+
+      const wrong = await authPost(
+        "/claim/context",
+        { token: owner.token },
+        otherSignedIn.cookie,
+      );
+      expect(wrong.status).toBe(400);
+      expect(await errorCodeOf(wrong)).toBe("CLAIM_LINK_REFUSED");
+      expect((await authPost("/claim/context", { token: owner.token })).status).toBe(200);
+    });
+
+    it("refuses a body that is not one token", async () => {
+      const created = await createAccount("context.body@example.test");
+      for (const body of [{}, { token: "" }, { token: created.token, password: "x" }]) {
+        const response = await authPost("/claim/context", body);
+        expect(response.status, JSON.stringify(body)).toBe(400);
+      }
+    });
   });
 
   it("refuses a link used from another account's session", async () => {
@@ -1285,5 +1383,134 @@ describe("a backup code never finishes a claim", { timeout: CLAIM_TIMEOUT_MS }, 
       .from(authSession)
       .where(eq(authSession.userId, created.userId));
     expect(sessions).toHaveLength(0);
+  });
+});
+
+describe("the two acts an account makes on itself (issue 1321)", { timeout: CLAIM_TIMEOUT_MS }, () => {
+  it("signs out every other session, keeps this one, and records the count", async () => {
+    const created = await createAccount("own.sessions@example.test");
+    const password = freshPassword();
+    await finishClaim(created.token, password);
+    // Two more sessions, as a second browser and a phone would be.
+    for (const _ of [0, 1]) {
+      const signedIn = await authPost("/sign-in/email", {
+        email: "own.sessions@example.test",
+        password,
+      });
+      expect(signedIn.status, await signedIn.clone().text()).toBe(200);
+    }
+    const mine = await liveSessionTokenFor(created.userId);
+    expect((await sessionTokensFor(created.userId)).length).toBeGreaterThan(1);
+
+    const response = await adminPost("/admin/me/sessions/revoke-others", mine);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const { signedOut } = (await response.json()) as { signedOut: number };
+    expect(signedOut).toBeGreaterThan(0);
+
+    expect(await sessionTokensFor(created.userId)).toEqual([mine]);
+    // The session the request rode on still reaches the API, so nobody signs themselves out.
+    expect((await adminGet("/admin/me/access", mine)).status).toBe(200);
+    expect(await siteAuditDetails(created.userId)).toContain(
+      `act=sessions-revoke-others count=${String(signedOut)}`,
+    );
+  });
+
+  it("refuses both acts to a request carrying no admin session", async () => {
+    for (const path of ["/admin/me/sessions/revoke-others", "/admin/me/two-factor/replace"]) {
+      const response = await app.request(path, {
+        method: "POST",
+        headers: { "x-qcms-internal-token": internalToken, "content-type": "application/json" },
+        body: "{}",
+      });
+      expect(response.status, path).toBe(401);
+    }
+  });
+
+  it("replaces the second factor without ever leaving the account password-only", async () => {
+    const email = "own.factor@example.test";
+    const created = await createAccount(email);
+    const password = freshPassword();
+    const first = await finishClaim(created.token, password);
+    const mine = await liveSessionTokenFor(created.userId);
+
+    // 1. The password proof the BFF makes: the vendor checks the password before it looks
+    //    at the enrolled factor, so only a correct one reaches the already-enabled refusal.
+    //    This ordering is the whole mechanism, so it is pinned here.
+    const wrongPassword = await authPost(
+      "/two-factor/enable",
+      { password: freshPassword() },
+      first.cookie,
+    );
+    expect(wrongPassword.status).not.toBe(200);
+    expect(await vendorCodeOf(wrongPassword)).not.toBe("TOTP_ALREADY_ENABLED");
+    const proof = await authPost("/two-factor/enable", { password }, first.cookie);
+    expect(proof.status).not.toBe(200);
+    expect(await vendorCodeOf(proof)).toBe("TOTP_ALREADY_ENABLED");
+
+    // 2. Park the enrolled factor. The account stays enrolled, so a sign-in still demands a
+    //    second factor at every instant of the replacement.
+    const parked = await adminPost("/admin/me/two-factor/replace", mine);
+    expect(parked.status, await parked.clone().text()).toBe(200);
+    expect((await factorRow(created.userId))?.verified).toBe(false);
+    expect((await accountRow(created.userId)).twoFactorEnabled).toBe(true);
+    expect(await siteAuditDetails(created.userId)).toContain("act=two-factor-replace");
+
+    // 3. The new secret and a new set of recovery codes, over the parked row.
+    const enabled = await authPost("/two-factor/enable", { password }, first.cookie);
+    expect(enabled.status, await enabled.clone().text()).toBe(200);
+    const { totpURI, backupCodes } = (await enabled.json()) as {
+      totpURI: string;
+      backupCodes: string[];
+    };
+    const secret = new URL(totpURI).searchParams.get("secret") ?? "";
+    expect(secret).not.toBe(first.secret);
+    expect(backupCodes).not.toEqual(first.backupCodes);
+
+    // 4. A code from the new authenticator finishes it.
+    const verified = await authPost(
+      "/two-factor/verify-totp",
+      { code: await freshTotpCode(secret) },
+      first.cookie,
+    );
+    expect(verified.status, await verified.clone().text()).toBe(200);
+    expect((await factorRow(created.userId))?.verified).toBe(true);
+
+    // And the app the account used before is gone: a code from the old secret is refused.
+    const signedIn = await authPost("/sign-in/email", { email, password });
+    expect(signedIn.status).toBe(200);
+    const stale = await authPost(
+      "/two-factor/verify-totp",
+      { code: await freshTotpCode(first.secret) },
+      cookieHeader(signedIn),
+    );
+    expect(stale.status).not.toBe(200);
+  });
+
+  it("leaves a parked factor signing in by recovery code, so an abandoned replace locks nobody out", async () => {
+    const email = "own.abandoned@example.test";
+    const created = await createAccount(email);
+    const password = freshPassword();
+    const { backupCodes } = await finishClaim(created.token, password);
+    const mine = await liveSessionTokenFor(created.userId);
+
+    expect((await adminPost("/admin/me/two-factor/replace", mine)).status).toBe(200);
+
+    // The replace is abandoned here: no new secret was ever enrolled.
+    const signedIn = await authPost("/sign-in/email", { email, password });
+    expect(signedIn.status).toBe(200);
+    const recovered = await authPost(
+      "/two-factor/verify-backup-code",
+      { code: backupCodes[0] },
+      cookieHeader(signedIn),
+    );
+    expect(recovered.status, await recovered.clone().text()).toBe(200);
+  });
+
+  it("refuses to park a factor an account has not got", async () => {
+    const stranger = await seedAdminSession(testDb.db, { label: "no-factor-row" });
+    const response = await adminPost("/admin/me/two-factor/replace", stranger.token);
+    expect(response.status).toBe(409);
+    expect(await errorCodeOf(response)).toBe("TWO_FACTOR_NOT_ENROLLED");
+    expect(await siteAuditDetails(stranger.userId)).toEqual([]);
   });
 });

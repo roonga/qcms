@@ -133,6 +133,37 @@ export async function revokeAccountSessions(
     );
 }
 
+/**
+ * The self-service "sign out other sessions": every session but the caller's own, named by
+ * its row id rather than its token, so no handler has to hold a session token to call it.
+ * The count is what the screen reports back.
+ */
+export async function revokeOtherAccountSessions(
+  exec: Executor,
+  userId: string,
+  keepSessionId: string,
+): Promise<number> {
+  const gone = await exec
+    .delete(authSession)
+    .where(and(eq(authSession.userId, userId), ne(authSession.id, keepSessionId)))
+    .returning({ id: authSession.id });
+  return gone.length;
+}
+
+/**
+ * Park the enrolled factor for a replacement: the row keeps the secret it has and stops
+ * counting as verified, which is what lets the vendor's enable endpoint mint a new one.
+ * `twoFactorEnabled` is deliberately left alone, so the account is never password-only.
+ */
+export async function unverifyAdminTwoFactor(exec: Executor, userId: string): Promise<number> {
+  const updated = await exec
+    .update(authTwoFactor)
+    .set({ verified: false })
+    .where(eq(authTwoFactor.userId, userId))
+    .returning({ id: authTwoFactor.id });
+  return updated.length;
+}
+
 /** The `user.role` value of a Site administrator; an account holds nothing by default. */
 export const SITE_ADMINISTRATOR_ROLE = "admin";
 

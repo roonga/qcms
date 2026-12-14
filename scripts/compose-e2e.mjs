@@ -455,13 +455,10 @@ function bootstrapAdmin() {
       `compose-e2e: the stack already had an administrator after down --volumes (${outcome}); ` +
         "the spec's credentials would not open it",
     );
-  // Suppressed on CI: the workflow log of a public repository is a public log, and the
-  // spec reads the credentials file rather than this output.
-  if (process.env.CI === undefined || process.env.CI === "")
-    process.stdout.write(
-      `E2E admin: ${credentials.email}\nE2E password: ${credentials.password}\n`,
-    );
-  else process.stdout.write(`E2E admin credentials written to ${credentialsPath}\n`);
+  // The path, never the password: a terminal buffer, a captured gate log and a workflow
+  // log are all places a live administrator password should not come to rest. The 0600
+  // file is the one copy, and the spec reads it.
+  process.stdout.write(`E2E admin credentials written to ${credentialsPath}\n`);
   return credentials;
 }
 
