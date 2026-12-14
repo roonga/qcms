@@ -15,6 +15,7 @@ export declare function rewriteDependencies(
   versions: Record<string, string>,
   dropHarness: boolean,
 ): Record<string, string>;
+export declare const SCAFFOLD_VENDOR_DIRECTORY: string;
 export declare function transformDockerfile(text: string, app: string, role: string): string;
 export declare function assertComposeForwardsTwoFactor(text: string): string;
 export declare function serviceBlocks(text: string): Map<string, string>;
