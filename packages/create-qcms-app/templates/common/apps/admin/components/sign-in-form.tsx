@@ -12,6 +12,7 @@ import { t } from "@/lib/i18n/en";
  */
 export function SignInForm({
   action,
+  serverError,
   emailLabel,
   passwordLabel,
   submitLabel,
@@ -19,6 +20,7 @@ export function SignInForm({
   defaultPassword,
 }: {
   readonly action: string;
+  readonly serverError: string | undefined;
   readonly emailLabel: string;
   readonly passwordLabel: string;
   readonly submitLabel: string;
@@ -27,6 +29,7 @@ export function SignInForm({
 }) {
   const [refusal, setRefusal] = useState<"error" | "throttled" | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const submit = useCallback((event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,14 +38,11 @@ export function SignInForm({
     setBusy(true);
     setRefusal(undefined);
 
-    // A refused attempt empties the password and takes focus back to it: the address is what
-    // the account keeps, the password is what it retypes.
+    // A refused attempt empties the password field and takes focus back to it: the address
+    // is what the account keeps, the password is what it retypes. Remounting is how, because
+    // the kit renders a controlled input and would write its own value back over the DOM.
     const refuse = (reason: "error" | "throttled"): void => {
-      const field = form.elements.namedItem("password");
-      if (field instanceof HTMLInputElement) {
-        field.value = "";
-        field.focus();
-      }
+      setAttempt((made) => made + 1);
       setRefusal(reason);
     };
 
@@ -54,8 +54,7 @@ export function SignInForm({
           headers: { accept: "application/json" },
         });
         const answer = (await response.json().catch(() => undefined)) as
-          | { ok?: unknown; next?: unknown; reason?: unknown }
-          | undefined;
+          { ok?: unknown; next?: unknown; reason?: unknown } | undefined;
         if (answer?.ok === true && typeof answer.next === "string") {
           window.location.assign(answer.next);
           return;
@@ -74,7 +73,16 @@ export function SignInForm({
   return (
     <form method="post" action={action} onSubmit={submit} className="flex flex-col gap-4">
       {refusal !== undefined && (
-        <Alert variant="error">{t(refusal === "throttled" ? "signIn.throttled" : "signIn.error")}</Alert>
+        <Alert variant="error">
+          {t(refusal === "throttled" ? "signIn.throttled" : "signIn.error")}
+        </Alert>
+      )}
+      {/* What a submit made before this form hydrated was answered with. It stands until an
+          attempt is made here, which replaces it rather than stacking under it. */}
+      {refusal === undefined && attempt === 0 && serverError !== undefined && (
+        <div tabIndex={-1} autoFocus>
+          <Alert variant="error">{serverError}</Alert>
+        </div>
       )}
       <TextField
         name="email"
@@ -85,11 +93,13 @@ export function SignInForm({
         isRequired
       />
       <TextField
+        key={attempt}
         name="password"
         type="password"
         label={passwordLabel}
         autoComplete="current-password"
-        defaultValue={defaultPassword}
+        defaultValue={attempt === 0 ? defaultPassword : ""}
+        autoFocus={attempt > 0}
         isRequired
       />
       <Button type="submit" variant="primary" size="md" isDisabled={busy}>
