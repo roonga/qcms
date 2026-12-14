@@ -63,6 +63,9 @@ export default async function ShellLayout({
         secureCookies={secureCookies()}
         userId={session.userId}
         environment={resolved.status === "known" ? resolved.environment : ""}
+        workspaceNames={Object.fromEntries(
+          workspaces.choices.map((choice) => [choice.workspaceId, choice.name]),
+        )}
       >
         <div className="flex min-h-dvh flex-col">
           {/* Keep the live region outside revalidated pages so unmounting cannot interrupt announcements. */}
@@ -131,6 +134,7 @@ function AssistantShell({
   secureCookies,
   userId,
   environment,
+  workspaceNames,
   children,
 }: {
   readonly enabled: boolean;
@@ -138,6 +142,7 @@ function AssistantShell({
   readonly secureCookies: boolean;
   readonly userId: string;
   readonly environment: string;
+  readonly workspaceNames: Readonly<Record<string, string>>;
   readonly children: ReactNode;
 }) {
   if (!enabled) return <>{children}</>;
@@ -147,6 +152,7 @@ function AssistantShell({
       secureCookies={secureCookies}
       userId={userId}
       environment={environment}
+      workspaceNames={workspaceNames}
     >
       {children}
     </AssistantProvider>

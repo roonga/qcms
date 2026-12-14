@@ -30,6 +30,10 @@ export interface DraftAutosave {
   /* Holds the loop in the turn the caller decides to hold it. The `hold` prop reaches the loop only
      through a render, by which time a timer armed before the decision has already fired. */
   readonly holdNow: () => void;
+  /* Drops an armed timer in the turn the caller replaces the draft. The edit it carries is the one
+     being replaced, and the render that would cancel it comes a timer tick too late, so the save
+     would otherwise go out under whatever the caller registered in the meantime. */
+  readonly cancelArmed: () => void;
 }
 
 export function useDraftAutosave({
@@ -78,6 +82,15 @@ export function useDraftAutosave({
 
   // The armed debounce timer, which a hold raised between arming and firing has to cancel.
   const armed = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const cancelArmed = (): void => {
+    if (armed.current !== undefined) {
+      clearTimeout(armed.current);
+      armed.current = undefined;
+    }
+    // The edit that timer carried is the one being dropped, so the unmount flush must not find it.
+    pending.current = undefined;
+  };
 
   useEffect(() => {
     if (!isDirty.current || paused !== undefined || hold === true) return undefined;
@@ -143,13 +156,8 @@ export function useDraftAutosave({
     markSavedAt: setLastSavedAt,
     holdNow: () => {
       held.current = true;
-      if (armed.current !== undefined) {
-        clearTimeout(armed.current);
-        armed.current = undefined;
-      }
-      // The edit this timer carried is what the caller is holding, so the unmount flush must not
-      // find it either.
-      pending.current = undefined;
+      cancelArmed();
     },
+    cancelArmed,
   };
 }

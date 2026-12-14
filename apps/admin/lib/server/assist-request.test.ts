@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { EDIT_OUTCOMES } from "../agent/conversation-state.ts";
+import { BUILDER_EDIT_OPS } from "../forms/assist-stream.ts";
+
 import { isDay, parseAssistConversation, parseAssistParams } from "./assist-request.ts";
 
 describe("what an assist route forwards", () => {
@@ -130,6 +133,38 @@ describe("what became of the builder's edits", () => {
         ],
       },
     ]);
+  });
+
+  it("forwards every op the builder can report, appearance included", () => {
+    expect(
+      parseAssistConversation(
+        BUILDER_EDIT_OPS.map((op) => ({
+          role: "edit-result",
+          edits: [{ op, outcome: "applied" }],
+        })),
+      ),
+    ).toEqual(
+      BUILDER_EDIT_OPS.map((op) => ({
+        role: "edit-result",
+        edits: [{ op, outcome: "applied" }],
+      })),
+    );
+  });
+
+  it("forwards every outcome the builder can report", () => {
+    expect(
+      parseAssistConversation(
+        EDIT_OUTCOMES.map((outcome) => ({
+          role: "edit-result",
+          edits: [{ op: "appearance", outcome }],
+        })),
+      ),
+    ).toEqual(
+      EDIT_OUTCOMES.map((outcome) => ({
+        role: "edit-result",
+        edits: [{ op: "appearance", outcome }],
+      })),
+    );
   });
 
   it("drops a record with an unknown op or outcome, or none at all", () => {

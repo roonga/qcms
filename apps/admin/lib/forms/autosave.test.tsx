@@ -153,6 +153,56 @@ describe("the draft save loop's unmount flush", () => {
     expect(saveDraft, "and the flush finds nothing to send").not.toHaveBeenCalled();
   });
 
+  it("drops an armed timer, and the flush with it, when the draft is replaced in the same turn", () => {
+    const { saveDraft, validateDraft } = harness();
+
+    const { rerender, result, unmount } = renderHook(
+      ({ draft }: { draft: DraftForm }) => useDraftAutosave({ draft, saveDraft, validateDraft }),
+      { initialProps: { draft: DRAFT } },
+    );
+
+    act(() => {
+      result.current.markDirty();
+    });
+    rerender({ draft: EDITED });
+
+    // No render between the accept and the timer: this is the order an accept arrives in.
+    result.current.cancelArmed();
+
+    act(() => {
+      vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS * 4);
+    });
+    expect(saveDraft, "the replaced edit is never sent").not.toHaveBeenCalled();
+
+    act(() => {
+      unmount();
+    });
+    expect(saveDraft, "and the flush does not send it either").not.toHaveBeenCalled();
+  });
+
+  it("keeps saving after a cancelled timer, so the replacing draft still stores", () => {
+    const { saveDraft, validateDraft } = harness();
+    const PROPOSED: DraftForm = { ...DRAFT, title: { en: "Life insurance, proposed" } };
+
+    const { rerender, result } = renderHook(
+      ({ draft }: { draft: DraftForm }) => useDraftAutosave({ draft, saveDraft, validateDraft }),
+      { initialProps: { draft: DRAFT } },
+    );
+
+    act(() => {
+      result.current.markDirty();
+    });
+    rerender({ draft: EDITED });
+    result.current.cancelArmed();
+    rerender({ draft: PROPOSED });
+
+    act(() => {
+      vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    });
+    expect(saveDraft, "the draft that replaced it is stored").toHaveBeenCalledTimes(1);
+    expect(saveDraft.mock.calls[0]?.[0]).toBe(PROPOSED);
+  });
+
   it("sends nothing at all for a screen nobody edited", () => {
     const { saveDraft, validateDraft } = harness();
 

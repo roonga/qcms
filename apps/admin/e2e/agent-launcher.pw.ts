@@ -498,6 +498,15 @@ test("names the screen in the context chip, and keeps the conversation across a 
   await page.goto(`/forms/${FORM_ID}/publish`);
   await expect(chip).toContainText("publish");
 
+  // A workspace screen names its workspace: an id here reads as noise and, unbroken, used to
+  // push the panel's own controls past the window's edge.
+  await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups`);
+  await expect(chip, "the workspace is named, not shown by its id").toHaveText(
+    "Workspace Default workspace: access groups",
+  );
+  await expect(chip).not.toContainText(WORKSPACE_ID);
+  await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
+
   // The conversation lives in this tab's session storage so a reload keeps it, and in no
   // other store: `localStorage` would outlive the tab and reach every other one.
   const stored = await page.evaluate(() => ({

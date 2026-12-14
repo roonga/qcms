@@ -83,6 +83,7 @@ export function AssistantProvider({
   secureCookies,
   userId,
   environment,
+  workspaceNames,
   children,
 }: {
   readonly initial: PanelState;
@@ -91,6 +92,8 @@ export function AssistantProvider({
   readonly userId: string;
   /** The environment this render was served for, `""` when it could not be read. */
   readonly environment: string;
+  /** The workspaces this caller may open, by id: the dock names one rather than showing its id. */
+  readonly workspaceNames?: Readonly<Record<string, string>>;
   readonly children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -177,6 +180,8 @@ export function AssistantProvider({
 
   // Keep the remembered width as the operator chose it; a window too narrow for it only shows less.
   const shown = clampPanelWidth(width, limit);
+  const onWorkspace = screenForPath(pathname)?.params.workspaceId;
+  const workspaceName = onWorkspace === undefined ? undefined : workspaceNames?.[onWorkspace];
   const control = useMemo<AssistantControl>(
     () => ({
       open,
@@ -188,6 +193,7 @@ export function AssistantProvider({
       screen: screenWithFilters(screenForPath(pathname), search ?? undefined),
       environment,
       userId,
+      workspaceName,
       composerRef,
       show: () => {
         setSheet(sheetWidth());
@@ -226,6 +232,7 @@ export function AssistantProvider({
       userId,
       width,
       working,
+      workspaceName,
     ],
   );
 
@@ -315,8 +322,12 @@ function AssistantPanel() {
   const { mode, width, limit } = control;
   // Keep the closed panel mounted and hidden so in-progress turns survive closing it.
   const closed = !control.open;
+  // The builder holds the open draft's title; elsewhere only the shell knows a subject's name,
+  // and a workspace screen would otherwise name its workspace by its id.
   const subject =
-    builder === undefined ? undefined : builder.draft.title[builder.draft.defaultLocale];
+    builder === undefined
+      ? control.workspaceName
+      : builder.draft.title[builder.draft.defaultLocale];
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     // inert removes background stops but does not wrap focus; keep explicit Tab wrapping inside the modal.

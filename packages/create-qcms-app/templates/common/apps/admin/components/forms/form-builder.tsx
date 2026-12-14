@@ -424,6 +424,10 @@ export function FormBuilder({
     if (refusedAccept !== undefined || saveHeld.current) {
       return Promise.resolve({ saved: false, message: t("agent.card.note.acceptUndecided") });
     }
+    // Before the token is registered, not through the render that follows: a timer armed by an
+    // edit made while the accept was in flight would otherwise save that edit under this token,
+    // writing the apply-draft row one revision before the proposal's own content.
+    autosave.cancelArmed();
     const superseded = pendingAccept.current;
     superseded?.settle({ saved: false, message: t("agent.card.note.unreachable") });
     let settle: (outcome: AcceptOutcome) => void = () => undefined;

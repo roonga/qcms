@@ -143,6 +143,13 @@ export const messages = {
   "shell.denied.recover": "Go to an area you can use",
   "shell.denied.myAccess": "See what you can access",
 
+  /** The boundary's own copy: name no cause the screen cannot know, and offer the one act that clears it. */
+  "shell.error.title": "This screen could not be loaded",
+  "shell.error.body":
+    "QCMS could not be reached, or it answered with an error. Nothing you were working on " +
+    "has been changed.",
+  "shell.error.retry": "Try again",
+
   /** Missing grants and missing data must remain indistinguishable in table cells. */
   "operations.table": "Forms you can operate",
   "operations.column.form": "Form",
