@@ -193,7 +193,7 @@ describe("what a move to the base would buy", () => {
       ]),
     );
     const rendered = renderWatch({ ...BASE_ARGUMENTS, rows: clear });
-    expect(rendered).toContain("the condition the instruction names");
+    expect(rendered).toContain("The condition the instruction names");
     expect(rendered).toContain("The wider count");
     expect(rendered).toContain("a decision owed");
     expect(rendered).toContain("`CVE-2026-5450`");
