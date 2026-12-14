@@ -27,6 +27,7 @@ export function SignInForm({
 }) {
   const [refusal, setRefusal] = useState<"error" | "throttled" | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const submit = useCallback((event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,14 +36,11 @@ export function SignInForm({
     setBusy(true);
     setRefusal(undefined);
 
-    // A refused attempt empties the password and takes focus back to it: the address is what
-    // the account keeps, the password is what it retypes.
+    // A refused attempt empties the password field and takes focus back to it: the address
+    // is what the account keeps, the password is what it retypes. Remounting is how, because
+    // the kit renders a controlled input and would write its own value back over the DOM.
     const refuse = (reason: "error" | "throttled"): void => {
-      const field = form.elements.namedItem("password");
-      if (field instanceof HTMLInputElement) {
-        field.value = "";
-        field.focus();
-      }
+      setAttempt((made) => made + 1);
       setRefusal(reason);
     };
 
@@ -85,11 +83,13 @@ export function SignInForm({
         isRequired
       />
       <TextField
+        key={attempt}
         name="password"
         type="password"
         label={passwordLabel}
         autoComplete="current-password"
-        defaultValue={defaultPassword}
+        defaultValue={attempt === 0 ? defaultPassword : ""}
+        autoFocus={attempt > 0}
         isRequired
       />
       <Button type="submit" variant="primary" size="md" isDisabled={busy}>
