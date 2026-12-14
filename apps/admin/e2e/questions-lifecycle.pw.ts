@@ -107,6 +107,11 @@ test("option ids survive a relabel and a reorder (exit criterion 2)", async ({ p
   const minted = await optionIds(page);
   expect(minted).toEqual(["opt_yes_always", "opt_no_never", "opt_green"]);
 
+  // The criterion is that the ID cell is never editable, so pin the absence of a control in it.
+  await expect(page.locator(".qcms-opt-cell--id input, .qcms-opt-cell--id textarea")).toHaveCount(
+    0,
+  );
+
   await fillStable(field(page, "Option 1 label"), "Crimson");
   expect(await optionIds(page)).toEqual(minted);
 
@@ -145,6 +150,22 @@ test("an abandoned ghost row consumes no option id (the minting ruling, 2026-08-
   await pendingRow(page).blur();
   await expect(pendingRow(page)).toHaveCount(0);
   expect(await optionIds(page)).toEqual(before);
+
+  // Abandoning with Enter mints nothing either, and the focus the row held goes somewhere a
+  // keyboard can carry on from rather than back to the document.
+  await page.getByRole("button", { name: "Add option" }).click();
+  await expect(pendingRow(page)).toBeFocused();
+  await pendingRow(page).press("Enter");
+  await expect(pendingRow(page)).toHaveCount(0);
+  expect(await optionIds(page)).toEqual(before);
+  await expect(page.getByRole("button", { name: "Add option" })).toBeFocused();
+
+  await page.locator('[data-option-index="1"] .qcms-opt-insert').first().click({ force: true });
+  await expect(pendingRow(page)).toBeFocused();
+  await pendingRow(page).press("Enter");
+  await expect(pendingRow(page)).toHaveCount(0);
+  expect(await optionIds(page)).toEqual(before);
+  await expect(field(page, "Option 2 label")).toBeFocused();
 
   await addOption(page, "Green");
   expect(await optionIds(page)).toEqual([...before, "opt_green"]);

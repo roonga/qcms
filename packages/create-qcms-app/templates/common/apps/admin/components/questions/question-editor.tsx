@@ -113,6 +113,18 @@ export function QuestionEditor({
     setDefinition((current) => ({ ...current, ...fields }));
   }
 
+  // Compose a panel's update onto the live document: a panel that spread its own render-captured
+  // props would drop one of two changes landing in the same tick.
+  function patchConstraints(update: (previous: ConstraintsView) => ConstraintsView): void {
+    setDefinition((current) => ({ ...current, constraints: update(current.constraints ?? {}) }));
+  }
+
+  function patchMessages(
+    update: (previous: ValidationMessagesView) => ValidationMessagesView,
+  ): void {
+    setDefinition((current) => ({ ...current, messages: update(current.messages ?? {}) }));
+  }
+
   const locale = useAppLocale();
   const panels = useMemo(
     () => questionPanels(definition, { withPreview: preview !== undefined, locale }),
@@ -238,6 +250,8 @@ export function QuestionEditor({
               }}
               onType={changeType}
               onPatch={patch}
+              onPatchConstraints={patchConstraints}
+              onPatchMessages={patchMessages}
               today={today}
             />
           </section>
@@ -277,6 +291,10 @@ interface PanelBodyProps {
   readonly onSlug: (next: string) => void;
   readonly onType: (next: QuestionType) => void;
   readonly onPatch: (fields: Partial<QuestionDefinitionView>) => void;
+  readonly onPatchConstraints: (update: (previous: ConstraintsView) => ConstraintsView) => void;
+  readonly onPatchMessages: (
+    update: (previous: ValidationMessagesView) => ValidationMessagesView,
+  ) => void;
   readonly today?: string | undefined;
 }
 
@@ -305,9 +323,7 @@ function PanelBody(props: PanelBodyProps) {
           issues={issues}
           isFrozen={isFrozen}
           today={props.today}
-          onChange={(constraints: ConstraintsView) => {
-            onPatch({ constraints });
-          }}
+          onChange={props.onPatchConstraints}
           onApplyFormat={(name) => {
             onPatch(withFormatPattern(definition, name));
           }}
@@ -319,9 +335,7 @@ function PanelBody(props: PanelBodyProps) {
           definition={definition}
           issues={issues}
           isFrozen={isFrozen}
-          onChange={(messages: ValidationMessagesView) => {
-            onPatch({ messages });
-          }}
+          onChange={props.onPatchMessages}
         />
       );
     case "booleanLabels":

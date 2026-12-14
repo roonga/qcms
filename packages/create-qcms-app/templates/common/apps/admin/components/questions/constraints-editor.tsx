@@ -38,7 +38,9 @@ interface PanelProps {
   // An engine code reads differently per type, so the panel's refusals need it.
   readonly type: QuestionType;
   readonly constraints: ConstraintsView;
-  readonly onChange: (constraints: ConstraintsView) => void;
+  // An updater, not a value: two controls changing in one tick would each spread the same
+  // render-captured constraints, and the later write would drop the earlier one.
+  readonly onChange: (update: (previous: ConstraintsView) => ConstraintsView) => void;
   readonly issues: ReadonlyMap<string, DefinitionIssue[]>;
   readonly isFrozen: boolean;
   readonly onApplyFormat?: ((name: FormatPatternName) => void) | undefined;
@@ -61,7 +63,6 @@ function ConstraintNumber({
   field,
   label,
   value,
-  constraints,
   onChange,
   issues,
   isFrozen,
@@ -79,7 +80,7 @@ function ConstraintNumber({
   readonly maxValue?: number;
   readonly formatOptions?: Intl.NumberFormatOptions;
   /* What else changes when this field does, for a constraint that excludes another. */
-  readonly patch?: (next: number | undefined) => ConstraintsView;
+  readonly patch?: (previous: ConstraintsView, next: number | undefined) => ConstraintsView;
 }) {
   return (
     <NumberField
@@ -93,7 +94,9 @@ function ConstraintNumber({
       {...fieldErrorProps(issues, `constraints.${field}`, type)}
       onChange={(next) => {
         const value = numberOrUndefined(next);
-        onChange(patch === undefined ? { ...constraints, [field]: value } : patch(value));
+        onChange((previous) =>
+          patch === undefined ? { ...previous, [field]: value } : patch(previous, value),
+        );
       }}
     />
   );
@@ -200,7 +203,7 @@ function PatternField({ constraints, onChange, issues, isFrozen, onApplyFormat }
           isDisabled={isFrozen}
           {...fieldErrorProps(issues, "constraints.pattern")}
           onChange={(next) => {
-            onChange({ ...constraints, pattern: next === "" ? undefined : next });
+            onChange((previous) => ({ ...previous, pattern: next === "" ? undefined : next }));
           }}
         />
       </FieldHelp>
@@ -332,8 +335,8 @@ function NumberPanel(props: PanelProps) {
           step={1}
           minValue={1}
           maxValue={6}
-          patch={(next) => ({
-            ...constraints,
+          patch={(previous, next) => ({
+            ...previous,
             decimalPlaces: next,
             ...(next === undefined ? {} : { integer: false }),
           })}
@@ -345,11 +348,11 @@ function NumberPanel(props: PanelProps) {
           isSelected={constraints.integer === true}
           isDisabled={isFrozen}
           onChange={(selected) => {
-            onChange({
-              ...constraints,
+            onChange((previous) => ({
+              ...previous,
               integer: selected,
               ...(selected ? { decimalPlaces: undefined } : {}),
-            });
+            }));
           }}
         />
       </div>
@@ -424,7 +427,7 @@ function DateBoundField({
   const relative = relativeBoundOf(value);
 
   function write(patch: Partial<ConstraintsView>): void {
-    onChange({ ...constraints, ...patch });
+    onChange((previous) => ({ ...previous, ...patch }));
   }
 
   const named = (control: MessageKey): string =>

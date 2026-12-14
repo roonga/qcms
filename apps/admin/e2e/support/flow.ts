@@ -122,6 +122,17 @@ export async function openAppearance(page: Page): Promise<void> {
   await expect(page.getByRole("dialog", { name: "Appearance" })).toBeVisible();
 }
 
+// High contrast is a chosen setting rather than a media query, so a suite that needs it presses
+// the control an operator would.
+export async function setHighContrast(page: Page, on: boolean): Promise<void> {
+  await openAppearance(page);
+  const toggle = page.getByRole("switch", { name: /High contrast/u });
+  if ((await toggle.isChecked()) !== on) await toggle.click();
+  await expect(toggle).toBeChecked({ checked: on });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Appearance" })).toBeHidden();
+}
+
 // The reachable sign-out control is a menu item; the fallback button is hidden while scripting runs.
 export async function signOut(page: Page): Promise<void> {
   await openMenu(accountTrigger(page));

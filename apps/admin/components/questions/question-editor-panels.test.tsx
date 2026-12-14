@@ -662,7 +662,8 @@ describe("saving again after a refusal", () => {
 
     const wire = editorForm().querySelector<HTMLInputElement>('input[name="definition"]');
     await waitFor(() => {
-      expect(JSON.parse(wire?.value ?? "{}").constraints).toMatchObject({ min: 0, max: 40 });
+      const sent = JSON.parse(wire?.value ?? "{}") as { readonly constraints?: unknown };
+      expect(sent.constraints).toMatchObject({ min: 0, max: 40 });
     });
   });
 });

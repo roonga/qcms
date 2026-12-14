@@ -31,7 +31,8 @@ export function MessagesEditor({
   readonly definition: QuestionDefinitionView;
   readonly issues: ReadonlyMap<string, DefinitionIssue[]>;
   readonly isFrozen: boolean;
-  readonly onChange: (messages: ValidationMessagesView) => void;
+  // An updater, not a value, for the reason the constraints panel takes one.
+  readonly onChange: (update: (previous: ValidationMessagesView) => ValidationMessagesView) => void;
 }) {
   const keys = authoredMessageKeys(definition);
   const messages = definition.messages ?? {};
@@ -53,7 +54,7 @@ export function MessagesEditor({
             isDisabled={isFrozen}
             {...fieldErrorProps(issues, `messages.${key}`)}
             onChange={(next) => {
-              onChange(withMessage(messages, key, next));
+              onChange((previous) => withMessage(previous, key, next));
             }}
           />
         ))}
