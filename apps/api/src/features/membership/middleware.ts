@@ -248,6 +248,33 @@ export function grantCheck(deps: Deps): MiddlewareHandler<ApiEnv> {
   };
 }
 
+/** Every workspace the caller reaches that allows the request, or a refusal if none does. */
+async function decideOverCallerWorkspaces(
+  deps: Deps,
+  input: {
+    readonly policy: RoutePolicy;
+    readonly userId: string;
+    readonly claim: boolean;
+    readonly request: AccessRequest;
+    readonly environment?: string;
+  },
+): Promise<GrantContext> {
+  const { policy, request, environment } = input;
+  const resolved = await resolveCallerWorkspaces(deps.databases.control, {
+    userId: input.userId,
+    claim: input.claim,
+  });
+  if (policy.anyOf !== undefined) return anyOfContext(policy, resolved, environment);
+
+  const workspaceIds = workspacesAllowing(resolved, request);
+  if (workspaceIds.length === 0) {
+    throw fail.refused(
+      decideAccess({ memberRole: undefined, grants: [], request }).reason ?? "Refused",
+    );
+  }
+  return { policy, workspaceIds, ...(environment === undefined ? {} : { environment }) };
+}
+
 // `undefined` means defer: nothing to authorise, so the handler raises its slice's own
 // refusal. Every other outcome is a context or a thrown refusal.
 async function decideRequest(
@@ -284,18 +311,13 @@ async function decideRequest(
   // A library list: the answer is a filter rather than a yes, and the handler narrows its
   // read to the resolved set.
   if (policy.workspace === "caller") {
-    const resolved = await resolveCallerWorkspaces(deps.databases.control, {
+    return decideOverCallerWorkspaces(deps, {
+      policy,
       userId: input.userId,
       claim,
+      request,
+      ...(environment === undefined ? {} : { environment }),
     });
-    if (policy.anyOf !== undefined) return anyOfContext(policy, resolved, environment);
-    const workspaceIds = workspacesAllowing(resolved, request);
-    if (workspaceIds.length === 0) {
-      throw fail.refused(
-        decideAccess({ memberRole: undefined, grants: [], request }).reason ?? "Refused",
-      );
-    }
-    return { policy, workspaceIds, ...(environment === undefined ? {} : { environment }) };
   }
 
   const where = await workspaceFor(deps, c, policy, path);
