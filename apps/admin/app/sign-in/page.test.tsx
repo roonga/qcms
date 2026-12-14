@@ -66,9 +66,10 @@ describe("a refused sign-in (issue 1088)", () => {
     expect(await screen.findByText("Those details did not match. Please try again.")).toBeTruthy();
     // The whole point: the address is still where it was typed.
     expect(email.value).toBe("someone@qcms.test");
-    // The password is not: it is emptied and takes focus, which is the retry.
-    expect(password.value).toBe("");
-    expect(document.activeElement).toBe(password);
+    // The password is not: the field is remounted empty and takes focus, which is the retry.
+    const retry = screen.getByLabelText<HTMLInputElement>(/password/i);
+    expect(retry.value).toBe("");
+    expect(document.activeElement).toBe(retry);
     expect(refuse).toHaveBeenCalledTimes(1);
   });
 
