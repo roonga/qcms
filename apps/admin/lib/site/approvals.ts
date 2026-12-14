@@ -12,6 +12,21 @@ export const APPROVAL_REQUESTS_PATH = "/site/approval-requests";
 export const APPROVAL_SCOPES = ["site", "workspace"] as const;
 export type ApprovalScope = (typeof APPROVAL_SCOPES)[number];
 
+/**
+ * The kinds this list carries, in scope order. A held publish is approved on its form, so it
+ * is neither listed nor offered here, and the API refuses it as a filter value.
+ */
+export const APPROVAL_REQUEST_KINDS = [
+  "promote",
+  "demote",
+  "disable",
+  "reset",
+  "self-grant",
+  "second-approval-off",
+  "move-form",
+] as const;
+export type ApprovalRequestKind = (typeof APPROVAL_REQUEST_KINDS)[number];
+
 /** A request as Site configuration reads it: a site request, or one held in a named workspace. */
 export interface SiteApprovalRequest extends ApprovalRequest {
   readonly scope: ApprovalScope;
@@ -31,6 +46,7 @@ export const APPROVAL_PAGE_SIZE = 50;
 export interface ApprovalFilters {
   readonly scope: ApprovalScope | undefined;
   readonly status: ApprovalStatus | undefined;
+  readonly kind: ApprovalRequestKind | undefined;
   readonly page: number;
   readonly activeCount: number;
 }
@@ -47,16 +63,20 @@ export function readApprovalFilters(params: SearchParams): ApprovalFilters {
   const rawStatus = first(params["status"]);
   const status =
     rawStatus === "all" ? undefined : (APPROVAL_STATUSES.find((s) => s === rawStatus) ?? "pending");
+  const kind = APPROVAL_REQUEST_KINDS.find((entry) => entry === first(params["kind"]));
   const requested = Number(first(params["page"]));
   const page = Number.isInteger(requested) && requested >= 1 && requested <= 9999 ? requested : 1;
-  const activeCount = [scope !== undefined, status !== "pending"].filter(Boolean).length;
-  return { scope, status, page, activeCount };
+  const activeCount = [scope !== undefined, status !== "pending", kind !== undefined].filter(
+    Boolean,
+  ).length;
+  return { scope, status, kind, page, activeCount };
 }
 
 function filterParams(filters: ApprovalFilters): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.scope !== undefined) params.set("scope", filters.scope);
   if (filters.status !== "pending") params.set("status", filters.status ?? "all");
+  if (filters.kind !== undefined) params.set("kind", filters.kind);
   return params;
 }
 
@@ -65,6 +85,7 @@ export function approvalRequestsQuery(filters: ApprovalFilters): string {
   const params = new URLSearchParams();
   if (filters.scope !== undefined) params.set("scope", filters.scope);
   if (filters.status !== undefined) params.set("status", filters.status);
+  if (filters.kind !== undefined) params.set("kind", filters.kind);
   if (filters.page > 1) params.set("page", String(filters.page));
   const query = params.toString();
   return query === "" ? "" : `?${query}`;
@@ -149,6 +170,20 @@ const STATUS_LABELS: Readonly<Record<ApprovalStatus, MessageKey>> = {
 
 export function approvalStatusLabel(status: ApprovalStatus): string {
   return t(STATUS_LABELS[status]);
+}
+
+const KIND_LABELS: Readonly<Record<ApprovalRequestKind, MessageKey>> = {
+  promote: "site.requests.kind.promote",
+  demote: "site.requests.kind.demote",
+  disable: "site.requests.kind.disable",
+  reset: "site.requests.kind.reset",
+  "self-grant": "site.requests.kind.selfGrant",
+  "second-approval-off": "site.requests.kind.secondApprovalOff",
+  "move-form": "site.requests.kind.moveForm",
+};
+
+export function approvalKindLabel(kind: ApprovalRequestKind): string {
+  return t(KIND_LABELS[kind]);
 }
 
 const DECISION_ERRORS: Readonly<Record<string, MessageKey>> = {

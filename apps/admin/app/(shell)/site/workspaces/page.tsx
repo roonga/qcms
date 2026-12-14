@@ -7,8 +7,9 @@ import { loadSiteScreen } from "@/components/site/site-screen";
 import { t } from "@/lib/i18n/en";
 import { workspaceHref } from "@/lib/membership/sections";
 import { pageMetadata } from "@/lib/page-title";
+import { appLocale } from "@/lib/server/config";
 import { listWorkspaces } from "@/lib/server/membership";
-import { NEW_WORKSPACE_PATH } from "@/lib/site/workspaces";
+import { administratorNames, NEW_WORKSPACE_PATH } from "@/lib/site/workspaces";
 
 export function generateMetadata(): Metadata {
   return pageMetadata(t("site.workspaces.title"));
@@ -22,6 +23,7 @@ export default async function WorkspacesListPage() {
   const rows = workspaces.ok
     ? [...workspaces.data].sort((left, right) => left.name.localeCompare(right.name, "en"))
     : [];
+  const locale = appLocale();
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -62,6 +64,7 @@ export default async function WorkspacesListPage() {
                 <th scope="col" className="qcms-cell--num">
                   {t("membership.allWorkspaces.column.questions")}
                 </th>
+                <th scope="col">{t("membership.allWorkspaces.column.administrators")}</th>
               </tr>
             </thead>
             <tbody>
@@ -88,6 +91,9 @@ export default async function WorkspacesListPage() {
                   </th>
                   <td className="qcms-cell--num">{workspace.forms}</td>
                   <td className="qcms-cell--num">{workspace.questions}</td>
+                  <td data-testid="qcms-all-workspaces-administrators">
+                    {administratorNames(workspace.administrators, locale)}
+                  </td>
                 </tr>
               ))}
             </tbody>

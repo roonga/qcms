@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Alert } from "@/components/kit";
+import { OperatorDay } from "@/components/operator-time";
 import { AccountActions } from "@/components/site/account-actions";
 import { AccountStatusTag, loadSiteScreen } from "@/components/site/site-screen";
 import { t } from "@/lib/i18n/en";
@@ -114,6 +115,19 @@ export default async function AccountPage({
           </dt>
           <dd>{subject.siteAdministrator ? t("site.accounts.yes") : t("site.accounts.no")}</dd>
         </div>
+        {subject.status === "unclaimed" && subject.linkSentAt !== null && (
+          <div className="flex flex-col gap-1" data-testid="qcms-account-link-sent">
+            <dt className="text-sm text-(--color-text-muted)">{t("site.accounts.linkSent")}</dt>
+            <dd>
+              <OperatorDay iso={subject.linkSentAt} />
+              {subject.linkDelivery === "undeliverable" && (
+                <span className="block text-sm text-(--color-text-muted)">
+                  {t("site.accounts.linkUndeliverable")}
+                </span>
+              )}
+            </dd>
+          </div>
+        )}
       </dl>
 
       <section aria-labelledby="qcms-account-holds" className="flex min-w-0 flex-col gap-3">
