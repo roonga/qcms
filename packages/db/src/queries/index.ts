@@ -89,6 +89,7 @@ export {
   getWorkspaceForShare,
   getWorkspaceForUpdate,
   lockSharedAndWorkspace,
+  lockWorkspacesForShare,
   getWorkspaceBySlug,
   getSharedWorkspace,
   setWorkspaceShared,

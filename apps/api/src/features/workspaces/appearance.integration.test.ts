@@ -1494,10 +1494,18 @@ describe(
   },
 );
 
+async function storedLogoCount(): Promise<number> {
+  const { rows } = await testDb.client.query<{ n: string }>(
+    "select count(*) as n from appearance_logos",
+  );
+  return Number(rows[0]?.n ?? "-1");
+}
+
 describe("a theme write racing an archive of its workspace", () => {
   it("refuses the logo upload and stores no logo when the archive commits while it waits", async () => {
     const workspaceId = await newWorkspace("logo-archive-race");
     const themeId = await createTheme(workspaceId, "Race", "#0f766e");
+    const before = await storedLogoCount();
 
     const refused = await whileHolding(
       testDb,
@@ -1507,6 +1515,9 @@ describe("a theme write racing an archive of its workspace", () => {
 
     expect(refused.status).toBe(409);
     expect(await codeOf(refused)).toBe("WORKSPACE_ARCHIVED");
+    expect(await storedLogoCount()).toBe(before);
+    const [theme] = await listWorkspaceThemes(testDb.db, workspaceId);
+    expect(theme?.logoKey ?? null).toBeNull();
   });
 
   it("refuses a theme create into a workspace archived while the create waited", async () => {

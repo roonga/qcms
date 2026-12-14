@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
+  archiveWorkspace,
   createAccessGroup,
+  getApprovalRequest,
   getWorkspace,
   insertApprovalRequest,
   listAccessAudit,
@@ -25,6 +27,7 @@ import {
   makeDeps,
   seedAdminSession,
   validEnv,
+  whileHolding,
 } from "../../test-support.js";
 import { argumentsDigest, signProposalToken } from "../agent/proposal-token.js";
 import { registerAgentProvenance } from "../agent/provenance-mount.js";
@@ -391,6 +394,24 @@ describe("turning second approval off (criteria 36, 37, 42, 43, 46, 47)", () => 
     expect(rows.map((row) => row.detail).join(" | ")).toContain(
       `value=false request=${requestId} approver=${b.userId}`,
     );
+  });
+
+  it("refuses an approval whose workspace was archived while the approval waited", async () => {
+    const { workspaceId, a, b } = await ruledWorkspace();
+    const held = await setSwitch(a, workspaceId, false);
+    expect(held.status).toBe(202);
+    const requestId = await requestIdOf(held);
+
+    const refused = await whileHolding(
+      testDb,
+      (tx) => archiveWorkspace(tx, workspaceId, new Date()),
+      () => decide(b, workspaceId, requestId, "approve"),
+    );
+
+    expect(refused.status, await refused.clone().text()).toBe(409);
+    expect(await codeOf(refused)).toBe("WORKSPACE_ARCHIVED");
+    expect(await switchOf(workspaceId)).toBe(true);
+    expect((await getApprovalRequest(testDb.db, requestId))?.status).toBe("pending");
   });
 
   it("takes a Site administrator who is not the requester, and refuses one who is", async () => {

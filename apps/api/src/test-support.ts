@@ -367,16 +367,20 @@ export function builderTurnContext(
 
 export type { MountFlags };
 
-// Bounded well under a test's own 5s timeout, so a request that never waits fails with the
-// reason below rather than with the timeout. The green path takes about two polls.
+/** Elapsed rather than counted, so a slow poll cannot push the red path past the 5s timeout. */
+const BLOCKED_WAIT_MS = 2_000;
+
+// The green path waits about two polls; only a request that never waits spends the budget,
+// and it has to fail with the reason below rather than with a test's own timeout.
 async function untilBlocked(testDb: TestDb): Promise<void> {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
+  const deadline = Date.now() + BLOCKED_WAIT_MS;
+  do {
     const { rows } = await testDb.client.query<{ n: string }>(
       "select count(*) as n from pg_locks where not granted",
     );
     if (Number(rows[0]?.n ?? "0") > 0) return;
     await new Promise((resolve) => setTimeout(resolve, 25));
-  }
+  } while (Date.now() < deadline);
   throw new Error("the request never waited on the held lock");
 }
 

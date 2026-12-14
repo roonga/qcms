@@ -15,10 +15,11 @@ all served paths, and with no policy row each is refused rather than served unch
 Creating a form or a question resolved its workspace outside the transaction, so an object
 inserted after the archive handler's blocker read could leave an archived workspace owning
 it. Both creates now take the workspace row `FOR SHARE` in their own transaction, as the
-move paths do. Six more writes that read the archive state without the lock take it the same
+move paths do. Five more writes that read the archive state without the lock take it the same
 way: the theme logo upload, the workspace settings write and a workspace approval inside the
-transaction each already had, and creating or updating a theme in a transaction each now has
-(issue #1381).
+transaction each already had, and creating or updating a theme in a transaction each now has.
+Approving a held form move takes the source and the destination in the id order the shared
+marking locks workspaces in, so the two cannot deadlock (issue #1381).
 
 Every mutating admin route now declares the kind of audit row it writes, or is named in the
 test's reviewed list of routes that write none, so a route that audits cannot be left out of

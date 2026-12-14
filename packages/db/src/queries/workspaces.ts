@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { FormId } from "@roonga/qcms-core";
 
@@ -131,6 +131,23 @@ export async function lockSharedAndWorkspace(
     .where(or(eq(authOrganization.isShared, true), eq(authOrganization.id, workspaceId)))
     .orderBy(asc(authOrganization.id))
     .for("update");
+}
+
+/**
+ * The named workspaces, locked `FOR SHARE` in id order, so an act that ends up holding two
+ * of them takes them in the order {@link lockSharedAndWorkspace} does and the two cannot
+ * deadlock. One statement, so the order is the database's own. Call inside a transaction.
+ */
+export async function lockWorkspacesForShare(
+  exec: Executor,
+  workspaceIds: readonly string[],
+): Promise<readonly WorkspaceRow[]> {
+  return exec
+    .select(workspaceColumns)
+    .from(authOrganization)
+    .where(inArray(authOrganization.id, [...workspaceIds]))
+    .orderBy(asc(authOrganization.id))
+    .for("share");
 }
 
 /** The installation's shared workspace. Having none marked is a legal state. */

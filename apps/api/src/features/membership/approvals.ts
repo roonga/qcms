@@ -10,6 +10,7 @@ import {
   listActiveAdministratorsFor,
   listApprovalRequests,
   lockWorkspaceMembership,
+  lockWorkspacesForShare,
   type AccessGroupRow,
   type ApprovalRequestRow,
   type Executor,
@@ -304,6 +305,11 @@ export async function approveWorkspaceRequest(
     // than that they administer this one: anybody holding it may ask for one.
     if (request.kind !== "move-form" && !administrators.includes(request.requestedBy)) {
       throw workspaceRequestFailures.requesterNotAdministrator();
+    }
+    // A move approval ends up holding the destination too, from `moveLapse` below, so both
+    // rows are taken here in the id order the shared marking locks workspaces in.
+    if (request.kind === "move-form") {
+      await lockWorkspacesForShare(tx, [input.workspaceId, destinationOf(request)]);
     }
     const workspace = await requireOpenWorkspaceForShare(tx, input.workspaceId);
 

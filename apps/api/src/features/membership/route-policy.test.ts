@@ -552,20 +552,22 @@ describe("matching a request to a row", () => {
 
 describe("what the grant check will read as middleware", () => {
   // The check reads an `ALL` match at a wildcard template as middleware and lets the router
-  // answer. A handler registered that way would be served with no grant check, which no
-  // rule the check can apply would catch, so the registrations themselves are the guard.
-  const ADMIN_MIDDLEWARE: readonly string[] = [
-    // The admin group's own middleware, each mounted with `use("*")`: the session gate, the
-    // environment, this check and the agent provenance reader.
-    "/admin/*",
+  // answer, so a handler registered that way is served with no grant check and no rule the
+  // check can apply would catch it. Counted rather than listed: a second handler at
+  // `/admin/*` is the case a list of paths cannot tell from the middleware already there.
+  const ADMIN_ALL_HANDLERS: Readonly<Record<string, number>> = {
+    // `use("*")` each: the internal-token gate, the session gate, the request environment,
+    // this check, and the agent provenance reader's pair.
+    "/admin/*": 6,
     // Rate limiters at a concrete path, which the check reads as routed and refuses.
-    "/admin/assist",
-    "/admin/forms/:id/draft/assist",
-    "/admin/forms/:id/draft/proposed/card",
-    "/admin/workspaces/:id/themes/derive",
-  ];
+    "/admin/assist": 1,
+    "/admin/forms/:id/draft/assist": 1,
+    "/admin/forms/:id/draft/proposed/card": 1,
+    // One derive limiter per key, per user and per workspace.
+    "/admin/workspaces/:id/themes/derive": 2,
+  };
 
-  it("registers no admin handler at an `ALL` wildcard the check cannot see", () => {
+  it("mounts exactly the `ALL` handlers named here and no others", () => {
     const deps = makeDeps({
       env: validEnv({
         QCMS_FLAG_AGENT_AUTHORING: "fake",
@@ -581,16 +583,17 @@ describe("what the grant check will read as middleware", () => {
       },
     );
 
-    const unknown = app.routes
-      .filter((route) => route.method === "ALL" && route.path.startsWith("/admin"))
-      .map((route) => route.path)
-      .filter((path) => !ADMIN_MIDDLEWARE.includes(path));
+    const counted: Record<string, number> = {};
+    for (const route of app.routes) {
+      if (route.method !== "ALL" || !route.path.startsWith("/admin")) continue;
+      counted[route.path] = (counted[route.path] ?? 0) + 1;
+    }
 
     expect(
-      [...new Set(unknown)],
-      "an admin path is registered as `ALL`, which the grant check reads as middleware " +
-        "wherever the template is a wildcard. Register the handler with its own method, " +
-        "or add the path here once it is confirmed to serve nothing.",
-    ).toEqual([]);
+      counted,
+      "the admin group's `ALL` handlers have changed. The grant check reads an `ALL` match " +
+        "at a wildcard template as middleware, so register a handler with its own method, " +
+        "or update the count here once the new one is confirmed to serve nothing.",
+    ).toEqual(ADMIN_ALL_HANDLERS);
   });
 });
