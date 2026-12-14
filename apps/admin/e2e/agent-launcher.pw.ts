@@ -483,51 +483,98 @@ test("clamps the remembered width to the space the content column leaves (issue 
   await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
 });
 
+const DOCK_SCREENS: readonly string[] = [
+  "/operations",
+  "/questions",
+  "/forms",
+  `/forms/${FORM_ID}`,
+  `/forms/${FORM_ID}/versions`,
+  "/settings",
+  `/workspaces/${WORKSPACE_ID}/members`,
+];
+
+async function withSidebarCookie(page: Page, value: string): Promise<void> {
+  await page
+    .context()
+    .addCookies([
+      { name: SIDEBAR_COOKIE, value, domain: "localhost", path: "/", sameSite: "Lax" as const },
+    ]);
+}
+
+/** The window's own edge and the right edge of the dock's controls, which must stay inside it. */
+async function dockEdges(
+  page: Page,
+): Promise<{ readonly controls: number; readonly window: number }> {
+  return page.evaluate(() => ({
+    controls: Math.round(
+      document.querySelector(".qcms-assistant__controls")?.getBoundingClientRect().right ?? 0,
+    ),
+    window: document.documentElement.clientWidth,
+  }));
+}
+
 test("keeps the open dock inside the window on every kind of screen (issue #1476)", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   // The widest the operator can remember, so each width is checked against a panel asking for
   // more room than it has.
   await withPanelCookie(page, "open:560");
 
-  const screens: readonly string[] = [
-    "/operations",
-    "/questions",
-    "/forms",
-    `/forms/${FORM_ID}`,
-    `/forms/${FORM_ID}/versions`,
-    "/settings",
-    `/workspaces/${WORKSPACE_ID}/members`,
-  ];
+  for (const rail of ["shown", "hidden"]) {
+    await withSidebarCookie(page, rail);
+    for (const width of [1023, 1025, WIDE]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of DOCK_SCREENS) {
+        const where = `${path} at ${String(width)} with the rail ${rail}`;
+        await page.goto(path);
+        // Read once, before the hold effect can settle it: a load with the dock already open
+        // must lay out as it does after a click, not only once hydration lands.
+        expect
+          .soft(await sideways(page), `${where} scrolls sideways on the paint`)
+          .toBeLessThanOrEqual(0);
 
-  for (const width of [1023, 1025, WIDE]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const path of screens) {
-      await page.goto(path);
-      await waitForHydration(page);
-      await expect(panel(page)).toBeVisible();
+        await waitForHydration(page);
+        await expect(panel(page)).toBeVisible();
+        await expect
+          .poll(() => sideways(page), { message: `${where} scrolls sideways` })
+          .toBeLessThanOrEqual(0);
+        const edges = await dockEdges(page);
+        expect
+          .soft(edges.controls, `${where} puts the dock's controls past the window`)
+          .toBeLessThanOrEqual(edges.window);
+      }
+    }
+  }
+});
 
-      await expect
-        .poll(() => sideways(page), { message: `${path} at ${String(width)} scrolls sideways` })
-        .toBeLessThanOrEqual(0);
-      const controls = await page.evaluate(() => {
-        const node = document.querySelector(".qcms-assistant__controls");
-        return node === null
-          ? undefined
-          : {
-              right: Math.round(node.getBoundingClientRect().right),
-              edge: document.documentElement.clientWidth,
-            };
-      });
-      expect(controls, `${path} at ${String(width)} draws the dock's controls`).toBeDefined();
-      expect
-        .soft(
-          controls?.right ?? 0,
-          `${path} at ${String(width)} pushes the dock's controls past the window`,
-        )
-        .toBeLessThanOrEqual(controls?.edge ?? 0);
+test("lays the open dock out from the server's own markup, before any hydration (issue #1476)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await withPanelCookie(page, "open:400");
+  // No client bundle at all, so the rail hold cannot run: what is left is the layout the
+  // operator sees on the first paint of every load.
+  await page.route("**/_next/static/chunks/**", (route) => route.abort());
+
+  for (const rail of ["shown", "hidden"]) {
+    await withSidebarCookie(page, rail);
+    for (const width of [1023, 1025, WIDE]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ["/operations", `/workspaces/${WORKSPACE_ID}/members`]) {
+        const where = `${path} at ${String(width)} with the rail ${rail}`;
+        await page.goto(path);
+        await expect(panel(page)).toBeVisible();
+        expect
+          .soft(await sideways(page), `${where} scrolls sideways unhydrated`)
+          .toBeLessThanOrEqual(0);
+        const edges = await dockEdges(page);
+        expect
+          .soft(edges.controls, `${where} puts the dock's controls past the window unhydrated`)
+          .toBeLessThanOrEqual(edges.window);
+      }
     }
   }
 });
