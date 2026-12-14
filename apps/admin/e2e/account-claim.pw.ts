@@ -144,8 +144,12 @@ test("the spent link is refused on a second use", async ({ page }) => {
 });
 
 test("a factor-only reset asks for the password the account kept, once", async ({ page }) => {
-  // The path the message carries, hint and all: the screen reads the form from the link.
-  const { claimPath } = await claimLinkFor(EMAIL, { purpose: "reset" });
+  // Its own account: a reset returns one to unclaimed, which would take the shared account
+  // out from under the tests that follow. The path is the one the message carries, hint and
+  // all, so the screen reads its form from the link rather than from any server.
+  const email = uniqueAdminEmail("claimreset");
+  await createTestAdmin(email);
+  const { claimPath } = await claimLinkFor(email, { purpose: "reset" });
   await page.goto(claimPath);
 
   await expect(
