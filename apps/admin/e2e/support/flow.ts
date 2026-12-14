@@ -127,7 +127,8 @@ export async function openAppearance(page: Page): Promise<void> {
 export async function setHighContrast(page: Page, on: boolean): Promise<void> {
   await openAppearance(page);
   const toggle = page.getByRole("switch", { name: /High contrast/u });
-  if ((await toggle.isChecked()) !== on) await toggle.click();
+  // React Aria hides a switch's input inside its label, so the label is the pointer target.
+  if ((await toggle.isChecked()) !== on) await toggle.locator("xpath=ancestor::label[1]").click();
   await expect(toggle).toBeChecked({ checked: on });
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Appearance" })).toBeHidden();
