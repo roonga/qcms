@@ -1,3 +1,4 @@
+import { normalizeRecoveryCode } from "@/lib/recovery-code-entry";
 import { verifyBackupCode } from "@/lib/server/auth-api";
 import {
   authRefused,
@@ -17,7 +18,7 @@ export async function POST(request: Request): Promise<Response> {
   const code = formField(await request.formData(), "code");
   if (code === undefined) return redirectWithGenericFailure("/two-factor/recovery");
 
-  const verified = await verifyBackupCode(request.headers, code);
+  const verified = await verifyBackupCode(request.headers, normalizeRecoveryCode(code));
 
   if (authRefused(verified)) {
     return redirectWithGenericFailure(
