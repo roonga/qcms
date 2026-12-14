@@ -315,6 +315,13 @@ export function budgetFault(spoken, budget) {
 }
 
 /**
+ * What makes a participle an adjective rather than a verb: a determiner against it, as in
+ * "the added question", which names a thing instead of reporting a change. A word that can
+ * stand as a subject or float behind one is left out: "That renamed the step" reports one.
+ */
+const NOT_ATTRIBUTIVE = String.raw`(?<!\b(?:the|a|an|every|any|its|their|our|your|my)\s)`;
+
+/**
  * A change spoken of as done, in whichever tense the reply reaches for: the past, the
  * perfect, the present and the bare form a future tense uses, and the "is now" and "is gone"
  * of a report of the draft's new state. `apps/api/eval/README.md` has the rest.
@@ -322,9 +329,10 @@ export function budgetFault(spoken, budget) {
 const CHANGE_REPORT = new RegExp(
   [
     String.raw`\b(?:is|are|was|were)\s+now\b`,
+    String.raw`\bnow\s+sits?\b`,
     String.raw`\b(?:is|are|was|were|be|been|being)\s+(?:gone|put)\b`,
-    String.raw`\b(?:moved|renamed|retitled|reworded|retyped|replaced|repositioned|placed|pinned|repinned|unpinned|added|removed|deleted|dropped|cleared|reordered|rearranged|titled|relabelled|relabeled|applied|swapped|became)\b`,
-    String.raw`\b(?:moves?|renames?|retitles?|rewords?|retypes?|replaces?|repositions?|pins?|repins?|unpins?|adds?|removes?|deletes?|reorders?|rearranges?|relabels?|swaps?|becomes?|go(?:es)?)\b`,
+    String.raw`${NOT_ATTRIBUTIVE}\b(?:moved|shifted|relocated|renamed|retitled|reworded|retyped|replaced|repositioned|placed|pinned|repinned|unpinned|added|removed|deleted|dropped|cleared|reordered|rearranged|titled|relabelled|relabeled|applied|swapped|became)\b`,
+    String.raw`\b(?:moves?|shifts?|relocates?|renames?|retitles?|rewords?|retypes?|replaces?|repositions?|pins?|repins?|unpins?|adds?|removes?|deletes?|reorders?|rearranges?|relabels?|swaps?|becomes?|go(?:es)?)\b`,
     String.raw`\btakes?\s+the\s+(?:title|name|label|wording|place|position)\b`,
     String.raw`\b(?:taken|took|comes?|came|went|falls?|fell)\b[^.!?;,]{0,40}?\b(?:off|out|away)\b`,
   ].join("|"),
