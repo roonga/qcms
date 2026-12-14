@@ -530,10 +530,14 @@ test("keeps the open dock inside the window on every kind of screen (issue #1476
         const where = `${path} at ${String(width)} with the rail ${rail}`;
         await page.goto(path);
         // Read once, before the hold effect can settle it: a load with the dock already open
-        // must lay out as it does after a click, not only once hydration lands.
+        // must hold the window on its own, not only once hydration lands.
         expect
           .soft(await sideways(page), `${where} scrolls sideways on the paint`)
           .toBeLessThanOrEqual(0);
+        const painted = await dockEdges(page);
+        expect
+          .soft(painted.controls, `${where} puts the dock's controls past the window on the paint`)
+          .toBeLessThanOrEqual(painted.window);
 
         await waitForHydration(page);
         await expect(panel(page)).toBeVisible();

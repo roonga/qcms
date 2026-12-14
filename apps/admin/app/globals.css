@@ -4250,13 +4250,19 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   grid-row: 1 / span 2;
 }
 @variant sidebar {
+  /* The rail takes what the content column and the dock leave it, down to nothing. The hold that
+     takes its track away below the wide layouts is a client effect, so a paint with the dock
+     already open would otherwise keep a track there is no room for. */
   .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
-    grid-template-columns: var(--admin-rail-w) minmax(var(--bp-compact), 1fr) minmax(0, auto);
+    grid-template-columns:
+      minmax(0, var(--admin-rail-w))
+      minmax(var(--bp-compact), 1fr)
+      minmax(0, auto);
   }
   :root[data-sidebar="hidden"]
     .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
     grid-template-columns:
-      var(--admin-rail-collapsed-w)
+      minmax(0, var(--admin-rail-collapsed-w))
       minmax(var(--bp-compact), 1fr)
       minmax(0, auto);
   }
@@ -4267,20 +4273,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   .qcms-shell-body:has(> .qcms-rail) > .qcms-assistant[data-mode="dock"] {
     grid-column: 3;
     grid-row: 1 / span 2;
-  }
-}
-/* The hold above is set by a client effect, so a load with the dock already open paints a rail
-   track the effect is about to take away, and the rail, the content minimum and the dock together
-   are wider than the window. The band is the one the effect reads, so the paint already agrees. */
-@media (min-width: 1024px) and (max-width: 1279.9px) {
-  .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])),
-  :root[data-sidebar="hidden"]
-    .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
-    grid-template-columns: 0 minmax(var(--bp-compact), 1fr) minmax(0, auto);
-  }
-  .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden]))
-    > .qcms-rail {
-    display: none;
   }
 }
 /* Remove the grid item's automatic content minimum so wide tables scroll inside their box rather than
