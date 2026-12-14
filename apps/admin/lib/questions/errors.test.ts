@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { fieldError, issuesByField, messageForCode, unplacedIssues } from "./errors.ts";
+import {
+  fieldError,
+  fieldErrorProps,
+  issuesByField,
+  messageForCode,
+  unplacedIssues,
+} from "./errors.ts";
 import type { DefinitionIssue } from "./types.ts";
 
 const API_CODES = [
@@ -72,6 +78,19 @@ describe("issue placement", () => {
       "MIN_ABOVE_MAX",
       "INVALID_QUESTION_DEFINITION",
     ]);
+  });
+
+  it("marks a refused field in the ARIA encoding, never on its native validity", () => {
+    const byField = issuesByField(issues);
+    expect(fieldErrorProps(byField, "constraints.min")).toEqual({
+      isInvalid: true,
+      errorMessage: "min is above max",
+      validationBehavior: "aria",
+    });
+  });
+
+  it("leaves a field with nothing refused on the control's own behaviour", () => {
+    expect(fieldErrorProps(issuesByField(issues), "constraints.max")).toEqual({});
   });
 
   it("keeps several issues on one field without losing any", () => {

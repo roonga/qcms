@@ -107,6 +107,11 @@ test("option ids survive a relabel and a reorder (exit criterion 2)", async ({ p
   const minted = await optionIds(page);
   expect(minted).toEqual(["opt_yes_always", "opt_no_never", "opt_green"]);
 
+  // The criterion is that the ID cell is never editable, so pin the absence of a control in it.
+  await expect(page.locator(".qcms-opt-cell--id input, .qcms-opt-cell--id textarea")).toHaveCount(
+    0,
+  );
+
   await fillStable(field(page, "Option 1 label"), "Crimson");
   expect(await optionIds(page)).toEqual(minted);
 
@@ -145,6 +150,20 @@ test("an abandoned ghost row consumes no option id (the minting ruling, 2026-08-
   await pendingRow(page).blur();
   await expect(pendingRow(page)).toHaveCount(0);
   expect(await optionIds(page)).toEqual(before);
+
+  await page.getByRole("button", { name: "Add option" }).click();
+  await expect(pendingRow(page)).toBeFocused();
+  await pendingRow(page).press("Enter");
+  await expect(pendingRow(page)).toHaveCount(0);
+  expect(await optionIds(page)).toEqual(before);
+  await expect(page.getByRole("button", { name: "Add option" })).toBeFocused();
+
+  await page.locator('[data-option-index="1"] .qcms-opt-insert').first().click({ force: true });
+  await expect(pendingRow(page)).toBeFocused();
+  await pendingRow(page).press("Enter");
+  await expect(pendingRow(page)).toHaveCount(0);
+  expect(await optionIds(page)).toEqual(before);
+  await expect(field(page, "Option 2 label")).toBeFocused();
 
   await addOption(page, "Green");
   expect(await optionIds(page)).toEqual([...before, "opt_green"]);
@@ -563,7 +582,16 @@ test("a consent draft previews before and after the agreement is written", async
 
   await openPanel(page, "booleanLabels");
   await fillStable(field(page, t("questions.consentLabel.yes")), "I agree to the terms");
+  // The first save's sentence is still on screen, so waiting for it again proves nothing: this
+  // save is awaited by its own post.
+  const written = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.ok() &&
+      response.url().includes(questionIdFor("consent")),
+  );
   await page.getByRole("button", { name: "Save draft" }).click();
+  await written;
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
   await openPanel(page, "preview");

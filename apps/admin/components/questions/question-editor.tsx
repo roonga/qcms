@@ -29,7 +29,7 @@ import {
   optionalProp,
   unplacedIssues,
 } from "@/lib/questions/errors";
-import { withFormatPattern } from "@/lib/questions/format-patterns";
+import { type FormatPatternName, withFormatPattern } from "@/lib/questions/format-patterns";
 import {
   DEFAULT_QUESTION_PANEL,
   firstPanelWithIssue,
@@ -111,6 +111,14 @@ export function QuestionEditor({
 
   function patch(fields: Partial<QuestionDefinitionView>): void {
     setDefinition((current) => ({ ...current, ...fields }));
+  }
+
+  function patchConstraints(update: (previous: ConstraintsView) => ConstraintsView): void {
+    setDefinition((current) => ({ ...current, constraints: update(current.constraints ?? {}) }));
+  }
+
+  function applyFormat(name: FormatPatternName): void {
+    setDefinition((current) => ({ ...current, ...withFormatPattern(current, name) }));
   }
 
   const locale = useAppLocale();
@@ -238,6 +246,8 @@ export function QuestionEditor({
               }}
               onType={changeType}
               onPatch={patch}
+              onPatchConstraints={patchConstraints}
+              onApplyFormat={applyFormat}
               today={today}
             />
           </section>
@@ -277,6 +287,8 @@ interface PanelBodyProps {
   readonly onSlug: (next: string) => void;
   readonly onType: (next: QuestionType) => void;
   readonly onPatch: (fields: Partial<QuestionDefinitionView>) => void;
+  readonly onPatchConstraints: (update: (previous: ConstraintsView) => ConstraintsView) => void;
+  readonly onApplyFormat: (name: FormatPatternName) => void;
   readonly today?: string | undefined;
 }
 
@@ -305,12 +317,8 @@ function PanelBody(props: PanelBodyProps) {
           issues={issues}
           isFrozen={isFrozen}
           today={props.today}
-          onChange={(constraints: ConstraintsView) => {
-            onPatch({ constraints });
-          }}
-          onApplyFormat={(name) => {
-            onPatch(withFormatPattern(definition, name));
-          }}
+          onChange={props.onPatchConstraints}
+          onApplyFormat={props.onApplyFormat}
         />
       );
     case "messages":

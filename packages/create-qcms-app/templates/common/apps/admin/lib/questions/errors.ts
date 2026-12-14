@@ -73,15 +73,18 @@ export function fieldError(
   return issue === undefined ? undefined : messageForIssue(issue, type);
 }
 
-// Omit optional props rather than assigning undefined under exactOptionalPropertyTypes.
-// Keep errorMessage with isInvalid so React Aria marks and describes the invalid field.
+// Omit optional props rather than assigning undefined under exactOptionalPropertyTypes; keep
+// errorMessage with isInvalid so React Aria marks and describes the field. ARIA only, because the
+// native behaviour puts the verdict on the control's validity, blocking every later submit there.
 export function fieldErrorProps(
   byField: ReadonlyMap<string, DefinitionIssue[]>,
   field: string,
   type?: string,
-): { isInvalid?: boolean; errorMessage?: string } {
+): { isInvalid?: boolean; errorMessage?: string; validationBehavior?: "aria" } {
   const message = fieldError(byField, field, type);
-  return message === undefined ? {} : { isInvalid: true, errorMessage: message };
+  return message === undefined
+    ? {}
+    : { isInvalid: true, errorMessage: message, validationBehavior: "aria" };
 }
 
 // Omit genuinely absent configuration props. Controlled value props need null rather than omission.

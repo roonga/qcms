@@ -3,7 +3,7 @@ import { devices, type Locator } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, setHighContrast, signInWithTotp } from "./support/flow.js";
 import { ADMIN_BASE_URL } from "./support/harness-config.js";
 import { createDraft, grip, openPanel } from "./support/questions.js";
 
@@ -61,4 +61,26 @@ test("1011 the option grid's insert point and grip are visible where nothing can
   } finally {
     await touch.close();
   }
+});
+
+test("1011 high contrast keeps the grid's grips and insert points on show", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await createDraft(page, `e2e-hc-grip-${Date.now().toString(36)}`, "singleChoice");
+  await openPanel(page, "options");
+
+  const insert = page.locator('[data-option-index="0"] .qcms-opt-insert').first();
+  await expect(insert, "the grid rendered its first row").toHaveCount(1);
+  expect(await opacityOf(grip(page, 0)), "hidden at rest at ordinary contrast").toBe("0");
+
+  await setHighContrast(page, true);
+
+  // A permanent grip is the behaviour high contrast is meant to have: nothing is left to a
+  // hover state the mode's own users may never produce.
+  await expect
+    .poll(() => opacityOf(grip(page, 0)), { message: "the grip stays on show" })
+    .toBe("1");
+  expect(await opacityOf(insert), "and so does the insert point").toBe("1");
+
+  await setHighContrast(page, false);
 });

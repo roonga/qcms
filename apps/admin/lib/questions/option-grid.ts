@@ -94,13 +94,6 @@ export function commitPendingRow(state: OptionGridState): OptionGridState {
   return { options: insertOptionAt(options, pending.label, pending.index), pending: undefined };
 }
 
-// Compute focus restoration before commit, when the pending row is still distinguishable from committed neighbours.
-export function committedIndexOf(state: OptionGridState): number | undefined {
-  const { pending } = state;
-  if (pending === undefined || isBlank(pending.label)) return undefined;
-  return Math.max(0, Math.min(pending.index, state.options.length));
-}
-
 export function gridRows(state: OptionGridState): readonly GridRow[] {
   const rows: GridRow[] = state.options.map((option, index) => ({
     optionId: option.optionId,

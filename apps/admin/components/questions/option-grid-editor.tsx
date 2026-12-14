@@ -187,13 +187,13 @@ export function OptionGridEditor({
 
   function removeAt(row: GridRow): void {
     const settled = settle();
-    apply({
-      options: removeOption(settled.options, settled.at(row.index)),
-      pending: undefined,
-    });
+    // Settling a pending row ahead of this one shifts every later index, so the neighbour to
+    // focus is read from the settled list rather than from the row's rendered position.
+    const at = settled.at(row.index);
+    apply({ options: removeOption(settled.options, at), pending: undefined });
     setMenuAt(undefined);
     // Removal always focuses a neighboring grip; the menu forbids removing the last option.
-    setFocusWant({ kind: "grip", index: Math.max(0, row.index - 1) });
+    setFocusWant({ kind: "grip", index: Math.max(0, at - 1) });
   }
 
   function onGripPointerDown(row: GridRow, event: PointerEvent<HTMLButtonElement>): void {
@@ -281,7 +281,13 @@ export function OptionGridEditor({
       if (committed.options.length > options.length) {
         setPending(openPendingRow(committed, row.index + 1).pending);
         setFocusWant({ kind: "pending" });
+        return;
       }
+      // An unnamed row mints nothing and unmounts, taking the focused textarea with it: hand
+      // focus to whatever now stands in its place.
+      setFocusWant(
+        row.index < options.length ? { kind: "label", index: row.index } : { kind: "add" },
+      );
       return;
     }
     const next = rows[position];
@@ -461,9 +467,7 @@ export function OptionGridEditor({
                 <div
                   className="qcms-opt-cell qcms-opt-cell--id"
                   {...(row.optionId === undefined
-                    ? {
-                        title: `${t("questions.options.idPending")}: ${t("questions.options.idPendingTitle")}`,
-                      }
+                    ? { title: t("questions.options.idPendingTitle") }
                     : {})}
                 >
                   {row.optionId ?? (
