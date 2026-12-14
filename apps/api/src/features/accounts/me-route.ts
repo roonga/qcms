@@ -19,8 +19,7 @@ import { errorResponses, withScopes, type ApiEnv } from "../../openapi.js";
 // caller's own account alone. Why neither takes a password is in its route description.
 
 const fail = {
-  noSession: (): ApiError =>
-    new ApiError("unauthorized", 401, "Admin authentication required"),
+  noSession: (): ApiError => new ApiError("unauthorized", 401, "Admin authentication required"),
   busy: (): ApiError =>
     new ApiError(
       "ACCOUNT_BUSY",

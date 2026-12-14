@@ -11,7 +11,8 @@ const SECTION = "#sessions";
 
 /* No password: the act can only narrow what a session reaches, and the API audits it. */
 export async function POST(request: Request): Promise<Response> {
-  if (!isSameOriginPost(request)) return redirectWithGenericFailure(SETTINGS_PATH, "sessionsError", SECTION);
+  if (!isSameOriginPost(request))
+    return redirectWithGenericFailure(SETTINGS_PATH, "sessionsError", SECTION);
 
   const session = await requireAdminSessionForRequest();
   if (session instanceof Response) return session;

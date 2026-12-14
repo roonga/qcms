@@ -80,9 +80,7 @@ describe("My account on one page (issues 1321, 1088)", () => {
   });
 
   it("confirms the sign-out and keeps every refusal opaque", async () => {
-    render(
-      await SettingsPage({ searchParams: Promise.resolve({ sessionsSignedOut: "1" }) }),
-    );
+    render(await SettingsPage({ searchParams: Promise.resolve({ sessionsSignedOut: "1" }) }));
     expect(screen.getByText("Every other session of this account was signed out.")).toBeTruthy();
 
     cleanup();
