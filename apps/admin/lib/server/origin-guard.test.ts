@@ -475,9 +475,7 @@ describe.each(ROUTES)("$path", (route) => {
       authResponse({ totpURI: "otpauth://", backupCodes: [] }),
     );
     seams.parkSecondFactor.mockResolvedValue(new Response(null, { status: 200 }));
-    seams.revokeOtherSessions.mockResolvedValue(
-      Response.json({ signedOut: 2 }, { status: 200 }),
-    );
+    seams.revokeOtherSessions.mockResolvedValue(Response.json({ signedOut: 2 }, { status: 200 }));
     seams.proxiedSession.mockResolvedValue({ user: { twoFactorEnabled: true } });
 
     seams.assist.mockResolvedValue(
