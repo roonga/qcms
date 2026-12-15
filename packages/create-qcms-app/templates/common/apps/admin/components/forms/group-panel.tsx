@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { EntityId } from "@/components/entity-id";
 import { FieldHelp, HelpTip } from "@/components/help-tip";
 import { Alert, Button, Select, TextField } from "@/components/kit";
+import { earlierPaginatingGroup, parseCountText } from "@/lib/forms/count-field";
 import { messageForIssue } from "@/lib/forms/issues";
 import { stepGridRows, type PinRowAction, type PinRowView } from "@/lib/forms/pin-grid";
 import {
@@ -64,6 +65,7 @@ export function GroupPanel({
   const addRef = useRef<HTMLDivElement>(null);
 
   const label = textOf(group.label, draft.defaultLocale);
+  const taken = earlierPaginatingGroup(step, group.groupId);
   const name = label === "" ? t("forms.group.untitled") : label;
   const rows = stepGridRows(
     { stepId: step.stepId, title: step.title, items: [group] },
@@ -177,6 +179,16 @@ export function GroupPanel({
         onChange={onPresentation}
       />
 
+      {group.presentation === "perInstanceStep" && taken !== undefined && (
+        <Alert variant="warning">
+          <span data-testid="qcms-group-pagination-taken">
+            {t("forms.group.paginationTaken", {
+              group: textOf(taken.label, draft.defaultLocale) || t("forms.group.untitled"),
+            })}
+          </span>
+        </Alert>
+      )}
+
       {group.presentation === "table" && (
         <TableColumnView
           members={group.items}
@@ -243,12 +255,12 @@ function CountFields({
       />
 
       {count.source === "fixed" ? (
-        <TextField
+        <CountField
           label={t("forms.group.fixedCount")}
-          value={String(count.count)}
-          inputMode="numeric"
-          onChange={(next) => {
-            onCount({ source: "fixed", count: Math.max(1, wholeNumber(next, count.count)) });
+          value={count.count}
+          floor={1}
+          onValue={(next) => {
+            if (next !== undefined) onCount({ source: "fixed", count: next });
           }}
         />
       ) : (
@@ -266,24 +278,24 @@ function CountFields({
                 }}
               />
             ))}
-          <TextField
+          <CountField
             label={t("forms.group.min")}
-            value={String(count.min)}
-            inputMode="numeric"
-            onChange={(next) => {
-              onCount({ ...count, min: Math.max(0, wholeNumber(next, count.min)) });
+            value={count.min}
+            floor={0}
+            onValue={(next) => {
+              if (next !== undefined) onCount({ ...count, min: next });
             }}
           />
-          <TextField
+          <CountField
             label={t("forms.group.max")}
             description={t("forms.group.maxRequired")}
             isRequired
-            value={count.max === undefined ? "" : String(count.max)}
-            inputMode="numeric"
-            onChange={(next) => {
+            optional
+            value={count.max}
+            floor={1}
+            onValue={(next) => {
               // Omit an unset maximum; storing zero would invent a bound and make every instance count invalid.
-              const trimmed = next.trim();
-              if (trimmed === "") {
+              if (next === undefined) {
                 onCount(
                   count.source === "open"
                     ? { source: "open", min: count.min }
@@ -291,7 +303,7 @@ function CountFields({
                 );
                 return;
               }
-              onCount({ ...count, max: Math.max(1, wholeNumber(trimmed, count.max ?? 1)) });
+              onCount({ ...count, max: next });
             }}
           />
           {count.max === undefined && (
@@ -384,9 +396,45 @@ function countForSource(
   };
 }
 
-function wholeNumber(text: string, fallback: number): number {
-  const parsed = Number.parseInt(text.trim(), 10);
-  return Number.isInteger(parsed) ? parsed : fallback;
+/** A count box that keeps what the author typed and says why it is refused, committing only a valid count. */
+function CountField({
+  label,
+  description,
+  isRequired = false,
+  optional = false,
+  value,
+  floor,
+  onValue,
+}: {
+  readonly label: string;
+  readonly description?: string;
+  readonly isRequired?: boolean;
+  readonly optional?: boolean;
+  readonly value: number | undefined;
+  readonly floor: number;
+  readonly onValue: (value: number | undefined) => void;
+}) {
+  const [text, setText] = useState(value === undefined ? "" : String(value));
+  const parsed = parseCountText(text, floor, optional);
+  // A valid box follows the stored count, so a change made elsewhere is not hidden behind stale text.
+  const stored = value === undefined ? "" : String(value);
+  const shown = parsed.ok && parsed.value !== value ? stored : text;
+  return (
+    <TextField
+      label={label}
+      {...(description === undefined ? {} : { description })}
+      isRequired={isRequired}
+      value={shown}
+      inputMode="numeric"
+      isInvalid={!parsed.ok}
+      {...(parsed.ok ? {} : { errorMessage: t(parsed.error, { floor: parsed.floor }) })}
+      onChange={(next) => {
+        setText(next);
+        const read = parseCountText(next, floor, optional);
+        if (read.ok) onValue(read.value);
+      }}
+    />
+  );
 }
 
 function ChoiceGroup<T extends string>({

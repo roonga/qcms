@@ -20,7 +20,15 @@ export interface ExportChoice {
   readonly shape?: ExportShape;
   /** The address supplies the day zone; absent means UTC. */
   readonly timeZone?: string;
+  /** The environment the page showed, which the download must still be working in. */
+  readonly environment?: string;
 }
+
+/** The parameter that carries the page's environment, so a switch in another tab refuses the export. */
+export const EXPORT_ENVIRONMENT_PARAM = "env";
+
+/** The `notice` the responses page reads after a refused export, which it says in catalog words. */
+export const EXPORT_ENVIRONMENT_NOTICE = "export-environment";
 
 /**
  * The versions an export may name: the form's published list when the form is readable,
@@ -63,6 +71,7 @@ export function exportQuery(choice: ExportChoice): string {
   if (from !== "") search.set("from", dayStart(from, zone));
   if (to !== "") search.set("to", dayEnd(to, zone));
   if ((from !== "" || to !== "") && zone !== "UTC") search.set("tz", zone);
+  if (choice.environment !== undefined) search.set(EXPORT_ENVIRONMENT_PARAM, choice.environment);
   return `?${search.toString()}`;
 }
 
@@ -102,7 +111,12 @@ export interface ExportFilters {
 
 export type ExportFilterParse =
   | { readonly ok: true; readonly filters: ExportFilters }
-  | { readonly ok: false; readonly invalid: readonly ExportFilterField[] };
+  | {
+      readonly ok: false;
+      readonly invalid: readonly ExportFilterField[];
+      /** The zone the bounds were read in, so a refusal can name the day edges that zone accepts. */
+      readonly zone: string;
+    };
 
 /** Reject the whole export on malformed filters because a downloaded file cannot carry an ignored-filter caveat. Accept whole days only, in the address zone; reject partial instants. */
 export function parseExportFilters(query: URLSearchParams): ExportFilterParse {
@@ -117,7 +131,7 @@ export function parseExportFilters(query: URLSearchParams): ExportFilterParse {
   const invalid = EXPORT_FILTER_FIELDS.filter(
     (field) => (query.get(field) ?? "") !== "" && parsed[field] === undefined,
   );
-  if (invalid.length > 0) return { ok: false, invalid };
+  if (invalid.length > 0) return { ok: false, invalid, zone };
 
   return {
     ok: true,

@@ -6,10 +6,13 @@ import { erasureReasonText } from "@/components/ops/ops-tags";
 import { EntityId } from "@/components/entity-id";
 import { QueueFormCell } from "@/components/ops/queue-form-cell";
 import { OperatorDateTime } from "@/components/operator-time";
+import { environmentLabel, shownEnvironment } from "@/lib/environment";
 import { t, tPlural } from "@/lib/i18n/en";
+import { formContextHref } from "@/lib/ops/form-contexts";
 import { queueFormNames } from "@/lib/ops/queue-forms";
 import { pageMetadata } from "@/lib/page-title";
 import { listAllForms } from "@/lib/server/forms";
+import { resolvedEnvironment } from "@/lib/server/environments";
 import { listErasures } from "@/lib/server/responses";
 import { requireAdminSession } from "@/lib/server/session";
 
@@ -19,8 +22,13 @@ export function generateMetadata(): Metadata {
 
 export default async function ErasureLogPage() {
   const session = await requireAdminSession();
-  const [erasures, forms] = await Promise.all([listErasures(session), listAllForms(session)]);
+  const [erasures, forms, resolved] = await Promise.all([
+    listErasures(session),
+    listAllForms(session),
+    resolvedEnvironment(session),
+  ]);
   const names = queueFormNames(forms);
+  const environment = environmentLabel(shownEnvironment(resolved) ?? t("environment.unknown"));
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,7 +43,7 @@ export default async function ErasureLogPage() {
       {erasures.ok && erasures.data.length === 0 && (
         <EmptyState
           heading={t("ops.erasures.emptyTitle")}
-          body={t("ops.erasures.empty")}
+          body={t("ops.erasures.empty", { environment })}
           testId="qcms-erasures-empty"
         />
       )}
@@ -44,6 +52,9 @@ export default async function ErasureLogPage() {
         <>
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-erasures-total">
             {tPlural("ops.erasures.total.one", "ops.erasures.total.other", erasures.data.length)}
+          </p>
+          <p className="text-sm text-(--color-text-muted)" data-testid="qcms-erasures-scope">
+            {t("ops.erasures.environmentScope", { environment })}
           </p>
           <div className="qcms-table">
             <table data-testid="qcms-erasures-table">
@@ -70,9 +81,15 @@ export default async function ErasureLogPage() {
                       <EntityId kind="session" value={row.sessionId} />
                     </th>
                     <td>
-                      <QueueFormCell names={names} formId={row.formId} />
+                      <QueueFormCell
+                        names={names}
+                        formId={row.formId}
+                        href={formContextHref(row.formId, "responses")}
+                      />
                     </td>
-                    <td className="qcms-cell--num">v{row.formVersion}</td>
+                    <td className="qcms-cell--num">
+                      {t("forms.version.value", { version: row.formVersion })}
+                    </td>
                     <td className="qcms-cell--num">
                       <OperatorDateTime iso={row.erasedAt} fallback={t("ops.common.none")} />
                     </td>

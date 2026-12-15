@@ -48,6 +48,43 @@ export function labelsForPins(
   return labels;
 }
 
+/** What a pinned version says its stored values mean: option labels and the yes and no wording. */
+export interface AnswerFormat {
+  readonly type: string;
+  readonly options: ReadonlyMap<string, string>;
+  readonly yes?: string;
+  readonly no?: string;
+}
+
+/** Read from the pinned version only, so later wording never rewrites a historical answer. */
+export function answerFormatsForPins(
+  pins: readonly QuestionPin[],
+  details: readonly QuestionDetail[],
+): ReadonlyMap<string, AnswerFormat> {
+  const byId = new Map(details.map((detail) => [detail.questionId, detail]));
+  const formats = new Map<string, AnswerFormat>();
+  for (const pin of pins) {
+    const definition = byId
+      .get(pin.questionId)
+      ?.versions.find((candidate) => candidate.version === pin.version)?.definition;
+    if (definition === undefined) continue;
+    const options = new Map<string, string>();
+    for (const option of definition.options ?? []) {
+      const label = textOf(option.label);
+      if (label !== "") options.set(option.optionId, label);
+    }
+    const yes = textOf(definition.yesLabel);
+    const no = textOf(definition.noLabel);
+    formats.set(pin.questionId, {
+      type: definition.type,
+      options,
+      ...(yes === "" ? {} : { yes }),
+      ...(no === "" ? {} : { no }),
+    });
+  }
+  return formats;
+}
+
 export function labelFor(labels: ReadonlyMap<string, string>, questionId: string): string {
   return labels.get(questionId) ?? questionId;
 }

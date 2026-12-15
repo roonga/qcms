@@ -1,8 +1,15 @@
 import type { NextRequest } from "next/server";
 
 import type { ExportFilterField } from "@/lib/ops/export";
-import { exportExtension, exportFilename, parseExportFilters } from "@/lib/ops/export";
-import { headerEnvironment } from "@/lib/environment";
+import {
+  EXPORT_ENVIRONMENT_NOTICE,
+  EXPORT_ENVIRONMENT_PARAM,
+  exportExtension,
+  exportFilename,
+  parseExportFilters,
+} from "@/lib/ops/export";
+import { confirmEnvironment } from "@/lib/environment";
+import { formContextHref } from "@/lib/ops/form-contexts";
 import { requestEnvironment } from "@/lib/server/api";
 import { exportResponses } from "@/lib/server/responses";
 import { requireAdminSessionForRequest } from "@/lib/server/session";
@@ -18,12 +25,22 @@ export async function GET(
 
   const { formId } = await context.params;
   const query = request.nextUrl.searchParams;
+  // A GET acts in the cookie's environment, so a switch in another tab must not export from a different one.
+  const environment = confirmEnvironment(
+    query.get(EXPORT_ENVIRONMENT_PARAM) || undefined,
+    await requestEnvironment(session),
+  );
+  if (!environment.ok) {
+    const target = new URL(formContextHref(formId, "responses"), request.nextUrl);
+    target.searchParams.set("notice", EXPORT_ENVIRONMENT_NOTICE);
+    return Response.redirect(target, 303);
+  }
   const format = query.get("format") === "json" ? "json" : "csv";
   // Projection is not a narrowing filter; an invalid value can safely use the API default.
   const shape = query.get("shape") === "wide" ? "wide" : "long";
 
   const parsed = parseExportFilters(query);
-  if (!parsed.ok) return invalidFilters(parsed.invalid);
+  if (!parsed.ok) return invalidFilters(parsed.invalid, parsed.zone);
 
   const upstream = await exportResponses(session, formId, { format, shape, ...parsed.filters });
 
@@ -40,7 +57,7 @@ export async function GET(
     "content-disposition",
     `attachment; filename="${exportFilename(
       formId,
-      headerEnvironment(await requestEnvironment(session)),
+      environment.environment,
       { format, shape, version: parsed.filters.version ?? "", from: "", to: "" },
       exportExtension(format, upstream.headers.get("content-type")),
     )}"`,
@@ -49,11 +66,11 @@ export async function GET(
 }
 
 /* Match the upstream error envelope and language; no rendered surface exists here to localize separately. */
-function invalidFilters(invalid: readonly ExportFilterField[]): Response {
+function invalidFilters(invalid: readonly ExportFilterField[], zone: string): Response {
   const body = {
     error: {
       code: "INVALID_QUERY",
-      message: `Nothing was exported. ${invalid.map(expectedShape).join(" ")}`,
+      message: `Nothing was exported. ${invalid.map((field) => expectedShape(field, zone)).join(" ")}`,
       details: { invalid },
     },
   };
@@ -63,8 +80,12 @@ function invalidFilters(invalid: readonly ExportFilterField[]): Response {
   });
 }
 
-function expectedShape(field: ExportFilterField): string {
+function expectedShape(field: ExportFilterField, zone: string): string {
   if (field === "version") return "version must be a positive whole number.";
+  if (zone !== "UTC") {
+    const edge = field === "from" ? "begins" : "ends";
+    return `${field} must be a whole day in ${zone} (YYYY-MM-DD), or the instant that day ${edge} there.`;
+  }
   const edge =
     field === "from"
       ? "the instant it begins (YYYY-MM-DDT00:00:00.000Z)"

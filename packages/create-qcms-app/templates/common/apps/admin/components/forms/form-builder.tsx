@@ -37,7 +37,13 @@ import {
   setGroupInstanceLabel,
   setGroupPresentation,
 } from "@/lib/forms/draft";
-import { ruleAnchorId, rulesHref, stepAnchorId, stepIssueCounts } from "@/lib/forms/issues";
+import {
+  formIssueCount,
+  ruleAnchorId,
+  rulesHref,
+  stepAnchorId,
+  stepIssueCounts,
+} from "@/lib/forms/issues";
 import { hasSettingsChange, settingsPatch } from "@/lib/forms/settings";
 import {
   isDraftGroup,
@@ -311,12 +317,14 @@ export function FormBuilder({
       ? undefined
       : draft.steps.find((step) => step.stepId === selectedGroup.stepId);
   const counts = stepIssueCounts(issues ?? storedIssues ?? [], draft);
+  const formCount = formIssueCount(issues ?? storedIssues ?? [], draft);
 
   // Memoize the bridge value: a fresh identity would notify every subscriber on every editor keystroke.
   const stepNav = useMemo(
     () => ({
       draft,
       issueCounts: counts,
+      formIssueCount: formCount,
       selection,
       chooseForm: () => {
         setSelection({ kind: "form" });
@@ -361,7 +369,7 @@ export function FormBuilder({
         }
       },
     }),
-    [draft, counts, selection, mutate],
+    [draft, counts, formCount, selection, mutate],
   );
   usePublishBuilderRail(stepNav);
 

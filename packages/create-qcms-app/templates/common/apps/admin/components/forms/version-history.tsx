@@ -9,6 +9,7 @@ import { OperatorDay } from "@/components/operator-time";
 import { diffDefinitions, type DiffRow } from "@/lib/forms/version-diff";
 import type { FormVersionSummary } from "@/lib/forms/types";
 import { environmentLabel } from "@/lib/environment";
+import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n/en";
 
 /* History renders stored compiled documents; recompilation would produce different audit evidence. */
@@ -199,14 +200,14 @@ function releasedText(environments: readonly string[], unread: boolean): string 
   if (unread) return t("forms.releases.unread");
   if (environments.length === 0) return t("forms.history.releasedNowhere");
   return t("forms.history.releasedIn", {
-    environments: environments.map(environmentLabel).join(", "),
+    environments: formatList(environments.map(environmentLabel), DEFAULT_LOCALE),
   });
 }
 
 function availableText(environments: readonly string[], unread: boolean): string {
   if (unread) return t("forms.releases.unread");
   if (environments.length === 0) return t("forms.versions.availableNowhere");
-  return environments.map(environmentLabel).join(", ");
+  return formatList(environments.map(environmentLabel), DEFAULT_LOCALE);
 }
 
 function diffSummary(diff: ReturnType<typeof diffDefinitions>): string {

@@ -28,6 +28,7 @@ const IDLE: WebhookActionState = { status: "idle" };
 /* The secret exists in one response only: never log it, put it in a URL, send it back, or retain it after
    dismissal. */
 export function WebhookConfig({
+  environment,
   webhooks,
   create,
   rotate,
@@ -35,6 +36,8 @@ export function WebhookConfig({
   reactivate,
   retarget,
 }: {
+  /** The environment the page showed, which the destructive confirms name. */
+  readonly environment: string;
   readonly webhooks: ReadState<readonly WebhookSummary[]>;
   readonly create: (request: {
     readonly url: string;
@@ -59,6 +62,9 @@ export function WebhookConfig({
   const [copyNote, setCopyNote] = useState("");
   const [isPending, startTransition] = useTransition();
   const environmentUnknown = useEnvironmentUnknown();
+  const label = environmentLabel(environment);
+  const urlOf = (webhookId: string): string =>
+    rows?.find((hook) => hook.webhookId === webhookId)?.url ?? webhookId;
 
   const run = useCallback((call: () => Promise<WebhookActionState>) => {
     startTransition(() => {
@@ -156,11 +162,16 @@ export function WebhookConfig({
         )}
       </div>
 
+      {rows !== undefined && rows.length > 0 && (
+        <p className="text-sm text-(--color-text-muted)" data-testid="qcms-webhooks-scope">
+          {t("ops.webhooks.environmentScope", { environment: label })}
+        </p>
+      )}
       {rows !== undefined &&
         (rows.length === 0 ? (
           <EmptyState
             heading={t("ops.webhooks.emptyTitle")}
-            body={t("ops.webhooks.empty")}
+            body={t("ops.webhooks.empty", { environment: label })}
             testId="qcms-webhooks-empty"
             action={
               <Button
@@ -238,7 +249,10 @@ export function WebhookConfig({
                             setDialog({ kind: "retarget", webhookId: hook.webhookId });
                           }}
                         >
-                          {t("ops.webhooks.retarget")}
+                          <span className="qcms-visually-hidden">
+                            {t("ops.webhooks.retargetRow", { url: hook.url })}
+                          </span>
+                          <span aria-hidden="true">{t("ops.webhooks.retarget")}</span>
                         </Button>
                         <Button
                           variant="secondary"
@@ -249,7 +263,10 @@ export function WebhookConfig({
                             setDialog({ kind: "rotate", webhookId: hook.webhookId });
                           }}
                         >
-                          {t("ops.webhooks.rotate")}
+                          <span className="qcms-visually-hidden">
+                            {t("ops.webhooks.rotateRow", { url: hook.url })}
+                          </span>
+                          <span aria-hidden="true">{t("ops.webhooks.rotate")}</span>
                         </Button>
                         {hook.active ? (
                           <Button
@@ -261,7 +278,10 @@ export function WebhookConfig({
                               setDialog({ kind: "deactivate", webhookId: hook.webhookId });
                             }}
                           >
-                            {t("ops.webhooks.deactivate")}
+                            <span className="qcms-visually-hidden">
+                              {t("ops.webhooks.deactivateRow", { url: hook.url })}
+                            </span>
+                            <span aria-hidden="true">{t("ops.webhooks.deactivate")}</span>
                           </Button>
                         ) : (
                           <Button
@@ -273,7 +293,10 @@ export function WebhookConfig({
                               run(() => reactivate(hook.webhookId));
                             }}
                           >
-                            {t("ops.webhooks.reactivate")}
+                            <span className="qcms-visually-hidden">
+                              {t("ops.webhooks.reactivateRow", { url: hook.url })}
+                            </span>
+                            <span aria-hidden="true">{t("ops.webhooks.reactivate")}</span>
                           </Button>
                         )}
                       </div>
@@ -304,9 +327,13 @@ export function WebhookConfig({
 
       {dialog?.kind === "retarget" && (
         <UrlDialog
-          title={t("ops.webhooks.retargetTitle")}
+          title={t("ops.webhooks.retargetTitle", {
+            url: urlOf(dialog.webhookId),
+            environment: label,
+          })}
           description={t("ops.webhooks.retargetBody")}
-          confirmLabel={t("ops.webhooks.confirmRetarget")}
+          confirmLabel={t("ops.webhooks.confirmRetarget", { environment: label })}
+          role="alertdialog"
           initialUrl={rows?.find((hook) => hook.webhookId === dialog.webhookId)?.url ?? ""}
           isPending={isPending}
           error={state.status === "error" ? state.message : undefined}
@@ -321,9 +348,12 @@ export function WebhookConfig({
 
       {dialog?.kind === "rotate" && (
         <ConfirmDialog
-          title={t("ops.webhooks.rotateTitle")}
+          title={t("ops.webhooks.rotateTitle", {
+            url: urlOf(dialog.webhookId),
+            environment: label,
+          })}
           body={t("ops.webhooks.rotateBody")}
-          confirmLabel={t("ops.webhooks.confirmRotate")}
+          confirmLabel={t("ops.webhooks.confirmRotate", { environment: label })}
           isPending={isPending}
           error={state.status === "error" ? state.message : undefined}
           onConfirm={() => {
@@ -337,9 +367,12 @@ export function WebhookConfig({
 
       {dialog?.kind === "deactivate" && (
         <ConfirmDialog
-          title={t("ops.webhooks.deactivateTitle")}
+          title={t("ops.webhooks.deactivateTitle", {
+            url: urlOf(dialog.webhookId),
+            environment: label,
+          })}
           body={t("ops.webhooks.deactivateBody")}
-          confirmLabel={t("ops.webhooks.confirmDeactivate")}
+          confirmLabel={t("ops.webhooks.confirmDeactivate", { environment: label })}
           isPending={isPending}
           error={state.status === "error" ? state.message : undefined}
           onConfirm={() => {
@@ -414,6 +447,7 @@ function UrlDialog({
   confirmLabel,
   initialUrl,
   withActiveToggle = false,
+  role = "dialog",
   isPending,
   error,
   onConfirm,
@@ -424,6 +458,8 @@ function UrlDialog({
   readonly confirmLabel: string;
   readonly initialUrl: string;
   readonly withActiveToggle?: boolean;
+  /** A change to a live endpoint carries a stated consequence; adding one is a neutral input surface. */
+  readonly role?: "dialog" | "alertdialog";
   readonly isPending: boolean;
   readonly error?: string | undefined;
   readonly onConfirm: (url: string, active: boolean) => void;
@@ -435,6 +471,7 @@ function UrlDialog({
   return (
     <Dialog
       isOpen
+      role={role}
       title={title}
       {...(description === undefined ? {} : { description })}
       isDismissable={!isPending}

@@ -36,7 +36,7 @@ export function TombstoneCard({ tombstone }: { readonly tombstone: Tombstone }) 
           <code className="qcms-link-id">{tombstone.sessionId}</code>
         </dd>
         <dt>{t("ops.tombstone.formVersion")}</dt>
-        <dd>v{tombstone.formVersion}</dd>
+        <dd>{t("forms.version.value", { version: tombstone.formVersion })}</dd>
         <dt>{t("ops.tombstone.erasedAt")}</dt>
         <dd>
           <OperatorDateTime iso={tombstone.erasedAt} fallback={t("ops.common.none")} />
