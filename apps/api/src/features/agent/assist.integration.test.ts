@@ -1499,6 +1499,7 @@ describe("the builder preview's facts on the builder's own turn", () => {
       expect(bare.status).toBe(200);
       await readEvents(bare);
       const toolsWithout = offeredTools();
+      expect(toolsWithout.length).toBeGreaterThan(0);
       expect(lastPromptText()).not.toContain("reports, unverified");
 
       const carried = await turn({ builderFacts: { selection, layout } });

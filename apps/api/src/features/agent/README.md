@@ -243,8 +243,9 @@ builder's route on its own screen reads them: on another screen they are dropped
 fact naming any form but the route's is refused with `FACT_NOT_IN_FORM`. Any author can
 forge them, so nothing server side branches on them: they unlock no tool and skip no
 check, and the turn is offered the same tools with or without them. The admin builds
-them in `apps/admin/lib/agent/builder-facts.ts` and drops the derive, then the layout,
-before sending a set past the bound.
+them in `apps/admin/lib/agent/builder-facts.ts`, sends only those about the turn's own
+form, and past the bound cuts the derive's corrections first and drops the layout report
+next, so a derive waiting in the panel always reaches the turn.
 
 The draft preamble that asks for changes is sent only on a screen that offers a
 propose verb, so a screen holding the draft for a read tool alone is not told to

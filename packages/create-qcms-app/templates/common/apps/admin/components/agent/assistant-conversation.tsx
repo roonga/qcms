@@ -185,7 +185,8 @@ import { t, type MessageKey } from "@/lib/i18n/en";
 const BUILDER_SCREEN = "/forms/[formId]/build";
 
 /* Send screen and route identifiers, never context contents; the API computes accessible context under the
-   caller's grants. */
+   caller's grants. The builder preview's facts are the one exception: ids, enums and numbers only the browser
+   measures, sent on a builder turn. */
 export function AssistantConversation({
   screen,
   environment,
@@ -508,7 +509,9 @@ function ScreenConversation({
     const sentAt = new Date();
     const proposed = turnHooks?.proposed?.();
     const facts =
-      builder === undefined || on.screen !== BUILDER_SCREEN ? undefined : turnFacts(builderFacts());
+      builder === undefined || on.screen !== BUILDER_SCREEN
+        ? undefined
+        : turnFacts(builderFacts(), on.params.formId);
     return fetch(builder?.endpoint ?? "/assist", {
       method: "POST",
       headers: { "content-type": "application/json" },

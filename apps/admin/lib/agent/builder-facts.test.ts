@@ -247,29 +247,50 @@ describe("the facts one builder turn sends", () => {
 
   it("sends nothing when nothing is held", () => {
     expect(
-      turnFacts({ selection: undefined, layout: undefined, derivedTheme: undefined }),
+      turnFacts(
+        { selection: undefined, layout: undefined, derivedTheme: undefined },
+        "frm_contact",
+      ),
     ).toBeUndefined();
   });
 
   it("sends every fact held, and no slot for one that is not", () => {
-    expect(turnFacts({ selection, layout: undefined, derivedTheme: undefined })).toStrictEqual({
-      selection,
-    });
-    const all = turnFacts({ selection, layout, derivedTheme: derive(1) });
+    expect(
+      turnFacts({ selection, layout: undefined, derivedTheme: undefined }, "frm_contact"),
+    ).toStrictEqual({ selection });
+    const all = turnFacts({ selection, layout, derivedTheme: derive(1) }, "frm_contact");
     expect(Object.keys(all ?? {})).toEqual(["selection", "layout", "derivedTheme"]);
   });
 
-  it("drops the derive first, then the layout, to stay inside the API's bound", () => {
+  it("keeps a fact about another form home, so a late derive cannot sink the turn", () => {
+    const other = derivedThemeFact({ ...DERIVE, formId: "frm_other" });
+    expect(turnFacts({ selection, layout, derivedTheme: other }, "frm_contact")).toStrictEqual({
+      selection,
+      layout,
+    });
+    expect(turnFacts({ selection, layout, derivedTheme: other }, "frm_other")).toStrictEqual({
+      derivedTheme: other,
+    });
+    expect(turnFacts({ selection, layout, derivedTheme: other }, undefined)).toBeUndefined();
+  });
+
+  it("cuts the derive's corrections to the most that fit, keeping the derive and the layout", () => {
     const large = derive(200);
     expect(JSON.stringify({ selection, layout, derivedTheme: large }).length).toBeGreaterThan(
       BUILDER_FACTS_MAX_CHARS,
     );
-    expect(turnFacts({ selection, layout, derivedTheme: large })).toStrictEqual({
-      selection,
-      layout,
-    });
-    expect(turnFacts({ selection: undefined, layout: undefined, derivedTheme: large })).toBe(
-      undefined,
-    );
+    const sent = turnFacts({ selection, layout, derivedTheme: large }, "frm_contact");
+    const kept = sent?.derivedTheme?.corrections.length ?? 0;
+    expect(sent?.selection).toStrictEqual(selection);
+    expect(sent?.layout).toStrictEqual(layout);
+    expect(kept).toBeGreaterThan(0);
+    expect(kept).toBeLessThan(200);
+    expect(sent?.derivedTheme?.corrections).toStrictEqual(large?.corrections.slice(0, kept));
+    expect(JSON.stringify(sent).length).toBeLessThanOrEqual(BUILDER_FACTS_MAX_CHARS);
+    const oneMore = {
+      ...sent,
+      derivedTheme: { ...sent?.derivedTheme, corrections: large?.corrections.slice(0, kept + 1) },
+    };
+    expect(JSON.stringify(oneMore).length).toBeGreaterThan(BUILDER_FACTS_MAX_CHARS);
   });
 });

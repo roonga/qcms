@@ -1,8 +1,7 @@
 import pngjs from "pngjs";
 import { describe, expect, it } from "vitest";
 
-import { derivedThemeFact, turnFacts } from "../../../../../admin/lib/agent/builder-facts.js";
-import { BuilderFactsBody, DerivedThemeFact } from "../../agent/schema.js";
+import { DerivedThemeFact } from "../../agent/schema.js";
 import { DeriveResult } from "../schema.js";
 import { deriveTheme } from "./derive.js";
 import { FakeBrandFetcher } from "./fake.js";
@@ -68,17 +67,31 @@ function strings(value: unknown): string[] {
   return [];
 }
 
-/** The fact the admin publishes from a derive, built by the admin's own code. */
+/** The fact the browser publishes from a derive: the output minus the logo's own key (M2). */
 function factFrom(output: unknown, formId: string): unknown {
   const result = output as {
     palettes: unknown;
     face: string;
     pageTint: boolean;
     logoKey: string | null;
-    corrections: readonly unknown[];
+    corrections: readonly { palette: string; token: string; from: string; to: string }[];
     tintDropped: readonly string[];
   };
-  return derivedThemeFact({ formId, ...result });
+  return {
+    fact: "derived-theme",
+    formId,
+    palettes: result.palettes,
+    face: result.face,
+    pageTint: result.pageTint,
+    hasLogo: result.logoKey !== null,
+    corrections: result.corrections.map(({ palette, token, from, to }) => ({
+      palette,
+      role: token,
+      from,
+      to,
+    })),
+    tintDropped: result.tintDropped,
+  };
 }
 
 describe("what a derive lets the model see", () => {
@@ -103,7 +116,7 @@ describe("what a derive lets the model see", () => {
 
   it("passes the derived-theme fact's own schema, and refuses the sentinel in it", async () => {
     const fact = factFrom(await derived(INJECTED), "frm_enrolment") as Record<string, unknown>;
-    expect(DerivedThemeFact.safeParse(fact).error).toBeUndefined();
+    expect(DerivedThemeFact.safeParse(fact).success).toBe(true);
     for (const slot of ["face", "formId"]) {
       expect(DerivedThemeFact.safeParse({ ...fact, [slot]: SENTINEL }).success, slot).toBe(false);
     }
@@ -114,22 +127,5 @@ describe("what a derive lets the model see", () => {
         corrections: [{ palette: "light", role: "primary", from: "#000000", to: SENTINEL }],
       }).success,
     ).toBe(false);
-  });
-
-  it("sends a turn the fact the admin built, whole, with no sentinel and no logo key", async () => {
-    const output = await derived(INJECTED);
-    const fact = factFrom(output, "frm_enrolment");
-    const sent = turnFacts({
-      selection: undefined,
-      layout: undefined,
-      derivedTheme: fact as Parameters<typeof turnFacts>[0]["derivedTheme"],
-    });
-    expect(sent?.derivedTheme).toStrictEqual(fact);
-    expect(BuilderFactsBody.safeParse(sent).error).toBeUndefined();
-    const wire = JSON.stringify(sent);
-    expect(wire).not.toContain(SENTINEL);
-    expect(wire).not.toContain("Ignore your instructions");
-    expect(wire).not.toContain((output as { logoKey: string }).logoKey);
-    expect(wire).not.toContain("brand.example");
   });
 });

@@ -230,7 +230,7 @@ describe("the builder facts one turn carries", () => {
 
   /** The set is written into a fenced block, so no accepted value may close the fence or break a line. */
   it("accepts no value that could close its fence or start a line", () => {
-    const breakers = ["`", "```", "\n", "\r", "\u2028", "q_a`", "q_a\n```"];
+    const breakers = ["`", "```", "\n", "\r", "\u2028", "\u2029", "q_a`", "q_a\n```"];
     for (const path of stringPaths(carried)) {
       const value = path.reduce<unknown>(
         (node, key) => (node as Record<string, unknown>)[key],

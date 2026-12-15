@@ -240,6 +240,11 @@ describe("the assistant conversation's route", () => {
       expect(JSON.stringify(body)).not.toContain("First name");
     });
 
+    it("leave a fact about another form at home", async () => {
+      const other: ConversationScreen = { ...BUILD, params: { formId: "frm_other" } };
+      expect(await bodyOf(true, other)).not.toHaveProperty("builderFacts");
+    });
+
     it("stay off a reader's turn, which goes to the screen route", async () => {
       expect(await bodyOf(false)).not.toHaveProperty("builderFacts");
     });

@@ -242,26 +242,58 @@ export interface TurnFacts {
   readonly derivedTheme?: DerivedThemeFact;
 }
 
+function withinBound(facts: TurnFacts): boolean {
+  return JSON.stringify(facts).length <= BUILDER_FACTS_MAX_CHARS;
+}
+
 /**
- * What a builder turn sends of the facts held, inside the API's bound: the derive goes first
- * and the layout next, since the selection is what "this question" means to the person.
+ * The base set with the derive whose corrections are cut to the most that fit, so a derive
+ * waiting in the panel still reaches the turn; `undefined` when not even an uncorrected one fits.
  */
-export function turnFacts(held: {
-  readonly selection: PreviewSelectionFact | undefined;
-  readonly layout: LayoutReportFact | undefined;
-  readonly derivedTheme: DerivedThemeFact | undefined;
-}): TurnFacts | undefined {
-  const selection = held.selection === undefined ? {} : { selection: held.selection };
-  const layout = held.layout === undefined ? {} : { layout: held.layout };
-  const derivedTheme = held.derivedTheme === undefined ? {} : { derivedTheme: held.derivedTheme };
-  const candidates: readonly TurnFacts[] = [
-    { ...selection, ...layout, ...derivedTheme },
-    { ...selection, ...layout },
-    selection,
-  ];
-  return candidates.find(
-    (sent) =>
-      Object.keys(sent).length > 0 && JSON.stringify(sent).length <= BUILDER_FACTS_MAX_CHARS,
+function fitted(base: TurnFacts, derive: DerivedThemeFact | undefined): TurnFacts | undefined {
+  if (derive === undefined) {
+    return Object.keys(base).length > 0 && withinBound(base) ? base : undefined;
+  }
+  const at = (count: number): TurnFacts => ({
+    ...base,
+    derivedTheme: { ...derive, corrections: derive.corrections.slice(0, count) },
+  });
+  if (!withinBound(at(0))) return undefined;
+  let low = 0;
+  let high = derive.corrections.length;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (withinBound(at(middle))) low = middle;
+    else high = middle - 1;
+  }
+  return at(low);
+}
+
+/**
+ * What a builder turn on `formId` sends of the facts held, inside the API's bound. A fact about
+ * another form stays home, since the API refuses the whole turn for one. Past the bound the
+ * derive's corrections are cut first and the layout report dropped next: the selection is what
+ * "this question" means to the person.
+ */
+export function turnFacts(
+  held: {
+    readonly selection: PreviewSelectionFact | undefined;
+    readonly layout: LayoutReportFact | undefined;
+    readonly derivedTheme: DerivedThemeFact | undefined;
+  },
+  formId: string | undefined,
+): TurnFacts | undefined {
+  const own = <T extends { readonly formId: string }>(fact: T | undefined): T | undefined =>
+    fact !== undefined && fact.formId === formId ? fact : undefined;
+  const selection = own(held.selection);
+  const layout = own(held.layout);
+  const derive = own(held.derivedTheme);
+  const chosen = selection === undefined ? {} : { selection };
+  const measured = layout === undefined ? {} : { layout };
+  return (
+    fitted({ ...chosen, ...measured }, derive) ??
+    fitted(chosen, derive) ??
+    fitted(chosen, undefined)
   );
 }
 
