@@ -83,11 +83,7 @@ import {
   SCREENS,
   type ScreenId,
 } from "./screens.js";
-import {
-  conversationRefusal,
-  type BuilderFactsBody,
-  type ConversationTurnBody,
-} from "./schema.js";
+import { conversationRefusal, type BuilderFactsBody, type ConversationTurnBody } from "./schema.js";
 import {
   BUILDER_SCREEN,
   DRAFT_EDIT_KINDS,

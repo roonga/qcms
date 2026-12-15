@@ -889,7 +889,8 @@ describe("prompt framing", () => {
 
   /** Every id at its bound, every finding and the most corrections the ceiling still admits. */
   function largestFacts(): BuilderFactsBody {
-    const id = (prefix: string): string => `${prefix}_${"a".repeat(FACT_ID_MAX - prefix.length - 1)}`;
+    const id = (prefix: string): string =>
+      `${prefix}_${"a".repeat(FACT_ID_MAX - prefix.length - 1)}`;
     const derived = deriveAppearance({ primary: "#1d4ed8" });
     const palette = (kind: PaletteKind): Record<string, string> =>
       Object.fromEntries(

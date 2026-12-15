@@ -209,7 +209,9 @@ describe("the builder facts one turn carries", () => {
     expect(AssistBody.safeParse({ conversation, builderFacts: carried }).error).toBeUndefined();
     const screenTurn = { conversation, screen: "/forms", conversationId: "cnv_a" };
     expect(ScreenAssistBody.safeParse(screenTurn).success).toBe(true);
-    expect(ScreenAssistBody.safeParse({ ...screenTurn, builderFacts: carried }).success).toBe(false);
+    expect(ScreenAssistBody.safeParse({ ...screenTurn, builderFacts: carried }).success).toBe(
+      false,
+    );
   });
 
   it("refuses a fact in another fact's slot, and a slot no fact has", () => {
