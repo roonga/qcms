@@ -8,6 +8,7 @@ import {
   isViewerZone,
   parseAssistConversation,
   parseAssistParams,
+  parseBuilderFacts,
 } from "@/lib/server/assist-request";
 import { assist } from "@/lib/server/forms";
 import { isSameOriginPost } from "@/lib/server/route-helpers";
@@ -38,11 +39,13 @@ export async function POST(
         readonly viewerNow?: unknown;
         readonly viewerZone?: unknown;
         readonly proposed?: unknown;
+        readonly builderFacts?: unknown;
       }
     | undefined;
 
   const params = parseAssistParams(body?.params);
   const proposed = parseHeldWire(body?.proposed);
+  const builderFacts = parseBuilderFacts(body?.builderFacts);
 
   const upstream = await assist(session, formId, {
     conversation: parseAssistConversation(body?.conversation),
@@ -55,6 +58,7 @@ export async function POST(
     ...(isViewerInstant(body?.viewerNow) ? { viewerNow: body.viewerNow } : {}),
     ...(isViewerZone(body?.viewerZone) ? { viewerZone: body.viewerZone } : {}),
     ...(proposed === undefined ? {} : { proposed }),
+    ...(builderFacts === undefined ? {} : { builderFacts }),
   });
 
   return new Response(upstream.body, {

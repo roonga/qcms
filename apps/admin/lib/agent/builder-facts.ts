@@ -233,6 +233,38 @@ export function derivedThemeFact(input: {
   };
 }
 
+/** The API's own bound on a turn's whole set of facts, in characters of its JSON. */
+export const BUILDER_FACTS_MAX_CHARS = 16_384;
+
+export interface TurnFacts {
+  readonly selection?: PreviewSelectionFact;
+  readonly layout?: LayoutReportFact;
+  readonly derivedTheme?: DerivedThemeFact;
+}
+
+/**
+ * What a builder turn sends of the facts held, inside the API's bound: the derive goes first
+ * and the layout next, since the selection is what "this question" means to the person.
+ */
+export function turnFacts(held: {
+  readonly selection: PreviewSelectionFact | undefined;
+  readonly layout: LayoutReportFact | undefined;
+  readonly derivedTheme: DerivedThemeFact | undefined;
+}): TurnFacts | undefined {
+  const selection = held.selection === undefined ? {} : { selection: held.selection };
+  const layout = held.layout === undefined ? {} : { layout: held.layout };
+  const derivedTheme = held.derivedTheme === undefined ? {} : { derivedTheme: held.derivedTheme };
+  const candidates: readonly TurnFacts[] = [
+    { ...selection, ...layout, ...derivedTheme },
+    { ...selection, ...layout },
+    selection,
+  ];
+  return candidates.find(
+    (sent) =>
+      Object.keys(sent).length > 0 && JSON.stringify(sent).length <= BUILDER_FACTS_MAX_CHARS,
+  );
+}
+
 export interface Box {
   readonly left: number;
   readonly top: number;
