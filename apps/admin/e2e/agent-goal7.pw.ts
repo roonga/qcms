@@ -23,6 +23,7 @@ import {
   openRail,
   pinQuestion,
   savedStamp,
+  stepButtonName,
   waitForSaved,
 } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
@@ -99,7 +100,7 @@ test("changes the builder, the releases screen and a response screen in one run"
   expect(await savedStamp(page)).not.toBe(previousSave);
 
   await openRail(page);
-  await expect(page.getByRole("button", { name: "Open step Driving history" })).toBeVisible();
+  await expect(page.getByRole("button", { name: stepButtonName("Driving history") })).toBeVisible();
 
   await page.goto(`/forms/${formId}/publish`);
   await openPanel(page);

@@ -31,6 +31,7 @@ import {
   ruleIds,
   savedStamp,
   saveState,
+  stepButtonName,
   targetFilter,
   toggleCheckbox,
   toggleTarget,
@@ -132,8 +133,8 @@ test("builds the insurance form through the UI and saves it (exit criterion 1)",
   await expect(issueSummary(page)).toHaveText("No issues. Everything here would pass a publish.");
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Open step Driving history" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Open step Claim details" })).toBeVisible();
+  await expect(page.getByRole("button", { name: stepButtonName("Driving history") })).toBeVisible();
+  await expect(page.getByRole("button", { name: stepButtonName("Claim details") })).toBeVisible();
   await openRules(page);
   await expect(page.locator("tr[data-rule-id]")).toHaveCount(1);
   await openStep(page, "Driving history");

@@ -247,6 +247,20 @@ export function stepIssueCounts(
   return counts;
 }
 
+/** The issues neither a step nor a rule owns, so the Form details row can badge them and every badge adds up to the panel. */
+export function formIssueCount(issues: readonly FormIssue[], draft: DraftForm): number {
+  const owners = stepOwners(draft);
+  const steps = new Set(draft.steps.map((step) => step.stepId));
+  let count = 0;
+  for (const issue of issues) {
+    const path = issue.path;
+    if (path !== undefined && ruleForIssue(issue, draft) !== undefined) continue;
+    const stepId = path === undefined ? undefined : stepForPath(path, owners);
+    if (stepId === undefined || !steps.has(stepId)) count += 1;
+  }
+  return count;
+}
+
 function stepOwners(draft: DraftForm): {
   readonly byQuestion: ReadonlyMap<string, string>;
   readonly byGroup: ReadonlyMap<string, string>;

@@ -867,7 +867,7 @@ export const messages = {
   "forms.steps.add": "Add step",
   "forms.steps.newTitle": "New step title",
   "forms.steps.addDone": "Add",
-  "forms.steps.select": "Open step {title}",
+  "forms.steps.select": "{position} {title}",
   "forms.steps.menu": "Actions for step {title}",
   "forms.steps.rename": "Rename",
   "forms.steps.renameLabel": "Title for step {title}",
