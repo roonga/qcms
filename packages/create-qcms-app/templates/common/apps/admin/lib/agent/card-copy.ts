@@ -1,5 +1,6 @@
 import type { AgentPlanStep } from "../forms/assist-stream.ts";
 import { environmentLabel, PROD_ENVIRONMENT } from "../environment.ts";
+import { erasureToken } from "../ops/erasure.ts";
 import { t, tPlural, type MessageKey } from "../i18n/en.ts";
 
 import type { ReportedResults, StepResultFields } from "./plan-state.ts";
@@ -495,8 +496,9 @@ export function typedConfirmation(steps: readonly AgentPlanStep[]): string | und
   return undefined;
 }
 
+/** The one typed gate is an erasure's session id, which asks for its last characters as the screen's own dialog does. */
 export function isTypedConfirmed(typed: string, required: string | undefined): boolean {
-  return required === undefined || typed.trim() === required;
+  return required === undefined || typed.trim() === erasureToken(required);
 }
 
 /**

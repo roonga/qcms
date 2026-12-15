@@ -35,6 +35,7 @@ import { t, tPlural } from "@/lib/i18n/en";
 
 import { ApplyDraftDetail } from "./apply-draft-detail";
 import { DefinitionDetail } from "./definition-detail";
+import { erasureToken } from "@/lib/ops/erasure";
 
 /* Proposal consequences must come from trusted step data; model prose cannot weaken the screen's own
    confirmation requirements. */
@@ -577,7 +578,10 @@ export function CardFooter(props: CardFooterProps): React.ReactElement {
             onChange={(event) => props.onTyped(event.target.value)}
           />
           <p className="qcms-field__hint" id={`${idBase}-typed-hint`}>
-            {t("agent.card.typed.hint", { value: props.required })}
+            {t("agent.card.typed.hint", {
+              token: erasureToken(props.required),
+              value: props.required,
+            })}
           </p>
         </div>
       )}
