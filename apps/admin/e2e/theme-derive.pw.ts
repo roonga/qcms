@@ -154,8 +154,13 @@ test("builds a draft the derive can dress", async ({ page }) => {
   await waitForSaved(page);
 });
 
-test("reads a site, previews it unsaved, keeps it as a theme and applies it", async ({ page }) => {
+test("reads a site, previews it unsaved, keeps it as a theme and applies it", async ({
+  page,
+  browserGuard,
+}) => {
   test.setTimeout(300_000);
+  // The derived logo is bound to nothing until the theme is kept, so its preview read is refused.
+  browserGuard.expectRequestFailure({ status: 404, url: /\/logos\/[0-9a-f]{64}$/ });
   const outbound: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
