@@ -37,10 +37,9 @@ interface RailNavigation {
 const OFF_THE_BROWSER = -1;
 
 /**
- * Rendered in the browser only, so one request serves it: hydrating a server-rendered image
- * sets its source again, and the logo is never cached. Hidden until it has loaded and dropped
- * if it fails, so a logo the admin may not read leaves neither a broken-image icon nor a gap. A
- * failed one is asked for again only after a save or a kept theme may have bound it.
+ * Browser-only, since hydration would set the uncached source again. Hidden until it loads and
+ * dropped on failure, so no broken-image icon or gap is left; a failed one is asked for again
+ * only after a save or a kept theme may have bound it.
  */
 function BrandLogo({ src }: { readonly src: string }) {
   const revision = useSyncExternalStore(
