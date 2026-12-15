@@ -34,7 +34,8 @@ detail, the screen showing the answers that are about to go, so nobody erases fr
 The second is the form's Erase screen in Operations.
 
 The confirmation is type-to-confirm: the destructive button stays disabled until the operator
-retypes the session id exactly, so there is no single-click path to it.
+retypes the last 8 characters of the session id, which the dialog highlights, so there is no
+single-click path to it. The dialog names the environment the erasure acts in.
 
 The reason is chosen from a closed set rather than typed. The reason lands on a tombstone that
 outlives the data it describes, so a free-text box would invite a data subject's name into an audit

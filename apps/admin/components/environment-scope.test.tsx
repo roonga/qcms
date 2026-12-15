@@ -177,9 +177,9 @@ describe("a refusal because another tab switched", { timeout: 30_000 }, () => {
     const dialog = await screen.findByTestId("qcms-erase-dialog");
     await user.type(
       within(dialog).getByRole("textbox", { name: t("ops.erase.confirmLabel") }),
-      detail.sessionId,
+      detail.sessionId.slice(-8),
     );
-    await user.click(within(dialog).getByRole("button", { name: t("ops.erase.confirm") }));
+    await user.click(within(dialog).getByRole("button", { name: /^Erase permanently/u }));
 
     expect(
       await within(dialog).findByText(t("ops.erase.failed", { message: SWITCHED })),

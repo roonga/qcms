@@ -12,7 +12,7 @@ let formId = "";
 
 let totpSecret = "";
 
-const UNFILTERED = "Nothing has been submitted to this form yet.";
+const UNFILTERED = "Nothing has been submitted to this form in Production yet.";
 const FILTERED = "No response matches these filters.";
 
 // Only the seed has a published version for the Version select; other tests need the newly created empty form.

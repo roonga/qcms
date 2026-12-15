@@ -25,6 +25,7 @@ describe("a rejected webhook mutation", { timeout: 30_000 }, () => {
     const user = userEvent.setup();
     render(
       <WebhookConfig
+        environment="prod"
         webhooks={{ ok: true, data: [HOOK] }}
         create={() => Promise.reject(new TypeError("fetch failed"))}
         rotate={idle}
@@ -76,6 +77,7 @@ describe(
 
       render(
         <WebhookConfig
+          environment="prod"
           webhooks={{ ok: true, data: [HOOK] }}
           create={() =>
             Promise.resolve({

@@ -23,6 +23,7 @@ import {
 } from "@/lib/ops/export";
 import type { ResponsePage } from "@/lib/ops/types";
 import { OperatorDateTime, useOperatorZone } from "@/components/operator-time";
+import { environmentLabel } from "@/lib/environment";
 import { t, tPlural } from "@/lib/i18n/en";
 import type { ReadState } from "@/lib/read-state";
 import { useHandOff } from "@/lib/agent/waiting";
@@ -33,12 +34,15 @@ const DAY_HINT_ID = "qcms-responses-day-hint";
    retry-capable filters. */
 export function ResponseBrowser({
   formId,
+  environment,
   page,
   versions,
   filters,
   hasFilters,
 }: {
   readonly formId: string;
+  /** The environment the page showed; `undefined` when it could not be confirmed. */
+  readonly environment: string | undefined;
   readonly page: ReadState<ResponsePage>;
   /** `undefined` is "not read": an unknown version list must not be shown as an empty one. */
   readonly versions: readonly number[] | undefined;
@@ -48,6 +52,7 @@ export function ResponseBrowser({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const operatorZone = useOperatorZone();
+  const label = environmentLabel(environment ?? t("environment.unknown"));
 
   // Control edits are unapplied until Apply; filters describes only the query the server actually used.
   const [version, setVersion] = useState(filters.version);
@@ -210,11 +215,16 @@ export function ResponseBrowser({
         </p>
       </div>
 
+      {data !== undefined && data.responses.length > 0 && (
+        <p className="text-sm text-(--color-text-muted)" data-testid="qcms-responses-scope">
+          {t("ops.responses.environmentScope", { environment: label })}
+        </p>
+      )}
       {data !== undefined &&
         (data.responses.length === 0 ? (
           <EmptyState
             heading={hasFilters ? t("ops.responses.filteredEmpty") : t("ops.responses.emptyTitle")}
-            body={hasFilters ? undefined : t("ops.responses.empty")}
+            body={hasFilters ? undefined : t("ops.responses.empty", { environment: label })}
             testId="qcms-responses-empty"
           />
         ) : (
@@ -295,6 +305,7 @@ export function ResponseBrowser({
       {exporting && (
         <ExportDialog
           formId={formId}
+          environment={environment}
           versions={versions}
           initialVersion={handedOff?.["version"] ?? version}
           initialFrom={handedOff?.["from"] ?? from}
@@ -327,6 +338,7 @@ function shapeHint(format: ExportFormat, shape: ExportShape): string {
 
 function ExportDialog({
   formId,
+  environment,
   versions,
   initialVersion,
   initialFrom,
@@ -338,6 +350,7 @@ function ExportDialog({
   onClose,
 }: {
   readonly formId: string;
+  readonly environment: string | undefined;
   readonly versions: readonly number[] | undefined;
   readonly initialVersion: string;
   readonly initialFrom: string;
@@ -362,6 +375,7 @@ function ExportDialog({
     to,
     shape,
     ...(timeZone === null ? {} : { timeZone }),
+    ...(environment === undefined ? {} : { environment }),
   };
   const dayHint = t("ops.export.dayHint", { zone: timeZone ?? t("ops.common.yourZone") });
   const needsVersion = versionRequired(format);
@@ -455,7 +469,6 @@ function ExportDialog({
               className="qcms-button-link"
               data-testid="qcms-export-download"
               href={`/operations/forms/${encodeURIComponent(formId)}/export${exportQuery(choice)}`}
-              download
               onClick={onClose}
             >
               {t("ops.export.download")}

@@ -327,14 +327,14 @@ async function sweepOperations(
 
   await page
     .getByTestId("qcms-erase-dialog")
-    .getByRole("textbox", { name: /Type the session id/ })
+    .getByRole("textbox", { name: /Type the last 8 characters/ })
     .fill("wrong");
   await expectNoViolations(page, "the erasure confirmation, mismatched");
 
   await page
     .getByTestId("qcms-erase-dialog")
-    .getByRole("textbox", { name: /Type the session id/ })
-    .fill(sessionId);
+    .getByRole("textbox", { name: /Type the last 8 characters/ })
+    .fill(sessionId.slice(-8));
   await page.getByRole("button", { name: "Erase permanently" }).click();
   await expect(page.getByTestId("qcms-tombstone")).toBeVisible({ timeout: 30_000 });
   await expectNoViolations(page, "the tombstone");

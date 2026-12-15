@@ -23,6 +23,7 @@ function idle(): Promise<{ readonly status: "idle" }> {
 function renderWith(url: string) {
   render(
     <WebhookConfig
+      environment="prod"
       webhooks={{ ok: true, data: [hook(url)] }}
       create={idle}
       rotate={idle}

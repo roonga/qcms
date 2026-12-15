@@ -327,7 +327,7 @@ export async function deactivateExistingWebhooks(page: Page, formId: string): Pr
   const table = page.getByTestId("qcms-webhooks-table");
   if ((await table.count()) === 0) return;
   for (;;) {
-    const deactivate = table.getByRole("button", { name: "Deactivate", exact: true }).first();
+    const deactivate = table.getByRole("button", { name: /^Deactivate /u }).first();
     if ((await deactivate.count()) === 0) return;
     await deactivate.click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Deactivate it" }).click();

@@ -36,6 +36,7 @@ async function openDialog(versions: readonly number[] | undefined) {
   const parsed = parseResponseQuery({});
   render(
     <ResponseBrowser
+      environment="prod"
       formId="frm_one"
       versions={versions}
       filters={parsed.applied}

@@ -1,8 +1,15 @@
 import type { NextRequest } from "next/server";
 
 import type { ExportFilterField } from "@/lib/ops/export";
-import { exportExtension, exportFilename, parseExportFilters } from "@/lib/ops/export";
-import { headerEnvironment } from "@/lib/environment";
+import {
+  EXPORT_ENVIRONMENT_NOTICE,
+  EXPORT_ENVIRONMENT_PARAM,
+  exportExtension,
+  exportFilename,
+  parseExportFilters,
+} from "@/lib/ops/export";
+import { confirmEnvironment } from "@/lib/environment";
+import { formContextHref } from "@/lib/ops/form-contexts";
 import { requestEnvironment } from "@/lib/server/api";
 import { exportResponses } from "@/lib/server/responses";
 import { requireAdminSessionForRequest } from "@/lib/server/session";
@@ -18,6 +25,16 @@ export async function GET(
 
   const { formId } = await context.params;
   const query = request.nextUrl.searchParams;
+  // A GET acts in the cookie's environment, so a switch in another tab must not export from a different one.
+  const environment = confirmEnvironment(
+    query.get(EXPORT_ENVIRONMENT_PARAM) || undefined,
+    await requestEnvironment(session),
+  );
+  if (!environment.ok) {
+    const target = new URL(formContextHref(formId, "responses"), request.nextUrl);
+    target.searchParams.set("notice", EXPORT_ENVIRONMENT_NOTICE);
+    return Response.redirect(target, 303);
+  }
   const format = query.get("format") === "json" ? "json" : "csv";
   // Projection is not a narrowing filter; an invalid value can safely use the API default.
   const shape = query.get("shape") === "wide" ? "wide" : "long";
@@ -40,7 +57,7 @@ export async function GET(
     "content-disposition",
     `attachment; filename="${exportFilename(
       formId,
-      headerEnvironment(await requestEnvironment(session)),
+      environment.environment,
       { format, shape, version: parsed.filters.version ?? "", from: "", to: "" },
       exportExtension(format, upstream.headers.get("content-type")),
     )}"`,

@@ -17,6 +17,17 @@ let upstreamContentType = "text/csv; charset=utf-8";
 vi.mock("@/lib/server/session", () => ({
   requireAdminSessionForRequest: () => Promise.resolve(SESSION),
 }));
+let current = "prod";
+
+vi.mock("@/lib/server/api", () => ({
+  requestEnvironment: () =>
+    Promise.resolve({
+      status: "known",
+      environment: current,
+      environments: ["prod", "test"],
+      selection: current,
+    }),
+}));
 vi.mock("@/lib/server/responses", () => ({
   exportResponses: (_session: unknown, _formId: string, request: Record<string, unknown>) => {
     exportCalls.push(request);
@@ -31,9 +42,11 @@ vi.mock("@/lib/server/responses", () => ({
 
 const { GET } = await import("./route.ts");
 
-function get(search: string): Promise<Response> {
+function get(search: string, environment: string | null = "prod"): Promise<Response> {
+  const query = new URLSearchParams(search);
+  if (environment !== null) query.set("env", environment);
   const request = {
-    nextUrl: new URL(`https://admin.example.test/forms/frm_intake/export${search}`),
+    nextUrl: new URL(`https://admin.example.test/forms/frm_intake/export?${query.toString()}`),
   } as unknown as NextRequest;
   return GET(request, { params: Promise.resolve({ formId: "frm_intake" }) });
 }
@@ -47,6 +60,7 @@ async function envelope(response: Response): Promise<{
 }
 
 beforeEach(() => {
+  current = "prod";
   exportCalls.length = 0;
   upstreamContentType = "text/csv; charset=utf-8";
 });
@@ -201,6 +215,35 @@ describe("export route: the CSV shape (task 075)", () => {
     const response = await get("?format=csv&version=2");
     expect(response.headers.get("content-disposition")).toBe(
       'attachment; filename="frm_intake-prod-v2-responses.csv"',
+    );
+  });
+});
+
+describe("export route: the environment the page showed", () => {
+  it("exports nothing and returns to the responses page when another tab switched", async () => {
+    current = "test";
+    const response = await get("?format=csv&version=2", "prod");
+
+    expect(exportCalls).toEqual([]);
+    expect(response.status).toBe(303);
+    const target = new URL(response.headers.get("location") ?? "");
+    expect(target.pathname).toBe("/operations/forms/frm_intake/responses");
+    expect(target.searchParams.get("notice")).toBe("export-environment");
+  });
+
+  it("exports nothing from a link that names no environment", async () => {
+    const response = await get("?format=csv&version=2", null);
+
+    expect(exportCalls).toEqual([]);
+    expect(response.status).toBe(303);
+  });
+
+  it("names the file for the environment the link carried", async () => {
+    current = "test";
+    const response = await get("?format=csv&version=2", "test");
+
+    expect(response.headers.get("content-disposition")).toBe(
+      'attachment; filename="frm_intake-test-v2-responses.csv"',
     );
   });
 });

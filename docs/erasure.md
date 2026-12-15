@@ -376,8 +376,9 @@ tombstone below), and what happens to the webhook copies: an event already deliv
 stays delivered and is the consumer's to erase as an independent controller, an event
 not yet delivered is cancelled and never sent, and QCMS's own stored copy of the answers
 is redacted.
-The destructive button stays disabled until the operator retypes the session id exactly,
-so there is no single-click path to it.
+The destructive button stays disabled until the operator retypes the last 8 characters of
+the session id, which the dialog highlights, exactly; there is no single-click path to it.
+The dialog's title and button name the environment the erasure acts in.
 
 The reason is chosen from a closed set - data subject request, retention policy, entered
 in error - rather than typed. The reason lands on a tombstone that outlives the data it

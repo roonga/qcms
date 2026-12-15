@@ -407,7 +407,9 @@ test("an owner erases one response by its session id, reaching Erase from Respon
 
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByTestId("qcms-erase-environment")).toContainText(PROD_SHOWN);
-  await dialog.getByRole("textbox", { name: "Type the session id to confirm" }).fill(erasable);
+  await dialog
+    .getByRole("textbox", { name: /Type the last 8 characters/ })
+    .fill(erasable.slice(-8));
   await dialog.getByRole("button", { name: "Erase permanently" }).click();
 
   await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);

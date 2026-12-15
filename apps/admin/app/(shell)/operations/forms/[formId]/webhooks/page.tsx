@@ -71,6 +71,7 @@ export default async function FormWebhooksPage({
         withdraw={withdrawEndpointChangeAction.bind(null, form.formId, shown)}
       />
       <WebhookConfig
+        environment={shown ?? t("environment.unknown")}
         webhooks={readState(webhooks)}
         create={createWebhookAction.bind(null, form.formId, shown)}
         rotate={rotateSecretAction.bind(null, form.formId, shown)}

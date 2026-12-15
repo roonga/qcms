@@ -2810,6 +2810,20 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   overflow-wrap: anywhere;
 }
 
+.qcms-erase-token code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* The retyped end of the session id: weight and an underline carry it, so it holds in every mode. */
+.qcms-erase-token mark {
+  background: var(--color-background-muted);
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .qcms-link-url {
   flex: 1 1 100%;
   min-inline-size: 0;
