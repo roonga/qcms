@@ -297,17 +297,18 @@ describe("rule 3: never weaker than the screen's dialog", () => {
     renderCard(plan, initialCard(plan));
     const confirm = screen.getByRole("button", { name: "Confirm" });
     expect(confirm.hasAttribute("disabled")).toBe(true);
-    fireEvent.change(screen.getByLabelText("Type the session id to confirm"), {
-      target: { value: "ses_0f3a1b2c4d" },
-    });
+    const typed = screen.getByLabelText(t("agent.card.typed.label"));
+    fireEvent.change(typed, { target: { value: "ses_0f3a1b2c4d" } });
+    expect(confirm.hasAttribute("disabled"), "the whole id is not the token").toBe(true);
+    fireEvent.change(typed, { target: { value: "3a1b2c4d" } });
     expect(confirm.hasAttribute("disabled")).toBe(false);
   });
 
   it("matches the typed confirmation exactly, as the screen's own dialog does", () => {
     const plan = proposal([ERASE_SESSION]);
     renderCard(plan, initialCard(plan));
-    fireEvent.change(screen.getByLabelText("Type the session id to confirm"), {
-      target: { value: "SES_0F3A1B2C4D" },
+    fireEvent.change(screen.getByLabelText(t("agent.card.typed.label")), {
+      target: { value: "3A1B2C4D" },
     });
     expect(screen.getByRole("button", { name: "Confirm" }).hasAttribute("disabled")).toBe(true);
   });

@@ -11,6 +11,7 @@ import { Alert, Button, Menu } from "@/components/kit";
 import { menuClasses } from "@/components/menu-slots";
 import { SideSheet } from "@/components/side-sheet";
 import { environmentLabel } from "@/lib/environment";
+import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n/en";
 import { groupScope, isStarterName, roleName } from "@/lib/membership/access-group-form";
 import { uncoveredScope, type AccessCapabilities } from "@/lib/membership/access-patterns";
@@ -208,11 +209,11 @@ export function AccessGroupsPanel({
                         </>
                       )}
                     </td>
-                    <td>{group.roles.map(roleName).join(", ")}</td>
+                    <td>{formatList(group.roles.map(roleName), DEFAULT_LOCALE)}</td>
                     <td>
                       {group.environments.length === 0
                         ? t("membership.groups.everyEnvironment")
-                        : group.environments.join(", ")}
+                        : formatList(group.environments, DEFAULT_LOCALE)}
                     </td>
                     <td data-testid="qcms-group-people">{String(group.holders.length)}</td>
                   </tr>

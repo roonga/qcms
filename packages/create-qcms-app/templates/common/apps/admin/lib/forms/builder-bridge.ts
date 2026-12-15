@@ -16,6 +16,7 @@ export type BuilderSelection =
 export interface BuilderRailSnapshot {
   readonly draft: DraftForm;
   readonly issueCounts: ReadonlyMap<string, number>;
+  readonly formIssueCount: number;
   readonly selection: BuilderSelection;
 
   readonly chooseForm: () => void;

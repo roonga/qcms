@@ -254,7 +254,10 @@ export function SecureLinks({
         <Dialog
           isOpen
           role="alertdialog"
-          title={t("forms.links.revokeTitle")}
+          title={t("forms.links.revokeTitle", {
+            linkId: revoking,
+            environment: environmentLabel(environment),
+          })}
           description={t("forms.links.revokeBody")}
           isDismissable={!isPending}
           onOpenChange={(isOpen) => {
@@ -276,7 +279,9 @@ export function SecureLinks({
                   runRevoke(revoking);
                 }}
               >
-                {isPending ? t("forms.links.pending") : t("forms.links.confirmRevoke")}
+                {isPending
+                  ? t("forms.links.pending")
+                  : t("forms.links.confirmRevoke", { environment: environmentLabel(environment) })}
               </Button>
               <Button
                 variant="ghost"
@@ -455,7 +460,8 @@ function LinksTable({
                         onRevoke(link.linkId);
                       }}
                     >
-                      {t("forms.links.revoke")}
+                      <span className="qcms-visually-hidden">{revokeRowName(link)}</span>
+                      <span aria-hidden="true">{t("forms.links.revoke")}</span>
                     </Button>
                   )}
                 </td>
@@ -466,4 +472,8 @@ function LinksTable({
       </div>
     </div>
   );
+}
+
+function revokeRowName(link: SecureLink): string {
+  return t("forms.links.revokeRow", { linkId: link.linkId });
 }

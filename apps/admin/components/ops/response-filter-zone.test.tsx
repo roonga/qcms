@@ -36,6 +36,7 @@ function renderToolbar(query: Record<string, string>) {
   const parsed = parseResponseQuery(query);
   render(
     <ResponseBrowser
+      environment="prod"
       formId="frm_one"
       versions={[3]}
       filters={parsed.applied}

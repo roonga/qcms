@@ -1,5 +1,6 @@
 import type { AgentPlanStep } from "../forms/assist-stream.ts";
 import { environmentLabel, PROD_ENVIRONMENT } from "../environment.ts";
+import { erasureToken } from "../ops/erasure.ts";
 import { t, tPlural, type MessageKey } from "../i18n/en.ts";
 
 import type { ReportedResults, StepResultFields } from "./plan-state.ts";
@@ -484,19 +485,27 @@ export function stepConsequences(step: AgentPlanStep): readonly string[] {
     .map((key) => t(key as MessageKey, { environment: environmentLabel(step.environment) }));
 }
 
+export interface TypedGate {
+  readonly value: string;
+  /** What the person types: a session id's last characters, as the erase dialog asks, or else the whole value. */
+  readonly expected: string;
+}
+
 /** Derive irreversible gates from registered step templates so callers cannot omit them. Matching is trimmed and case-sensitive, like the screen dialog. */
-export function typedConfirmation(steps: readonly AgentPlanStep[]): string | undefined {
+export function typedConfirmation(steps: readonly AgentPlanStep[]): TypedGate | undefined {
   for (const step of steps) {
     const argument = step.card.typedConfirmation;
     if (argument === undefined) continue;
     const value = step.args[argument];
-    if (typeof value === "string" && value !== "") return value;
+    if (typeof value === "string" && value !== "") {
+      return { value, expected: argument === "sessionId" ? erasureToken(value) : value };
+    }
   }
   return undefined;
 }
 
-export function isTypedConfirmed(typed: string, required: string | undefined): boolean {
-  return required === undefined || typed.trim() === required;
+export function isTypedConfirmed(typed: string, gate: TypedGate | undefined): boolean {
+  return gate === undefined || typed.trim() === gate.expected;
 }
 
 /**

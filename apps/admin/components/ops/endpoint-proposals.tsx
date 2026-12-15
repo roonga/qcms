@@ -179,7 +179,13 @@ export function EndpointProposals({
         <Dialog
           isOpen
           role="alertdialog"
-          title={t(`ops.proposals.${dialog.act}Title`)}
+          title={
+            dialog.act === "confirm"
+              ? t("ops.proposals.confirmTitle", {
+                  environment: environmentLabel(dialog.proposal.environment),
+                })
+              : t("ops.proposals.withdrawTitle")
+          }
           isDismissable={!isPending}
           onOpenChange={(open) => {
             if (!open) setDialog(null);
@@ -209,7 +215,11 @@ export function EndpointProposals({
                   );
                 }}
               >
-                {t(`ops.proposals.${dialog.act}`)}
+                {dialog.act === "confirm"
+                  ? t("ops.proposals.confirmIn", {
+                      environment: environmentLabel(dialog.proposal.environment),
+                    })
+                  : t("ops.proposals.withdraw")}
               </Button>
               <Button
                 variant="ghost"

@@ -25,6 +25,7 @@ describe("a rejected redelivery", () => {
     const user = userEvent.setup();
     render(
       <DeadLetters
+        environment="prod"
         deadLetters={{ ok: true, data: [ROW] }}
         formNames={{}}
         redeliver={() => Promise.reject(new TypeError("fetch failed"))}

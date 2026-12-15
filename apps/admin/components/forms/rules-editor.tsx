@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/kit";
+import { EmptyState } from "@/components/empty-state";
+import { Button, Dialog } from "@/components/kit";
 import type { PreviewConditionState } from "@/lib/forms/builder-state";
 import { newRule, removeRule, stepPins, upsertRule } from "@/lib/forms/draft";
-import { NEW_RULE_HASH } from "@/lib/forms/issues";
+import { NEW_RULE_HASH, ruleAnchorId } from "@/lib/forms/issues";
+import { ruleSentence, sentenceText } from "@/lib/forms/rule-sentence";
 import type { DraftForm, DraftRule, FormIssue, PinnableQuestion } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 import { sectionHeadingId } from "@/lib/page-headings";
@@ -35,6 +37,27 @@ export function RulesEditor({
 }) {
   const firstPinned = draft.steps.flatMap((step) => stepPins(step))[0]?.questionId;
   const [edited, setEdited] = useState<DraftRule | undefined>(undefined);
+  const [removing, setRemoving] = useState<DraftRule | undefined>(undefined);
+  const [focusAfter, setFocusAfter] = useState<string | null | undefined>(undefined);
+  const addRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (focusAfter === undefined) return;
+    const target =
+      focusAfter === null
+        ? addRef.current?.querySelector("button")
+        : document.getElementById(ruleAnchorId(focusAfter));
+    target?.focus();
+    setFocusAfter(undefined);
+  }, [focusAfter]);
+
+  const confirmRemove = (rule: DraftRule): void => {
+    const at = draft.rules.findIndex((candidate) => candidate.ruleId === rule.ruleId);
+    const next = draft.rules[at + 1] ?? draft.rules[at - 1];
+    onChange(removeRule(draft, rule.ruleId));
+    setRemoving(undefined);
+    setFocusAfter(next?.ruleId ?? null);
+  };
 
   const startAdding = (): void => {
     if (firstPinned !== undefined) setEdited(newRule(draft, firstPinned));
@@ -48,7 +71,7 @@ export function RulesEditor({
 
   return (
     <section aria-labelledby={sectionHeadingId("rules")} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2" ref={addRef}>
         <Button
           variant="secondary"
           size="md"
@@ -64,7 +87,11 @@ export function RulesEditor({
       )}
 
       {draft.rules.length === 0 ? (
-        <p className="text-sm text-(--color-text-muted)">{t("forms.rules.empty")}</p>
+        <EmptyState
+          heading={t("forms.rules.emptyTitle")}
+          body={t("forms.rules.emptyBody")}
+          testId="qcms-rules-empty"
+        />
       ) : (
         <RulesTable
           draft={draft}
@@ -74,7 +101,7 @@ export function RulesEditor({
             setEdited(draft.rules.find((rule) => rule.ruleId === ruleId));
           }}
           onRemove={(ruleId) => {
-            onChange(removeRule(draft, ruleId));
+            setRemoving(draft.rules.find((rule) => rule.ruleId === ruleId));
           }}
         />
       )}
@@ -85,6 +112,41 @@ export function RulesEditor({
         library={library}
         previewCondition={previewCondition}
       />
+
+      {removing !== undefined && (
+        <Dialog
+          isOpen
+          role="alertdialog"
+          title={t("forms.rules.confirmRemoveTitle", {
+            rule: sentenceText(ruleSentence(removing, library, draft)),
+          })}
+          description={t("forms.rules.confirmRemoveBody")}
+          onOpenChange={(isOpen: boolean) => {
+            if (!isOpen) setRemoving(undefined);
+          }}
+        >
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="danger"
+              size="md"
+              onPress={() => {
+                confirmRemove(removing);
+              }}
+            >
+              {t("forms.rules.confirmRemove")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="md"
+              onPress={() => {
+                setRemoving(undefined);
+              }}
+            >
+              {t("forms.action.cancel")}
+            </Button>
+          </div>
+        </Dialog>
+      )}
 
       {/* Key the dialog by rule so React cannot carry the previous rule's unsaved edits into the next one. */}
       {edited !== undefined && (

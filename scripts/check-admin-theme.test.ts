@@ -11,6 +11,8 @@ import {
   definedColourTokens,
   findLiteralColours,
   literalColourFunctions,
+  NAMED_COLOURS,
+  namedColourKeywords,
   namesThisApp,
   stripComments,
 } from "./check-admin-theme.mjs";
@@ -38,6 +40,54 @@ describe("literal colour detection", () => {
       '<div className="text-(--color-text-muted) border-(--color-border)" />',
     ]) {
       expect(findLiteralColours(line), line).toEqual([]);
+    }
+  });
+
+  it("rejects a named colour keyword in a colour declaration, CSS or inline style", () => {
+    expect(namedColourKeywords("a { color: red; }")).toEqual(["red"]);
+    expect(namedColourKeywords("a { background: white url(x.png); }")).toEqual(["white"]);
+    expect(namedColourKeywords("a { border: 1px solid Black; }")).toEqual(["Black"]);
+    expect(namedColourKeywords("a { box-shadow: 0 0 0 2px rebeccapurple; }")).toEqual([
+      "rebeccapurple",
+    ]);
+    expect(namedColourKeywords('<div style={{ backgroundColor: "navy" }} />')).toEqual(["navy"]);
+    expect(findLiteralColours("a {\n  outline-color: gold;\n}")).toEqual([
+      { line: 2, hit: "gold" },
+    ]);
+    expect(NAMED_COLOURS.size).toBe(148);
+  });
+
+  it("rejects a named colour in a custom property outside the token sheet and in a Tailwind arbitrary value", () => {
+    expect(namedColourKeywords(".card { --accent: red; }")).toEqual(["red"]);
+    expect(namedColourKeywords('<div style={{ "--ring": "navy" }} />')).toEqual(["navy"]);
+    expect(namedColourKeywords('<div className="bg-[red] p-2" />')).toEqual(["bg-[red]"]);
+    expect(namedColourKeywords('<div className="hover:border-l-[Gold]" />')).toEqual([
+      "border-l-[Gold]",
+    ]);
+  });
+
+  it("allows a custom property or an arbitrary value that names no colour", () => {
+    for (const line of [
+      ".card { --gap: var(--space-2); --ease: linear; --weight: bold; }",
+      ".card { --accent: var(--color-red-text); }",
+      '<div className="grid-cols-[auto] w-[min(100%,40rem)]" />',
+      "const ratio = Math.tan(--angle: 1);",
+    ]) {
+      expect(namedColourKeywords(line), line).toEqual([]);
+    }
+  });
+
+  it("allows transparent, currentcolor, system colours and the same words in prose", () => {
+    for (const line of [
+      "a { border-color: transparent; }",
+      "a { fill: currentColor; }",
+      "a { color: CanvasText; background: Canvas; }",
+      "a { outline: 2px solid var(--color-focus); }",
+      "a { color: var(--color-red-text); }",
+      '"forms.help": "Red answers need a second look",',
+      "const tan = Math.tan(angle);",
+    ]) {
+      expect(namedColourKeywords(line), line).toEqual([]);
     }
   });
 

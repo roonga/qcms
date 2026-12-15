@@ -731,7 +731,8 @@ export function PublishWizard({
                   {target.currentVersion === null
                     ? t("forms.publish.destinations.unreleased")
                     : t("forms.publish.destinations.serving", { version: target.currentVersion })}
-                  {target.protected && ` · ${t("forms.publish.destinations.protected")}`}
+                  {target.protected &&
+                    `${t("list.separator")}${t("forms.publish.destinations.protected")}`}
                 </span>
                 {target.closed && (
                   <span className="text-sm text-(--color-text-muted)">

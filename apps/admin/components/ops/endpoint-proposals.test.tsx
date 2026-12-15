@@ -106,7 +106,11 @@ describe("the pending endpoint changes panel", () => {
     );
     expect(dialog.textContent).toContain(t("ops.proposals.confirmWarning"));
 
-    await user.click(within(dialog).getByRole("button", { name: t("ops.proposals.confirm") }));
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: t("ops.proposals.confirmIn", { environment: environmentLabel("prod") }),
+      }),
+    );
     expect(confirm).toHaveBeenCalledWith("wep_waiting");
   });
 
@@ -122,7 +126,11 @@ describe("the pending endpoint changes panel", () => {
 
     await user.click(screen.getByRole("button", { name: t("ops.proposals.confirm") }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: t("ops.proposals.confirm") }));
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: t("ops.proposals.confirmIn", { environment: environmentLabel("prod") }),
+      }),
+    );
 
     expect((await screen.findByTestId("qcms-proposal-status")).textContent).toContain(unexpected());
   });

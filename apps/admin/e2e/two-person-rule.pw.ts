@@ -234,7 +234,7 @@ test("the account that proposed it cannot confirm it, and is told why", async ({
 
   await expect(dialog).toContainText("A new endpoint in Production starts receiving deliveries");
 
-  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await dialog.getByRole("button", { name: "Confirm it in Production" }).click();
 
   await expect(page.getByTestId("qcms-proposal-status")).toContainText(
     "You proposed this change, so you cannot confirm it",
@@ -251,7 +251,7 @@ test("an Approver confirms it, and the endpoint goes live", async ({ page }) => 
 
   await pendingRow(page).getByRole("button", { name: "Confirm" }).click();
   const dialog = page.getByRole("alertdialog");
-  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await dialog.getByRole("button", { name: "Confirm it in Production" }).click();
 
   await expect(pendingPanel(page)).toHaveCount(0);
   await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(1);

@@ -21,6 +21,7 @@ import { environmentLabel } from "@/lib/environment";
 import { isInstant } from "@/lib/i18n/format";
 import { OperatorDateTime } from "@/components/operator-time";
 import { focusPostAction } from "@/lib/ops/post-action-focus";
+import type { TypedGate } from "@/lib/agent/card-copy";
 import { plainQuote, REASON_CHARS } from "@/lib/agent/reason";
 import {
   resultLine,
@@ -139,7 +140,7 @@ function EnvironmentLine({ step }: { readonly step: AgentPlanStep }): React.Reac
       </span>
       {production ? (
         <>
-          {" · "}
+          {t("list.separator")}
           <span className="qcms-acard__label">{productionSentence(step)}</span>
         </>
       ) : null}
@@ -501,7 +502,7 @@ export interface CardFooterProps {
   readonly minutes: number;
   readonly typed: string;
   readonly onTyped: (value: string) => void;
-  readonly required: string | undefined;
+  readonly required: TypedGate | undefined;
   /** The argument the person types here, echoed in full above Confirm so nothing hides. */
   readonly inputField: string | undefined;
   readonly input: string;
@@ -517,6 +518,39 @@ export interface CardFooterProps {
   readonly onOpenScreen?: (() => void) | undefined;
   readonly leading?: ReactNode;
   readonly trailing?: ReactNode;
+}
+
+function TypedField({
+  idBase,
+  gate,
+  typed,
+  onTyped,
+}: {
+  readonly idBase: string;
+  readonly gate: TypedGate;
+  readonly typed: string;
+  readonly onTyped: (value: string) => void;
+}): React.ReactElement {
+  const whole = gate.expected === gate.value;
+  return (
+    <div className="qcms-field qcms-acard__typed">
+      <label className="qcms-field__label" htmlFor={`${idBase}-typed`}>
+        {whole ? t("agent.card.typed.wholeLabel") : t("agent.card.typed.label")}
+      </label>
+      <input
+        aria-describedby={`${idBase}-typed-hint`}
+        className="qcms-input qcms-input--mono"
+        id={`${idBase}-typed`}
+        value={typed}
+        onChange={(event) => onTyped(event.target.value)}
+      />
+      <p className="qcms-field__hint" id={`${idBase}-typed-hint`}>
+        {whole
+          ? t("agent.card.typed.wholeHint", { value: gate.value })
+          : t("agent.card.typed.hint", { token: gate.expected, value: gate.value })}
+      </p>
+    </div>
+  );
 }
 
 export function CardFooter(props: CardFooterProps): React.ReactElement {
@@ -565,21 +599,12 @@ export function CardFooter(props: CardFooterProps): React.ReactElement {
       )}
 
       {props.required === undefined || !waiting ? null : (
-        <div className="qcms-field qcms-acard__typed">
-          <label className="qcms-field__label" htmlFor={`${idBase}-typed`}>
-            {t("agent.card.typed.label")}
-          </label>
-          <input
-            aria-describedby={`${idBase}-typed-hint`}
-            className="qcms-input qcms-input--mono"
-            id={`${idBase}-typed`}
-            value={props.typed}
-            onChange={(event) => props.onTyped(event.target.value)}
-          />
-          <p className="qcms-field__hint" id={`${idBase}-typed-hint`}>
-            {t("agent.card.typed.hint", { value: props.required })}
-          </p>
-        </div>
+        <TypedField
+          idBase={idBase}
+          gate={props.required}
+          typed={props.typed}
+          onTyped={props.onTyped}
+        />
       )}
 
       {props.leading}

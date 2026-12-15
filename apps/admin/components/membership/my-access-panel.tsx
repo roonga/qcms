@@ -1,6 +1,7 @@
 import { AccessExplanation } from "@/components/access/access-explanation";
 import { HelpTip } from "@/components/help-tip";
 import { Alert } from "@/components/kit";
+import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n/en";
 import { NO_ACCESS_CAPABILITIES } from "@/lib/membership/access-patterns";
 import { heldGroups, isWorkspaceAdministrator } from "@/lib/membership/my-access";
@@ -81,7 +82,10 @@ function WorkspaceAccess({
       {suspended.length > 0 && (
         <p className="text-sm" data-testid="qcms-my-access-suspended">
           {t("membership.mine.suspended", {
-            groups: suspended.map((grant) => grant.name).join(", "),
+            groups: formatList(
+              suspended.map((grant) => grant.name),
+              DEFAULT_LOCALE,
+            ),
           })}
         </p>
       )}
@@ -93,7 +97,10 @@ function WorkspaceAccess({
         <>
           <p className="text-sm">
             {t("membership.mine.groups", {
-              groups: workspace.grants.map((grant) => grant.name).join(", "),
+              groups: formatList(
+                workspace.grants.map((grant) => grant.name),
+                DEFAULT_LOCALE,
+              ),
             })}
           </p>
           <AccessExplanation

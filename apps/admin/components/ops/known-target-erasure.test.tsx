@@ -98,11 +98,11 @@ describe("the known-target erasure", () => {
     expect(within(dialog).getByTestId("qcms-erase-environment").textContent).toContain(
       environmentLabel("prod"),
     );
-    const confirm = within(dialog).getByRole("button", { name: t("ops.erase.confirm") });
+    const confirm = within(dialog).getByRole("button", { name: /^Erase permanently/u });
     expect(confirm.hasAttribute("disabled") || confirm.getAttribute("aria-disabled")).toBeTruthy();
     await user.type(
       within(dialog).getByRole("textbox", { name: t("ops.erase.confirmLabel") }),
-      SESSION,
+      SESSION.slice(-8),
     );
     await user.click(confirm);
 
@@ -143,9 +143,9 @@ describe("the known-target erasure", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.type(
       within(dialog).getByRole("textbox", { name: t("ops.erase.confirmLabel") }),
-      SESSION,
+      SESSION.slice(-8),
     );
-    await user.click(within(dialog).getByRole("button", { name: t("ops.erase.confirm") }));
+    await user.click(within(dialog).getByRole("button", { name: /^Erase permanently/u }));
 
     expect(
       await within(dialog).findByText(t("ops.erase.failed", { message: unexpected() })),

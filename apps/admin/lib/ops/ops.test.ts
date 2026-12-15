@@ -9,7 +9,7 @@ import {
 } from "./answers.ts";
 import type { AppliedFilters } from "./browse.ts";
 import { responsePageLink } from "./browse.ts";
-import { isErasureConfirmed, isErasureReason, mayEraseResponses } from "./erasure.ts";
+import { erasureToken, isErasureConfirmed, isErasureReason, mayEraseResponses } from "./erasure.ts";
 import type { ExportChoice } from "./export.ts";
 import {
   exportableVersions,
@@ -34,17 +34,18 @@ const choice = (overrides: Partial<ExportChoice> = {}): ExportChoice => ({
 });
 
 describe("erasure confirmation", () => {
-  it("accepts the exact session id and nothing else - no single-click path", () => {
-    expect(isErasureConfirmed("ses_abc123", "ses_abc123")).toBe(true);
-
-    expect(isErasureConfirmed("  ses_abc123 ", "ses_abc123")).toBe(true);
+  it("accepts the last 8 characters of the session id and nothing else", () => {
+    expect(erasureToken("ses_01jx4k9m2qabc123")).toBe("2qabc123");
+    expect(isErasureConfirmed("2qabc123", "ses_01jx4k9m2qabc123")).toBe(true);
+    expect(isErasureConfirmed("  2qabc123 ", "ses_01jx4k9m2qabc123")).toBe(true);
   });
 
-  it("refuses an empty box, a prefix, a different session, and the wrong case", () => {
-    expect(isErasureConfirmed("", "ses_abc123")).toBe(false);
-    expect(isErasureConfirmed("ses_abc", "ses_abc123")).toBe(false);
-    expect(isErasureConfirmed("ses_other", "ses_abc123")).toBe(false);
-    expect(isErasureConfirmed("SES_ABC123", "ses_abc123")).toBe(false);
+  it("refuses an empty box, the whole id, a shorter end, another session, and the wrong case", () => {
+    expect(isErasureConfirmed("", "ses_01jx4k9m2qabc123")).toBe(false);
+    expect(isErasureConfirmed("ses_01jx4k9m2qabc123", "ses_01jx4k9m2qabc123")).toBe(false);
+    expect(isErasureConfirmed("qabc123", "ses_01jx4k9m2qabc123")).toBe(false);
+    expect(isErasureConfirmed("2qabc124", "ses_01jx4k9m2qabc123")).toBe(false);
+    expect(isErasureConfirmed("2QABC123", "ses_01jx4k9m2qabc123")).toBe(false);
   });
 
   it("refuses everything when there is no session id to match", () => {
@@ -194,7 +195,7 @@ describe("export filter parsing", () => {
       filters: { from: "2026-07-01T07:00:00.000Z" },
     });
 
-    expect(parse("from=2026-07-01T00%3A00%3A00.000Z&tz=Australia%2FSydney")).toEqual({
+    expect(parse("from=2026-07-01T00%3A00%3A00.000Z&tz=Australia%2FSydney")).toMatchObject({
       ok: false,
       invalid: ["from"],
     });
@@ -230,18 +231,21 @@ describe("export filter parsing", () => {
   });
 
   it("refuses what the response browser would drop, naming every parameter", () => {
-    expect(parse("from=nonsense")).toEqual({ ok: false, invalid: ["from"] });
-    expect(parse("version=abc&to=03/01/2026")).toEqual({ ok: false, invalid: ["version", "to"] });
-    expect(parse("version=0")).toEqual({ ok: false, invalid: ["version"] });
+    expect(parse("from=nonsense")).toMatchObject({ ok: false, invalid: ["from"] });
+    expect(parse("version=abc&to=03/01/2026")).toMatchObject({
+      ok: false,
+      invalid: ["version", "to"],
+    });
+    expect(parse("version=0")).toMatchObject({ ok: false, invalid: ["version"] });
   });
 
   it("refuses a day-shaped day that does not exist, which Date would roll forward", () => {
-    expect(parse("from=2026-02-31")).toEqual({ ok: false, invalid: ["from"] });
+    expect(parse("from=2026-02-31")).toMatchObject({ ok: false, invalid: ["from"] });
   });
 
   it("refuses a partial instant: the export's unit is a whole day at both ends", () => {
-    expect(parse("from=2026-07-01T12:00:00.000Z")).toEqual({ ok: false, invalid: ["from"] });
-    expect(parse("to=2026-07-31T00:00:00.000Z")).toEqual({ ok: false, invalid: ["to"] });
+    expect(parse("from=2026-07-01T12:00:00.000Z")).toMatchObject({ ok: false, invalid: ["from"] });
+    expect(parse("to=2026-07-31T00:00:00.000Z")).toMatchObject({ ok: false, invalid: ["to"] });
   });
 });
 
@@ -450,5 +454,13 @@ describe("response page links", () => {
 
   it("encodes a form id that would otherwise break the path", () => {
     expect(responsePageLink("frm a/b", applied, 1)).toContain("/forms/frm%20a%2Fb/responses?");
+  });
+});
+
+describe("the export link carries the page's environment", () => {
+  it("adds env, so a switch in another tab refuses the download", () => {
+    expect(exportQuery(choice({ version: "2", environment: "test" }))).toBe(
+      "?format=csv&version=2&env=test",
+    );
   });
 });

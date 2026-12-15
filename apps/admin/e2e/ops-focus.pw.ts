@@ -75,7 +75,9 @@ test("erasing a response leaves focus on the tombstone, not on the body", async 
   await openEraseDialog(page);
   const dialog = page.getByTestId("qcms-erase-dialog");
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("textbox", { name: /Type the session id/ }).fill(erasable);
+  await dialog
+    .getByRole("textbox", { name: /Type the last 8 characters/ })
+    .fill(erasable.slice(-8));
   await dialog.getByRole("button", { name: "Erase permanently" }).click();
 
   await expect(page.getByTestId("qcms-tombstone")).toBeVisible({ timeout: 30_000 });
@@ -127,7 +129,9 @@ test("the erasure outcome is still announced after the revalidation replaces the
   await openEraseDialog(page);
   const dialog = page.getByTestId("qcms-erase-dialog");
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("textbox", { name: /Type the session id/ }).fill(announceable);
+  await dialog
+    .getByRole("textbox", { name: /Type the last 8 characters/ })
+    .fill(announceable.slice(-8));
   await dialog.getByRole("button", { name: "Erase permanently" }).click();
 
   await expect(page.getByTestId("qcms-tombstone")).toBeVisible({ timeout: 30_000 });

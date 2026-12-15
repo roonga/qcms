@@ -102,7 +102,7 @@ test("confirms a send-on and then an erasure, each changing the screen it was pr
 
   await expect(irreversibleBand(page)).toContainText("This cannot be undone");
   await expectAxeClean(page, "proposed erasure");
-  await typeConfirmation(page, erasableAlone);
+  await typeConfirmation(page, { argument: "sessionId", value: erasableAlone });
 
   await confirm(page, /^Done\./u);
   await expectAxeClean(page, "done");
@@ -145,7 +145,7 @@ test("confirms a publish and an erasure inside one plan", async ({ page }) => {
   await expectWaitingStepStates(page, "Proposed");
 
   await expect(irreversibleBand(page)).toHaveCount(1);
-  await typeConfirmation(page, flaggedInPlan);
+  await typeConfirmation(page, { argument: "sessionId", value: flaggedInPlan });
 
   await confirm(page, /^Done\. All 2 steps ran/u);
   await expectStepChips(page, ["Done", "Done"]);

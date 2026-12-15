@@ -120,7 +120,11 @@ export default async function FormBuilderPage({
         )}
         formMeta={
           <p className="text-sm text-(--color-text-muted)">
-            {form.slug} · {form.defaultLocale} · {t(`forms.status.${form.status}`)}{" "}
+            {t("forms.builder.meta", {
+              slug: form.slug,
+              locale: form.defaultLocale,
+              status: t(`forms.status.${form.status}`),
+            })}{" "}
             <HelpTip>{t(`forms.builder.draftSource.${form.draftSource}`)}</HelpTip>{" "}
             <CopyEntityId kind="form" value={form.formId} display={form.formId} />
           </p>

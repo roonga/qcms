@@ -127,7 +127,11 @@ test("the rules route states the same one model, and no second one beside it", a
   await expect(paused).toBeVisible();
   await expect(paused).toHaveAttribute("data-paused-reason", "ruleWithoutTarget");
 
-  await page.locator("tr[data-rule-id]").getByRole("button", { name: "Remove" }).click();
+  await page
+    .locator("tr[data-rule-id]")
+    .getByRole("button", { name: /^Remove rule/u })
+    .click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove rule" }).click();
   await expect(paused).toHaveCount(0);
   await expect(strip.getByTestId("qcms-save-state")).toContainText(/^Last saved /, {
     timeout: 30_000,

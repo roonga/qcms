@@ -35,6 +35,11 @@ export function StepNavigator({
         onClick={builder.chooseForm}
       >
         <span>{formName}</span>
+        {builder.formIssueCount > 0 && (
+          <span className="qcms-tag qcms-tag--draft" data-issues={builder.formIssueCount}>
+            {issueCountLabel(builder.formIssueCount)}
+          </span>
+        )}
       </button>
       <ol className="qcms-navigator__group" data-nav-group="steps">
         {builder.draft.steps.map((step, index) => (
@@ -141,7 +146,10 @@ function StepRow({
         aria-current={isSelected ? "page" : undefined}
         onClick={onSelect}
       >
-        <span className="qcms-visually-hidden">{t("forms.steps.select", { title })}</span>
+        {/* The ordinal keeps its period in the name: the name then contains the painted text exactly. */}
+        <span className="qcms-visually-hidden">
+          {t("forms.steps.select", { position: t("forms.rail.stepPosition", { position }), title })}
+        </span>
         <span className="qcms-navigator__position" aria-hidden="true">
           {t("forms.rail.stepPosition", { position })}
         </span>

@@ -61,6 +61,7 @@ export default async function WebhooksPage({
         </Alert>
       )}
       <DeadLetters
+        environment={shown ?? t("environment.unknown")}
         deadLetters={readState(shownQueue)}
         formNames={queueFormNames(forms)}
         redeliver={redeliverAction.bind(null, shown)}

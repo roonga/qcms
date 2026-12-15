@@ -4,12 +4,14 @@ import { environmentLabel } from "../environment.ts";
 import type { AgentPlanStep } from "../forms/assist-stream.ts";
 
 import {
+  isTypedConfirmed,
   planNames,
   planTitleSubject,
   stepArguments,
   stepConsequences,
   stepTitle,
   subjectIds,
+  typedConfirmation,
 } from "./card-copy.ts";
 
 function step(overrides: Partial<AgentPlanStep> = {}): AgentPlanStep {
@@ -322,5 +324,30 @@ describe("the words a card uses for a thing the person reads", () => {
       "Publish version 3 of Patient onboarding to Production",
     );
     expect(stepConsequences(release).join(" ")).toContain("in Production");
+  });
+});
+
+describe("what a typed confirmation asks for", () => {
+  const card = { titleKey: "agent.card.form.create.title", consequenceKeys: [] };
+
+  it("asks for a session id's last 8 characters, as the erase dialog does", () => {
+    const gate = typedConfirmation([
+      step({
+        args: { sessionId: "ses_0f3a1b2c4d" },
+        card: { ...card, typedConfirmation: "sessionId" },
+      }),
+    ]);
+    expect(gate).toEqual({ value: "ses_0f3a1b2c4d", expected: "3a1b2c4d" });
+    expect(isTypedConfirmed("3a1b2c4d", gate)).toBe(true);
+    expect(isTypedConfirmed("ses_0f3a1b2c4d", gate)).toBe(false);
+  });
+
+  it("keeps the whole value for any other argument, so a suffix never passes", () => {
+    const gate = typedConfirmation([
+      step({ args: { slug: "patient-onboarding" }, card: { ...card, typedConfirmation: "slug" } }),
+    ]);
+    expect(gate).toEqual({ value: "patient-onboarding", expected: "patient-onboarding" });
+    expect(isTypedConfirmed("onboarding", gate)).toBe(false);
+    expect(isTypedConfirmed(" patient-onboarding ", gate)).toBe(true);
   });
 });

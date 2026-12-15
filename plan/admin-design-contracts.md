@@ -202,6 +202,10 @@ reversible edits to the open draft in the agent builder.
 - Destructive confirms use `.btn-danger`; a destructive action never carries a
   primary-styled confirm button.
 - No inline `<details>` confirms for anything consequence-bearing.
+- Every destructive confirm names the environment it acts in, in its title and on its button
+  ("Erase permanently from Production").
+- The erasure's typed confirmation is the last 8 characters of the session id, highlighted in
+  the dialog.
 
 ## 6. Save model
 

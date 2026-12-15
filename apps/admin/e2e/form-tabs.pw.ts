@@ -5,6 +5,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { stepButtonName } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 
 test.describe.configure({ mode: "serial" });
@@ -160,7 +161,7 @@ test("1479 keeps the step navigator on Form details alone, selecting a step in p
   await page.goto(`/forms/${FORM_ID}`);
   await waitForHydration(page);
   const navigator = page.getByTestId("qcms-step-navigator");
-  await navigator.getByRole("button", { name: `Open step ${STEP_TITLE}` }).click();
+  await navigator.getByRole("button", { name: stepButtonName(STEP_TITLE) }).click();
   await expect(page).toHaveURL(new RegExp(`/forms/${FORM_ID}(?:#.*)?$`, "u"));
   await expect(page.getByRole("heading", { name: `Step: ${STEP_TITLE}` })).toBeVisible();
   await expect(navigator.locator(`[data-step-select="${STEP_TITLE}"]`)).toHaveAttribute(

@@ -18,6 +18,10 @@ export declare function stripComments(text: string, includeLineComments: boolean
 
 export declare function literalColourFunctions(line: string): string[];
 
+export declare const NAMED_COLOURS: ReadonlySet<string>;
+
+export declare function namedColourKeywords(line: string): string[];
+
 export declare function findLiteralColours(text: string): ColourHit[];
 
 export declare function catalogValues(source: string): CatalogValue[];

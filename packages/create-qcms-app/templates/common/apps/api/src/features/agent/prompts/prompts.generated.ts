@@ -170,7 +170,7 @@ export const ACTION_DESCRIPTIONS = {
   "question.saveDraft":
     "Replace a draft version's definition. A published or deprecated version is refused: published content is immutable, so changing one means opening a new version.",
   "response.erase":
-    "Erase one respondent's answers and submission, recording a tombstone. It cannot be undone, and the user retypes the session id on the card before it can run.",
+    "Erase one respondent's answers and submission, recording a tombstone. It cannot be undone, and the user types the last 8 characters of the session id on the card before it can run.",
   "response.export":
     "Open the export dialog with these filters. The user presses Export and the file downloads in their browser; no part of it is returned to you.",
   "response.unflag":

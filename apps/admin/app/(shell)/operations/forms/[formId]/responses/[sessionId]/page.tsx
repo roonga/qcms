@@ -9,7 +9,13 @@ import { ResponseActions } from "@/components/ops/response-actions";
 import { ResponseDetail } from "@/components/ops/response-detail";
 import { TombstoneCard } from "@/components/ops/tombstone-card";
 import { mayEraseResponses } from "@/lib/ops/erasure";
-import { labelsForPins, pinsOf, type QuestionPin } from "@/lib/ops/labels";
+import {
+  answerFormatsForPins,
+  labelsForPins,
+  pinsOf,
+  type AnswerFormat,
+  type QuestionPin,
+} from "@/lib/ops/labels";
 import { pageMetadata } from "@/lib/page-title";
 import type { QuestionDetail } from "@/lib/questions/types";
 import { t } from "@/lib/i18n/en";
@@ -94,7 +100,11 @@ export default async function ResponseDetailPage({
     );
   }
 
-  const { pins, labels, failed } = await resolveLabels(session, formId, response.data.formVersion);
+  const { pins, labels, formats, failed } = await resolveLabels(
+    session,
+    formId,
+    response.data.formVersion,
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -108,6 +118,7 @@ export default async function ResponseDetailPage({
         detail={response.data}
         pins={pins}
         labels={labels}
+        formats={formats}
         labelsFailed={failed}
         linksHref={`/operations/forms/${encodeURIComponent(formId)}/links`}
         erase={eraseSessionAction.bind(null, formId, shown)}
@@ -134,10 +145,11 @@ async function resolveLabels(
 ): Promise<{
   readonly pins: readonly QuestionPin[];
   readonly labels: ReadonlyMap<string, string>;
+  readonly formats: ReadonlyMap<string, AnswerFormat>;
   readonly failed: boolean;
 }> {
   const snapshot = await getFormVersion(session, formId, version);
-  if (!snapshot.ok) return { pins: [], labels: new Map(), failed: true };
+  if (!snapshot.ok) return { pins: [], labels: new Map(), formats: new Map(), failed: true };
 
   const pins = pinsOf(snapshot.data.definition);
   const questionIds = [...new Set(pins.map((pin) => pin.questionId))];
@@ -147,7 +159,12 @@ async function resolveLabels(
   const resolved = details
     .filter((entry): entry is { ok: true; data: QuestionDetail } => entry.ok)
     .map((entry) => entry.data);
-  return { pins, labels: labelsForPins(pins, resolved), failed: false };
+  return {
+    pins,
+    labels: labelsForPins(pins, resolved),
+    formats: answerFormatsForPins(pins, resolved),
+    failed: false,
+  };
 }
 
 /* Filter at the API: the erasure log grows without bound, while this is a single-session lookup. */

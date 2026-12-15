@@ -78,6 +78,7 @@ import {
   previewViews,
 } from "@/lib/forms/preview-views";
 import type { DraftForm } from "@/lib/forms/types";
+import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n/en";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
@@ -632,7 +633,12 @@ export function BuilderPreview({
         )}
         {badges.length > 0 && (
           <p className="sr-only">
-            {t("builder.held.onStep", { labels: badges.map((badge) => badge.label).join(", ") })}
+            {t("builder.held.onStep", {
+              labels: formatList(
+                badges.map((badge) => badge.label),
+                DEFAULT_LOCALE,
+              ),
+            })}
           </p>
         )}
         {state.status === "rejected" && (

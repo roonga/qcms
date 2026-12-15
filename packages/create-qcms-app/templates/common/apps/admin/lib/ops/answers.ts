@@ -1,6 +1,8 @@
 /** Render canonical stored values structurally; unresolved choice IDs stay IDs rather than guessed labels. */
 
 import { t } from "../i18n/en.ts";
+import { DEFAULT_LOCALE, formatDay } from "../i18n/format.ts";
+import type { AnswerFormat } from "./labels.ts";
 import { orderedAnswerKeys } from "./labels.ts";
 
 const MULTI_SEPARATOR = "; ";
@@ -15,6 +17,38 @@ export function answerText(value: unknown): string | null {
   }
 
   return JSON.stringify(value);
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/u;
+
+/**
+ * Read a stored value through its pinned version: an option's label with its stored id beside it,
+ * the version's yes and no wording, and a date as a day. An id the version does not know stays an id.
+ */
+export function labelledAnswerText(
+  value: unknown,
+  format: AnswerFormat | undefined,
+  locale: string = DEFAULT_LOCALE,
+): string | null {
+  if (format === undefined) return answerText(value);
+  if (typeof value === "boolean") {
+    if (value) return format.yes ?? t("questions.booleanLabel.defaultYes");
+    return format.no ?? t("questions.booleanLabel.defaultNo");
+  }
+  if (format.type === "date" && typeof value === "string" && DAY.test(value)) {
+    return formatDay(`${value}T00:00:00.000Z`, { locale, timeZone: "UTC" }, value);
+  }
+  if (format.options.size > 0) {
+    const option = (entry: unknown): string => {
+      const id = String(entry);
+      const label = format.options.get(id);
+      return label === undefined ? id : t("ops.detail.optionValue", { label, optionId: id });
+    };
+    if (typeof value === "string") return option(value);
+    if (Array.isArray(value))
+      return value.length === 0 ? null : value.map(option).join(MULTI_SEPARATOR);
+  }
+  return answerText(value);
 }
 
 /** Two preview entries are a privacy budget, not a layout limit. Full response reading belongs to the authorized, audited detail screen. */

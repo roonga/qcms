@@ -80,6 +80,63 @@ export function literalColourFunctions(line) {
   return found;
 }
 
+/**
+ * The CSS named colours. `transparent` and `currentcolor` are not in the list: neither carries a
+ * colour of its own, so both stay allowed, as do system colours such as `CanvasText`.
+ */
+export const NAMED_COLOURS = new Set(
+  `
+  aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet
+  brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan
+  darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen
+  darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey
+  darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite
+  forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew
+  hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue
+  lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon
+  lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime
+  limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple
+  mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue
+  mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid
+  palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum
+  powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen
+  seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal
+  thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen
+`
+    .trim()
+    .split(/\s+/u),
+);
+
+/**
+ * Read only the value of a colour-bearing declaration, CSS or an inline style object, because the
+ * same words are ordinary prose everywhere else in the app.
+ */
+const COLOUR_DECLARATION =
+  /(?<![\w-])(?:color|background|background-color|backgroundColor|border(?:-(?:top|right|bottom|left|block|inline)(?:-start|-end)?)?(?:-color)?|border(?:Top|Right|Bottom|Left)?Color|outline(?:-color)?|outlineColor|fill|stroke|box-shadow|boxShadow|text-shadow|textShadow|text-decoration(?:-color)?|caret-color|caretColor|accent-color|accentColor|column-rule(?:-color)?)\s*:\s*([^;{}\n]*)/gu;
+
+/** A custom property's value, CSS or a quoted key in an inline style, since any of them can carry a colour. */
+const CUSTOM_PROPERTY = /(?<![\w-])--[\w-]+["']?\s*:\s*([^;{}\n,]*)/gu;
+
+/** A Tailwind arbitrary value such as `bg-[red]`, whose bracket holds the literal itself. */
+const TAILWIND_ARBITRARY = /(?<![\w-])(?:[a-z]+-)+\[([a-z]+)\]/giu;
+
+export function namedColourKeywords(line) {
+  const found = [];
+  const values = [
+    ...[...line.matchAll(COLOUR_DECLARATION)].map((hit) => hit[1] ?? ""),
+    ...[...line.matchAll(CUSTOM_PROPERTY)].map((hit) => hit[1] ?? ""),
+  ];
+  for (const value of values) {
+    for (const word of value.matchAll(/(?<![\w-])[a-z]+(?![\w-]|\()/giu)) {
+      if (NAMED_COLOURS.has(word[0].toLowerCase())) found.push(word[0]);
+    }
+  }
+  for (const hit of line.matchAll(TAILWIND_ARBITRARY)) {
+    if (NAMED_COLOURS.has((hit[1] ?? "").toLowerCase())) found.push(hit[0]);
+  }
+  return found;
+}
+
 export function findLiteralColours(text) {
   return text
     .split("\n")
@@ -88,6 +145,7 @@ export function findLiteralColours(text) {
         ...(line.match(HEX) ?? []),
         ...(line.match(TAILWIND_COLOUR) ?? []),
         ...literalColourFunctions(line),
+        ...namedColourKeywords(line),
       ].map((hit) => ({ line: index + 1, hit })),
     );
 }

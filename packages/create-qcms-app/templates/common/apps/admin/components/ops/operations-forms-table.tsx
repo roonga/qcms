@@ -113,7 +113,7 @@ function FormContexts({ row }: { readonly row: OperationsFormRow }) {
 function releasedText(row: OperationsFormRow): string {
   if (!row.hasRelease) return t("operations.release.none");
   if (row.release === null) return t("ops.common.none");
-  return `v${row.release.version}`;
+  return t("forms.version.value", { version: row.release.version });
 }
 
 function intakeText(row: OperationsFormRow): string {

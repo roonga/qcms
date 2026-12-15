@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { stepIssueCounts, anchorIsOnRulesScreen, stepOwningAnchor } from "./issues.ts";
+import {
+  anchorIsOnRulesScreen,
+  formIssueCount,
+  issuesForRule,
+  stepIssueCounts,
+  stepOwningAnchor,
+} from "./issues.ts";
 import type { DraftForm, FormIssue } from "./types.ts";
 
 const DRAFT: DraftForm = {
@@ -82,6 +88,27 @@ describe("attributing issues to steps for the rail's badge", () => {
 
   it("hands back an empty map for a clean verdict rather than zeroes", () => {
     expect(stepIssueCounts([], DRAFT).size).toBe(0);
+  });
+});
+
+describe("the Form details row's badge", () => {
+  it("counts what no step or rule owns, so every badge adds up to the panel", () => {
+    const issues: readonly FormIssue[] = [
+      { code: "DUPLICATE_STEP_ID", message: "x", path: { step: "stp_about" } },
+      { code: "RULE_BACKWARD_TARGET", message: "x", path: { rule: "rul_one", step: "stp_about" } },
+      { code: "DANGLING_QUESTION_REF", message: "x", path: { question: "q_gone" } },
+      { code: "DANGLING_STEP_REF", message: "x", path: { step: "stp_gone" } },
+      { code: "LOCALE_INCOMPLETE", message: "x", path: { locale: "fr" } },
+      { code: "SOMETHING_NEW", message: "x" },
+    ];
+    const steps = railTotal(stepIssueCounts(issues, DRAFT)) - 1;
+    const rules = issuesForRule(issues, "rul_one").length;
+    expect(formIssueCount(issues, DRAFT)).toBe(4);
+    expect(steps + rules + formIssueCount(issues, DRAFT)).toBe(panelCount(issues));
+  });
+
+  it("is zero for a clean verdict", () => {
+    expect(formIssueCount([], DRAFT)).toBe(0);
   });
 });
 

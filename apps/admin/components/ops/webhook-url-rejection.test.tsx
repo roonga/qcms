@@ -40,6 +40,7 @@ async function attempt(response: Response, url: string): Promise<HTMLElement> {
   const user = userEvent.setup();
   render(
     <WebhookConfig
+      environment="prod"
       webhooks={{ ok: true, data: [HOOK] }}
       create={() => createFailure(response)}
       rotate={idle}

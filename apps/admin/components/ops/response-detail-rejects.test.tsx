@@ -75,9 +75,9 @@ describe("a rejected response action", { timeout: 30_000 }, () => {
 
     await user.type(
       within(dialog).getByRole("textbox", { name: t("ops.erase.confirmLabel") }),
-      DETAIL.sessionId,
+      DETAIL.sessionId.slice(-8),
     );
-    await user.click(within(dialog).getByRole("button", { name: t("ops.erase.confirm") }));
+    await user.click(within(dialog).getByRole("button", { name: /^Erase permanently/u }));
 
     expect(await screen.findByText(t("ops.erase.failed", { message: unexpected() }))).toBeTruthy();
     expect(screen.queryByTestId("qcms-tombstone")).toBeNull();

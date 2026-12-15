@@ -5,7 +5,12 @@ import { useState } from "react";
 import { Alert, Button, Dialog, Select, TextField } from "@/components/kit";
 import { environmentLabel } from "@/lib/environment";
 import type { ErasureReason } from "@/lib/ops/erasure";
-import { DEFAULT_ERASURE_REASON, ERASURE_REASONS, isErasureConfirmed } from "@/lib/ops/erasure";
+import {
+  DEFAULT_ERASURE_REASON,
+  ERASURE_REASONS,
+  erasureToken,
+  isErasureConfirmed,
+} from "@/lib/ops/erasure";
 import { t } from "@/lib/i18n/en";
 
 /** The type-to-confirm erasure of one session in one environment, which names that environment. */
@@ -27,12 +32,13 @@ export function EraseDialog({
   const [typed, setTyped] = useState("");
   const [reason, setReason] = useState<ErasureReason>(DEFAULT_ERASURE_REASON);
   const confirmed = isErasureConfirmed(typed, sessionId);
+  const token = erasureToken(sessionId);
 
   return (
     <Dialog
       isOpen
       role="alertdialog"
-      title={t("ops.erase.title")}
+      title={t("ops.erase.title", { environment: environmentLabel(environment) })}
       isDismissable={!isPending}
       onOpenChange={(isOpen) => {
         if (!isOpen) onClose();
@@ -56,9 +62,16 @@ export function EraseDialog({
             setReason(next as ErasureReason);
           }}
         />
+        <p className="qcms-erase-token" data-testid="qcms-erase-token">
+          <span className="qcms-visually-hidden">{t("ops.erase.token", { sessionId, token })}</span>
+          <code aria-hidden="true">
+            {sessionId.slice(0, sessionId.length - token.length)}
+            <mark>{token}</mark>
+          </code>
+        </p>
         <TextField
           label={t("ops.erase.confirmLabel")}
-          description={t("ops.erase.confirmHint", { sessionId })}
+          description={t("ops.erase.confirmHint", { token })}
           value={typed}
           isInvalid={typed !== "" && !confirmed}
           errorMessage={t("ops.erase.mismatch")}
@@ -74,7 +87,9 @@ export function EraseDialog({
               onConfirm(reason);
             }}
           >
-            {isPending ? t("ops.common.working") : t("ops.erase.confirm")}
+            {isPending
+              ? t("ops.common.working")
+              : t("ops.erase.confirm", { environment: environmentLabel(environment) })}
           </Button>
           <Button variant="ghost" size="md" isDisabled={isPending} onPress={onClose}>
             {t("ops.common.cancel")}

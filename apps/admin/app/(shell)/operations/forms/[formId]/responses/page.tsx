@@ -10,7 +10,11 @@ import { responsesUnavailable } from "@/lib/forms/role-states";
 import { ResponseBrowser } from "@/components/ops/response-browser";
 import { formatList } from "@/lib/i18n/format";
 import { t, tPlural } from "@/lib/i18n/en";
-import { exportableVersions } from "@/lib/ops/export";
+import {
+  EXPORT_ENVIRONMENT_NOTICE,
+  EXPORT_UNCONFIRMED_NOTICE,
+  exportableVersions,
+} from "@/lib/ops/export";
 import { formContextHref, heldFormContexts } from "@/lib/ops/form-contexts";
 import { clampedPage } from "@/lib/ops/paging";
 import { parseResponseQuery } from "@/lib/ops/response-filters";
@@ -19,7 +23,7 @@ import { operationsTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";
 import { appLocale } from "@/lib/server/config";
 import { getForm } from "@/lib/server/forms";
-import { shownEnvironment } from "@/lib/environment";
+import { environmentLabel, shownEnvironment } from "@/lib/environment";
 import { readMyAccess } from "@/lib/server/membership";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { formCellsHeld } from "@/lib/server/operations";
@@ -98,11 +102,13 @@ export default async function FormResponsesPage({
 
   const { applied, request, hasFilters, ignored, page } = parseResponseQuery(query);
 
-  const [detail, firstRead, erasable] = await Promise.all([
+  const [detail, firstRead, erasable, resolved] = await Promise.all([
     getForm(session, formId),
     listResponses(session, formId, { ...request, page }),
     offersErase(session, formId),
+    resolvedEnvironment(session),
   ]);
+  const shown = shownEnvironment(resolved);
 
   // The total is known only after the first read, so clamping a nonempty result may require a second read.
   const clamp = firstRead.ok
@@ -187,9 +193,26 @@ export default async function FormResponsesPage({
           {t("ops.responses.listFailed", { message: responses.message })}
         </Alert>
       )}
+      {query["notice"] === EXPORT_ENVIRONMENT_NOTICE && (
+        <Alert variant="warning">
+          <span data-testid="qcms-export-environment-notice">
+            {t("ops.export.environmentChanged", {
+              environment: environmentLabel(shown ?? t("environment.unknown")),
+            })}
+          </span>
+        </Alert>
+      )}
+      {query["notice"] === EXPORT_UNCONFIRMED_NOTICE && (
+        <Alert variant="warning">
+          <span data-testid="qcms-export-unconfirmed-notice">
+            {t("ops.export.environmentUnconfirmed")}
+          </span>
+        </Alert>
+      )}
       {ignoredNotice}
       <ResponseBrowser
         formId={formId}
+        environment={shown}
         page={readState(responses)}
         versions={versions}
         filters={applied}

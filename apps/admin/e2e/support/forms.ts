@@ -97,17 +97,22 @@ export async function openFormDetails(page: Page): Promise<void> {
   await expect(field(page, "Form title")).toBeVisible();
 }
 
+/** A step row is named for what it paints, its ordinal then its title, so match any ordinal. */
+export function stepButtonName(title: string): RegExp {
+  return new RegExp(`^\\d+\\. ${title.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?: |$)`, "u");
+}
+
 export async function addStep(page: Page, title: string): Promise<void> {
   await openStepNavigator(page);
   await page.getByRole("button", { name: "Add step", exact: true }).click();
   await fillStable(field(page, "New step title"), title);
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(page.getByRole("button", { name: `Open step ${title}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: stepButtonName(title) })).toBeVisible();
 }
 
 export async function openStep(page: Page, title: string): Promise<void> {
   await openStepNavigator(page);
-  await page.getByRole("button", { name: `Open step ${title}` }).click();
+  await page.getByRole("button", { name: stepButtonName(title) }).click();
   await expect(page.getByRole("heading", { name: `Step: ${title}` })).toBeVisible();
 }
 

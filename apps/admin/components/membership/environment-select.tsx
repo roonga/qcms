@@ -3,6 +3,7 @@
 import { Menu } from "@/components/kit";
 import { MENU_SURFACE } from "@/components/menu-slots";
 import { environmentLabel } from "@/lib/environment";
+import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n/en";
 
 /**
@@ -26,7 +27,7 @@ export function EnvironmentSelect({
         picked.length === 0
           ? t("membership.groups.environmentsNone")
           : t("membership.groups.environmentsChosen", {
-              environments: picked.map(environmentLabel).join(", "),
+              environments: formatList(picked.map(environmentLabel), DEFAULT_LOCALE),
             })
       }
       trigger={

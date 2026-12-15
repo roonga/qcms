@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button, Dialog } from "@/components/kit";
-import { planTitleSubject, stepTitle, type PlanNames } from "@/lib/agent/card-copy";
+import { planTitleSubject, stepTitle, type PlanNames, type TypedGate } from "@/lib/agent/card-copy";
 import {
   headingChip,
   runningLine,
@@ -27,7 +27,7 @@ export interface AgentCardDialogProps {
   readonly input: string;
   readonly onInput: (value: string) => void;
   readonly onTyped: (value: string) => void;
-  readonly required: string | undefined;
+  readonly required: TypedGate | undefined;
   readonly idBase: string;
   readonly onDismissReveal?: ((index: number) => void) | undefined;
   readonly onConfirm: () => void;

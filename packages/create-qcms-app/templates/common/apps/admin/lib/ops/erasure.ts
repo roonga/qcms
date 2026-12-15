@@ -1,8 +1,14 @@
-/** Require exact, case-sensitive session-ID confirmation after trimming to put deliberate effort before irreversible erasure. */
+export const ERASURE_TOKEN_LENGTH = 8;
 
+/** The end of the session id the operator retypes, which the dialog highlights. */
+export function erasureToken(sessionId: string): string {
+  return sessionId.slice(-ERASURE_TOKEN_LENGTH);
+}
+
+/** Require the exact, case-sensitive token after trimming, so an irreversible erasure is never one click. */
 export function isErasureConfirmed(typed: string, sessionId: string): boolean {
   if (sessionId === "") return false;
-  return typed.trim() === sessionId;
+  return typed.trim() === erasureToken(sessionId);
 }
 
 /** Use closed reason codes so permanent compliance records cannot accumulate respondent names or incomparable free text. */

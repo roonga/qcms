@@ -309,6 +309,35 @@ test("a dialog never acts in an environment another tab switched to", async ({ p
   await tabB.close();
 });
 
+test("an export never downloads from an environment another tab switched to", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+
+  await page.goto("/forms");
+  await chooseEnvironment(page, "prod");
+  await page.goto(`/operations/forms/${formId}/responses`);
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const dialog = page.getByTestId("qcms-export-dialog");
+  await dialog.getByRole("button", { name: /Format$/u }).click();
+  await page.getByRole("option", { name: "JSON", exact: true }).click();
+
+  const tabB = await page.context().newPage();
+  await tabB.goto(OPERATIONS_PATH);
+  await chooseEnvironment(tabB, "test");
+
+  await dialog.getByTestId("qcms-export-download").click();
+  await expect(page).toHaveURL(
+    new RegExp(`/operations/forms/${formId}/responses\\?notice=export-environment$`, "u"),
+  );
+  await expect(page.getByTestId("qcms-export-environment-notice")).toHaveText(
+    t("ops.export.environmentChanged", { environment: environmentLabel("test") }),
+  );
+
+  await chooseEnvironment(tabB, "prod");
+  await tabB.close();
+});
+
 test("a tab coming back into view is re-read under another tab's switch", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);

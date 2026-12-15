@@ -114,6 +114,9 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     await expect(page.getByTestId("qcms-content-hash")).not.toBeEmpty();
 
     await expect(answers.locator(`dt[data-question-id="${ACCIDENT}"]`)).not.toHaveText(ACCIDENT);
+    const accident = answers.locator(`dt[data-question-id="${ACCIDENT}"] + dd`);
+    await expect(accident, "a yes/no answer reads in the version's words").not.toHaveText("true");
+    await expect(accident).not.toBeEmpty();
   });
 
   test("the detail route is headed by the response, with the form left to the rail", async ({
@@ -219,12 +222,19 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     );
     await expect(dialog).toContainText("QCMS's own stored copy of the answers");
     await expect(dialog).toContainText("is redacted");
-    const confirm = dialog.getByRole("button", { name: "Erase permanently" });
+    const confirm = dialog.getByRole("button", { name: "Erase permanently from Production" });
     await expect(confirm).toBeDisabled();
+    await expect(dialog.getByTestId("qcms-erase-token").locator("mark")).toHaveText(
+      erasable.slice(-8),
+    );
+    await dialog.getByRole("textbox", { name: /Type the last 8 characters/ }).fill(erasable);
+    await expect(confirm, "the whole id is not the token").toBeDisabled();
 
-    await dialog.getByRole("textbox", { name: /Type the session id/ }).fill("not-the-id");
+    await dialog.getByRole("textbox", { name: /Type the last 8 characters/ }).fill("not-the-id");
     await expect(confirm).toBeDisabled();
-    await dialog.getByRole("textbox", { name: /Type the session id/ }).fill(erasable);
+    await dialog
+      .getByRole("textbox", { name: /Type the last 8 characters/ })
+      .fill(erasable.slice(-8));
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
@@ -249,7 +259,9 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.goto(`/operations/forms/${FORM_ID}/export?format=csv&version=1`).catch(() => undefined),
+      page
+        .goto(`/operations/forms/${FORM_ID}/export?format=csv&version=1&env=prod`)
+        .catch(() => undefined),
     ]);
     const { readFileSync } = await import("node:fs");
     const exported = readFileSync(await download.path()).toString("utf8");
@@ -528,7 +540,9 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     await page.reload();
     expect(await page.content()).not.toContain(rotated);
 
-    await webhookRow(page).getByRole("button", { name: "Deactivate", exact: true }).click();
+    await webhookRow(page)
+      .getByRole("button", { name: /^Deactivate /u })
+      .click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Deactivate it" }).click();
     await expect(webhookRow(page)).toContainText("Inactive");
   });
@@ -563,7 +577,9 @@ async function eraseResponse(page: Page, sessionId: string): Promise<void> {
   await openEraseDialog(page);
   const dialog = page.getByTestId("qcms-erase-dialog");
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("textbox", { name: /Type the session id/ }).fill(sessionId);
+  await dialog
+    .getByRole("textbox", { name: /Type the last 8 characters/ })
+    .fill(sessionId.slice(-8));
   await dialog.getByRole("button", { name: "Erase permanently" }).click();
   await expect(page.getByTestId("qcms-tombstone")).toBeVisible({ timeout: 30_000 });
 }

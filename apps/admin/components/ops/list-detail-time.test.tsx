@@ -42,6 +42,7 @@ describe("one submission on the list and on its detail", () => {
 
     const list = render(
       <ResponseBrowser
+        environment="prod"
         formId="form-1"
         versions={[3]}
         filters={{ version: "", from: "", to: "", flagged: "" }}

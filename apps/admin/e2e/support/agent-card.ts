@@ -6,6 +6,8 @@ import { openDbHandle } from "../../../api/e2e/support/index.js";
 import { expect } from "../../../portal/e2e/support/gates.js";
 import { readFixtures } from "../../../portal/e2e/support/fixtures.js";
 
+import { erasureToken } from "../../lib/ops/erasure.js";
+
 import { fillStable } from "./flow.js";
 import { waitForHydration } from "./hydration.js";
 
@@ -83,9 +85,20 @@ export async function confirm(page: Page, expected: RegExp): Promise<void> {
   });
 }
 
-export async function typeConfirmation(page: Page, value: string): Promise<void> {
+/** A `sessionId` gate takes the id's last characters, as the erase dialog does, and refuses the whole id; any other gate takes the whole value. */
+export async function typeConfirmation(
+  page: Page,
+  gate: { readonly argument: string; readonly value: string },
+): Promise<void> {
   await expect(confirmButton(page)).toBeDisabled();
-  await fillStable(card(page).getByRole("textbox", { name: /^Type the/u }), value);
+  const box = card(page).getByRole("textbox", { name: /^Type the/u });
+  if (gate.argument === "sessionId") {
+    await fillStable(box, gate.value);
+    await expect(confirmButton(page)).toBeDisabled();
+    await fillStable(box, erasureToken(gate.value));
+  } else {
+    await fillStable(box, gate.value);
+  }
   await expect(confirmButton(page)).toBeEnabled();
 }
 

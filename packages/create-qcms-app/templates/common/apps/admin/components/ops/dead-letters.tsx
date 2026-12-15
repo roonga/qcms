@@ -13,6 +13,7 @@ import type { DeadLetterItem } from "@/lib/ops/types";
 import { unexpected } from "@/lib/ops/unexpected";
 import type { ReadState } from "@/lib/read-state";
 import { OperatorDateTime } from "@/components/operator-time";
+import { environmentLabel } from "@/lib/environment";
 import { t, tPlural } from "@/lib/i18n/en";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 
@@ -28,11 +29,14 @@ const IDLE: RedeliverState = { status: "idle" };
 /* Redelivery queues work rather than sending immediately; bulk results must report both queued and refused
    items. */
 export function DeadLetters({
+  environment,
   deadLetters,
   formNames,
   redeliver,
   redeliverAll,
 }: {
+  /** The environment the page showed, which the queue and its confirm name. */
+  readonly environment: string;
   readonly deadLetters: ReadState<readonly DeadLetterItem[]>;
   readonly formNames: QueueFormNames;
   readonly redeliver: (formId: string, deliveryId: string) => Promise<RedeliverState>;
@@ -107,11 +111,16 @@ export function DeadLetters({
         )}
       </div>
 
+      {rows !== undefined && rows.length > 0 && (
+        <p className="text-sm text-(--color-text-muted)" data-testid="qcms-dead-letters-scope">
+          {t("ops.deadLetters.environmentScope", { environment: environmentLabel(environment) })}
+        </p>
+      )}
       {rows !== undefined &&
         (rows.length === 0 ? (
           <EmptyState
             heading={t("ops.deadLetters.emptyTitle")}
-            body={t("ops.deadLetters.empty")}
+            body={t("ops.deadLetters.empty", { environment: environmentLabel(environment) })}
             testId="qcms-dead-letters-empty"
           />
         ) : (
@@ -215,7 +224,9 @@ export function DeadLetters({
         <Dialog
           isOpen
           role="alertdialog"
-          title={t("ops.deadLetters.redeliverAllTitle")}
+          title={t("ops.deadLetters.redeliverAllTitle", {
+            environment: environmentLabel(environment),
+          })}
           description={t("ops.deadLetters.redeliverAllBody")}
           isDismissable={!isPending}
           onOpenChange={(isOpen) => {
@@ -241,7 +252,11 @@ export function DeadLetters({
                   );
                 }}
               >
-                {isPending ? t("ops.common.working") : t("ops.deadLetters.confirmRedeliverAll")}
+                {isPending
+                  ? t("ops.common.working")
+                  : t("ops.deadLetters.confirmRedeliverAll", {
+                      environment: environmentLabel(environment),
+                    })}
               </Button>
               <Button
                 variant="ghost"

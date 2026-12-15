@@ -2264,6 +2264,13 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   margin-block-start: var(--space-4);
 }
 
+/* The vendored dialog's title row never shrinks its heading, so an unbreakable URL in a title would widen the
+   dialog past a phone's width. */
+:is([role="dialog"], [role="alertdialog"]) > div:first-child > :is(h1, h2, h3) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 div:has(> [role="dialog"] [data-qcms-dialog="wide"]) {
   max-inline-size: min(var(--container-measure-wide), calc(100vw - 2rem));
 }
@@ -2808,6 +2815,20 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.qcms-erase-token code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* The retyped end of the session id: weight and an underline carry it, so it holds in every mode. */
+.qcms-erase-token mark {
+  background: var(--color-background-muted);
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .qcms-link-url {

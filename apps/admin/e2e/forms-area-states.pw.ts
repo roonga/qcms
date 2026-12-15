@@ -193,6 +193,8 @@ test("the route behind a hidden control still answers denied", async ({ page }) 
   await expect(page.getByTestId("qcms-responses-unavailable")).toBeVisible();
   await expect(page.getByRole("link", { name: /export/iu })).toHaveCount(0);
 
-  const exported = await page.request.get(`/operations/forms/${FORM_ID}/export?format=csv`);
+  const exported = await page.request.get(
+    `/operations/forms/${FORM_ID}/export?format=csv&env=prod`,
+  );
   expect(exported.status()).toBe(403);
 });

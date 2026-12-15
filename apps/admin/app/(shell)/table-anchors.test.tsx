@@ -326,7 +326,7 @@ describe("the marker class and the retired handler", () => {
     const distExisted = existsSync(distDir);
     try {
       mkdirSync(distDir, { recursive: true });
-      writeFileSync(planted, `.${MARKER} { color: red; }\n`, "utf8");
+      writeFileSync(planted, `.${MARKER} { color: inherit; }\n`, "utf8");
       expect(sourceFiles(adminRoot)).not.toContain(planted);
     } finally {
       rmSync(planted, { force: true });

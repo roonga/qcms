@@ -771,6 +771,8 @@ export const messages = {
   "forms.draft.none": "No draft",
   "forms.version.none": "Never published",
   "forms.version.value": "v{version}",
+  "forms.builder.meta": "{slug} · {locale} · {status}",
+  "list.separator": " · ",
   "forms.version.valueAt": "v{version} on {date}",
 
   "forms.filter.search": "Search",
@@ -874,7 +876,7 @@ export const messages = {
   "forms.steps.add": "Add step",
   "forms.steps.newTitle": "New step title",
   "forms.steps.addDone": "Add",
-  "forms.steps.select": "Open step {title}",
+  "forms.steps.select": "{position} {title}",
   "forms.steps.menu": "Actions for step {title}",
   "forms.steps.rename": "Rename",
   "forms.steps.renameLabel": "Title for step {title}",
@@ -984,7 +986,12 @@ export const messages = {
     "Each instance is a card, one after another, with Add and Remove beside them.",
   "forms.group.presentation.perInstanceStep": "One page per instance",
   "forms.group.presentation.perInstanceStepHint":
-    "The step repeats: the respondent answers one instance, continues, and answers the next.",
+    "The step repeats: the respondent answers one instance, continues, and answers the next. The step's other questions repeat on every instance page, and only the first group in a step set this way gets a page per instance.",
+  "forms.group.paginationTaken":
+    "{group} comes earlier in this step and already gets a page per instance. Only the first such group in a step does, so this one does not.",
+  "forms.group.countRequired": "Enter a number.",
+  "forms.group.countWhole": "Enter a whole number, such as 3.",
+  "forms.group.countAtLeast": "Enter {floor} or more.",
   "forms.group.presentation.table": "A table",
   "forms.group.presentation.tableHint":
     "Instances become rows and the group's questions become columns. Only some question types can be a column.",
@@ -1068,6 +1075,14 @@ export const messages = {
   "forms.rules.column.issues": "Issues",
   "forms.rules.edit": "Edit",
   "forms.rules.remove": "Remove",
+  "forms.rules.editRow": "Edit rule: {rule}",
+  "forms.rules.removeRow": "Remove rule: {rule}",
+  "forms.rules.confirmRemoveTitle": "Remove this rule? {rule}",
+  "forms.rules.confirmRemoveBody":
+    "The draft stops applying it. A version that is already published keeps its own rules.",
+  "forms.rules.confirmRemove": "Remove rule",
+  "forms.rules.emptyTitle": "No rules yet",
+  "forms.rules.emptyBody": "A rule shows questions or steps when its condition matches.",
 
   "forms.rules.editTitle": "Edit rule {ruleId}",
 
@@ -1884,10 +1899,11 @@ export const messages = {
   "forms.links.state.expired": "Expired",
   "forms.links.state.revoked": "Revoked",
   "forms.links.revoke": "Revoke",
-  "forms.links.revokeTitle": "Revoke this link?",
+  "forms.links.revokeTitle": "Revoke link {linkId} in {environment}?",
+  "forms.links.revokeRow": "Revoke link {linkId}",
   "forms.links.revokeBody":
     "The link stops working immediately and cannot be restored. A session already started with it finishes normally (R1).",
-  "forms.links.confirmRevoke": "Revoke it",
+  "forms.links.confirmRevoke": "Revoke it in {environment}",
   "forms.links.revoked": "That link is revoked.",
   "forms.links.revokeFailed": "The link was not revoked. {message}",
   "forms.links.noPublicAddress":
@@ -2303,8 +2319,10 @@ export const messages = {
   "agent.card.reveal.dismissAsk.other": "Hide these? They cannot be shown again.",
   "agent.card.reveal.dismissKeep": "Keep showing",
   "agent.card.reveal.dismissFinal": "Hide for good",
-  "agent.card.typed.label": "Type the session id to confirm",
-  "agent.card.typed.hint": "Type {value} exactly.",
+  "agent.card.typed.label": "Type the last 8 characters of the session id to confirm",
+  "agent.card.typed.hint": "Type {token} exactly, the end of {value}.",
+  "agent.card.typed.wholeLabel": "Type the value to confirm",
+  "agent.card.typed.wholeHint": "Type {value} exactly.",
   "agent.card.confirm": "Confirm",
   "agent.card.confirmAll": "Confirm all {count} steps",
   "agent.card.cancel": "Cancel",
@@ -2439,7 +2457,9 @@ export const messages = {
   "ops.responses.reason.unknown": "Flagged as {reason}",
 
   "ops.responses.emptyTitle": "No responses yet",
-  "ops.responses.empty": "Nothing has been submitted to this form yet.",
+  "ops.responses.empty": "Nothing has been submitted to this form in {environment} yet.",
+  "ops.responses.environmentScope":
+    "This table lists {environment}'s responses. A response submitted in another environment is listed under that environment.",
   "ops.responses.filteredEmpty": "No response matches these filters.",
   "ops.responses.total.one": "1 response",
   "ops.responses.total.other": "{count} responses",
@@ -2474,6 +2494,10 @@ export const messages = {
   "ops.export.to": "Submitted to",
   "ops.export.dayHint": "Whole days, in {zone}.",
   "ops.export.download": "Download",
+  "ops.export.environmentChanged":
+    "Nothing was exported, because the export was asked for in another environment than the one you are working in now, {environment}. Export again from this page.",
+  "ops.export.environmentUnconfirmed":
+    "Nothing was exported, because this page could not confirm which environment to export from. Reload the page and export again.",
   "ops.export.noVersions": "This form has no version to export from.",
   "ops.export.versionsUnknown":
     "This form's versions could not be read, so no version can be chosen. A JSON export " +
@@ -2486,6 +2510,7 @@ export const messages = {
   "ops.detail.heading": "Response {sessionId}",
   "ops.detail.moreActions": "More actions",
   "ops.detail.back": "Back to responses",
+  "ops.detail.optionValue": "{label} ({optionId})",
   "ops.detail.answers": "Locked answers",
   "ops.detail.answersIntro":
     "The answers as submitted, captioned with the wording of the question version this form version pinned.",
@@ -2524,7 +2549,7 @@ export const messages = {
 
   "ops.erase.button": "Erase respondent data…",
   "ops.erase.moreAction": "Erase responses",
-  "ops.erase.title": "Erase this respondent's data?",
+  "ops.erase.title": "Erase this respondent's data from {environment}?",
   "ops.erase.irreversible":
     "This deletes every answer and the submission for this session. There is no undo: no soft delete, and nothing this screen can restore from.",
   "ops.erase.tombstoneStays":
@@ -2536,10 +2561,12 @@ export const messages = {
   "ops.erase.reason.subject_request": "Data subject request",
   "ops.erase.reason.retention_policy": "Retention policy",
   "ops.erase.reason.operator_error": "Entered in error",
-  "ops.erase.confirmLabel": "Type the session id to confirm",
-  "ops.erase.confirmHint": "Type {sessionId} exactly.",
-  "ops.erase.mismatch": "That does not match the session id, so erasure is still blocked.",
-  "ops.erase.confirm": "Erase permanently",
+  "ops.erase.confirmLabel": "Type the last 8 characters of the session id to confirm",
+  "ops.erase.token": "Session id {sessionId}, ending {token}",
+  "ops.erase.confirmHint": "Type {token} exactly, the highlighted end of the session id.",
+  "ops.erase.mismatch":
+    "That does not match the end of the session id, so erasure is still blocked.",
+  "ops.erase.confirm": "Erase permanently from {environment}",
   "ops.erase.done": "The respondent data for {sessionId} has been erased.",
   "ops.erase.alreadyErased": "That session was already erased. Nothing changed.",
   "ops.erase.failed": "Nothing was erased. {message}",
@@ -2592,7 +2619,9 @@ export const messages = {
   "ops.erasures.column.erasedAt": "Erased",
   "ops.erasures.column.reason": "Reason",
   "ops.erasures.emptyTitle": "No erasures recorded",
-  "ops.erasures.empty": "Nothing has been erased.",
+  "ops.erasures.empty": "Nothing has been erased in {environment}.",
+  "ops.erasures.environmentScope":
+    "This log lists the erasures made in {environment}. An erasure made in another environment is listed under that environment.",
   "ops.erasures.total.one": "1 erasure",
   "ops.erasures.total.other": "{count} erasures",
   "ops.erasures.loadFailed": "The erasure log could not be loaded. {message}",
@@ -2620,7 +2649,9 @@ export const messages = {
   "ops.webhooks.state.inactive": "Inactive",
   "ops.webhooks.secretStored": "Stored, not retrievable",
   "ops.webhooks.emptyTitle": "No endpoint yet",
-  "ops.webhooks.empty": "This form has no webhook endpoint configured.",
+  "ops.webhooks.empty": "This form has no webhook endpoint configured in {environment}.",
+  "ops.webhooks.environmentScope":
+    "This table lists {environment}'s endpoints. An endpoint configured for another environment is listed, and managed, under that environment.",
   "ops.webhooks.createFailed": "The endpoint was not created. {message}",
   "ops.webhooks.listFailed": "The endpoints could not be loaded. {message}",
   "ops.webhooks.secretTitle": "Copy this secret now",
@@ -2632,24 +2663,28 @@ export const messages = {
     "The server returned no secret for this endpoint. Rotate the secret to get one.",
   "ops.webhooks.secretDismiss": "I have copied it",
   "ops.webhooks.rotate": "Rotate secret",
-  "ops.webhooks.rotateTitle": "Rotate this endpoint's secret?",
+  "ops.webhooks.rotateTitle": "Rotate the secret for {url} in {environment}?",
+  "ops.webhooks.rotateRow": "Rotate secret for {url}",
   "ops.webhooks.rotateBody":
     "The next delivery is signed with the new secret, so a consumer still verifying with the old one starts rejecting. The new secret is shown once.",
-  "ops.webhooks.confirmRotate": "Rotate it",
+  "ops.webhooks.confirmRotate": "Rotate it in {environment}",
   "ops.webhooks.rotateFailed": "The secret was not rotated. {message}",
   "ops.webhooks.deactivate": "Deactivate",
-  "ops.webhooks.deactivateTitle": "Stop delivering to this endpoint?",
+  "ops.webhooks.deactivateTitle": "Stop delivering to {url} in {environment}?",
+  "ops.webhooks.deactivateRow": "Deactivate {url}",
   "ops.webhooks.deactivateBody":
     "New submissions stop fanning out to it. Its history stays readable, and deliveries already queued keep their own retry state.",
-  "ops.webhooks.confirmDeactivate": "Deactivate it",
+  "ops.webhooks.confirmDeactivate": "Deactivate it in {environment}",
   "ops.webhooks.deactivateFailed": "The endpoint was not deactivated. {message}",
   "ops.webhooks.reactivate": "Reactivate",
+  "ops.webhooks.reactivateRow": "Reactivate {url}",
   "ops.webhooks.reactivateFailed": "The endpoint was not reactivated. {message}",
   "ops.webhooks.retarget": "Change URL",
-  "ops.webhooks.retargetTitle": "Point this endpoint somewhere else",
+  "ops.webhooks.retargetTitle": "Point {url} somewhere else in {environment}",
+  "ops.webhooks.retargetRow": "Change URL of {url}",
   "ops.webhooks.retargetBody":
     "Deliveries already queued for this endpoint go to the new URL on their next attempt, including redelivered ones.",
-  "ops.webhooks.confirmRetarget": "Save the URL",
+  "ops.webhooks.confirmRetarget": "Save the URL in {environment}",
   "ops.webhooks.retargetFailed": "The URL was not changed. {message}",
 
   /** Distinguish applied production changes from changes waiting for a second account; retrying alone cannot clear approval refusals. */
@@ -2680,7 +2715,8 @@ export const messages = {
   /** Confirmed with no applied write is not live. Retrying completes application without another confirmation. */
   "ops.proposals.state.unapplied": "Confirmed, not yet applied. Confirm again to finish it.",
   "ops.proposals.confirm": "Confirm",
-  "ops.proposals.confirmTitle": "Confirm this endpoint change?",
+  "ops.proposals.confirmTitle": "Confirm this endpoint change in {environment}?",
+  "ops.proposals.confirmIn": "Confirm it in {environment}",
   /** Consequences depend on change kind: deactivation stops delivery, while secret-only updates name no new URL. */
   "ops.proposals.confirmBody.create":
     "A new endpoint in {environment} starts receiving deliveries at {url} as soon as this is confirmed.",
@@ -2761,16 +2797,18 @@ export const messages = {
   "ops.deadLetters.column.lastError": "Last error",
   "ops.deadLetters.column.deadLetteredAt": "Dead-lettered",
   "ops.deadLetters.emptyTitle": "Nothing dead-lettered",
-  "ops.deadLetters.empty": "The dead-letter queue is empty.",
+  "ops.deadLetters.empty": "The dead-letter queue in {environment} is empty.",
+  "ops.deadLetters.environmentScope":
+    "This queue holds {environment}'s dead-lettered deliveries. A delivery that failed in another environment is listed under that environment.",
   "ops.deadLetters.total.one": "1 dead-lettered delivery",
   "ops.deadLetters.total.other": "{count} dead-lettered deliveries",
   "ops.deadLetters.redeliver": "Redeliver",
   "ops.deadLetters.redeliverOne": "Redeliver {event} to {target}",
   "ops.deadLetters.redeliverAll": "Redeliver all",
-  "ops.deadLetters.redeliverAllTitle": "Redeliver every dead-lettered delivery?",
+  "ops.deadLetters.redeliverAllTitle": "Redeliver every dead-lettered delivery in {environment}?",
   "ops.deadLetters.redeliverAllBody":
     "Each one is reset to due now and re-attempted on the next delivery pass. A target that is still broken dead-letters again.",
-  "ops.deadLetters.confirmRedeliverAll": "Redeliver all of them",
+  "ops.deadLetters.confirmRedeliverAll": "Redeliver all of them in {environment}",
   "ops.deadLetters.queued.one": "1 delivery is queued for the next pass.",
   "ops.deadLetters.queued.other": "{count} deliveries are queued for the next pass.",
   "ops.deadLetters.redeliverFailed": "Nothing was redelivered. {message}",
