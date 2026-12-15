@@ -205,16 +205,11 @@ describe("the builder facts one turn carries", () => {
 
   it("accepts every fact in its own slot, on the builder's route alone", () => {
     expect(BuilderFactsBody.safeParse(carried).error).toBeUndefined();
-    const turn = { conversation: [{ role: "user", content: "fix this" }], builderFacts: carried };
-    expect(AssistBody.safeParse(turn).error).toBeUndefined();
-    const { builderFacts: _carried, ...screenTurn } = turn;
-    expect(
-      ScreenAssistBody.safeParse({ ...screenTurn, screen: "/forms", conversationId: "cnv_a" })
-        .success,
-    ).toBe(true);
-    expect(
-      ScreenAssistBody.safeParse({ ...turn, screen: "/forms", conversationId: "cnv_a" }).success,
-    ).toBe(false);
+    const conversation = [{ role: "user", content: "fix this" }];
+    expect(AssistBody.safeParse({ conversation, builderFacts: carried }).error).toBeUndefined();
+    const screenTurn = { conversation, screen: "/forms", conversationId: "cnv_a" };
+    expect(ScreenAssistBody.safeParse(screenTurn).success).toBe(true);
+    expect(ScreenAssistBody.safeParse({ ...screenTurn, builderFacts: carried }).success).toBe(false);
   });
 
   it("refuses a fact in another fact's slot, and a slot no fact has", () => {
