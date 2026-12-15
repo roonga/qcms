@@ -26,8 +26,7 @@ let erasable = "";
 let announceable = "";
 
 test.beforeAll(async () => {
-  // The revalidated page reads its tombstone from the installation-only erasure list; without the claim it 404s.
-  await createTestAdmin(EMAIL, { siteAdministrator: true });
+  await createTestAdmin(EMAIL);
   const deliverer = openDeliverer();
   try {
     flagged = await submitResponse(

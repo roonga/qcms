@@ -150,9 +150,13 @@ export async function erasureScope(
   if (!result.ok) return result;
   const raw = result.data;
   const others = Array.isArray(raw["otherEnvironments"]) ? raw["otherEnvironments"] : [];
+  const tombstone = raw["tombstone"];
   return {
     ok: true,
     data: {
+      ...(typeof tombstone === "object" && tombstone !== null
+        ? { tombstone: parseTombstone(tombstone as Record<string, unknown>, sessionId) }
+        : {}),
       sessionId: text(raw["sessionId"], sessionId),
       environment: text(raw["environment"], ""),
       alreadyErased: raw["alreadyErased"] === true,

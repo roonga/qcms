@@ -181,9 +181,10 @@ export const EraseResponse = z
   .openapi("EraseResponse");
 
 /**
- * Carries existence and nothing else, and names only environments this caller may erase
- * in: no answer, version or timestamp crosses an environment boundary, and existence is
- * not disclosed where the caller holds no grant.
+ * Names only environments this caller may erase in, and for each of them existence alone: no
+ * answer, version or timestamp crosses an environment boundary, and existence is not disclosed
+ * where the caller holds no grant. The selected environment adds its tombstone once erased there,
+ * the same content-free record the erase act returns to this caller.
  */
 export const ErasureScopeResponse = z
   .object({
@@ -198,6 +199,7 @@ export const ErasureScopeResponse = z
         }),
       )
       .openapi({ example: [{ environment: "test", alreadyErased: false }] }),
+    tombstone: TombstoneItem.optional(),
   })
   .openapi("ErasureScopeResponse");
 

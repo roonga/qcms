@@ -112,7 +112,10 @@ export const erasureScopeRoute = createRoute({
     "which other environments in the live set hold something for the same subject " +
     "identifier, narrowed to the ones the caller may erase in, so the screen can offer " +
     "to repeat the erasure there - each repetition its own confirmed act in its own " +
-    "environment. It returns existence and never content, and it erases nothing.",
+    "environment. It returns existence and never content, and it erases nothing. Once the " +
+    "session is erased in the selected environment it also returns that tombstone, the " +
+    "same content-free record the erase act returns, so an eraser reopening the response " +
+    "sees it without the installation-wide erasure log.",
   tags,
   request: { params: FormSessionParams },
   responses: {

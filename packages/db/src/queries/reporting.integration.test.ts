@@ -22,6 +22,7 @@ import {
   insertFormVersion,
   insertSubmission,
   listResponses,
+  findTombstone,
   listTombstones,
   markSubmitted,
   responseCountsByForm,
@@ -366,6 +367,29 @@ describe("listTombstones", () => {
     expect(scoped.every((t) => t.formId === formId)).toBe(true);
     const withReason = scoped.find((t) => t.sessionId === b);
     expect(withReason?.reason).toBe("policy");
+  });
+
+  it("finds one session's tombstone in its own form and none in another", async () => {
+    const formId = await seedFormVersion("frm_tomb_one", 1);
+    const other = await seedFormVersion("frm_tomb_one_other", 1);
+    const erased = SessionId.parse("ses_tomb_one");
+    const kept = SessionId.parse("ses_tomb_one_kept");
+    for (const sessionId of [erased, kept]) {
+      await seedSubmitted({
+        formId,
+        version: 1,
+        sessionId,
+        entries: [{ questionId: "q_t", value: "1" }],
+        submittedAt: new Date("2026-06-04T00:00:00.000Z"),
+      });
+    }
+    await eraseSession(testDb.db, formId, erased, "error");
+
+    const found = await findTombstone(testDb.db, formId, erased);
+    expect(found).toMatchObject({ sessionId: erased, formId, formVersion: 1, reason: "error" });
+    expect(found?.erasedAt).toBeInstanceOf(Date);
+    expect(await findTombstone(testDb.db, other, erased)).toBeUndefined();
+    expect(await findTombstone(testDb.db, formId, kept)).toBeUndefined();
   });
 });
 

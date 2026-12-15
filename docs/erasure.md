@@ -385,8 +385,12 @@ in error - rather than typed. The reason lands on a tombstone that outlives the 
 describes, so a free-text box would invite a data subject's name into an audit record.
 
 Afterwards the same URL keeps working and shows the tombstone: an operator with the link
-in a ticket gets "this was erased, here is the record" rather than a 404. Every tombstone
-is also listed at **/responses/erasures**, which is the compliance evidence - a screen
+in a ticket gets "this was erased, here is the record" rather than a 404. The screen is the
+response detail, so it needs View responses, and it reads the tombstone through the
+`erasure-scope` read, so it also needs the erase cell on that form in the selected
+environment; nothing installation-wide is asked. A caller without the erase cell, such as a
+response viewer who may not erase, still gets the 404. Every tombstone is also listed at
+**/responses/erasures**, a Site administrator screen, which is the compliance evidence - a screen
 that can be shown to whoever asks whether a request was honoured, because it holds no
 answers to leak. Each row names its form when the operator may read that form, and shows
 the form id otherwise.

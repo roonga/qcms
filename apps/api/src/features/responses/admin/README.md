@@ -8,14 +8,15 @@ and `@roonga/qcms-db` helpers (014/016/023). This is **not** the deferred `/api/
 
 ## Routes
 
-| Method & path                                       | Scope (SEC-5)      | Notes                                                                                                                                                                 |
-| --------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /admin/forms/:id/responses`                    | `responses:read`   | Paginated submitted responses from `reporting.responses`. Filters: `version`, `from`, `to`, `flagged`.                                                                |
-| `GET /admin/forms/:id/responses/:sessionId`         | `responses:read`   | Full detail: locked answers, the append-only **answer ledger** (audit history), `contentHash`.                                                                        |
-| `GET /admin/forms/:id/export`                       | `responses:export` | `?format=csv\|json&shape=long\|wide&version=&from=&to=`. Streamed (see **Export**).                                                                                   |
-| `POST /admin/forms/:id/responses/:sessionId/erase`  | `responses:erase`  | Body `{ reason }`; calls `eraseSession` (016). Returns the tombstone. Idempotent. Form-scoped (#305): a session of another form takes the same 404 as an unknown one. |
-| `GET /admin/erasures`                               | `responses:read`   | Tombstone list (compliance evidence). Filter: `formId`.                                                                                                               |
-| `POST /admin/forms/:id/responses/:sessionId/unflag` | `responses:erase`  | Release a withheld (flagged, 020) response: clear the flag and enqueue `response.submitted`. Form-scoped (#305), as erase is.                                         |
+| Method & path                                             | Scope (SEC-5)      | Notes                                                                                                                                                                   |
+| --------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/forms/:id/responses`                          | `responses:read`   | Paginated submitted responses from `reporting.responses`. Filters: `version`, `from`, `to`, `flagged`.                                                                  |
+| `GET /admin/forms/:id/responses/:sessionId`               | `responses:read`   | Full detail: locked answers, the append-only **answer ledger** (audit history), `contentHash`.                                                                          |
+| `GET /admin/forms/:id/export`                             | `responses:export` | `?format=csv\|json&shape=long\|wide&version=&from=&to=`. Streamed (see **Export**).                                                                                     |
+| `POST /admin/forms/:id/responses/:sessionId/erase`        | `responses:erase`  | Body `{ reason }`; calls `eraseSession` (016). Returns the tombstone. Idempotent. Form-scoped (#305): a session of another form takes the same 404 as an unknown one.   |
+| `GET /admin/forms/:id/responses/:sessionId/erasure-scope` | `responses:erase`  | Where else the subject has something, narrowed to the environments the caller may erase in. Once erased in the selected environment, also that environment's tombstone. |
+| `GET /admin/erasures`                                     | `responses:read`   | Tombstone list (compliance evidence), Site administrator only. Filter: `formId`.                                                                                        |
+| `POST /admin/forms/:id/responses/:sessionId/unflag`       | `responses:erase`  | Release a withheld (flagged, 020) response: clear the flag and enqueue `response.submitted`. Form-scoped (#305), as erase is.                                           |
 
 Scopes are **inert at launch** - the `/api/v1` surface is reserved (R7). They
 ride in the generated OpenAPI document so Phase-4 activation is wiring, not

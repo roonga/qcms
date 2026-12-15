@@ -1,4 +1,4 @@
-import { desc, eq, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 
 import type { FormId, SessionId } from "@roonga/qcms-core";
 
@@ -246,6 +246,26 @@ export async function listTombstones(
     .limit(opts.limit ?? 100)
     .offset(opts.offset ?? 0);
   return rows;
+}
+
+/** One session's tombstone, form-scoped so another form's erasure reads as none. */
+export async function findTombstone(
+  exec: Executor,
+  formId: FormId,
+  sessionId: SessionId,
+): Promise<TombstoneRow | undefined> {
+  const [row] = await exec
+    .select({
+      sessionId: erasureTombstones.sessionId,
+      formId: erasureTombstones.formId,
+      formVersion: erasureTombstones.formVersion,
+      erasedAt: erasureTombstones.erasedAt,
+      reason: erasureTombstones.reason,
+    })
+    .from(erasureTombstones)
+    .where(and(eq(erasureTombstones.sessionId, sessionId), eq(erasureTombstones.formId, formId)))
+    .limit(1);
+  return row;
 }
 
 /**

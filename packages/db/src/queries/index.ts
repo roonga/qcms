@@ -363,6 +363,7 @@ export {
   getResponseMetadata,
   fetchResponsePage,
   listTombstones,
+  findTombstone,
   clearSubmissionFlag,
 } from "./reporting.js";
 

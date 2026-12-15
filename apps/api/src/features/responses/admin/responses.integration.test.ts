@@ -11,7 +11,10 @@ import type { AnswerValue, LockedSubmission } from "@roonga/qcms-core";
 import type { CompiledForm } from "@roonga/qcms-a2ui-compiler";
 import {
   SEED_WORKSPACE_ID,
+  addAccessGroupHolder,
   authSession,
+  createAccessGroup,
+  insertWorkspace,
   countAccessAuditByKind,
   disableAccount,
   listAccountHoldings,
@@ -43,11 +46,16 @@ import { FLAG_REASONS, FlagReason } from "../flag-reasons.js";
 import { registerGrantCheck } from "../../membership/middleware.js";
 import { ADMIN_SESSION_HEADER, registerAdminAuth } from "../../../middleware/admin-auth.js";
 import {
+  REQUEST_ENVIRONMENT_HEADER,
+  registerRequestEnvironment,
+} from "../../../middleware/request-environment.js";
+import {
   disableSeededAccount,
   fixedClock,
   internalTokenFor,
   makeDeps,
   seedAdminSession,
+  seedGrants,
   validEnv,
 } from "../../../test-support.js";
 import { registerAdminResponses } from "./route.js";
@@ -707,7 +715,6 @@ describe("erase excludes from all read paths; unflag releases the event (exit cr
     }>;
     expect(rows.map((r) => r.sessionId)).toEqual([kept]);
 
-    // Site administrator only until #1336: the erasure log is installation-only. check-comments: allow only pointer to the tracked limit
     const siteAdmin = await seedAdminSession(testDb.db, {
       label: "tombstones",
       siteAdministrator: true,
@@ -1289,5 +1296,157 @@ describe("every response read, export and erasure writes one audit row (criterio
     expect(row).toBeDefined();
     expect(row?.environment).toBe(DEFAULT_TEST_ENVIRONMENT);
     expect(row?.detail).toBeNull();
+  });
+});
+
+describe("the erasure scope carries the selected environment's tombstone (issue #1336)", () => {
+  const formName = "frm_scope_tomb";
+  const never = "ses_scope_never";
+  let envApp: ReturnType<typeof createApp>;
+  let erased: string;
+  let live: string;
+  let eraser: { token: string };
+  let viewer: { token: string };
+  let elsewhere: { token: string };
+  let testOnly: { token: string };
+
+  async function scope(
+    caller: { readonly token: string },
+    environment: string,
+    sessionId: string,
+  ): Promise<Response> {
+    return envApp.request(`/admin/forms/${formName}/responses/${sessionId}/erasure-scope`, {
+      headers: {
+        "content-type": "application/json",
+        "x-qcms-internal-token": internalToken,
+        [ADMIN_SESSION_HEADER]: caller.token,
+        [REQUEST_ENVIRONMENT_HEADER]: environment,
+      },
+    });
+  }
+
+  beforeAll(async () => {
+    envApp = createApp(deps, ADMIN_ONLY, {
+      groups: {
+        admin: [
+          registerAdminAuth,
+          registerRequestEnvironment,
+          registerGrantCheck,
+          registerAdminResponses,
+        ],
+      },
+    });
+    const formId = await seedForm(formName, [["stp_a", ["q_name"]]]);
+    erased = await seedSubmitted({
+      formId,
+      sessionId: "ses_scope_erased",
+      entries: [{ questionId: "q_name", value: "gone" }],
+      submittedAt: new Date("2026-05-03T00:00:00.000Z"),
+    });
+    live = await seedSubmitted({
+      formId,
+      sessionId: "ses_scope_live",
+      entries: [{ questionId: "q_name", value: "kept" }],
+      submittedAt: new Date("2026-05-04T00:00:00.000Z"),
+    });
+    const erase = await post(`/forms/${formName}/responses/${erased}/erase`, {
+      reason: "subject_request",
+    });
+    expect(erase.status).toBe(200);
+
+    eraser = await seedAdminSession(testDb.db, {
+      label: "scope_eraser",
+      grants: ["responses.eraser"],
+      owner: false,
+    });
+    viewer = await seedAdminSession(testDb.db, {
+      label: "scope_viewer",
+      grants: ["responses.viewer"],
+      owner: false,
+    });
+
+    const outsider = await seedAdminSession(testDb.db, {
+      label: "scope_elsewhere",
+      membership: false,
+    });
+    const other = await insertWorkspace(testDb.db, {
+      name: "Scope elsewhere",
+      slug: "scope-elsewhere",
+      firstAdministratorId: outsider.userId,
+    });
+    await seedGrants(testDb.db, {
+      userId: outsider.userId,
+      workspaceId: other.id,
+      grants: ["responses.eraser"],
+      owner: false,
+    });
+    elsewhere = outsider;
+
+    const narrow = await seedAdminSession(testDb.db, {
+      label: "scope_test_only",
+      grants: [],
+      owner: false,
+    });
+    const group = await createAccessGroup(testDb.db, {
+      workspaceId: SEED_WORKSPACE_ID,
+      name: "Erase in test only",
+      roles: ["responses.eraser"],
+      environments: ["test"],
+    });
+    await addAccessGroupHolder(testDb.db, group.teamId, narrow.userId);
+    testOnly = narrow;
+  });
+
+  it("gives an eraser without the installation claim the tombstone it erased", async () => {
+    const res = await scope(eraser, "prod", erased);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      alreadyErased: boolean;
+      tombstone?: Record<string, unknown>;
+    };
+    expect(body.alreadyErased).toBe(true);
+    expect(body.tombstone).toEqual({
+      sessionId: erased,
+      formId: formName,
+      formVersion: 1,
+      erasedAt: expect.any(String) as unknown,
+      reason: "subject_request",
+    });
+  });
+
+  it("carries no tombstone for a session that was not erased", async () => {
+    const res = await scope(eraser, "prod", live);
+    expect(res.status).toBe(200);
+    expect(await res.json()).not.toHaveProperty("tombstone");
+  });
+
+  it("answers an unknown session the same 404 it did before", async () => {
+    const res = await scope(eraser, "prod", never);
+    expect(res.status).toBe(404);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "SESSION_NOT_FOUND",
+    );
+  });
+
+  it("serves the tombstone where the per-environment grant check admits the caller", async () => {
+    const there = await scope(testOnly, "test", erased);
+    expect(there.status).toBe(200);
+    expect(await there.json()).toHaveProperty("tombstone");
+  });
+
+  it.each([
+    ["a viewer without the erase cell", () => viewer],
+    ["an eraser in another workspace", () => elsewhere],
+    ["an eraser in another environment of this workspace", () => testOnly],
+  ])("refuses %s alike for an erased and an unknown session", async (_who, caller) => {
+    const forErased = await scope(caller(), "prod", erased);
+    const forUnknown = await scope(caller(), "prod", never);
+    expect(forErased.status).toBeGreaterThanOrEqual(400);
+    expect(forErased.status).toBe(forUnknown.status);
+    const erasedBody = (await forErased.json()) as { error?: { code: string; message: string } };
+    const unknownBody = (await forUnknown.json()) as { error?: { code: string; message: string } };
+    expect(erasedBody).not.toHaveProperty("tombstone");
+    expect(erasedBody.error?.code).toBe(unknownBody.error?.code);
+    expect(erasedBody.error?.message).toBe(unknownBody.error?.message);
   });
 });

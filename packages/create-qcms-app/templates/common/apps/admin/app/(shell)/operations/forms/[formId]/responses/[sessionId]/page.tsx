@@ -9,6 +9,7 @@ import { ResponseActions } from "@/components/ops/response-actions";
 import { ResponseDetail } from "@/components/ops/response-detail";
 import { TombstoneCard } from "@/components/ops/tombstone-card";
 import { mayEraseResponses } from "@/lib/ops/erasure";
+import { lookUpTombstone } from "@/lib/ops/tombstone-lookup";
 import {
   answerFormatsForPins,
   labelsForPins,
@@ -81,7 +82,12 @@ export default async function ResponseDetailPage({
     // Consult tombstones before returning 404: an erased response remains evidence at its original URL.
     const tombstone =
       response.code === "RESPONSE_NOT_FOUND"
-        ? await findTombstone(session, formId, sessionId)
+        ? await lookUpTombstone({
+            sessionId,
+            scope,
+            mine,
+            readLog: () => listErasures(session, formId),
+          })
         : undefined;
     if (response.code === "RESPONSE_NOT_FOUND" && tombstone === undefined) notFound();
     return (
@@ -165,15 +171,4 @@ async function resolveLabels(
     formats: answerFormatsForPins(pins, resolved),
     failed: false,
   };
-}
-
-/* Filter at the API: the erasure log grows without bound, while this is a single-session lookup. */
-async function findTombstone(
-  session: Awaited<ReturnType<typeof requireAdminSession>>,
-  formId: string,
-  sessionId: string,
-) {
-  const erasures = await listErasures(session, formId);
-  if (!erasures.ok) return undefined;
-  return erasures.data.find((row) => row.sessionId === sessionId);
 }
