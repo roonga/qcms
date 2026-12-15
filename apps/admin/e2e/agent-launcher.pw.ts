@@ -584,8 +584,8 @@ test("names the screen in the context chip, and keeps the conversation across a 
   );
   await expect(chip).not.toContainText(FORM_ID);
 
-  // A workspace screen names its workspace: an id here reads as noise and, unbroken, used to
-  // push the panel's own controls past the window's edge.
+  // A workspace screen names its workspace: an id here reads as noise, and an unbroken one
+  // can push the panel's own controls past the window's edge.
   await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups`);
   await expect(chip, "the workspace is named, not shown by its id").toHaveText(
     "Workspace Default workspace: access groups",

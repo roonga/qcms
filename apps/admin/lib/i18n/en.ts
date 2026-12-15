@@ -145,9 +145,7 @@ export const messages = {
 
   /** The boundary's own copy: name no cause the screen cannot know, and offer the one act that clears it. */
   "shell.error.title": "This screen could not be loaded",
-  "shell.error.body":
-    "QCMS could not be reached, or it answered with an error. Nothing you were working on " +
-    "has been changed.",
+  "shell.error.body": "QCMS could not be reached, or it answered with an error.",
   "shell.error.retry": "Try again",
 
   /** Missing grants and missing data must remain indistinguishable in table cells. */

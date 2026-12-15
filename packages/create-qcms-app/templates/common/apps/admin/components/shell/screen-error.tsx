@@ -5,8 +5,8 @@ import { t } from "@/lib/i18n/en";
 
 /**
  * What a failed screen shows in place of the framework's own error page: the reason in the
- * product's words and the one act that can clear it. The boundary passes `reset`, which renders
- * the failed segment again, so a read that failed once is retried without a reload.
+ * product's words and the one act that can clear it. The boundary passes `retry`, which
+ * re-fetches the failed segment, so a read that failed once is tried again without a reload.
  */
 export function ScreenError({ onRetry }: { readonly onRetry: () => void }) {
   return (

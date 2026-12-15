@@ -29,8 +29,8 @@ export interface AssistEditResultRelay {
 export type AssistConversationRelay =
   AssistTurnRelay | AssistActionResultRelay | AssistEditResultRelay;
 
-/* Both lists are the panel's own wire mirrors rather than a third copy: a relay holding its own
-   dropped every appearance edit-result turn once that op existed. */
+/* The panel's own wire mirrors rather than a third copy, so an op the panel can send is never
+   one this relay silently drops. */
 const EDIT_OPS: readonly string[] = BUILDER_EDIT_OPS;
 const EDIT_OUTCOMES: readonly string[] = EDIT_OUTCOMES_MIRROR;
 /** The API's per-turn edit cap; a longer list would be refused whole there. */
