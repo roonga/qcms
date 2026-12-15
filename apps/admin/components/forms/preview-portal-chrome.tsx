@@ -34,10 +34,9 @@ interface RailNavigation {
  */
 function BrandLogo({ src }: { readonly src: string }) {
   const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
-  // An image that settled before hydration fires no event React sees, so read it on mount.
+  // An image that loaded before hydration fires no event React sees, so read it on mount.
   const settled = useCallback((image: HTMLImageElement | null) => {
-    if (image?.complete !== true) return;
-    setState(image.naturalWidth > 0 ? "loaded" : "failed");
+    if (image?.complete === true && image.naturalWidth > 0) setState("loaded");
   }, []);
   if (state === "failed") return null;
   return (
@@ -327,7 +326,9 @@ export function PreviewPortalChrome({
       <div className="border-b border-(--color-border) bg-(--color-surface)">
         <div className="relative mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <span className="qcms-brand" data-testid="qcms-preview-brand">
-            {brand.logoSrc === undefined ? null : <BrandLogo key={brand.logoSrc} src={brand.logoSrc} />}
+            {brand.logoSrc === undefined ? null : (
+              <BrandLogo key={brand.logoSrc} src={brand.logoSrc} />
+            )}
             <span className="qcms-brand__name">
               {brand.name ?? t("builder.preview.portal.brand")}
             </span>

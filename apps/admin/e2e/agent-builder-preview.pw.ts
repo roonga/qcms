@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { crc32, deflateSync } from "node:zlib";
+
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { deriveAppearance } from "@roonga/qcms-core";
@@ -811,6 +814,110 @@ test("the portal header and step rail frame the step, as the portal shows them",
     await expect(fold).toBeVisible();
     await expect(fold).toContainText("Step 1 of 2");
     await axeClean(page, "the builder preview with the folded rail");
+  } finally {
+    await setAppearance(APPEARANCE);
+  }
+});
+
+/** A solid 24 by 24 RGB PNG, so each colour is its own stored logo. */
+function solidPng(rgb: readonly [number, number, number]): Buffer {
+  const side = 24;
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(side, 0);
+  header.writeUInt32BE(side, 4);
+  header[8] = 8;
+  header[9] = 2;
+  const row = Buffer.concat([
+    Buffer.from([0]),
+    Buffer.from(Array.from({ length: side }, () => rgb).flat()),
+  ]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: side }, () => row)))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+async function storeLogo(bytes: Buffer): Promise<string> {
+  const key = createHash("sha256").update(bytes).digest("hex");
+  const handle = openDbHandle(readFixtures().databaseUrl);
+  try {
+    await handle.query(
+      `insert into appearance_logos (key, content_type, bytes) values ($1, 'image/png', $2)
+       on conflict (key) do nothing`,
+      [key, bytes],
+    );
+  } finally {
+    await handle.close();
+  }
+  return key;
+}
+
+test("the draft's own logo heads the preview, and one it cannot read leaves nothing", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(300_000);
+  const drafted = await storeLogo(solidPng([0x2a, 0x6f, 0x6a]));
+  const unbound = await storeLogo(solidPng([0x6a, 0x2a, 0x6f]));
+  try {
+    await setAppearance({ ...APPEARANCE, logo: drafted });
+    const served = page.waitForResponse((response) => response.url().includes(`/logos/${drafted}`));
+    await openBuilder(page);
+    const brand = surface(page).getByTestId("qcms-preview-brand");
+    const logo = brand.locator("img");
+    await expect(logo).toHaveAttribute("src", `/forms/${formId}/logos/${drafted}`);
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute("alt", "");
+    expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(24);
+    const response = await served;
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("image/png");
+    expect(response.headers()["cache-control"]).toBe("private, no-store");
+    expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+    await axeClean(page, "the builder preview with the draft's logo");
+
+    let refetched = 0;
+    page.on("request", (sent) => {
+      if (sent.url().includes("/logos/")) refetched += 1;
+    });
+    await surface(page).getByRole("textbox", { name: TEXT_LABEL }).fill("Typing in the preview");
+    await expect(logo).toBeVisible();
+    expect(refetched, "answering a question asks for the logo again").toBe(0);
+
+    const unread = await page.request.get(`/forms/${formId}/logos/${unbound}`);
+    const signedOut = await request.get(`${ADMIN_BASE_URL}/forms/${formId}/logos/${drafted}`, {
+      maxRedirects: 0,
+    });
+    for (const refused of [unread, signedOut]) {
+      expect(refused.status()).toBe(404);
+      expect(refused.headers()["cache-control"]).toBe("no-store");
+    }
+
+    const nameAt = async (appearance: object): Promise<number | undefined> => {
+      await setAppearance(appearance);
+      await page.reload();
+      await waitForHydration(page);
+      await expect(surface(page).getByRole("textbox", { name: TEXT_LABEL })).toBeVisible({
+        timeout: 30_000,
+      });
+      await expect(brand).toHaveText(HARNESS_BRAND_NAME);
+      await expect(brand.locator("img:visible")).toHaveCount(0);
+      return (await brand.locator(".qcms-brand__name").boundingBox())?.x;
+    };
+    const unreadAt = await nameAt({ ...APPEARANCE, logo: unbound });
+    expect(unreadAt, "an unreadable logo leaves no gap before the name").toBe(
+      await nameAt(APPEARANCE),
+    );
   } finally {
     await setAppearance(APPEARANCE);
   }

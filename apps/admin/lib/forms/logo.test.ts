@@ -9,6 +9,7 @@ import {
   LOGO_MAX_BYTES,
   LOGO_MAX_LABEL,
   LOGO_MAX_SIDE,
+  formLogoSrc,
   logoSizeRefusal,
 } from "./logo.ts";
 
@@ -50,5 +51,20 @@ describe("the picker's limits", () => {
     expect(logoSizeRefusal(0)).toBe("empty");
     expect(logoSizeRefusal(LOGO_MAX_BYTES)).toBeUndefined();
     expect(logoSizeRefusal(LOGO_MAX_BYTES + 1)).toBe("tooLarge");
+  });
+});
+
+describe("the preview's logo address", () => {
+  const KEY = "e".repeat(64);
+
+  it("is a path on the admin's own origin, with the form id encoded", () => {
+    expect(formLogoSrc("frm_a", KEY)).toBe(`/forms/frm_a/logos/${KEY}`);
+    expect(formLogoSrc("frm_a/../x", KEY)).toBe(`/forms/frm_a%2F..%2Fx/logos/${KEY}`);
+  });
+
+  it("is no address at all for a missing or malformed key", () => {
+    for (const key of [null, undefined, "", "E".repeat(64), "e".repeat(63), `${KEY}/x`]) {
+      expect(formLogoSrc("frm_a", key)).toBeUndefined();
+    }
   });
 });
