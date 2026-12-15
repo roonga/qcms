@@ -259,7 +259,9 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.goto(`/operations/forms/${FORM_ID}/export?format=csv&version=1`).catch(() => undefined),
+      page
+        .goto(`/operations/forms/${FORM_ID}/export?format=csv&version=1&env=prod`)
+        .catch(() => undefined),
     ]);
     const { readFileSync } = await import("node:fs");
     const exported = readFileSync(await download.path()).toString("utf8");
