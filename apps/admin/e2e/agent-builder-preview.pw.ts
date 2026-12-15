@@ -869,6 +869,9 @@ test("the draft's own logo heads the preview, and one it cannot read leaves noth
   test.setTimeout(300_000);
   const drafted = await storeLogo(solidPng([0x2a, 0x6f, 0x6a]));
   const unbound = await storeLogo(solidPng([0x6a, 0x2a, 0x6f]));
+  const takenDown = createHash("sha256")
+    .update(solidPng([0x6f, 0x6a, 0x2a]))
+    .digest("hex");
   try {
     await setAppearance({ ...APPEARANCE, logo: drafted });
     const served = page.waitForResponse((response) => response.url().includes(`/logos/${drafted}`));
@@ -914,7 +917,7 @@ test("the draft's own logo heads the preview, and one it cannot read leaves noth
       await expect(brand.locator("img:visible")).toHaveCount(0);
       return (await brand.locator(".qcms-brand__name").boundingBox())?.x;
     };
-    const unreadAt = await nameAt({ ...APPEARANCE, logo: unbound });
+    const unreadAt = await nameAt({ ...APPEARANCE, logo: takenDown });
     expect(unreadAt, "an unreadable logo leaves no gap before the name").toBe(
       await nameAt(APPEARANCE),
     );
