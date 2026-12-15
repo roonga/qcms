@@ -9,7 +9,7 @@ export const getDialogStyles = () => ({
 	].join(" "),
 	dialog: "p-6 outline-none",
 	header: "flex items-start justify-between gap-4 mb-4",
-	title: "min-w-0 [overflow-wrap:anywhere] text-lg font-semibold text-(--color-text)",
+	title: "text-lg font-semibold text-(--color-text)",
 	closeButton: [
 		"flex shrink-0 items-center justify-center w-8 h-8 rounded",
 		"text-(--color-text-muted) hover:bg-(--color-background-muted)",

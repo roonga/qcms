@@ -2264,6 +2264,13 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   margin-block-start: var(--space-4);
 }
 
+/* The vendored dialog's title row never shrinks its heading, so an unbreakable URL in a title would widen the
+   dialog past a phone's width. */
+:is([role="dialog"], [role="alertdialog"]) > div:first-child > :is(h1, h2, h3) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 div:has(> [role="dialog"] [data-qcms-dialog="wide"]) {
   max-inline-size: min(var(--container-measure-wide), calc(100vw - 2rem));
 }
