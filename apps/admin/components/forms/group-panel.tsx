@@ -417,8 +417,8 @@ function CountField({
   const [text, setText] = useState(value === undefined ? "" : String(value));
   const parsed = parseCountText(text, floor, optional);
   // A valid box follows the stored count, so a change made elsewhere is not hidden behind stale text.
-  const shown =
-    parsed.ok && parsed.value !== value ? (value === undefined ? "" : String(value)) : text;
+  const stored = value === undefined ? "" : String(value);
+  const shown = parsed.ok && parsed.value !== value ? stored : text;
   return (
     <TextField
       label={label}
