@@ -865,6 +865,7 @@ async function storeLogo(bytes: Buffer): Promise<string> {
 test("the draft's own logo heads the preview, and one it cannot read leaves nothing", async ({
   page,
   request,
+  browserGuard,
 }) => {
   test.setTimeout(300_000);
   const drafted = await storeLogo(solidPng([0x2a, 0x6f, 0x6a]));
@@ -917,7 +918,13 @@ test("the draft's own logo heads the preview, and one it cannot read leaves noth
       await expect(brand.locator("img:visible")).toHaveCount(0);
       return (await brand.locator(".qcms-brand__name").boundingBox())?.x;
     };
+    browserGuard.expectRequestFailure({ status: 404, url: new RegExp(`/logos/${takenDown}$`) });
+    let unreadRequests = 0;
+    page.on("request", (sent) => {
+      if (sent.url().endsWith(`/logos/${takenDown}`)) unreadRequests += 1;
+    });
     const unreadAt = await nameAt({ ...APPEARANCE, logo: takenDown });
+    expect(unreadRequests, "an unreadable logo is asked for once").toBe(1);
     expect(unreadAt, "an unreadable logo leaves no gap before the name").toBe(
       await nameAt(APPEARANCE),
     );
