@@ -895,95 +895,111 @@ async function observed(res: Response): Promise<unknown> {
   return { status: res.status, body: await res.clone().text(), headers };
 }
 
-describe("the builder preview's form-bound logo read (issue #1365)", { timeout: TIMEOUT_MS }, () => {
-  it("serves the form's draft, version and own-workspace theme logos, uncached", async () => {
-    const workspaceId = await newWorkspace("preview-logo");
-    const formId = await newForm(workspaceId);
-    const draftKey = await unboundLogo(workspaceId, 0x41);
-    const versionKey = await unboundLogo(workspaceId, 0x42);
-    expect((await as(editor.token, "GET", `/forms/${formId}/logos/${draftKey}`)).status).toBe(404);
+describe(
+  "the builder preview's form-bound logo read (issue #1365)",
+  { timeout: TIMEOUT_MS },
+  () => {
+    it("serves the form's draft, version and own-workspace theme logos, uncached", async () => {
+      const workspaceId = await newWorkspace("preview-logo");
+      const formId = await newForm(workspaceId);
+      const draftKey = await unboundLogo(workspaceId, 0x41);
+      const versionKey = await unboundLogo(workspaceId, 0x42);
+      expect((await as(editor.token, "GET", `/forms/${formId}/logos/${draftKey}`)).status).toBe(
+        404,
+      );
 
-    await saveDraftLogo(formId, versionKey);
-    await publishAndRelease(formId);
-    await saveDraftLogo(formId, draftKey);
+      await saveDraftLogo(formId, versionKey);
+      await publishAndRelease(formId);
+      await saveDraftLogo(formId, draftKey);
 
-    const themeId = await createTheme(workspaceId, "Unsaved pick", "#0f766e");
-    const themeUpload = await uploadLogo(workspaceId, themeId, pngBase64(0x43));
-    const { logoKey: themeKey } = (await themeUpload.json()) as { logoKey: string };
+      const themeId = await createTheme(workspaceId, "Unsaved pick", "#0f766e");
+      const themeUpload = await uploadLogo(workspaceId, themeId, pngBase64(0x43));
+      const { logoKey: themeKey } = (await themeUpload.json()) as { logoKey: string };
 
-    for (const key of [draftKey, versionKey, themeKey]) {
-      const res = await as(editor.token, "GET", `/forms/${formId}/logos/${key}`);
-      expect(res.status, key).toBe(200);
-      expect(res.headers.get("content-type")).toBe("image/png");
-      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-      expect(res.headers.get("cache-control")).toBe("private, no-store");
-      expect(res.headers.get("etag")).toBeNull();
-      const bytes = Buffer.from(await res.arrayBuffer());
-      expect(createHash("sha256").update(bytes).digest("hex")).toBe(key);
-    }
-  });
-
-  it("answers a key bound only elsewhere exactly as an unbound or a malformed one", async () => {
-    const workspaceId = await newWorkspace("preview-logo-home");
-    const formId = await newForm(workspaceId);
-    const unbound = await unboundLogo(workspaceId, 0x44);
-
-    const elsewhere = await newWorkspace("preview-logo-elsewhere");
-    const otherForm = await newForm(elsewhere);
-    const otherVersion = await unboundLogo(elsewhere, 0x45);
-    await saveDraftLogo(otherForm, otherVersion);
-    await publishAndRelease(otherForm);
-    const otherDraft = await unboundLogo(elsewhere, 0x46);
-    await saveDraftLogo(otherForm, otherDraft);
-    const otherThemeId = await createTheme(elsewhere, "Elsewhere", "#b91c1c");
-    const otherUpload = await uploadLogo(elsewhere, otherThemeId, pngBase64(0x47));
-    const { logoKey: otherTheme } = (await otherUpload.json()) as { logoKey: string };
-    for (const key of [otherVersion, otherDraft, otherTheme]) {
-      expect((await as(editor.token, "GET", `/forms/${otherForm}/logos/${key}`)).status).toBe(200);
-    }
-
-    const keys = [otherVersion, otherDraft, otherTheme, unbound, "c".repeat(64), "C".repeat(64), "not-a-key"];
-    const answers = [];
-    for (const key of keys) {
-      const res = await as(editor.token, "GET", `/forms/${formId}/logos/${key}`);
-      expect(res.status, key).toBe(404);
-      expect(await codeOf(res), key).toBe("LOGO_NOT_FOUND");
-      answers.push(await observed(res));
-    }
-    for (const answer of answers.slice(1)) expect(answer).toStrictEqual(answers[0]);
-  });
-
-  it("is a form read: a viewer is served and a Workspace administrator alone is refused", async () => {
-    const workspaceId = await newWorkspace("preview-logo-grants");
-    const formId = await newForm(workspaceId);
-    const key = await unboundLogo(workspaceId, 0x48);
-    await saveDraftLogo(formId, key);
-
-    const viewer = await seedAdminSession(testDb.db, {
-      label: "preview-logo-viewer",
-      owner: false,
-      workspaceId,
-      grants: ["forms.viewer"],
-    });
-    const administrator = await seedAdminSession(testDb.db, {
-      label: "preview-logo-admin",
-      workspaceId,
-      grants: [],
-    });
-    const outsider = await seedAdminSession(testDb.db, {
-      label: "preview-logo-outsider",
-      owner: false,
-      grants: ["forms.editor"],
+      for (const key of [draftKey, versionKey, themeKey]) {
+        const res = await as(editor.token, "GET", `/forms/${formId}/logos/${key}`);
+        expect(res.status, key).toBe(200);
+        expect(res.headers.get("content-type")).toBe("image/png");
+        expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+        expect(res.headers.get("cache-control")).toBe("private, no-store");
+        expect(res.headers.get("etag")).toBeNull();
+        const bytes = Buffer.from(await res.arrayBuffer());
+        expect(createHash("sha256").update(bytes).digest("hex")).toBe(key);
+      }
     });
 
-    expect((await as(viewer.token, "GET", `/forms/${formId}/logos/${key}`)).status).toBe(200);
-    for (const actor of [administrator, outsider, siteAdmin]) {
-      const res = await as(actor.token, "GET", `/forms/${formId}/logos/${key}`);
-      expect(res.status, await res.clone().text()).toBe(403);
-      expect(await codeOf(res)).not.toBe("LOGO_NOT_FOUND");
-    }
-  });
-});
+    it("answers a key bound only elsewhere exactly as an unbound or a malformed one", async () => {
+      const workspaceId = await newWorkspace("preview-logo-home");
+      const formId = await newForm(workspaceId);
+      const unbound = await unboundLogo(workspaceId, 0x44);
+
+      const elsewhere = await newWorkspace("preview-logo-elsewhere");
+      const otherForm = await newForm(elsewhere);
+      const otherVersion = await unboundLogo(elsewhere, 0x45);
+      await saveDraftLogo(otherForm, otherVersion);
+      await publishAndRelease(otherForm);
+      const otherDraft = await unboundLogo(elsewhere, 0x46);
+      await saveDraftLogo(otherForm, otherDraft);
+      const otherThemeId = await createTheme(elsewhere, "Elsewhere", "#b91c1c");
+      const otherUpload = await uploadLogo(elsewhere, otherThemeId, pngBase64(0x47));
+      const { logoKey: otherTheme } = (await otherUpload.json()) as { logoKey: string };
+      for (const key of [otherVersion, otherDraft, otherTheme]) {
+        expect((await as(editor.token, "GET", `/forms/${otherForm}/logos/${key}`)).status).toBe(
+          200,
+        );
+      }
+
+      const keys = [
+        otherVersion,
+        otherDraft,
+        otherTheme,
+        unbound,
+        "c".repeat(64),
+        "C".repeat(64),
+        "not-a-key",
+      ];
+      const answers = [];
+      for (const key of keys) {
+        const res = await as(editor.token, "GET", `/forms/${formId}/logos/${key}`);
+        expect(res.status, key).toBe(404);
+        expect(await codeOf(res), key).toBe("LOGO_NOT_FOUND");
+        answers.push(await observed(res));
+      }
+      for (const answer of answers.slice(1)) expect(answer).toStrictEqual(answers[0]);
+    });
+
+    it("is a form read: a viewer is served and a Workspace administrator alone is refused", async () => {
+      const workspaceId = await newWorkspace("preview-logo-grants");
+      const formId = await newForm(workspaceId);
+      const key = await unboundLogo(workspaceId, 0x48);
+      await saveDraftLogo(formId, key);
+
+      const viewer = await seedAdminSession(testDb.db, {
+        label: "preview-logo-viewer",
+        owner: false,
+        workspaceId,
+        grants: ["forms.viewer"],
+      });
+      const administrator = await seedAdminSession(testDb.db, {
+        label: "preview-logo-admin",
+        workspaceId,
+        grants: [],
+      });
+      const outsider = await seedAdminSession(testDb.db, {
+        label: "preview-logo-outsider",
+        owner: false,
+        grants: ["forms.editor"],
+      });
+
+      expect((await as(viewer.token, "GET", `/forms/${formId}/logos/${key}`)).status).toBe(200);
+      for (const actor of [administrator, outsider, siteAdmin]) {
+        const res = await as(actor.token, "GET", `/forms/${formId}/logos/${key}`);
+        expect(res.status, await res.clone().text()).toBe(403);
+        expect(await codeOf(res)).not.toBe("LOGO_NOT_FOUND");
+      }
+    });
+  },
+);
 
 describe("appearance travels by value (criterion 124)", { timeout: TIMEOUT_MS }, () => {
   it("keeps a draft's and a version's appearance when the theme is changed and deleted", async () => {

@@ -44,7 +44,9 @@ export const serveLogoRoute = createRoute({
 });
 
 export const FormLogoParams = z.object({
-  id: z.string().openapi({ param: { name: "id", in: "path" }, example: "frm_01J0000000000000000000000" }),
+  id: z
+    .string()
+    .openapi({ param: { name: "id", in: "path" }, example: "frm_01J0000000000000000000000" }),
   key: z.string().openapi({ param: { name: "key", in: "path" }, example: "a".repeat(64) }),
 });
 
