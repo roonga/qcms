@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import type { PreviewRailStep } from "@/lib/forms/preview-rail";
 import { t } from "@/lib/i18n/en";
@@ -26,6 +26,35 @@ export interface PreviewStepNav {
 
 interface RailNavigation {
   readonly onJump: (cursor: number) => void;
+}
+
+/**
+ * Hidden until it has loaded and dropped if it fails, so a logo the admin may not read (an
+ * unsaved derive's, or one taken down) leaves neither a broken-image icon nor a gap.
+ */
+function BrandLogo({ src }: { readonly src: string }) {
+  const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+  // An image that settled before hydration fires no event React sees, so read it on mount.
+  const settled = useCallback((image: HTMLImageElement | null) => {
+    if (image?.complete !== true) return;
+    setState(image.naturalWidth > 0 ? "loaded" : "failed");
+  }, []);
+  if (state === "failed") return null;
+  return (
+    <img
+      ref={settled}
+      className="qcms-brand__logo"
+      src={src}
+      alt=""
+      hidden={state !== "loaded"}
+      onLoad={() => {
+        setState("loaded");
+      }}
+      onError={() => {
+        setState("failed");
+      }}
+    />
+  );
 }
 
 const MARKER =
@@ -298,9 +327,7 @@ export function PreviewPortalChrome({
       <div className="border-b border-(--color-border) bg-(--color-surface)">
         <div className="relative mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <span className="qcms-brand" data-testid="qcms-preview-brand">
-            {brand.logoSrc === undefined ? null : (
-              <img className="qcms-brand__logo" src={brand.logoSrc} alt="" />
-            )}
+            {brand.logoSrc === undefined ? null : <BrandLogo key={brand.logoSrc} src={brand.logoSrc} />}
             <span className="qcms-brand__name">
               {brand.name ?? t("builder.preview.portal.brand")}
             </span>

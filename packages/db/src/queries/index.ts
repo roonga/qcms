@@ -109,6 +109,7 @@ export {
   clearThemeLogoKey,
   deleteWorkspaceTheme,
   getAppearanceLogo,
+  getFormBoundLogo,
   getWorkspaceTheme,
   insertAppearanceLogo,
   insertWorkspaceTheme,

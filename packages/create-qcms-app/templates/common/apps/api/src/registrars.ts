@@ -7,7 +7,7 @@ import { registerAgentProvenance } from "./features/agent/provenance-mount.js";
 import { registerAgentChanges, registerFormsAssist } from "./features/agent/route.js";
 import { registerForms } from "./features/forms/route.js";
 import { registerLinks } from "./features/links/route.js";
-import { registerLogoTakedown, registerLogos } from "./features/logos/route.js";
+import { registerAdminLogos, registerLogos } from "./features/logos/route.js";
 import { registerMembership } from "./features/membership/route.js";
 import { registerOperations } from "./features/operations/route.js";
 import { registerOutboxOps } from "./features/outbox/route.js";
@@ -67,8 +67,9 @@ export const appGroups: RouteGroups = {
     // Unmounted unless its own SEC-18 flag is on.
     registerThemeDerive,
     registerThemePalette,
-    // The one write on the site-wide logo store, and a Site administrator's alone.
-    registerLogoTakedown,
+    // The builder preview's form-bound read, and the one write on the site-wide logo store,
+    // a Site administrator's alone.
+    registerAdminLogos,
     // The only grant write path.
     registerMembership,
     registerAccounts,

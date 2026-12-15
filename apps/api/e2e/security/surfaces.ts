@@ -166,6 +166,16 @@ export const SURFACES: readonly Surface[] = [
     anonymousReachable: false,
   },
   {
+    // The builder preview's read. An admin session is the gate here, unlike the respondent
+    // row "logo": the anonymous and channel-only probes must not reach the bytes.
+    name: "GET /admin/forms/{id}/logos/{key}",
+    row: "authoring",
+    group: "admin",
+    method: "GET",
+    path: (ctx) => `/admin/forms/${ctx.formId}/logos/${ctx.logoKey}`,
+    anonymousReachable: false,
+  },
+  {
     name: "GET /admin/forms/{id}/draft/agent-changes",
     row: "authoring",
     group: "admin",

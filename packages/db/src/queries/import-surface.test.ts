@@ -64,6 +64,7 @@ describe("query helper import surface", () => {
     "deleteWorkspaceTheme",
     "insertAppearanceLogo",
     "getAppearanceLogo",
+    "getFormBoundLogo",
     "clearThemeLogoKey",
     "takeDownAppearanceLogo",
     "isLogoTakenDown",

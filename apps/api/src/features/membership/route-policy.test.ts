@@ -510,6 +510,12 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
     });
   });
 
+  it("makes the builder preview's logo read a form read in the form's workspace", () => {
+    const row = policyForRequest("GET", `/admin/forms/frm_x/logos/${"a".repeat(64)}`);
+    expect(row).toMatchObject({ resource: "form", action: "read", workspace: "form" });
+    expect(row?.installationOnly).toBeUndefined();
+  });
+
   it("marks the archive route as the `setting` kind, as a rename is (section 11)", () => {
     const row = policyForRequest("POST", "/admin/workspaces/org_x/archive");
     expect(row).toMatchObject({

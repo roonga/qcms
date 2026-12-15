@@ -70,6 +70,7 @@ import {
   type Size,
 } from "@/lib/forms/preview-devices";
 import { messageForIssue } from "@/lib/forms/issues";
+import { formLogoSrc } from "@/lib/forms/logo";
 import { questionLabelInStep } from "@/lib/forms/preview-labels";
 import { previewRail } from "@/lib/forms/preview-rail";
 import {
@@ -176,7 +177,7 @@ export interface BuilderPreviewSource {
   /** The deployment's respondent theme, which a draft with no appearance previews in. */
   readonly defaultTheme: PreviewTheme;
   readonly appearance: Appearance | null;
-  /** The deployment's portal brand. A draft with an appearance shows no deployment logo, as the portal does; its own logo is not available to the admin. */
+  /** The deployment's portal brand. A draft with an appearance shows its own logo instead, as the portal does, read from the admin's own origin. */
   readonly brand: PreviewBrand;
   /** The shipped themes and this workspace's own, which the drawer's Theme row offers. */
   readonly themes: readonly ThemeOption[];
@@ -695,7 +696,11 @@ export function BuilderPreview({
                 surfaceRef={surfaceRef}
               >
                 <PreviewPortalChrome
-                  brand={appearance === null ? brand : { name: brand.name, logoSrc: undefined }}
+                  brand={
+                    appearance === null
+                      ? brand
+                      : { name: brand.name, logoSrc: formLogoSrc(formId, appearance.logo) }
+                  }
                   mode={mode}
                   progress={progress}
                   steps={rail}
