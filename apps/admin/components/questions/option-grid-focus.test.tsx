@@ -95,3 +95,30 @@ describe("removing a row", () => {
     });
   });
 });
+
+describe("pasting a list into an option label", () => {
+  it("adds one option per line below the row and focuses the last", async () => {
+    render(<Harness />);
+    await openPendingRow(addControl());
+
+    fireEvent.paste(pendingRow(), {
+      clipboardData: { getData: () => "Green\nYellow\n\nPurple" },
+    });
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(labelField(5));
+    });
+    const labels = screen
+      .getAllByRole("textbox", { name: /^Option \d+ label$/u })
+      .map((field) => (field as HTMLTextAreaElement).value);
+    expect(labels).toEqual(["Red", "Blue", "Green", "Yellow", "Purple"]);
+    expect(document.body.textContent).toContain("opt_purple");
+  });
+
+  it("leaves a single-line paste to the field", () => {
+    render(<Harness />);
+    const event = fireEvent.paste(labelField(1), { clipboardData: { getData: () => "Scarlet" } });
+    expect(event).toBe(true);
+    expect(screen.getAllByRole("textbox", { name: /^Option \d+ label$/u })).toHaveLength(2);
+  });
+});

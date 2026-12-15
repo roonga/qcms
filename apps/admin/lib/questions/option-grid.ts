@@ -1,6 +1,6 @@
 import { t } from "../i18n/en.ts";
 
-import { addOption, moveOption, textOf } from "./definition.ts";
+import { addOption, moveOption, relabelOption, textOf } from "./definition.ts";
 
 import type { ChoiceOptionView } from "./types.ts";
 
@@ -92,6 +92,57 @@ export function commitPendingRow(state: OptionGridState): OptionGridState {
   if (pending === undefined) return state;
   if (isBlank(pending.label)) return { options, pending: undefined };
   return { options: insertOptionAt(options, pending.label, pending.index), pending: undefined };
+}
+
+/** One label per nonblank line of a multi-line paste; `undefined` leaves a single line to the field. */
+export function pastedLabels(text: string): readonly string[] | undefined {
+  const lines = text
+    .split(/\r\n|\r|\n/u)
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  return lines.length > 1 ? lines : undefined;
+}
+
+export interface PasteOutcome {
+  readonly state: OptionGridState;
+  /** Index of the last option the paste wrote, for focus. */
+  readonly last: number;
+  readonly added: number;
+}
+
+/** Gives the pasted-into row its label, then inserts each further line as a new option below it. */
+export function pasteIntoRow(
+  state: OptionGridState,
+  row: { readonly index: number; readonly isPending: boolean },
+  label: string,
+  more: readonly string[],
+): PasteOutcome {
+  let options: readonly ChoiceOptionView[];
+  let next: number;
+  let added = more.length;
+  if (row.isPending) {
+    const committed = commitPendingRow(setPendingLabel(state, label));
+    const kept = committed.options.length > state.options.length;
+    options = committed.options;
+    next = kept ? row.index + 1 : row.index;
+    if (kept) added += 1;
+  } else {
+    const settled = commitPendingRow(state);
+    const shift =
+      settled.options.length > state.options.length &&
+      state.pending !== undefined &&
+      state.pending.index <= row.index
+        ? 1
+        : 0;
+    const at = row.index + shift;
+    options = relabelOption(settled.options, at, label);
+    next = at + 1;
+  }
+  for (const line of more) {
+    options = insertOptionAt(options, line, next);
+    next += 1;
+  }
+  return { state: { options, pending: undefined }, last: next - 1, added };
 }
 
 export function gridRows(state: OptionGridState): readonly GridRow[] {

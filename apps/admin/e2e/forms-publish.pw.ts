@@ -166,6 +166,10 @@ test("publishes a draft and reports what it froze (exit criterion 1)", async ({ 
   await page.getByRole("button", { name: /^Publish to /u }).click();
   const result = page.getByTestId("qcms-publish-result");
   await expect(result).toContainText("Version 1 is published.", { timeout: 30_000 });
+  await expect(
+    result.getByTestId("qcms-publish-unserved"),
+    "the harness portal serves test, so its links open",
+  ).toHaveCount(0);
 
   await presetEnvironment(page, "prod");
   await result.getByRole("button", { name: "Open test operations", exact: true }).click();

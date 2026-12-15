@@ -299,12 +299,6 @@ function readSource(path) {
 /** Text naming something only this repository has. `find` must appear exactly once, so a reworded original fails the generator. */
 const ADOPTER_TEXT_REPLACEMENTS = [
   {
-    path: "apps/admin/lib/i18n/en.ts",
-    find: "Create the first question. To explore with the sample insurance library instead, run pnpm dev:seed against a local development stack.",
-    replace: "Create the first question to start building the library.",
-    why: "`pnpm dev:seed` is a script in the QCMS repository. A scaffolded project has no such script, so the empty-library screen would tell an operator to run something that does not exist.",
-  },
-  {
     path: "apps/api/src/create-admin.ts",
     find: '"  pnpm qcms:create-admin\\n" +',
     replace:

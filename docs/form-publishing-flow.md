@@ -86,7 +86,9 @@ there to close or reopen.
 
 For Docker, set `QCMS_PORTAL_ENVIRONMENTS=test` in `.env` and recreate the portal
 container to serve test links under `/test/`. The portal serves only prod when this
-setting is empty.
+setting is empty. The admin reads the same setting: a publish to a non-prod environment the
+list leaves out says that environment's secure links do not open yet. Where the admin is not
+given the setting, it says nothing.
 
 ## Navigating the admin
 

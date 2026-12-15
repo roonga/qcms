@@ -9,6 +9,8 @@ import {
   moveOptionTo,
   openPendingRow,
   optionRowMenuItems,
+  pastedLabels,
+  pasteIntoRow,
   setPendingLabel,
   type OptionGridState,
   type OptionRowAction,
@@ -286,5 +288,48 @@ describe("optionRowMenuItems", () => {
   it("marks only remove as destructive", () => {
     const items = optionRowMenuItems({ name: "Crimson", index: 1, total: 3 });
     expect(items.filter((item) => item.isDanger).map((item) => item.action)).toEqual(["remove"]);
+  });
+});
+
+describe("a pasted list", () => {
+  it("splits on any line break and drops blank lines", () => {
+    expect(pastedLabels("Agree\r\n\n  Neutral \rDisagree\n")).toEqual([
+      "Agree",
+      "Neutral",
+      "Disagree",
+    ]);
+  });
+
+  it("leaves a single line to the field", () => {
+    expect(pastedLabels("Agree")).toBeUndefined();
+    expect(pastedLabels("Agree\n\n")).toBeUndefined();
+  });
+
+  it("names a pending row and adds the rest below it, each with its own id", () => {
+    const state: OptionGridState = { options: seeded(), pending: { index: 0, label: "" } };
+    const outcome = pasteIntoRow(state, { index: 0, isPending: true }, "Low", ["Mid", "High"]);
+    expect(labelsOf(outcome.state)).toEqual(["Low", "Mid", "High", "Red"]);
+    expect(idsOf(outcome.state)).toEqual(["opt_low", "opt_mid", "opt_high", "opt_red"]);
+    expect(outcome.state.pending).toBeUndefined();
+    expect(outcome).toMatchObject({ last: 2, added: 3 });
+  });
+
+  it("relabels an existing row, keeping its id, and inserts the rest after it", () => {
+    const options = addOption(seeded(), "Blue");
+    const outcome = pasteIntoRow(
+      { options, pending: undefined },
+      { index: 0, isPending: false },
+      "Crimson",
+      ["Green"],
+    );
+    expect(labelsOf(outcome.state)).toEqual(["Crimson", "Green", "Blue"]);
+    expect(idsOf(outcome.state)).toEqual(["opt_red", "opt_green", "opt_blue"]);
+    expect(outcome).toMatchObject({ last: 1, added: 1 });
+  });
+
+  it("mints distinct ids for repeated lines", () => {
+    const state: OptionGridState = { options: [], pending: { index: 0, label: "" } };
+    const outcome = pasteIntoRow(state, { index: 0, isPending: true }, "Yes", ["Yes"]);
+    expect(idsOf(outcome.state)).toEqual(["opt_yes", "opt_yes_2"]);
   });
 });
