@@ -3,6 +3,7 @@ import type { Appearance, FormDefinition, QuestionDefinition, QuestionId } from 
 import type { PendingQuestionVersion, PublishIssue, PublishWarning } from "../forms/handler.js";
 import type { OfferedActionKind } from "./grant-filter.js";
 import type { HeldProposal, HeldStep, HeldTarget } from "./held-proposal.js";
+import type { BuilderFactsBody } from "./schema.js";
 import type { BuilderEditOp } from "./tools/edit.js";
 import type { Proposal, ProposedStep, ProposeOutcome } from "./tools/propose.js";
 
@@ -560,6 +561,8 @@ export interface AgentContext {
   readonly viewerNow?: string;
   /** The zone the viewer reads both of those in, as an IANA name. */
   readonly viewerZone?: string;
+  /** What the builder's browser reports measuring; unverified, so nothing branches on it. */
+  readonly builderFacts?: BuilderFactsBody;
   readonly maxSteps: number;
   /** The tools this caller holds a cell for; the door refuses every other name. */
   readonly tools: readonly string[];

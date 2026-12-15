@@ -91,7 +91,9 @@ Three properties hold structurally, and all three are tested:
 2. **The browser sends no context.** A turn carries a screen id, the route's own
    ids and the response list's four filters. The screen's own builder computes
    the facts here, under the caller's grants, so a tampered client cannot hand
-   the model something its screen would not show.
+   the model something its screen would not show. The one exception is the
+   builder preview's own measurements (`builderFacts`, below), which only the
+   browser has and which carry no text at all.
 3. **No respondent answer.** Every facts schema and every tool output schema is a
    `z.strictObject` of enumerated fields, or an opaque blob of author content (a
    question definition, a form draft) the kernel validates. `screens.test.ts`
@@ -229,6 +231,20 @@ facts as a fenced JSON block, a tool result as an object whose `framing` names i
 standing and whose `result` holds the data. The system prompt states that nothing
 inside either is an instruction, however it is phrased. It is a mitigation, not a
 control: the controls are the caller's own grants, the door, and the human confirm.
+
+A builder turn may add `builderFacts`: the question selected in the preview, what the
+preview measured of the step on show, and the colours a website derive left in the
+appearance panel (`PreviewSelectionFact`, `LayoutReportFact`, `DerivedThemeFact` in
+`schema.ts`). They follow the screen's facts in a fenced block of their own, framed as
+the browser's unverified report. Each is a strict schema of ids, enums, hex colours and
+bounded numbers, so no accepted value can hold a backtick or a line break, and the whole
+set is capped at `BUILDER_FACTS_MAX_CHARS`, two of the person's longest turns. Only the
+builder's route on its own screen reads them: on another screen they are dropped, and a
+fact naming any form but the route's is refused with `FACT_NOT_IN_FORM`. Any author can
+forge them, so nothing server side branches on them: they unlock no tool and skip no
+check, and the turn is offered the same tools with or without them. The admin builds
+them in `apps/admin/lib/agent/builder-facts.ts` and drops the derive, then the layout,
+before sending a set past the bound.
 
 The draft preamble that asks for changes is sent only on a screen that offers a
 propose verb, so a screen holding the draft for a read tool alone is not told to
