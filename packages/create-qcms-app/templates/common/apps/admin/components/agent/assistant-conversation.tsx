@@ -16,6 +16,8 @@ import { AssistMarkdown } from "@/components/forms/assist-markdown";
 import { REASON_CHARS } from "@/lib/agent/reason";
 import { Button } from "@/components/kit";
 import { nextDraftSaved, type BuilderAssistSnapshot } from "@/lib/agent/builder-assist-bridge";
+import { turnFacts } from "@/lib/agent/builder-facts";
+import { builderFacts } from "@/lib/agent/builder-facts-store";
 import {
   CONVERSATION_TURN_CAP,
   isProseTurn,
@@ -179,8 +181,12 @@ import {
 } from "@/lib/forms/assist-turn";
 import { t, type MessageKey } from "@/lib/i18n/en";
 
+/** The one screen whose turns carry the builder preview's facts. */
+const BUILDER_SCREEN = "/forms/[formId]/build";
+
 /* Send screen and route identifiers, never context contents; the API computes accessible context under the
-   caller's grants. */
+   caller's grants. The builder preview's facts are the one exception: ids, enums and numbers only the browser
+   measures, sent on a builder turn. */
 export function AssistantConversation({
   screen,
   environment,
@@ -502,6 +508,10 @@ function ScreenConversation({
     const draftUpdatedAt = savedDraft ?? builder?.draftUpdatedAt;
     const sentAt = new Date();
     const proposed = turnHooks?.proposed?.();
+    const facts =
+      builder === undefined || on.screen !== BUILDER_SCREEN
+        ? undefined
+        : turnFacts(builderFacts(), on.params.formId);
     return fetch(builder?.endpoint ?? "/assist", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -517,6 +527,7 @@ function ScreenConversation({
         viewerNow: sentAt.toISOString(),
         ...(zone === null ? {} : { viewerZone: zone }),
         ...(draftUpdatedAt === undefined ? {} : { clientState: draftUpdatedAt }),
+        ...(facts === undefined ? {} : { builderFacts: facts }),
       }),
     });
   };

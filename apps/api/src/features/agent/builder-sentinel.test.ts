@@ -6,8 +6,11 @@ import { APPEARANCE_COLOR_TOKENS, deriveAppearance } from "@roonga/qcms-core";
 import { ACTION_KIND_NAMES, BUILDER_ACTION_KINDS, actionKind } from "./actions/registry.js";
 import {
   ActionStepResultBody,
+  AssistBody,
   BUILDER_FACTS,
+  BuilderFactsBody,
   DerivedThemeFact,
+  ScreenAssistBody,
   stepResultRefusal,
 } from "./schema.js";
 import { checkHeldProposal, mintHeldProposal, Placement } from "./held-proposal.js";
@@ -189,6 +192,58 @@ describe("the sentinel walk over every builder fact", () => {
         expect(schema.safeParse(attacked).success, `${name} at ${path.join(".")}`).toBe(false);
       }
     }
+  });
+});
+
+describe("the builder facts one turn carries", () => {
+  const samples = factSamples();
+  const carried = {
+    selection: samples["fact preview-selection"],
+    layout: samples["fact layout-report"],
+    derivedTheme: samples["fact derived-theme"],
+  };
+
+  it("accepts every fact in its own slot, on the builder's route alone", () => {
+    expect(BuilderFactsBody.safeParse(carried).error).toBeUndefined();
+    const conversation = [{ role: "user", content: "fix this" }];
+    expect(AssistBody.safeParse({ conversation, builderFacts: carried }).error).toBeUndefined();
+    const screenTurn = { conversation, screen: "/forms", conversationId: "cnv_a" };
+    expect(ScreenAssistBody.safeParse(screenTurn).success).toBe(true);
+    expect(ScreenAssistBody.safeParse({ ...screenTurn, builderFacts: carried }).success).toBe(
+      false,
+    );
+  });
+
+  it("refuses a fact in another fact's slot, and a slot no fact has", () => {
+    expect(BuilderFactsBody.safeParse({ selection: carried.layout }).success).toBe(false);
+    expect(BuilderFactsBody.safeParse({ ...carried, note: SENTINEL }).success).toBe(false);
+  });
+
+  it("refuses the sentinel in every string slot of the whole set", () => {
+    const paths = stringPaths(carried);
+    expect(paths.length).toBeGreaterThan(100);
+    for (const path of paths) {
+      const attacked = withValue(carried, path, SENTINEL);
+      expect(BuilderFactsBody.safeParse(attacked).success, path.join(".")).toBe(false);
+    }
+  });
+
+  /** The set is written into a fenced block, so no accepted value may close the fence or break a line. */
+  it("accepts no value that could close its fence or start a line", () => {
+    const breakers = ["`", "```", "\n", "\r", "\u2028", "\u2029", "q_a`", "q_a\n```"];
+    for (const path of stringPaths(carried)) {
+      const value = path.reduce<unknown>(
+        (node, key) => (node as Record<string, unknown>)[key],
+        carried,
+      ) as string;
+      for (const breaker of breakers) {
+        for (const attack of [breaker, `${value}${breaker}`, `${breaker}${value}`]) {
+          const attacked = withValue(carried, path, attack);
+          expect(BuilderFactsBody.safeParse(attacked).success, path.join(".")).toBe(false);
+        }
+      }
+    }
+    expect(JSON.stringify(carried)).not.toMatch(/[`\n\r\u2028\u2029]/u);
   });
 });
 

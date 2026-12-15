@@ -2,11 +2,14 @@ import { SHIPPED_THEMES } from "@roonga/qcms-ui/shipped-themes";
 import { describe, expect, it } from "vitest";
 
 import {
+  BUILDER_FACTS_MAX_CHARS,
   PALETTE_KINDS,
   derivedThemeFact,
   layoutFindings,
   layoutReportFact,
   selectionFact,
+  turnFacts,
+  type DerivedThemeFact,
   type MeasuredQuestion,
 } from "./builder-facts.ts";
 
@@ -209,5 +212,85 @@ describe("the derived-theme fact", () => {
         corrections: [{ palette: "light", token: "primary", from: MOVED_FROM, to: "white" }],
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("the facts one builder turn sends", () => {
+  const selection = selectionFact({
+    formId: "frm_contact",
+    stepId: "stp_one",
+    questionId: "q_first_name",
+    device: "phone",
+    viewport: { width: 390, height: 844 },
+  });
+  const layout = layoutReportFact({
+    formId: "frm_contact",
+    stepId: "stp_one",
+    device: "phone",
+    viewport: { width: 390, height: 844 },
+    zoomPercent: 100,
+    colorScheme: "light",
+    highContrast: false,
+    pageHeight: 900,
+    findings: [{ questionId: "q_first_name", issue: "clipped" }],
+  });
+  const derive = (corrections: number): DerivedThemeFact | undefined =>
+    derivedThemeFact({
+      ...DERIVE,
+      corrections: Array.from({ length: corrections }, () => ({
+        palette: "light",
+        token: "primary",
+        from: MOVED_FROM,
+        to: MOVED_TO,
+      })),
+    });
+
+  it("sends nothing when nothing is held", () => {
+    expect(
+      turnFacts(
+        { selection: undefined, layout: undefined, derivedTheme: undefined },
+        "frm_contact",
+      ),
+    ).toBeUndefined();
+  });
+
+  it("sends every fact held, and no slot for one that is not", () => {
+    expect(
+      turnFacts({ selection, layout: undefined, derivedTheme: undefined }, "frm_contact"),
+    ).toStrictEqual({ selection });
+    const all = turnFacts({ selection, layout, derivedTheme: derive(1) }, "frm_contact");
+    expect(Object.keys(all ?? {})).toEqual(["selection", "layout", "derivedTheme"]);
+  });
+
+  it("keeps a fact about another form home, so a late derive cannot sink the turn", () => {
+    const other = derivedThemeFact({ ...DERIVE, formId: "frm_other" });
+    expect(turnFacts({ selection, layout, derivedTheme: other }, "frm_contact")).toStrictEqual({
+      selection,
+      layout,
+    });
+    expect(turnFacts({ selection, layout, derivedTheme: other }, "frm_other")).toStrictEqual({
+      derivedTheme: other,
+    });
+    expect(turnFacts({ selection, layout, derivedTheme: other }, undefined)).toBeUndefined();
+  });
+
+  it("cuts the derive's corrections to the most that fit, keeping the derive and the layout", () => {
+    const large = derive(200);
+    expect(JSON.stringify({ selection, layout, derivedTheme: large }).length).toBeGreaterThan(
+      BUILDER_FACTS_MAX_CHARS,
+    );
+    const sent = turnFacts({ selection, layout, derivedTheme: large }, "frm_contact");
+    const kept = sent?.derivedTheme?.corrections.length ?? 0;
+    expect(sent?.selection).toStrictEqual(selection);
+    expect(sent?.layout).toStrictEqual(layout);
+    expect(kept).toBeGreaterThan(0);
+    expect(kept).toBeLessThan(200);
+    expect(sent?.derivedTheme?.corrections).toStrictEqual(large?.corrections.slice(0, kept));
+    expect(JSON.stringify(sent).length).toBeLessThanOrEqual(BUILDER_FACTS_MAX_CHARS);
+    const oneMore = {
+      ...sent,
+      derivedTheme: { ...sent?.derivedTheme, corrections: large?.corrections.slice(0, kept + 1) },
+    };
+    expect(JSON.stringify(oneMore).length).toBeGreaterThan(BUILDER_FACTS_MAX_CHARS);
   });
 });

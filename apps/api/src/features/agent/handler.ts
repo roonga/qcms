@@ -83,7 +83,7 @@ import {
   SCREENS,
   type ScreenId,
 } from "./screens.js";
-import { conversationRefusal, type ConversationTurnBody } from "./schema.js";
+import { conversationRefusal, type BuilderFactsBody, type ConversationTurnBody } from "./schema.js";
 import {
   BUILDER_SCREEN,
   DRAFT_EDIT_KINDS,
@@ -136,6 +136,12 @@ const fail = {
       "SCREEN_NOT_IN_FORM",
       400,
       "This route is one form's own, so its turns name a screen of that form's subtree.",
+    ),
+  factOutsideForm: (): ApiError =>
+    new ApiError(
+      "FACT_NOT_IN_FORM",
+      400,
+      "This route is one form's own, so a builder fact names that form and no other.",
     ),
   resultNotAllowlisted: (reason: string): ApiError =>
     new ApiError("ACTION_RESULT_NOT_ALLOWED", 400, reason),
@@ -231,6 +237,8 @@ async function buildScreenContext(args: {
   readonly draft?: () => Promise<FormDefinition | undefined>;
   /** The builder's ports, which only its form's own route builds. */
   readonly builder?: () => Promise<BuilderPort>;
+  /** What the builder's browser measured, already bound to the route's form. */
+  readonly builderFacts?: BuilderFactsBody | undefined;
 }): Promise<AgentContext> {
   const screen = SCREENS[args.screen];
   const facts = screen.facts.parse(await screen.build(args.build));
@@ -253,6 +261,7 @@ async function buildScreenContext(args: {
     ...(args.viewerToday === undefined ? {} : { viewerToday: args.viewerToday }),
     ...(args.viewerNow === undefined ? {} : { viewerNow: args.viewerNow }),
     ...(args.viewerZone === undefined ? {} : { viewerZone: args.viewerZone }),
+    ...(args.builderFacts === undefined ? {} : { builderFacts: args.builderFacts }),
     maxSteps: maxStepsFor(args.deps),
     // The caller's own permissions, not the screen's: the whole point of the principle's
     // point 1 and point 5.
@@ -664,6 +673,19 @@ function assistStream(
   });
 }
 
+/** The browser measures every fact, so each one is bound to the form the route names. */
+function requireOwnFacts(
+  facts: BuilderFactsBody | undefined,
+  formId: FormId,
+): BuilderFactsBody | undefined {
+  if (facts === undefined) return undefined;
+  const named = [facts.selection, facts.layout, facts.derivedTheme].flatMap((fact) =>
+    fact === undefined ? [] : [fact.formId],
+  );
+  if (named.some((id) => id !== formId)) throw fail.factOutsideForm();
+  return named.length === 0 ? undefined : facts;
+}
+
 export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, ApiEnv> {
   return async (c) => {
     const parsedId = parseFormId(c.req.valid("param").id);
@@ -702,6 +724,9 @@ export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, 
             formId,
           });
 
+    const builderFacts =
+      screen === BUILDER_SCREEN ? requireOwnFacts(body.builderFacts, formId) : undefined;
+
     const controller = new AbortController();
 
     c.req.raw.signal.addEventListener("abort", () => {
@@ -727,6 +752,7 @@ export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, 
       viewerZone: body.viewerZone,
       draft: () => Promise.resolve(definition),
       build,
+      builderFacts,
       ...(screen === BUILDER_SCREEN
         ? {
             builder: () =>

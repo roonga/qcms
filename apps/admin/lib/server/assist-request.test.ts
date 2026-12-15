@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { EDIT_OUTCOMES } from "../agent/conversation-state.ts";
 import { BUILDER_EDIT_OPS } from "../forms/assist-stream.ts";
 
-import { isDay, parseAssistConversation, parseAssistParams } from "./assist-request.ts";
+import {
+  isDay,
+  parseAssistConversation,
+  parseAssistParams,
+  parseBuilderFacts,
+} from "./assist-request.ts";
 
 describe("what an assist route forwards", () => {
   it("forwards route ids and the response list's filters", () => {
@@ -198,5 +203,18 @@ describe("the viewer's own day on its way through the relay", () => {
     expect(isDay(20260721)).toBe(false);
     expect(isDay(undefined)).toBe(false);
     expect(isDay({ day: "2026-07-21" })).toBe(false);
+  });
+});
+
+describe("the builder facts an assist route relays", () => {
+  it("relays each known slot as sent, leaving its strict check to the API", () => {
+    const selection = { fact: "preview-selection", formId: "frm_a" };
+    expect(parseBuilderFacts({ selection, layout: {} })).toStrictEqual({ selection, layout: {} });
+  });
+
+  it("drops a slot no fact has, a slot that is not an object, and a set with nothing in it", () => {
+    expect(parseBuilderFacts({ selection: "q_a", note: { text: "hello" } })).toBeUndefined();
+    expect(parseBuilderFacts([{ selection: {} }])).toBeUndefined();
+    expect(parseBuilderFacts(undefined)).toBeUndefined();
   });
 });

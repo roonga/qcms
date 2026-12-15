@@ -380,6 +380,7 @@ export function assist(
     readonly viewerZone?: string;
     /** The builder's held proposal, which the API refuses unless its hold token vouches for it. */
     readonly proposed?: HeldProposalWire;
+    readonly builderFacts?: Record<string, unknown>;
   },
 ): Promise<Response> {
   return adminApiFetch(session, `/forms/${encodeURIComponent(formId)}/draft/assist`, {

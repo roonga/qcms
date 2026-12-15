@@ -2,9 +2,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BuilderAssistSnapshot } from "@/lib/agent/builder-assist-bridge";
+import { selectionFact } from "@/lib/agent/builder-facts";
+import { clearBuilderFacts, publishSelection } from "@/lib/agent/builder-facts-store";
 import type { AgentTurnRecord, ConversationHandle } from "@/lib/agent/conversation";
 import type { DraftForm } from "@/lib/forms/types";
-import type { ResolvedScreen } from "@/lib/agent/screens";
+import type { ConversationScreen, ResolvedScreen } from "@/lib/agent/screens";
 import { wasRetried } from "@/lib/forms/assist-turn";
 import { t, type MessageKey } from "@/lib/i18n/en";
 
@@ -190,6 +192,66 @@ describe("the assistant conversation's route", () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/forms/frm_quote/assist");
     const init = fetchMock.mock.calls[0]?.[1] as { body: string };
     expect(JSON.parse(init.body)).toMatchObject({ clientState: "2026-11-01T09:00:00.000Z" });
+  });
+
+  describe("the builder preview's facts", () => {
+    const selection = selectionFact({
+      formId: "frm_quote",
+      stepId: "stp_one",
+      questionId: "q_first_name",
+      device: "phone",
+      viewport: { width: 390, height: 844 },
+    });
+
+    afterEach(() => {
+      clearBuilderFacts();
+    });
+
+    const BUILD: ConversationScreen = {
+      screen: "/forms/[formId]/build",
+      params: { formId: "frm_quote" },
+    };
+
+    async function bodyOf(
+      canPropose: boolean,
+      on: ConversationScreen = BUILD,
+    ): Promise<Record<string, unknown>> {
+      const fetchMock = sent();
+      publishSelection(selection, "First name");
+      render(
+        <AssistantConversation
+          screen={on}
+          environment="test"
+          conversation={CONVERSATION}
+          builder={snapshot(canPropose)}
+          composerRef={{ current: null }}
+          onWorkingChange={() => undefined}
+          onAnnounce={() => undefined}
+        />,
+      );
+      await send(fetchMock);
+      const init = fetchMock.mock.calls[0]?.[1] as { body: string };
+      return JSON.parse(init.body) as Record<string, unknown>;
+    }
+
+    it("ride a builder turn, as the facts alone and never the label", async () => {
+      const body = await bodyOf(true);
+      expect(body["builderFacts"]).toStrictEqual({ selection });
+      expect(JSON.stringify(body)).not.toContain("First name");
+    });
+
+    it("leave a fact about another form at home", async () => {
+      const other: ConversationScreen = { ...BUILD, params: { formId: "frm_other" } };
+      expect(await bodyOf(true, other)).not.toHaveProperty("builderFacts");
+    });
+
+    it("stay off a reader's turn, which goes to the screen route", async () => {
+      expect(await bodyOf(false)).not.toHaveProperty("builderFacts");
+    });
+
+    it("stay off a turn on any other screen of the form", async () => {
+      expect(await bodyOf(true, SCREEN)).not.toHaveProperty("builderFacts");
+    });
   });
 
   it("names a stale draft when the route refuses the turn with a conflict", async () => {

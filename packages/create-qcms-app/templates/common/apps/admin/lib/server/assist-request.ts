@@ -172,6 +172,18 @@ function parseAssistFilters(raw: unknown): AssistFiltersRelay | undefined {
   return Object.keys(filters).length === 0 ? undefined : filters;
 }
 
+const FACT_KEYS = ["selection", "layout", "derivedTheme"] as const;
+
+/** The builder's facts, relayed by key alone: the API's strict schemas are the gate. */
+export function parseBuilderFacts(raw: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(raw)) return undefined;
+  const facts: Record<string, unknown> = {};
+  for (const key of FACT_KEYS) {
+    if (isRecord(raw[key])) facts[key] = raw[key];
+  }
+  return Object.keys(facts).length === 0 ? undefined : facts;
+}
+
 function isRecord(raw: unknown): raw is Record<string, unknown> {
   return typeof raw === "object" && raw !== null && !Array.isArray(raw);
 }
