@@ -2497,6 +2497,7 @@ export const messages = {
   "ops.detail.heading": "Response {sessionId}",
   "ops.detail.moreActions": "More actions",
   "ops.detail.back": "Back to responses",
+  "ops.detail.optionValue": "{label} ({optionId})",
   "ops.detail.answers": "Locked answers",
   "ops.detail.answersIntro":
     "The answers as submitted, captioned with the wording of the question version this form version pinned.",

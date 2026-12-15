@@ -10,10 +10,10 @@ import { EraseDialog } from "@/components/ops/erase-dialog";
 import { flagReasonText } from "@/components/ops/ops-tags";
 import { TombstoneCard } from "@/components/ops/tombstone-card";
 import { announce } from "@/lib/announce";
-import { answerText } from "@/lib/ops/answers";
+import { labelledAnswerText } from "@/lib/ops/answers";
 import { resetEraseRequests, useEraseRequests } from "@/lib/ops/erase-request";
 import type { ErasureReason } from "@/lib/ops/erasure";
-import { labelFor, orderedAnswerKeys, type QuestionPin } from "@/lib/ops/labels";
+import { labelFor, orderedAnswerKeys, type AnswerFormat, type QuestionPin } from "@/lib/ops/labels";
 import {
   claimPostActionFocus,
   focusPostAction,
@@ -31,10 +31,13 @@ import { OperatorDateTime } from "@/components/operator-time";
 import { t } from "@/lib/i18n/en";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 
+const NO_FORMATS: ReadonlyMap<string, AnswerFormat> = new Map();
+
 export function ResponseDetail({
   detail,
   pins,
   labels,
+  formats = NO_FORMATS,
   labelsFailed,
   linksHref,
   environment,
@@ -44,6 +47,8 @@ export function ResponseDetail({
   readonly detail: ResponseDetailData;
   readonly pins: readonly QuestionPin[];
   readonly labels: ReadonlyMap<string, string>;
+  /** What each pinned version says its values mean; absent, values show as stored. */
+  readonly formats?: ReadonlyMap<string, AnswerFormat>;
   readonly labelsFailed: boolean;
   readonly linksHref: string;
   /* An erasure acts in one selected environment only; the confirmation must name it because the act cannot
@@ -205,8 +210,8 @@ export function ResponseDetail({
             </div>
           )}
           {labelsFailed && <Alert variant="warning">{t("ops.detail.labelsFailed")}</Alert>}
-          <Answers detail={detail} pins={pins} labels={labels} />
-          <LedgerTimeline detail={detail} labels={labels} />
+          <Answers detail={detail} pins={pins} labels={labels} formats={formats} />
+          <LedgerTimeline detail={detail} labels={labels} formats={formats} />
         </>
       ) : (
         <TombstoneCard tombstone={tombstone} />
@@ -306,10 +311,12 @@ function Answers({
   detail,
   pins,
   labels,
+  formats,
 }: {
   readonly detail: ResponseDetailData;
   readonly pins: readonly QuestionPin[];
   readonly labels: ReadonlyMap<string, string>;
+  readonly formats: ReadonlyMap<string, AnswerFormat>;
 }) {
   const keys = orderedAnswerKeys(detail.answers, pins);
   return (
@@ -327,7 +334,10 @@ function Answers({
       ) : (
         <dl className="qcms-ops-summary" data-testid="qcms-locked-answers">
           {keys.map((questionId) => {
-            const rendered = answerText(detail.answers[questionId]);
+            const rendered = labelledAnswerText(
+              detail.answers[questionId],
+              formats.get(questionId),
+            );
             return (
               <AnswerRow
                 key={questionId}
@@ -371,9 +381,11 @@ function AnswerRow({
 function LedgerTimeline({
   detail,
   labels,
+  formats,
 }: {
   readonly detail: ResponseDetailData;
   readonly labels: ReadonlyMap<string, string>;
+  readonly formats: ReadonlyMap<string, AnswerFormat>;
 }) {
   return (
     <section aria-labelledby="qcms-ledger-heading" className="flex flex-col gap-2">
@@ -390,7 +402,7 @@ function LedgerTimeline({
       ) : (
         <ol className="qcms-ledger" data-testid="qcms-ledger">
           {detail.ledger.map((entry, index) => {
-            const rendered = answerText(entry.value);
+            const rendered = labelledAnswerText(entry.value, formats.get(entry.questionId));
             return (
               <li
                 key={`${entry.questionId}-${String(index)}`}

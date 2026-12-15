@@ -114,6 +114,9 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     await expect(page.getByTestId("qcms-content-hash")).not.toBeEmpty();
 
     await expect(answers.locator(`dt[data-question-id="${ACCIDENT}"]`)).not.toHaveText(ACCIDENT);
+    const accident = answers.locator(`dt[data-question-id="${ACCIDENT}"] + dd`);
+    await expect(accident, "a yes/no answer reads in the version's words").not.toHaveText("true");
+    await expect(accident).not.toBeEmpty();
   });
 
   test("the detail route is headed by the response, with the form left to the rail", async ({
