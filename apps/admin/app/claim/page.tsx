@@ -14,9 +14,15 @@ export async function generateMetadata({
   readonly searchParams: Promise<Query>;
 }): Promise<Metadata> {
   const params = await searchParams;
+  const token = firstValue(params.token);
   const answer = withoutTokenMessage(params);
-  const refused = firstValue(params.token) === undefined && (answer === undefined || answer.spent);
-  return pageMetadata(t(refused ? "claim.refusedTitle" : "claim.title"));
+  if (token === undefined) {
+    const refused = answer === undefined || answer.spent;
+    return pageMetadata(t(refused ? "claim.refusedTitle" : "claim.title"));
+  }
+  // One screen, four states (issue 1319): the tab says which one, as the heading does.
+  const hint = claimHintFrom(firstValue(params.purpose), firstValue(params.use));
+  return pageMetadata(t(claimScreenCopy(hint).title));
 }
 
 type QueryValue = string | string[] | undefined;

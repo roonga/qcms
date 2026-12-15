@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { claimScreenCopy } from "./claim-copy.js";
+import { claimHintFrom } from "./claim-link.js";
 import { messages } from "./i18n/en.js";
 
 describe("the four states of the claim screen (issues 1319, 1372)", () => {
@@ -23,6 +24,27 @@ describe("the four states of the claim screen (issues 1319, 1372)", () => {
   it("leaves a new account on the screen's own copy", () => {
     const copy = claimScreenCopy({ purpose: "account-created", passwordUse: "set" });
     expect(copy.title).toBe("claim.title");
+  });
+
+  // A link only ever carries "verify" for a reset, so the other purposes paired with it
+  // describe no link this deployment mints.
+  it.each(["account-created", "reactivated"])(
+    "reads %s carrying verify as no hint, rather than drawing two states at once",
+    (purpose) => {
+      expect(claimHintFrom(purpose, "verify")).toBeUndefined();
+      expect(claimScreenCopy(claimHintFrom(purpose, "verify")).title).toBe("claim.title");
+    },
+  );
+
+  it("keeps the pairs a link does carry", () => {
+    expect(claimHintFrom("reset", "verify")).toEqual({
+      purpose: "reset",
+      passwordUse: "verify",
+    });
+    expect(claimHintFrom("reactivated", "set")).toEqual({
+      purpose: "reactivated",
+      passwordUse: "set",
+    });
   });
 
   it("gives every state copy that exists and differs from the others", () => {

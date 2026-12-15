@@ -32,6 +32,9 @@ export function parseClaimHint(
 ): ClaimDisplayHint | undefined {
   if (purpose === undefined || passwordUse === undefined) return undefined;
   if (passwordUse !== "set" && passwordUse !== "verify") return undefined;
+  // `passwordUseFor` yields "verify" for a reset alone, so any other purpose carrying it
+  // is a pair this deployment never minted: a half-given hint by another name.
+  if (passwordUse === "verify" && purpose !== "reset") return undefined;
   return { purpose, passwordUse };
 }
 

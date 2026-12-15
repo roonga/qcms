@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { messages } from "@/lib/i18n/en";
 
-import ClaimPage from "./page";
+import ClaimPage, { generateMetadata } from "./page";
 
 afterEach(cleanup);
 
@@ -13,6 +13,51 @@ function hiddenFields(container: HTMLElement): Record<string, string> {
   const hidden = container.querySelectorAll<HTMLInputElement>('input[type="hidden"]');
   return Object.fromEntries([...hidden].map((input) => [input.name, input.value]));
 }
+
+describe("the claim screen's tab follows its heading (issue 1319)", () => {
+  it.each([
+    [{ purpose: "reset", use: "verify" }, "Set up your second factor again"],
+    [{ purpose: "reset", use: "set" }, "Set a new password"],
+    [{ purpose: "reactivated", use: "set" }, "Set up your sign-in again"],
+    [{ purpose: "account-created", use: "set" }, "Set up your sign-in"],
+  ])("titles %o with its own heading", async (hint, heading) => {
+    const meta = await generateMetadata({
+      searchParams: Promise.resolve({ token: TOKEN, ...hint }),
+    });
+
+    expect(meta.title).toContain(heading);
+  });
+
+  it("keeps the refusal title when the link carried no token", async () => {
+    const meta = await generateMetadata({ searchParams: Promise.resolve({}) });
+
+    expect(meta.title).toContain(messages["claim.refusedTitle"]);
+  });
+});
+
+describe("a link whose purpose and use cannot go together (issue 1319)", () => {
+  it("draws one coherent state instead of reactivation copy over a kept-password field", async () => {
+    render(
+      await ClaimPage({
+        searchParams: Promise.resolve({ token: TOKEN, purpose: "reactivated", use: "verify" }),
+      }),
+    );
+
+    expect(screen.getByRole("heading", { name: messages["claim.title"] })).toBeTruthy();
+    expect(screen.queryByLabelText(/current password/i)).toBeNull();
+    expect(screen.getByLabelText(/^password/i)).toBeTruthy();
+  });
+
+  it("passes no hint on to the submit, so the API reads its own record", async () => {
+    const { container } = render(
+      await ClaimPage({
+        searchParams: Promise.resolve({ token: TOKEN, purpose: "reactivated", use: "verify" }),
+      }),
+    );
+
+    expect(hiddenFields(container)).toEqual({ token: TOKEN });
+  });
+});
 
 describe("the claim screen asks what the link is for (issue 1319)", () => {
   it("asks for the kept password once on a factor-only reset", async () => {

@@ -23,5 +23,8 @@ export function claimHintFrom(
   if (purpose === undefined || use === undefined) return undefined;
   if (!PURPOSES.includes(purpose)) return undefined;
   if (use !== "set" && use !== "verify") return undefined;
+  // Only a reset can confirm a password the account kept: every other purpose sets one.
+  // A pair no link could carry is a tampered one, and reads as a link carrying none.
+  if (use === "verify" && purpose !== "reset") return undefined;
   return { purpose: purpose as ClaimPurpose, passwordUse: use };
 }

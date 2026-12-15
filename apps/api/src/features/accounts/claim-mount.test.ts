@@ -47,12 +47,35 @@ describe("the hint the link carries", () => {
     expect(parseClaimHint("reset", "sideways")).toBe(undefined);
   });
 
+  // "verify" says the account kept its password, which only a reset ever says, so the
+  // pair describes no link this deployment mints and is read as a tampered one.
+  it.each(["account-created", "reactivated"])(
+    "refuses %s carrying verify, which no link could have carried",
+    (purpose) => {
+      expect(parseClaimHint(purpose, "verify")).toBe(undefined);
+    },
+  );
+
+  it("keeps the pairs a link does carry", () => {
+    expect(parseClaimHint("reset", "verify")).toEqual({
+      purpose: "reset",
+      passwordUse: "verify",
+    });
+    expect(parseClaimHint("reactivated", "set")).toEqual({
+      purpose: "reactivated",
+      passwordUse: "set",
+    });
+  });
+
   it("agrees with the record it was minted from", () => {
     expect(hintAgrees(parseClaimHint("reset", "verify"), stored)).toBe(true);
   });
 
   it("refuses a tampered purpose and a tampered use", () => {
-    expect(hintAgrees(parseClaimHint("account-created", "verify"), stored)).toBe(false);
+    // The two are refused by different gates. A pair that cannot exist does not parse,
+    // and the route refuses a hint that was given and did not parse, before any
+    // comparison: left to `hintAgrees` it would read as a link carrying no hint at all.
+    expect(parseClaimHint("account-created", "verify")).toBe(undefined);
     expect(hintAgrees(parseClaimHint("reset", "set"), stored)).toBe(false);
   });
 
