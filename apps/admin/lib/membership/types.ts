@@ -42,7 +42,7 @@ export type SuspensionReason = "reset" | "reactivated";
 export interface AccessGroupHolder {
   readonly userId: string;
   readonly email: string;
-  /** Held until another administrator re-confirms it, so it grants nothing yet. */
+  /** Held until an administrator re-confirms it, so it grants nothing yet. */
   readonly suspended: boolean;
   /** Who performed that act. */
   readonly suspendedBy: string | null;

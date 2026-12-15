@@ -96,9 +96,9 @@ const AccessGroupView = z.object({
   roles: z.array(z.string()),
   environments: z.array(z.string()),
   externalGroupId: z.string().nullable(),
-  // `suspended`: held until another administrator re-confirms it, so it grants nothing yet.
-  // `suspendedBy` is who performed the act it answers to, who never re-confirms it;
-  // `suspendedReason` names that act. Both are null on a hold that is not suspended.
+  // `suspended`: held until an administrator re-confirms it, so it grants nothing yet.
+  // `suspendedBy` is who performed the act it answers to and `suspendedReason` names that
+  // act; both are null on a hold that is not suspended.
   holders: z.array(
     z.object({
       userId: z.string(),
@@ -107,7 +107,7 @@ const AccessGroupView = z.object({
       suspendedBy: z.string().nullable(),
       suspendedReason: z.enum(["reset", "reactivated"]).nullable(),
       // Whether this caller's own re-confirmation would be refused, which happens to the
-      // performer only while another administrator is left to re-confirm it instead.
+      // performer of the act only while another administrator is left to do it instead.
       reconfirmRefused: z.boolean(),
     }),
   ),

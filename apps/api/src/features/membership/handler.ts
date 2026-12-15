@@ -289,13 +289,37 @@ function suspensionReason(purpose: string | undefined): "reset" | "reactivated" 
 }
 
 /**
- * Whose re-confirmation `makeReconfirmHolderHandler` would refuse this viewer: the performer
- * of the act, but only while another administrator is left to re-confirm it instead.
+ * Where a viewer stands against one suspended hold. `refused` is the route's own rule, kept
+ * here so `makeReconfirmHolderHandler` and the view it answers with cannot drift apart: the
+ * performer of the act is refused only while another administrator is left to do it instead.
  */
+export function reconfirmStanding(input: {
+  readonly viewerId: string;
+  readonly subjectId: string;
+  readonly suspendedBy: string | null;
+  readonly performers: readonly string[];
+  readonly administrators: readonly string[];
+}): { readonly byPerformer: boolean; readonly refused: boolean } {
+  const byPerformer =
+    input.suspendedBy === input.viewerId || input.performers.includes(input.viewerId);
+  const others = input.administrators.filter(
+    (administrator) => administrator !== input.viewerId && administrator !== input.subjectId,
+  );
+  return { byPerformer, refused: byPerformer && others.length > 0 };
+}
+
+/** The workspace's active administrators, read at most once however many groups ask for them. */
+export function administratorsOnce(exec: Executor, workspaceId: string): AdministratorsRead {
+  let read: Promise<readonly string[]> | undefined;
+  return () => (read ??= listActiveAdministratorsFor(exec, workspaceId));
+}
+
+export type AdministratorsRead = () => Promise<readonly string[]>;
+
 async function reconfirmRefusals(
   exec: Executor,
-  workspaceId: string,
   viewerId: string,
+  administrators: AdministratorsRead,
   suspended: readonly { readonly userId: string; readonly suspendedBy: string | null }[],
 ): Promise<ReadonlySet<string>> {
   if (suspended.length === 0) return new Set();
@@ -303,15 +327,17 @@ async function reconfirmRefusals(
     exec,
     suspended.map((hold) => hold.userId),
   );
-  const administrators = await listActiveAdministratorsFor(exec, workspaceId);
+  const standing = await administrators();
   const refused = new Set<string>();
   for (const hold of suspended) {
-    const byPerformer =
-      hold.suspendedBy === viewerId || (performers.get(hold.userId) ?? []).includes(viewerId);
-    const others = administrators.filter(
-      (administrator) => administrator !== viewerId && administrator !== hold.userId,
-    );
-    if (byPerformer && others.length > 0) refused.add(hold.userId);
+    const { refused: no } = reconfirmStanding({
+      viewerId,
+      subjectId: hold.userId,
+      suspendedBy: hold.suspendedBy,
+      performers: performers.get(hold.userId) ?? [],
+      administrators: standing,
+    });
+    if (no) refused.add(hold.userId);
   }
   return refused;
 }
@@ -320,6 +346,7 @@ export async function groupView(
   exec: Executor,
   group: AccessGroupRow,
   viewerId: string,
+  administrators: AdministratorsRead = administratorsOnce(exec, group.workspaceId),
 ): Promise<{
   teamId: string;
   name: string;
@@ -341,7 +368,7 @@ export async function groupView(
     exec,
     suspended.map((holder) => holder.userId),
   );
-  const refused = await reconfirmRefusals(exec, group.workspaceId, viewerId, suspended);
+  const refused = await reconfirmRefusals(exec, viewerId, administrators, suspended);
   return {
     teamId: group.teamId,
     name: group.name,
@@ -702,9 +729,10 @@ export function makeListAccessGroupsHandler(
     const actor = principalOf(c);
     await workspaceOf(deps, workspaceId);
     const groups = await listAccessGroups(deps.databases.control, workspaceId);
+    const administrators = administratorsOnce(deps.databases.control, workspaceId);
     const views = [];
     for (const group of groups) {
-      views.push(await groupView(deps.databases.control, group, actor.userId));
+      views.push(await groupView(deps.databases.control, group, actor.userId, administrators));
     }
     return c.json({ workspaceId, groups: views }, 200);
   };
@@ -1188,15 +1216,14 @@ export function makeReconfirmHolderHandler(
       if (hold === undefined) throw fail.notAHolder();
       if (hold.suspendedAt === null) throw fail.notSuspended();
 
-      const byPerformer =
-        hold.suspendedBy === actor.userId ||
-        (await suspensionPerformers(tx, userId)).includes(actor.userId);
-      if (byPerformer) {
-        const others = (await listActiveAdministratorsFor(tx, workspaceId)).filter(
-          (administrator) => administrator !== actor.userId && administrator !== userId,
-        );
-        if (others.length > 0) throw fail.reconfirmByPerformer();
-      }
+      const { byPerformer, refused } = reconfirmStanding({
+        viewerId: actor.userId,
+        subjectId: userId,
+        suspendedBy: hold.suspendedBy,
+        performers: await suspensionPerformers(tx, userId),
+        administrators: await listActiveAdministratorsFor(tx, workspaceId),
+      });
+      if (refused) throw fail.reconfirmByPerformer();
 
       await reconfirmHold(tx, teamId, userId);
       await liftHoldMarkers(tx, { userId, teamId, by: actor.userId, at: deps.clock.now() });

@@ -15,10 +15,11 @@ reads the workspaces many accounts belong to, by membership or by a group they h
 `newestSignInLinkSending` reads when one account's newest sign-in link went out and how it
 went, and `newestSignInLinkPurposes` reads the purpose of the newest link for many accounts in
 one query, which is how a suspended hold names the act it answers to without a column of its
-own.
+own. `suspensionPerformersFor` reads who performed the open suspension of many accounts at
+once, for a reader asking the question of a whole group of holders.
 
 `AccessGroupHolderRow` now carries `suspendedBy`, the account that performed the reset or
-reactivation. It never re-confirms what it suspended, so a reader needs it to tell a refused
+reactivation. A reader needs it, with the administrators still standing, to tell a refused
 re-confirmation from an offered one before the route answers.
 
 The scaffolded admin and API carry the same list fields, columns and filters, so a new app

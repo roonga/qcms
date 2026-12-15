@@ -315,7 +315,7 @@ export interface AccessGroupHolderRow {
   readonly createdAt: Date;
   /** Set while a credential reset or a reactivation holds the grant until re-confirmed. */
   readonly suspendedAt: Date | null;
-  /** The account that performed that act; it never re-confirms what it suspended. */
+  /** The account that performed that act. */
   readonly suspendedBy: string | null;
 }
 

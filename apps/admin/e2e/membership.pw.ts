@@ -407,7 +407,9 @@ test("Re-confirm is never offered on your own suspended membership", async ({ pa
   await expect(page.locator(`[data-group-name="${own}"]`)).toHaveCount(0);
 });
 
-test("a suspension names its act, and whoever performed it cannot re-confirm", async ({ page }) => {
+test("a suspension names its act, and its performer is refused while another could", async ({
+  page,
+}) => {
   await signInWithTotp(page, EMAIL, totpSecret);
   const held = `Reactivated hold ${RUN}`;
   await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups?new=1`);
