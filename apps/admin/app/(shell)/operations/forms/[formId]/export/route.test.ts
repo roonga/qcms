@@ -147,6 +147,23 @@ describe("export route: what it refuses", () => {
     );
   });
 
+  it("names the zone the tz parameter gave, not UTC, and accepts that zone's day edge", async () => {
+    const refused = await get(
+      "?format=csv&version=1&tz=Australia/Sydney&from=2026-07-01T00:00:00.000Z",
+    );
+
+    const { message } = (await envelope(refused)).error;
+    expect(message).toContain(
+      "from must be a whole day in Australia/Sydney (YYYY-MM-DD), or the instant that day begins there.",
+    );
+    expect(message).not.toContain("UTC");
+
+    const accepted = await get(
+      "?format=csv&version=1&tz=Australia/Sydney&from=2026-06-30T14:00:00.000Z",
+    );
+    expect(accepted.status).toBe(200);
+  });
+
   it("offers no download with the refusal, so nothing lands in a downloads folder", async () => {
     const response = await get("?format=csv&version=2&from=nonsense");
 

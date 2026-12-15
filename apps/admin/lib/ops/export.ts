@@ -102,7 +102,12 @@ export interface ExportFilters {
 
 export type ExportFilterParse =
   | { readonly ok: true; readonly filters: ExportFilters }
-  | { readonly ok: false; readonly invalid: readonly ExportFilterField[] };
+  | {
+      readonly ok: false;
+      readonly invalid: readonly ExportFilterField[];
+      /** The zone the bounds were read in, so a refusal can name the day edges that zone accepts. */
+      readonly zone: string;
+    };
 
 /** Reject the whole export on malformed filters because a downloaded file cannot carry an ignored-filter caveat. Accept whole days only, in the address zone; reject partial instants. */
 export function parseExportFilters(query: URLSearchParams): ExportFilterParse {
@@ -117,7 +122,7 @@ export function parseExportFilters(query: URLSearchParams): ExportFilterParse {
   const invalid = EXPORT_FILTER_FIELDS.filter(
     (field) => (query.get(field) ?? "") !== "" && parsed[field] === undefined,
   );
-  if (invalid.length > 0) return { ok: false, invalid };
+  if (invalid.length > 0) return { ok: false, invalid, zone };
 
   return {
     ok: true,

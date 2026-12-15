@@ -23,7 +23,7 @@ export async function GET(
   const shape = query.get("shape") === "wide" ? "wide" : "long";
 
   const parsed = parseExportFilters(query);
-  if (!parsed.ok) return invalidFilters(parsed.invalid);
+  if (!parsed.ok) return invalidFilters(parsed.invalid, parsed.zone);
 
   const upstream = await exportResponses(session, formId, { format, shape, ...parsed.filters });
 
@@ -49,11 +49,11 @@ export async function GET(
 }
 
 /* Match the upstream error envelope and language; no rendered surface exists here to localize separately. */
-function invalidFilters(invalid: readonly ExportFilterField[]): Response {
+function invalidFilters(invalid: readonly ExportFilterField[], zone: string): Response {
   const body = {
     error: {
       code: "INVALID_QUERY",
-      message: `Nothing was exported. ${invalid.map(expectedShape).join(" ")}`,
+      message: `Nothing was exported. ${invalid.map((field) => expectedShape(field, zone)).join(" ")}`,
       details: { invalid },
     },
   };
@@ -63,8 +63,12 @@ function invalidFilters(invalid: readonly ExportFilterField[]): Response {
   });
 }
 
-function expectedShape(field: ExportFilterField): string {
+function expectedShape(field: ExportFilterField, zone: string): string {
   if (field === "version") return "version must be a positive whole number.";
+  if (zone !== "UTC") {
+    const edge = field === "from" ? "begins" : "ends";
+    return `${field} must be a whole day in ${zone} (YYYY-MM-DD), or the instant that day ${edge} there.`;
+  }
   const edge =
     field === "from"
       ? "the instant it begins (YYYY-MM-DDT00:00:00.000Z)"
