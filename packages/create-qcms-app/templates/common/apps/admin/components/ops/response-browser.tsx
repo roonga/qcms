@@ -52,7 +52,7 @@ export function ResponseBrowser({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const operatorZone = useOperatorZone();
-  const label = environmentLabel(environment ?? t("environment.unknown"));
+  const environmentName = environment ?? t("environment.unknown");
 
   // Control edits are unapplied until Apply; filters describes only the query the server actually used.
   const [version, setVersion] = useState(filters.version);
@@ -217,14 +217,18 @@ export function ResponseBrowser({
 
       {data !== undefined && data.responses.length > 0 && (
         <p className="text-sm text-(--color-text-muted)" data-testid="qcms-responses-scope">
-          {t("ops.responses.environmentScope", { environment: label })}
+          {t("ops.responses.environmentScope", { environment: environmentLabel(environmentName) })}
         </p>
       )}
       {data !== undefined &&
         (data.responses.length === 0 ? (
           <EmptyState
             heading={hasFilters ? t("ops.responses.filteredEmpty") : t("ops.responses.emptyTitle")}
-            body={hasFilters ? undefined : t("ops.responses.empty", { environment: label })}
+            body={
+              hasFilters
+                ? undefined
+                : t("ops.responses.empty", { environment: environmentLabel(environmentName) })
+            }
             testId="qcms-responses-empty"
           />
         ) : (

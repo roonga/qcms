@@ -33,13 +33,12 @@ export function EraseDialog({
   const [reason, setReason] = useState<ErasureReason>(DEFAULT_ERASURE_REASON);
   const confirmed = isErasureConfirmed(typed, sessionId);
   const token = erasureToken(sessionId);
-  const label = environmentLabel(environment);
 
   return (
     <Dialog
       isOpen
       role="alertdialog"
-      title={t("ops.erase.title", { environment: label })}
+      title={t("ops.erase.title", { environment: environmentLabel(environment) })}
       isDismissable={!isPending}
       onOpenChange={(isOpen) => {
         if (!isOpen) onClose();
@@ -50,7 +49,7 @@ export function EraseDialog({
         <p className="text-sm text-(--color-text)">{t("ops.erase.tombstoneStays")}</p>
         <p className="text-sm text-(--color-text)">{t("ops.erase.consumersUnaffected")}</p>
         <p className="text-sm font-semibold" data-testid="qcms-erase-environment">
-          {t("environment.inThis", { environment: label })}
+          {t("environment.inThis", { environment: environmentLabel(environment) })}
         </p>
         <Select
           label={t("ops.erase.reason")}
@@ -88,7 +87,9 @@ export function EraseDialog({
               onConfirm(reason);
             }}
           >
-            {isPending ? t("ops.common.working") : t("ops.erase.confirm", { environment: label })}
+            {isPending
+              ? t("ops.common.working")
+              : t("ops.erase.confirm", { environment: environmentLabel(environment) })}
           </Button>
           <Button variant="ghost" size="md" isDisabled={isPending} onPress={onClose}>
             {t("ops.common.cancel")}

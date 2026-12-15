@@ -52,7 +52,6 @@ export function DeadLetters({
   const [confirming, setConfirming] = useState(false);
   const [isPending, startTransition] = useTransition();
   const environmentUnknown = useEnvironmentUnknown();
-  const label = environmentLabel(environment);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Redelivery removes its own trigger; focus the queue heading after completion instead of restoring a
@@ -114,14 +113,14 @@ export function DeadLetters({
 
       {rows !== undefined && rows.length > 0 && (
         <p className="text-sm text-(--color-text-muted)" data-testid="qcms-dead-letters-scope">
-          {t("ops.deadLetters.environmentScope", { environment: label })}
+          {t("ops.deadLetters.environmentScope", { environment: environmentLabel(environment) })}
         </p>
       )}
       {rows !== undefined &&
         (rows.length === 0 ? (
           <EmptyState
             heading={t("ops.deadLetters.emptyTitle")}
-            body={t("ops.deadLetters.empty", { environment: label })}
+            body={t("ops.deadLetters.empty", { environment: environmentLabel(environment) })}
             testId="qcms-dead-letters-empty"
           />
         ) : (
@@ -225,7 +224,9 @@ export function DeadLetters({
         <Dialog
           isOpen
           role="alertdialog"
-          title={t("ops.deadLetters.redeliverAllTitle", { environment: label })}
+          title={t("ops.deadLetters.redeliverAllTitle", {
+            environment: environmentLabel(environment),
+          })}
           description={t("ops.deadLetters.redeliverAllBody")}
           isDismissable={!isPending}
           onOpenChange={(isOpen) => {
@@ -253,7 +254,9 @@ export function DeadLetters({
               >
                 {isPending
                   ? t("ops.common.working")
-                  : t("ops.deadLetters.confirmRedeliverAll", { environment: label })}
+                  : t("ops.deadLetters.confirmRedeliverAll", {
+                      environment: environmentLabel(environment),
+                    })}
               </Button>
               <Button
                 variant="ghost"

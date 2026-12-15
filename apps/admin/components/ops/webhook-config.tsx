@@ -62,7 +62,6 @@ export function WebhookConfig({
   const [copyNote, setCopyNote] = useState("");
   const [isPending, startTransition] = useTransition();
   const environmentUnknown = useEnvironmentUnknown();
-  const label = environmentLabel(environment);
   const urlOf = (webhookId: string): string =>
     rows?.find((hook) => hook.webhookId === webhookId)?.url ?? webhookId;
 
@@ -164,14 +163,14 @@ export function WebhookConfig({
 
       {rows !== undefined && rows.length > 0 && (
         <p className="text-sm text-(--color-text-muted)" data-testid="qcms-webhooks-scope">
-          {t("ops.webhooks.environmentScope", { environment: label })}
+          {t("ops.webhooks.environmentScope", { environment: environmentLabel(environment) })}
         </p>
       )}
       {rows !== undefined &&
         (rows.length === 0 ? (
           <EmptyState
             heading={t("ops.webhooks.emptyTitle")}
-            body={t("ops.webhooks.empty", { environment: label })}
+            body={t("ops.webhooks.empty", { environment: environmentLabel(environment) })}
             testId="qcms-webhooks-empty"
             action={
               <Button
@@ -329,10 +328,12 @@ export function WebhookConfig({
         <UrlDialog
           title={t("ops.webhooks.retargetTitle", {
             url: urlOf(dialog.webhookId),
-            environment: label,
+            environment: environmentLabel(environment),
           })}
           description={t("ops.webhooks.retargetBody")}
-          confirmLabel={t("ops.webhooks.confirmRetarget", { environment: label })}
+          confirmLabel={t("ops.webhooks.confirmRetarget", {
+            environment: environmentLabel(environment),
+          })}
           role="alertdialog"
           initialUrl={rows?.find((hook) => hook.webhookId === dialog.webhookId)?.url ?? ""}
           isPending={isPending}
@@ -350,10 +351,12 @@ export function WebhookConfig({
         <ConfirmDialog
           title={t("ops.webhooks.rotateTitle", {
             url: urlOf(dialog.webhookId),
-            environment: label,
+            environment: environmentLabel(environment),
           })}
           body={t("ops.webhooks.rotateBody")}
-          confirmLabel={t("ops.webhooks.confirmRotate", { environment: label })}
+          confirmLabel={t("ops.webhooks.confirmRotate", {
+            environment: environmentLabel(environment),
+          })}
           isPending={isPending}
           error={state.status === "error" ? state.message : undefined}
           onConfirm={() => {
@@ -369,10 +372,12 @@ export function WebhookConfig({
         <ConfirmDialog
           title={t("ops.webhooks.deactivateTitle", {
             url: urlOf(dialog.webhookId),
-            environment: label,
+            environment: environmentLabel(environment),
           })}
           body={t("ops.webhooks.deactivateBody")}
-          confirmLabel={t("ops.webhooks.confirmDeactivate", { environment: label })}
+          confirmLabel={t("ops.webhooks.confirmDeactivate", {
+            environment: environmentLabel(environment),
+          })}
           isPending={isPending}
           error={state.status === "error" ? state.message : undefined}
           onConfirm={() => {

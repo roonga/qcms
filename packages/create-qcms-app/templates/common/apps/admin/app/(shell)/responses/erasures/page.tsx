@@ -28,7 +28,7 @@ export default async function ErasureLogPage() {
     resolvedEnvironment(session),
   ]);
   const names = queueFormNames(forms);
-  const environment = environmentLabel(shownEnvironment(resolved) ?? t("environment.unknown"));
+  const environment = shownEnvironment(resolved) ?? t("environment.unknown");
 
   return (
     <div className="flex flex-col gap-6">
@@ -43,7 +43,7 @@ export default async function ErasureLogPage() {
       {erasures.ok && erasures.data.length === 0 && (
         <EmptyState
           heading={t("ops.erasures.emptyTitle")}
-          body={t("ops.erasures.empty", { environment })}
+          body={t("ops.erasures.empty", { environment: environmentLabel(environment) })}
           testId="qcms-erasures-empty"
         />
       )}
@@ -54,7 +54,7 @@ export default async function ErasureLogPage() {
             {tPlural("ops.erasures.total.one", "ops.erasures.total.other", erasures.data.length)}
           </p>
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-erasures-scope">
-            {t("ops.erasures.environmentScope", { environment })}
+            {t("ops.erasures.environmentScope", { environment: environmentLabel(environment) })}
           </p>
           <div className="qcms-table">
             <table data-testid="qcms-erasures-table">

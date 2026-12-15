@@ -51,7 +51,9 @@ describe("literal colour detection", () => {
       "rebeccapurple",
     ]);
     expect(namedColourKeywords('<div style={{ backgroundColor: "navy" }} />')).toEqual(["navy"]);
-    expect(findLiteralColours("a {\n  outline-color: gold;\n}")).toEqual([{ line: 2, hit: "gold" }]);
+    expect(findLiteralColours("a {\n  outline-color: gold;\n}")).toEqual([
+      { line: 2, hit: "gold" },
+    ]);
     expect(NAMED_COLOURS.size).toBe(148);
   });
 
