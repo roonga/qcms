@@ -11759,6 +11759,77 @@
         }
       }
     },
+    "/admin/forms/{id}/logos/{key}": {
+      "get": {
+        "summary": "Serve a logo bound to this form, for the builder preview",
+        "description": "Read forms in the form's workspace. Serves the stored bytes only where the key is the form's draft logo, one of its versions' logos or the logo of a theme in the form's own workspace; a key bound only elsewhere, an unbound or taken-down key and a malformed one are the same 404. `Cache-Control: private, no-store`, so no copy outlives the grant. The admin app serves the bytes from its own origin, so its `img-src 'self'` holds.",
+        "tags": [
+          "forms"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "forms:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "frm_01J0000000000000000000000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The logo bytes, with their stored content type"
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/logos/{key}": {
       "delete": {
         "summary": "Take a stored logo down (Site administrator)",

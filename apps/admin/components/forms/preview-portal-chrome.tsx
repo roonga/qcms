@@ -1,7 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
+import {
+  hasLogoFailed,
+  logoFailureRevision,
+  markLogoFailed,
+  subscribeLogoFailures,
+} from "@/lib/forms/logo-failures";
 import type { PreviewRailStep } from "@/lib/forms/preview-rail";
 import { t } from "@/lib/i18n/en";
 
@@ -26,6 +32,39 @@ export interface PreviewStepNav {
 
 interface RailNavigation {
   readonly onJump: (cursor: number) => void;
+}
+
+const OFF_THE_BROWSER = -1;
+
+/**
+ * Browser-only, since hydration would set the uncached source again. Hidden until it loads and
+ * dropped on failure, so no broken-image icon or gap is left; a failed one is asked for again
+ * only after a save or a kept theme may have bound it.
+ */
+function BrandLogo({ src }: { readonly src: string }) {
+  const revision = useSyncExternalStore(
+    subscribeLogoFailures,
+    logoFailureRevision,
+    () => OFF_THE_BROWSER,
+  );
+  const [loaded, setLoaded] = useState(false);
+  const [failedAt, setFailedAt] = useState<number>();
+  if (revision === OFF_THE_BROWSER || failedAt === revision || hasLogoFailed(src)) return null;
+  return (
+    <img
+      className="qcms-brand__logo"
+      src={src}
+      alt=""
+      hidden={!loaded}
+      onLoad={() => {
+        setLoaded(true);
+      }}
+      onError={() => {
+        markLogoFailed(src);
+        setFailedAt(revision);
+      }}
+    />
+  );
 }
 
 const MARKER =
@@ -299,7 +338,7 @@ export function PreviewPortalChrome({
         <div className="relative mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <span className="qcms-brand" data-testid="qcms-preview-brand">
             {brand.logoSrc === undefined ? null : (
-              <img className="qcms-brand__logo" src={brand.logoSrc} alt="" />
+              <BrandLogo key={brand.logoSrc} src={brand.logoSrc} />
             )}
             <span className="qcms-brand__name">
               {brand.name ?? t("builder.preview.portal.brand")}

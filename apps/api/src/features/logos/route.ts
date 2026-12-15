@@ -4,7 +4,11 @@ import { z } from "@hono/zod-openapi";
 import type { SliceRegistrar } from "../../app.js";
 import type { Deps } from "../../deps.js";
 import { errorResponses, withScopes } from "../../openapi.js";
-import { makeServeLogoHandler, makeTakeDownLogoHandler } from "./handler.js";
+import {
+  makeServeFormLogoHandler,
+  makeServeLogoHandler,
+  makeTakeDownLogoHandler,
+} from "./handler.js";
 
 export const LogoKeyParam = z.object({
   key: z.string().openapi({ param: { name: "key", in: "path" }, example: "a".repeat(64) }),
@@ -39,6 +43,33 @@ export const serveLogoRoute = createRoute({
   ...withScopes("responses:read"),
 });
 
+export const FormLogoParams = z.object({
+  id: z
+    .string()
+    .openapi({ param: { name: "id", in: "path" }, example: "frm_01J0000000000000000000000" }),
+  key: z.string().openapi({ param: { name: "key", in: "path" }, example: "a".repeat(64) }),
+});
+
+export const serveFormLogoRoute = createRoute({
+  method: "get",
+  path: "/forms/{id}/logos/{key}",
+  summary: "Serve a logo bound to this form, for the builder preview",
+  description:
+    "Read forms in the form's workspace. Serves the stored bytes only where the key is " +
+    "the form's draft logo, one of its versions' logos or the logo of a theme in the " +
+    "form's own workspace; a key bound only elsewhere, an unbound or taken-down key and a " +
+    "malformed one are the same 404. `Cache-Control: private, no-store`, so no copy " +
+    "outlives the grant. The admin app serves the bytes from its own origin, so its " +
+    "`img-src 'self'` holds.",
+  tags: ["forms"],
+  request: { params: FormLogoParams },
+  responses: {
+    200: { description: "The logo bytes, with their stored content type" },
+    ...errorResponses(401, 403, 404),
+  },
+  ...withScopes("forms:read"),
+});
+
 export const takeDownLogoRoute = createRoute({
   method: "delete",
   path: "/logos/{key}",
@@ -67,6 +98,7 @@ export const registerLogos: SliceRegistrar = (group, deps: Deps): void => {
 };
 
 /** The admin half, mounted on the admin surface alone. */
-export const registerLogoTakedown: SliceRegistrar = (group, deps: Deps): void => {
+export const registerAdminLogos: SliceRegistrar = (group, deps: Deps): void => {
+  group.openapi(serveFormLogoRoute, makeServeFormLogoHandler(deps));
   group.openapi(takeDownLogoRoute, makeTakeDownLogoHandler(deps));
 };

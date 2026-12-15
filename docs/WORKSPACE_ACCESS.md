@@ -136,6 +136,7 @@ The user guide for these rules is [`docs/workspace-access-guide.html`](workspace
 - A form's appearance is part of its draft: editing it is a draft edit (Edit forms) and freezes with the version. While the workspace appearance lock is set, the API refuses every draft save that changes appearance, for every actor and for the assistant (section 9).
 - Setting or clearing the appearance lock is a workspace setting: it needs no second approval, even with the rule on, and writes one `setting` row in the workspace audit. A Workspace administrator or a Site administrator sets or clears it (section 16).
 - The logo route serves a stored raster logo, a workspace theme's or the copy a draft or version carries, to anyone, respondents included, without a session. It is not an act in the matrix: it reads no form, version or response and takes no grant (section 9).
+- The builder preview reads a form's logo through `GET /admin/forms/{id}/logos/{key}`, which is the "Read forms, questions, versions and publish history" act in the form's workspace. It serves a logo only where the key is bound to that form's draft, one of its versions or a theme in that workspace.
 - The rows on workspace themes follow the agent-builder rulings Q10 and Q18 in `plan/agent-builder-decisions.md`.
 
 ## 4. Starter groups

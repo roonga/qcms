@@ -489,6 +489,15 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     audit: "setting",
   },
   {
+    // The builder preview's logo: a form read, and the handler serves only a key bound to
+    // that form or to a theme of its workspace.
+    method: "GET",
+    path: "/admin/forms/{id}/logos/{key}",
+    resource: "form",
+    action: "read",
+    workspace: "form",
+  },
+  {
     // The logo store is site-wide, so a takedown is nobody's workspace act: it removes
     // the bytes from every draft, version and theme in the installation at once.
     method: "DELETE",

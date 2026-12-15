@@ -19,3 +19,16 @@ export function logoSizeRefusal(bytes: number): LogoSizeRefusal | undefined {
   if (bytes > LOGO_MAX_BYTES) return "tooLarge";
   return undefined;
 }
+
+/** A stored logo's key: the lowercase hex SHA-256 of its bytes. */
+const LOGO_KEY = /^[0-9a-f]{64}$/u;
+
+export function isLogoKey(key: string): boolean {
+  return LOGO_KEY.test(key);
+}
+
+/** Where the builder preview loads a form's logo from: the admin's own origin, never the portal's. */
+export function formLogoSrc(formId: string, key: string | null | undefined): string | undefined {
+  if (key == null || !isLogoKey(key)) return undefined;
+  return `/forms/${encodeURIComponent(formId)}/logos/${key}`;
+}

@@ -47,7 +47,7 @@ import { argumentsDigest, signProposalToken } from "../agent/proposal-token.js";
 import { registerAgentProvenance } from "../agent/provenance-mount.js";
 import { PROPOSAL_HEADER, PROPOSAL_STEP_HEADER } from "../agent/provenance.js";
 import { registerForms } from "../forms/route.js";
-import { registerLogoTakedown, registerLogos } from "../logos/route.js";
+import { registerAdminLogos, registerLogos } from "../logos/route.js";
 import { registerGrantCheck } from "../membership/middleware.js";
 import { registerServeStep } from "../responses/serve-step/route.js";
 import { registerAnonymousEntry } from "../responses/start-session/route.js";
@@ -76,7 +76,7 @@ beforeAll(async () => {
         registerGrantCheck,
         registerAgentProvenance,
         registerWorkspaces,
-        registerLogoTakedown,
+        registerAdminLogos,
         registerForms,
       ],
     },
@@ -870,6 +870,166 @@ describe("the logo route (criterion 122)", { timeout: TIMEOUT_MS }, () => {
     }
   });
 });
+
+/** Stored bytes whose theme is then deleted, so nothing binds the key any more. */
+async function unboundLogo(workspaceId: string, fill: number): Promise<string> {
+  const themeId = await createTheme(workspaceId, `Unbound ${String(fill)}`, "#1d4ed8");
+  const uploaded = await uploadLogo(workspaceId, themeId, pngBase64(fill));
+  expect(uploaded.status, await uploaded.clone().text()).toBe(201);
+  const { logoKey } = (await uploaded.json()) as { logoKey: string };
+  expect((await send("DELETE", `/workspaces/${workspaceId}/themes/${themeId}`)).status).toBe(204);
+  return logoKey;
+}
+
+async function saveDraftLogo(formId: FormId, logo: string | null): Promise<void> {
+  const saved = await send("PUT", `/forms/${formId}/draft`, {
+    definition: definitionFor(formId),
+    appearance: appearanceFor("#1d4ed8", logo),
+  });
+  expect(saved.status, await saved.clone().text()).toBe(200);
+}
+
+/** Everything a caller can observe of a refusal but the request id. */
+async function observed(res: Response): Promise<unknown> {
+  const headers = [...res.headers.entries()].filter(([name]) => name !== "x-request-id").sort();
+  return { status: res.status, body: await res.clone().text(), headers };
+}
+
+describe(
+  "the builder preview's form-bound logo read (issue #1365)",
+  { timeout: TIMEOUT_MS },
+  () => {
+    it("serves the form's draft, version and own-workspace theme logos, uncached", async () => {
+      const workspaceId = await newWorkspace("preview-logo");
+      const formId = await newForm(workspaceId);
+      const draftKey = await unboundLogo(workspaceId, 0x41);
+      const versionKey = await unboundLogo(workspaceId, 0x42);
+      expect((await as(editor.token, "GET", `/forms/${formId}/logos/${draftKey}`)).status).toBe(
+        404,
+      );
+
+      await saveDraftLogo(formId, versionKey);
+      await publishAndRelease(formId);
+      await saveDraftLogo(formId, draftKey);
+
+      const themeId = await createTheme(workspaceId, "Unsaved pick", "#0f766e");
+      const themeUpload = await uploadLogo(workspaceId, themeId, pngBase64(0x43));
+      const { logoKey: themeKey } = (await themeUpload.json()) as { logoKey: string };
+
+      for (const key of [draftKey, versionKey, themeKey]) {
+        const res = await as(editor.token, "GET", `/forms/${formId}/logos/${key}`);
+        expect(res.status, key).toBe(200);
+        expect(res.headers.get("content-type")).toBe("image/png");
+        expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+        expect(res.headers.get("cache-control")).toBe("private, no-store");
+        expect(res.headers.get("etag")).toBeNull();
+        const bytes = Buffer.from(await res.arrayBuffer());
+        expect(createHash("sha256").update(bytes).digest("hex")).toBe(key);
+      }
+    });
+
+    it("answers a key bound only elsewhere exactly as an unbound or a malformed one", async () => {
+      const workspaceId = await newWorkspace("preview-logo-home");
+      const formId = await newForm(workspaceId);
+      const unbound = await unboundLogo(workspaceId, 0x44);
+
+      const elsewhere = await newWorkspace("preview-logo-elsewhere");
+      const otherForm = await newForm(elsewhere);
+      const otherVersion = await unboundLogo(elsewhere, 0x45);
+      await saveDraftLogo(otherForm, otherVersion);
+      await publishAndRelease(otherForm);
+      const otherDraft = await unboundLogo(elsewhere, 0x46);
+      await saveDraftLogo(otherForm, otherDraft);
+      const otherThemeId = await createTheme(elsewhere, "Elsewhere", "#b91c1c");
+      const otherUpload = await uploadLogo(elsewhere, otherThemeId, pngBase64(0x47));
+      const { logoKey: otherTheme } = (await otherUpload.json()) as { logoKey: string };
+      for (const key of [otherVersion, otherDraft, otherTheme]) {
+        expect((await as(editor.token, "GET", `/forms/${otherForm}/logos/${key}`)).status).toBe(
+          200,
+        );
+      }
+
+      const keys = [
+        otherVersion,
+        otherDraft,
+        otherTheme,
+        unbound,
+        "c".repeat(64),
+        "C".repeat(64),
+        "not-a-key",
+      ];
+      const answers = [];
+      for (const key of keys) {
+        const res = await as(editor.token, "GET", `/forms/${formId}/logos/${key}`);
+        expect(res.status, key).toBe(404);
+        expect(await codeOf(res), key).toBe("LOGO_NOT_FOUND");
+        answers.push(await observed(res));
+      }
+      for (const answer of answers.slice(1)) expect(answer).toStrictEqual(answers[0]);
+    });
+
+    it("is a form read: a viewer is served and a Workspace administrator alone is refused", async () => {
+      const workspaceId = await newWorkspace("preview-logo-grants");
+      const formId = await newForm(workspaceId);
+      const key = await unboundLogo(workspaceId, 0x48);
+      await saveDraftLogo(formId, key);
+
+      const viewer = await seedAdminSession(testDb.db, {
+        label: "preview-logo-viewer",
+        owner: false,
+        workspaceId,
+        grants: ["forms.viewer"],
+      });
+      const administrator = await seedAdminSession(testDb.db, {
+        label: "preview-logo-admin",
+        workspaceId,
+        grants: [],
+      });
+      const outsider = await seedAdminSession(testDb.db, {
+        label: "preview-logo-outsider",
+        owner: false,
+        grants: ["forms.editor"],
+      });
+
+      expect((await as(viewer.token, "GET", `/forms/${formId}/logos/${key}`)).status).toBe(200);
+      for (const actor of [administrator, outsider, siteAdmin]) {
+        const res = await as(actor.token, "GET", `/forms/${formId}/logos/${key}`);
+        expect(res.status, await res.clone().text()).toBe(403);
+        expect(await codeOf(res)).not.toBe("LOGO_NOT_FOUND");
+      }
+
+      const nowhere = await as(
+        editor.token,
+        "GET",
+        `/forms/frm_appearance_never_created/logos/${key}`,
+      );
+      expect(nowhere.status).toBe(404);
+      expect(await codeOf(nowhere)).toBe("FORM_NOT_FOUND");
+    });
+
+    it("answers a logo taken down from the draft exactly as one never stored", async () => {
+      const workspaceId = await newWorkspace("preview-logo-takedown");
+      const formId = await newForm(workspaceId);
+      const key = await unboundLogo(workspaceId, 0x49);
+      await saveDraftLogo(formId, key);
+      expect((await as(editor.token, "GET", `/forms/${formId}/logos/${key}`)).status).toBe(200);
+
+      const siteAdministrator = await seedAdminSession(testDb.db, {
+        label: "preview-logo-takedown-site-admin",
+        siteAdministrator: true,
+        membership: false,
+      });
+      const takedown = await as(siteAdministrator.token, "DELETE", `/logos/${key}`);
+      expect(takedown.status, await takedown.clone().text()).toBe(200);
+
+      const gone = await as(editor.token, "GET", `/forms/${formId}/logos/${key}`);
+      expect(gone.status).toBe(404);
+      expect(await codeOf(gone)).toBe("LOGO_NOT_FOUND");
+      const neverStored = await as(editor.token, "GET", `/forms/${formId}/logos/${"c".repeat(64)}`);
+      expect(await observed(gone)).toStrictEqual(await observed(neverStored));
+    });
+  },
+);
 
 describe("appearance travels by value (criterion 124)", { timeout: TIMEOUT_MS }, () => {
   it("keeps a draft's and a version's appearance when the theme is changed and deleted", async () => {

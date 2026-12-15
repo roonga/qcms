@@ -2,18 +2,19 @@ import type { RouteHandler } from "@hono/zod-openapi";
 import {
   clearThemeLogoKey,
   getAppearanceLogo,
+  getFormBoundLogo,
   isThemeLogoKeyViolation,
   takeDownAppearanceLogo,
   writeSiteAuditWithMirror,
 } from "@roonga/qcms-db";
 
-import { LogoKey } from "@roonga/qcms-core";
+import { LogoKey, parseFormId } from "@roonga/qcms-core";
 
 import type { Deps } from "../../deps.js";
 import { ApiError } from "../../errors.js";
 import type { ApiEnv } from "../../openapi.js";
 // Type-only, so there is no runtime import cycle with route.ts.
-import type { serveLogoRoute, takeDownLogoRoute } from "./route.js";
+import type { serveFormLogoRoute, serveLogoRoute, takeDownLogoRoute } from "./route.js";
 
 /**
  * One answer for a malformed key, a key nothing was ever stored under and a key stored in
@@ -53,6 +54,34 @@ export function makeServeLogoHandler(deps: Deps): RouteHandler<typeof serveLogoR
         "cache-control": CACHE_CONTROL,
         // The key is the digest of the bytes, so it is already the strong validator.
         etag: `"${logo.key}"`,
+      },
+    });
+  };
+}
+
+/**
+ * The builder preview's read, behind the `form: read` row the grant check applies before
+ * this runs. Whether the key is bound to the form is the query's alone to say, and every
+ * miss is {@link notFound}. `no-store`, so a revoked grant or a takedown holds from the
+ * next load.
+ */
+export function makeServeFormLogoHandler(
+  deps: Deps,
+): RouteHandler<typeof serveFormLogoRoute, ApiEnv> {
+  return async (c) => {
+    const { id, key } = c.req.valid("param");
+    const formId = parseFormId(id);
+    if (!formId.ok || !LogoKey.safeParse(key).success) throw notFound();
+
+    const logo = await getFormBoundLogo(deps.databases.control, formId.value, key);
+    if (logo === undefined) throw notFound();
+
+    return new Response(new Uint8Array(logo.bytes), {
+      status: 200,
+      headers: {
+        "content-type": logo.contentType,
+        "x-content-type-options": "nosniff",
+        "cache-control": "private, no-store",
       },
     });
   };

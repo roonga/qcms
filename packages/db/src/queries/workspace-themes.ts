@@ -1,11 +1,12 @@
 import { Buffer } from "node:buffer";
 
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, exists, or, sql } from "drizzle-orm";
 
 import type {
   AppearanceCorners,
   AppearanceFace,
   AppearancePalettes,
+  FormId,
   RasterLogoContentType,
 } from "@roonga/qcms-core";
 
@@ -13,6 +14,9 @@ import {
   APPEARANCE_LOGOS_TAKEN_DOWN,
   WORKSPACE_THEMES_LOGO_KEY_FK,
   appearanceLogos,
+  formDrafts,
+  formVersions,
+  forms,
   workspaceThemes,
 } from "../schema/index.js";
 import type { Executor } from "./executor.js";
@@ -208,6 +212,68 @@ export async function getAppearanceLogo(
     })
     .from(appearanceLogos)
     .where(eq(appearanceLogos.key, key))
+    .limit(1);
+  return row;
+}
+
+/**
+ * The stored logo under `key`, but only where that key is bound to the form: its draft's
+ * appearance, one of its versions', or a theme in the form's own workspace. One statement
+ * decides it, so a key bound only elsewhere and a key bound nowhere are the same `undefined`.
+ */
+export async function getFormBoundLogo(
+  exec: Executor,
+  formId: FormId,
+  key: string,
+): Promise<AppearanceLogoRow | undefined> {
+  const [row] = await exec
+    .select({
+      key: appearanceLogos.key,
+      contentType: appearanceLogos.contentType,
+      bytes: appearanceLogos.bytes,
+    })
+    .from(appearanceLogos)
+    .innerJoin(forms, eq(forms.formId, formId))
+    .where(
+      and(
+        eq(appearanceLogos.key, key),
+        or(
+          exists(
+            exec
+              .select({ one: sql`1` })
+              .from(formDrafts)
+              .where(
+                and(
+                  eq(formDrafts.formId, forms.formId),
+                  sql`${formDrafts.appearance}->>'logo' = ${appearanceLogos.key}`,
+                ),
+              ),
+          ),
+          exists(
+            exec
+              .select({ one: sql`1` })
+              .from(formVersions)
+              .where(
+                and(
+                  eq(formVersions.formId, forms.formId),
+                  sql`${formVersions.appearance}->>'logo' = ${appearanceLogos.key}`,
+                ),
+              ),
+          ),
+          exists(
+            exec
+              .select({ one: sql`1` })
+              .from(workspaceThemes)
+              .where(
+                and(
+                  eq(workspaceThemes.workspaceId, forms.workspaceId),
+                  eq(workspaceThemes.logoKey, appearanceLogos.key),
+                ),
+              ),
+          ),
+        ),
+      ),
+    )
     .limit(1);
   return row;
 }

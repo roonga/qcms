@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -282,5 +282,130 @@ describe("the preview's own Continue", () => {
     await waitFor(() => {
       expect(screen.queryByTestId("qcms-preview-error-summary")).toBeNull();
     });
+  });
+});
+
+describe("the preview header's logo", () => {
+  const KEY = "b".repeat(64);
+  const DATA_LOGO = "data:image/png;base64,iVBORw0KGgo=";
+
+  function brandImage(): HTMLImageElement | null {
+    return screen.getByTestId("qcms-preview-brand").querySelector("img");
+  }
+
+  it("loads a draft's own logo from the admin's origin, shown once it has loaded", async () => {
+    render(host({ appearance: { ...appearanceFromTheme(PLUM, null), logo: KEY } }));
+    const image = await waitFor(() => {
+      const found = brandImage();
+      expect(found).not.toBeNull();
+      return found as HTMLImageElement;
+    });
+
+    expect(image.getAttribute("src")).toBe(`/forms/frm_a/logos/${KEY}`);
+    expect(image.getAttribute("alt")).toBe("");
+    expect(image.hidden).toBe(true);
+    fireEvent.load(image);
+    expect(image.hidden).toBe(false);
+  });
+
+  it("leaves no image behind when the logo cannot be read, even once remounted", async () => {
+    const unreadable = "c".repeat(64);
+    const { unmount } = render(
+      host({ appearance: { ...appearanceFromTheme(PLUM, null), logo: unreadable } }),
+    );
+    const image = await waitFor(() => {
+      const found = brandImage();
+      expect(found).not.toBeNull();
+      return found as HTMLImageElement;
+    });
+    fireEvent.error(image);
+    expect(brandImage()).toBeNull();
+    unmount();
+
+    render(host({ appearance: { ...appearanceFromTheme(PLUM, null), logo: unreadable } }));
+    await screen.findByTestId("qcms-preview-brand");
+    expect(brandImage()).toBeNull();
+  });
+
+  it("asks once more for a failed logo once the draft's appearance is stored again", async () => {
+    const pending = "d".repeat(64);
+    const look = { ...appearanceFromTheme(PLUM, null), logo: pending };
+    const { rerender } = render(host({ appearance: look }));
+    const first = await waitFor(() => {
+      const found = brandImage();
+      expect(found).not.toBeNull();
+      return found as HTMLImageElement;
+    });
+    fireEvent.error(first);
+    expect(brandImage()).toBeNull();
+
+    rerender(host({ appearance: { ...look } }));
+    const again = await waitFor(() => {
+      const found = brandImage();
+      expect(found).not.toBeNull();
+      return found as HTMLImageElement;
+    });
+    expect(again.getAttribute("src")).toBe(`/forms/frm_a/logos/${pending}`);
+    expect(again.hidden).toBe(true);
+    fireEvent.load(again);
+    expect(again.hidden).toBe(false);
+  });
+
+  it("keeps one image element, and so one request, while the author answers questions", async () => {
+    const user = userEvent.setup();
+    const ROOT = {
+      type: "Form",
+      children: [{ type: "TextField", props: { name: "q_name", label: "Name" } }],
+    };
+    render(
+      host({
+        appearance: { ...appearanceFromTheme(PLUM, null), logo: KEY },
+        preview: () =>
+          Promise.resolve({
+            status: "ok",
+            preview: {
+              today: "2026-12-04",
+              documents: [{ stepId: "stp_a", root: ROOT }],
+              compilerVersion: "0.1.0",
+              a2uiSpecVersion: "1.0.0",
+              flow: {
+                visibleSteps: ["stp_a"],
+                visibleQuestions: ["q_name"],
+                complete: false,
+                missingRequired: [],
+                refused: {},
+                rosters: [],
+              },
+            },
+          }),
+      }),
+    );
+    const field = await screen.findByRole("textbox", { name: /Name/u });
+    const image = brandImage();
+    expect(image).not.toBeNull();
+    await user.type(field, "Ada Lovelace");
+    expect(brandImage()).toBe(image);
+    expect(image?.getAttribute("src")).toBe(`/forms/frm_a/logos/${KEY}`);
+  });
+
+  it("shows no logo for an appearance without one, and the deployment's for no appearance", async () => {
+    const brand = { name: "Example", logoSrc: DATA_LOGO };
+    const { unmount } = render(host({ appearance: appearanceFromTheme(PLUM, null), brand }));
+    await screen.findByTestId("qcms-preview-brand");
+    expect(brandImage()).toBeNull();
+    unmount();
+
+    render(host({ appearance: null, brand }));
+    await screen.findByTestId("qcms-preview-brand");
+    expect(brandImage()?.getAttribute("src")).toBe(DATA_LOGO);
+  });
+
+  it("puts neither the key nor the address into the builder's facts", async () => {
+    clearBuilderFacts();
+    render(host({ appearance: { ...appearanceFromTheme(PLUM, null), logo: KEY } }));
+    await screen.findByTestId("qcms-preview-brand");
+    const facts = JSON.stringify(builderFacts());
+    expect(facts).not.toContain(KEY);
+    expect(facts).not.toContain("/logos/");
   });
 });

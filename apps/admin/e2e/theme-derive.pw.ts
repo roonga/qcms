@@ -154,8 +154,19 @@ test("builds a draft the derive can dress", async ({ page }) => {
   await waitForSaved(page);
 });
 
-test("reads a site, previews it unsaved, keeps it as a theme and applies it", async ({ page }) => {
+test("reads a site, previews it unsaved, keeps it as a theme and applies it", async ({
+  page,
+  browserGuard,
+}) => {
   test.setTimeout(300_000);
+  // The derived logo is bound to nothing until the theme is kept, so its first read is refused.
+  let derivedLogo: string | undefined;
+  page.on("request", (sent) => {
+    const key = /\/logos\/([0-9a-f]{64})$/u.exec(sent.url())?.[1];
+    if (key === undefined || derivedLogo !== undefined) return;
+    derivedLogo = key;
+    browserGuard.expectRequestFailure({ status: 404, url: new RegExp(`/logos/${key}$`, "u") });
+  });
   const outbound: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
@@ -195,6 +206,9 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(SITE_ACCENT);
   await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
   await expect(page.getByTestId("qcms-appearance-unsaved")).toBeVisible();
+  await expect.poll(() => derivedLogo).toBeDefined();
+  const logo = surface(page).getByTestId("qcms-preview-brand").locator("img");
+  await expect(logo).toHaveCount(0);
   await axeClean(page, "the drawer with a derived theme");
 
   await page.getByTestId("qcms-appearance-theme-save").click();
@@ -204,6 +218,8 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
     timeout: 60_000,
   });
   await expect(page.getByTestId("qcms-appearance-unsaved")).toHaveCount(0);
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute("src", `/forms/${formId}/logos/${String(derivedLogo)}`);
   await axeClean(page, "the drawer after the theme was kept");
 
   await page.getByTestId("qcms-appearance-done").click();
@@ -212,6 +228,7 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
   await page.reload();
   await waitForHydration(page);
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(SITE_ACCENT);
+  await expect(logo).toBeVisible();
   await openDrawer(page);
   await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText(THEME_NAME);
 
