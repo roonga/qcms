@@ -234,7 +234,7 @@ export function derivedThemeFact(input: {
 }
 
 /** The API's own bound on a turn's whole set of facts, in characters of its JSON. */
-export const BUILDER_FACTS_MAX_CHARS = 16_384;
+export const BUILDER_FACTS_MAX_CHARS = 16_000;
 
 export interface TurnFacts {
   readonly selection?: PreviewSelectionFact;

@@ -135,7 +135,7 @@ export const BUILDER_FACTS: readonly { readonly name: string; readonly schema: z
 ];
 
 /** Two of the person's longest turns: the whole set's own bound, below its slots' sum. */
-export const BUILDER_FACTS_MAX_CHARS = 16_384;
+export const BUILDER_FACTS_MAX_CHARS = 16_000;
 
 /**
  * The builder's facts as one turn carries them, each held to its own strict schema. Only the
