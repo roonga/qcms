@@ -6,6 +6,7 @@ import {
   disableAccount,
   findHoldSuspension,
   listAccessAudit,
+  listActiveAdministratorsFor,
   listSiteAudit,
   makeSiteAdministrator,
   newestSignInLinkPurpose,
@@ -1195,10 +1196,14 @@ describe("re-confirming a suspended membership (criteria 60, 61, 62, 63)", () =>
 
       // With every other administrator out, the performer is the only one left to re-confirm,
       // which the route allows and the list must report.
+      const others = (await listActiveAdministratorsFor(testDb.db, workspaceId)).filter(
+        (administrator) => administrator !== siteAdminId && administrator !== person.userId,
+      );
+      expect(others.length).toBeGreaterThan(0);
       await testDb.db
         .update(authUser)
         .set({ disabledAt: new Date() })
-        .where(inArray(authUser.id, [secondSiteAdminId, workspaceAdminId]));
+        .where(inArray(authUser.id, [...others]));
       try {
         expect(await holderSeen(viewersGroupId, person.userId, siteAdminToken)).toMatchObject({
           suspended: true,
@@ -1208,7 +1213,7 @@ describe("re-confirming a suspended membership (criteria 60, 61, 62, 63)", () =>
         await testDb.db
           .update(authUser)
           .set({ disabledAt: null })
-          .where(inArray(authUser.id, [secondSiteAdminId, workspaceAdminId]));
+          .where(inArray(authUser.id, [...others]));
       }
 
       const byPerformer = await reconfirm(siteAdminToken, viewersGroupId, person.userId);
