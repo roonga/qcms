@@ -997,6 +997,36 @@ describe(
         expect(res.status, await res.clone().text()).toBe(403);
         expect(await codeOf(res)).not.toBe("LOGO_NOT_FOUND");
       }
+
+      const nowhere = await as(
+        editor.token,
+        "GET",
+        `/forms/frm_appearance_never_created/logos/${key}`,
+      );
+      expect(nowhere.status).toBe(404);
+      expect(await codeOf(nowhere)).toBe("FORM_NOT_FOUND");
+    });
+
+    it("answers a logo taken down from the draft exactly as one never stored", async () => {
+      const workspaceId = await newWorkspace("preview-logo-takedown");
+      const formId = await newForm(workspaceId);
+      const key = await unboundLogo(workspaceId, 0x49);
+      await saveDraftLogo(formId, key);
+      expect((await as(editor.token, "GET", `/forms/${formId}/logos/${key}`)).status).toBe(200);
+
+      const siteAdministrator = await seedAdminSession(testDb.db, {
+        label: "preview-logo-takedown-site-admin",
+        siteAdministrator: true,
+        membership: false,
+      });
+      const takedown = await as(siteAdministrator.token, "DELETE", `/logos/${key}`);
+      expect(takedown.status, await takedown.clone().text()).toBe(200);
+
+      const gone = await as(editor.token, "GET", `/forms/${formId}/logos/${key}`);
+      expect(gone.status).toBe(404);
+      expect(await codeOf(gone)).toBe("LOGO_NOT_FOUND");
+      const neverStored = await as(editor.token, "GET", `/forms/${formId}/logos/${"c".repeat(64)}`);
+      expect(await observed(gone)).toStrictEqual(await observed(neverStored));
     });
   },
 );

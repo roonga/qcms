@@ -327,6 +327,30 @@ describe("the preview header's logo", () => {
     expect(brandImage()).toBeNull();
   });
 
+  it("asks once more for a failed logo once the draft's appearance is stored again", async () => {
+    const pending = "d".repeat(64);
+    const look = { ...appearanceFromTheme(PLUM, null), logo: pending };
+    const { rerender } = render(host({ appearance: look }));
+    const first = await waitFor(() => {
+      const found = brandImage();
+      expect(found).not.toBeNull();
+      return found as HTMLImageElement;
+    });
+    fireEvent.error(first);
+    expect(brandImage()).toBeNull();
+
+    rerender(host({ appearance: { ...look } }));
+    const again = await waitFor(() => {
+      const found = brandImage();
+      expect(found).not.toBeNull();
+      return found as HTMLImageElement;
+    });
+    expect(again.getAttribute("src")).toBe(`/forms/frm_a/logos/${pending}`);
+    expect(again.hidden).toBe(true);
+    fireEvent.load(again);
+    expect(again.hidden).toBe(false);
+  });
+
   it("keeps one image element, and so one request, while the author answers questions", async () => {
     const user = userEvent.setup();
     const ROOT = {

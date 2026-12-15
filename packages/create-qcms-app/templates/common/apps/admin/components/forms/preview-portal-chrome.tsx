@@ -2,6 +2,12 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
+import {
+  hasLogoFailed,
+  logoFailureRevision,
+  markLogoFailed,
+  subscribeLogoFailures,
+} from "@/lib/forms/logo-failures";
 import type { PreviewRailStep } from "@/lib/forms/preview-rail";
 import { t } from "@/lib/i18n/en";
 
@@ -28,36 +34,35 @@ interface RailNavigation {
   readonly onJump: (cursor: number) => void;
 }
 
-const noSubscription = (): (() => void) => () => undefined;
-
-/** Logos that failed on this page, so a preview remounted by a layout switch does not ask again. */
-const failedLogos = new Set<string>();
+const OFF_THE_BROWSER = -1;
 
 /**
  * Rendered in the browser only, so one request serves it: hydrating a server-rendered image
  * sets its source again, and the logo is never cached. Hidden until it has loaded and dropped
- * if it fails, so a logo the admin may not read leaves neither a broken-image icon nor a gap.
+ * if it fails, so a logo the admin may not read leaves neither a broken-image icon nor a gap. A
+ * failed one is asked for again only after a save or a kept theme may have bound it.
  */
 function BrandLogo({ src }: { readonly src: string }) {
-  const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
-  const inBrowser = useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
+  const revision = useSyncExternalStore(
+    subscribeLogoFailures,
+    logoFailureRevision,
+    () => OFF_THE_BROWSER,
   );
-  if (!inBrowser || state === "failed" || failedLogos.has(src)) return null;
+  const [loaded, setLoaded] = useState(false);
+  const [failedAt, setFailedAt] = useState<number>();
+  if (revision === OFF_THE_BROWSER || failedAt === revision || hasLogoFailed(src)) return null;
   return (
     <img
       className="qcms-brand__logo"
       src={src}
       alt=""
-      hidden={state !== "loaded"}
+      hidden={!loaded}
       onLoad={() => {
-        setState("loaded");
+        setLoaded(true);
       }}
       onError={() => {
-        failedLogos.add(src);
-        setState("failed");
+        markLogoFailed(src);
+        setFailedAt(revision);
       }}
     />
   );

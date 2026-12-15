@@ -71,6 +71,7 @@ import {
 } from "@/lib/forms/preview-devices";
 import { messageForIssue } from "@/lib/forms/issues";
 import { formLogoSrc } from "@/lib/forms/logo";
+import { forgetLogoFailures } from "@/lib/forms/logo-failures";
 import { questionLabelInStep } from "@/lib/forms/preview-labels";
 import { previewRail } from "@/lib/forms/preview-rail";
 import {
@@ -262,6 +263,12 @@ export function BuilderPreview({
      live, and the stored draft re-seeds it when a turn's own edit or its Undo changes it. */
   const stored = useSeededAppearance(source.appearance);
   const appearance = stored.appearance;
+  const seenAppearance = useRef(source.appearance);
+  useEffect(() => {
+    if (seenAppearance.current === source.appearance) return;
+    seenAppearance.current = source.appearance;
+    forgetLogoFailures();
+  }, [source.appearance]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const appearanceToggle = useRef<HTMLButtonElement>(null);
   const [frame, setFrame] = useState<FrameState>(INITIAL_FRAME);
@@ -812,8 +819,8 @@ export function BuilderPreview({
             }}
             onDerive={deriveTheme}
             onPalette={source.themePalette}
-            onCreateTheme={(name, look, sourceHost) =>
-              createTheme({
+            onCreateTheme={async (name, look, sourceHost) => {
+              const kept = await createTheme({
                 name,
                 palettes: look.palettes,
                 face: look.face,
@@ -821,13 +828,16 @@ export function BuilderPreview({
                 pageTint: look.pageTint,
                 logoKey: look.logo,
                 sourceHost,
-              })
-            }
+              });
+              if (kept.status === "created") forgetLogoFailures();
+              return kept;
+            }}
             onPreview={stored.preview}
             onSave={async (next) => {
               const saved = await saveAppearance(next);
               if (saved.status === "saved") {
                 stored.settle();
+                forgetLogoFailures();
                 setAnnouncement(t("appearance.saved"));
               }
               return saved;
