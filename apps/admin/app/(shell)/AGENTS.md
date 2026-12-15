@@ -59,16 +59,14 @@ was missing from the rail sweep for two cycles while every gate stayed green.
   a page is a defect rather than a shortcut.
 - **A section of a form is four things at once**: a `forms.tab.*` name, a breadcrumb crumb,
   an `<h1>` and a rail row. Adding one also means `FormSection` in
-  `apps/admin/lib/page-title.ts`, plus `RAIL_SECTIONS` in
-  `apps/admin/lib/forms/subtree-rail.ts` for an authoring section or
+  `apps/admin/lib/page-title.ts`, plus `FORM_TABS` in
+  `apps/admin/lib/forms/form-tabs.ts` for an authoring section or
   `FORM_OPERATIONAL_CONTEXTS` in `apps/admin/lib/ops/form-contexts.ts` for an operational
   one. The agent screen tables are a pair too: `apps/admin/lib/agent/screens.ts` with its
   chip in `lib/agent/context-chip.ts`, and `apps/api/src/features/agent/screens.ts` with a
   facts schema and a context builder.
-- **The screen count is spelled out in prose in several files** and every one of them moves
-  when a screen arrives. `grep -rn "screens measure one width" apps/admin packages/create-qcms-app`
-  finds them, whatever the current number is. Issue #882 proposes deriving or deleting
-  those counts; until that is decided they are hand-maintained.
+- **Never write the number of screens in prose or a test message.** Say "every screen" and
+  let the route tree be the count, so a new screen is never also a prose edit.
 - **No `loading.tsx` above a screen that answers 404.** That file is a Suspense boundary
   around its segment and everything under it, so the shell flushes before a nested page
   runs and a `notFound()` below it reaches the browser as 200 with the 404 document. A
