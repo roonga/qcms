@@ -153,7 +153,8 @@ describe("the webhook row actions and their confirms", () => {
     ).toBeTruthy();
   });
 
-  it("keeps adding an endpoint a plain dialog", async () => {
+  it("names the environment in the empty state, and keeps adding an endpoint a plain dialog", async () => {
+    const user = userEvent.setup();
     render(
       <WebhookConfig
         environment="test"
@@ -165,9 +166,11 @@ describe("the webhook row actions and their confirms", () => {
         retarget={idle}
       />,
     );
-    expect(screen.getByTestId("qcms-webhooks-empty").textContent).toContain(
-      t("ops.webhooks.empty", { environment: TEST }),
-    );
+    const empty = screen.getByTestId("qcms-webhooks-empty");
+    expect(empty.textContent).toContain(t("ops.webhooks.empty", { environment: TEST }));
+    await user.click(within(empty).getByRole("button"));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });
 
