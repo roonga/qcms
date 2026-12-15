@@ -46,6 +46,7 @@ const TEST_ONLY: ReleaseReview = {
 async function toReview(props: {
   readonly confirm?: Parameters<typeof PublishWizard>[0]["confirm"];
   readonly agentAssisted?: boolean;
+  readonly portalEnvironments?: readonly string[];
 }) {
   const user = userEvent.setup();
   render(
@@ -56,6 +57,9 @@ async function toReview(props: {
       canPublishDraft
       draft={DRAFT}
       {...(props.agentAssisted === undefined ? {} : { agentAssisted: props.agentAssisted })}
+      {...(props.portalEnvironments === undefined
+        ? {}
+        : { portalEnvironments: props.portalEnvironments })}
       review={() => Promise.resolve({ ok: true, data: TEST_ONLY })}
       confirm={props.confirm ?? (() => Promise.resolve({ status: "idle" }))}
       lookup={() => Promise.resolve({ status: "idle" })}
@@ -198,6 +202,41 @@ describe("the recorded outcome's way into Operations", () => {
 
     expect(document.cookie).toContain(`${ENVIRONMENT_COOKIE}=test`);
     expect(push).toHaveBeenCalledWith("/operations");
+  });
+});
+
+describe("an environment the portal does not serve", () => {
+  const published = () =>
+    Promise.resolve({
+      status: "done" as const,
+      version: 1,
+      froze: true,
+      releases: [{ environment: "test", version: 1, rollback: false }],
+    });
+  const unserved = t("forms.publish.result.unserved", { environment: "test" });
+
+  async function publishWith(portalEnvironments?: readonly string[]) {
+    const user = await toReview({
+      confirm: published,
+      ...(portalEnvironments === undefined ? {} : { portalEnvironments }),
+    });
+    await user.click(screen.getByRole("button", { name: /^Publish to /u }));
+    return screen.findByTestId("qcms-publish-result");
+  }
+
+  it("says its secure links do not open yet when the portal's list leaves it out", async () => {
+    const result = await publishWith([]);
+    expect(result.textContent).toContain(unserved);
+  });
+
+  it("says nothing once the portal serves it", async () => {
+    const result = await publishWith(["test"]);
+    expect(result.textContent).not.toContain(unserved);
+  });
+
+  it("says nothing when the admin is not told the portal's list", async () => {
+    const result = await publishWith();
+    expect(result.textContent).not.toContain(unserved);
   });
 });
 

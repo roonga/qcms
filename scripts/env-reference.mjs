@@ -708,7 +708,7 @@ export const ENV_REFERENCE = [
     requirement: "optional",
     fallback: "",
     description:
-      "Comma-separated non-prod environments served under `/<env>/`, for example `https://forms.example.com/test/l/<token>`. Prod is always unprefixed; listing it is ignored. Absent lists none, so other environment paths return 404. Names must match `^[a-z][a-z0-9]*$`; invalid names are ignored. Match the API `QCMS_MOUNT`.",
+      "Comma-separated non-prod environments served under `/<env>/`, for example `https://forms.example.com/test/l/<token>`. Prod is always unprefixed; listing it is ignored. Absent lists none, so other environment paths return 404. Set `test` to open secure links to a version published to test. Names must match `^[a-z][a-z0-9]*$`; invalid names are ignored. Match the API `QCMS_MOUNT`.",
   },
   {
     name: "QCMS_PORTAL_ENVIRONMENT_HOSTS",
@@ -932,6 +932,14 @@ export const ENV_REFERENCE = [
     fallback: "en-GB",
     description:
       "BCP 47 formatting tag, for example `en-GB`, `en-US` or `de-DE`; copy stays English. Match portal for preview dates, field order, numbers and lists. Blank defaults to `en-GB`; invalid tags or unavailable `Intl` data refuse boot without echoing the value. Operator timestamps use the browser zone.",
+  },
+  {
+    name: "QCMS_PORTAL_ENVIRONMENTS",
+    process: "admin",
+    requirement: "optional",
+    fallback: "",
+    description:
+      "Match the portal's list. A publish to a non-prod environment missing from it says that environment's secure links do not open yet. Unset says nothing, since the admin then does not know what the portal serves.",
   },
   {
     name: "QCMS_PORTAL_THEME",

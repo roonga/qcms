@@ -1,5 +1,6 @@
 /** Server configuration must never enter client bundles. Errors name variables and reasons only, never secret values. */
 
+import { parsePortalEnvironments } from "../environment.ts";
 import { DEFAULT_LOCALE } from "../i18n/format.ts";
 import { DEFAULT_PREVIEW_THEME, parsePreviewTheme, type PreviewTheme } from "../preview-theme.ts";
 
@@ -112,6 +113,11 @@ export function isLoopbackHost(host: string): boolean {
 export function portalBaseUrl(): string | undefined {
   const raw = process.env.QCMS_PORTAL_BASE_URL?.trim();
   return raw === undefined || raw === "" ? undefined : raw;
+}
+
+/** The non-prod environments the portal serves, or `undefined` when this deployment does not tell the admin. */
+export function portalEnvironments(): readonly string[] | undefined {
+  return parsePortalEnvironments(process.env.QCMS_PORTAL_ENVIRONMENTS);
 }
 
 export function assertSecureCookiesConfigured(): void {

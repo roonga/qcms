@@ -1709,6 +1709,8 @@ export const messages = {
   "forms.publish.result.releasedIn": "Live in {environment}",
   "forms.publish.result.rolledBackIn": "Live in {environment} again",
   "forms.publish.result.noRelease": "Live nowhere.",
+  "forms.publish.result.unserved":
+    "Secure links in {environment} do not open yet: the portal is not set to serve {environment}. An operator can add it to the environments the portal serves.",
   "forms.publish.result.operations": "Open {environment} operations",
   "forms.publish.result.versions": "Back to versions",
   "forms.publish.result.backToBuilder": "Back to the assistant",

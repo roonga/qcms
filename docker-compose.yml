@@ -288,6 +288,8 @@ services:
       QCMS_PORTAL_THEME: ${QCMS_PORTAL_THEME:-}
       QCMS_PORTAL_BRAND_NAME: ${QCMS_PORTAL_BRAND_NAME:-}
       QCMS_PORTAL_BRAND_LOGO: ${QCMS_PORTAL_BRAND_LOGO:-}
+      # The portal's own list, so a publish to an environment it does not serve says so.
+      QCMS_PORTAL_ENVIRONMENTS: ${QCMS_PORTAL_ENVIRONMENTS:-}
       QCMS_LOCALE: ${QCMS_LOCALE:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # The API session policy and admin enrollment screen must agree; disagreement fails closed.

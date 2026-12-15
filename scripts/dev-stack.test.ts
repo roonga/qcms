@@ -49,6 +49,15 @@ describe("the SEC-4 internal token is one value across the stack", () => {
   });
 });
 
+describe("the portal's environment list", () => {
+  it("is the same list for the admin and the portal", () => {
+    const admin = frontendChildEnv("admin", frontendInputs);
+    const portal = frontendChildEnv("portal", frontendInputs);
+    expect(admin.QCMS_PORTAL_ENVIRONMENTS).toBe(portal.QCMS_PORTAL_ENVIRONMENTS);
+    expect(portal.QCMS_PORTAL_ENVIRONMENTS).toBe(process.env.QCMS_PORTAL_ENVIRONMENTS ?? "test");
+  });
+});
+
 describe("the admin child gets no database handle", () => {
   it("passes no DATABASE_URL and no auth secret to the admin", () => {
     // ADR-35 keeps the database out of the admin, and the environment is the one route
@@ -62,6 +71,7 @@ describe("the admin child gets no database handle", () => {
       "QCMS_API_BASE_URL",
       "QCMS_INTERNAL_TOKEN",
       "QCMS_PORTAL_BASE_URL",
+      "QCMS_PORTAL_ENVIRONMENTS",
     ]);
   });
 
