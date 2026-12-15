@@ -16,6 +16,7 @@ function group(
   return {
     groupId,
     label: { en: groupId === "grp_drivers" ? "Drivers" : "Passengers" },
+    instanceLabel: { en: "Person {n}" },
     items: [],
     count,
     presentation,
