@@ -226,6 +226,7 @@ describe("query helper import surface", () => {
     "setSiteAdministrator",
     "settleSuspensionRun",
     "suspensionPerformers",
+    "suspensionPerformersFor",
     "tryLockSiteAdministrators",
     "ApprovalPayloadInvalid",
     "decideApprovalRequest",
