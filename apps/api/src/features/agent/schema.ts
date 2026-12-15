@@ -15,6 +15,144 @@ import { EDITS_PER_TURN } from "./edit-token.js";
 import { HeldProposalBody } from "./held-proposal.js";
 import { BUILDER_EDIT_OPS } from "./tools/edit.js";
 
+/** An id slot in a builder fact is bounded like every other slot, so it cannot carry a long string. */
+export const FACT_ID_MAX = 128;
+
+const FactFormId = FormId.max(FACT_ID_MAX);
+const FactStepId = StepId.max(FACT_ID_MAX);
+const FactQuestionId = QuestionId.max(FACT_ID_MAX);
+const FactInstanceId = InstanceId.max(FACT_ID_MAX);
+
+const PreviewDevice = z.enum(["phone", "tablet", "desktop", "custom"]);
+
+const Viewport = z.strictObject({
+  width: z.number().int().min(200).max(4_000),
+  height: z.number().int().min(200).max(4_000),
+});
+
+/**
+ * The question the user pointed at in the builder preview (G1). Ids and enums only: no
+ * label, no answer and no free string, so nothing authored or entered travels in it.
+ */
+export const PreviewSelectionFact = z.strictObject({
+  fact: z.literal("preview-selection"),
+  formId: FactFormId,
+  stepId: FactStepId,
+  questionId: FactQuestionId,
+  instanceId: FactInstanceId.optional(),
+  device: PreviewDevice,
+  viewport: Viewport,
+});
+
+export type PreviewSelectionFact = z.infer<typeof PreviewSelectionFact>;
+
+export const LAYOUT_ISSUES = [
+  "overflow-horizontal",
+  "clipped",
+  "truncated-label",
+  "target-too-small",
+  "overlap",
+  "off-screen",
+] as const;
+
+/**
+ * What the admin browser measured of one preview step (G1). There is no layout route: the
+ * browser measures and sends this as a fact, and the schema closes it to ids, enums and
+ * bounded numbers.
+ */
+export const LayoutReportFact = z.strictObject({
+  fact: z.literal("layout-report"),
+  formId: FactFormId,
+  stepId: FactStepId,
+  device: PreviewDevice,
+  viewport: Viewport,
+  orientation: z.enum(["portrait", "landscape"]),
+  zoomPercent: z.number().int().min(25).max(400),
+  colorScheme: z.enum(["light", "dark"]),
+  highContrast: z.boolean(),
+  pageHeight: z.number().int().min(0).max(100_000),
+  findings: z
+    .array(z.strictObject({ questionId: FactQuestionId, issue: z.enum(LAYOUT_ISSUES) }))
+    .max(50),
+});
+
+export type LayoutReportFact = z.infer<typeof LayoutReportFact>;
+
+const FactHex = z.string().regex(/^#[0-9a-f]{6}$/u);
+
+const FactPalette = z.strictObject(
+  Object.fromEntries(APPEARANCE_COLOR_TOKENS.map((token) => [token, FactHex])) as Record<
+    (typeof APPEARANCE_COLOR_TOKENS)[number],
+    typeof FactHex
+  >,
+);
+
+const FactFace = z.enum(
+  APPEARANCE_FACES.map((face) => face.key) as [
+    (typeof APPEARANCE_FACES)[number]["key"],
+    ...(typeof APPEARANCE_FACES)[number]["key"][],
+  ],
+);
+
+/**
+ * What a derive left in the builder, as the browser holds it (SEC-18 M1). Hex colours,
+ * registry enums and booleans only: no page text, no title, no alt text and no logo key, so
+ * nothing the website wrote can reach a model and a free string fails the schema.
+ */
+export const DerivedThemeFact = z.strictObject({
+  fact: z.literal("derived-theme"),
+  formId: FactFormId,
+  palettes: z.strictObject({
+    light: FactPalette,
+    dark: FactPalette,
+    lightHighContrast: FactPalette,
+    darkHighContrast: FactPalette,
+  }),
+  face: FactFace,
+  pageTint: z.boolean(),
+  /** Whether a logo came with it. The key itself is the browser's, never the model's (M2). */
+  hasLogo: z.boolean(),
+  corrections: z
+    .array(
+      z.strictObject({
+        palette: z.enum(PALETTE_KINDS),
+        role: z.enum(APPEARANCE_COLOR_TOKENS),
+        from: FactHex,
+        to: FactHex,
+      }),
+    )
+    .max(200),
+  tintDropped: z.array(z.enum(PALETTE_KINDS)).max(PALETTE_KINDS.length),
+});
+
+export type DerivedThemeFact = z.infer<typeof DerivedThemeFact>;
+
+/** Every builder fact, which the field-vocabulary and sentinel walks cover. */
+export const BUILDER_FACTS: readonly { readonly name: string; readonly schema: z.ZodType }[] = [
+  { name: "fact preview-selection", schema: PreviewSelectionFact },
+  { name: "fact layout-report", schema: LayoutReportFact },
+  { name: "fact derived-theme", schema: DerivedThemeFact },
+];
+
+/** Two of the person's longest turns: the whole set's own bound, below its slots' sum. */
+export const BUILDER_FACTS_MAX_CHARS = 16_384;
+
+/**
+ * The builder's facts as one turn carries them, each held to its own strict schema. Only the
+ * builder screen reads them, and only for the form its route names.
+ */
+export const BuilderFactsBody = z
+  .strictObject({
+    selection: PreviewSelectionFact.optional(),
+    layout: LayoutReportFact.optional(),
+    derivedTheme: DerivedThemeFact.optional(),
+  })
+  .refine((facts) => JSON.stringify(facts).length <= BUILDER_FACTS_MAX_CHARS, {
+    message: `The builder's facts are longer than ${String(BUILDER_FACTS_MAX_CHARS)} characters`,
+  });
+
+export type BuilderFactsBody = z.infer<typeof BuilderFactsBody>;
+
 export const AssistTurnBody = z.strictObject({
   role: z.enum(["user", "assistant"]),
   content: z.string().min(1).max(8_000),
@@ -234,6 +372,7 @@ export const AssistBody = z
     viewerZone: screenRef.viewerZone,
     /** The builder's held proposal, refused unless its hold token vouches for every byte. */
     proposed: HeldProposalBody.optional(),
+    builderFacts: BuilderFactsBody.optional(),
   })
   .openapi("AssistRequest");
 
@@ -312,122 +451,3 @@ export const AgentChangesResponse = z
     changes: z.array(AgentChange),
   })
   .openapi("AgentChangesResponse");
-
-/** An id slot in a builder fact is bounded like every other slot, so it cannot carry a long string. */
-export const FACT_ID_MAX = 128;
-
-const FactFormId = FormId.max(FACT_ID_MAX);
-const FactStepId = StepId.max(FACT_ID_MAX);
-const FactQuestionId = QuestionId.max(FACT_ID_MAX);
-const FactInstanceId = InstanceId.max(FACT_ID_MAX);
-
-const PreviewDevice = z.enum(["phone", "tablet", "desktop", "custom"]);
-
-const Viewport = z.strictObject({
-  width: z.number().int().min(200).max(4_000),
-  height: z.number().int().min(200).max(4_000),
-});
-
-/**
- * The question the user pointed at in the builder preview (G1). Ids and enums only: no
- * label, no answer and no free string, so nothing authored or entered travels in it.
- */
-export const PreviewSelectionFact = z.strictObject({
-  fact: z.literal("preview-selection"),
-  formId: FactFormId,
-  stepId: FactStepId,
-  questionId: FactQuestionId,
-  instanceId: FactInstanceId.optional(),
-  device: PreviewDevice,
-  viewport: Viewport,
-});
-
-export type PreviewSelectionFact = z.infer<typeof PreviewSelectionFact>;
-
-export const LAYOUT_ISSUES = [
-  "overflow-horizontal",
-  "clipped",
-  "truncated-label",
-  "target-too-small",
-  "overlap",
-  "off-screen",
-] as const;
-
-/**
- * What the admin browser measured of one preview step (G1). There is no layout route: the
- * browser measures and sends this as a fact, and the schema closes it to ids, enums and
- * bounded numbers.
- */
-export const LayoutReportFact = z.strictObject({
-  fact: z.literal("layout-report"),
-  formId: FactFormId,
-  stepId: FactStepId,
-  device: PreviewDevice,
-  viewport: Viewport,
-  orientation: z.enum(["portrait", "landscape"]),
-  zoomPercent: z.number().int().min(25).max(400),
-  colorScheme: z.enum(["light", "dark"]),
-  highContrast: z.boolean(),
-  pageHeight: z.number().int().min(0).max(100_000),
-  findings: z
-    .array(z.strictObject({ questionId: FactQuestionId, issue: z.enum(LAYOUT_ISSUES) }))
-    .max(50),
-});
-
-export type LayoutReportFact = z.infer<typeof LayoutReportFact>;
-
-const FactHex = z.string().regex(/^#[0-9a-f]{6}$/u);
-
-const FactPalette = z.strictObject(
-  Object.fromEntries(APPEARANCE_COLOR_TOKENS.map((token) => [token, FactHex])) as Record<
-    (typeof APPEARANCE_COLOR_TOKENS)[number],
-    typeof FactHex
-  >,
-);
-
-const FactFace = z.enum(
-  APPEARANCE_FACES.map((face) => face.key) as [
-    (typeof APPEARANCE_FACES)[number]["key"],
-    ...(typeof APPEARANCE_FACES)[number]["key"][],
-  ],
-);
-
-/**
- * What a derive left in the builder, as the browser holds it (SEC-18 M1). Hex colours,
- * registry enums and booleans only: no page text, no title, no alt text and no logo key, so
- * nothing the website wrote can reach a model and a free string fails the schema.
- */
-export const DerivedThemeFact = z.strictObject({
-  fact: z.literal("derived-theme"),
-  formId: FactFormId,
-  palettes: z.strictObject({
-    light: FactPalette,
-    dark: FactPalette,
-    lightHighContrast: FactPalette,
-    darkHighContrast: FactPalette,
-  }),
-  face: FactFace,
-  pageTint: z.boolean(),
-  /** Whether a logo came with it. The key itself is the browser's, never the model's (M2). */
-  hasLogo: z.boolean(),
-  corrections: z
-    .array(
-      z.strictObject({
-        palette: z.enum(PALETTE_KINDS),
-        role: z.enum(APPEARANCE_COLOR_TOKENS),
-        from: FactHex,
-        to: FactHex,
-      }),
-    )
-    .max(200),
-  tintDropped: z.array(z.enum(PALETTE_KINDS)).max(PALETTE_KINDS.length),
-});
-
-export type DerivedThemeFact = z.infer<typeof DerivedThemeFact>;
-
-/** Every builder fact, which the field-vocabulary and sentinel walks cover. */
-export const BUILDER_FACTS: readonly { readonly name: string; readonly schema: z.ZodType }[] = [
-  { name: "fact preview-selection", schema: PreviewSelectionFact },
-  { name: "fact layout-report", schema: LayoutReportFact },
-  { name: "fact derived-theme", schema: DerivedThemeFact },
-];
