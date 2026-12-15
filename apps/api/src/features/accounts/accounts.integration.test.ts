@@ -1502,13 +1502,26 @@ describe(
       expect(backupCodes).not.toEqual(first.backupCodes);
 
       // 4. A code from the new authenticator finishes it.
+      const verifyingCode = await freshTotpCode(secret);
       const verified = await authPost(
         "/two-factor/verify-totp",
-        { code: await freshTotpCode(secret) },
+        { code: verifyingCode },
         first.cookie,
       );
       expect(verified.status, await verified.clone().text()).toBe(200);
       expect((await factorRow(created.userId))?.verified).toBe(true);
+
+      // The code that finished the replacement is spent. Parking cleared the step the old
+      // secret had reached, so nothing but this spend stops the same code opening a sign-in
+      // inside its own time step.
+      const replaying = await authPost("/sign-in/email", { email, password });
+      expect(replaying.status).toBe(200);
+      const replayed = await authPost(
+        "/two-factor/verify-totp",
+        { code: verifyingCode },
+        cookieHeader(replaying),
+      );
+      expect(replayed.status, await replayed.clone().text()).not.toBe(200);
 
       // And the app the account used before is gone: a code from the old secret is refused.
       const signedIn = await authPost("/sign-in/email", { email, password });

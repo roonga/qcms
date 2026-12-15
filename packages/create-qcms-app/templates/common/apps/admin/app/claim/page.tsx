@@ -20,7 +20,7 @@ export async function generateMetadata({
     const refused = answer === undefined || answer.spent;
     return pageMetadata(t(refused ? "claim.refusedTitle" : "claim.title"));
   }
-  // One screen, four states (issue 1319): the tab says which one, as the heading does.
+  // One screen, four states: the tab says which one, as the heading does.
   const hint = claimHintFrom(firstValue(params.purpose), firstValue(params.use));
   return pageMetadata(t(claimScreenCopy(hint).title));
 }

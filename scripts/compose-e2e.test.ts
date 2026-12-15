@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import {
   composeEnvironmentOverrides,
+  credentialsAnnouncement,
   harnessSecrets,
   needsPosixHost,
   pnpmInvocation,
@@ -288,6 +289,28 @@ describe("pnpmInvocation", () => {
       command: "pnpm.cmd",
       prefix: [],
     });
+  });
+});
+
+describe("credentialsAnnouncement", () => {
+  const credentials = { email: "compose.e2e.abc@admin.test", password: "e2e-Un1que-P4ssphrase" };
+  const line = credentialsAnnouncement({
+    path: "/repo/.e2e-full-stack-credentials.json",
+    credentials,
+  });
+
+  it("names the file the password went to", () => {
+    expect(line).toBe("E2E admin credentials written to /repo/.e2e-full-stack-credentials.json\n");
+  });
+
+  it("prints neither the password nor the account it opens", () => {
+    expect(line).not.toContain(credentials.password);
+    expect(line).not.toContain(credentials.email);
+  });
+
+  it("carries one trailing newline, so it cannot run into the next line of a gate log", () => {
+    expect(line.endsWith("\n")).toBe(true);
+    expect(line.trimEnd()).not.toContain("\n");
   });
 });
 
