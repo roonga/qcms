@@ -24,14 +24,8 @@ export async function getFormLogo(
     session,
     `/forms/${encodeURIComponent(formId)}/logos/${key}`,
   );
-  if (!upstream.ok) {
-    await upstream.body?.cancel();
-    return undefined;
-  }
+  if (!upstream.ok) return undefined;
   const contentType = upstream.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-  if (contentType === undefined || !SERVED_TYPES.has(contentType)) {
-    await upstream.body?.cancel();
-    return undefined;
-  }
+  if (contentType === undefined || !SERVED_TYPES.has(contentType)) return undefined;
   return { contentType, body: upstream.body };
 }

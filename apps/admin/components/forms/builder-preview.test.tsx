@@ -308,14 +308,22 @@ describe("the preview header's logo", () => {
     expect(image.hidden).toBe(false);
   });
 
-  it("leaves no image behind when the logo cannot be read", async () => {
-    render(host({ appearance: { ...appearanceFromTheme(PLUM, null), logo: KEY } }));
+  it("leaves no image behind when the logo cannot be read, even once remounted", async () => {
+    const unreadable = "c".repeat(64);
+    const { unmount } = render(
+      host({ appearance: { ...appearanceFromTheme(PLUM, null), logo: unreadable } }),
+    );
     const image = await waitFor(() => {
       const found = brandImage();
       expect(found).not.toBeNull();
       return found as HTMLImageElement;
     });
     fireEvent.error(image);
+    expect(brandImage()).toBeNull();
+    unmount();
+
+    render(host({ appearance: { ...appearanceFromTheme(PLUM, null), logo: unreadable } }));
+    await screen.findByTestId("qcms-preview-brand");
     expect(brandImage()).toBeNull();
   });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { PreviewRailStep } from "@/lib/forms/preview-rail";
 import { t } from "@/lib/i18n/en";
@@ -28,20 +28,26 @@ interface RailNavigation {
   readonly onJump: (cursor: number) => void;
 }
 
+const noSubscription = (): (() => void) => () => undefined;
+
+/** Logos that failed on this page, so a preview remounted by a layout switch does not ask again. */
+const failedLogos = new Set<string>();
+
 /**
- * Hidden until it has loaded and dropped if it fails, so a logo the admin may not read (an
- * unsaved derive's, or one taken down) leaves neither a broken-image icon nor a gap.
+ * Rendered in the browser only, so one request serves it: hydrating a server-rendered image
+ * sets its source again, and the logo is never cached. Hidden until it has loaded and dropped
+ * if it fails, so a logo the admin may not read leaves neither a broken-image icon nor a gap.
  */
 function BrandLogo({ src }: { readonly src: string }) {
   const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
-  // An image that loaded before hydration fires no event React sees, so read it on mount.
-  const settled = useCallback((image: HTMLImageElement | null) => {
-    if (image?.complete === true && image.naturalWidth > 0) setState("loaded");
-  }, []);
-  if (state === "failed") return null;
+  const inBrowser = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+  if (!inBrowser || state === "failed" || failedLogos.has(src)) return null;
   return (
     <img
-      ref={settled}
       className="qcms-brand__logo"
       src={src}
       alt=""
@@ -50,6 +56,7 @@ function BrandLogo({ src }: { readonly src: string }) {
         setState("loaded");
       }}
       onError={() => {
+        failedLogos.add(src);
         setState("failed");
       }}
     />
