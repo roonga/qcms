@@ -5,6 +5,8 @@ import {
   confirmEnvironment,
   environmentLabel,
   headerEnvironment,
+  isUnservedByPortal,
+  parsePortalEnvironments,
   resolveEnvironment,
   selectionFromCookies,
   shownEnvironment,
@@ -120,5 +122,23 @@ describe("selectionFromCookies", () => {
 
   it("does not match a cookie whose name merely ends the same way", () => {
     expect(selectionFromCookies(`x-${ENVIRONMENT_COOKIE}=test`)).toBe("");
+  });
+});
+
+describe("the portal's environment list", () => {
+  it("reads an unset variable as no knowledge, and an empty one as Production only", () => {
+    expect(parsePortalEnvironments(undefined)).toBeUndefined();
+    expect(parsePortalEnvironments("")).toEqual([]);
+  });
+
+  it("parses the list as the portal does: trimmed, lowercased, prod and bad names dropped", () => {
+    expect(parsePortalEnvironments(" Test , prod, staging,9bad,")).toEqual(["test", "staging"]);
+  });
+
+  it("flags only a non-prod environment a known list leaves out", () => {
+    expect(isUnservedByPortal("test", [])).toBe(true);
+    expect(isUnservedByPortal("test", ["test"])).toBe(false);
+    expect(isUnservedByPortal("prod", [])).toBe(false);
+    expect(isUnservedByPortal("test", undefined)).toBe(false);
   });
 });

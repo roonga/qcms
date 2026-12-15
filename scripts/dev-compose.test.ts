@@ -324,6 +324,34 @@ describe("devStackBannerLines", () => {
     expect(promoted).toContain("existing password");
   });
 
+  it("says how to serve test when the portal serves Production only", () => {
+    expect(created).toContain("QCMS_PORTAL_ENVIRONMENTS=test");
+    const servingTest = devStackBannerLines({
+      ports,
+      project: localStackProjectName(0),
+      credentials: undefined,
+      inContainer: false,
+      portalEnvironments: "test",
+    }).join("\n");
+    expect(servingTest).not.toContain("QCMS_PORTAL_ENVIRONMENTS");
+    const prodListed = devStackBannerLines({
+      ports,
+      project: localStackProjectName(0),
+      credentials: undefined,
+      inContainer: false,
+      portalEnvironments: " prod ",
+    }).join("\n");
+    expect(prodListed).toContain("QCMS_PORTAL_ENVIRONMENTS=test");
+    const invalidOnly = devStackBannerLines({
+      ports,
+      project: localStackProjectName(0),
+      credentials: undefined,
+      inContainer: false,
+      portalEnvironments: "9bad,te-st",
+    }).join("\n");
+    expect(invalidOnly).toContain("QCMS_PORTAL_ENVIRONMENTS=test");
+  });
+
   it("prints the credential this run created", () => {
     expect(created).toContain("dev@qcms.test");
     expect(created).toContain("dev-secret-value");

@@ -207,6 +207,7 @@ export default defineConfig({
         QCMS_PORTAL_THEME: HARNESS_THEME,
         QCMS_PORTAL_BRAND_NAME: HARNESS_BRAND_NAME,
         QCMS_PORTAL_BRAND_LOGO: HARNESS_BRAND_LOGO,
+        QCMS_PORTAL_ENVIRONMENTS: "test",
         // Pinned although `required` is already the default: `next dev` fills an undefined
         // variable from `apps/admin/.env.local`, where a developer may have weakened it.
         QCMS_ADMIN_2FA: "required",

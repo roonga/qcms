@@ -708,7 +708,7 @@ export const ENV_REFERENCE = [
     requirement: "optional",
     fallback: "",
     description:
-      "Comma-separated non-prod environments served under `/<env>/`, for example `https://forms.example.com/test/l/<token>`. Prod is always unprefixed; listing it is ignored. Absent lists none, so other environment paths return 404. Names must match `^[a-z][a-z0-9]*$`; invalid names are ignored. Match the API `QCMS_MOUNT`.",
+      "Comma-separated non-prod environments served under `/<env>/`, for example `https://forms.example.com/test/l/<token>`. Prod is always unprefixed; listing it is ignored. Absent lists none, so other environment paths return 404. Set `test` to open secure links to a version published to test. Names must match `^[a-z][a-z0-9]*$`; invalid names are ignored. Match the API `QCMS_MOUNT`.",
   },
   {
     name: "QCMS_PORTAL_ENVIRONMENT_HOSTS",
@@ -934,12 +934,20 @@ export const ENV_REFERENCE = [
       "BCP 47 formatting tag, for example `en-GB`, `en-US` or `de-DE`; copy stays English. Match portal for preview dates, field order, numbers and lists. Blank defaults to `en-GB`; invalid tags or unavailable `Intl` data refuse boot without echoing the value. Operator timestamps use the browser zone.",
   },
   {
+    name: "QCMS_PORTAL_ENVIRONMENTS",
+    process: "admin",
+    requirement: "optional",
+    fallback: "",
+    description:
+      "Give the admin the portal's value: a publish to a non-prod environment the list leaves out then says its secure links do not open yet. Blank means Production only, so every non-prod publish says so; Compose passes blank when the variable is unset. Only an admin started without the variable at all says nothing.",
+  },
+  {
     name: "QCMS_PORTAL_THEME",
     process: "admin",
     requirement: "optional",
     fallback: "slate",
     description:
-      "Match the portal theme so previews show respondent appearance. Unknown values use the same fallback as portal; admin chrome keeps its own theme.",
+      "Match the portal theme so previews show respondent appearance, with the same fallback. Admin chrome keeps its own theme.",
   },
   {
     name: "QCMS_PORTAL_BRAND_NAME",
@@ -947,7 +955,7 @@ export const ENV_REFERENCE = [
     requirement: "optional",
     fallback: "",
     description:
-      "Brand name shown in the portal header; empty renders no brand. The admin builder preview header shows the same name, so match the portal. Blank shows the portal default.",
+      "The admin builder preview header shows the same name, so match the portal. Blank shows the portal default.",
   },
   {
     name: "QCMS_PORTAL_BRAND_LOGO",
@@ -955,7 +963,7 @@ export const ENV_REFERENCE = [
     requirement: "optional",
     fallback: "",
     description:
-      "URL of the brand logo shown in the portal header; a root-relative path works there. The admin builder preview header shows the logo only for a `data:image/...` value, because a root-relative path does not load from the admin origin.",
+      "The admin builder preview header shows the logo only for a `data:image/...` value: a root-relative path, which works in the portal, does not load from the admin origin.",
   },
   {
     name: "NODE_ENV",

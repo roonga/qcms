@@ -301,9 +301,7 @@ export const messages = {
   "questions.column.created": "Created",
 
   "questions.empty.title": "Nothing in the library yet",
-  /** Point development seeding at the composed database; a successful seed of another database would leave this screen unchanged. */
-  "questions.empty.body":
-    "Create the first question. To explore with the sample insurance library instead, run pnpm dev:seed against a local development stack.",
+  "questions.empty.body": "Create the first question, then publish it so a form can use it.",
   "questions.empty.filtered": "No question matches this search.",
 
   "questions.status.draft": "Draft",
@@ -330,6 +328,7 @@ export const messages = {
   "questions.create.typeNote":
     "Locked once the question exists. A different type is a different answer shape, so changing it means creating a new question rather than editing this one (R6).",
   "questions.create.submit": "Create draft",
+  "questions.create.submitting": "Creating the draft...",
 
   "questions.create.manualModel":
     "This editor does not save automatically. Leaving this page discards what you have written.",
@@ -341,6 +340,7 @@ export const messages = {
   "questions.editor.consentNote":
     "The respondent sees one checkbox instead of Yes and No, and they cannot continue until they tick it. Put the respondent's own words in the Agreement, and any notice in the help text, which describes the group. The stored answer is true or nothing: a refusal is never recorded, so use an ordinary yes-or-no question where you need to record one.",
   "questions.editor.save": "Save draft",
+  "questions.editor.saving": "Saving...",
   "questions.editor.manualModel":
     "This editor does not save automatically. Leaving this page discards unsaved changes.",
   "questions.editor.saved": "Draft saved.",
@@ -498,7 +498,7 @@ export const messages = {
 
   "questions.options.legend": "Options",
   "questions.options.note":
-    "An option ID is generated once, when the option is first named, and never changes again. Relabelling and reordering leave it alone, which is what keeps a rule matching the same answer years later (R6).",
+    "An option ID is generated once, when the option is first named, and never changes again. Relabelling and reordering leave it alone, which is what keeps a rule matching the same answer years later (R6). Paste a list into a label, one option per line, to add several at once.",
   "questions.options.headLabel": "Label",
   "questions.options.headId": "ID",
   "questions.options.idPending": "Pending",
@@ -517,6 +517,8 @@ export const messages = {
   "questions.options.remove": "Remove option {row}",
   "questions.options.add": "Add option",
   "questions.options.moved": "{row} moved to position {position} of {total}.",
+  "questions.options.pasted.one": "1 option added from the pasted list.",
+  "questions.options.pasted.other": "{count} options added from the pasted list.",
   "questions.options.errorFor": "Option {position}: {message}",
 
   "questions.options.headStandsAlone": "Stands alone",
@@ -1709,6 +1711,8 @@ export const messages = {
   "forms.publish.result.releasedIn": "Live in {environment}",
   "forms.publish.result.rolledBackIn": "Live in {environment} again",
   "forms.publish.result.noRelease": "Live nowhere.",
+  "forms.publish.result.unserved":
+    "Secure links in {environment} do not open yet: the portal is not set to serve {environment}. An operator can add it to the environments the portal serves.",
   "forms.publish.result.operations": "Open {environment} operations",
   "forms.publish.result.versions": "Back to versions",
   "forms.publish.result.backToBuilder": "Back to the assistant",

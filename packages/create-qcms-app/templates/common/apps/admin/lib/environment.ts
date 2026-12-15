@@ -40,6 +40,23 @@ export function isNonProd(environment: string): boolean {
   return environment !== PROD_ENVIRONMENT;
 }
 
+/** The portal's non-prod list, parsed as the portal parses it. Unset is `undefined`: the admin then knows nothing of the list. */
+export function parsePortalEnvironments(raw: string | undefined): readonly string[] | undefined {
+  if (raw === undefined) return undefined;
+  return raw
+    .split(",")
+    .map((name) => name.trim().toLowerCase())
+    .filter((name) => isNonProd(name) && isEnvironmentName(name));
+}
+
+/** True only when the portal's list is known and leaves this non-prod environment out. */
+export function isUnservedByPortal(
+  environment: string,
+  served: readonly string[] | undefined,
+): boolean {
+  return served !== undefined && isNonProd(environment) && !served.includes(environment);
+}
+
 /**
  * What a screen calls an environment. Production is the one every installation has, so it is
  * shown by the word the glossary and the assistant both use; every other name is the site's

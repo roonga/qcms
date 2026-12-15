@@ -132,6 +132,7 @@ vi.mock("@/lib/server/shell", async (importOriginal) => ({
 }));
 vi.mock("@/lib/server/config", () => ({
   secureCookies: () => false,
+  portalEnvironments: () => undefined,
   previewPortalTheme: () => "slate",
   previewPortalBrand: () => ({ name: undefined, logoSrc: undefined }),
 }));

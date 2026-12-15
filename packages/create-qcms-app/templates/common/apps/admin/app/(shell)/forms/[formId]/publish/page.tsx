@@ -17,7 +17,7 @@ import { t, tPlural } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
-import { secureCookies } from "@/lib/server/config";
+import { portalEnvironments, secureCookies } from "@/lib/server/config";
 import { getAgentChanges, getForm } from "@/lib/server/forms";
 import { listHeldPublishes } from "@/lib/server/releases";
 import { requireAdminSession } from "@/lib/server/session";
@@ -133,6 +133,7 @@ export default async function FormPublishPage({
         confirm={confirmPublishAction.bind(null, form.formId)}
         lookup={lookupPublishResultAction.bind(null, form.formId)}
         secureCookies={secureCookies()}
+        portalEnvironments={portalEnvironments()}
         prefill={prefillFrom(
           query,
           form.versions.map((version) => version.version),

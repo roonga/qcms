@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 
 import { HelpTip } from "@/components/help-tip";
 import { RowMenu } from "@/components/row-menu";
 import { announce } from "@/lib/announce";
-import { t } from "@/lib/i18n/en";
+import { t, tPlural } from "@/lib/i18n/en";
 import { relabelOption, removeOption, setExclusiveOption } from "@/lib/questions/definition";
 import { fieldError } from "@/lib/questions/errors";
 import {
@@ -14,6 +21,8 @@ import {
   moveOptionTo,
   openPendingRow,
   optionRowMenuItems,
+  pastedLabels,
+  pasteIntoRow,
   setPendingLabel,
   type GridRow,
   type OptionGridState,
@@ -296,6 +305,23 @@ export function OptionGridEditor({
     else setFocusWant({ kind: "label", index: next.index });
   }
 
+  function onLabelPaste(row: GridRow, event: ClipboardEvent<HTMLTextAreaElement>): void {
+    const lines = pastedLabels(event.clipboardData.getData("text/plain"));
+    if (lines === undefined) return;
+    event.preventDefault();
+    const field = event.currentTarget;
+    const [first = "", ...more] = lines;
+    const label =
+      field.value.slice(0, field.selectionStart) + first + field.value.slice(field.selectionEnd);
+    const pasted = pasteIntoRow(state, row, label, more);
+    apply(pasted.state);
+    setMenuAt(undefined);
+    announce(
+      tPlural("questions.options.pasted.one", "questions.options.pasted.other", pasted.added),
+    );
+    setFocusWant({ kind: "label", index: pasted.last });
+  }
+
   function errorOf(row: GridRow): string | undefined {
     return row.isPending ? undefined : fieldError(issues, `options.${String(row.index)}.label`);
   }
@@ -458,6 +484,9 @@ export function OptionGridEditor({
                       }}
                       onKeyDown={(event) => {
                         onLabelKeyDown(row, position + 1, event);
+                      }}
+                      onPaste={(event) => {
+                        onLabelPaste(row, event);
                       }}
                     />
                   </div>

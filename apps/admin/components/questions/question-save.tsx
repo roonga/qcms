@@ -8,6 +8,11 @@ import { QUESTION_FORM_ID, useQuestionSave } from "@/lib/questions/editor-bridge
 export function QuestionSave({ mode }: { readonly mode: "create" | "edit" }) {
   const save = useQuestionSave();
   if (save === undefined) return null;
+  const keys =
+    mode === "create"
+      ? (["questions.create.submit", "questions.create.submitting"] as const)
+      : (["questions.editor.save", "questions.editor.saving"] as const);
+  const label = t(keys[save.isPending ? 1 : 0]);
 
   return (
     <>
@@ -29,7 +34,7 @@ export function QuestionSave({ mode }: { readonly mode: "create" | "edit" }) {
           if (form instanceof HTMLFormElement) form.requestSubmit();
         }}
       >
-        {mode === "create" ? t("questions.create.submit") : t("questions.editor.save")}
+        {label}
       </Button>
     </>
   );

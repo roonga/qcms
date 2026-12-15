@@ -19,6 +19,10 @@ docker compose up --build -d
 At the default ports, open the portal at `http://localhost:7000` and the admin at
 `http://localhost:7040`.
 
+The portal serves only production until `.env` lists another environment, and a new form is
+published to test first. To open its secure links, set `QCMS_PORTAL_ENVIRONMENTS=test` in `.env` and
+run `docker compose up -d` again. See [Environments](/qcms/deploy/environments/).
+
 Both published ports bind to loopback through `QCMS_BIND_ADDRESS`, so the stack is not reachable
 from the network until you say otherwise.
 

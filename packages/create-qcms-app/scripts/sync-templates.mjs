@@ -299,12 +299,6 @@ function readSource(path) {
 /** Text naming something only this repository has. `find` must appear exactly once, so a reworded original fails the generator. */
 const ADOPTER_TEXT_REPLACEMENTS = [
   {
-    path: "apps/admin/lib/i18n/en.ts",
-    find: "Create the first question. To explore with the sample insurance library instead, run pnpm dev:seed against a local development stack.",
-    replace: "Create the first question to start building the library.",
-    why: "`pnpm dev:seed` is a script in the QCMS repository. A scaffolded project has no such script, so the empty-library screen would tell an operator to run something that does not exist.",
-  },
-  {
     path: "apps/api/src/create-admin.ts",
     find: '"  pnpm qcms:create-admin\\n" +',
     replace:
@@ -866,6 +860,45 @@ const COMMENT_LINE = /^[ \t]*#[^\n]*$/gm;
 const COMPOSE_INTERNAL = new Set(["POSTGRES_USER", "POSTGRES_DB"]);
 
 /**
+ * The app a `QCMS_PORTAL_*` or `QCMS_ADMIN_*` name belongs to, by its prefix.
+ *
+ * @param {string} name
+ * @returns {string | undefined}
+ */
+export function ownerOf(name) {
+  if (name.startsWith("QCMS_PORTAL_")) return "portal";
+  if (name.startsWith("QCMS_ADMIN_")) return "admin";
+  return undefined;
+}
+
+/** @typedef {{ process: string; requirement: string; fallback: string; secret: boolean; description: string }} EnvDoc */
+
+/**
+ * @param {EnvDoc | undefined} existing
+ * @param {(typeof ENV_REFERENCE)[number]} entry
+ * @returns {EnvDoc | undefined} the documentation to keep, or `undefined` to keep `existing`.
+ */
+function foldEnvRow(existing, entry) {
+  // A name read by more than one process keeps the strictest requirement: the
+  // operator has to satisfy the strictest reader.
+  if (existing !== undefined && existing.requirement === "required") return undefined;
+  // The owning app's row documents the variable; another reader's row adds to it rather
+  // than replacing it, since one `.env` serves both.
+  const merged =
+    existing !== undefined &&
+    existing.process === ownerOf(entry.name) &&
+    entry.process !== existing.process &&
+    entry.requirement !== "required";
+  return {
+    process: merged ? existing.process : entry.process,
+    requirement: entry.requirement,
+    fallback: entry.fallback,
+    secret: entry.secret === true,
+    description: merged ? `${existing.description} ${entry.description}` : entry.description,
+  };
+}
+
+/**
  * The generated `.env.example`: names from the generated Compose files, prose from `scripts/env-reference.mjs`.
  * An undocumented interpolation throws.
  *
@@ -882,19 +915,11 @@ export function renderEnvExample(composeFiles) {
       names.set(match[1], (names.get(match[1]) ?? false) || mandatory);
     }
   }
-  /** @type {Map<string, { requirement: string; fallback: string; secret: boolean; description: string }>} */
+  /** @type {Map<string, EnvDoc>} */
   const documented = new Map();
   for (const entry of ENV_REFERENCE) {
-    const existing = documented.get(entry.name);
-    // A name read by more than one process keeps the strictest requirement: the
-    // operator has to satisfy the strictest reader.
-    if (existing !== undefined && existing.requirement === "required") continue;
-    documented.set(entry.name, {
-      requirement: entry.requirement,
-      fallback: entry.fallback,
-      secret: entry.secret === true,
-      description: entry.description,
-    });
+    const folded = foldEnvRow(documented.get(entry.name), entry);
+    if (folded !== undefined) documented.set(entry.name, folded);
   }
   const missing = [...names.keys()].filter((name) => !documented.has(name));
   if (missing.length > 0) {

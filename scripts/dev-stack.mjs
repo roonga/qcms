@@ -37,6 +37,7 @@ const ADMIN_PORT = process.env.QCMS_DEV_ADMIN_PORT ?? String(stablePort("admin")
 const API_BASE_URL = `http://127.0.0.1:${API_PORT}`;
 const PORTAL_BASE_URL = `http://localhost:${PORTAL_PORT}`;
 const ADMIN_BASE_URL = `http://localhost:${ADMIN_PORT}`;
+const PORTAL_ENVIRONMENTS = process.env.QCMS_PORTAL_ENVIRONMENTS ?? "test";
 
 const FORM_ID = "frm_kitchen_sink";
 const FORM_SLUG = process.env.QCMS_DEV_FORM_SLUG ?? "kitchen-sink";
@@ -436,12 +437,13 @@ export function frontendChildEnv(
       ...shared,
       QCMS_ADMIN_BASE_URL: adminBaseUrl,
       QCMS_PORTAL_BASE_URL: portalBaseUrl,
+      QCMS_PORTAL_ENVIRONMENTS: PORTAL_ENVIRONMENTS,
     };
   }
   return {
     ...shared,
     QCMS_PORTAL_BASE_URL: portalBaseUrl,
-    QCMS_PORTAL_ENVIRONMENTS: "test",
+    QCMS_PORTAL_ENVIRONMENTS: PORTAL_ENVIRONMENTS,
   };
 }
 

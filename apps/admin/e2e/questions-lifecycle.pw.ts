@@ -174,6 +174,38 @@ test("an abandoned ghost row consumes no option id (the minting ruling, 2026-08-
   expect(await optionIds(page)).toEqual([...before, "opt_green"]);
 });
 
+test("a pasted list becomes one option per line, each with its own id", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await createDraft(page, slugFor("paste"), "singleChoice");
+  await openPanel(page, "options");
+
+  await page.getByRole("button", { name: "Add option" }).click();
+  await expect(pendingRow(page)).toBeFocused();
+  await pendingRow(page).evaluate((target) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "Strongly agree\r\nAgree\r\n\r\nDisagree\r\n");
+    target.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  });
+
+  await expect(field(page, "Option 5 label")).toBeFocused();
+  expect(await optionIds(page)).toEqual([
+    "opt_yes_always",
+    "opt_no_never",
+    "opt_strongly_agree",
+    "opt_agree",
+    "opt_disagree",
+  ]);
+
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.reload();
+  await expect(field(page, "Option 3 label")).toHaveValue("Strongly agree");
+  await expect(field(page, "Option 5 label")).toHaveValue("Disagree");
+});
+
 test("insert lands an option at the top, between two rows and at the bottom", async ({ page }) => {
   test.setTimeout(180_000);
   await signInWithTotp(page, EMAIL, totpSecret);

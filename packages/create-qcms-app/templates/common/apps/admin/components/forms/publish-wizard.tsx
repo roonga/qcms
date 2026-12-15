@@ -16,7 +16,7 @@ import {
 import { AgentProvenanceTag } from "@/components/forms/agent-provenance-tag";
 import { PublishChanges, type PublishChangesRead } from "@/components/forms/publish-changes";
 import { HelpTip } from "@/components/help-tip";
-import { environmentCookie, environmentLabel } from "@/lib/environment";
+import { environmentCookie, environmentLabel, isUnservedByPortal } from "@/lib/environment";
 import type { PublishBatchState } from "@/lib/forms/builder-state";
 import { IDLE_PUBLISH_BATCH } from "@/lib/forms/builder-state";
 import { expirySentence } from "@/lib/forms/held-publish";
@@ -142,11 +142,13 @@ function PublishResult({
   state,
   secureCookies,
   returnTo,
+  portalEnvironments,
 }: {
   readonly formId: string;
   readonly state: PublishBatchState;
   readonly secureCookies: boolean;
   readonly returnTo: PublishReturn | undefined;
+  readonly portalEnvironments: readonly string[] | undefined;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -202,6 +204,16 @@ function PublishResult({
                   environment: environmentLabel(release.environment),
                 })}
               </Button>
+              {isUnservedByPortal(release.environment, portalEnvironments) && (
+                <p
+                  className="mt-1 text-sm text-(--color-text-muted)"
+                  data-testid="qcms-publish-unserved"
+                >
+                  {t("forms.publish.result.unserved", {
+                    environment: environmentLabel(release.environment),
+                  })}
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -357,6 +369,7 @@ export function PublishWizard({
   changes,
   prefill,
   workingEnvironment,
+  portalEnvironments,
 }: {
   readonly prefill?: PublishPrefill | undefined;
   /** The switcher's environment, so a destination elsewhere is said out loud before confirming. */
@@ -379,6 +392,8 @@ export function PublishWizard({
   readonly lookup: (idempotencyKey: string) => Promise<PublishBatchState>;
   readonly secureCookies: boolean;
   readonly returnTo?: PublishReturn | undefined;
+  /** The portal's non-prod list when the admin is told it; `undefined` says nothing about it. */
+  readonly portalEnvironments?: readonly string[] | undefined;
   /** Shown while the draft is the source: every change since the last publish, the assistant's steps marked. */
   readonly changes?: PublishChangesRead | undefined;
 }) {
@@ -529,6 +544,7 @@ export function PublishWizard({
         state={state}
         secureCookies={secureCookies}
         returnTo={returnTo}
+        portalEnvironments={portalEnvironments}
       />
     );
   }

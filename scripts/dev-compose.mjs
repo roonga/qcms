@@ -312,6 +312,7 @@ export function devStackEnvironmentOverrides({ ports, adminAuthSecret }) {
  * @param {boolean} options.inContainer
  * @param {boolean} [options.promoted]
  * @param {number} [options.seat]
+ * @param {string} [options.portalEnvironments]
  * @returns {string[]}
  */
 export function devStackBannerLines({
@@ -321,6 +322,7 @@ export function devStackBannerLines({
   inContainer,
   promoted = false,
   seat = 0,
+  portalEnvironments = "",
 }) {
   const down = `QCMS_PORT_SEAT=${String(seat)} pnpm dev:down`;
   const url = (/** @type {number} */ port) => `http://localhost:${String(port)}`;
@@ -382,6 +384,15 @@ export function devStackBannerLines({
     "",
   );
 
+  if (!servesNonProd(portalEnvironments)) {
+    lines.push(
+      "  The portal serves Production only, so a version published to test has no",
+      "  address yet. To open its secure links, set QCMS_PORTAL_ENVIRONMENTS=test in",
+      `  ${ENV_FILE} and run pnpm dev:up again.`,
+      "",
+    );
+  }
+
   if (inContainer) {
     lines.push(
       "  You are inside the dev container, so these ports are published on the HOST's",
@@ -397,6 +408,20 @@ export function devStackBannerLines({
     "",
   );
   return lines;
+}
+
+/** The portal's own name rule, so an entry the portal ignores does not hide the hint. */
+const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/;
+
+/**
+ * @param {string} raw
+ * @returns {boolean}
+ */
+function servesNonProd(raw) {
+  return raw
+    .split(",")
+    .map((name) => name.trim().toLowerCase())
+    .some((name) => name !== "prod" && ENVIRONMENT_NAME.test(name));
 }
 
 class UsageError extends Error {
@@ -520,6 +545,8 @@ export function up() {
       ...bannerOptionsFor(outcome, credentials),
       inContainer: isInDockerContainer(),
       seat: resolvePortSeat(process.env.QCMS_PORT_SEAT),
+      portalEnvironments:
+        process.env.QCMS_PORTAL_ENVIRONMENTS ?? envFile.values["QCMS_PORTAL_ENVIRONMENTS"] ?? "",
     }).join("\n") + "\n",
   );
 }
