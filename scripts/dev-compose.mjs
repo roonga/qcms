@@ -410,6 +410,9 @@ export function devStackBannerLines({
   return lines;
 }
 
+/** The portal's own name rule, so an entry the portal ignores does not hide the hint. */
+const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/;
+
 /**
  * @param {string} raw
  * @returns {boolean}
@@ -418,7 +421,7 @@ function servesNonProd(raw) {
   return raw
     .split(",")
     .map((name) => name.trim().toLowerCase())
-    .some((name) => name !== "" && name !== "prod");
+    .some((name) => name !== "prod" && ENVIRONMENT_NAME.test(name));
 }
 
 class UsageError extends Error {

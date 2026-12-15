@@ -342,6 +342,14 @@ describe("devStackBannerLines", () => {
       portalEnvironments: " prod ",
     }).join("\n");
     expect(prodListed).toContain("QCMS_PORTAL_ENVIRONMENTS=test");
+    const invalidOnly = devStackBannerLines({
+      ports,
+      project: localStackProjectName(0),
+      credentials: undefined,
+      inContainer: false,
+      portalEnvironments: "9bad,te-st",
+    }).join("\n");
+    expect(invalidOnly).toContain("QCMS_PORTAL_ENVIRONMENTS=test");
   });
 
   it("prints the credential this run created", () => {

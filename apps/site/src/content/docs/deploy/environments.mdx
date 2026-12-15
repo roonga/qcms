@@ -79,9 +79,9 @@ The screens call the one act Publish: the older word stays an API path, a record
 not a word the forms UI shows.
 
 To serve non-production links from the portal, set `QCMS_PORTAL_ENVIRONMENTS` and recreate the
-portal container. The portal serves only production when that setting is empty. Give the admin the
-same value: publishing to an environment the list leaves out then says its secure links do not open
-yet.
+portal container. The portal serves only production when that setting is empty. The admin reads the
+same setting, so publishing to an environment the list leaves out, test included while the setting
+is empty, says its secure links do not open yet.
 
 ## Feature flags
 

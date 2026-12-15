@@ -17,6 +17,7 @@ import {
   buildTemplates,
   diffTrees,
   documentedPackages,
+  ownerOf,
   isExcludedAppPath,
   outputName,
   publishedVersions,
@@ -261,11 +262,30 @@ describe("renderEnvExample", () => {
     );
   });
 
+  it("keeps the portal's documentation of a portal variable the admin also reads", () => {
+    const rendered = renderEnvExample([
+      { text: "a: ${QCMS_APP_KEY:?x}\nb: ${QCMS_PORTAL_ENVIRONMENTS:-}", alwaysRuns: true },
+    ]);
+    const block = rendered.slice(0, rendered.indexOf("# QCMS_PORTAL_ENVIRONMENTS="));
+    const comment = block.slice(block.lastIndexOf("\n\n")).replaceAll(/\n# /g, " ");
+    expect(comment).toContain("served under /<env>/");
+    expect(comment).toContain("Give the admin the portal's value");
+    expect(comment.indexOf("served under")).toBeLessThan(comment.indexOf("Give the admin"));
+  });
+
   it("skips the values Compose supplies to itself", () => {
     const rendered = renderEnvExample([
       { text: "a: ${POSTGRES_USER}\nb: ${QCMS_APP_KEY:?x}", alwaysRuns: true },
     ]);
     expect(rendered).not.toContain("POSTGRES_USER");
+  });
+});
+
+describe("ownerOf", () => {
+  it("names the app a prefixed variable belongs to, and none for a shared one", () => {
+    expect(ownerOf("QCMS_PORTAL_THEME")).toBe("portal");
+    expect(ownerOf("QCMS_ADMIN_2FA")).toBe("admin");
+    expect(ownerOf("QCMS_LOCALE")).toBeUndefined();
   });
 });
 

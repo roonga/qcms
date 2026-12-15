@@ -216,14 +216,13 @@ QCMS_LINK_KEYS=
 # (required)
 QCMS_PORTAL_BASE_URL=
 
-# URL of the brand logo shown in the portal header; a root-relative path works
-# there. The admin builder preview header shows the logo only for a
-# data:image/... value, because a root-relative path does not load from the
-# admin origin.
+# URL of the brand logo shown in the portal header. The admin builder preview
+# header shows the logo only for a data:image/... value: a root-relative path,
+# which works in the portal, does not load from the admin origin.
 # (optional)
 # QCMS_PORTAL_BRAND_LOGO=
 
-# Brand name shown in the portal header; empty renders no brand. The admin
+# Brand name shown in the portal header. Empty renders no brand. The admin
 # builder preview header shows the same name, so match the portal. Blank shows
 # the portal default.
 # (optional)
@@ -242,9 +241,16 @@ QCMS_PORTAL_BASE_URL=
 # (conditional)
 # QCMS_PORTAL_DOMAIN=
 
-# Match the portal's list. A publish to a non-prod environment missing from it
-# says that environment's secure links do not open yet. Unset says nothing,
-# since the admin then does not know what the portal serves.
+# Comma-separated non-prod environments served under /<env>/, for example
+# https://forms.example.com/test/l/<token>. Prod is always unprefixed; listing
+# it is ignored. Absent lists none, so other environment paths return 404. Set
+# test to open secure links to a version published to test. Names must match
+# ^[a-z][a-z0-9]*$; invalid names are ignored. Match the API QCMS_MOUNT. Give
+# the admin the portal's value: a publish to a non-prod environment the list
+# leaves out then says its secure links do not open yet. Blank means
+# Production only, so every non-prod publish says so; Compose passes blank
+# when the variable is unset. Only an admin started without the variable at
+# all says nothing.
 # (optional)
 # QCMS_PORTAL_ENVIRONMENTS=
 
@@ -275,8 +281,9 @@ QCMS_PORTAL_BASE_URL=
 # (optional, default 7000)
 # QCMS_PORTAL_PORT=
 
-# Match the portal theme so previews show respondent appearance. Unknown
-# values use the same fallback as portal; admin chrome keeps its own theme.
+# Respondent theme; unknown values fall back to the default. Match the portal
+# theme so previews show respondent appearance, with the same fallback. Admin
+# chrome keeps its own theme.
 # (optional, default slate)
 # QCMS_PORTAL_THEME=
 

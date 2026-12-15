@@ -860,6 +860,18 @@ const COMMENT_LINE = /^[ \t]*#[^\n]*$/gm;
 const COMPOSE_INTERNAL = new Set(["POSTGRES_USER", "POSTGRES_DB"]);
 
 /**
+ * The app a `QCMS_PORTAL_*` or `QCMS_ADMIN_*` name belongs to, by its prefix.
+ *
+ * @param {string} name
+ * @returns {string | undefined}
+ */
+export function ownerOf(name) {
+  if (name.startsWith("QCMS_PORTAL_")) return "portal";
+  if (name.startsWith("QCMS_ADMIN_")) return "admin";
+  return undefined;
+}
+
+/**
  * The generated `.env.example`: names from the generated Compose files, prose from `scripts/env-reference.mjs`.
  * An undocumented interpolation throws.
  *
@@ -876,18 +888,26 @@ export function renderEnvExample(composeFiles) {
       names.set(match[1], (names.get(match[1]) ?? false) || mandatory);
     }
   }
-  /** @type {Map<string, { requirement: string; fallback: string; secret: boolean; description: string }>} */
+  /** @type {Map<string, { process: string; requirement: string; fallback: string; secret: boolean; description: string }>} */
   const documented = new Map();
   for (const entry of ENV_REFERENCE) {
     const existing = documented.get(entry.name);
     // A name read by more than one process keeps the strictest requirement: the
     // operator has to satisfy the strictest reader.
     if (existing !== undefined && existing.requirement === "required") continue;
+    // The owning app's row documents the variable; another reader's row adds to it rather
+    // than replacing it, since one `.env` serves both.
+    const merged =
+      existing !== undefined &&
+      existing.process === ownerOf(entry.name) &&
+      entry.process !== existing.process &&
+      entry.requirement !== "required";
     documented.set(entry.name, {
+      process: merged ? existing.process : entry.process,
       requirement: entry.requirement,
       fallback: entry.fallback,
       secret: entry.secret === true,
-      description: entry.description,
+      description: merged ? `${existing.description} ${entry.description}` : entry.description,
     });
   }
   const missing = [...names.keys()].filter((name) => !documented.has(name));
