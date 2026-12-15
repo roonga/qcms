@@ -979,7 +979,12 @@ export const messages = {
     "Each instance is a card, one after another, with Add and Remove beside them.",
   "forms.group.presentation.perInstanceStep": "One page per instance",
   "forms.group.presentation.perInstanceStepHint":
-    "The step repeats: the respondent answers one instance, continues, and answers the next.",
+    "The step repeats: the respondent answers one instance, continues, and answers the next. The step's other questions repeat on every instance page, and only the first group in a step set this way gets a page per instance.",
+  "forms.group.paginationTaken":
+    "{group} comes earlier in this step and already gets a page per instance. Only the first such group in a step does, so this one does not.",
+  "forms.group.countRequired": "Enter a number.",
+  "forms.group.countWhole": "Enter a whole number, such as 3.",
+  "forms.group.countAtLeast": "Enter {floor} or more.",
   "forms.group.presentation.table": "A table",
   "forms.group.presentation.tableHint":
     "Instances become rows and the group's questions become columns. Only some question types can be a column.",
