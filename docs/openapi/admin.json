@@ -4579,6 +4579,9 @@
                           "reactivated",
                           null
                         ]
+                      },
+                      "reconfirmRefused": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -4586,7 +4589,8 @@
                       "email",
                       "suspended",
                       "suspendedBy",
-                      "suspendedReason"
+                      "suspendedReason",
+                      "reconfirmRefused"
                     ]
                   }
                 }
@@ -4661,6 +4665,9 @@
                         "reactivated",
                         null
                       ]
+                    },
+                    "reconfirmRefused": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -4668,7 +4675,8 @@
                     "email",
                     "suspended",
                     "suspendedBy",
-                    "suspendedReason"
+                    "suspendedReason",
+                    "reconfirmRefused"
                   ]
                 }
               }
@@ -4788,6 +4796,9 @@
                         "reactivated",
                         null
                       ]
+                    },
+                    "reconfirmRefused": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -4795,7 +4806,8 @@
                     "email",
                     "suspended",
                     "suspendedBy",
-                    "suspendedReason"
+                    "suspendedReason",
+                    "reconfirmRefused"
                   ]
                 }
               }

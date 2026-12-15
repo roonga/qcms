@@ -35,6 +35,7 @@ const STARTERS: AccessGroupList = {
           suspended: false,
           suspendedBy: null,
           suspendedReason: null,
+          reconfirmRefused: false,
         },
       ],
     ),
@@ -51,6 +52,7 @@ const STARTERS: AccessGroupList = {
           suspended: true,
           suspendedBy: null,
           suspendedReason: null,
+          reconfirmRefused: false,
         },
         {
           userId: "u_me",
@@ -58,6 +60,7 @@ const STARTERS: AccessGroupList = {
           suspended: true,
           suspendedBy: null,
           suspendedReason: null,
+          reconfirmRefused: false,
         },
       ],
     ),
@@ -65,6 +68,35 @@ const STARTERS: AccessGroupList = {
     group("tm_r", "Reviewers", ["forms.viewer"], []),
   ],
 };
+
+function performerList(reconfirmRefused: boolean): AccessGroupList {
+  return {
+    workspaceId: "ws_1",
+    groups: [
+      group(
+        "tm_v",
+        "Response viewers",
+        ["responses.viewer"],
+        ["prod"],
+        [
+          {
+            userId: "u_aiko",
+            email: "aiko@qcms.test",
+            suspended: true,
+            suspendedBy: "u_me",
+            suspendedReason: "reset",
+            reconfirmRefused,
+          },
+        ],
+      ),
+    ],
+  };
+}
+
+/* This project carries no jest-dom, so a disabled control is read off the element itself. */
+function isOff(element: Element): boolean {
+  return element.hasAttribute("disabled") || element.getAttribute("aria-disabled") === "true";
+}
 
 function actions(overrides: Partial<AccessGroupsActions> = {}): AccessGroupsActions {
   return {
@@ -290,5 +322,32 @@ describe("re-confirming in a group", () => {
       ).getByRole("button", { name: "Re-confirm" }),
     );
     expect(acts.reconfirm).toHaveBeenCalledWith("ws_1", "tm_v", "u_aiko", "Aiko Tanaka");
+  });
+
+  it("is refused to the performer while the API says another administrator could do it", () => {
+    renderPanel(performerList(true), { initialGroup: "tm_v" });
+    const sheet = screen.getByTestId("qcms-group-sheet");
+    expect(
+      isOff(
+        within(sheet).getByRole("button", { name: "Re-confirm Aiko Tanaka in Response viewers" }),
+      ),
+    ).toBe(true);
+    expect(within(sheet).getByTestId("qcms-holder-reconfirm-blocked").textContent).toContain(
+      "another administrator re-confirms",
+    );
+  });
+
+  it("is open to the performer where the API leaves nobody else to do it", () => {
+    renderPanel(performerList(false), { initialGroup: "tm_v" });
+    const sheet = screen.getByTestId("qcms-group-sheet");
+    expect(
+      isOff(
+        within(sheet).getByRole("button", { name: "Re-confirm Aiko Tanaka in Response viewers" }),
+      ),
+    ).toBe(false);
+    expect(within(sheet).queryByTestId("qcms-holder-reconfirm-blocked")).toBeNull();
+    expect(within(sheet).getByTestId("qcms-holder-suspended-reason").textContent).toContain(
+      "After a sign-in reset",
+    );
   });
 });

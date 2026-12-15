@@ -37,7 +37,6 @@ export interface WorkspaceMember {
   readonly groups: readonly string[];
 }
 
-/** The act a suspension answers to, as the API reads it. */
 export type SuspensionReason = "reset" | "reactivated";
 
 export interface AccessGroupHolder {
@@ -45,9 +44,11 @@ export interface AccessGroupHolder {
   readonly email: string;
   /** Held until another administrator re-confirms it, so it grants nothing yet. */
   readonly suspended: boolean;
-  /** Who performed that act; they never re-confirm what they suspended. */
+  /** Who performed that act. */
   readonly suspendedBy: string | null;
   readonly suspendedReason: SuspensionReason | null;
+  /** Whether the route would refuse this viewer's re-confirmation, as the API judged it. */
+  readonly reconfirmRefused: boolean;
 }
 
 export interface AccessGroup {

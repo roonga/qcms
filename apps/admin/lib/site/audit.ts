@@ -45,7 +45,6 @@ export const SITE_AUDIT_ACTOR_MAX_LENGTH = 200;
 
 export interface SiteAuditFilters {
   readonly kind: SiteAuditKind | undefined;
-  /** One account's stored id. */
   readonly actor: string | undefined;
   readonly workspaceId: string | undefined;
   readonly page: number;

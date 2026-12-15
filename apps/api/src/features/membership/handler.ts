@@ -52,6 +52,7 @@ import {
   setRequireSecondApprover,
   suspendHold,
   suspensionPerformers,
+  suspensionPerformersFor,
   tryLockAccount,
   updateAccessGroup,
   writeAccessAuditRow,
@@ -287,9 +288,38 @@ function suspensionReason(purpose: string | undefined): "reset" | "reactivated" 
   return purpose === "reset" || purpose === "reactivated" ? purpose : null;
 }
 
+/**
+ * Whose re-confirmation `makeReconfirmHolderHandler` would refuse this viewer: the performer
+ * of the act, but only while another administrator is left to re-confirm it instead.
+ */
+async function reconfirmRefusals(
+  exec: Executor,
+  workspaceId: string,
+  viewerId: string,
+  suspended: readonly { readonly userId: string; readonly suspendedBy: string | null }[],
+): Promise<ReadonlySet<string>> {
+  if (suspended.length === 0) return new Set();
+  const performers = await suspensionPerformersFor(
+    exec,
+    suspended.map((hold) => hold.userId),
+  );
+  const administrators = await listActiveAdministratorsFor(exec, workspaceId);
+  const refused = new Set<string>();
+  for (const hold of suspended) {
+    const byPerformer =
+      hold.suspendedBy === viewerId || (performers.get(hold.userId) ?? []).includes(viewerId);
+    const others = administrators.filter(
+      (administrator) => administrator !== viewerId && administrator !== hold.userId,
+    );
+    if (byPerformer && others.length > 0) refused.add(hold.userId);
+  }
+  return refused;
+}
+
 export async function groupView(
   exec: Executor,
   group: AccessGroupRow,
+  viewerId: string,
 ): Promise<{
   teamId: string;
   name: string;
@@ -302,13 +332,16 @@ export async function groupView(
     suspended: boolean;
     suspendedBy: string | null;
     suspendedReason: "reset" | "reactivated" | null;
+    reconfirmRefused: boolean;
   }[];
 }> {
   const holders = await listAccessGroupHolders(exec, group.teamId);
+  const suspended = holders.filter((holder) => holder.suspendedAt !== null);
   const purposes = await newestSignInLinkPurposes(
     exec,
-    holders.filter((holder) => holder.suspendedAt !== null).map((holder) => holder.userId),
+    suspended.map((holder) => holder.userId),
   );
+  const refused = await reconfirmRefusals(exec, group.workspaceId, viewerId, suspended);
   return {
     teamId: group.teamId,
     name: group.name,
@@ -322,6 +355,7 @@ export async function groupView(
       suspendedBy: holder.suspendedAt === null ? null : holder.suspendedBy,
       suspendedReason:
         holder.suspendedAt === null ? null : suspensionReason(purposes.get(holder.userId)),
+      reconfirmRefused: refused.has(holder.userId),
     })),
   };
 }
@@ -665,11 +699,12 @@ export function makeListAccessGroupsHandler(
 ): RouteHandler<typeof listAccessGroupsRoute, ApiEnv> {
   return async (c) => {
     const workspaceId = c.req.valid("param").id;
+    const actor = principalOf(c);
     await workspaceOf(deps, workspaceId);
     const groups = await listAccessGroups(deps.databases.control, workspaceId);
     const views = [];
     for (const group of groups) {
-      views.push(await groupView(deps.databases.control, group));
+      views.push(await groupView(deps.databases.control, group, actor.userId));
     }
     return c.json({ workspaceId, groups: views }, 200);
   };
@@ -715,7 +750,7 @@ export function makeCreateAccessGroupHandler(
       await writeAgentStep(tx, site, created.teamId, deps.clock.now());
       return created;
     });
-    return c.json({ group: await groupView(exec, group) }, 201);
+    return c.json({ group: await groupView(exec, group, actor.userId) }, 201);
   };
 }
 
@@ -839,7 +874,7 @@ export function makeUpdateAccessGroupHandler(
       return { group: row, held: undefined };
     });
 
-    const group = await groupView(exec, outcome.group);
+    const group = await groupView(exec, outcome.group, actor.userId);
     if (outcome.held !== undefined) {
       return c.json({ group, request: requestView(outcome.held) }, 202);
     }
@@ -959,7 +994,7 @@ export function makeAddHolderHandler(deps: Deps): RouteHandler<typeof addHolderR
       },
     );
 
-    const view = await groupView(exec, group.group);
+    const view = await groupView(exec, group.group, actor.userId);
     if (group.request !== undefined) {
       return c.json({ group: view, request: requestView(group.request) }, 202);
     }
@@ -1177,7 +1212,7 @@ export function makeReconfirmHolderHandler(
       return held;
     });
 
-    return c.json({ group: await groupView(exec, group) }, 200);
+    return c.json({ group: await groupView(exec, group, actor.userId) }, 200);
   };
 }
 

@@ -562,6 +562,32 @@ export async function suspensionPerformers(
   return rows.map((row) => row.performedBy);
 }
 
+/**
+ * Who performed each account's open suspension, in one read, for a reader asking it of
+ * several accounts at once.
+ */
+export async function suspensionPerformersFor(
+  exec: Executor,
+  userIds: readonly string[],
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await exec
+    .selectDistinct({
+      userId: suspensionMarkers.userId,
+      performedBy: suspensionMarkers.performedBy,
+    })
+    .from(suspensionMarkers)
+    .where(and(inArray(suspensionMarkers.userId, [...userIds]), openMarker))
+    .orderBy(asc(suspensionMarkers.userId), asc(suspensionMarkers.performedBy));
+  const performers = new Map<string, string[]>();
+  for (const row of rows) {
+    const held = performers.get(row.userId);
+    if (held === undefined) performers.set(row.userId, [row.performedBy]);
+    else held.push(row.performedBy);
+  }
+  return performers;
+}
+
 /** Whether the account's suspension run is open. */
 export async function hasOpenSuspension(exec: Executor, userId: string): Promise<boolean> {
   const rows = await exec

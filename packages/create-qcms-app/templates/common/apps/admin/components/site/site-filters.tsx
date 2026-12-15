@@ -95,7 +95,6 @@ export function ApprovalRequestFilters({ filters }: { readonly filters: Approval
   );
 }
 
-/** The act, then the person, then the workspace a mirrored act reached: all three narrow the whole audit. */
 export function SiteAuditFilters({
   filters,
   actors,

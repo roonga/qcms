@@ -11,7 +11,6 @@ import {
   pageOf,
   peopleRows,
   readMemberFilters,
-  reconfirmBlocked,
   suspensionReasonText,
 } from "./people.ts";
 import type { AccessGroup, WorkspaceMember } from "./types.ts";
@@ -41,6 +40,7 @@ const VIEWERS: AccessGroup = {
       suspended: true,
       suspendedBy: null,
       suspendedReason: null,
+      reconfirmRefused: false,
     },
     {
       userId: "priya",
@@ -48,6 +48,7 @@ const VIEWERS: AccessGroup = {
       suspended: false,
       suspendedBy: null,
       suspendedReason: null,
+      reconfirmRefused: false,
     },
   ],
 };
@@ -65,6 +66,7 @@ const AUTHORS: AccessGroup = {
       suspended: false,
       suspendedBy: null,
       suspendedReason: null,
+      reconfirmRefused: false,
     },
   ],
 };
@@ -125,19 +127,12 @@ describe("re-confirm", () => {
     expect(offersReconfirm("priya", "aiko", false)).toBe(false);
   });
 
-  it("is blocked for whoever performed the act, and open to anyone else", () => {
-    expect(reconfirmBlocked("priya", "priya")).toBe(true);
-    expect(reconfirmBlocked("priya", "tom")).toBe(false);
-    expect(reconfirmBlocked("priya", null)).toBe(false);
-  });
-
-  it("names the act a suspension answers to, and nothing where the API named none", () => {
+  it("names the act a suspension answers to", () => {
     expect(suspensionReasonText("reset")).toBe(t("membership.suspended.afterReset"));
     expect(suspensionReasonText("reactivated")).toBe(t("membership.suspended.afterReactivation"));
-    expect(suspensionReasonText(null)).toBe("");
   });
 
-  it("carries the performer and the act onto each hold", () => {
+  it("carries the performer, the act and the refusal onto each hold", () => {
     const suspended = peopleRows(
       [member("aiko")],
       [
@@ -154,6 +149,7 @@ describe("re-confirm", () => {
               suspended: true,
               suspendedBy: "priya",
               suspendedReason: "reactivated",
+              reconfirmRefused: true,
             },
           ],
         },
@@ -163,6 +159,7 @@ describe("re-confirm", () => {
       suspended: true,
       suspendedBy: "priya",
       suspendedReason: "reactivated",
+      reconfirmRefused: true,
     });
   });
 });

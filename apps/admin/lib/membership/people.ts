@@ -19,6 +19,7 @@ export interface PersonHold {
   readonly suspended: boolean;
   readonly suspendedBy: string | null;
   readonly suspendedReason: SuspensionReason | null;
+  readonly reconfirmRefused: boolean;
 }
 
 export interface PersonRow {
@@ -46,6 +47,7 @@ export function peopleRows(
               suspended: holder.suspended,
               suspendedBy: holder.suspendedBy,
               suspendedReason: holder.suspendedReason,
+              reconfirmRefused: holder.reconfirmRefused,
             },
           ];
     });
@@ -96,22 +98,13 @@ export function offersReconfirm(viewerId: string, subjectId: string, suspended: 
   return suspended && viewerId !== subjectId;
 }
 
-/**
- * Whoever performed the reset or reactivation does not re-confirm what it suspended, so the
- * control is offered to them and refused: the route answers `RECONFIRM_BY_PERFORMER_REFUSED`.
- */
-export function reconfirmBlocked(viewerId: string, suspendedBy: string | null): boolean {
-  return suspendedBy !== null && suspendedBy === viewerId;
-}
-
 const SUSPENSION_REASONS: Readonly<Record<SuspensionReason, MessageKey>> = {
   reset: "membership.suspended.afterReset",
   reactivated: "membership.suspended.afterReactivation",
 };
 
-/** Which act a suspension answers to, or an empty string when the API named none. */
-export function suspensionReasonText(reason: SuspensionReason | null): string {
-  return reason === null ? "" : t(SUSPENSION_REASONS[reason]);
+export function suspensionReasonText(reason: SuspensionReason): string {
+  return t(SUSPENSION_REASONS[reason]);
 }
 
 export interface MemberFilters {

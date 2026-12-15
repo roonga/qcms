@@ -50,8 +50,8 @@ export function slugCandidates(name: string): readonly string[] {
 }
 
 /**
- * "Ada Lovelace, Grace Hopper": who administers a workspace. Empty where the caller
- * administers nothing there, so the column claims no knowledge it was not given.
+ * Empty where the caller administers nothing in the workspace, so the column claims no
+ * knowledge it was not given.
  */
 export function administratorNames(
   administrators: readonly WorkspaceAdministrator[] | undefined,

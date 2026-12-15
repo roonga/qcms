@@ -15,12 +15,7 @@ import { t } from "@/lib/i18n/en";
 import { groupScope, isStarterName, roleName } from "@/lib/membership/access-group-form";
 import { uncoveredScope, type AccessCapabilities } from "@/lib/membership/access-patterns";
 import { draftOf, uncoveredAfterDelete, type GroupPayload } from "@/lib/membership/group-edit";
-import {
-  grantOf,
-  offersReconfirm,
-  reconfirmBlocked,
-  suspensionReasonText,
-} from "@/lib/membership/people";
+import { grantOf, offersReconfirm, suspensionReasonText } from "@/lib/membership/people";
 import type {
   AccessGroup,
   AccessGroupHolder,
@@ -422,7 +417,7 @@ function GroupSheet({
                       {t("membership.person.reconfirmOwn")}
                     </span>
                   )}
-                  {holder.suspended && reconfirmBlocked(viewerId, holder.suspendedBy) && (
+                  {holder.suspended && holder.reconfirmRefused && (
                     <span
                       className="block text-xs text-(--color-text-muted)"
                       data-testid="qcms-holder-reconfirm-blocked"
@@ -434,7 +429,7 @@ function GroupSheet({
                 {offersReconfirm(viewerId, holder.userId, holder.suspended) && (
                   <Button
                     size="md"
-                    isDisabled={pending || reconfirmBlocked(viewerId, holder.suspendedBy)}
+                    isDisabled={pending || holder.reconfirmRefused}
                     onPress={() => {
                       onAct({ kind: "reconfirm", holder });
                     }}

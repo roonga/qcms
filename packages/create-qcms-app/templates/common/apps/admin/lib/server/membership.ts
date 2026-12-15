@@ -153,6 +153,7 @@ function parseGroup(row: Record<string, unknown>): AccessGroup {
       suspended: bool(holder["suspended"]),
       suspendedBy: strOrNull(holder["suspendedBy"]),
       suspendedReason: suspensionReason(holder["suspendedReason"]),
+      reconfirmRefused: bool(holder["reconfirmRefused"]),
     })),
   };
 }

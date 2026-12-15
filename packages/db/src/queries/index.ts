@@ -248,6 +248,7 @@ export {
   setSiteAdministrator,
   settleSuspensionRun,
   suspensionPerformers,
+  suspensionPerformersFor,
   tryLockSiteAdministrators,
 } from "./account-lifecycle.js";
 

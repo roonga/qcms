@@ -106,6 +106,9 @@ const AccessGroupView = z.object({
       suspended: z.boolean(),
       suspendedBy: z.string().nullable(),
       suspendedReason: z.enum(["reset", "reactivated"]).nullable(),
+      // Whether this caller's own re-confirmation would be refused, which happens to the
+      // performer only while another administrator is left to re-confirm it instead.
+      reconfirmRefused: z.boolean(),
     }),
   ),
 });

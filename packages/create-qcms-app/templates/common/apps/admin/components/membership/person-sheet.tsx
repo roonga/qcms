@@ -12,7 +12,6 @@ import type { AccessCapabilities } from "@/lib/membership/access-patterns";
 import {
   liveGrants,
   offersReconfirm,
-  reconfirmBlocked,
   suspensionReasonText,
   type PersonHold,
   type PersonRow,
@@ -139,7 +138,7 @@ export function PersonSheet({
                         {t("membership.person.reconfirmOwn")}
                       </span>
                     )}
-                    {hold.suspended && reconfirmBlocked(viewerId, hold.suspendedBy) && (
+                    {hold.suspended && hold.reconfirmRefused && (
                       <span
                         className="block text-xs text-(--color-text-muted)"
                         data-testid="qcms-hold-reconfirm-blocked"
@@ -151,7 +150,7 @@ export function PersonSheet({
                   {offersReconfirm(viewerId, person.userId, hold.suspended) && (
                     <Button
                       size="md"
-                      isDisabled={pending || reconfirmBlocked(viewerId, hold.suspendedBy)}
+                      isDisabled={pending || hold.reconfirmRefused}
                       onPress={() => {
                         onAct({ kind: "reconfirm", hold });
                       }}
