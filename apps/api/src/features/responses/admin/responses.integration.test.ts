@@ -1330,8 +1330,8 @@ describe("the erasure scope carries the selected environment's tombstone (issue 
       groups: {
         admin: [
           registerAdminAuth,
-          registerGrantCheck,
           registerRequestEnvironment,
+          registerGrantCheck,
           registerAdminResponses,
         ],
       },

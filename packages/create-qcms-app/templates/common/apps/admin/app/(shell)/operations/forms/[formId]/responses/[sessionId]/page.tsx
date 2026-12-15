@@ -22,7 +22,7 @@ import { t } from "@/lib/i18n/en";
 import { RESPONSE_HEADING_ID } from "@/lib/page-headings";
 import { getForm, getFormVersion } from "@/lib/server/forms";
 import { getQuestion } from "@/lib/server/questions";
-import { holdsEraserGrantAnywhere } from "@/lib/membership/types";
+import { holdsEraserGrantAnywhere, type MyAccess } from "@/lib/membership/types";
 import { secureCookies } from "@/lib/server/config";
 import { readMyAccess } from "@/lib/server/membership";
 import { formCellsHeld } from "@/lib/server/operations";
@@ -83,10 +83,7 @@ export default async function ResponseDetailPage({
     // Consult tombstones before returning 404: an erased response remains evidence at its original URL.
     const tombstone =
       response.code === "RESPONSE_NOT_FOUND"
-        ? await findTombstone(session, formId, sessionId, {
-            scope,
-            siteAdministrator: mine.ok && mine.data.installationAdmin,
-          })
+        ? await findTombstone(session, formId, sessionId, { scope, mine })
         : undefined;
     if (response.code === "RESPONSE_NOT_FOUND" && tombstone === undefined) notFound();
     return (
@@ -180,13 +177,13 @@ async function findTombstone(
   sessionId: string,
   held: {
     readonly scope: ApiResult<ErasureScope> | undefined;
-    readonly siteAdministrator: boolean;
+    readonly mine: ApiResult<MyAccess>;
   },
 ): Promise<Tombstone | undefined> {
   if (held.scope?.ok === true && held.scope.data.tombstone !== undefined) {
     return held.scope.data.tombstone;
   }
-  if (!held.siteAdministrator) return undefined;
+  if (!held.mine.ok || !held.mine.data.installationAdmin) return undefined;
   const erasures = await listErasures(session, formId);
   if (!erasures.ok) return undefined;
   return erasures.data.find((row) => row.sessionId === sessionId);
