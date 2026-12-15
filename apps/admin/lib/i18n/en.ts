@@ -2312,6 +2312,8 @@ export const messages = {
   "agent.card.reveal.dismissFinal": "Hide for good",
   "agent.card.typed.label": "Type the last 8 characters of the session id to confirm",
   "agent.card.typed.hint": "Type {token} exactly, the end of {value}.",
+  "agent.card.typed.wholeLabel": "Type the value to confirm",
+  "agent.card.typed.wholeHint": "Type {value} exactly.",
   "agent.card.confirm": "Confirm",
   "agent.card.confirmAll": "Confirm all {count} steps",
   "agent.card.cancel": "Cancel",
@@ -2485,6 +2487,8 @@ export const messages = {
   "ops.export.download": "Download",
   "ops.export.environmentChanged":
     "Nothing was exported, because the export was asked for in another environment than the one you are working in now, {environment}. Export again from this page.",
+  "ops.export.environmentUnconfirmed":
+    "Nothing was exported, because this page could not confirm which environment to export from. Reload the page and export again.",
   "ops.export.noVersions": "This form has no version to export from.",
   "ops.export.versionsUnknown":
     "This form's versions could not be read, so no version can be chosen. A JSON export " +
@@ -2702,7 +2706,8 @@ export const messages = {
   /** Confirmed with no applied write is not live. Retrying completes application without another confirmation. */
   "ops.proposals.state.unapplied": "Confirmed, not yet applied. Confirm again to finish it.",
   "ops.proposals.confirm": "Confirm",
-  "ops.proposals.confirmTitle": "Confirm this endpoint change?",
+  "ops.proposals.confirmTitle": "Confirm this endpoint change in {environment}?",
+  "ops.proposals.confirmIn": "Confirm it in {environment}",
   /** Consequences depend on change kind: deactivation stops delivery, while secret-only updates name no new URL. */
   "ops.proposals.confirmBody.create":
     "A new endpoint in {environment} starts receiving deliveries at {url} as soon as this is confirmed.",

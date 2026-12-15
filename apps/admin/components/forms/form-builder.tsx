@@ -599,6 +599,7 @@ export function FormBuilder({
               <div>
                 {selectedGroup === undefined || selectedGroupStep === undefined ? null : (
                   <GroupPanel
+                    key={selectedGroup.group.groupId}
                     draft={draft}
                     step={selectedGroupStep}
                     group={selectedGroup.group}

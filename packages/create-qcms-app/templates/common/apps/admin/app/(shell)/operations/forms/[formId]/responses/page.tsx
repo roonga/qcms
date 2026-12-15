@@ -10,7 +10,11 @@ import { responsesUnavailable } from "@/lib/forms/role-states";
 import { ResponseBrowser } from "@/components/ops/response-browser";
 import { formatList } from "@/lib/i18n/format";
 import { t, tPlural } from "@/lib/i18n/en";
-import { EXPORT_ENVIRONMENT_NOTICE, exportableVersions } from "@/lib/ops/export";
+import {
+  EXPORT_ENVIRONMENT_NOTICE,
+  EXPORT_UNCONFIRMED_NOTICE,
+  exportableVersions,
+} from "@/lib/ops/export";
 import { formContextHref, heldFormContexts } from "@/lib/ops/form-contexts";
 import { clampedPage } from "@/lib/ops/paging";
 import { parseResponseQuery } from "@/lib/ops/response-filters";
@@ -195,6 +199,13 @@ export default async function FormResponsesPage({
             {t("ops.export.environmentChanged", {
               environment: environmentLabel(shown ?? t("environment.unknown")),
             })}
+          </span>
+        </Alert>
+      )}
+      {query["notice"] === EXPORT_UNCONFIRMED_NOTICE && (
+        <Alert variant="warning">
+          <span data-testid="qcms-export-unconfirmed-notice">
+            {t("ops.export.environmentUnconfirmed")}
           </span>
         </Alert>
       )}

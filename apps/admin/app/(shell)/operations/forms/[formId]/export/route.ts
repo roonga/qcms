@@ -4,6 +4,7 @@ import type { ExportFilterField } from "@/lib/ops/export";
 import {
   EXPORT_ENVIRONMENT_NOTICE,
   EXPORT_ENVIRONMENT_PARAM,
+  EXPORT_UNCONFIRMED_NOTICE,
   exportExtension,
   exportFilename,
   parseExportFilters,
@@ -26,14 +27,19 @@ export async function GET(
   const { formId } = await context.params;
   const query = request.nextUrl.searchParams;
   // A GET acts in the cookie's environment, so a switch in another tab must not export from a different one.
-  const environment = confirmEnvironment(
-    query.get(EXPORT_ENVIRONMENT_PARAM) || undefined,
-    await requestEnvironment(session),
-  );
+  const shown = query.get(EXPORT_ENVIRONMENT_PARAM) || undefined;
+  const current = await requestEnvironment(session);
+  const environment = confirmEnvironment(shown, current);
   if (!environment.ok) {
-    const target = new URL(formContextHref(formId, "responses"), request.nextUrl);
-    target.searchParams.set("notice", EXPORT_ENVIRONMENT_NOTICE);
-    return Response.redirect(target, 303);
+    const notice =
+      shown === undefined || current.status === "unknown"
+        ? EXPORT_UNCONFIRMED_NOTICE
+        : EXPORT_ENVIRONMENT_NOTICE;
+    // Relative, so a proxy that rewrites Host cannot turn it into the internal origin.
+    return new Response(null, {
+      status: 303,
+      headers: { location: `${formContextHref(formId, "responses")}?notice=${notice}` },
+    });
   }
   const format = query.get("format") === "json" ? "json" : "csv";
   // Projection is not a narrowing filter; an invalid value can safely use the API default.

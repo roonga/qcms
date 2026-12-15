@@ -49,7 +49,9 @@ export function QuestionsTable({ rows }: { readonly rows: readonly QuestionListI
                   ? t("questions.column.typeUnknown")
                   : t(`questions.type.${question.type}`)}
               </td>
-              <td className="qcms-cell--num">v{question.latestVersion}</td>
+              <td className="qcms-cell--num">
+                {t("forms.version.value", { version: question.latestVersion })}
+              </td>
               <td>{t(`questions.status.${question.latestStatus}`)}</td>
               <td className="qcms-cell--num qcms-cell--drop">
                 <OperatorDay iso={question.createdAt} />

@@ -4,12 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import { SecureLinks } from "../forms/secure-links.tsx";
 import { DeadLetters } from "./dead-letters.tsx";
+import { EndpointProposals } from "./endpoint-proposals.tsx";
 import { EraseDialog } from "./erase-dialog.tsx";
 import { WebhookConfig } from "./webhook-config.tsx";
 import { IDLE_REVOKE } from "../../lib/forms/builder-state.ts";
 import { environmentLabel } from "../../lib/environment.ts";
 import { t } from "../../lib/i18n/en.ts";
-import type { DeadLetterItem, WebhookSummary } from "../../lib/ops/types.ts";
+import type { DeadLetterItem, EndpointProposal, WebhookSummary } from "../../lib/ops/types.ts";
 
 const SESSION = "ses_01jx4k9m2qabc123";
 const URL_ONE = "https://hooks.example.test/intake";
@@ -151,6 +152,11 @@ describe("the webhook row actions and their confirms", () => {
         name: t("ops.webhooks.retargetTitle", { url: URL_ONE, environment: TEST }),
       }),
     ).toBeTruthy();
+    expect(
+      within(dialog).getByRole("button", {
+        name: t("ops.webhooks.confirmRetarget", { environment: TEST }),
+      }),
+    ).toBeTruthy();
   });
 
   it("names the environment in the empty state, and keeps adding an endpoint a plain dialog", async () => {
@@ -244,6 +250,45 @@ describe("redelivering the whole dead-letter queue", () => {
     expect(
       within(dialog).getByRole("button", {
         name: t("ops.deadLetters.confirmRedeliverAll", { environment: TEST }),
+      }),
+    ).toBeTruthy();
+  });
+});
+
+describe("confirming an endpoint change waiting for approval", () => {
+  it("names the environment in its title and on its button", async () => {
+    const user = userEvent.setup();
+    const proposal: EndpointProposal = {
+      proposalId: "wep_one",
+      webhookId: "whk_1",
+      environment: "test",
+      kind: "deactivate",
+      url: null,
+      active: null,
+      rotatesSecret: false,
+      proposedBy: "au_alice",
+      proposedAt: "2026-10-22T09:00:00.000Z",
+      confirmedBy: null,
+      confirmedAt: null,
+      appliedAt: null,
+    };
+    render(
+      <EndpointProposals
+        proposals={{ ok: true, data: [proposal] }}
+        confirm={idle}
+        withdraw={idle}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: t("ops.proposals.confirm") }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByRole("heading", {
+        name: t("ops.proposals.confirmTitle", { environment: TEST }),
+      }),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getByRole("button", {
+        name: t("ops.proposals.confirmIn", { environment: TEST }),
       }),
     ).toBeTruthy();
   });

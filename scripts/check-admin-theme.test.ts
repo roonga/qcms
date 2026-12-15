@@ -57,6 +57,26 @@ describe("literal colour detection", () => {
     expect(NAMED_COLOURS.size).toBe(148);
   });
 
+  it("rejects a named colour in a custom property outside the token sheet and in a Tailwind arbitrary value", () => {
+    expect(namedColourKeywords(".card { --accent: red; }")).toEqual(["red"]);
+    expect(namedColourKeywords('<div style={{ "--ring": "navy" }} />')).toEqual(["navy"]);
+    expect(namedColourKeywords('<div className="bg-[red] p-2" />')).toEqual(["bg-[red]"]);
+    expect(namedColourKeywords('<div className="hover:border-l-[Gold]" />')).toEqual([
+      "border-l-[Gold]",
+    ]);
+  });
+
+  it("allows a custom property or an arbitrary value that names no colour", () => {
+    for (const line of [
+      ".card { --gap: var(--space-2); --ease: linear; --weight: bold; }",
+      ".card { --accent: var(--color-red-text); }",
+      '<div className="grid-cols-[auto] w-[min(100%,40rem)]" />',
+      "const ratio = Math.tan(--angle: 1);",
+    ]) {
+      expect(namedColourKeywords(line), line).toEqual([]);
+    }
+  });
+
   it("allows transparent, currentcolor, system colours and the same words in prose", () => {
     for (const line of [
       "a { border-color: transparent; }",

@@ -163,7 +163,14 @@ export function GroupPanel({
         </div>
       </section>
 
-      <CountFields draft={draft} step={step} group={group} library={library} onCount={onCount} />
+      <CountFields
+        key={group.groupId}
+        draft={draft}
+        step={step}
+        group={group}
+        library={library}
+        onCount={onCount}
+      />
 
       <InstanceLabelField group={group} draft={draft} onChange={onInstanceLabel} />
 

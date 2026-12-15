@@ -226,16 +226,19 @@ describe("export route: the environment the page showed", () => {
 
     expect(exportCalls).toEqual([]);
     expect(response.status).toBe(303);
-    const target = new URL(response.headers.get("location") ?? "");
-    expect(target.pathname).toBe("/operations/forms/frm_intake/responses");
-    expect(target.searchParams.get("notice")).toBe("export-environment");
+    expect(response.headers.get("location")).toBe(
+      "/operations/forms/frm_intake/responses?notice=export-environment",
+    );
   });
 
-  it("exports nothing from a link that names no environment", async () => {
+  it("exports nothing from a link that names no environment, and says it could not confirm one", async () => {
     const response = await get("?format=csv&version=2", null);
 
     expect(exportCalls).toEqual([]);
     expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      "/operations/forms/frm_intake/responses?notice=export-unconfirmed",
+    );
   });
 
   it("names the file for the environment the link carried", async () => {

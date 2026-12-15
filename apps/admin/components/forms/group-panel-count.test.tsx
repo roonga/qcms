@@ -107,6 +107,51 @@ describe("the group's count boxes", () => {
   });
 });
 
+describe("switching to another group", () => {
+  it("drops a refused value typed into the previous group's count box", async () => {
+    const user = userEvent.setup();
+    const first = group("grp_people", "stacked", { source: "fixed", count: 3 });
+    const second = group("grp_drivers", "stacked", { source: "fixed", count: 5 });
+    const step: DraftStep = {
+      stepId: "stp_people",
+      title: { en: "People" },
+      items: [first, second],
+    };
+    const draft: DraftForm = {
+      formId: "frm_booking",
+      defaultLocale: "en",
+      title: { en: "Booking" },
+      steps: [step],
+      rules: [],
+    };
+    const panel = (current: DraftGroup) => (
+      <GroupPanel
+        draft={draft}
+        step={step}
+        group={current}
+        library={{ ok: true, data: [] }}
+        issues={[]}
+        onRename={() => undefined}
+        onInstanceLabel={() => undefined}
+        onCount={() => undefined}
+        onPresentation={() => undefined}
+        onAddPins={() => undefined}
+        onMovePin={() => undefined}
+        onRemovePin={() => undefined}
+        onReorderPin={() => undefined}
+      />
+    );
+    const view = render(panel(first));
+    await user.clear(screen.getByRole("textbox", { name: t("forms.group.fixedCount") }));
+    expect(screen.getByText(t("forms.group.countRequired"))).toBeTruthy();
+
+    view.rerender(panel(second));
+    const box = screen.getByRole("textbox", { name: t("forms.group.fixedCount") });
+    expect((box as HTMLInputElement).value).toBe("5");
+    expect(screen.queryByText(t("forms.group.countRequired"))).toBeNull();
+  });
+});
+
 describe("a second page-per-instance group in a step", () => {
   it("says the earlier group takes the pagination", () => {
     render(

@@ -156,7 +156,7 @@ export function locationOf(issue: FormIssue): string {
   if (path.option !== undefined) parts.push(path.option);
   if (path.target !== undefined) parts.push(path.target);
   if (path.locale !== undefined) parts.push(path.locale);
-  if (path.version !== undefined) parts.push(`v${String(path.version)}`);
+  if (path.version !== undefined) parts.push(t("forms.version.value", { version: path.version }));
   return parts.join(" / ");
 }
 

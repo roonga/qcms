@@ -29,6 +29,7 @@ export const EXPORT_ENVIRONMENT_PARAM = "env";
 
 /** The `notice` the responses page reads after a refused export, which it says in catalog words. */
 export const EXPORT_ENVIRONMENT_NOTICE = "export-environment";
+export const EXPORT_UNCONFIRMED_NOTICE = "export-unconfirmed";
 
 /**
  * The versions an export may name: the form's published list when the form is readable,

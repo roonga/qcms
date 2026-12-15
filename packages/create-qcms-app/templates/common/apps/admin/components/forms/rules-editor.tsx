@@ -38,7 +38,6 @@ export function RulesEditor({
   const firstPinned = draft.steps.flatMap((step) => stepPins(step))[0]?.questionId;
   const [edited, setEdited] = useState<DraftRule | undefined>(undefined);
   const [removing, setRemoving] = useState<DraftRule | undefined>(undefined);
-  // After a removal, focus moves to the next row, or the previous one, or Add when none remain.
   const [focusAfter, setFocusAfter] = useState<string | null | undefined>(undefined);
   const addRef = useRef<HTMLDivElement>(null);
 

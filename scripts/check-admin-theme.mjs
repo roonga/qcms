@@ -114,12 +114,25 @@ export const NAMED_COLOURS = new Set(
 const COLOUR_DECLARATION =
   /(?<![\w-])(?:color|background|background-color|backgroundColor|border(?:-(?:top|right|bottom|left|block|inline)(?:-start|-end)?)?(?:-color)?|border(?:Top|Right|Bottom|Left)?Color|outline(?:-color)?|outlineColor|fill|stroke|box-shadow|boxShadow|text-shadow|textShadow|text-decoration(?:-color)?|caret-color|caretColor|accent-color|accentColor|column-rule(?:-color)?)\s*:\s*([^;{}\n]*)/gu;
 
+/** A custom property's value, CSS or a quoted key in an inline style, since any of them can carry a colour. */
+const CUSTOM_PROPERTY = /(?<![\w-])--[\w-]+["']?\s*:\s*([^;{}\n,]*)/gu;
+
+/** A Tailwind arbitrary value such as `bg-[red]`, whose bracket holds the literal itself. */
+const TAILWIND_ARBITRARY = /(?<![\w-])(?:[a-z]+-)+\[([a-z]+)\]/giu;
+
 export function namedColourKeywords(line) {
   const found = [];
-  for (const declaration of line.matchAll(COLOUR_DECLARATION)) {
-    for (const word of (declaration[1] ?? "").matchAll(/(?<![\w-])[a-z]+(?![\w-]|\()/giu)) {
+  const values = [
+    ...[...line.matchAll(COLOUR_DECLARATION)].map((hit) => hit[1] ?? ""),
+    ...[...line.matchAll(CUSTOM_PROPERTY)].map((hit) => hit[1] ?? ""),
+  ];
+  for (const value of values) {
+    for (const word of value.matchAll(/(?<![\w-])[a-z]+(?![\w-]|\()/giu)) {
       if (NAMED_COLOURS.has(word[0].toLowerCase())) found.push(word[0]);
     }
+  }
+  for (const hit of line.matchAll(TAILWIND_ARBITRARY)) {
+    if (NAMED_COLOURS.has((hit[1] ?? "").toLowerCase())) found.push(hit[0]);
   }
   return found;
 }
