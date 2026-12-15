@@ -1428,7 +1428,7 @@ describe("the erasure scope carries the selected environment's tombstone (issue 
     );
   });
 
-  it("gates the tombstone on the eraser's own environment, which is the route's check", async () => {
+  it("serves the tombstone where the per-environment grant check admits the caller", async () => {
     const there = await scope(testOnly, "test", erased);
     expect(there.status).toBe(200);
     expect(await there.json()).toHaveProperty("tombstone");

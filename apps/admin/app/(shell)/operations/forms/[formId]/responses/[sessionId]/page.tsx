@@ -9,6 +9,7 @@ import { ResponseActions } from "@/components/ops/response-actions";
 import { ResponseDetail } from "@/components/ops/response-detail";
 import { TombstoneCard } from "@/components/ops/tombstone-card";
 import { mayEraseResponses } from "@/lib/ops/erasure";
+import { lookUpTombstone } from "@/lib/ops/tombstone-lookup";
 import {
   answerFormatsForPins,
   labelsForPins,
@@ -22,13 +23,11 @@ import { t } from "@/lib/i18n/en";
 import { RESPONSE_HEADING_ID } from "@/lib/page-headings";
 import { getForm, getFormVersion } from "@/lib/server/forms";
 import { getQuestion } from "@/lib/server/questions";
-import { holdsEraserGrantAnywhere, type MyAccess } from "@/lib/membership/types";
+import { holdsEraserGrantAnywhere } from "@/lib/membership/types";
 import { secureCookies } from "@/lib/server/config";
 import { readMyAccess } from "@/lib/server/membership";
 import { formCellsHeld } from "@/lib/server/operations";
 import { erasureScope, getResponse, listErasures } from "@/lib/server/responses";
-import type { ErasureScope, Tombstone } from "@/lib/ops/types";
-import type { ApiResult } from "@/lib/server/api-result";
 import { shownEnvironment } from "@/lib/environment";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { requireAdminSession } from "@/lib/server/session";
@@ -83,7 +82,12 @@ export default async function ResponseDetailPage({
     // Consult tombstones before returning 404: an erased response remains evidence at its original URL.
     const tombstone =
       response.code === "RESPONSE_NOT_FOUND"
-        ? await findTombstone(session, formId, sessionId, { scope, mine })
+        ? await lookUpTombstone({
+            sessionId,
+            scope,
+            mine,
+            readLog: () => listErasures(session, formId),
+          })
         : undefined;
     if (response.code === "RESPONSE_NOT_FOUND" && tombstone === undefined) notFound();
     return (
@@ -167,24 +171,4 @@ async function resolveLabels(
     formats: answerFormatsForPins(pins, resolved),
     failed: false,
   };
-}
-
-/* An eraser reads the tombstone through the erase cell's scope read; the installation-wide log is asked only
-   by a Site administrator, the one caller it does not refuse. */
-async function findTombstone(
-  session: Awaited<ReturnType<typeof requireAdminSession>>,
-  formId: string,
-  sessionId: string,
-  held: {
-    readonly scope: ApiResult<ErasureScope> | undefined;
-    readonly mine: ApiResult<MyAccess>;
-  },
-): Promise<Tombstone | undefined> {
-  if (held.scope?.ok === true && held.scope.data.tombstone !== undefined) {
-    return held.scope.data.tombstone;
-  }
-  if (!held.mine.ok || !held.mine.data.installationAdmin) return undefined;
-  const erasures = await listErasures(session, formId);
-  if (!erasures.ok) return undefined;
-  return erasures.data.find((row) => row.sessionId === sessionId);
 }
