@@ -240,8 +240,8 @@ describe("the facts one builder turn sends", () => {
       corrections: Array.from({ length: corrections }, () => ({
         palette: "light",
         token: "primary",
-        from: "#000000",
-        to: "#ffffff",
+        from: MOVED_FROM,
+        to: MOVED_TO,
       })),
     });
 
