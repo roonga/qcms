@@ -33,7 +33,9 @@ import {
   listSuspendedGrantsForUser,
   listMemberWorkspacesForUser,
   listSiteAudit,
+  listSiteAuditActors,
   listWorkspaceAdministrators,
+  newestSignInLinkPurposes,
   listWorkspaceMembers,
   lockWorkspaceMembership,
   markHoldSuspended,
@@ -50,6 +52,7 @@ import {
   setRequireSecondApprover,
   suspendHold,
   suspensionPerformers,
+  suspensionPerformersFor,
   tryLockAccount,
   updateAccessGroup,
   writeAccessAuditRow,
@@ -276,18 +279,96 @@ function refuseLastAdministrator(
   if (administrators.filter((row) => row.counts).length <= 1) throw fail.lastAdministrator();
 }
 
+/**
+ * Which act a suspension answers to. The suspension records only its performer, so the act is
+ * read from the newest sign-in link the account was sent: a reset and a reactivation each issue
+ * one, and the newest is the act still owed a re-confirmation.
+ */
+function suspensionReason(purpose: string | undefined): "reset" | "reactivated" | null {
+  return purpose === "reset" || purpose === "reactivated" ? purpose : null;
+}
+
+/**
+ * Where a viewer stands against one suspended hold. `refused` is the route's own rule, kept
+ * here so `makeReconfirmHolderHandler` and the view it answers with cannot drift apart: the
+ * performer of the act is refused only while another administrator is left to do it instead.
+ */
+export function reconfirmStanding(input: {
+  readonly viewerId: string;
+  readonly subjectId: string;
+  readonly suspendedBy: string | null;
+  readonly performers: readonly string[];
+  readonly administrators: readonly string[];
+}): { readonly byPerformer: boolean; readonly refused: boolean } {
+  const byPerformer =
+    input.suspendedBy === input.viewerId || input.performers.includes(input.viewerId);
+  const others = input.administrators.filter(
+    (administrator) => administrator !== input.viewerId && administrator !== input.subjectId,
+  );
+  return { byPerformer, refused: byPerformer && others.length > 0 };
+}
+
+/** The workspace's active administrators, read at most once however many groups ask for them. */
+export function administratorsOnce(exec: Executor, workspaceId: string): AdministratorsRead {
+  let read: Promise<readonly string[]> | undefined;
+  return () => (read ??= listActiveAdministratorsFor(exec, workspaceId));
+}
+
+export type AdministratorsRead = () => Promise<readonly string[]>;
+
+async function reconfirmRefusals(
+  exec: Executor,
+  viewerId: string,
+  administrators: AdministratorsRead,
+  suspended: readonly { readonly userId: string; readonly suspendedBy: string | null }[],
+): Promise<ReadonlySet<string>> {
+  if (suspended.length === 0) return new Set();
+  const performers = await suspensionPerformersFor(
+    exec,
+    suspended.map((hold) => hold.userId),
+  );
+  const standing = await administrators();
+  const refused = new Set<string>();
+  for (const hold of suspended) {
+    const { refused: no } = reconfirmStanding({
+      viewerId,
+      subjectId: hold.userId,
+      suspendedBy: hold.suspendedBy,
+      performers: performers.get(hold.userId) ?? [],
+      administrators: standing,
+    });
+    if (no) refused.add(hold.userId);
+  }
+  return refused;
+}
+
 export async function groupView(
   exec: Executor,
   group: AccessGroupRow,
+  viewerId: string,
+  administrators: AdministratorsRead = administratorsOnce(exec, group.workspaceId),
 ): Promise<{
   teamId: string;
   name: string;
   roles: string[];
   environments: string[];
   externalGroupId: string | null;
-  holders: { userId: string; email: string; suspended: boolean }[];
+  holders: {
+    userId: string;
+    email: string;
+    suspended: boolean;
+    suspendedBy: string | null;
+    suspendedReason: "reset" | "reactivated" | null;
+    reconfirmRefused: boolean;
+  }[];
 }> {
   const holders = await listAccessGroupHolders(exec, group.teamId);
+  const suspended = holders.filter((holder) => holder.suspendedAt !== null);
+  const purposes = await newestSignInLinkPurposes(
+    exec,
+    suspended.map((holder) => holder.userId),
+  );
+  const refused = await reconfirmRefusals(exec, viewerId, administrators, suspended);
   return {
     teamId: group.teamId,
     name: group.name,
@@ -298,6 +379,10 @@ export async function groupView(
       userId: holder.userId,
       email: holder.email,
       suspended: holder.suspendedAt !== null,
+      suspendedBy: holder.suspendedAt === null ? null : holder.suspendedBy,
+      suspendedReason:
+        holder.suspendedAt === null ? null : suspensionReason(purposes.get(holder.userId)),
+      reconfirmRefused: refused.has(holder.userId),
     })),
   };
 }
@@ -641,11 +726,13 @@ export function makeListAccessGroupsHandler(
 ): RouteHandler<typeof listAccessGroupsRoute, ApiEnv> {
   return async (c) => {
     const workspaceId = c.req.valid("param").id;
+    const actor = principalOf(c);
     await workspaceOf(deps, workspaceId);
     const groups = await listAccessGroups(deps.databases.control, workspaceId);
+    const administrators = administratorsOnce(deps.databases.control, workspaceId);
     const views = [];
     for (const group of groups) {
-      views.push(await groupView(deps.databases.control, group));
+      views.push(await groupView(deps.databases.control, group, actor.userId, administrators));
     }
     return c.json({ workspaceId, groups: views }, 200);
   };
@@ -691,7 +778,7 @@ export function makeCreateAccessGroupHandler(
       await writeAgentStep(tx, site, created.teamId, deps.clock.now());
       return created;
     });
-    return c.json({ group: await groupView(exec, group) }, 201);
+    return c.json({ group: await groupView(exec, group, actor.userId) }, 201);
   };
 }
 
@@ -815,7 +902,7 @@ export function makeUpdateAccessGroupHandler(
       return { group: row, held: undefined };
     });
 
-    const group = await groupView(exec, outcome.group);
+    const group = await groupView(exec, outcome.group, actor.userId);
     if (outcome.held !== undefined) {
       return c.json({ group, request: requestView(outcome.held) }, 202);
     }
@@ -935,7 +1022,7 @@ export function makeAddHolderHandler(deps: Deps): RouteHandler<typeof addHolderR
       },
     );
 
-    const view = await groupView(exec, group.group);
+    const view = await groupView(exec, group.group, actor.userId);
     if (group.request !== undefined) {
       return c.json({ group: view, request: requestView(group.request) }, 202);
     }
@@ -1129,15 +1216,14 @@ export function makeReconfirmHolderHandler(
       if (hold === undefined) throw fail.notAHolder();
       if (hold.suspendedAt === null) throw fail.notSuspended();
 
-      const byPerformer =
-        hold.suspendedBy === actor.userId ||
-        (await suspensionPerformers(tx, userId)).includes(actor.userId);
-      if (byPerformer) {
-        const others = (await listActiveAdministratorsFor(tx, workspaceId)).filter(
-          (administrator) => administrator !== actor.userId && administrator !== userId,
-        );
-        if (others.length > 0) throw fail.reconfirmByPerformer();
-      }
+      const { byPerformer, refused } = reconfirmStanding({
+        viewerId: actor.userId,
+        subjectId: userId,
+        suspendedBy: hold.suspendedBy,
+        performers: await suspensionPerformers(tx, userId),
+        administrators: await listActiveAdministratorsFor(tx, workspaceId),
+      });
+      if (refused) throw fail.reconfirmByPerformer();
 
       await reconfirmHold(tx, teamId, userId);
       await liftHoldMarkers(tx, { userId, teamId, by: actor.userId, at: deps.clock.now() });
@@ -1153,7 +1239,7 @@ export function makeReconfirmHolderHandler(
       return held;
     });
 
-    return c.json({ group: await groupView(exec, group) }, 200);
+    return c.json({ group: await groupView(exec, group, actor.userId) }, 200);
   };
 }
 
@@ -1366,14 +1452,21 @@ export function makeSiteAuditHandler(deps: Deps): RouteHandler<typeof siteAuditR
     const { page, pageSize } = auditWindow(query);
 
     const exec = deps.databases.control;
-    const { rows, total } = await listSiteAudit(exec, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      ...(query.kind === undefined ? {} : { kind: query.kind }),
-    });
+    const [{ rows, total }, named] = await Promise.all([
+      listSiteAudit(exec, {
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
+        ...(query.kind === undefined ? {} : { kind: query.kind }),
+        ...(query.actor === undefined ? {} : { actor: query.actor }),
+        ...(query.workspaceId === undefined ? {} : { workspaceId: query.workspaceId }),
+      }),
+      listSiteAuditActors(exec, { limit: AUDIT_ACTORS_LIMIT }),
+    ]);
 
-    const actors = await findUsersByIds(exec, [...new Set(rows.map((row) => row.actor))]);
-    const addresses = new Map(actors.map((actor) => [actor.userId, actor.email]));
+    const accounts = await findUsersByIds(exec, [
+      ...new Set([...rows.map((row) => row.actor), ...named]),
+    ]);
+    const addresses = new Map(accounts.map((account) => [account.userId, account.email]));
 
     return c.json(
       {
@@ -1390,6 +1483,7 @@ export function makeSiteAuditHandler(deps: Deps): RouteHandler<typeof siteAuditR
         page,
         pageSize,
         total,
+        actors: named.map((actor) => ({ actor, actorEmail: addresses.get(actor) ?? null })),
       },
       200,
     );

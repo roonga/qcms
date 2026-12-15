@@ -12,6 +12,8 @@ import type {
   AuditPage,
   AuditRow,
   MyAccess,
+  SuspensionReason,
+  WorkspaceAdministrator,
   WorkspaceListItem,
   WorkspaceMember,
   WorkspaceSettings,
@@ -63,6 +65,18 @@ function strings(value: unknown): readonly string[] {
     : [];
 }
 
+// Absent where the caller administers nothing in that workspace, so read as undefined
+// rather than as a workspace with no administrator.
+function administrators(value: unknown): readonly WorkspaceAdministrator[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return rows(value).map((row) => ({
+    userId: str(row["userId"]),
+    email: str(row["email"]),
+    name: str(row["name"]),
+    counts: bool(row["counts"]),
+  }));
+}
+
 /** Share this request-only read between the page and its rail. */
 export const listWorkspaces: (
   session: AdminSession,
@@ -88,6 +102,7 @@ export const listWorkspaces: (
             : undefined,
         forms: typeof row["forms"] === "number" ? row["forms"] : undefined,
         questions: typeof row["questions"] === "number" ? row["questions"] : undefined,
+        administrators: administrators(row["administrators"]),
       })),
     };
   },
@@ -120,6 +135,11 @@ async function fetchMembers(
   };
 }
 
+// An unfamiliar reason reads as none: the tag then says suspended and nothing more.
+function suspensionReason(value: unknown): SuspensionReason | null {
+  return value === "reset" || value === "reactivated" ? value : null;
+}
+
 function parseGroup(row: Record<string, unknown>): AccessGroup {
   return {
     teamId: str(row["teamId"]),
@@ -131,6 +151,9 @@ function parseGroup(row: Record<string, unknown>): AccessGroup {
       userId: str(holder["userId"]),
       email: str(holder["email"]),
       suspended: bool(holder["suspended"]),
+      suspendedBy: strOrNull(holder["suspendedBy"]),
+      suspendedReason: suspensionReason(holder["suspendedReason"]),
+      reconfirmRefused: bool(holder["reconfirmRefused"]),
     })),
   };
 }
@@ -478,6 +501,7 @@ function parseWorkspace(value: unknown): WorkspaceListItem {
       typeof row["requireSecondApprover"] === "boolean" ? row["requireSecondApprover"] : undefined,
     forms: typeof row["forms"] === "number" ? row["forms"] : undefined,
     questions: typeof row["questions"] === "number" ? row["questions"] : undefined,
+    administrators: administrators(row["administrators"]),
   };
 }
 

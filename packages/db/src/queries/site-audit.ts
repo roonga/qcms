@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 import type { AccessAuditKind } from "../schema/control/access-audit.js";
 import { siteAudit, type SiteAuditKind } from "../schema/control/site-audit.js";
@@ -98,9 +98,19 @@ const siteAuditColumns = {
 /** Read the site audit, newest first. Only a Site administrator may call the route that reads it. */
 export async function listSiteAudit(
   exec: Executor,
-  options: { readonly limit?: number; readonly offset?: number; readonly kind?: string } = {},
+  options: {
+    readonly limit?: number;
+    readonly offset?: number;
+    readonly kind?: string;
+    readonly actor?: string;
+    readonly workspaceId?: string;
+  } = {},
 ): Promise<{ readonly rows: readonly SiteAuditRow[]; readonly total: number }> {
-  const where = options.kind === undefined ? undefined : eq(siteAudit.kind, options.kind);
+  const where = and(
+    options.kind === undefined ? undefined : eq(siteAudit.kind, options.kind),
+    options.actor === undefined ? undefined : eq(siteAudit.actor, options.actor),
+    options.workspaceId === undefined ? undefined : eq(siteAudit.workspaceId, options.workspaceId),
+  );
 
   const rows = await exec
     .select(siteAuditColumns)
@@ -116,4 +126,18 @@ export async function listSiteAudit(
     .where(where);
 
   return { rows, total: counted[0]?.total ?? 0 };
+}
+
+/** The accounts the site audit names, each once, most recently active first, at most `limit`. */
+export async function listSiteAuditActors(
+  exec: Executor,
+  options: { readonly limit?: number } = {},
+): Promise<readonly string[]> {
+  const rows = await exec
+    .select({ actor: siteAudit.actor })
+    .from(siteAudit)
+    .groupBy(siteAudit.actor)
+    .orderBy(desc(sql`max(${siteAudit.occurredAt})`), siteAudit.actor)
+    .limit(options.limit ?? 100);
+  return rows.map((row) => row.actor);
 }

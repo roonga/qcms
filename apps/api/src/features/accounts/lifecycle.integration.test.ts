@@ -6,6 +6,7 @@ import {
   disableAccount,
   findHoldSuspension,
   listAccessAudit,
+  listActiveAdministratorsFor,
   listSiteAudit,
   makeSiteAdministrator,
   newestSignInLinkPurpose,
@@ -404,18 +405,25 @@ async function suspendedBy(group: string, userId: string): Promise<string | null
   return hold?.suspendedAt === null ? null : hold?.suspendedBy;
 }
 
-/** Whether the administration list reports this hold as suspended. */
-async function holdSeen(group: string, userId: string): Promise<boolean | undefined> {
-  const response = await adminGet(
-    `/admin/workspaces/${workspaceId}/access-groups`,
-    workspaceAdminToken,
-  );
-  const body = (await response.json()) as {
-    groups: { teamId: string; holders: { userId: string; suspended: boolean }[] }[];
-  };
+interface HolderSeen {
+  userId: string;
+  suspended: boolean;
+  suspendedBy: string | null;
+  suspendedReason: string | null;
+  reconfirmRefused: boolean;
+}
+
+/** One hold as the administration list reports it to the caller holding `token`. */
+async function holderSeen(
+  group: string,
+  userId: string,
+  token = workspaceAdminToken,
+): Promise<HolderSeen | undefined> {
+  const response = await adminGet(`/admin/workspaces/${workspaceId}/access-groups`, token);
+  const body = (await response.json()) as { groups: { teamId: string; holders: HolderSeen[] }[] };
   return body.groups
     .find((entry) => entry.teamId === group)
-    ?.holders.find((holder) => holder.userId === userId)?.suspended;
+    ?.holders.find((holder) => holder.userId === userId);
 }
 
 async function memberStatusSeen(userId: string): Promise<string | undefined> {
@@ -707,8 +715,16 @@ describe("reactivating an account (criteria 64, 68, 69, 71)", () => {
         `subject=${person.userId} act=reactivate suspended=1`,
       ]);
 
-      expect(await holdSeen(viewersGroupId, person.userId)).toBe(true);
-      expect(await holdSeen(editorsGroupId, person.userId)).toBe(false);
+      expect(await holderSeen(viewersGroupId, person.userId)).toMatchObject({
+        suspended: true,
+        suspendedBy: siteAdminId,
+        suspendedReason: "reactivated",
+      });
+      expect(await holderSeen(editorsGroupId, person.userId)).toMatchObject({
+        suspended: false,
+        suspendedBy: null,
+        suspendedReason: null,
+      });
       expect(await memberStatusSeen(person.userId)).toBe("active");
 
       const confirmed = await reconfirm(workspaceAdminToken, viewersGroupId, person.userId);
@@ -1130,6 +1146,78 @@ describe("re-confirming a suspended membership (criteria 60, 61, 62, 63)", () =>
 
       const notSuspended = await reconfirm(secondSiteAdminToken, viewersGroupId, person.userId);
       expect(await errorCodeOf(notSuspended)).toBe("NOT_SUSPENDED");
+    },
+    FLOW_TIMEOUT_MS,
+  );
+
+  it(
+    "names the performer and the reset a suspension answers to",
+    async () => {
+      const person = await createAndClaim("reconfirm.reason@example.test");
+      await grant(viewersGroupId, person.userId);
+      const reset = await adminSend(
+        "POST",
+        `/admin/accounts/${person.userId}/reset`,
+        siteAdminToken,
+        { password: true, factor: false },
+      );
+      expect(reset.status, await reset.clone().text()).toBe(200);
+      expect(await holderSeen(viewersGroupId, person.userId)).toMatchObject({
+        suspended: true,
+        suspendedBy: siteAdminId,
+        suspendedReason: "reset",
+      });
+    },
+    FLOW_TIMEOUT_MS,
+  );
+
+  it(
+    "tells each administrator whether their own re-confirmation would be refused",
+    async () => {
+      const person = await createAndClaim("reconfirm.refused@example.test");
+      await grant(viewersGroupId, person.userId);
+      const reset = await adminSend(
+        "POST",
+        `/admin/accounts/${person.userId}/reset`,
+        siteAdminToken,
+        { password: false, factor: true },
+      );
+      expect(reset.status, await reset.clone().text()).toBe(200);
+
+      expect(await holderSeen(viewersGroupId, person.userId, siteAdminToken)).toMatchObject({
+        suspended: true,
+        suspendedBy: siteAdminId,
+        reconfirmRefused: true,
+      });
+      expect(await holderSeen(viewersGroupId, person.userId, secondSiteAdminToken)).toMatchObject({
+        suspended: true,
+        reconfirmRefused: false,
+      });
+
+      // With every other administrator out, the performer is the only one left to re-confirm,
+      // which the route allows and the list must report.
+      const others = (await listActiveAdministratorsFor(testDb.db, workspaceId)).filter(
+        (administrator) => administrator !== siteAdminId && administrator !== person.userId,
+      );
+      expect(others.length).toBeGreaterThan(0);
+      await testDb.db
+        .update(authUser)
+        .set({ disabledAt: new Date() })
+        .where(inArray(authUser.id, [...others]));
+      try {
+        expect(await holderSeen(viewersGroupId, person.userId, siteAdminToken)).toMatchObject({
+          suspended: true,
+          reconfirmRefused: false,
+        });
+      } finally {
+        await testDb.db
+          .update(authUser)
+          .set({ disabledAt: null })
+          .where(inArray(authUser.id, [...others]));
+      }
+
+      const byPerformer = await reconfirm(siteAdminToken, viewersGroupId, person.userId);
+      expect(await errorCodeOf(byPerformer)).toBe("RECONFIRM_BY_PERFORMER_REFUSED");
     },
     FLOW_TIMEOUT_MS,
   );

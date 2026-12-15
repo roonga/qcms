@@ -4,7 +4,9 @@ import {
   findAccountById,
   findAdminsByEmail,
   listAccountDirectory,
+  listWorkspacesForAccounts,
   newestSignInLink,
+  newestSignInLinkSending,
   SITE_ADMINISTRATOR_ROLE,
   writeSiteAuditRow,
   type AccountDirectoryRow,
@@ -122,9 +124,23 @@ export function makeListAccountsHandler(
       limit: pageSize,
       offset: (page - 1) * pageSize,
     });
+    // One read for the whole page: the list shows a Workspaces column, and a read per row
+    // would make the directory cost grow with it.
+    const byAccount = new Map<string, { workspaceId: string; name: string }[]>();
+    for (const row of await listWorkspacesForAccounts(
+      deps.databases.control,
+      rows.map((account) => account.userId),
+    )) {
+      const held = byAccount.get(row.userId) ?? [];
+      held.push({ workspaceId: row.workspaceId, name: row.workspaceName });
+      byAccount.set(row.userId, held);
+    }
     return c.json(
       {
-        accounts: rows.map(accountView),
+        accounts: rows.map((row) => ({
+          ...accountView(row),
+          workspaces: byAccount.get(row.userId) ?? [],
+        })),
         page,
         pageSize,
         total,
@@ -138,9 +154,20 @@ export function makeListAccountsHandler(
 export function makeAccountHandler(deps: Deps): RouteHandler<typeof accountRoute, ApiEnv> {
   return async (c) => {
     const { id } = c.req.valid("param");
-    const row = await findAccountById(deps.databases.control, id);
+    const exec = deps.databases.control;
+    const row = await findAccountById(exec, id);
     if (row === undefined) throw fail.notFound();
-    return c.json({ account: accountView(row) }, 200);
+    const sending = await newestSignInLinkSending(exec, id);
+    return c.json(
+      {
+        account: {
+          ...accountView(row),
+          linkSentAt: sending?.sentAt.toISOString() ?? null,
+          linkDelivery: sending?.delivery ?? null,
+        },
+      },
+      200,
+    );
   };
 }
 

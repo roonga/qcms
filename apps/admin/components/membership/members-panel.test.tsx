@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { isLastAdministrator, peopleRows } from "@/lib/membership/people";
+import { isLastAdministrator, peopleRows, type PersonRow } from "@/lib/membership/people";
 import type { AccessGroup, MembershipActionState, WorkspaceMember } from "@/lib/membership/types";
 import { WORKSPACE_ADMINISTRATION } from "@/lib/membership/workspace-views";
 
@@ -18,8 +18,22 @@ const VIEWERS: AccessGroup = {
   environments: ["prod"],
   externalGroupId: null,
   holders: [
-    { userId: "u_aiko", email: "aiko@qcms.test", suspended: true },
-    { userId: "u_me", email: "me@qcms.test", suspended: true },
+    {
+      userId: "u_aiko",
+      email: "aiko@qcms.test",
+      suspended: true,
+      suspendedBy: null,
+      suspendedReason: null,
+      reconfirmRefused: false,
+    },
+    {
+      userId: "u_me",
+      email: "me@qcms.test",
+      suspended: true,
+      suspendedBy: null,
+      suspendedReason: null,
+      reconfirmRefused: false,
+    },
   ],
 };
 
@@ -29,7 +43,16 @@ const AUTHORS: AccessGroup = {
   roles: ["forms.editor"],
   environments: [],
   externalGroupId: null,
-  holders: [{ userId: "u_aiko", email: "aiko@qcms.test", suspended: false }],
+  holders: [
+    {
+      userId: "u_aiko",
+      email: "aiko@qcms.test",
+      suspended: false,
+      suspendedBy: null,
+      suspendedReason: null,
+      reconfirmRefused: false,
+    },
+  ],
 };
 
 function member(userId: string, name: string, role = "member"): WorkspaceMember {
@@ -48,6 +71,33 @@ const ROWS = peopleRows(
   [VIEWERS, AUTHORS],
 );
 
+function performerRows(reconfirmRefused: boolean): readonly PersonRow[] {
+  return peopleRows(
+    [member("u_aiko", "Aiko Tanaka"), member("u_me", "Me", "forms.owner")],
+    [
+      {
+        ...VIEWERS,
+        holders: [
+          {
+            userId: "u_aiko",
+            email: "aiko@qcms.test",
+            suspended: true,
+            suspendedBy: "u_me",
+            suspendedReason: "reset",
+            reconfirmRefused,
+          },
+        ],
+      },
+      AUTHORS,
+    ],
+  );
+}
+
+/* This project carries no jest-dom, so a disabled control is read off the element itself. */
+function isOff(element: Element): boolean {
+  return element.hasAttribute("disabled") || element.getAttribute("aria-disabled") === "true";
+}
+
 function actions(): MembersActions {
   return {
     setRole: vi.fn(() => Promise.resolve(DONE)),
@@ -57,16 +107,16 @@ function actions(): MembersActions {
   };
 }
 
-function renderPanel(acts = actions()) {
+function renderPanel(acts = actions(), people: readonly PersonRow[] = ROWS) {
   render(
     <MembersPanel
       workspaceId="ws_1"
       workspaceName="Clinical"
       viewerId="u_me"
-      people={ROWS}
-      lastAdministrators={ROWS.filter((row) => isLastAdministrator(ROWS, row.userId)).map(
-        (row) => row.userId,
-      )}
+      people={people}
+      lastAdministrators={people
+        .filter((row) => isLastAdministrator(people, row.userId))
+        .map((row) => row.userId)}
       environments={["test", "prod"]}
       capabilities={WORKSPACE_ADMINISTRATION}
       filtered={false}
@@ -103,6 +153,34 @@ describe("Members", () => {
     );
     await user.click(screen.getByRole("button", { name: "Re-confirm" }));
     expect(acts.reconfirm).toHaveBeenCalledWith("ws_1", "tm_v", "u_aiko", "Aiko Tanaka");
+  });
+
+  it("refuses the performer while the API says another administrator could re-confirm", async () => {
+    const user = userEvent.setup();
+    renderPanel(actions(), performerRows(true));
+    await user.click(screen.getByRole("button", { name: "Open Aiko Tanaka" }));
+    const sheet = screen.getByTestId("qcms-person-sheet");
+    expect(
+      isOff(
+        within(sheet).getByRole("button", { name: "Re-confirm Aiko Tanaka in Response viewers" }),
+      ),
+    ).toBe(true);
+    expect(within(sheet).getByTestId("qcms-hold-reconfirm-blocked").textContent).toContain(
+      "another administrator re-confirms",
+    );
+  });
+
+  it("lets the performer re-confirm where the API leaves nobody else to do it", async () => {
+    const user = userEvent.setup();
+    renderPanel(actions(), performerRows(false));
+    await user.click(screen.getByRole("button", { name: "Open Aiko Tanaka" }));
+    const sheet = screen.getByTestId("qcms-person-sheet");
+    expect(
+      isOff(
+        within(sheet).getByRole("button", { name: "Re-confirm Aiko Tanaka in Response viewers" }),
+      ),
+    ).toBe(false);
+    expect(within(sheet).queryByTestId("qcms-hold-reconfirm-blocked")).toBeNull();
   });
 
   it("hides Re-confirm from the membership's own subject", async () => {

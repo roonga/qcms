@@ -2796,6 +2796,32 @@
             "type": "integer",
             "minimum": 0,
             "example": 17
+          },
+          "administrators": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "counts": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "userId",
+                "email",
+                "name",
+                "counts"
+              ]
+            }
           }
         },
         "required": [
@@ -4540,12 +4566,31 @@
                       },
                       "suspended": {
                         "type": "boolean"
+                      },
+                      "suspendedBy": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "suspendedReason": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                          "reset",
+                          "reactivated",
+                          null
+                        ]
+                      },
+                      "reconfirmRefused": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
                       "userId",
                       "email",
-                      "suspended"
+                      "suspended",
+                      "suspendedBy",
+                      "suspendedReason",
+                      "reconfirmRefused"
                     ]
                   }
                 }
@@ -4607,12 +4652,31 @@
                     },
                     "suspended": {
                       "type": "boolean"
+                    },
+                    "suspendedBy": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "suspendedReason": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "reset",
+                        "reactivated",
+                        null
+                      ]
+                    },
+                    "reconfirmRefused": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "userId",
                     "email",
-                    "suspended"
+                    "suspended",
+                    "suspendedBy",
+                    "suspendedReason",
+                    "reconfirmRefused"
                   ]
                 }
               }
@@ -4719,12 +4783,31 @@
                     },
                     "suspended": {
                       "type": "boolean"
+                    },
+                    "suspendedBy": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "suspendedReason": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "reset",
+                        "reactivated",
+                        null
+                      ]
+                    },
+                    "reconfirmRefused": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "userId",
                     "email",
-                    "suspended"
+                    "suspended",
+                    "suspendedBy",
+                    "suspendedReason",
+                    "reconfirmRefused"
                   ]
                 }
               }
@@ -5092,13 +5175,33 @@
           },
           "total": {
             "type": "integer"
+          },
+          "actors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "actor": {
+                  "type": "string"
+                },
+                "actorEmail": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "actor",
+                "actorEmail"
+              ]
+            }
           }
         },
         "required": [
           "rows",
           "page",
           "pageSize",
-          "total"
+          "total",
+          "actors"
         ]
       },
       "AgentAuditListResponse": {
@@ -5197,7 +5300,7 @@
           "accounts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AccountView"
+              "$ref": "#/components/schemas/AccountListItem"
             }
           },
           "page": {
@@ -5224,6 +5327,39 @@
           "pageSize",
           "total",
           "mailConfigured"
+        ]
+      },
+      "AccountListItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AccountView"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "workspaces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "workspaceId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "workspaceId",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "workspaces"
+            ]
+          }
         ]
       },
       "AccountView": {
@@ -5330,11 +5466,42 @@
         "type": "object",
         "properties": {
           "account": {
-            "$ref": "#/components/schemas/AccountView"
+            "$ref": "#/components/schemas/AccountDetailView"
           }
         },
         "required": [
           "account"
+        ]
+      },
+      "AccountDetailView": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AccountView"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "linkSentAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "linkDelivery": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "pending",
+                  "sent",
+                  "undeliverable",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "linkSentAt",
+              "linkDelivery"
+            ]
+          }
         ]
       },
       "SignInLinkResponse": {
@@ -13233,6 +13400,26 @@
           },
           {
             "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "actor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "workspaceId",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string"
             },
             "required": false,
@@ -14344,7 +14531,7 @@
     "/admin/approval-requests": {
       "get": {
         "summary": "Site and workspace approval requests (Site administrator)",
-        "description": "Newest first, fifty to a page, filterable by scope and status.",
+        "description": "Newest first, fifty to a page, filterable by scope, status and kind.",
         "tags": [
           "site-administrators"
         ],
@@ -14381,6 +14568,23 @@
             },
             "required": false,
             "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "promote",
+                "demote",
+                "disable",
+                "reset",
+                "self-grant",
+                "second-approval-off",
+                "move-form"
+              ]
+            },
+            "required": false,
+            "name": "kind",
             "in": "query"
           },
           {

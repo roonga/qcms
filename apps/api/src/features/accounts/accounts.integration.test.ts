@@ -1117,6 +1117,51 @@ describe("the directory (criterion 57)", { timeout: CLAIM_TIMEOUT_MS }, () => {
     expect(await errorCodeOf(missing)).toBe("ACCOUNT_NOT_FOUND");
   });
 
+  it("names each account's workspaces, and an empty list for one that holds nothing", async () => {
+    const holder = await createAccount("workspaces.column@example.test");
+    const added = await adminPost(
+      `/admin/workspaces/${workspaceId}/access-groups/${editorGroupId}/holders`,
+      siteAdminToken,
+      { userId: holder.userId },
+    );
+    expect(added.status, await added.clone().text()).toBe(201);
+    const [workspace] = (
+      (await (await adminGet("/admin/workspaces", siteAdminToken)).json()) as {
+        workspaces: { workspaceId: string; name: string }[];
+      }
+    ).workspaces.filter((entry) => entry.workspaceId === workspaceId);
+
+    const listed = await adminGet("/admin/accounts?q=workspaces.column@", siteAdminToken);
+    expect(listed.status, await listed.clone().text()).toBe(200);
+    const { accounts } = (await listed.json()) as {
+      accounts: { userId: string; workspaces: { workspaceId: string; name: string }[] }[];
+    };
+    expect(accounts[0]?.userId).toBe(holder.userId);
+    expect(accounts[0]?.workspaces).toEqual([{ workspaceId, name: workspace?.name ?? "" }]);
+
+    const alone = await createAccount("no.workspace.column@example.test");
+    const empty = (await (
+      await adminGet("/admin/accounts?q=no.workspace.column@", siteAdminToken)
+    ).json()) as { accounts: { userId: string; workspaces: unknown[] }[] };
+    expect(empty.accounts[0]?.userId).toBe(alone.userId);
+    expect(empty.accounts[0]?.workspaces).toEqual([]);
+  });
+
+  it("reads when the newest sign-in link went out, and the directory row never carries it", async () => {
+    const target = await createAccount("link.sent@example.test");
+    const { account } = (await (
+      await adminGet(`/admin/accounts/${target.userId}`, siteAdminToken)
+    ).json()) as { account: { linkSentAt: string | null; linkDelivery: string | null } };
+    expect(account.linkSentAt).not.toBeNull();
+    expect(new Date(account.linkSentAt ?? "").getTime()).not.toBeNaN();
+    expect(["pending", "sent", "undeliverable"]).toContain(account.linkDelivery);
+
+    const { accounts } = (await (
+      await adminGet("/admin/accounts?q=link.sent@", siteAdminToken)
+    ).json()) as { accounts: Record<string, unknown>[] };
+    expect(accounts[0]).not.toHaveProperty("linkSentAt");
+  });
+
   it("refuses a page window that is not a positive integer, or is past the last page", async () => {
     expect((await adminGet("/admin/accounts?page=0", siteAdminToken)).status).toBe(400);
     expect((await adminGet("/admin/accounts?page=10001", siteAdminToken)).status).toBe(400);

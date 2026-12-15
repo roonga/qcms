@@ -207,6 +207,20 @@ export const WorkspaceView = z
     requireSecondApprover: z.boolean().optional(),
     forms: z.number().int().nonnegative().optional().openapi({ example: 2 }),
     questions: z.number().int().nonnegative().optional().openapi({ example: 17 }),
+    /**
+     * This workspace's Workspace administrators. `counts` is false for a disabled or
+     * unclaimed one, which administers nothing and satisfies no guard.
+     */
+    administrators: z
+      .array(
+        z.object({
+          userId: z.string(),
+          email: z.string(),
+          name: z.string(),
+          counts: z.boolean(),
+        }),
+      )
+      .optional(),
   })
   .openapi("WorkspaceView");
 

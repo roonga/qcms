@@ -1720,6 +1720,7 @@ interface SiteAuditBody {
     detail: string | null;
   }[];
   total: number;
+  actors: { actor: string; actorEmail: string | null }[];
 }
 
 describe("the site audit (criteria 111 and 113)", () => {
@@ -1777,11 +1778,60 @@ describe("the site audit (criteria 111 and 113)", () => {
     expect((await send("GET", "/site-audit?kind=read")).status).toBe(400);
   });
 
+  it("filters on the person, and names the audit's accounts for that filter", async () => {
+    const res = await send("GET", `/site-audit?actor=${ownerId}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = (await res.json()) as SiteAuditBody;
+    expect(body.rows.length).toBeGreaterThan(0);
+    expect(body.rows.every((row) => row.actor === ownerId)).toBe(true);
+    // The choices name the whole audit, not this narrowed page, so the filter can be widened.
+    expect(body.actors.map((entry) => entry.actor)).toContain(ownerId);
+    expect(body.actors.find((entry) => entry.actor === ownerId)?.actorEmail).not.toBeNull();
+
+    const none = (await (
+      await send("GET", "/site-audit?actor=usr_nobody")
+    ).json()) as SiteAuditBody;
+    expect(none.rows).toEqual([]);
+    expect(none.total).toBe(0);
+    expect(none.actors.map((entry) => entry.actor)).toContain(ownerId);
+  });
+
+  it("filters on the workspace a mirrored act reached", async () => {
+    const whole = (await (await send("GET", "/site-audit")).json()) as SiteAuditBody;
+    const res = await send("GET", `/site-audit?workspaceId=${SEED_WORKSPACE_ID}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = (await res.json()) as SiteAuditBody;
+    expect(body.rows.length).toBeGreaterThan(0);
+    expect(body.rows.every((row) => row.workspaceId === SEED_WORKSPACE_ID)).toBe(true);
+    expect(body.total).toBeLessThan(whole.total);
+  });
+
+  it("pages a filtered read stably, each page its own slice of one total", async () => {
+    const all = (await (
+      await send("GET", `/site-audit?actor=${ownerId}&pageSize=50`)
+    ).json()) as SiteAuditBody;
+    expect(all.rows.length).toBeGreaterThan(1);
+    const pages = Math.min(all.rows.length, 5);
+    const ids: string[] = [];
+    for (let page = 1; page <= pages; page += 1) {
+      const slice = (await (
+        await send("GET", `/site-audit?actor=${ownerId}&pageSize=1&page=${String(page)}`)
+      ).json()) as SiteAuditBody;
+      expect(slice.total, `page ${String(page)}`).toBe(all.total);
+      expect(slice.rows, `page ${String(page)}`).toHaveLength(1);
+      ids.push(slice.rows[0]?.id ?? "");
+    }
+    expect(ids).toEqual(all.rows.slice(0, pages).map((row) => row.id));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("refuses a Workspace administrator and a caller with no grant at all", async () => {
     for (const token of [workspaceOwnerToken, editorToken, nobodyToken]) {
-      const res = await as(token, "GET", "/site-audit");
-      expect(res.status).toBe(403);
-      expect((await res.json()) as ErrorBody).toMatchObject({ error: { code: "FORBIDDEN" } });
+      for (const query of ["", `?actor=${ownerId}`, `?workspaceId=${SEED_WORKSPACE_ID}`]) {
+        const res = await as(token, "GET", `/site-audit${query}`);
+        expect(res.status, query).toBe(403);
+        expect((await res.json()) as ErrorBody).toMatchObject({ error: { code: "FORBIDDEN" } });
+      }
     }
   });
 

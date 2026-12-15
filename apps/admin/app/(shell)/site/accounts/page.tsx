@@ -8,6 +8,7 @@ import { Alert } from "@/components/kit";
 import { AccountFilterFields } from "@/components/site/site-filters";
 import { AccountStatusTag, loadSiteScreen } from "@/components/site/site-screen";
 import { t } from "@/lib/i18n/en";
+import { formatList } from "@/lib/i18n/format";
 import { pageMetadata } from "@/lib/page-title";
 import { listAccounts } from "@/lib/server/accounts";
 import { appLocale } from "@/lib/server/config";
@@ -31,6 +32,7 @@ export default async function AccountsPage({
   if (screen.kind === "denied") return screen.element;
   const filters = readAccountFilters(await searchParams);
   const result = await listAccounts(screen.session, filters);
+  const locale = appLocale();
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -71,6 +73,9 @@ export default async function AccountsPage({
                   <th scope="col">{t("site.accounts.column.name")}</th>
                   <th scope="col">{t("site.accounts.column.email")}</th>
                   <th scope="col">{t("site.accounts.column.status")}</th>
+                  <th scope="col" className="qcms-cell--drop">
+                    {t("site.accounts.column.workspaces")}
+                  </th>
                   <th scope="col">{t("site.accounts.column.siteAdministrator")}</th>
                 </tr>
               </thead>
@@ -86,6 +91,14 @@ export default async function AccountsPage({
                     <td>
                       <AccountStatusTag status={account.status} />
                     </td>
+                    <td className="qcms-cell--drop" data-testid="qcms-accounts-workspaces">
+                      {account.workspaces.length === 0
+                        ? t("site.accounts.noWorkspace")
+                        : formatList(
+                            account.workspaces.map((workspace) => workspace.name),
+                            locale,
+                          )}
+                    </td>
                     <td>{account.siteAdministrator ? t("site.accounts.yes") : ""}</td>
                   </tr>
                 ))}
@@ -96,7 +109,7 @@ export default async function AccountsPage({
             page={result.data.page}
             pageSize={result.data.pageSize}
             total={result.data.total}
-            locale={appLocale()}
+            locale={locale}
             pageHref={(page) => accountsPageHref(filters, page)}
           />
         </>

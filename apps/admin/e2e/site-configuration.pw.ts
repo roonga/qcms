@@ -5,9 +5,14 @@ import { readFixtures } from "../../portal/e2e/support/fixtures.js";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 import { API_BASE_URL, FIXED_INTERNAL_TOKEN } from "../../portal/e2e/support/harness-config.js";
 
-import { createTestAdmin, TEST_PASSWORD, uniqueAdminEmail } from "./support/admin-account.js";
+import {
+  createTestAdmin,
+  signInLinkFor,
+  TEST_PASSWORD,
+  uniqueAdminEmail,
+} from "./support/admin-account.js";
 import { enrollNewAdmin, freshTotpCode, signInWithTotp } from "./support/flow.js";
-import { openRail } from "./support/forms.js";
+import { chooseOption, openRail } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 
 // Other specs add Site administrators to the same database, so every promotion here is held:
@@ -62,6 +67,14 @@ async function stepUp(dialog: Locator, password: string, secret: string): Promis
 
 async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
+  await waitForHydration(page);
+}
+
+// Apply is a document navigation, so hydration is read on the page it lands on.
+async function applyFilters(page: Page): Promise<void> {
+  const before = page.url();
+  await page.getByTestId("qcms-list-filters").getByRole("button", { name: "Apply" }).click();
+  await page.waitForURL((url) => url.toString() !== before);
   await waitForHydration(page);
 }
 
@@ -367,6 +380,65 @@ test("a Workspace administrator's switch-off is held for an approver", async ({ 
   await expect(page.getByTestId("qcms-second-approval-held")).toContainText(
     "waiting for an Approver",
   );
+});
+
+test("every site list carries its new column, and its filters narrow on the address", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, VIEWER, viewerSecret);
+
+  await open(page, "/site/workspaces");
+  const workspaceRow = main(page).getByRole("row", { name: new RegExp(WORKSPACE_NAME, "u") });
+  await expect(workspaceRow.getByTestId("qcms-all-workspaces-administrators")).toContainText(
+    "Workspace Owner",
+  );
+
+  await open(page, `/site/accounts?q=${encodeURIComponent(WORKSPACE_ADMIN)}`);
+  await expect(main(page).getByTestId("qcms-accounts-workspaces")).toContainText(WORKSPACE_NAME);
+  const [seeded] = await query<{ name: string }>(
+    `select o.name from control."organization" o
+       join control."member" m on m."organizationId" = o.id
+       join control."user" u on u.id = m."userId"
+      where u.email = $1`,
+    [PROMOTEE],
+  );
+  expect(seeded?.name, "the harness seeds every account into one workspace").toBeTruthy();
+  await open(page, `/site/accounts?q=${encodeURIComponent(PROMOTEE)}`);
+  await expect(main(page).getByTestId("qcms-accounts-workspaces")).toHaveText(seeded?.name ?? "");
+
+  // This harness relays no mail, so the link the account would have been emailed is issued here.
+  await signInLinkFor(UNCLAIMED);
+  await open(page, `/site/accounts/${await userIdOf(UNCLAIMED)}`);
+  const sent = main(page).getByTestId("qcms-account-link-sent");
+  await expect(sent).toContainText("Link sent");
+  await expect(sent.locator("time")).toHaveAttribute("datetime", /\d{4}-\d{2}-\d{2}/u);
+
+  const filters = page.getByTestId("qcms-list-filters");
+  await open(page, "/site/approval-requests?status=all");
+  await chooseOption(filters, "Act", "Make Site administrator");
+  await applyFilters(page);
+  await expect(page).toHaveURL(/[?&]kind=promote\b/u);
+  const requests = page.getByTestId("qcms-approval-requests");
+  await expect(requests).toContainText("a Site administrator.");
+  await expect(requests).not.toContainText("Second approval off");
+
+  await open(page, "/site/audit");
+  await chooseOption(filters, "Person", VIEWER);
+  await applyFilters(page);
+  await expect(page).toHaveURL(/[?&]actor=/u);
+  const audit = page.getByTestId("qcms-site-audit-table");
+  await expect(audit.getByRole("listitem").first()).toContainText("Site Viewer");
+  await expect(audit).not.toContainText("Site Approver approved");
+
+  await open(page, "/site/audit");
+  await chooseOption(filters, "Workspace", WORKSPACE_NAME);
+  await applyFilters(page);
+  await expect(page).toHaveURL(/[?&]workspaceId=/u);
+  await expect(
+    page.getByTestId("qcms-site-audit-table").getByRole("listitem").first(),
+  ).toContainText(`Also in ${WORKSPACE_NAME}`);
+  await expect(page.getByTestId("qcms-list-filters-count")).toContainText("1 active");
 });
 
 test("a pending workspace request shows in its workspace's Requests row and under Approval requests", async ({

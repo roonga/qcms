@@ -2,12 +2,16 @@ import { cache } from "react";
 
 import {
   accountDirectoryQuery,
+  LINK_DELIVERIES,
   parseAccountStatus,
   type Account,
+  type AccountDetail,
   type AccountFilters,
   type AccountHoldings,
+  type AccountListRow,
   type AccountPage,
   type HeldGroup,
+  type LinkDelivery,
   type ResetChoice,
 } from "../site/accounts.ts";
 
@@ -44,6 +48,21 @@ export function parseAccount(value: unknown): Account {
   };
 }
 
+function parseListRow(value: unknown): AccountListRow {
+  const row = record(value);
+  return {
+    ...parseAccount(row),
+    workspaces: rows(row["workspaces"]).map((workspace) => ({
+      workspaceId: str(workspace["workspaceId"]),
+      name: str(workspace["name"]),
+    })),
+  };
+}
+
+function linkDelivery(value: unknown): LinkDelivery | null {
+  return LINK_DELIVERIES.find((entry) => entry === value) ?? null;
+}
+
 function parseGroup(row: Record<string, unknown>): HeldGroup {
   return {
     workspaceId: str(row["workspaceId"]),
@@ -72,7 +91,7 @@ export async function listAccounts(
   return {
     ok: true,
     data: {
-      accounts: rows(result.data["accounts"]).map(parseAccount),
+      accounts: rows(result.data["accounts"]).map(parseListRow),
       page: num(result.data["page"], filters.page),
       pageSize: num(result.data["pageSize"], 1),
       total: num(result.data["total"], 0),
@@ -101,14 +120,26 @@ export async function countActiveSiteAdministrators(
 }
 
 /** Shared by the account page and its rail within one request. */
-export const readAccount: (session: AdminSession, userId: string) => Promise<ApiResult<Account>> =
-  cache(async (session: AdminSession, userId: string): Promise<ApiResult<Account>> => {
+export const readAccount: (
+  session: AdminSession,
+  userId: string,
+) => Promise<ApiResult<AccountDetail>> = cache(
+  async (session: AdminSession, userId: string): Promise<ApiResult<AccountDetail>> => {
     const result = await readResult<Record<string, unknown>>(
       await adminApiFetch(session, accountPath(userId)),
     );
     if (!result.ok) return result;
-    return { ok: true, data: parseAccount(result.data["account"]) };
-  });
+    const account = record(result.data["account"]);
+    return {
+      ok: true,
+      data: {
+        ...parseAccount(account),
+        linkSentAt: typeof account["linkSentAt"] === "string" ? account["linkSentAt"] : null,
+        linkDelivery: linkDelivery(account["linkDelivery"]),
+      },
+    };
+  },
+);
 
 export async function readHoldings(
   session: AdminSession,

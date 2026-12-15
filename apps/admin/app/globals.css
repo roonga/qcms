@@ -1663,6 +1663,17 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   }
 }
 
+/* A hold's sentences take the whole row below compact width, so its acts wrap beneath them. */
+.qcms-holdrow__lines {
+  min-inline-size: 0;
+  flex-basis: 100%;
+}
+@variant compact {
+  .qcms-holdrow__lines {
+    flex: 1 1 0%;
+  }
+}
+
 .qcms-empty {
   display: flex;
   flex-direction: column;

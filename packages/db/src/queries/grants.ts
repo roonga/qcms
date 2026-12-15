@@ -315,6 +315,8 @@ export interface AccessGroupHolderRow {
   readonly createdAt: Date;
   /** Set while a credential reset or a reactivation holds the grant until re-confirmed. */
   readonly suspendedAt: Date | null;
+  /** The account that performed that act. */
+  readonly suspendedBy: string | null;
 }
 
 /** Who holds one access group's grant. */
@@ -329,6 +331,7 @@ export async function listAccessGroupHolders(
       name: authUser.name,
       createdAt: authTeamMember.createdAt,
       suspendedAt: authTeamMember.suspendedAt,
+      suspendedBy: authTeamMember.suspendedBy,
     })
     .from(authTeamMember)
     .innerJoin(authUser, eq(authUser.id, authTeamMember.userId))
@@ -479,6 +482,41 @@ export async function listWorkspaceAdministrators(
     .where(and(eq(authMember.organizationId, workspaceId), eq(authMember.role, OWNER_MEMBER_ROLE)))
     .orderBy(asc(authMember.userId));
   return rows;
+}
+
+/** One workspace's Workspace administrator, named, as a list read reports it. */
+export interface NamedWorkspaceAdministratorRow extends WorkspaceAdministratorRow {
+  readonly workspaceId: string;
+  readonly email: string;
+  readonly name: string;
+}
+
+/**
+ * {@link listWorkspaceAdministrators} for several workspaces at once, with each account's
+ * address and display name, so a list screen reads a person rather than an id.
+ */
+export async function listWorkspaceAdministratorsFor(
+  exec: Executor,
+  workspaceIds: readonly string[],
+): Promise<readonly NamedWorkspaceAdministratorRow[]> {
+  if (workspaceIds.length === 0) return [];
+  return exec
+    .select({
+      workspaceId: authMember.organizationId,
+      userId: authMember.userId,
+      email: authUser.email,
+      name: authUser.name,
+      counts: sql<boolean>`${authUser.disabledAt} is null and ${authUser.claimedAt} is not null`,
+    })
+    .from(authMember)
+    .innerJoin(authUser, eq(authUser.id, authMember.userId))
+    .where(
+      and(
+        inArray(authMember.organizationId, [...workspaceIds]),
+        eq(authMember.role, OWNER_MEMBER_ROLE),
+      ),
+    )
+    .orderBy(asc(authMember.organizationId), asc(authUser.email));
 }
 
 /**

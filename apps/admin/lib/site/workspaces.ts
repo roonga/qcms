@@ -1,6 +1,7 @@
 import { t, type MessageKey } from "../i18n/en.ts";
 import { formatList } from "../i18n/format.ts";
 import { needsEnvironments, roleName } from "../membership/access-group-form.ts";
+import type { WorkspaceAdministrator } from "../membership/types.ts";
 
 /** The workspaces list and New workspace are Site configuration screens, so their addresses sit under it. */
 export const WORKSPACES_LIST_PATH = "/site/workspaces";
@@ -46,6 +47,27 @@ export function slugCandidates(name: string): readonly string[] {
     candidates.push(`${stem}${suffix}`);
   }
   return candidates;
+}
+
+/**
+ * Empty where the caller administers nothing in the workspace, so the column claims no
+ * knowledge it was not given.
+ */
+export function administratorNames(
+  administrators: readonly WorkspaceAdministrator[] | undefined,
+  locale: string,
+): string {
+  if (administrators === undefined) return "";
+  if (administrators.length === 0) return t("membership.allWorkspaces.noAdministrator");
+  return formatList(
+    administrators.map((entry) => {
+      const person = entry.name === "" ? entry.email : entry.name;
+      return entry.counts
+        ? person
+        : t("membership.allWorkspaces.administratorNotActive", { person });
+    }),
+    locale,
+  );
 }
 
 export interface StarterGroup {

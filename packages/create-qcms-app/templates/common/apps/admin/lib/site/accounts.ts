@@ -20,8 +20,28 @@ export interface Account {
   readonly status: AccountStatus;
 }
 
+/** One workspace an account belongs to, by membership or by a group it holds. */
+export interface AccountWorkspace {
+  readonly workspaceId: string;
+  readonly name: string;
+}
+
+/** A directory row: the account plus the workspaces its Workspaces column names. */
+export interface AccountListRow extends Account {
+  readonly workspaces: readonly AccountWorkspace[];
+}
+
+/** What one account read adds to the directory row: the sign-in link it was last sent. */
+export interface AccountDetail extends Account {
+  readonly linkSentAt: string | null;
+  readonly linkDelivery: LinkDelivery | null;
+}
+
+export const LINK_DELIVERIES = ["pending", "sent", "undeliverable"] as const;
+export type LinkDelivery = (typeof LINK_DELIVERIES)[number];
+
 export interface AccountPage {
-  readonly accounts: readonly Account[];
+  readonly accounts: readonly AccountListRow[];
   readonly page: number;
   readonly pageSize: number;
   readonly total: number;

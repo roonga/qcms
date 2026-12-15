@@ -159,6 +159,10 @@ export async function readSiteAudit(
       page: num(result.data["page"], filters.page),
       pageSize: num(result.data["pageSize"], 1),
       total: num(result.data["total"], 0),
+      actors: rows(result.data["actors"]).map((row) => ({
+        actor: str(row["actor"]),
+        actorEmail: strOrNull(row["actorEmail"]),
+      })),
     },
   };
 }

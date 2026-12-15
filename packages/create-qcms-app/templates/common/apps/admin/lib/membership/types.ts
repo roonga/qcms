@@ -12,6 +12,16 @@ export interface WorkspaceListItem {
   readonly requireSecondApprover: boolean | undefined;
   readonly forms: number | undefined;
   readonly questions: number | undefined;
+  /** Administration too, so absent rather than empty where the caller administers nothing there. */
+  readonly administrators: readonly WorkspaceAdministrator[] | undefined;
+}
+
+export interface WorkspaceAdministrator {
+  readonly userId: string;
+  readonly email: string;
+  readonly name: string;
+  /** Active and claimed; a disabled or unclaimed administrator administers nothing. */
+  readonly counts: boolean;
 }
 
 /** The account's own state, as the members list reports it. */
@@ -27,11 +37,18 @@ export interface WorkspaceMember {
   readonly groups: readonly string[];
 }
 
+export type SuspensionReason = "reset" | "reactivated";
+
 export interface AccessGroupHolder {
   readonly userId: string;
   readonly email: string;
-  /** Held until another administrator re-confirms it, so it grants nothing yet. */
+  /** Held until an administrator re-confirms it, so it grants nothing yet. */
   readonly suspended: boolean;
+  /** Who performed that act. */
+  readonly suspendedBy: string | null;
+  readonly suspendedReason: SuspensionReason | null;
+  /** Whether the route would refuse this viewer's re-confirmation, as the API judged it. */
+  readonly reconfirmRefused: boolean;
 }
 
 export interface AccessGroup {

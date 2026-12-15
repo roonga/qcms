@@ -11,6 +11,7 @@ import {
   roleBlockText,
 } from "./administrators.ts";
 import {
+  approvalKindLabel,
   approvalRequestsHref,
   approvalRequestsQuery,
   decisionControl,
@@ -18,8 +19,13 @@ import {
   requestSentence,
   type SiteApprovalRequest,
 } from "./approvals.ts";
-import { readSiteAuditFilters, siteAuditHref } from "./audit.ts";
-import { slugCandidates, starterEnvironments, workspaceSlugFrom } from "./workspaces.ts";
+import { readSiteAuditFilters, siteAuditHref, siteAuditQuery } from "./audit.ts";
+import {
+  administratorNames,
+  slugCandidates,
+  starterEnvironments,
+  workspaceSlugFrom,
+} from "./workspaces.ts";
 
 const account = (overrides: Partial<Account>): Account => ({
   userId: "usr_a",
@@ -148,14 +154,68 @@ describe("approval request decisions", () => {
     );
     expect(readApprovalFilters({ status: "bogus" }).status).toBe("pending");
   });
+
+  it("narrows to one act, and never asks for the kind decided on a form", () => {
+    const held = readApprovalFilters({ kind: "second-approval-off" });
+    expect(held).toMatchObject({ kind: "second-approval-off", activeCount: 1 });
+    expect(approvalRequestsQuery(held)).toBe("?status=pending&kind=second-approval-off");
+    expect(approvalRequestsHref(held, 2)).toBe(
+      "/site/approval-requests?kind=second-approval-off&page=2",
+    );
+    expect(readApprovalFilters({ kind: "draft-publish" }).kind).toBeUndefined();
+    expect(readApprovalFilters({ kind: "nope" })).toMatchObject({
+      kind: undefined,
+      activeCount: 0,
+    });
+    expect(approvalKindLabel("self-grant")).toBe(t("site.requests.kind.selfGrant"));
+  });
 });
 
 describe("site audit rows", () => {
   it("filters by kind and pages", () => {
     const filters = readSiteAuditFilters({ kind: "approval", page: "2" });
-    expect(filters).toEqual({ kind: "approval", page: 2, activeCount: 1 });
+    expect(filters).toMatchObject({ kind: "approval", page: 2, activeCount: 1 });
     expect(siteAuditHref(filters, 3)).toBe("/site/audit?kind=approval&page=3");
     expect(readSiteAuditFilters({ kind: "nope" }).kind).toBeUndefined();
+  });
+
+  it("narrows by person and by workspace, and carries both across pages", () => {
+    const filters = readSiteAuditFilters({
+      kind: "workspace",
+      actor: " usr_aiko ",
+      workspaceId: "org_1",
+    });
+    expect(filters).toMatchObject({ actor: "usr_aiko", workspaceId: "org_1", activeCount: 3 });
+    expect(siteAuditQuery(filters)).toBe(
+      "?kind=workspace&actor=usr_aiko&workspaceId=org_1&pageSize=25",
+    );
+    expect(siteAuditHref(filters, 2)).toBe(
+      "/site/audit?kind=workspace&actor=usr_aiko&workspaceId=org_1&page=2",
+    );
+    expect(readSiteAuditFilters({ actor: "   " }).actor).toBeUndefined();
+    expect(readSiteAuditFilters({ actor: "x".repeat(400) }).actor).toHaveLength(200);
+  });
+});
+
+describe("the Workspace administrators column", () => {
+  const owner = { userId: "usr_a", email: "a@qcms.test", name: "Ada Lovelace", counts: true };
+
+  it("names them, and says so where a workspace has none", () => {
+    expect(administratorNames([owner], "en-GB")).toBe("Ada Lovelace");
+    expect(
+      administratorNames(
+        [owner, { userId: "usr_b", email: "b@qcms.test", name: "", counts: true }],
+        "en-GB",
+      ),
+    ).toBe("Ada Lovelace and b@qcms.test");
+    expect(administratorNames([], "en-GB")).toBe(t("membership.allWorkspaces.noAdministrator"));
+  });
+
+  it("marks one that administers nothing, and claims nothing where the caller was told nothing", () => {
+    expect(administratorNames([{ ...owner, counts: false }], "en-GB")).toBe(
+      t("membership.allWorkspaces.administratorNotActive", { person: "Ada Lovelace" }),
+    );
+    expect(administratorNames(undefined, "en-GB")).toBe("");
   });
 });
 

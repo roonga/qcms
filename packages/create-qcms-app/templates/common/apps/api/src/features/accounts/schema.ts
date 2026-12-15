@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { SIGN_IN_LINK_DELIVERIES } from "@roonga/qcms-db";
 
 export const ACCOUNT_STATUSES = ["active", "unclaimed", "disabled"] as const;
 
@@ -56,11 +57,25 @@ export const AccountView = z
   })
   .openapi("AccountView");
 
-export const AccountResponse = z.object({ account: AccountView }).openapi("AccountResponse");
+/** One account read on its own, which carries what the account page shows and the list does not. */
+export const AccountDetailView = AccountView.extend({
+  /** When the newest sign-in link went out, and what the relay made of it. Null with no link. */
+  linkSentAt: z.iso.datetime().nullable(),
+  linkDelivery: z.enum(SIGN_IN_LINK_DELIVERIES).nullable(),
+}).openapi("AccountDetailView");
+
+export const AccountResponse = z.object({ account: AccountDetailView }).openapi("AccountResponse");
+
+/** The workspaces one account belongs to, by membership or by a group it holds. */
+const AccountWorkspaceView = z.object({ workspaceId: z.string(), name: z.string() });
+
+const AccountListItem = AccountView.extend({
+  workspaces: z.array(AccountWorkspaceView),
+}).openapi("AccountListItem");
 
 export const AccountListResponse = z
   .object({
-    accounts: z.array(AccountView),
+    accounts: z.array(AccountListItem),
     page: z.number().int().positive(),
     pageSize: z.number().int().positive(),
     total: z.number().int().nonnegative(),

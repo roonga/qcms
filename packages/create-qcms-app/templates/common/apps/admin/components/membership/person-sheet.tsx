@@ -12,6 +12,7 @@ import type { AccessCapabilities } from "@/lib/membership/access-patterns";
 import {
   liveGrants,
   offersReconfirm,
+  suspensionReasonText,
   type PersonHold,
   type PersonRow,
 } from "@/lib/membership/people";
@@ -118,22 +119,38 @@ export function PersonSheet({
                   className="flex min-w-0 flex-wrap items-center gap-2 border-t border-(--color-border) pt-2"
                   data-hold={hold.group.name}
                 >
-                  <span className="min-w-0 flex-1">
+                  <span className="qcms-holdrow__lines">
                     <span className="text-sm">{hold.group.name}</span>{" "}
                     {hold.suspended && <SuspendedTag />}
                     <span className="block text-xs text-(--color-text-muted)">
                       {groupScope(hold.group)}
                     </span>
+                    {hold.suspended && hold.suspendedReason !== null && (
+                      <span
+                        className="block text-xs text-(--color-text-muted)"
+                        data-testid="qcms-hold-suspended-reason"
+                      >
+                        {suspensionReasonText(hold.suspendedReason)}
+                      </span>
+                    )}
                     {hold.suspended && !offersReconfirm(viewerId, person.userId, true) && (
                       <span className="block text-xs text-(--color-text-muted)">
                         {t("membership.person.reconfirmOwn")}
+                      </span>
+                    )}
+                    {hold.suspended && hold.reconfirmRefused && (
+                      <span
+                        className="block text-xs text-(--color-text-muted)"
+                        data-testid="qcms-hold-reconfirm-blocked"
+                      >
+                        {t("membership.refusal.reconfirmByPerformer")}
                       </span>
                     )}
                   </span>
                   {offersReconfirm(viewerId, person.userId, hold.suspended) && (
                     <Button
                       size="md"
-                      isDisabled={pending}
+                      isDisabled={pending || hold.reconfirmRefused}
                       onPress={() => {
                         onAct({ kind: "reconfirm", hold });
                       }}

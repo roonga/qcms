@@ -9,10 +9,14 @@ import {
   type AccountFilters,
 } from "@/lib/site/accounts";
 import {
+  APPROVAL_REQUEST_KINDS,
   APPROVAL_REQUESTS_PATH,
+  approvalKindLabel,
   approvalStatusLabel,
   type ApprovalFilters,
 } from "@/lib/site/approvals";
+import { auditActorChoices } from "@/lib/membership/audit-filters";
+import type { AuditActor } from "@/lib/membership/types";
 import {
   SITE_AUDIT_KINDS,
   SITE_AUDIT_PATH,
@@ -77,11 +81,32 @@ export function ApprovalRequestFilters({ filters }: { readonly filters: Approval
           { label: t("site.requests.scope.workspace"), value: "workspace" },
         ]}
       />
+      <Select
+        name="kind"
+        label={t("membership.audit.filter.kind")}
+        defaultValue={filters.kind ?? ""}
+        placeholder={t("membership.audit.filter.kindAll")}
+        items={[
+          { label: t("membership.audit.filter.kindAll"), value: "" },
+          ...APPROVAL_REQUEST_KINDS.map((value) => ({ label: approvalKindLabel(value), value })),
+        ]}
+      />
     </ListFilters>
   );
 }
 
-export function SiteAuditFilters({ filters }: { readonly filters: AuditFilters }) {
+export function SiteAuditFilters({
+  filters,
+  actors,
+  workspaces,
+}: {
+  readonly filters: AuditFilters;
+  readonly actors: readonly AuditActor[];
+  readonly workspaces: readonly { readonly workspaceId: string; readonly name: string }[];
+}) {
+  const anyone = { label: t("membership.audit.filter.personAny"), value: "" };
+  const people = auditActorChoices(actors, filters.actor);
+
   return (
     <ListFilters activeCount={filters.activeCount} clearHref={SITE_AUDIT_PATH}>
       <Select
@@ -94,6 +119,37 @@ export function SiteAuditFilters({ filters }: { readonly filters: AuditFilters }
           ...SITE_AUDIT_KINDS.map((value) => ({ label: siteAuditKindLabel(value), value })),
         ]}
       />
+      {people.length > 0 && (
+        <Select
+          name="actor"
+          label={t("membership.audit.filter.person")}
+          defaultValue={filters.actor ?? ""}
+          placeholder={anyone.label}
+          items={[
+            anyone,
+            ...people.map((person) => ({
+              label:
+                person.actorEmail ?? t("membership.audit.unknownActor", { actor: person.actor }),
+              value: person.actor,
+            })),
+          ]}
+        />
+      )}
+      {workspaces.length > 0 && (
+        <Select
+          name="workspaceId"
+          label={t("access.filter.workspace")}
+          defaultValue={filters.workspaceId ?? ""}
+          placeholder={t("access.filter.any")}
+          items={[
+            { label: t("access.filter.any"), value: "" },
+            ...workspaces.map((workspace) => ({
+              label: workspace.name,
+              value: workspace.workspaceId,
+            })),
+          ]}
+        />
+      )}
     </ListFilters>
   );
 }
