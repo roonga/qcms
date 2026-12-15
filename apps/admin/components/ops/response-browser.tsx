@@ -159,7 +159,7 @@ export function ResponseBrowser({
             items={[
               { label: t("ops.responses.filter.anyVersion"), value: "" },
               ...(versions ?? []).map((entry) => ({
-                label: `v${String(entry)}`,
+                label: t("forms.version.value", { version: entry }),
                 value: String(entry),
               })),
             ]}
@@ -260,7 +260,9 @@ export function ResponseBrowser({
                         }
                       />
                     </th>
-                    <td className="qcms-cell--num">v{row.formVersion}</td>
+                    <td className="qcms-cell--num">
+                      {t("forms.version.value", { version: row.formVersion })}
+                    </td>
                     <td className="qcms-cell--num">
                       <OperatorDateTime iso={row.submittedAt} fallback={t("ops.common.none")} />
                     </td>
@@ -428,7 +430,7 @@ function ExportDialog({
           }
           placeholder={t("ops.export.pickVersion")}
           items={(versions ?? []).map((entry) => ({
-            label: `v${String(entry)}`,
+            label: t("forms.version.value", { version: entry }),
             value: String(entry),
           }))}
           onChange={setVersion}

@@ -8,6 +8,7 @@ import { QueueFormCell } from "@/components/ops/queue-form-cell";
 import { OperatorDateTime } from "@/components/operator-time";
 import { environmentLabel, shownEnvironment } from "@/lib/environment";
 import { t, tPlural } from "@/lib/i18n/en";
+import { formContextHref } from "@/lib/ops/form-contexts";
 import { queueFormNames } from "@/lib/ops/queue-forms";
 import { pageMetadata } from "@/lib/page-title";
 import { listAllForms } from "@/lib/server/forms";
@@ -80,9 +81,15 @@ export default async function ErasureLogPage() {
                       <EntityId kind="session" value={row.sessionId} />
                     </th>
                     <td>
-                      <QueueFormCell names={names} formId={row.formId} />
+                      <QueueFormCell
+                        names={names}
+                        formId={row.formId}
+                        href={formContextHref(row.formId, "responses")}
+                      />
                     </td>
-                    <td className="qcms-cell--num">v{row.formVersion}</td>
+                    <td className="qcms-cell--num">
+                      {t("forms.version.value", { version: row.formVersion })}
+                    </td>
                     <td className="qcms-cell--num">
                       <OperatorDateTime iso={row.erasedAt} fallback={t("ops.common.none")} />
                     </td>

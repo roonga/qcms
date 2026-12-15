@@ -764,6 +764,8 @@ export const messages = {
   "forms.draft.none": "No draft",
   "forms.version.none": "Never published",
   "forms.version.value": "v{version}",
+  "forms.builder.meta": "{slug} · {locale} · {status}",
+  "list.separator": " · ",
   "forms.version.valueAt": "v{version} on {date}",
 
   "forms.filter.search": "Search",
@@ -1065,7 +1067,7 @@ export const messages = {
   "forms.rules.removeRow": "Remove rule: {rule}",
   "forms.rules.confirmRemoveTitle": "Remove this rule? {rule}",
   "forms.rules.confirmRemoveBody":
-    "The draft stops applying it. A published version keeps its own rules until you publish again.",
+    "The draft stops applying it. A version that is already published keeps its own rules.",
   "forms.rules.confirmRemove": "Remove rule",
   "forms.rules.emptyTitle": "No rules yet",
   "forms.rules.emptyBody": "A rule shows questions or steps when its condition matches.",

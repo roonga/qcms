@@ -274,7 +274,7 @@ function Summary({
         <OperatorDateTime iso={detail.submittedAt} fallback={t("ops.common.none")} />
       </dd>
       <dt>{t("ops.detail.version")}</dt>
-      <dd>v{detail.formVersion}</dd>
+      <dd>{t("forms.version.value", { version: detail.formVersion })}</dd>
       <dt>{t("ops.detail.access")}</dt>
       <dd>
         {t(`ops.responses.access.${detail.accessMode}`)}

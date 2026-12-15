@@ -7,6 +7,7 @@ import { Alert, Checkbox, TextField } from "@/components/kit";
 import { countTargets, filterTargets, targetGroups } from "@/lib/forms/rule-targets";
 import type { TargetStepGroup } from "@/lib/forms/rule-targets";
 import type { DraftForm, DraftRule } from "@/lib/forms/types";
+import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n/en";
 
 export function RuleTargets({
@@ -56,7 +57,9 @@ export function RuleTargets({
             <p className="text-sm text-(--color-text)" data-testid="qcms-targets-selected">
               {rule.show.length === 0
                 ? t("forms.rule.targetsSelectedNone")
-                : t("forms.rule.targetsSelected", { targets: rule.show.join(", ") })}
+                : t("forms.rule.targetsSelected", {
+                    targets: formatList(rule.show, DEFAULT_LOCALE),
+                  })}
             </p>
 
             <div className="qcms-targets__filter">
@@ -123,7 +126,7 @@ export function RuleTargets({
       {backward.length > 0 && (
         <div data-testid="qcms-backward-flag" data-rule-id={rule.ruleId}>
           <Alert variant="warning">
-            {t("forms.rule.backwardWarning", { targets: backward.join(", ") })}
+            {t("forms.rule.backwardWarning", { targets: formatList(backward, DEFAULT_LOCALE) })}
           </Alert>
         </div>
       )}
