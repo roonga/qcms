@@ -27,9 +27,10 @@ const ACCIDENT = "q_at_fault_accident";
 const COUNT = "q_accident_count";
 
 const EMAIL = uniqueAdminEmail("ops");
-// The erasure log is installation-wide, so it is read by a Site administrator rather than the eraser.
+// The erasure log and the dead-letter queue are installation-wide, so a Site administrator reads them.
 const SITE_ADMIN = uniqueAdminEmail("ops-site");
 let totpSecret = "";
+let siteSecret = "";
 
 let erasable = "";
 
@@ -285,7 +286,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
   });
 
   test("the erasure log lists the tombstone for a Site administrator", async ({ page }) => {
-    await enrollNewAdmin(page, SITE_ADMIN);
+    siteSecret = await enrollNewAdmin(page, SITE_ADMIN);
     await page.goto("/responses/erasures");
     const logged = page
       .getByTestId("qcms-erasures-table")
@@ -300,7 +301,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
   test("a poisoned webhook target dead-letters, and redelivers once the URL is fixed", async ({
     page,
   }) => {
-    await signInWithTotp(page, EMAIL, totpSecret);
+    await signInWithTotp(page, SITE_ADMIN, siteSecret);
 
     const consumer = new TestConsumer();
     await consumer.start();
