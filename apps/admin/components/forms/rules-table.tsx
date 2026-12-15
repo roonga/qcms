@@ -2,7 +2,7 @@
 
 import { issueCountLabel } from "@/lib/forms/form-name";
 import { ruleAnchorId } from "@/lib/forms/issues";
-import { ruleSentence } from "@/lib/forms/rule-sentence";
+import { ruleSentence, sentenceText } from "@/lib/forms/rule-sentence";
 import { ruleScope, scopeChipLabel } from "@/lib/forms/rule-targets";
 import { t } from "@/lib/i18n/en";
 import type { ReadState } from "@/lib/read-state";
@@ -74,6 +74,7 @@ function RuleRow({
     (issue) => issue.path?.rule === rule.ruleId || (issue.path?.rules ?? []).includes(rule.ruleId),
   );
   const sentence = ruleSentence(rule, library, draft);
+  const named = sentenceText(sentence);
   // Scope is inferred from the rule and shown here; it is never an independently authored setting.
   const scope = scopeChipLabel(ruleScope(draft, rule.show));
 
@@ -101,10 +102,16 @@ function RuleRow({
         )}
         <div className="qcms-rule-actions">
           <button type="button" className="qcms-rule-action" onClick={onEdit}>
-            {t("forms.rules.edit")}
+            <span className="qcms-visually-hidden">
+              {t("forms.rules.editRow", { rule: named })}
+            </span>
+            <span aria-hidden="true">{t("forms.rules.edit")}</span>
           </button>
           <button type="button" className="qcms-rule-action" onClick={onRemove}>
-            {t("forms.rules.remove")}
+            <span className="qcms-visually-hidden">
+              {t("forms.rules.removeRow", { rule: named })}
+            </span>
+            <span aria-hidden="true">{t("forms.rules.remove")}</span>
           </button>
         </div>
       </td>

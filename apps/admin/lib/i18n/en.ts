@@ -1061,6 +1061,14 @@ export const messages = {
   "forms.rules.column.issues": "Issues",
   "forms.rules.edit": "Edit",
   "forms.rules.remove": "Remove",
+  "forms.rules.editRow": "Edit rule: {rule}",
+  "forms.rules.removeRow": "Remove rule: {rule}",
+  "forms.rules.confirmRemoveTitle": "Remove this rule? {rule}",
+  "forms.rules.confirmRemoveBody":
+    "The draft stops applying it. A published version keeps its own rules until you publish again.",
+  "forms.rules.confirmRemove": "Remove rule",
+  "forms.rules.emptyTitle": "No rules yet",
+  "forms.rules.emptyBody": "A rule shows questions or steps when its condition matches.",
 
   "forms.rules.editTitle": "Edit rule {ruleId}",
 

@@ -315,3 +315,8 @@ function merge(segments: readonly RuleSentenceSegment[]): readonly RuleSentenceS
   }
   return out;
 }
+
+/** The sentence as plain text, which names the rule wherever a control acts on it. */
+export function sentenceText(sentence: readonly RuleSentenceSegment[]): string {
+  return sentence.map((segment) => segment.text).join("");
+}
