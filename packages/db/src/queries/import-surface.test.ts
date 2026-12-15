@@ -115,6 +115,7 @@ describe("query helper import surface", () => {
     "getResponseMetadata",
     "fetchResponsePage",
     "listTombstones",
+    "findTombstone",
     "responseCountsByForm",
     "responseFormVersions",
     "clearSubmissionFlag",

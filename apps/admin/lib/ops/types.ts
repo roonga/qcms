@@ -69,6 +69,8 @@ export interface ErasureScope {
   readonly environment: string;
   readonly alreadyErased: boolean;
   readonly otherEnvironments: readonly ErasureElsewhere[];
+  /** The selected environment's tombstone, once the session is erased there. */
+  readonly tombstone?: Tombstone;
 }
 
 /** Webhook reads never contain the signing secret. */

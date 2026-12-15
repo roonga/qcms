@@ -19,6 +19,7 @@ import {
   eraseSession,
   fetchResponsePage,
   findSubjectPresence,
+  findTombstone,
   getFormVersion,
   getResponse,
   getSessionInForm,
@@ -626,7 +627,8 @@ export function makeEraseHandler(deps: Deps): RouteHandler<typeof eraseRoute, Ap
 /**
  * It offers and never performs: a `GET` that writes nothing, so each repetition stays a separate erase with
  * its own confirmation. It writes no audit row because it reads no response, only whether a session id
- * exists in a form in an environment.
+ * exists in a form in an environment and, once erased in the selected one, the content-free tombstone the
+ * erase act itself returns to the same caller.
  */
 export function makeErasureScopeHandler(
   deps: Deps,
@@ -640,6 +642,9 @@ export function makeErasureScopeHandler(
     // A screen that is not showing a response has nothing to offer a repetition of.
     const here = await findSubjectPresence(request.exec, formId, sessionId);
     if (!here.hasSession && !here.alreadyErased) throw fail.sessionNotFound();
+    const tombstone = here.alreadyErased
+      ? await findTombstone(request.exec, formId, sessionId)
+      : undefined;
 
     const grant = c.get("grantContext");
     const principal = c.get("adminPrincipal");
@@ -682,6 +687,17 @@ export function makeErasureScopeHandler(
         environment: request.environment,
         alreadyErased: here.alreadyErased,
         otherEnvironments: others,
+        ...(tombstone === undefined
+          ? {}
+          : {
+              tombstone: {
+                sessionId: tombstone.sessionId,
+                formId: tombstone.formId,
+                formVersion: tombstone.formVersion,
+                erasedAt: tombstone.erasedAt.toISOString(),
+                reason: tombstone.reason,
+              },
+            }),
       },
       200,
     );

@@ -198,6 +198,7 @@ export const ErasureScopeResponse = z
         }),
       )
       .openapi({ example: [{ environment: "test", alreadyErased: false }] }),
+    tombstone: TombstoneItem.optional(),
   })
   .openapi("ErasureScopeResponse");
 

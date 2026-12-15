@@ -27,6 +27,8 @@ const ACCIDENT = "q_at_fault_accident";
 const COUNT = "q_accident_count";
 
 const EMAIL = uniqueAdminEmail("ops");
+// The erasure log is installation-wide, so it is read by a Site administrator rather than the eraser.
+const SITE_ADMIN = uniqueAdminEmail("ops-site");
 let totpSecret = "";
 
 let erasable = "";
@@ -38,8 +40,8 @@ let opsWebhookId = "";
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
-  // Site administrator only until #1336: the erasure log is installation-only. check-comments: allow only pointer to the tracked limit
-  await createTestAdmin(EMAIL, { siteAdministrator: true });
+  await createTestAdmin(EMAIL);
+  await createTestAdmin(SITE_ADMIN, { siteAdministrator: true });
 });
 
 test.describe("admin operations: responses, erasure, webhooks", () => {
@@ -268,16 +270,6 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     expect(exported, "an erased session must not be exportable").not.toContain(erasable);
     expect(exported, "the surviving responses are still exported").toContain(revised);
 
-    await page.goto("/responses/erasures");
-    const logged = page
-      .getByTestId("qcms-erasures-table")
-      .locator(`[data-session-id="${erasable}"]`);
-    await expect(logged).toBeVisible();
-    await expect(logged, "the log reads as evidence, not as a database dump").toContainText(
-      "Data subject request",
-    );
-    await expect(logged.getByTestId("qcms-queue-form"), "the row names its form").toHaveText(SLUG);
-
     await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
     await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
     await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
@@ -290,6 +282,19 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
     const unknown = await page.goto(`/operations/forms/${FORM_ID}/responses/ses_neverexisted`);
     expect(unknown?.status()).toBe(404);
+  });
+
+  test("the erasure log lists the tombstone for a Site administrator", async ({ page }) => {
+    await enrollNewAdmin(page, SITE_ADMIN);
+    await page.goto("/responses/erasures");
+    const logged = page
+      .getByTestId("qcms-erasures-table")
+      .locator(`[data-session-id="${erasable}"]`);
+    await expect(logged).toBeVisible();
+    await expect(logged, "the log reads as evidence, not as a database dump").toContainText(
+      "Data subject request",
+    );
+    await expect(logged.getByTestId("qcms-queue-form"), "the row names its form").toHaveText(SLUG);
   });
 
   test("a poisoned webhook target dead-letters, and redelivers once the URL is fixed", async ({

@@ -27,6 +27,8 @@ import { secureCookies } from "@/lib/server/config";
 import { readMyAccess } from "@/lib/server/membership";
 import { formCellsHeld } from "@/lib/server/operations";
 import { erasureScope, getResponse, listErasures } from "@/lib/server/responses";
+import type { ErasureScope, Tombstone } from "@/lib/ops/types";
+import type { ApiResult } from "@/lib/server/api-result";
 import { shownEnvironment } from "@/lib/environment";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { requireAdminSession } from "@/lib/server/session";
@@ -81,7 +83,10 @@ export default async function ResponseDetailPage({
     // Consult tombstones before returning 404: an erased response remains evidence at its original URL.
     const tombstone =
       response.code === "RESPONSE_NOT_FOUND"
-        ? await findTombstone(session, formId, sessionId)
+        ? await findTombstone(session, formId, sessionId, {
+            scope,
+            siteAdministrator: mine.ok && mine.data.installationAdmin,
+          })
         : undefined;
     if (response.code === "RESPONSE_NOT_FOUND" && tombstone === undefined) notFound();
     return (
@@ -167,12 +172,21 @@ async function resolveLabels(
   };
 }
 
-/* Filter at the API: the erasure log grows without bound, while this is a single-session lookup. */
+/* An eraser reads the tombstone through the erase cell's scope read; the installation-wide log is asked only
+   by a Site administrator, the one caller it does not refuse. */
 async function findTombstone(
   session: Awaited<ReturnType<typeof requireAdminSession>>,
   formId: string,
   sessionId: string,
-) {
+  held: {
+    readonly scope: ApiResult<ErasureScope> | undefined;
+    readonly siteAdministrator: boolean;
+  },
+): Promise<Tombstone | undefined> {
+  if (held.scope?.ok === true && held.scope.data.tombstone !== undefined) {
+    return held.scope.data.tombstone;
+  }
+  if (!held.siteAdministrator) return undefined;
   const erasures = await listErasures(session, formId);
   if (!erasures.ok) return undefined;
   return erasures.data.find((row) => row.sessionId === sessionId);

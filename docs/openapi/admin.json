@@ -2120,6 +2120,9 @@
                 "alreadyErased": false
               }
             ]
+          },
+          "tombstone": {
+            "$ref": "#/components/schemas/TombstoneItem"
           }
         },
         "required": [
@@ -2127,20 +2130,6 @@
           "environment",
           "alreadyErased",
           "otherEnvironments"
-        ]
-      },
-      "ErasuresResponse": {
-        "type": "object",
-        "properties": {
-          "erasures": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TombstoneItem"
-            }
-          }
-        },
-        "required": [
-          "erasures"
         ]
       },
       "TombstoneItem": {
@@ -2175,6 +2164,20 @@
           "formVersion",
           "erasedAt",
           "reason"
+        ]
+      },
+      "ErasuresResponse": {
+        "type": "object",
+        "properties": {
+          "erasures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TombstoneItem"
+            }
+          }
+        },
+        "required": [
+          "erasures"
         ]
       },
       "UnflagResponse": {
@@ -9431,7 +9434,7 @@
     "/admin/forms/{id}/responses/{sessionId}/erasure-scope": {
       "get": {
         "summary": "Which environment an erasure acts in, and where else this subject has something (admin)",
-        "description": "An erasure acts in the selected environment only (ADR-17, Q7). This read says which other environments in the live set hold something for the same subject identifier, narrowed to the ones the caller may erase in, so the screen can offer to repeat the erasure there - each repetition its own confirmed act in its own environment. It returns existence and never content, and it erases nothing.",
+        "description": "An erasure acts in the selected environment only (ADR-17, Q7). This read says which other environments in the live set hold something for the same subject identifier, narrowed to the ones the caller may erase in, so the screen can offer to repeat the erasure there - each repetition its own confirmed act in its own environment. It returns existence and never content, and it erases nothing. Once the session is erased in the selected environment it also returns that tombstone, the same content-free record the erase act returns, so an eraser reopening the response sees it without the installation-wide erasure log.",
         "tags": [
           "responses"
         ],
