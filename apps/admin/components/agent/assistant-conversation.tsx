@@ -182,7 +182,7 @@ import {
 import { t, type MessageKey } from "@/lib/i18n/en";
 
 /** The one screen whose turns carry the builder preview's facts. */
-const BUILDER_SCREEN = "/forms/[formId]";
+const BUILDER_SCREEN = "/forms/[formId]/build";
 
 /* Send screen and route identifiers, never context contents; the API computes accessible context under the
    caller's grants. */

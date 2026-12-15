@@ -2,11 +2,14 @@ import { SHIPPED_THEMES } from "@roonga/qcms-ui/shipped-themes";
 import { describe, expect, it } from "vitest";
 
 import {
+  BUILDER_FACTS_MAX_CHARS,
   PALETTE_KINDS,
   derivedThemeFact,
   layoutFindings,
   layoutReportFact,
   selectionFact,
+  turnFacts,
+  type DerivedThemeFact,
   type MeasuredQuestion,
 } from "./builder-facts.ts";
 
@@ -209,5 +212,64 @@ describe("the derived-theme fact", () => {
         corrections: [{ palette: "light", token: "primary", from: MOVED_FROM, to: "white" }],
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("the facts one builder turn sends", () => {
+  const selection = selectionFact({
+    formId: "frm_contact",
+    stepId: "stp_one",
+    questionId: "q_first_name",
+    device: "phone",
+    viewport: { width: 390, height: 844 },
+  });
+  const layout = layoutReportFact({
+    formId: "frm_contact",
+    stepId: "stp_one",
+    device: "phone",
+    viewport: { width: 390, height: 844 },
+    zoomPercent: 100,
+    colorScheme: "light",
+    highContrast: false,
+    pageHeight: 900,
+    findings: [{ questionId: "q_first_name", issue: "clipped" }],
+  });
+  const derive = (corrections: number): DerivedThemeFact | undefined =>
+    derivedThemeFact({
+      ...DERIVE,
+      corrections: Array.from({ length: corrections }, () => ({
+        palette: "light",
+        token: "primary",
+        from: "#000000",
+        to: "#ffffff",
+      })),
+    });
+
+  it("sends nothing when nothing is held", () => {
+    expect(
+      turnFacts({ selection: undefined, layout: undefined, derivedTheme: undefined }),
+    ).toBeUndefined();
+  });
+
+  it("sends every fact held, and no slot for one that is not", () => {
+    expect(turnFacts({ selection, layout: undefined, derivedTheme: undefined })).toStrictEqual({
+      selection,
+    });
+    const all = turnFacts({ selection, layout, derivedTheme: derive(1) });
+    expect(Object.keys(all ?? {})).toEqual(["selection", "layout", "derivedTheme"]);
+  });
+
+  it("drops the derive first, then the layout, to stay inside the API's bound", () => {
+    const large = derive(200);
+    expect(JSON.stringify({ selection, layout, derivedTheme: large }).length).toBeGreaterThan(
+      BUILDER_FACTS_MAX_CHARS,
+    );
+    expect(turnFacts({ selection, layout, derivedTheme: large })).toStrictEqual({
+      selection,
+      layout,
+    });
+    expect(turnFacts({ selection: undefined, layout: undefined, derivedTheme: large })).toBe(
+      undefined,
+    );
   });
 });

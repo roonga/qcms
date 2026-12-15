@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BUILDER_FACTS_MAX_CHARS as ADMIN_FACTS_MAX_CHARS,
   LAYOUT_ISSUES as ADMIN_LAYOUT_ISSUES,
   layoutFindings,
   layoutReportFact,
@@ -10,6 +11,7 @@ import { previewRail } from "../apps/admin/lib/forms/preview-rail.ts";
 import type { DraftForm } from "../apps/admin/lib/forms/types.ts";
 import { railEntries } from "../apps/api/src/features/responses/serve-step/steps.ts";
 import {
+  BUILDER_FACTS_MAX_CHARS,
   LAYOUT_ISSUES,
   LayoutReportFact,
   PreviewSelectionFact,
@@ -150,6 +152,10 @@ describe("the admin's builder facts against the API's strict schemas", () => {
 
   it("shares the API's issue vocabulary", () => {
     expect([...ADMIN_LAYOUT_ISSUES]).toEqual([...LAYOUT_ISSUES]);
+  });
+
+  it("bounds a turn's facts where the API does", () => {
+    expect(ADMIN_FACTS_MAX_CHARS).toBe(BUILDER_FACTS_MAX_CHARS);
   });
 });
 
