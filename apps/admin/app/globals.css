@@ -4261,13 +4261,19 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   grid-row: 1 / span 2;
 }
 @variant sidebar {
+  /* The rail takes what the content column and the dock leave it, down to nothing. The hold that
+     takes its track away below the wide layouts is a client effect, so a paint with the dock
+     already open would otherwise keep a track there is no room for. */
   .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
-    grid-template-columns: var(--admin-rail-w) minmax(var(--bp-compact), 1fr) minmax(0, auto);
+    grid-template-columns:
+      minmax(0, var(--admin-rail-w))
+      minmax(var(--bp-compact), 1fr)
+      minmax(0, auto);
   }
   :root[data-sidebar="hidden"]
     .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
     grid-template-columns:
-      var(--admin-rail-collapsed-w)
+      minmax(0, var(--admin-rail-collapsed-w))
       minmax(var(--bp-compact), 1fr)
       minmax(0, auto);
   }
@@ -4358,8 +4364,16 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   padding-inline: var(--space-3);
   border-block-end: 1px solid var(--color-border);
 }
+/* A subject with no break in it, such as a workspace id the shell could not name, would otherwise
+   set the header's own minimum and push the controls past the panel's edge. It wraps instead of
+   truncating: no character of an identifier is ever lost (design contract 9). */
+.qcms-assistant__header > .qcms-tag {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
 .qcms-assistant__controls {
   display: flex;
+  flex: none;
   margin-inline-start: auto;
   gap: var(--space-1);
 }

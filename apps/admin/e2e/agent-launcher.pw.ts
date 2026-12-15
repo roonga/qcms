@@ -27,6 +27,8 @@ const COMPACT = 640;
 const DEFAULT_WIDTH = 400;
 
 const FORM_ID = "frm_auto_quote";
+const FORM_SLUG = "auto";
+const FORM_NAME = "Vehicle insurance quote";
 
 const WORKSPACE_ID = "org_default_workspace";
 
@@ -483,6 +485,76 @@ test("clamps the remembered width to the space the content column leaves (issue 
   await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
 });
 
+const DOCK_SCREENS: readonly string[] = [
+  "/operations",
+  "/questions",
+  "/forms",
+  `/forms/${FORM_ID}`,
+  `/forms/${FORM_ID}/versions`,
+  "/settings",
+  `/workspaces/${WORKSPACE_ID}/members`,
+];
+
+async function withSidebarCookie(page: Page, value: string): Promise<void> {
+  await page
+    .context()
+    .addCookies([
+      { name: SIDEBAR_COOKIE, value, domain: "localhost", path: "/", sameSite: "Lax" as const },
+    ]);
+}
+
+/** The window's own edge and the right edge of the dock's controls, which must stay inside it. */
+async function dockEdges(
+  page: Page,
+): Promise<{ readonly controls: number; readonly window: number }> {
+  return page.evaluate(() => ({
+    controls: Math.round(
+      document.querySelector(".qcms-assistant__controls")?.getBoundingClientRect().right ?? 0,
+    ),
+    window: document.documentElement.clientWidth,
+  }));
+}
+
+test("keeps the open dock inside the window on every kind of screen (issue #1476)", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  // The widest the operator can remember, so each width is checked against a panel asking for
+  // more room than it has.
+  await withPanelCookie(page, "open:560");
+
+  for (const rail of ["shown", "hidden"]) {
+    await withSidebarCookie(page, rail);
+    for (const width of [1023, 1025, WIDE]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of DOCK_SCREENS) {
+        const where = `${path} at ${String(width)} with the rail ${rail}`;
+        await page.goto(path);
+        // Read once, before the hold effect can settle it: a load with the dock already open
+        // must hold the window on its own, not only once hydration lands.
+        expect
+          .soft(await sideways(page), `${where} scrolls sideways on the paint`)
+          .toBeLessThanOrEqual(0);
+        const painted = await dockEdges(page);
+        expect
+          .soft(painted.controls, `${where} puts the dock's controls past the window on the paint`)
+          .toBeLessThanOrEqual(painted.window);
+
+        await waitForHydration(page);
+        await expect(panel(page)).toBeVisible();
+        await expect
+          .poll(() => sideways(page), { message: `${where} scrolls sideways` })
+          .toBeLessThanOrEqual(0);
+        const edges = await dockEdges(page);
+        expect
+          .soft(edges.controls, `${where} puts the dock's controls past the window`)
+          .toBeLessThanOrEqual(edges.window);
+      }
+    }
+  }
+});
+
 test("names the screen in the context chip, and keeps the conversation across a form's subtree (exit criteria 3, 9)", async ({
   page,
 }) => {
@@ -493,10 +565,33 @@ test("names the screen in the context chip, and keeps the conversation across a 
   const chip = page.getByTestId("qcms-assistant-context");
   await expect(chip).toHaveText("Workspace settings");
 
+  // Each area names the form the way its own rail and trail do: Operations by its slug, the
+  // Forms area by its draft title. The whole text is pinned because the id contains the slug,
+  // so a substring match would also accept the id this is here to keep out.
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
-  await expect(chip).toContainText("no answers");
+  await expect(chip, "Operations names the form by its slug").toHaveText(
+    `Form ${FORM_SLUG}: response metadata, no answers`,
+  );
+
   await page.goto(`/forms/${FORM_ID}/publish`);
-  await expect(chip).toContainText("publish");
+  await expect(chip, "the Forms area names the form by its title").toHaveText(
+    `Form ${FORM_NAME}: publish`,
+  );
+
+  await page.goto(`/forms/${FORM_ID}/versions`);
+  await expect(chip, "and names it on every screen of the subtree").toHaveText(
+    `Form ${FORM_NAME}: versions`,
+  );
+  await expect(chip).not.toContainText(FORM_ID);
+
+  // A workspace screen names its workspace: an id here reads as noise, and an unbroken one
+  // can push the panel's own controls past the window's edge.
+  await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups`);
+  await expect(chip, "the workspace is named, not shown by its id").toHaveText(
+    "Workspace Default workspace: access groups",
+  );
+  await expect(chip).not.toContainText(WORKSPACE_ID);
+  await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
 
   // The conversation lives in this tab's session storage so a reload keeps it, and in no
   // other store: `localStorage` would outlive the tab and reach every other one.

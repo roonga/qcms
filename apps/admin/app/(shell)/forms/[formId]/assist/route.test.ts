@@ -11,6 +11,7 @@ const SESSION = {
 };
 
 let upstream: () => Response = () => new Response("", { status: 200 });
+let sent: unknown;
 
 vi.mock("@/lib/server/agent", () => ({ agentAuthoringEnabled: () => true }));
 vi.mock("@/lib/server/route-helpers", () => ({ isSameOriginPost: () => true }));
@@ -18,14 +19,18 @@ vi.mock("@/lib/server/session", () => ({
   requireAdminSessionForRequest: () => Promise.resolve(SESSION),
 }));
 vi.mock("@/lib/server/forms", () => ({
-  assist: () => Promise.resolve(upstream()),
+  assist: (_session: unknown, _formId: string, body: unknown) => {
+    sent = body;
+    return Promise.resolve(upstream());
+  },
 }));
 
 const { POST } = await import("./route.ts");
 
-function post(): Promise<Response> {
+function post(body?: Record<string, unknown>): Promise<Response> {
   const request = {
-    json: () => Promise.resolve({ conversation: [{ role: "user", content: "Add a step" }] }),
+    json: () =>
+      Promise.resolve(body ?? { conversation: [{ role: "user", content: "Add a step" }] }),
   } as unknown as NextRequest;
   return POST(request, { params: Promise.resolve({ formId: "frm_quote" }) });
 }
@@ -58,5 +63,21 @@ describe("POST /forms/[formId]/assist headers", () => {
     expect(response.headers.get("retry-after")).toBe("30");
     expect(response.headers.get("x-accel-buffering")).toBeNull();
     expect(response.headers.get("cache-control")).toBeNull();
+  });
+
+  it("relays an appearance edit-result turn, so the next turn is told what the save did", async () => {
+    upstream = () => new Response("", { status: 200 });
+    await post({
+      conversation: [
+        { role: "user", content: "Rename it" },
+        { role: "edit-result", edits: [{ op: "appearance", outcome: "applied" }] },
+      ],
+    });
+    expect(sent).toMatchObject({
+      conversation: [
+        { role: "user", content: "Rename it" },
+        { role: "edit-result", edits: [{ op: "appearance", outcome: "applied" }] },
+      ],
+    });
   });
 });

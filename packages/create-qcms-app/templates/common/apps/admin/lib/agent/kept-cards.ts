@@ -7,9 +7,13 @@ interface KeptEntry {
   readonly card: AgentCardView;
 }
 
-/** A card the person confirmed, or one still holding a value nothing can produce again. */
+/**
+ * A card the person confirmed, settled or still running, or one still holding a value nothing
+ * can produce again. A run outlives the card being replaced, so dropping it would discard the
+ * record of steps that are still being run.
+ */
 export function keepsCard(card: AgentCardView): boolean {
-  return wasRun(card) || holdsReveal(card);
+  return card.state === "running" || wasRun(card) || holdsReveal(card);
 }
 
 /**

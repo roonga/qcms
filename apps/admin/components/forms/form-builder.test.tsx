@@ -581,6 +581,47 @@ describe("FormBuilder and the apply-draft card", () => {
     expect(choice()).not.toBeNull();
   });
 
+  it("saves the proposal's own draft under its token when an edit's timer was already armed", async () => {
+    vi.useFakeTimers();
+    const actions = builderActions();
+    render(
+      <FormBuilder
+        detail={DETAIL}
+        {...CHROME}
+        {...actions}
+        assist={{ endpoint: "/forms/frm_quote/assist" }}
+      />,
+    );
+
+    // The user types, arming a timer, and the accept lands inside that window with no render
+    // between the two: the gap the accept closes synchronously.
+    fireEvent.change(titleField(), { target: { value: "The author's own edit" } });
+    await elapse(AUTOSAVE_DEBOUNCE_MS - 1);
+    expect(actions.saveDraft, "the armed timer has sent nothing yet").not.toHaveBeenCalled();
+
+    const running = confirmApplyDraft(applyDraftStep({ definition: renamedDraft("Proposed") }));
+    // Microtasks only, so the accept registers and the timer fires before React commits: the
+    // render that would cancel it is one task too late.
+    for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+
+    await elapse(AUTOSAVE_DEBOUNCE_MS * 2);
+    expect((await running).outcome).toBe("done");
+
+    expect(
+      actions.saveDraft,
+      "one save, not the author's edit and then the proposal",
+    ).toHaveBeenCalledTimes(1);
+    const [savedDraft, accept] = actions.saveDraft.mock.calls[0] as SaveCall;
+    expect(accept).toEqual({ token: ACCEPT_TOKEN, newQuestions: [] });
+    expect(savedDraft.steps[0]?.title["en"], "the content the token was minted over").toBe(
+      "Proposed",
+    );
+    expect(savedDraft.title["en"], "and not the edit armed before it").toBe(
+      "Vehicle insurance quote",
+    );
+  });
+
   it("undoes a superseding accept to the last stored draft, not to the proposal it replaced", async () => {
     const actions = builderActions();
     actions.saveDraft

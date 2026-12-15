@@ -195,6 +195,38 @@ test("1479 keeps the two respondent-facing renders at a respondent's width in th
   }
 });
 
+test("1447 keeps the Versions screen inside the page on both sides of the sidebar breakpoint", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  const path = `/forms/${FORM_ID}/versions`;
+  await setScreenEnvironment(page, path);
+
+  for (const width of [1025, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+    await expect(page.getByTestId("qcms-history-table")).toBeVisible({ timeout: 60_000 });
+
+    const across = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect
+      .soft(across, `the screen scrolls the page sideways at ${String(width)}`)
+      .toBeLessThanOrEqual(0);
+
+    // Each table carries its own scroll box, which is what keeps a wide one off the document.
+    const boxed = await page
+      .locator(".qcms-table")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).overflowX).filter((value) => value === "auto"),
+      );
+    expect
+      .soft(boxed.length, `a table scrolls inside its own box at ${String(width)}`)
+      .toBeGreaterThanOrEqual(1);
+  }
+});
+
 test("1479 puts every tab in the same box on every form screen", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);

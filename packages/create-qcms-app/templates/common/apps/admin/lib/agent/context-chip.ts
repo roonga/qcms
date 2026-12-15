@@ -50,7 +50,7 @@ export function contextChipKey(screen: AgentScreen): MessageKey {
   return CHIPS[screen];
 }
 
-/** Only the builder knows a subject title locally; other screens use route IDs because the API does not send context facts back. */
+/** A screen that knows what it is about publishes its own subject; the route id is the fallback for one that cannot. */
 export function contextChipLabel(resolved: ResolvedScreen | undefined, subject?: string): string {
   if (resolved === undefined) return t("agent.context.none");
   const { params } = resolved;

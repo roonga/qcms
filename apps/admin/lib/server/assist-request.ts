@@ -1,5 +1,8 @@
 /** Allow only IDs, turn text and typed filters; extra fields could smuggle context content into the API request. */
 
+import { EDIT_OUTCOMES as EDIT_OUTCOMES_MIRROR } from "../agent/conversation-state.ts";
+import { BUILDER_EDIT_OPS } from "../forms/assist-stream.ts";
+
 export interface AssistTurnRelay {
   readonly role: "user" | "assistant";
   readonly content: string;
@@ -26,8 +29,10 @@ export interface AssistEditResultRelay {
 export type AssistConversationRelay =
   AssistTurnRelay | AssistActionResultRelay | AssistEditResultRelay;
 
-const EDIT_OPS: readonly string[] = ["question", "step", "rule", "copy"];
-const EDIT_OUTCOMES: readonly string[] = ["applied", "undone", "failed", "not-run"];
+/* The panel's own wire mirrors rather than a third copy, so an op the panel can send is never
+   one this relay silently drops. */
+const EDIT_OPS: readonly string[] = BUILDER_EDIT_OPS;
+const EDIT_OUTCOMES: readonly string[] = EDIT_OUTCOMES_MIRROR;
 /** The API's per-turn edit cap; a longer list would be refused whole there. */
 const EDITS_PER_TURN = 25;
 

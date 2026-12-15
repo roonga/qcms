@@ -64,8 +64,9 @@ describe("which cards the conversation keeps", () => {
     expect(keepsCard(expireCard(initialCard(PROPOSAL)))).toBe(false);
   });
 
-  it("keeps a card running on, where a step has already revealed a one-time value", () => {
-    expect(keepsCard(startRun(initialCard(PROPOSAL)))).toBe(false);
+  it("keeps a card whose run is still going, with the steps it has recorded so far", () => {
+    const running = startRun(initialCard(PROPOSAL));
+    expect(keepsCard(running)).toBe(true);
     const revealed: AgentCardView = { ...settled("done", "whsec_a"), state: "running" };
     expect(keepsCard(revealed)).toBe(true);
   });

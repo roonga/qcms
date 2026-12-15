@@ -1,4 +1,3 @@
-// eslint-disable-next-line sonarjs/no-hardcoded-passwords -- an error code on the wire, not a credential
 export const PASSWORD_COMPROMISED_CODE = "PASSWORD_COMPROMISED";
 
 export type PasswordRefusal = "compromised" | "generic";

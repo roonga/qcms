@@ -22,6 +22,7 @@ import { useBuilderAssist } from "@/lib/agent/builder-assist-bridge";
 import { contextChipLabel } from "@/lib/agent/context-chip";
 import { ConversationProvider, useConversation } from "@/lib/agent/conversation";
 import { screenWithFilters } from "@/lib/agent/screen-filters";
+import { useScreenSubject } from "@/lib/agent/screen-subject";
 import {
   ASSISTANT_BUTTON_ID,
   PANEL_CONTENT_MIN_WIDTH,
@@ -289,6 +290,7 @@ function AssistantPanel() {
   const control = useAssistant();
   const conversation = useConversation();
   const builder = useBuilderAssist();
+  const screenSubject = useScreenSubject();
   const inBuilder = isBuilderPath(usePathname());
   const modal = control?.open === true && control.mode !== "dock" && !inBuilder;
 
@@ -315,8 +317,10 @@ function AssistantPanel() {
   const { mode, width, limit } = control;
   // Keep the closed panel mounted and hidden so in-progress turns survive closing it.
   const closed = !control.open;
+  // The builder holds the title as it is being edited; every other screen publishes its own
+  // subject, and a form or workspace screen would otherwise be named by its id.
   const subject =
-    builder === undefined ? undefined : builder.draft.title[builder.draft.defaultLocale];
+    builder === undefined ? screenSubject : builder.draft.title[builder.draft.defaultLocale];
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     // inert removes background stops but does not wrap focus; keep explicit Tab wrapping inside the modal.

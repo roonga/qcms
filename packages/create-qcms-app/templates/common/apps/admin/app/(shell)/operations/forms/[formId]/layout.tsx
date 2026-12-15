@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 
+import { ScreenSubject } from "@/components/agent/screen-subject";
 import { OperationsFormTabs } from "@/components/ops/operations-form-tabs";
 import { shownEnvironment } from "@/lib/environment";
 import { heldFormContexts } from "@/lib/ops/form-contexts";
 import { resolvedEnvironment } from "@/lib/server/environments";
+import { operationsTitleSubject } from "@/lib/server/form-title";
 import { formCellsHeld } from "@/lib/server/operations";
 import { requireAdminSession } from "@/lib/server/session";
 
@@ -26,6 +28,7 @@ export default async function OperationsFormLayout({
   const cells = environment === undefined ? [] : await formCellsHeld(session, formId, environment);
   return (
     <OperationsFormTabs formId={formId} held={heldFormContexts(cells)}>
+      <ScreenSubject name={await operationsTitleSubject(formId)} />
       {children}
     </OperationsFormTabs>
   );

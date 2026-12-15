@@ -350,13 +350,22 @@ function ScreenConversation({
     setCards(cardsRef.current);
   }, []);
 
-  const showCard = useCallback(
-    (next: AgentCardView) => {
-      changeCards((current) =>
-        current.open === undefined
-          ? current
-          : { ...current, open: { ...current.open, card: next } },
-      );
+  /* A run outlives the card it belongs to: a proposal arriving mid-run moves that card above the
+     new one, and an update addressed to the open slot instead would overwrite the arriving card. */
+  const showCardOf = useCallback(
+    (proposalId: string, next: AgentCardView) => {
+      changeCards((current) => {
+        if (current.open?.proposal.proposalId === proposalId) {
+          return { ...current, open: { ...current.open, card: next } };
+        }
+        if (!current.kept.some((entry) => entry.proposal.proposalId === proposalId)) return current;
+        return {
+          ...current,
+          kept: current.kept.map((entry) =>
+            entry.proposal.proposalId === proposalId ? { ...entry, card: next } : entry,
+          ),
+        };
+      });
     },
     [changeCards],
   );
@@ -430,7 +439,7 @@ function ScreenConversation({
   };
 
   const settle = (plan: AgentProposal, settled: AgentCardView): void => {
-    showCard(settled);
+    showCardOf(plan.proposalId, settled);
     record(plan, settled);
   };
 
@@ -442,12 +451,14 @@ function ScreenConversation({
     // Subscribe before running: the accept's own save is the event being awaited.
     const saved = continuesAfterAccept(plan) ? nextDraftSaved() : undefined;
     const started = startRun(from);
-    showCard(started);
+    showCardOf(plan.proposalId, started);
     const settled = await runPlan({
       proposal: plan,
       card: started,
       runStep: runStepAction,
-      onChange: showCard,
+      onChange: (next) => {
+        showCardOf(plan.proposalId, next);
+      },
       onHandOff: (step, _index, args) => {
         const control = step.card.headingControl;
         if (control === undefined || requestHandOff === undefined) return;
@@ -541,8 +552,9 @@ function ScreenConversation({
       replaced !== undefined && replaced.card.state === "proposed"
         ? cancelCard(replaced.card, new Date().toISOString())
         : undefined;
-    // A card the person confirmed keeps its outcome in the conversation, and a card holding a
-    // reveal stays until the person says otherwise, because nothing can produce it again.
+    // A card the person confirmed keeps its outcome in the conversation, a run still in flight
+    // keeps settling above the new card, and a card holding a reveal stays until the person says
+    // otherwise, because nothing can produce it again.
     changeCards((current) => ({
       kept:
         current.open !== undefined && keepsCard(current.open.card)
@@ -764,7 +776,9 @@ function ScreenConversation({
               remainingMs={remainingWindowMs(windowRef.current, monotonicNow())}
               onConfirm={(typedInput) => void confirmCard(proposal, card, typedInput)}
               onCancel={() => settle(proposal, cancelCard(card, new Date().toISOString()))}
-              onStop={() => showCard(requestStop(card))}
+              onStop={() => {
+                showCardOf(proposal.proposalId, requestStop(card));
+              }}
               onDismissReveal={dismissOpenReveal}
             />
           </li>
