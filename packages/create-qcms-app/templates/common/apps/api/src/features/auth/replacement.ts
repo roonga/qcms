@@ -16,11 +16,10 @@ export const PENDING_SECRET_TTL_MS = 15 * 60 * 1000;
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 /**
- * A 32-character secret. The vendor signs the stored string's own UTF-8 bytes, so the alphabet
- * decides only how a setup key reads:
- * `@better-auth/utils@0.5.1 dist/otp.mjs:61` <!-- expect: Strings are used as UTF-8 bytes. -->
- * 256 is 8 x 32, so folding a random byte into the alphabet is unbiased and needs no rejection
- * sampling, the same argument the recovery codes rest on.
+ * A 32-character secret. The stored string's own bytes are the signing key, so the alphabet
+ * decides only how a setup key reads; `replacement.test.ts` proves the agreement by generating
+ * a code from the URI and matching it here. 256 is 8 x 32, so folding a random byte into the
+ * alphabet is unbiased and needs no rejection sampling, as the recovery codes argue too.
  */
 export function mintTotpSecret(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -47,8 +46,8 @@ function base32(bytes: Uint8Array): string {
 /**
  * The otpauth URI an authenticator reads, in the shape the vendor's own enable response carries,
  * so the enrolment screen cannot tell a replacement from a first enrolment:
- * `@better-auth/utils@0.5.1 dist/otp.mjs:49-57`
- * <!-- expect: secret: base32.encode(secret, { padding: false }) -->
+ * `dist/plugins/two-factor/totp/index.mjs:110-113`
+ * <!-- expect: }).url(options?.issuer || ctx.context.appName, user.email) -->
  */
 export function totpUriFor(input: {
   readonly issuer: string;
