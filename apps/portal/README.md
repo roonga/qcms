@@ -176,6 +176,12 @@ file. Ports are overridable via `QCMS_DEV_PORTAL_PORT`, `QCMS_DEV_API_PORT`, and
 
 - Vitest (below the browser): `lib/server/*.test.ts` cover the R2 import surface,
   cookie security, the SEC-9 CSP-by-flag, and the challenge flag.
+- Vitest (rendered components): `*.test.tsx` run in jsdom with testing-library and
+  the react-aria polyfills, under the `qcms-portal-dom` project
+  (`vitest.dom.config.ts`, issue #907). The node project `qcms-portal`
+  (`vitest.config.ts`) runs `*.test.ts`. Both share the `@/` alias, `pnpm test` here
+  runs both, and the root `vitest.config.ts` names the dom project explicitly because
+  its `apps/*` glob resolves one default-named config per directory.
 - Playwright (browser e2e, ADR-23): `e2e/*.pw.ts` run against a composed API with
   a seeded insurance form. The root `playwright.config.ts` is the one browser-test
   config for the repo; 030-035 extend it.

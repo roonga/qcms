@@ -70,6 +70,14 @@ export default defineConfig({
           ...PROJECT_DEFAULTS,
         },
       },
+      {
+        extends: "apps/portal/vitest.dom.config.ts",
+        test: {
+          name: "qcms-portal-dom",
+          root: fileURLToPath(new URL("apps/portal", import.meta.url)),
+          ...PROJECT_DEFAULTS,
+        },
+      },
       // A project of its own so `*.e2e.ts` is not double-run by the `apps/*` project,
       // which globs `*.test.ts`.
       {
