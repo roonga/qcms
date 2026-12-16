@@ -336,6 +336,64 @@
   cursor: not-allowed;
 }
 
+[data-qcms-theme-scope] .qcms-repeat__button--danger {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger);
+  color: var(--color-danger-foreground);
+}
+
+[data-qcms-theme-scope] .qcms-repeat__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-stack);
+}
+
+[data-qcms-theme-scope] .qcms-repeat__confirm-prompt {
+  margin: 0;
+  font-weight: 600;
+}
+
+[data-qcms-theme-scope] .qcms-repeat__confirm-actions,
+[data-qcms-theme-scope] .qcms-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-stack);
+}
+
+[data-qcms-theme-scope] .qcms-dialog__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-field-gap);
+  background-color: rgb(0 0 0 / 0.5);
+}
+
+[data-qcms-theme-scope] .qcms-dialog__modal {
+  inline-size: min(100%, 28rem);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background-color: var(--color-background);
+  color: var(--color-text);
+  padding: var(--space-field-gap);
+}
+
+[data-qcms-theme-scope] .qcms-dialog {
+  outline: none;
+}
+
+[data-qcms-theme-scope] .qcms-dialog__title {
+  margin: 0 0 var(--space-field-gap);
+  font-size: var(--type-label);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 [data-qcms-theme-scope] .qcms-repeat__status {
   position: absolute;
   width: 1px;
@@ -401,6 +459,29 @@
   background-color: var(--color-surface);
   border-block-end: 0;
   border-block-start: 2px solid var(--color-border-strong);
+}
+
+[data-qcms-theme-scope] .qcms-select__clear {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
+  margin-block-start: var(--space-stack);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: var(--type-hint);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+[data-qcms-theme-scope] .qcms-select__clear:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+[data-qcms-theme-scope] .qcms-repeat-table__required {
+  color: var(--color-danger);
 }
 
 [data-qcms-theme-scope] .qcms-repeat-table__colhint {

@@ -23,6 +23,8 @@ const RepeatColumnSchema = z
      * card reflow shows the per-cell hint instead.
      */
     description: z.string().optional(),
+    /** Marks the header; each input still carries its own `required`. */
+    required: z.boolean().optional(),
     /** Gets figure-width digits and a `<tfoot>` total over {@link totalFields}. */
     numeric: z.boolean().optional(),
     /**

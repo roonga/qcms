@@ -48,12 +48,18 @@ import {
   withExclusiveOption,
 } from "./exclusive-option.ts";
 import type { A2UIAnswerValue } from "./field-context.tsx";
-import { useQcmsField, useQcmsNativeSubmit, useQcmsToday } from "./field-context.tsx";
+import {
+  useQcmsField,
+  useQcmsMessages,
+  useQcmsNativeSubmit,
+  useQcmsToday,
+} from "./field-context.tsx";
 import { FormField } from "./form-field.tsx";
 import { Honeypot } from "./honeypot/Honeypot.tsx";
 import { HoneypotSchema } from "./honeypot/honeypot.schema.ts";
 import { NativeDateField } from "./native-date-field.tsx";
 import { withQcmsProps } from "./qcms-props.ts";
+import { withLabel } from "./renderer-messages.ts";
 import { NativeNumberField } from "./native-number-field.tsx";
 import { NativeSelectField } from "./native-select-field.tsx";
 import { RepeatCell } from "./repeat/RepeatCell.tsx";
@@ -505,6 +511,8 @@ type SelectProps = NonNullable<SelectNode["props"]>;
 function SelectField(props: Readonly<SelectProps>) {
   const field = useQcmsField(props.name);
   const native = useQcmsNativeSubmit();
+  const messages = useQcmsMessages();
+  const placeholder = props.placeholder ?? messages.selectPlaceholder;
 
   if (native) {
     return (
@@ -516,7 +524,7 @@ function SelectField(props: Readonly<SelectProps>) {
           isRequired={props.isRequired}
           isDisabled={props.isDisabled}
           items={props.items}
-          placeholder={props.placeholder}
+          placeholder={placeholder}
           disabledKeys={props.disabledKeys}
           defaultValue={typeof field.value === "string" ? field.value : undefined}
           isInvalid={field.error != null}
@@ -530,20 +538,45 @@ function SelectField(props: Readonly<SelectProps>) {
   const modeProps: Partial<ComponentProps<typeof Select>> = {
     // "" is not a valid option key and breaks RAC's selection manager.
     value: typeof field.value === "string" ? field.value : NO_SELECTION,
-    // No clear gesture exists, but `onSelectionChange` is typed `Key | null` upstream,
-    // so the empty case is reported as absence rather than travelling as an
-    // `AnswerValue`.
     onChange: (v: string | null) => field.setValue(v === null || v === "" ? undefined : v),
   };
+  // The vendored Select cannot deselect, so the clear is a sibling. Optional only: a required
+  // select returned to its placeholder is refused by the browser on the no-JS path too.
+  const clearable =
+    typeof field.value === "string" && props.isRequired !== true && props.isDisabled !== true;
   return (
     <FieldBlur name={props.name} onBlur={field.blur}>
       <Select
         key={props.name}
         {...props}
         {...modeProps}
+        placeholder={placeholder}
         isInvalid={field.error != null}
         errorMessage={field.error}
       />
+      {clearable ? (
+        <button
+          type="button"
+          className="qcms-select__clear"
+          data-qcms-select-clear=""
+          aria-label={
+            props.label === undefined
+              ? messages.selectClear
+              : withLabel(messages.selectClearNamed, props.label)
+          }
+          onClick={(event) => {
+            // The clear button leaves with the answer, so focus goes where the placeholder
+            // now reads out the cleared state.
+            const trigger = event.currentTarget.parentElement?.querySelector<HTMLElement>(
+              "button[aria-haspopup]",
+            );
+            field.setValue(undefined);
+            trigger?.focus();
+          }}
+        >
+          {messages.selectClear}
+        </button>
+      ) : null}
     </FieldBlur>
   );
 }

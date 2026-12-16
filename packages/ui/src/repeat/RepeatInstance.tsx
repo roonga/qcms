@@ -1,15 +1,13 @@
 import type { ReactNode } from "react";
 
-import { useQcmsNativeSubmit } from "../field-context.tsx";
+import { RemoveControl } from "./RemoveControl.tsx";
 import { useQcmsRepeat } from "./repeat-context.tsx";
-import { ROSTER_OP_FIELD, rosterOpValue } from "./repeat-node.ts";
 import type { RepeatInstanceNode } from "./repeat.schema.ts";
 
 /**
  * One live instance, as a `<fieldset>` whose `<legend>` holds the instance heading, so one element names the
  * fieldset and is reachable by heading navigation. `tabindex="-1"` and `id` are the focus mechanisms a roster
- * operation needs (no-JS uses `autofocus`, as a 200 answering a POST leaves the URL unchanged). Remove carries
- * `formnovalidate`, safe only because the post writes no answer (ADR-43): validation is deferred, not skipped.
+ * operation needs (no-JS uses `autofocus`, as a 200 answering a POST leaves the URL unchanged).
  */
 export function RepeatInstance({
   groupId,
@@ -21,11 +19,8 @@ export function RepeatInstance({
   opToken,
   children,
 }: NonNullable<RepeatInstanceNode["props"]> & { readonly children?: ReactNode }) {
-  const native = useQcmsNativeSubmit();
-  const { onRemove, busyGroupId, autofocusId } = useQcmsRepeat();
+  const { autofocusId } = useQcmsRepeat();
   const Heading = headingAs;
-  const canRemove = removeLabel !== undefined;
-  const busy = busyGroupId === groupId;
 
   return (
     <fieldset
@@ -45,39 +40,17 @@ export function RepeatInstance({
         </Heading>
       </legend>
       <div className="qcms-repeat__fields">{children}</div>
-      {canRemove ? (
+      {removeLabel === undefined ? null : (
         <div className="qcms-repeat__actions">
-          {native ? (
-            <button
-              type="submit"
-              name={ROSTER_OP_FIELD}
-              value={rosterOpValue({
-                op: "remove",
-                groupId,
-                instanceId,
-                token: opToken ?? "",
-              })}
-              formNoValidate
-              className="qcms-repeat__button"
-              data-qcms-repeat-action="remove"
-            >
-              {removeLabel}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="qcms-repeat__button"
-              data-qcms-repeat-action="remove"
-              disabled={busy || onRemove === undefined}
-              onClick={() => {
-                onRemove?.(groupId, instanceId);
-              }}
-            >
-              {removeLabel}
-            </button>
-          )}
+          <RemoveControl
+            groupId={groupId}
+            instanceId={instanceId}
+            instanceLabel={label}
+            removeLabel={removeLabel}
+            opToken={opToken}
+          />
         </div>
-      ) : null}
+      )}
     </fieldset>
   );
 }

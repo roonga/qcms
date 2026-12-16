@@ -18,7 +18,8 @@ export interface NativeSelectFieldProps {
   readonly isInvalid?: boolean;
   /** In authored order. */
   readonly items?: readonly SelectItem[];
-  readonly placeholder?: string;
+  /** The empty option's text, from the host catalog. */
+  readonly placeholder: string;
   readonly disabledKeys?: readonly string[];
   /** Seeded once; uncontrolled from there on. */
   readonly defaultValue?: string;
@@ -34,12 +35,6 @@ const SELECT_CLASS = [
   "disabled:opacity-50 disabled:cursor-not-allowed",
   "aria-invalid:border-(--color-danger)",
 ].join(" ");
-
-/**
- * Match the immutable vendored placeholder so both renders agree.
- * Localizing it requires a compiler/corpus change or an upstream change.
- */
-export const NATIVE_SELECT_PLACEHOLDER = "Select an option";
 
 export function NativeSelectField({
   name,
@@ -93,7 +88,7 @@ export function NativeSelectField({
         aria-invalid={isInvalid === true ? true : undefined}
         aria-describedby={describedBy}
       >
-        <option value="">{placeholder ?? NATIVE_SELECT_PLACEHOLDER}</option>
+        <option value="">{placeholder}</option>
         {(items ?? []).map((item) => (
           <option
             key={item.value}

@@ -28,6 +28,14 @@ export const ROSTER_OP_FIELD = "__qop";
 export const ROSTER_OPS = ["add", "remove"] as const;
 export type RosterOp = (typeof ROSTER_OPS)[number];
 
+/** The respondent's answer to the no-JS question a filled instance's Remove asks. */
+export type RemoveStage = "confirm" | "cancel";
+
+const REMOVE_STAGE_WORDS: Readonly<Record<RemoveStage, string>> = {
+  confirm: "confirmRemove",
+  cancel: "cancelRemove",
+};
+
 /**
  * `token` is the one-time operation token the rendered page minted (ADR-43): the API
  * records it with the roster row, so a replayed post applies nothing. It is not a
@@ -39,15 +47,22 @@ export interface RosterOpRequest {
   /** `remove` only. */
   readonly instanceId?: string;
   readonly token: string;
+  /** `remove` only; absent on the first press. */
+  readonly stage?: RemoveStage;
 }
 
 /** The `:`-joined button value, e.g. `remove:grp_x:ins_y:op_z`. */
 export function rosterOpValue(request: RosterOpRequest): string {
-  const parts: string[] =
-    request.op === "remove"
-      ? [request.op, request.groupId, request.instanceId ?? "", request.token]
-      : [request.op, request.groupId, request.token];
-  return parts.join(":");
+  if (request.op === "add") return [request.op, request.groupId, request.token].join(":");
+  const word = request.stage === undefined ? request.op : REMOVE_STAGE_WORDS[request.stage];
+  return [word, request.groupId, request.instanceId ?? "", request.token].join(":");
+}
+
+function removeStageOf(word: string | undefined): RemoveStage | null | undefined {
+  if (word === "remove") return null;
+  if (word === REMOVE_STAGE_WORDS.confirm) return "confirm";
+  if (word === REMOVE_STAGE_WORDS.cancel) return "cancel";
+  return undefined;
 }
 
 /**
@@ -57,15 +72,39 @@ export function rosterOpValue(request: RosterOpRequest): string {
  */
 export function parseRosterOpValue(raw: string): RosterOpRequest | undefined {
   const parts = raw.split(":");
-  const op = parts[0];
-  if (op !== "add" && op !== "remove") return undefined;
-  const expected = op === "remove" ? 4 : 3;
-  if (parts.length !== expected) return undefined;
   if (parts.some((part) => part === "")) return undefined;
-  const groupId = parts[1];
-  return op === "remove"
-    ? { op, groupId, instanceId: parts[2], token: parts[3] }
-    : { op, groupId, token: parts[2] };
+  if (parts[0] === "add") {
+    return parts.length === 3 ? { op: "add", groupId: parts[1], token: parts[2] } : undefined;
+  }
+  const stage = removeStageOf(parts[0]);
+  if (stage === undefined || parts.length !== 4) return undefined;
+  const request = { op: "remove", groupId: parts[1], instanceId: parts[2], token: parts[3] } as const;
+  return stage === null ? request : { ...request, stage };
+}
+
+/** Whether any field of the instance holds a value a respondent would lose by removing it. */
+export function instanceHoldsAnswers(
+  values: Readonly<Record<string, unknown>>,
+  instanceId: string,
+): boolean {
+  return Object.entries(values).some(
+    ([name, value]) =>
+      instanceIdOfField(name) === instanceId &&
+      value !== undefined &&
+      value !== null &&
+      value !== "" &&
+      !(Array.isArray(value) && value.length === 0),
+  );
+}
+
+/** The Remove button's id: the no-JS cancel's focus landing. */
+export function removeButtonId(instanceId: string): string {
+  return `qcms-repeat-remove-${instanceId}`;
+}
+
+/** The no-JS confirm pair's Cancel, which takes focus when the pair is shown. */
+export function removeCancelId(instanceId: string): string {
+  return `qcms-repeat-cancel-${instanceId}`;
 }
 
 /**

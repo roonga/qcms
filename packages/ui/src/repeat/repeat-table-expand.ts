@@ -56,6 +56,7 @@ function columnsOf(input: RepeatTableInput): readonly RepeatColumn[] {
       questionId,
       label: stringProp(control, "label") ?? "",
       ...(description === undefined ? {} : { description }),
+      ...(control.props?.["isRequired"] === true ? { required: true } : {}),
       ...(numeric ? { numeric: true, totalFields } : {}),
     };
   });
