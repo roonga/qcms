@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./support/gates.js";
 import { readFixtures } from "./support/fixtures.js";
 import { waitForHydration } from "./support/hydration.js";
+import { starveScripts } from "./support/script-starve.js";
 
 const { repeatFleetSlug, repeatTableSlug } = readFixtures();
 
@@ -167,7 +168,6 @@ test.describe("without scripting", () => {
     await expect(cancel).toHaveAttribute("formnovalidate", "");
     await expect(page.getByRole("button", { name: removeName(2) })).toHaveCount(0);
     await expect(card(page, 2).getByLabel("Registration plate")).toHaveValue("BBB222");
-    await expectAxeClean(page, "no-JS remove confirmation");
 
     await press(page, cancel);
     await expect(pair).toHaveCount(0);
@@ -213,4 +213,32 @@ test.describe("without scripting", () => {
     }
     expect(refusals[0]).toBe(refusals[1]);
   });
+});
+
+// Axe evaluates in the page, so the no-JS render is scanned with the bundle starved rather
+// than with scripting disabled.
+test("the no-JS remove confirmation has zero axe violations", async ({ page }) => {
+  const starvation = await starveScripts(page);
+  const served = (): Promise<unknown> =>
+    page.waitForResponse((response) => response.request().isNavigationRequest());
+  await page.goto(`/f/${repeatFleetSlug}`);
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.waitForURL(/\/s\/ses_/);
+  let navigated = served();
+  await page.getByRole("button", { name: ADD }).click();
+  await navigated;
+  await card(page, 2).getByLabel("Registration plate").fill("BBB222");
+  navigated = served();
+  await page.getByRole("button", { name: removeName(2) }).click();
+  await navigated;
+  await expect(page.getByRole("group", { name: PROMPT(2) })).toBeVisible();
+  expect(
+    starvation.starvedCount(),
+    "the bundle must have been requested and starved, or this scans the hydrated render",
+  ).toBeGreaterThan(0);
+  await expectAxeClean(page, "no-JS remove confirmation");
+  navigated = served();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await navigated;
+  await expect(page.getByRole("group", { name: PROMPT(2) })).toHaveCount(0);
 });
