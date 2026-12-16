@@ -51,10 +51,9 @@ const fail = {
 } as const;
 
 /**
- * Ten tries per account for the life of one hold. A wrong code writes nothing, so without a
- * bound the window is a free guessing run at a six-digit code; ten leaves a mistyped code or
- * a clock-skewed one room and costs an attacker the window. It is refused in the store, never
- * on the factor, so a flood cannot lock out the authenticator still in use.
+ * Ten tries per account for the life of one hold. A wrong code writes nothing, so an unbounded
+ * window is a free guessing run at six digits; ten leaves a mistyped or clock-skewed code room.
+ * Counted in the store, never on the factor, so a flood cannot lock out the authenticator in use.
  */
 const REPLACEMENT_VERIFY_TRIES = 10;
 

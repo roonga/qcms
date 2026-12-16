@@ -14,6 +14,12 @@ import {
   type SettingsSectionId,
 } from "@/lib/settings-sections";
 
+// Either refusal leaves the swap done. Only a throttled one is worth retrying in a moment.
+function afterReplaceMessage(value: string | readonly string[] | undefined): string | undefined {
+  if (value === "throttled") return t("settings.recoveryCodesAfterReplaceThrottled");
+  return value === "1" ? t("settings.recoveryCodesAfterReplace") : undefined;
+}
+
 export function generateMetadata(): Metadata {
   return pageMetadata(t("nav.settings"));
 }
@@ -30,13 +36,7 @@ export default async function SettingsPage({
     throttled: params.codesThrottled,
     error: params.codesError,
   });
-  // The swap stood either way; which refusal it was decides whether retrying now is worth it.
-  const afterReplace =
-    params.codesAfterReplace === "throttled"
-      ? t("settings.recoveryCodesAfterReplaceThrottled")
-      : params.codesAfterReplace === "1"
-        ? t("settings.recoveryCodesAfterReplace")
-        : undefined;
+  const afterReplace = afterReplaceMessage(params.codesAfterReplace);
   const factorFailure = authFailureMessage({
     throttled: params.factorThrottled,
     error: params.factorError,
