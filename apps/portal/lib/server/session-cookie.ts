@@ -12,7 +12,6 @@ import {
   type HeldSession,
 } from "./cookie-options";
 import { currentEnvironment, environmentPrefix } from "./environment";
-import { serverLogger } from "./logger";
 
 /**
  * `sameSite: "lax"` lets the top-level navigation from a secure-link email carry the cookie
@@ -84,9 +83,6 @@ export async function writeSessionCookie(
     ...(session.linkKey === undefined ? {} : { linkKey: session.linkKey }),
   });
   if (name === undefined || value === undefined) {
-    serverLogger.warn("session.cookie.unwritable", {
-      reason: name === undefined ? "name" : "value",
-    });
     return false;
   }
   const store = await cookies();
