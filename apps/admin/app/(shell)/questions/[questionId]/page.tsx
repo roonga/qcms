@@ -9,6 +9,7 @@ import {
   VersionLifecycleActions,
 } from "@/components/questions/lifecycle-actions";
 import { QuestionEditor } from "@/components/questions/question-editor";
+import { QuestionHeading } from "@/components/questions/question-heading";
 import { QuestionNavigator } from "@/components/questions/question-navigator";
 import { QuestionPreview } from "@/components/questions/question-preview";
 import { QuestionSave } from "@/components/questions/question-save";
@@ -63,17 +64,11 @@ export default async function QuestionDetailPage({
       {/* QuestionSave reads client pending state through the editor bridge and submits the editor's form by id. */}
       <div className="qcms-question-head">
         <div className="qcms-question-head__id">
-          <h1>
-            <span className="qcms-question-id">{detail.data.questionId}</span>{" "}
-            {/* Keep real whitespace around the hidden separator so the heading's accessible name does not join the two
-   facts. */}
-            <span className="qcms-question-head__sep" aria-hidden="true">
-              {"·"}
-            </span>{" "}
-            <span className="qcms-question-head__version">
-              {t("questions.detail.version", { version: selected.version })}
-            </span>
-          </h1>
+          <QuestionHeading
+            questionId={detail.data.questionId}
+            label={selected.definition.label}
+            version={selected.version}
+          />
           <StatusTag status={selected.status} />
         </div>
         <QuestionSave mode="edit" />

@@ -221,3 +221,81 @@ describe("the draft save loop's unmount flush", () => {
     expect(validateDraft, "and never validated either").not.toHaveBeenCalled();
   });
 });
+
+describe("what the save loop reports as not yet stored (issue 1087, A16)", () => {
+  const EMPTY: DraftForm = { ...DRAFT, steps: [] };
+
+  function loop(saveDraft = harness().saveDraft, initial: DraftForm = DRAFT) {
+    const { validateDraft } = harness();
+    return renderHook(
+      ({ draft, hold }: { draft: DraftForm; hold: boolean }) =>
+        useDraftAutosave({ draft, hold, saveDraft, validateDraft }),
+      { initialProps: { draft: initial, hold: false } },
+    );
+  }
+
+  it("reports nothing for an untouched screen, even one whose seeded draft cannot be saved", () => {
+    for (const draft of [DRAFT, EMPTY]) {
+      const { result, unmount } = loop(undefined, draft);
+      expect(result.current.writing).toBe(false);
+      expect(result.current.stranded).toBe(false);
+      unmount();
+    }
+  });
+
+  it("is writing from the edit until the save lands, and clean after it", async () => {
+    const { result, rerender } = loop();
+    act(() => {
+      result.current.markDirty();
+    });
+    rerender({ draft: EDITED, hold: false });
+    expect(result.current.writing).toBe(true);
+    expect(result.current.stranded).toBe(false);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS);
+    });
+    expect(result.current.writing).toBe(false);
+    expect(result.current.stranded).toBe(false);
+  });
+
+  it("strands an edit the server refused until a later save succeeds", async () => {
+    const saveDraft = vi
+      .fn<(draft: DraftForm) => Promise<SaveDraftState>>()
+      .mockResolvedValueOnce({ status: "error", message: "Unavailable", issues: [], warnings: [] })
+      .mockResolvedValue(saved());
+    const { result, rerender } = loop(saveDraft);
+    act(() => {
+      result.current.markDirty();
+    });
+    rerender({ draft: EDITED, hold: false });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS);
+    });
+    expect(result.current.stranded).toBe(true);
+
+    act(() => {
+      result.current.markDirty();
+    });
+    rerender({ draft: { ...EDITED, title: { en: "Again" } }, hold: false });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS);
+    });
+    expect(result.current.stranded).toBe(false);
+  });
+
+  it("strands an edit that leaves the draft unsaveable, or that a hold keeps back", () => {
+    const { result, rerender } = loop();
+    act(() => {
+      result.current.markDirty();
+    });
+    rerender({ draft: EMPTY, hold: false });
+    expect(result.current.stranded).toBe(true);
+
+    rerender({ draft: EDITED, hold: true });
+    expect(result.current.stranded).toBe(true);
+
+    rerender({ draft: EDITED, hold: false });
+    expect(result.current.stranded).toBe(false);
+  });
+});

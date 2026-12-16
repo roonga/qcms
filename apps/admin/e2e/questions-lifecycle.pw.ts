@@ -65,7 +65,11 @@ test.beforeAll(async () => {
 async function walkLifecycle(page: Page, types: readonly { slug: string; type: QuestionType }[]) {
   for (const type of types) {
     await createDraft(page, slugFor(type.slug), type.type);
-    await expect(page.getByRole("heading", { name: questionIdFor(type.slug) })).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(draftLabel(type.type));
+    await expect(main.getByTestId("qcms-question-head-meta")).toContainText(
+      questionIdFor(type.slug),
+    );
 
     await expect(page.locator(".qcms-tag").first()).toHaveText("Draft");
 

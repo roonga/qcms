@@ -479,7 +479,9 @@ test("accepting a proposal creates its new question as an unpublished library dr
   await expect(pinLabel(page, proposedId, 1)).toContainText("Unpublished version");
 
   await page.goto(`/questions/${proposedId}`);
-  await expect(page.getByRole("heading", { name: proposedId })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("qcms-question-head-meta")).toContainText(proposedId, {
+    timeout: 30_000,
+  });
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
   await page.goto(`/forms/${newFormId}`);

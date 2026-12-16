@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Alert, Button, TextField } from "@/components/kit";
 import { AmbientSaveStatus, AutosaveFlash } from "@/components/save-model";
+import { UnsavedGuard } from "@/components/unsaved-guard";
 import {
   recordDraftSaved,
   usePublishBuilderAssist,
@@ -461,8 +462,16 @@ export function FormBuilder({
     return outcome;
   }
 
+  // Leaving unmounts the screen, which flushes a pending draft save but drops a pending settings save.
+  const settingsUnsaved = settingsSaving || settingsError !== undefined;
+
   return (
     <div className="flex flex-col gap-6">
+      <UnsavedGuard
+        subject="draft"
+        unload={autosave.writing || autosave.stranded || settingsUnsaved}
+        leave={autosave.stranded || settingsUnsaved}
+      />
       {/* Wrap the server-rendered node: crossing the client boundary removes React's static-child marker and
    otherwise produces a keyless child. */}
       <div className="qcms-page-header">
