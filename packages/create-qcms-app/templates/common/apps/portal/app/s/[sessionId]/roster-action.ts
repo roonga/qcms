@@ -53,7 +53,7 @@ export async function rosterOperation(
   }
   if (operation === undefined || sessionId === undefined) return { values };
 
-  const token = await readSessionToken();
+  const token = await readSessionToken(sessionId);
   // The page's own read fails too and renders the recovery screen, so there is nothing
   // useful to say from here.
   if (token === undefined) return { values };

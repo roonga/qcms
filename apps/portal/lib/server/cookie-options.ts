@@ -36,8 +36,7 @@ export function sessionCookieOptions(
 const COOKIE_PREFIX = "qcms_session_";
 const ENVIRONMENT_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 const FORM_KEY_PATTERN = /^[A-Za-z0-9_-]{22}$/;
-const PACKED_PATTERN =
-  /^(ses_[a-z0-9_]{1,64})\.([A-Za-z0-9_-]{1,1024}\.[A-Za-z0-9_-]{1,128})$/;
+const PACKED_PATTERN = /^(ses_[a-z0-9_]{1,64})\.([A-Za-z0-9_-]{1,1024}\.[A-Za-z0-9_-]{1,128})$/;
 
 export interface HeldSession {
   readonly sessionId: string;

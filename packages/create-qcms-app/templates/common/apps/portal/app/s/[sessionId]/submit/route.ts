@@ -14,11 +14,11 @@ export async function POST(
   if (!isSameOriginPost(request)) {
     return NextResponse.json({ error: { code: "forbidden" } }, { status: 403 });
   }
-  const token = await readSessionToken();
+  const { sessionId } = await ctx.params;
+  const token = await readSessionToken(sessionId);
   if (token === undefined) {
     return NextResponse.json({ error: { code: "unauthorized" } }, { status: 401 });
   }
-  const { sessionId } = await ctx.params;
   let body: Record<string, unknown> = {};
   try {
     const parsed: unknown = await request.json();
@@ -30,7 +30,7 @@ export async function POST(
     const receipt = await submitSession(sessionId, token, body);
     await writeReceiptCookie(receipt);
     await rememberCompletionAppearance(sessionId, token);
-    await clearSessionToken();
+    await clearSessionToken(sessionId);
     // Prefixed: the browser follows this itself, so an unprefixed path would move a
     // non-prod respondent onto `prod`'s surface (Q21).
     return NextResponse.json({ ok: true, redirect: `${await currentBasePath()}/done` });

@@ -30,7 +30,7 @@ export async function sessionFormAppearance(): Promise<FormAppearance | null> {
   }
   const sessionId = sessionIdFromPath(path);
   if (sessionId === undefined) return null;
-  const token = await readSessionToken();
+  const token = await readSessionToken(sessionId);
   if (token === undefined) return null;
   try {
     return parseFormAppearance((await getSessionStatus(sessionId, token)).appearance);

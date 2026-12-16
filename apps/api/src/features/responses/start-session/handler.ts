@@ -235,7 +235,7 @@ async function startFromSecureLink(
   // working one for anybody who found the test address. Ahead of `assertLinkUsable`,
   // because another environment's link state is not this environment's to report.
   if (row.environment !== request.environment) throw fail.linkWrongEnvironment();
-  const resumed = await resumeFromUsedLink(deps, request, row, resumeTokens, now);
+  const resumed = await resumeFromLink(deps, request, row, resumeTokens, now);
   if (resumed !== undefined) return resumed;
   assertLinkUsable(row, now);
 
@@ -291,20 +291,20 @@ async function startFromSecureLink(
 }
 
 /**
- * SEC-2, the Code Owner ruling of 2026-10-21 on UX review finding P11 (issue #1081): a used
- * link resumes only a session the browser already holds a token for, started from this
- * same link, in this environment, still open and unexpired, on a form still open here. The
- * link alone never resumes anything. Every miss falls through to the refusal the link gets
- * without tokens, so a refused resume is indistinguishable from it.
+ * SEC-2 (issue #1081): a link, used one-time or reusable, resumes only a session the
+ * browser already holds a token for, started from this same link, in this environment,
+ * still open and unexpired, on a form still open here. The link alone never resumes
+ * anything. Every miss falls through to what the link does without tokens: a used one-time
+ * link is refused as before, a reusable one starts a new session.
  */
-async function resumeFromUsedLink(
+async function resumeFromLink(
   deps: Deps,
   request: RequestDatabase,
   link: SecureLinkRow,
   resumeTokens: readonly string[],
   now: Date,
 ): Promise<StartResult | undefined> {
-  if (!linkResumes(link) || resumeTokens.length === 0) return undefined;
+  if (!linkResumes(link, now) || resumeTokens.length === 0) return undefined;
   const state = await getFormEnvironmentState(request.exec, link.formId, request.environment);
   if (state === undefined || state.closed) return undefined;
 
@@ -327,9 +327,9 @@ async function resumeFromUsedLink(
   return undefined;
 }
 
-/** Revoked stays revoked; a link that is not yet used starts a session as before. */
-function linkResumes(link: SecureLinkRow): boolean {
-  return link.revokedAt === null && link.consumedAt !== null;
+/** A revoked or expired link keeps its own refusal. */
+function linkResumes(link: SecureLinkRow, now: Date): boolean {
+  return link.revokedAt === null && link.expiresAt.getTime() > now.getTime();
 }
 
 function resumesFrom(

@@ -69,8 +69,8 @@ A working map of the two web apps for an agent driving them in a browser. Built 
 
 ## Portal (respondent) routes
 
-- `/f/[slug]`: anonymous entry, "You are invited to complete this form" and "Start". Start POSTs to `/f/[slug]/start` and 303-redirects to `/s/ses_…` with a `qcms_session` cookie. **Pressing Start creates a real session.**
-- `/l/[token]`: secure link. It goes to `/s/…` when valid, otherwise to `/link-error` (expired, used, revoked, closed form, invalid).
+- `/f/[slug]`: anonymous entry, "You are invited to complete this form" and "Start". Start POSTs to `/f/[slug]/start` and 303-redirects to `/s/ses_…` with a `qcms_session_<env>_<form key>` cookie, one per environment and form. **Pressing Start creates a real session.** When this browser already holds an open session on the form, the page shows "Continue where you left off" (a link to that session) ahead of "Start again".
+- `/l/[token]`: secure link. It goes to `/s/…` when valid, and back to this browser's own open session when the link has started one here before; otherwise to `/link-error` (expired, used, revoked, closed form, invalid).
 - `/s/[sessionId]`: the step flow. Testids: `primary-action` (Continue / Submit), `back-action`, `progress` ("Step 2 of 3"), `step-card`, `flow-failure`.
 - `/done` (heading "Thank you, your responses were received", plus `content-hash`) and `/expired`.
 - Test environment addresses: `/test/l/<token>` and `/test/s/…`. There is no `/test/f/<slug>`.

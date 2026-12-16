@@ -103,17 +103,17 @@ async function startPortalSession(page: Page, formSlug: string): Promise<void> {
     location?.startsWith(`${PORTAL_URL}/s/ses_`),
     `the Start redirect should target ${PORTAL_URL}/s/ses_..., got ${location ?? "no location header"}`,
   ).toBe(true);
-  const sessionToken = /(?:^|,)\s*qcms_session=([^;]+)/u.exec(
+  const sessionCookie = /(?:^|,)\s*(qcms_session_prod_[A-Za-z0-9_-]+)=([^;]+)/u.exec(
     response.headers()["set-cookie"] ?? "",
-  )?.[1];
+  );
   expect(
-    sessionToken,
+    sessionCookie,
     "the portal Start BFF route should set a respondent session cookie",
-  ).toBeDefined();
+  ).not.toBeNull();
   await page.context().addCookies([
     {
-      name: "qcms_session",
-      value: sessionToken ?? "",
+      name: sessionCookie?.[1] ?? "",
+      value: sessionCookie?.[2] ?? "",
       url: PORTAL_URL,
       httpOnly: true,
       sameSite: "Lax",
@@ -332,7 +332,7 @@ test.describe.serial("conditional form journey", () => {
         headers: { "sec-fetch-site": "cross-site", origin: "https://forged.example" },
       });
       expect(response.headers()["location"]).toBe(`${PORTAL_URL}/f/${FORM_SLUG}?state=error`);
-      expect(response.headers()["set-cookie"] ?? "").not.toContain("qcms_session=");
+      expect(response.headers()["set-cookie"] ?? "").not.toContain("qcms_session");
     });
 
     // This suite alone runs the portal as a production build, where Next gates an action id on its

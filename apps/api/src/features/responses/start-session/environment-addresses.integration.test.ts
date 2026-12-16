@@ -363,28 +363,43 @@ describe("the link lifecycle behaves per environment as it does today (criterion
     expect((await getSecureLink(control, link.linkId))?.consumedAt).not.toBeNull();
   });
 
-  it("resumes a used link only with a session of its own environment (SEC-2, issue #1081)", async () => {
-    const { formId } = await seedForm("resumeenv", ["test", "prod"]);
-    const prodLink = await seedLink(formId, "prod", { oneTime: true });
-    const testLink = await seedLink(formId, "test", { oneTime: true });
-    const prodSession = (await (await redeem("prod", prodLink.token)).json()) as {
-      sessionId: string;
-      sessionToken: string;
-    };
-    const testSession = (await (await redeem("test", testLink.token)).json()) as {
-      sessionToken: string;
-    };
+  it.each([
+    ["used one-time", true],
+    ["reusable", false],
+  ])(
+    "resumes a %s link only with a session of its own environment (SEC-2, issue #1081)",
+    async (kind, oneTime) => {
+      const { formId } = await seedForm(`resumeenv${oneTime ? "once" : "reuse"}`, ["test", "prod"]);
+      const prodLink = await seedLink(formId, "prod", { oneTime });
+      const testLink = await seedLink(formId, "test", { oneTime });
+      const prodSession = (await (await redeem("prod", prodLink.token)).json()) as {
+        sessionId: string;
+        sessionToken: string;
+      };
+      const testSession = (await (await redeem("test", testLink.token)).json()) as {
+        sessionToken: string;
+      };
 
-    const crossed = await redeem("prod", prodLink.token, {
-      resumeTokens: [testSession.sessionToken],
-    });
-    expect(crossed.status).toBe(409);
-    expect(((await crossed.json()) as ErrBody).error.code).toBe("LINK_CONSUMED");
+      const crossed = await redeem("prod", prodLink.token, {
+        resumeTokens: [testSession.sessionToken],
+      });
+      if (oneTime) {
+        expect(crossed.status, kind).toBe(409);
+        expect(((await crossed.json()) as ErrBody).error.code).toBe("LINK_CONSUMED");
+      } else {
+        expect(crossed.status, kind).toBe(201);
+        expect(((await crossed.json()) as { sessionId: string }).sessionId).not.toBe(
+          prodSession.sessionId,
+        );
+      }
 
-    const own = await redeem("prod", prodLink.token, { resumeTokens: [prodSession.sessionToken] });
-    expect(own.status).toBe(201);
-    expect(((await own.json()) as { sessionId: string }).sessionId).toBe(prodSession.sessionId);
-  });
+      const own = await redeem("prod", prodLink.token, {
+        resumeTokens: [prodSession.sessionToken],
+      });
+      expect(own.status).toBe(201);
+      expect(((await own.json()) as { sessionId: string }).sessionId).toBe(prodSession.sessionId);
+    },
+  );
 
   it("revokes a link through the environment that minted it, and not through another", async () => {
     const { formId } = await seedForm("revoking", ["test", "prod"]);

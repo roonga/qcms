@@ -41,10 +41,10 @@ export const StartLinkSessionBody = z
       .optional()
       .openapi({
         description:
-          "Session tokens the browser already holds in this environment. Read only when the " +
-          "link is already used: a token resumes the session it names when that session was " +
-          "started from this same link and is still open (SEC-2). Otherwise the answer is the " +
-          "usual LINK_CONSUMED.",
+          "Session tokens the browser already holds in this environment. A token resumes the " +
+          "session it names when that session was started from this same link and is still " +
+          "open (SEC-2). Otherwise the link does what it does without them: a used one-time " +
+          "link answers LINK_CONSUMED, a reusable one starts a new session.",
       }),
   })
   .openapi("StartLinkSessionBody");

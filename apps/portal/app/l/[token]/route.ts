@@ -14,8 +14,7 @@ export async function GET(
   const { token } = await ctx.params;
   const basePath = await currentBasePath();
   try {
-    // The API reads these only for a link already used, to resume this browser's own
-    // session from it (SEC-2).
+    // The API resumes the one that names this link's own open session, if any (SEC-2).
     const resumeTokens = await heldSessionTokens();
     const session = await startLinkSession(
       resumeTokens.length === 0 ? { token } : { token, resumeTokens },

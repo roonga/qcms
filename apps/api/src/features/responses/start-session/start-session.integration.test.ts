@@ -365,125 +365,145 @@ describe("whole-form closed state binds secure links (ADR-39)", () => {
   });
 });
 
-describe("a used one-time link resumes only its own live session (SEC-2, issue #1081)", () => {
-  async function usedLink(
-    id: string,
-    linkId: string,
-  ): Promise<{ formId: FormId; token: string; session: StartBody }> {
-    const formId = await seedForm(`frm_${id}`, id.replaceAll("_", "-"), { versions: 1 });
-    const token = await seedLink(formId, linkId, { oneTime: true });
+describe.each([
+  { kind: "used one-time", oneTime: true },
+  { kind: "reusable", oneTime: false },
+])("a $kind link resumes only its own live session (SEC-2, issue #1081)", ({ oneTime }) => {
+  let seq = 0;
+
+  async function startedLink(): Promise<{
+    formId: FormId;
+    slug: string;
+    linkId: string;
+    token: string;
+    session: StartBody;
+  }> {
+    seq += 1;
+    const label = `resume_${oneTime ? "once" : "reuse"}_${String(seq)}`;
+    const slug = label.replaceAll("_", "-");
+    const formId = await seedForm(`frm_${label}`, slug, { versions: 1 });
+    const linkId = `lnk_${label}`;
+    const token = await seedLink(formId, linkId, { oneTime });
     const res = await post({ token });
     expect(res.status).toBe(201);
-    return { formId, token, session: (await res.json()) as StartBody };
+    return { formId, slug, linkId, token, session: (await res.json()) as StartBody };
   }
 
-  /** The refusal a used link gets with no tokens, as the baseline every refused resume must equal. */
-  async function refusal(res: Response): Promise<unknown> {
+  /** What a request answers, with the headers that differ between any two requests left out. */
+  async function answer(res: Response): Promise<unknown> {
     const volatile = /^(date|x-request-id|ratelimit.*|x-ratelimit.*)$/i;
+    const body = (await res.json()) as Record<string, unknown>;
     return {
       status: res.status,
-      body: await res.json(),
+      // A fresh start's own ids and token differ every time; its shape does not.
+      body: res.status === 201 ? Object.keys(body).sort() : body,
       headers: [...res.headers.entries()].filter(([name]) => !volatile.test(name)).sort(),
     };
   }
 
+  /** A refused resume answers exactly what the link answers with no tokens at all. */
+  async function expectNoResume(
+    token: string,
+    resumeTokens: unknown,
+    held: StartBody,
+    label: string,
+  ): Promise<void> {
+    const offered = await post({ token, resumeTokens });
+    const offeredBody = offered.clone();
+    const baseline = await post({ token });
+    expect(await answer(offered), label).toEqual(await answer(baseline));
+    if (offered.status === 201) {
+      const started = (await offeredBody.json()) as StartBody;
+      expect(started.sessionId, label).not.toBe(held.sessionId);
+    }
+  }
+
   it("resumes the session the same link started when its token is presented", async () => {
-    const { token, session, formId } = await usedLink("resume_own", "lnk_resume_own");
+    const { formId, slug, token, session } = await startedLink();
     const res = await post({ token, resumeTokens: ["not-a-token", session.sessionToken] });
     expect(res.status).toBe(201);
     const body = (await res.json()) as StartBody;
     expect(body.sessionId).toBe(session.sessionId);
-    expect(body.formSlug).toBe("resume-own");
+    expect(body.formSlug).toBe(slug);
     expect(body.expiresAt).toBe(session.expiresAt);
     expect(await sessionCount(formId)).toBe(1);
   });
 
-  it("still answers LINK_CONSUMED with no tokens", async () => {
-    const { token } = await usedLink("resume_none", "lnk_resume_none");
+  it("without tokens does what it did before", async () => {
+    const { formId, token, session } = await startedLink();
     const res = await post({ token });
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as ErrBody).error.code).toBe("LINK_CONSUMED");
-  });
-
-  it("refuses every token that is not this link's live session, exactly as LINK_CONSUMED", async () => {
-    const { formId, token } = await usedLink("resume_refused", "lnk_resume_refused");
-    const baseline = await refusal(await post({ token }));
-
-    const otherLink = await seedLink(formId, "lnk_resume_sibling");
-    const sibling = (await (await post({ token: otherLink })).json()) as StartBody;
-    const foreign = await usedLink("resume_foreign", "lnk_resume_foreign");
-    const linkPurpose = await seedLink(formId, "lnk_resume_purpose");
-
-    const candidates: Record<string, string[]> = {
-      "a session of another form": [foreign.session.sessionToken],
-      "a session of another link on the same form": [sibling.sessionToken],
-      "a link token in place of a session token": [linkPurpose],
-      "a tampered session token": [`${foreign.session.sessionToken.slice(0, -2)}xx`],
-      garbage: ["not-a-token"],
-    };
-    for (const [label, resumeTokens] of Object.entries(candidates)) {
-      expect(await refusal(await post({ token, resumeTokens })), label).toEqual(baseline);
+    if (oneTime) {
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as ErrBody).error.code).toBe("LINK_CONSUMED");
+      expect(await sessionCount(formId)).toBe(1);
+    } else {
+      expect(res.status).toBe(201);
+      expect(((await res.json()) as StartBody).sessionId).not.toBe(session.sessionId);
+      expect(await sessionCount(formId)).toBe(2);
     }
   });
 
-  it("refuses a submitted session", async () => {
-    const { token, session } = await usedLink("resume_submitted", "lnk_resume_submitted");
+  it("does not resume for any token that is not this link's live session", async () => {
+    const { formId, linkId, token, session } = await startedLink();
+    const sibling = (await (
+      await post({ token: await seedLink(formId, `${linkId}_sibling`) })
+    ).json()) as StartBody;
+    const foreign = await startedLink();
+    const linkPurpose = await seedLink(formId, `${linkId}_purpose`);
+
+    const candidates: Record<string, string[]> = {
+      "a session of another form": [foreign.session.sessionToken],
+      "a session another link started on the same form": [sibling.sessionToken],
+      "a link token in place of a session token": [linkPurpose],
+      "a tampered session token": [`${session.sessionToken.slice(0, -2)}xx`],
+      garbage: ["not-a-token"],
+    };
+    for (const [label, resumeTokens] of Object.entries(candidates)) {
+      await expectNoResume(token, resumeTokens, session, label);
+    }
+  });
+
+  it("does not resume a submitted session", async () => {
+    const { token, session } = await startedLink();
     await testDb.client.query(`update sessions set status = 'submitted' where session_id = $1`, [
       session.sessionId,
     ]);
-    const res = await post({ token, resumeTokens: [session.sessionToken] });
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as ErrBody).error.code).toBe("LINK_CONSUMED");
+    await expectNoResume(token, [session.sessionToken], session, "submitted");
   });
 
-  it("refuses a session whose row has expired, whatever its token says", async () => {
-    const { token, session } = await usedLink("resume_expired", "lnk_resume_expired");
+  it("does not resume a session whose row has expired, whatever its token says", async () => {
+    const { token, session } = await startedLink();
     await testDb.client.query(`update sessions set expires_at = $2 where session_id = $1`, [
       session.sessionId,
       new Date(NOW.getTime() - 1000),
     ]);
-    const res = await post({ token, resumeTokens: [session.sessionToken] });
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as ErrBody).error.code).toBe("LINK_CONSUMED");
+    await expectNoResume(token, [session.sessionToken], session, "expired");
   });
 
-  it("refuses when the form has been closed here since", async () => {
-    const { formId, token, session } = await usedLink("resume_closed", "lnk_resume_closed");
+  it("does not resume once the form has been closed here", async () => {
+    const { formId, token, session } = await startedLink();
     await closeFormInEnvironment(testDb.db, {
       formId,
       environment: DEFAULT_TEST_ENVIRONMENT,
       closedBy: "usr_fixture",
     });
+    await expectNoResume(token, [session.sessionToken], session, "closed");
     const res = await post({ token, resumeTokens: [session.sessionToken] });
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as ErrBody).error.code).toBe("LINK_CONSUMED");
+    expect(((await res.json()) as ErrBody).error.code).toBe(
+      oneTime ? "LINK_CONSUMED" : "FORM_CLOSED",
+    );
   });
 
-  it("a revoked link stays revoked, own token or not", async () => {
-    const { formId, token, session } = await usedLink("resume_revoked", "lnk_resume_revoked");
-    await revokeSecureLink(
-      testDb.db,
-      LinkId.parse("lnk_resume_revoked"),
-      formId,
-      DEFAULT_TEST_ENVIRONMENT,
-      NOW,
-    );
+  it("keeps a revoked link revoked, own token or not", async () => {
+    const { formId, linkId, token, session } = await startedLink();
+    await revokeSecureLink(testDb.db, LinkId.parse(linkId), formId, DEFAULT_TEST_ENVIRONMENT, NOW);
     const res = await post({ token, resumeTokens: [session.sessionToken] });
     expect(res.status).toBe(403);
     expect(((await res.json()) as ErrBody).error.code).toBe("LINK_REVOKED");
   });
 
-  it("a reusable link starts a new session even when its own token is presented", async () => {
-    const formId = await seedForm("frm_resume_reusable", "resume-reusable", { versions: 1 });
-    const token = await seedLink(formId, "lnk_resume_reusable");
-    const first = (await (await post({ token })).json()) as StartBody;
-    const res = await post({ token, resumeTokens: [first.sessionToken] });
-    expect(res.status).toBe(201);
-    expect(((await res.json()) as StartBody).sessionId).not.toBe(first.sessionId);
-  });
-
   it("refuses a malformed resumeTokens field with the body-validation refusal", async () => {
-    const { token, session } = await usedLink("resume_shape", "lnk_resume_shape");
+    const { token, session } = await startedLink();
     const unknownField = await post({ token, extra: true });
     expect(unknownField.status).toBe(400);
     const { code } = ((await unknownField.json()) as ErrBody).error;
@@ -502,6 +522,7 @@ describe("a used one-time link resumes only its own live session (SEC-2, issue #
     }
     const sixteen = await post({ token, resumeTokens: Array(16).fill(session.sessionToken) });
     expect(sixteen.status).toBe(201);
+    expect(((await sixteen.json()) as StartBody).sessionId).toBe(session.sessionId);
   });
 });
 

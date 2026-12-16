@@ -11,7 +11,7 @@ import { startAnonymousFlow } from "./support/flow.js";
 import { startKitchenSink } from "./support/kitchen-sink.js";
 
 const BASE = `http://localhost:${PORTAL_PORT}`;
-const SESSION_COOKIE = "qcms_session";
+const SESSION_COOKIE = /^qcms_session_prod_/;
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
@@ -67,10 +67,10 @@ test("lighthouse a11y=100: flow page (authenticated via injected session cookie)
   const flowUrl = page.url();
 
   const cookies = await context.cookies();
-  const session = cookies.find((c) => c.name === SESSION_COOKIE);
+  const session = cookies.find((c) => SESSION_COOKIE.test(c.name));
   expect(session, "session cookie should be set after starting the flow").toBeTruthy();
 
-  const score = await accessibilityScore(flowUrl, `${SESSION_COOKIE}=${session?.value ?? ""}`);
+  const score = await accessibilityScore(flowUrl, `${session?.name ?? ""}=${session?.value ?? ""}`);
   expect(score).toBe(1);
 });
 
@@ -83,10 +83,10 @@ test("lighthouse a11y=100: kitchen-sink flow page (authenticated via injected se
   const flowUrl = page.url();
 
   const cookies = await context.cookies();
-  const session = cookies.find((c) => c.name === SESSION_COOKIE);
+  const session = cookies.find((c) => SESSION_COOKIE.test(c.name));
   expect(session, "session cookie should be set after starting the flow").toBeTruthy();
 
-  const score = await accessibilityScore(flowUrl, `${SESSION_COOKIE}=${session?.value ?? ""}`);
+  const score = await accessibilityScore(flowUrl, `${session?.name ?? ""}=${session?.value ?? ""}`);
   expect(score).toBe(1);
 });
 

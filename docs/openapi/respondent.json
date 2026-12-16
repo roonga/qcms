@@ -63,6 +63,11 @@
           "sessionToken": {
             "type": "string"
           },
+          "formSlug": {
+            "type": "string",
+            "description": "The session's form, so the portal can keep one session per form.",
+            "example": "customer-feedback"
+          },
           "formVersion": {
             "type": "integer",
             "minimum": 0,
@@ -81,6 +86,7 @@
         "required": [
           "sessionId",
           "sessionToken",
+          "formSlug",
           "formVersion",
           "expiresAt"
         ]
@@ -124,6 +130,16 @@
           "challengeToken": {
             "type": "string",
             "description": "Challenge solution (e.g. Turnstile token) for a form with challengeRequired set. Verified by the environment's provider, or the installation-wide one when the environment names none (task 026, Q11)."
+          },
+          "resumeTokens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "maxItems": 16,
+            "description": "Session tokens the browser already holds in this environment. A token resumes the session it names when that session was started from this same link and is still open (SEC-2). Otherwise the link does what it does without them: a used one-time link answers LINK_CONSUMED, a reusable one starts a new session."
           }
         },
         "required": [
