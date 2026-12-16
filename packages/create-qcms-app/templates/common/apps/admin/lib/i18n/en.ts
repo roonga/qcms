@@ -250,7 +250,10 @@ export const messages = {
   "enroll.keyCopyFailed": "Could not copy automatically. Select the key above and copy manually.",
   "enroll.replaceTitle": "Set up your new authenticator app",
   "enroll.replaceIntro":
-    "Scan this code with the app you want to use from now on, then enter the six-digit code it shows. The app you used before no longer works.",
+    "Scan this code with the app you want to use from now on, then enter the six-digit code it shows along with your password. The app you use now keeps working until you do, so nothing is lost if you stop here.",
+  "enroll.replacePasswordLabel": "Your password",
+  "enroll.replacePasswordDescription":
+    "Confirms it is you, so a new set of recovery codes can be issued with your new app.",
 
   "recovery.title": "Save your recovery codes",
   "recovery.intro":
@@ -296,7 +299,7 @@ export const messages = {
   "settings.passwordRules":
     "Use at least {min} characters and a password you have not used elsewhere. Passwords found in public breach data are refused.",
   "settings.twoFactorReplaceIntro":
-    "Replace this account's authenticator app, for a new phone or a new app. The app you use now stops working as soon as you confirm, and you are given a new set of recovery codes.",
+    "Replace this account's authenticator app, for a new phone or a new app. The app you use now keeps working until you enter a code from the new one, and you are then given a new set of recovery codes.",
   "settings.twoFactorReplaceAction": "Replace second factor",
   "settings.goToPassword": "Change your password",
   "settings.goToTwoFactor": "Manage your second factor",

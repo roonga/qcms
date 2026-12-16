@@ -83,6 +83,18 @@ export default async function EnrollPage({
           autoComplete="one-time-code"
           isRequired
         />
+        {/* Only a replacement asks: it is the password the new recovery codes are issued
+   against, not a second gate on the swap, which the code itself proves. */}
+        {replacing ? (
+          <TextField
+            name="password"
+            type="password"
+            label={t("enroll.replacePasswordLabel")}
+            description={t("enroll.replacePasswordDescription")}
+            autoComplete="current-password"
+            isRequired
+          />
+        ) : null}
         <Button type="submit" variant="primary" size="md">
           {t("action.verify")}
         </Button>

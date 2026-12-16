@@ -4,7 +4,6 @@ import {
   findAdminById,
   revokeOtherAccountSessions,
   tryLockAccount,
-  unverifyAdminTwoFactor,
   writeSiteAuditRow,
 } from "@roonga/qcms-db";
 import type { Context } from "hono";
@@ -13,6 +12,14 @@ import type { SliceRegistrar } from "../../app.js";
 import type { Deps } from "../../deps.js";
 import { ApiError } from "../../errors.js";
 import { errorResponses, withScopes, type ApiEnv } from "../../openapi.js";
+import {
+  holdPendingSecret,
+  mintTotpSecret,
+  swapProvedSecret,
+  totpUriFor,
+} from "../auth/replacement.js";
+import { adminAuthFor } from "../auth/route.js";
+import { TOTP_ISSUER } from "../auth/totp.js";
 
 // Everybody manages their own password, second factor, recovery codes and sessions
 // (`docs/WORKSPACE_ACCESS.md`, section 3), so these two routes take no grant and reach the
@@ -32,6 +39,12 @@ const fail = {
       409,
       "This account has no second factor to replace. Sign in again to enrol one.",
     ),
+  notProved: (): ApiError =>
+    new ApiError(
+      "TWO_FACTOR_REPLACEMENT_UNPROVED",
+      401,
+      "That code does not come from the replacement authenticator, or the replacement has expired. Start the replacement again.",
+    ),
 } as const;
 
 interface CallerSession {
@@ -49,9 +62,18 @@ const SessionsRevokedResponse = z
   .object({ signedOut: z.number().int().nonnegative() })
   .openapi("SessionsRevokedResponse");
 
+/** The URI crosses once, to the screen that draws it. No read returns a pending secret. */
 const TwoFactorReplaceResponse = z
-  .object({ replaced: z.boolean() })
+  .object({ totpURI: z.string() })
   .openapi("TwoFactorReplaceResponse");
+
+const TwoFactorReplaceVerifyRequest = z
+  .strictObject({ code: z.string().min(1) })
+  .openapi("TwoFactorReplaceVerifyRequest");
+
+const TwoFactorReplaceVerifiedResponse = z
+  .object({ verified: z.boolean() })
+  .openapi("TwoFactorReplaceVerifiedResponse");
 
 export const revokeOtherSessionsRoute = createRoute({
   method: "post",
@@ -78,21 +100,51 @@ export const revokeOtherSessionsRoute = createRoute({
 export const replaceTwoFactorRoute = createRoute({
   method: "post",
   path: "/me/two-factor/replace",
-  summary: "Park your own second factor so a new one can be enrolled (admin)",
+  summary: "Begin replacing your own second factor (admin)",
   description:
-    "Marks the calling account's enrolled factor unverified, under the account's own " +
-    "lock, and writes one site-audit row. `twoFactorEnabled` is deliberately left set, " +
-    "so the account is never password-only for an instant. It takes no password: the BFF " +
-    "proves the password through the vendor's own rate-limited enrolment endpoint before " +
-    "calling this, and that endpoint mints the new secret and recovery codes immediately " +
-    "after. Until a code from the new authenticator verifies, the account's existing " +
-    "recovery codes remain its way in, and asking to replace again is safe.",
+    "Mints a replacement authenticator for the calling account and holds its secret beside " +
+    "the live one, under the account's own lock, writing one site-audit row. The enrolled " +
+    "factor is left exactly as it is: the account's authenticator and recovery codes go on " +
+    "working, and nothing about the factor changes until a code from the replacement " +
+    "verifies, so an abandoned replacement leaves the account as it found it. A replacement " +
+    "not proved within fifteen minutes is refused, and asking again simply replaces the one " +
+    "waiting. It takes no password: the BFF proves the password through the vendor's own " +
+    "rate-limited enrolment endpoint before calling this. The response carries the otpauth " +
+    "URI once, for the screen that draws it; no read ever returns a pending secret.",
   tags: ["accounts"],
   request: {},
   responses: {
     200: {
-      description: "The factor is parked and a new one may now be enrolled",
+      description: "A replacement is waiting, and its URI is in the response",
       content: { "application/json": { schema: TwoFactorReplaceResponse } },
+    },
+    ...errorResponses(401, 403, 409),
+  },
+  ...withScopes("forms:write"),
+});
+
+export const verifyTwoFactorReplacementRoute = createRoute({
+  method: "post",
+  path: "/me/two-factor/replace/verify",
+  summary: "Finish replacing your own second factor (admin)",
+  description:
+    "Swaps the replacement a submitted code proves onto the calling account's factor, in one " +
+    "transaction, and spends that code so it cannot also open a sign-in. A code that matches " +
+    "nothing, a replacement that has expired, and a second attempt at one already swapped all " +
+    "change no column, so the factor in use is never disturbed by a failure. New recovery " +
+    "codes are issued after this returns, by the BFF through the vendor's password-gated " +
+    "endpoint, which is why the codes the account already holds keep working until then.",
+  tags: ["accounts"],
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: TwoFactorReplaceVerifyRequest } },
+    },
+  },
+  responses: {
+    200: {
+      description: "The replacement is now the account's second factor",
+      content: { "application/json": { schema: TwoFactorReplaceVerifiedResponse } },
     },
     ...errorResponses(401, 403, 409),
   },
@@ -122,11 +174,15 @@ export const registerMyAccount: SliceRegistrar = (group, deps: Deps): void => {
   group.openapi(replaceTwoFactorRoute, async (c) => {
     const { userId } = callerOf(c);
     const now = deps.clock.now();
-    await deps.databases.control.transaction(async (tx) => {
+    const { secretConfig } = await adminAuthFor(deps).$context;
+    const secret = mintTotpSecret();
+    const account = await deps.databases.control.transaction(async (tx) => {
       await boundAccountTransaction(tx);
       if (!(await tryLockAccount(tx, userId))) throw fail.busy();
-      if ((await findAdminById(tx, userId))?.twoFactorEnabled !== true) throw fail.notEnrolled();
-      if ((await unverifyAdminTwoFactor(tx, userId)) === 0) throw fail.notEnrolled();
+      const admin = await findAdminById(tx, userId);
+      if (admin?.twoFactorEnabled !== true) throw fail.notEnrolled();
+      if (!(await holdPendingSecret(tx, secretConfig, { userId, secret, at: now })))
+        throw fail.notEnrolled();
       await writeSiteAuditRow(tx, {
         actor: userId,
         subject: userId,
@@ -134,7 +190,29 @@ export const registerMyAccount: SliceRegistrar = (group, deps: Deps): void => {
         detail: "act=two-factor-replace",
         occurredAt: now,
       });
+      return admin.email;
     });
-    return c.json({ replaced: true }, 200);
+    return c.json({ totpURI: totpUriFor({ issuer: TOTP_ISSUER, account, secret }) }, 200);
+  });
+
+  group.openapi(verifyTwoFactorReplacementRoute, async (c) => {
+    const { userId } = callerOf(c);
+    const now = deps.clock.now();
+    const { secretConfig } = await adminAuthFor(deps).$context;
+    const { code } = c.req.valid("json");
+    await deps.databases.control.transaction(async (tx) => {
+      await boundAccountTransaction(tx);
+      if (!(await tryLockAccount(tx, userId))) throw fail.busy();
+      if (!(await swapProvedSecret(tx, secretConfig, { userId, code, now })))
+        throw fail.notProved();
+      await writeSiteAuditRow(tx, {
+        actor: userId,
+        subject: userId,
+        kind: "account",
+        detail: "act=two-factor-replace-verified",
+        occurredAt: now,
+      });
+    });
+    return c.json({ verified: true }, 200);
   });
 };

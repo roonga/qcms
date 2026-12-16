@@ -152,7 +152,6 @@ describe("query helper import surface", () => {
     "markAccountClaimed",
     "revokeAccountSessions",
     "revokeOtherAccountSessions",
-    "unverifyAdminTwoFactor",
     "countSiteAdministrators",
     "listActiveSiteAdministrators",
     "clearMustChangePassword",

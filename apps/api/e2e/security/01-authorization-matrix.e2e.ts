@@ -2012,6 +2012,7 @@ describe("every self-service act answers the session and refuses without one", (
     expect(SELF_SERVICE_ROWS.map((row) => `${row.method} ${row.path}`).sort()).toStrictEqual([
       "POST /admin/me/sessions/revoke-others",
       "POST /admin/me/two-factor/replace",
+      "POST /admin/me/two-factor/replace/verify",
     ]);
   });
 

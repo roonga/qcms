@@ -150,21 +150,6 @@ export async function revokeOtherAccountSessions(
   return gone.length;
 }
 
-/**
- * Park the enrolled factor for a replacement, so the vendor's enable endpoint mints a new
- * secret over it. `twoFactorEnabled` is deliberately left alone, so the account is never
- * password-only. The replay step and the lockout go too: both belong to the secret being
- * replaced, and a step the old factor spent would refuse the new factor's first codes.
- */
-export async function unverifyAdminTwoFactor(exec: Executor, userId: string): Promise<number> {
-  const updated = await exec
-    .update(authTwoFactor)
-    .set({ verified: false, lastTotpStep: null, failedVerificationCount: 0, lockedUntil: null })
-    .where(eq(authTwoFactor.userId, userId))
-    .returning({ id: authTwoFactor.id });
-  return updated.length;
-}
-
 /** The `user.role` value of a Site administrator; an account holds nothing by default. */
 export const SITE_ADMINISTRATOR_ROLE = "admin";
 

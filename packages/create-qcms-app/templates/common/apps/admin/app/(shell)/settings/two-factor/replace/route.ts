@@ -1,6 +1,6 @@
 import { enableTwoFactorOnSession } from "@/lib/server/auth-api";
 import { pendingEnrollmentCookie, recoveryCodesCookie } from "@/lib/server/enrollment";
-import { parkSecondFactor } from "@/lib/server/my-account";
+import { startSecondFactorReplacement } from "@/lib/server/my-account";
 import {
   authRefused,
   authThrottled,
@@ -29,10 +29,12 @@ async function refusalCode(response: Response): Promise<string | undefined> {
 }
 
 /**
- * The first enrolment call is the password check: the vendor judges the password
- * (`dist/plugins/two-factor/index.mjs:109` <!-- expect: if (!await validatePassword(ctx, { -->)
+ * The enrolment call is the password check, and the only one made here: the vendor judges the
+ * password (`dist/plugins/two-factor/index.mjs:109` <!-- expect: if (!await validatePassword(ctx, { -->)
  * before the enrolled factor (`:133` <!-- expect: TWO_FACTOR_ERROR_CODES.TOTP_ALREADY_ENABLED -->),
- * on an endpoint it rate limits. Nothing is parked until a password reaches that refusal.
+ * and writes nothing on the way to that refusal. One call rather than two keeps a replacement
+ * inside the vendor's limit of three requests per ten seconds on `/two-factor/*`
+ * (`dist/plugins/two-factor/index.mjs:341-347` <!-- expect: path.startsWith("/two-factor/") -->).
  */
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOriginPost(request))
@@ -45,28 +47,23 @@ export async function POST(request: Request): Promise<Response> {
   if (password === undefined)
     return redirectWithGenericFailure(SETTINGS_PATH, "factorError", SECTION);
 
-  const first = await enableTwoFactorOnSession(request.headers, password);
-  // A factor parked by an earlier attempt enrols on the first call, so there is nothing
-  // left to park and the material in hand is the new one.
-  if (!authRefused(first)) return enrolment(await first.json());
-  if (authThrottled(first))
+  const proof = await enableTwoFactorOnSession(request.headers, password);
+  // An account whose factor row was left unverified by the parking this replaced: the vendor
+  // enrols over such a row, which is the only way back for one parked before this change, and
+  // the URI and codes it answers with are the new ones.
+  if (!authRefused(proof)) return enrolment(await proof.json());
+  if (authThrottled(proof))
     return redirectWithGenericFailure(SETTINGS_PATH, "factorThrottled", SECTION);
-  if ((await refusalCode(first)) !== ALREADY_ENABLED) {
+  if ((await refusalCode(proof)) !== ALREADY_ENABLED) {
     return redirectWithGenericFailure(SETTINGS_PATH, "factorError", SECTION);
   }
 
-  const parked = await parkSecondFactor(session);
-  if (!parked.ok) return redirectWithGenericFailure(SETTINGS_PATH, "factorError", SECTION);
-
-  const provisioned = await enableTwoFactorOnSession(request.headers, password);
-  if (authRefused(provisioned)) {
-    return redirectWithGenericFailure(
-      SETTINGS_PATH,
-      authThrottled(provisioned) ? "factorThrottled" : "factorError",
-      SECTION,
-    );
-  }
-  return enrolment(await provisioned.json());
+  // The password is proved and the refusal wrote nothing. The replacement is held beside the
+  // live factor, which goes on working until a code from the replacement verifies.
+  const started = await startSecondFactorReplacement(session);
+  if (!started.ok) return redirectWithGenericFailure(SETTINGS_PATH, "factorError", SECTION);
+  const { totpURI } = (await started.json()) as { readonly totpURI: string };
+  return redirectAfterPost(ENROLL_PATH, [pendingEnrollmentCookie(totpURI)]);
 }
 
 /** The URI and the codes cross to the enrolment screen in its own short-lived cookies. */

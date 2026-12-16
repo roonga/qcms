@@ -5,11 +5,14 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 import { TEST_PASSWORD, createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import {
   enrollNewAdmin,
+  enrollNewAdminReadingCodes,
   fillStable,
   readSetupKey,
+  recoveryCodesOnScreen,
   signInWithTotp,
   signOut,
   submitRecoveryCode,
+  submitReplacementTotp,
   submitSignIn,
   submitTotp,
 } from "./support/flow.js";
@@ -63,16 +66,21 @@ test("signs out every other session of this account and keeps this one", async (
   await other.close();
 });
 
-test("replaces the second factor, and the app used before stops working", async ({ page }) => {
+test("replaces the second factor, and the app used before stops working", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(240_000);
   const email = uniqueAdminEmail("replace1321");
   await createTestAdmin(email);
   const old = await enrollNewAdmin(page, email);
 
   const factor = await openPanel(page, "two-factor");
-  await expect(factor.getByText(/the app you use now stops working/i)).toBeVisible();
+  await expect(
+    factor.getByText(/keeps working until you enter a code from the new one/i),
+  ).toBeVisible();
 
-  // A wrong password reaches the vendor's own rate-limited check, and parks nothing.
+  // A wrong password reaches the vendor's own rate-limited check, and holds nothing.
   await fillStable(factor.getByLabel("Your password"), "not-the-current-password");
   await factor.getByRole("button", { name: "Replace second factor" }).click();
   await expect(page).toHaveURL(/\/settings\?factorError=1#two-factor$/);
@@ -90,12 +98,16 @@ test("replaces the second factor, and the app used before stops working", async 
   const replacement = await readSetupKey(page);
   expect(replacement, "a replacement enrols a new secret").not.toBe(old);
 
-  await submitTotp(page, replacement);
+  // Still mid-replacement: the app the account already uses opens a second context, which is
+  // the promise the pending column exists to keep.
+  const other = await browser.newContext();
+  const stillWorking = await other.newPage();
+  await signInWithTotp(stillWorking, email, old);
+  await other.close();
+
+  await submitReplacementTotp(page, replacement, TEST_PASSWORD);
   await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
-  const codes = await page
-    .getByRole("list", { name: "Recovery codes" })
-    .getByRole("listitem")
-    .allInnerTexts();
+  const codes = await recoveryCodesOnScreen(page);
   expect(codes.length, "a replacement issues a new set of codes").toBeGreaterThanOrEqual(5);
   await page.getByRole("button", { name: "I have saved these codes" }).click();
   await expect(page).toHaveURL(/\/questions$/);
@@ -116,24 +128,32 @@ test("replaces the second factor, and the app used before stops working", async 
   await signInWithTotp(page, email, replacement);
 });
 
-test("an abandoned replacement never leaves the account password-only", async ({ page }) => {
-  test.setTimeout(180_000);
+test("an abandoned replacement leaves the old app and the old codes working", async ({ page }) => {
+  test.setTimeout(240_000);
   const email = uniqueAdminEmail("abandon1321");
   await createTestAdmin(email);
-  await enrollNewAdmin(page, email);
+  const { secret: old, codes } = await enrollNewAdminReadingCodes(page, email);
 
   const factor = await openPanel(page, "two-factor");
   await fillStable(factor.getByLabel("Your password"), TEST_PASSWORD);
   await factor.getByRole("button", { name: "Replace second factor" }).click();
   await expect(page).toHaveURL(/\/two-factor\/enroll$/);
 
-  // Abandoned here: no code from the new app is ever entered. The enrolment screen carries no
-  // shell, so the session is dropped rather than signed out of through the account menu.
+  // Abandoned here: no code from the new app is ever entered, so nobody holds one and the
+  // new recovery codes were never issued. The enrolment screen carries no shell, so the
+  // session is dropped rather than signed out of through the account menu.
   await page.context().clearCookies();
+
+  // The app the account already had still signs it in, all the way into the shell.
+  await signInWithTotp(page, email, old);
+
+  // And so does a recovery code it saved before the replacement was ever started.
+  await signOut(page);
   await submitSignIn(page, email);
   await expect(page).toHaveURL(/\/two-factor\/challenge$/);
-  await page.goto("/questions");
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goto("/two-factor/recovery");
+  await submitRecoveryCode(page, codes[0]!);
+  await expect(page).toHaveURL(/\/questions$/);
 });
 
 test("prints a recovery code grouped for reading and takes it back as it was read", async ({

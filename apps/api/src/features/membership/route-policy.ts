@@ -243,6 +243,15 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     audit: "account",
   },
   {
+    method: "POST",
+    path: "/admin/me/two-factor/replace/verify",
+    resource: "membership",
+    action: "write",
+    workspace: "installation",
+    selfService: true,
+    audit: "account",
+  },
+  {
     // Only Site administrator acts take a step-up, so nobody else needs a password oracle on their session.
     method: "POST",
     path: "/admin/step-up",

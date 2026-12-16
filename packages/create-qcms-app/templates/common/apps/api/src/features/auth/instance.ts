@@ -29,7 +29,7 @@ import { constantTimeEqual } from "../../middleware/internal-token.js";
 import { accessControl, roles } from "../membership/policy.js";
 import { pluginWriteBackstop } from "./plugin-write-backstop.js";
 import { generateRecoveryCodes } from "./recovery-codes.js";
-import { spendTotpCode, type SecretConfig } from "./totp.js";
+import { spendTotpCode, TOTP_ISSUER, type SecretConfig } from "./totp.js";
 
 /** Add an absolute session cap because the vendor's idle window can be renewed indefinitely. */
 
@@ -493,7 +493,7 @@ export function createAdminAuth(input: AdminAuthInput) {
     },
     plugins: [
       twoFactor({
-        issuer: "QCMS",
+        issuer: TOTP_ISSUER,
         // Require factor verification before enabling it; provisioning a secret alone does not prove the operator
         // can use it.
         skipVerificationOnEnable: false,

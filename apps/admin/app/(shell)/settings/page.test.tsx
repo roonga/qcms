@@ -52,10 +52,12 @@ describe("My account on one page (issues 1321, 1088)", () => {
     expect(screen.getByText(/at least 12 characters/i)).toBeTruthy();
   });
 
-  it("takes the password to replace the second factor, and says what replacing costs", async () => {
+  it("takes the password to replace the second factor, and says what it costs and when", async () => {
     render(await SettingsPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("button", { name: "Replace second factor" })).toBeTruthy();
-    expect(screen.getByText(/the app you use now stops working/i)).toBeTruthy();
+    // Not "stops working as soon as you confirm": the app in use keeps working until a code
+    // from the new one is entered, and the panel has to say so or the copy is the old lie.
+    expect(screen.getByText(/keeps working until you enter a code from the new one/i)).toBeTruthy();
   });
 
   it("summarises the account and links to the panels below it", async () => {

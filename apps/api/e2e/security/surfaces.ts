@@ -968,6 +968,15 @@ export const SURFACES: readonly Surface[] = [
     anonymousReachable: false,
   },
   {
+    name: "POST /admin/me/two-factor/replace/verify",
+    row: "membership",
+    group: "admin",
+    method: "POST",
+    path: () => "/admin/me/two-factor/replace/verify",
+    body: { code: "000000" },
+    anonymousReachable: false,
+  },
+  {
     name: "POST /api/auth/sign-in/email",
     row: "authoring",
     group: "auth",

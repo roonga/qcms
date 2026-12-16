@@ -464,6 +464,7 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
     expect(selfService.map((row) => `${row.method} ${row.path}`)).toEqual([
       "POST /admin/me/sessions/revoke-others",
       "POST /admin/me/two-factor/replace",
+      "POST /admin/me/two-factor/replace/verify",
     ]);
     for (const row of selfService) {
       expect(row.audit, `${row.method} ${row.path}`).toBe("account");

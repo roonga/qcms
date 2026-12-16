@@ -5542,13 +5542,37 @@
       "TwoFactorReplaceResponse": {
         "type": "object",
         "properties": {
-          "replaced": {
+          "totpURI": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "totpURI"
+        ]
+      },
+      "TwoFactorReplaceVerifiedResponse": {
+        "type": "object",
+        "properties": {
+          "verified": {
             "type": "boolean"
           }
         },
         "required": [
-          "replaced"
+          "verified"
         ]
+      },
+      "TwoFactorReplaceVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
       },
       "StepUpResponse": {
         "type": "object",
@@ -14166,8 +14190,8 @@
     },
     "/admin/me/two-factor/replace": {
       "post": {
-        "summary": "Park your own second factor so a new one can be enrolled (admin)",
-        "description": "Marks the calling account's enrolled factor unverified, under the account's own lock, and writes one site-audit row. `twoFactorEnabled` is deliberately left set, so the account is never password-only for an instant. It takes no password: the BFF proves the password through the vendor's own rate-limited enrolment endpoint before calling this, and that endpoint mints the new secret and recovery codes immediately after. Until a code from the new authenticator verifies, the account's existing recovery codes remain its way in, and asking to replace again is safe.",
+        "summary": "Begin replacing your own second factor (admin)",
+        "description": "Mints a replacement authenticator for the calling account and holds its secret beside the live one, under the account's own lock, writing one site-audit row. The enrolled factor is left exactly as it is: the account's authenticator and recovery codes go on working, and nothing about the factor changes until a code from the replacement verifies, so an abandoned replacement leaves the account as it found it. A replacement not proved within fifteen minutes is refused, and asking again simply replaces the one waiting. It takes no password: the BFF proves the password through the vendor's own rate-limited enrolment endpoint before calling this. The response carries the otpauth URI once, for the screen that draws it; no read ever returns a pending secret.",
         "tags": [
           "accounts"
         ],
@@ -14180,11 +14204,79 @@
         ],
         "responses": {
           "200": {
-            "description": "The factor is parked and a new one may now be enrolled",
+            "description": "A replacement is waiting, and its URI is in the response",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TwoFactorReplaceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/me/two-factor/replace/verify": {
+      "post": {
+        "summary": "Finish replacing your own second factor (admin)",
+        "description": "Swaps the replacement a submitted code proves onto the calling account's factor, in one transaction, and spends that code so it cannot also open a sign-in. A code that matches nothing, a replacement that has expired, and a second attempt at one already swapped all change no column, so the factor in use is never disturbed by a failure. New recovery codes are issued after this returns, by the BFF through the vendor's password-gated endpoint, which is why the codes the account already holds keep working until then.",
+        "tags": [
+          "accounts"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "forms:write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorReplaceVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The replacement is now the account's second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorReplaceVerifiedResponse"
                 }
               }
             }
