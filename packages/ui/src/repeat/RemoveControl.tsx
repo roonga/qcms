@@ -18,7 +18,7 @@ export interface RemoveControlProps {
   /** The resolved instance label the confirmation names. */
   readonly instanceLabel: string;
   readonly removeLabel: string;
-  readonly opToken?: string | undefined;
+  readonly opToken: string | undefined;
 }
 
 /**

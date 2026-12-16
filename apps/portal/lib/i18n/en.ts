@@ -72,6 +72,13 @@ export const messages = {
   "repeat.addedOnNextView": "{label} added. Press Continue to fill it in.",
   "repeat.removed": "{label} removed, {count} remaining.",
   "repeat.removedLast": "{label} removed, none remaining.",
+  "repeat.removeConfirm": "Remove {label} and its answers?",
+  "repeat.removeConfirmAction": "Remove",
+  "repeat.removeCancel": "Cancel",
+  "select.placeholder": "Select an option",
+  "select.clear": "Clear answer",
+  // Begins with the visible text, so a speech-input user can say what they see (2.5.3).
+  "select.clearNamed": "Clear answer: {label}",
   // The flow segment's error boundary, and not the deploy-skew landing, which no page of
   // this app can be (ADR-43). The body says what survived, because a respondent arriving
   // here has no other way to know.

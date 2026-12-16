@@ -41,7 +41,7 @@ async function rosterPress(page: import("@playwright/test").Page, name: string):
   const served = page.waitForResponse((response) => response.request().isNavigationRequest(), {
     timeout: 120_000,
   });
-  await page.getByRole("button", { name }).click();
+  await page.getByRole("button", { name, exact: true }).click();
   const response = await served;
   expect(response.status(), `the ${name} post's own response`).toBe(200);
 }
@@ -94,7 +94,9 @@ test("case 28: the whole walk completes without scripting, add and remove includ
   await rosterPress(page, ADD);
   await card(page, 3).getByLabel("Registration plate").fill("CCC333");
 
+  // Vehicle 2 holds an answer, so Remove asks first.
   await rosterPress(page, removeName(2));
+  await rosterPress(page, "Remove");
   await expect(page.locator("fieldset[data-qcms-instance]")).toHaveCount(2);
   await expect(card(page, 2).getByLabel("Registration plate")).toHaveValue("CCC333");
 

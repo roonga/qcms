@@ -56,15 +56,41 @@ const APPEARANCE: AppearanceState = {
   basePath: BASE_PATH,
 };
 
-function stepResponse(values: StepResponse["values"]): StepResponse {
+const SELECT_QUESTION_ID = "q_country";
+
+const SELECT_STEP: ApiStepDocument = {
+  stepId: "stp_where",
+  root: {
+    type: "Form",
+    children: [
+      {
+        type: "Select",
+        props: {
+          label: "Country",
+          name: SELECT_QUESTION_ID,
+          items: Array.from({ length: 8 }, (_unused, index) => ({
+            value: `opt_${String(index)}`,
+            label: `Country ${String(index)}`,
+          })),
+        },
+      },
+    ],
+  },
+};
+
+function stepResponse(
+  values: StepResponse["values"],
+  step: ApiStepDocument = DATE_STEP,
+  visible: readonly string[] = [QUESTION_ID],
+): StepResponse {
   return {
-    step: DATE_STEP,
+    step,
     today: "2026-12-15",
     values,
     a2uiSpecVersion: "1.0.0-preview.7",
     flowState: {
-      currentStep: DATE_STEP.stepId,
-      visibleQuestions: [QUESTION_ID],
+      currentStep: step.stepId,
+      visibleQuestions: [...visible],
       missingRequired: [],
       readyToSubmit: false,
     },
@@ -79,13 +105,14 @@ function stepResponse(values: StepResponse["values"]): StepResponse {
 function renderStep(
   locale: string,
   values: StepResponse["values"] = {},
+  initial: StepResponse = stepResponse(values),
 ): { readonly view: HTMLElement; readonly card: HTMLElement; readonly close: () => void } {
   const { container, unmount } = render(
     <LocaleProvider locale={locale}>
       <AppearanceProvider value={APPEARANCE}>
         <NativeStep
           sessionId={SESSION_ID}
-          initial={stepResponse(values)}
+          initial={initial}
           basePath={BASE_PATH}
           opToken="opt_test"
         />
@@ -151,6 +178,18 @@ describe("a step carrying a date question", () => {
     );
     expect(within(card).getByRole("button", { name: t("action.continue") })).toBeDefined();
     expect(within(card).queryByRole("button", { name: t("action.submit") })).toBeNull();
+  });
+
+  it("names the single-choice fallback's empty option from the catalogue", () => {
+    const { card } = renderStep(
+      DEFAULT_LOCALE,
+      {},
+      stepResponse({}, SELECT_STEP, [SELECT_QUESTION_ID]),
+    );
+    const empty = card.querySelector<HTMLOptionElement>(
+      `select[name="${SELECT_QUESTION_ID}"] option[value=""]`,
+    );
+    expect(empty?.textContent).toBe(t("select.placeholder"));
   });
 
   it("counts the step in the header, in the catalogue's words", () => {

@@ -47,7 +47,7 @@ async function rosterPress(page: import("@playwright/test").Page, name: string):
     (response) =>
       response.request().method() === "POST" && /\/roster$/.test(new URL(response.url()).pathname),
   );
-  await page.getByRole("button", { name }).click();
+  await page.getByRole("button", { name, exact: true }).click();
   const response = await written;
   expect(response.status(), `POST /roster for "${name}"`).toBe(200);
 }
@@ -68,7 +68,9 @@ test("case 27: answer, add, remove and submit lands the right instances (scripte
   await fillPlate(page, 3, "CCC333");
   await expect(page.getByRole("button", { name: ADD })).toBeDisabled();
 
-  await rosterPress(page, removeName(2));
+  // Vehicle 2 holds an answer, so Remove asks first.
+  await page.getByRole("button", { name: removeName(2) }).click();
+  await rosterPress(page, "Remove");
   await expect(page.locator("fieldset[data-qcms-instance]")).toHaveCount(2);
   await expect(card(page, 2).getByLabel("Registration plate")).toHaveValue("CCC333");
 

@@ -105,7 +105,18 @@ export function A2UIStepRenderer({
       ...(formAction !== undefined ? { formAction } : {}),
       ...(formHiddenFields !== undefined ? { formHiddenFields } : {}),
     }),
-    [values, errors, onChange, onBlur, locale, native, messages, today, formAction, formHiddenFields],
+    [
+      values,
+      errors,
+      onChange,
+      onBlur,
+      locale,
+      native,
+      messages,
+      today,
+      formAction,
+      formHiddenFields,
+    ],
   );
   // Render-time only (ADR-18). Order is load-bearing: the group label the expansion
   // emits must be in the tree before demotion, and demotion must see only the compiled
@@ -123,9 +134,7 @@ export function A2UIStepRenderer({
       ...(repeat?.busyGroupId !== undefined ? { busyGroupId: repeat.busyGroupId } : {}),
       // Omitting this loses the no-JS focus landing silently.
       ...(repeat?.autofocusId !== undefined ? { autofocusId: repeat.autofocusId } : {}),
-      ...(repeat?.pendingRemoveId !== undefined
-        ? { pendingRemoveId: repeat.pendingRemoveId }
-        : {}),
+      ...(repeat?.pendingRemoveId !== undefined ? { pendingRemoveId: repeat.pendingRemoveId } : {}),
     }),
     [
       repeat?.onAdd,

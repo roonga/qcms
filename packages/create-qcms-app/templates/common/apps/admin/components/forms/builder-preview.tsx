@@ -82,6 +82,7 @@ import {
 import type { DraftForm } from "@/lib/forms/types";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n/en";
+import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
 import {
@@ -736,6 +737,7 @@ export function BuilderPreview({
                         values={answers}
                         onChange={handleChange}
                         specVersion={state.preview.a2uiSpecVersion}
+                        messages={PREVIEW_RENDERER_MESSAGES}
                         repeat={{
                           rosters: served,
                           ...(view !== undefined ? { view } : {}),

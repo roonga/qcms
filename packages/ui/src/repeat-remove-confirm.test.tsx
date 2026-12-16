@@ -67,12 +67,24 @@ describe("whether an instance holds answers", () => {
 describe("the remove stages on the wire", () => {
   it("round-trips the confirm and the cancel", () => {
     for (const stage of ["confirm", "cancel"] as const) {
-      const request = { op: "remove", groupId: GROUP, instanceId: FILLED, token: "op_1", stage } as const;
+      const request = {
+        op: "remove",
+        groupId: GROUP,
+        instanceId: FILLED,
+        token: "op_1",
+        stage,
+      } as const;
       expect(parseRosterOpValue(rosterOpValue(request))).toEqual(request);
     }
-    expect(rosterOpValue({ op: "remove", groupId: GROUP, instanceId: FILLED, token: "op_1", stage: "confirm" })).toBe(
-      `confirmRemove:${GROUP}:${FILLED}:op_1`,
-    );
+    expect(
+      rosterOpValue({
+        op: "remove",
+        groupId: GROUP,
+        instanceId: FILLED,
+        token: "op_1",
+        stage: "confirm",
+      }),
+    ).toBe(`confirmRemove:${GROUP}:${FILLED}:op_1`);
   });
 
   it("refuses a malformed stage", () => {

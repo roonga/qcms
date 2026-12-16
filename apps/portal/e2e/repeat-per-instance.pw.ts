@@ -264,6 +264,7 @@ test("an Add announces without moving the page, and a removal clamps onto Q11's 
       response.request().method() === "POST" && /\/roster$/.test(new URL(response.url()).pathname),
   );
   await page.getByRole("button", { name: "Remove Vehicle 3" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove", exact: true }).click();
   expect((await removed).status()).toBe(200);
   await expect(page.getByTestId("progress")).toHaveText("Step 3 of 3: Vehicle 3");
   await expect(page.getByRole("heading", { name: "Vehicle 3" })).toBeVisible();

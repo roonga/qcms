@@ -78,7 +78,12 @@ export function parseRosterOpValue(raw: string): RosterOpRequest | undefined {
   }
   const stage = removeStageOf(parts[0]);
   if (stage === undefined || parts.length !== 4) return undefined;
-  const request = { op: "remove", groupId: parts[1], instanceId: parts[2], token: parts[3] } as const;
+  const request = {
+    op: "remove",
+    groupId: parts[1],
+    instanceId: parts[2],
+    token: parts[3],
+  } as const;
   return stage === null ? request : { ...request, stage };
 }
 

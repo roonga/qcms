@@ -75,7 +75,9 @@ describe("clearing a single-choice Select with scripting", () => {
   it("is reachable and pressable from the keyboard", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<Host document={selectStep(false)} initial={{ [NAME]: "opt_nz" }} onChange={onChange} />);
+    render(
+      <Host document={selectStep(false)} initial={{ [NAME]: "opt_nz" }} onChange={onChange} />,
+    );
     const clear = screen.getByRole("button", { name: "Clear answer: Country" });
     clear.focus();
     await user.keyboard("{Enter}");
@@ -86,9 +88,7 @@ describe("clearing a single-choice Select with scripting", () => {
 describe("the Select placeholder", () => {
   it("comes from the host catalog in both renderings", () => {
     const messages = { selectPlaceholder: "Choose one" };
-    const scripted = render(
-      <A2UIStepRenderer document={selectStep(false)} messages={messages} />,
-    );
+    const scripted = render(<A2UIStepRenderer document={selectStep(false)} messages={messages} />);
     expect(scripted.container.querySelector("button[aria-haspopup]")?.textContent).toContain(
       "Choose one",
     );

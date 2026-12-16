@@ -93,6 +93,14 @@ test("a submit refused for the group's count carries a notice, without scripting
     );
     await page.locator('[data-qcms-repeat-action="remove"]').first().click();
     await served;
+    // Only the instance holding the saved plate asks first.
+    if (round === 0) {
+      const confirmed = page.waitForResponse(
+        (response) => response.request().isNavigationRequest() && response.status() === 200,
+      );
+      await page.locator('[data-qcms-repeat-action="confirm-remove"]').click();
+      await confirmed;
+    }
   }
   await expect(card(page)).toHaveCount(0);
 

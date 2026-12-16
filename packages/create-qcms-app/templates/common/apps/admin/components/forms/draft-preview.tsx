@@ -25,6 +25,7 @@ import { IDLE_DRAFT_PREVIEW, PREVIEW_INSTANCE_CAP } from "@/lib/forms/builder-st
 import { countBounds, draftGroups, questionGroupIds, stepPins } from "@/lib/forms/draft";
 import type { DraftForm, DraftGroup } from "@/lib/forms/types";
 import { t, tPlural } from "@/lib/i18n/en";
+import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import { unexpected } from "@/lib/ops/unexpected";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
@@ -292,6 +293,7 @@ export function DraftPreview({
               values={answers}
               onChange={handleChange}
               specVersion={state.preview.a2uiSpecVersion}
+              messages={PREVIEW_RENDERER_MESSAGES}
               repeat={{
                 rosters: served,
                 ...(view !== undefined ? { view } : {}),

@@ -567,9 +567,10 @@ function SelectField(props: Readonly<SelectProps>) {
           onClick={(event) => {
             // The clear button leaves with the answer, so focus goes where the placeholder
             // now reads out the cleared state.
-            const trigger = event.currentTarget.parentElement?.querySelector<HTMLElement>(
-              "button[aria-haspopup]",
-            );
+            const trigger =
+              event.currentTarget.parentElement?.querySelector<HTMLElement>(
+                "button[aria-haspopup]",
+              );
             field.setValue(undefined);
             trigger?.focus();
           }}

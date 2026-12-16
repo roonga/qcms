@@ -127,6 +127,8 @@ export interface RosterActionState {
   /** Becomes an `autofocus` attribute, never a fragment (Q11). */
   readonly autofocusId?: string;
   readonly message?: string;
+  /** The instance whose Remove is waiting for the respondent's confirm. */
+  readonly pendingRemoveId?: string;
 }
 
 export const NO_ROSTER_ACTION: RosterActionState = { values: {} };

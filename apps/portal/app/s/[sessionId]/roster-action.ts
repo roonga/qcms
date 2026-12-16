@@ -4,6 +4,7 @@ import type { A2UIAnswerValue } from "@roonga/qcms-ui";
 import { headers } from "next/headers";
 
 import { t } from "@/lib/i18n/en";
+import { rosterPress } from "@/lib/remove-confirm";
 import { focusAfterAdd, focusAfterRemoval, type RosterActionState } from "@/lib/repeat";
 import { ApiError, getStep, rosterOp } from "@/lib/server/api";
 import { isSameOriginAction } from "@/lib/server/route-helpers";
@@ -65,6 +66,12 @@ export async function rosterOperation(
     const before = await getStep(sessionId, token);
     const rosterBefore =
       before.rosters.find((entry) => entry.groupId === operation.groupId)?.instances ?? [];
+
+    const press = rosterPress(operation, values, rosterBefore);
+    if (press.kind === "ask") {
+      return { values, pendingRemoveId: press.pendingRemoveId, autofocusId: press.autofocusId };
+    }
+    if (press.kind === "cancel") return { values, autofocusId: press.autofocusId };
 
     const result = await rosterOp(sessionId, token, {
       op: operation.op,
