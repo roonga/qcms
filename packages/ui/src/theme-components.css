@@ -350,9 +350,18 @@
   gap: var(--space-stack);
 }
 
+/* The table's actions cell is `nowrap`; the question wraps, and a narrow cap keeps the
+   column from widening for it. */
 [data-qcms-theme-scope] .qcms-repeat__confirm-prompt {
   margin: 0;
   font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-qcms-theme-scope] .qcms-repeat-table__actions .qcms-repeat__confirm {
+  max-inline-size: 16rem;
+  margin-inline-start: auto;
 }
 
 [data-qcms-theme-scope] .qcms-repeat__confirm-actions,
