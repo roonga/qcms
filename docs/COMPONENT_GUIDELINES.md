@@ -83,13 +83,14 @@ Four exemplars, and copying any of them gets the shape right by default:
 - `apps/admin/lib/questions/option-grid.ts` - the option editor's pending-row state machine
 
 **Render it, for behaviour that only exists rendered.**
-`apps/admin` has a jsdom project (`apps/admin/vitest.dom.config.ts`, issue #352) and so does `@roonga/qcms-ui` (`packages/ui/vitest.config.ts`): `.test.tsx` files run there with testing-library, real events and real effects.
+`apps/admin` has a jsdom project (`apps/admin/vitest.dom.config.ts`, issue #352), `apps/portal` has one of the same shape (`apps/portal/vitest.dom.config.ts`, issue #907), and so does `@roonga/qcms-ui` (`packages/ui/vitest.config.ts`): `.test.tsx` files run there with testing-library, real events and real effects.
 This is the layer for what a user sees after pressing something - a dialog that stays open and says why, a live region that fills, an error state that replaces a spinner - and it is the only layer below Playwright that can observe a rejected promise reaching a `.catch`.
 The `*-rejects.test.tsx` files under `apps/admin/components/` are the worked examples.
 Writing the handler is not left to memory either: `qcms/no-unhandled-then` (issue #809) reports a discarded promise chain that ends in `.then(...)` with no rejection handler, so `void action().then(...)` is a failing lint rather than a silent path.
 
-`apps/portal` has **no** jsdom project of its own and no `.test.tsx` files today, so the render layer is not available to it.
-That is stated rather than implied: the respondent-facing rendering lives in `@roonga/qcms-ui`, which has the layer, and whether the portal's own client components need one has not been established either way.
+`apps/portal` reaches the layer through `qcms-portal-dom`, which is the admin project's shape with the portal's own root and alias (issue #907).
+Its worked examples are `apps/portal/components/completion-view.test.tsx` and `apps/portal/components/native-step.test.tsx`, the second of which pins a date question's segment order against the locale the portal hands the renderer.
+The two apps keep separate dom configs rather than a shared base: what they actually have in common is the jsdom polyfill setup, `@roonga/qcms-ui` already keeps a third copy of it, and a shared home would be a new root-level module wired into the root lint list and the comment gate for the sake of about 35 lines per app.
 
 **Prefer the lift where both would work.**
 A rule expressed as a function can be read and named, and it is where the reasoning goes; a render test asserts what a rule looks like from outside.
