@@ -18,8 +18,7 @@ const QUESTION_ID = "q_born_on";
 const BASE_PATH = "/staging";
 const SESSION_ID = "ses_01HZX";
 
-// The compiled shape the API serves verbatim (ADR-18): a `Form` root, a `Flex` column and
-// the `DatePicker` node the date question compiles to.
+// The compiled shape the API serves verbatim (ADR-18).
 const DATE_STEP: ApiStepDocument = {
   stepId: "stp_about",
   root: {

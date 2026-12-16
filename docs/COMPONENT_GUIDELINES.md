@@ -90,7 +90,7 @@ Writing the handler is not left to memory either: `qcms/no-unhandled-then` (issu
 
 `apps/portal` reaches the layer through `qcms-portal-dom`, which is the admin project's shape with the portal's own root and alias (issue #907).
 Its worked examples are `apps/portal/components/completion-view.test.tsx` and `apps/portal/components/native-step.test.tsx`, the second of which pins a date question's segment order against the locale the portal hands the renderer.
-The two apps keep separate dom configs rather than a shared base: what they actually have in common is the jsdom polyfill setup, `@roonga/qcms-ui` already keeps a third copy of it, and a shared home would be a new root-level module wired into the root lint list and the comment gate for the sake of about eight lines per app.
+The two apps keep separate dom configs rather than a shared base: what they actually have in common is the jsdom polyfill setup, `@roonga/qcms-ui` already keeps a third copy of it, and a shared home would be a new root-level module wired into the root lint list and the comment gate for the sake of about 35 lines per app.
 
 **Prefer the lift where both would work.**
 A rule expressed as a function can be read and named, and it is where the reasoning goes; a render test asserts what a rule looks like from outside.
