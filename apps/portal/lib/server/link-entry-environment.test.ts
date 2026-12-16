@@ -45,7 +45,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 /** A one-time link through the route, as the browser would open it twice. */
 async function open(): Promise<string | null> {
-  const response = await GET(new Request("http://0.0.0.0:3000/l/opaque-link"), {
+  const response = await GET(new Request("http://portal.invalid/l/opaque-link"), {
     params: Promise.resolve({ token: "opaque-link" }),
   });
   return response.headers.get("location");
