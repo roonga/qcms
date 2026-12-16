@@ -5,7 +5,7 @@ import { maxAgeFrom } from "../../../lib/server/cookie-options";
 import { ApiError, startLinkSession } from "@/lib/server/api";
 import { portalBaseUrl } from "@/lib/server/config";
 import { currentBasePath } from "@/lib/server/environment";
-import { writeSessionToken } from "@/lib/server/session-cookie";
+import { heldSessionTokens, writeSessionCookie } from "@/lib/server/session-cookie";
 
 export async function GET(
   _request: Request,
@@ -14,8 +14,13 @@ export async function GET(
   const { token } = await ctx.params;
   const basePath = await currentBasePath();
   try {
-    const session = await startLinkSession({ token });
-    await writeSessionToken(session.sessionToken, maxAgeFrom(session.expiresAt, new Date()));
+    // The API reads these only for a link already used, to resume this browser's own
+    // session from it (SEC-2).
+    const resumeTokens = await heldSessionTokens();
+    const session = await startLinkSession(
+      resumeTokens.length === 0 ? { token } : { token, resumeTokens },
+    );
+    await writeSessionCookie(session, maxAgeFrom(session.expiresAt, new Date()));
     // Standalone Docker requests carry the internal bind address, not the public origin.
     return NextResponse.redirect(
       new URL(`${basePath}/s/${session.sessionId}`, portalBaseUrl()),

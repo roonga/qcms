@@ -111,6 +111,7 @@ export interface RosterOpResponse extends StepResponse {
 export interface StartSessionResponse {
   readonly sessionId: string;
   readonly sessionToken: string;
+  readonly formSlug: string;
   readonly formVersion: number;
   readonly expiresAt: string;
 }
@@ -232,6 +233,7 @@ export async function startAnonymousSession(body: {
 export async function startLinkSession(body: {
   readonly token: string;
   readonly challengeToken?: string;
+  readonly resumeTokens?: readonly string[];
 }): Promise<StartSessionResponse> {
   const headers = await baseHeaders();
   const res = await loggedFetch(
@@ -300,6 +302,7 @@ export async function getStep(
 
 export interface SessionStatus {
   readonly status: "created" | "in_progress" | "submitted" | "expired";
+  readonly expiresAt: string;
   /** The pinned version's appearance, or null; parsed by `form-appearance.ts`. */
   readonly appearance: unknown;
 }

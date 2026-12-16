@@ -1,5 +1,8 @@
 import { z } from "@hono/zod-openapi";
 
+export const RESUME_TOKENS_MAX = 16;
+export const RESUME_TOKEN_MAX_LENGTH = 1024;
+
 const ChallengeToken = z
   .string()
   .optional()
@@ -32,6 +35,17 @@ export const StartLinkSessionBody = z
       description: "Secure-link token for invited entry.",
     }),
     challengeToken: ChallengeToken,
+    resumeTokens: z
+      .array(z.string().min(1).max(RESUME_TOKEN_MAX_LENGTH))
+      .max(RESUME_TOKENS_MAX)
+      .optional()
+      .openapi({
+        description:
+          "Session tokens the browser already holds in this environment. Read only when the " +
+          "link is already used: a token resumes the session it names when that session was " +
+          "started from this same link and is still open (SEC-2). Otherwise the answer is the " +
+          "usual LINK_CONSUMED.",
+      }),
   })
   .openapi("StartLinkSessionBody");
 export type StartLinkSessionBody = z.infer<typeof StartLinkSessionBody>;
@@ -41,6 +55,10 @@ export const StartSessionResponse = z
   .object({
     sessionId: z.string().openapi({ example: "ses_9f3a2b1c" }),
     sessionToken: z.string(),
+    formSlug: z.string().openapi({
+      description: "The session's form, so the portal can keep one session per form.",
+      example: "customer-feedback",
+    }),
     formVersion: z.number().int().positive().openapi({ example: 1 }),
     /**
      * The appearance frozen with the pinned version, or null. Carried here so the first
