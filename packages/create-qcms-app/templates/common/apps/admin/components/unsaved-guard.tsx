@@ -48,7 +48,6 @@ export function UnsavedGuard({
       if (!(event.target instanceof Element)) return;
       const anchor = event.target.closest("a[href]");
       if (!(anchor instanceof HTMLAnchorElement)) return;
-      if (anchor.getAttribute("aria-current") === "page") return;
       const href = leavingHref(
         event,
         {
@@ -60,6 +59,7 @@ export function UnsavedGuard({
         `${window.location.pathname}${window.location.search}`,
         names,
         window.location.origin,
+        anchor.getAttribute("aria-current") === "page",
       );
       if (href === undefined) return;
       event.preventDefault();

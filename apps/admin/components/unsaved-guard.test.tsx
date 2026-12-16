@@ -24,6 +24,9 @@ function page({
       </a>
       <a href="/questions/q_a?panel=options">Options</a>
       <a href="#qcms-panel-content">Content</a>
+      <a href="/questions" aria-current="page">
+        Questions
+      </a>
       <a href="/forms" target="_blank">
         New tab
       </a>
@@ -150,6 +153,14 @@ describe("the unsaved-edits guard", () => {
     await user.click(screen.getByRole("link", { name: "Version 1" }));
     await screen.findByRole("alertdialog");
     expect(passed).toBe(1);
+  });
+
+  it("stops an area link marked current, because it still leaves the screen", async () => {
+    const user = userEvent.setup();
+    page();
+    await user.click(screen.getByRole("link", { name: "Questions" }));
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    expect(passed).toBe(0);
   });
 
   it("does nothing while nothing is unsaved", async () => {
