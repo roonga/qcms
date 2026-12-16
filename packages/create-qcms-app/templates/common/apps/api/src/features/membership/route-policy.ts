@@ -223,7 +223,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
   },
   {
     // The cell named is the one a Site administrator's `/admin/accounts/{id}/reset` takes
-    // to do this to somebody else. `selfService` is what decides these two, so the cell is
+    // to do this to somebody else. `selfService` is what decides these three, so the cell is
     // never checked: it says who else would need what.
     method: "POST",
     path: "/admin/me/sessions/revoke-others",

@@ -9,10 +9,13 @@ import {
 import type { Context } from "hono";
 
 import type { SliceRegistrar } from "../../app.js";
+import { clientAddress } from "../../client-address.js";
 import type { Deps } from "../../deps.js";
 import { ApiError } from "../../errors.js";
 import { errorResponses, withScopes, type ApiEnv } from "../../openapi.js";
+import { rateLimit } from "../../rate-limit.js";
 import {
+  PENDING_SECRET_TTL_MS,
   holdPendingSecret,
   mintTotpSecret,
   swapProvedSecret,
@@ -22,7 +25,7 @@ import { adminAuthFor } from "../auth/route.js";
 import { TOTP_ISSUER } from "../auth/totp.js";
 
 // Everybody manages their own password, second factor, recovery codes and sessions
-// (`docs/WORKSPACE_ACCESS.md`, section 3), so these two routes take no grant and reach the
+// (`docs/WORKSPACE_ACCESS.md`, section 3), so these three routes take no grant and reach the
 // caller's own account alone. Why neither takes a password is in its route description.
 
 const fail = {
@@ -46,6 +49,14 @@ const fail = {
       "That code does not come from the replacement authenticator, or the replacement has expired. Start the replacement again.",
     ),
 } as const;
+
+/**
+ * Ten tries per account for the life of one hold. A wrong code writes nothing, so without a
+ * bound the window is a free guessing run at a six-digit code; ten leaves a mistyped code or
+ * a clock-skewed one room and costs an attacker the window. It is refused in the store, never
+ * on the factor, so a flood cannot lock out the authenticator still in use.
+ */
+const REPLACEMENT_VERIFY_TRIES = 10;
 
 interface CallerSession {
   readonly userId: string;
@@ -133,7 +144,9 @@ export const verifyTwoFactorReplacementRoute = createRoute({
     "nothing, a replacement that has expired, and a second attempt at one already swapped all " +
     "change no column, so the factor in use is never disturbed by a failure. New recovery " +
     "codes are issued after this returns, by the BFF through the vendor's password-gated " +
-    "endpoint, which is why the codes the account already holds keep working until then.",
+    "endpoint, which is why the codes the account already holds keep working until then. " +
+    "Ten attempts an account are allowed for the life of one hold; the refusal is counted in " +
+    "the rate-limit store, so a flood cannot disturb the factor still in use.",
   tags: ["accounts"],
   request: {
     body: {
@@ -146,12 +159,28 @@ export const verifyTwoFactorReplacementRoute = createRoute({
       description: "The replacement is now the account's second factor",
       content: { "application/json": { schema: TwoFactorReplaceVerifiedResponse } },
     },
-    ...errorResponses(401, 403, 409),
+    ...errorResponses(401, 403, 409, 429),
   },
   ...withScopes("forms:write"),
 });
 
 export const registerMyAccount: SliceRegistrar = (group, deps: Deps): void => {
+  // Hono matches a `use` path exactly unless it ends in `*`, so this bounds the verify and
+  // not the start, which needs the password the BFF already proved.
+  group.use(
+    "/me/two-factor/replace/verify",
+    rateLimit({
+      store: deps.rateLimitStore,
+      windowMs: PENDING_SECRET_TTL_MS,
+      max: REPLACEMENT_VERIFY_TRIES,
+      keyFor: (c) => {
+        // The address fallback keeps the key total when a principal is missing.
+        const principal = (c as Context<ApiEnv>).get("adminPrincipal");
+        return `rl:two-factor-replace-verify:${principal?.userId ?? clientAddress(c)}`;
+      },
+    }),
+  );
+
   group.openapi(revokeOtherSessionsRoute, async (c) => {
     const { userId, sessionId } = callerOf(c);
     const now = deps.clock.now();

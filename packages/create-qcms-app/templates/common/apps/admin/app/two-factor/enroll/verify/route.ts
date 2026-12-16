@@ -41,10 +41,10 @@ export async function POST(request: Request): Promise<Response> {
     return redirectWithGenericFailure(ENROLL_PATH, authThrottled(verified) ? "throttled" : "error");
   }
 
-  // A first enrolment depends on the session the vendor mints here. A replacement verifies on
-  // a session that already carries a factor, so no new cookie comes back and none is owed.
+  // A first enrolment depends on the session the vendor mints here, so no cookie back means
+  // the enrolling session is gone and there is nothing to carry forward.
   const cookies = cookiesFrom(verified);
-  if (cookies.length === 0 && !session.twoFactorEnabled) {
+  if (cookies.length === 0) {
     return redirectAfterPost(`${SIGN_IN_PATH}?expired=1`);
   }
 
@@ -71,10 +71,11 @@ async function finishReplacement(
 
   const generated = await generateBackupCodes(request.headers, password);
   // The factor is already replaced and the codes the account held still work, so a refusal
-  // here costs the new codes and nothing else. Saying "enrolment failed" would be a lie, and
-  // so would the generic refusal: the panel is told what did happen, where the retry is.
+  // here costs the new codes and nothing else. The panel is told which refusal it was, since
+  // a throttled call is worth retrying in a moment and a wrong password is not.
   if (authRefused(generated)) {
-    return redirectAfterPost("/settings?codesAfterReplace=1#recovery-codes");
+    const why = authThrottled(generated) ? "throttled" : "1";
+    return redirectAfterPost(`/settings?codesAfterReplace=${why}#recovery-codes`);
   }
   const { backupCodes } = (await generated.json()) as { readonly backupCodes: string[] };
   return redirectAfterPost(RECOVERY_CODES_PATH, [

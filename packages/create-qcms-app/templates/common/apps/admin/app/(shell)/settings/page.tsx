@@ -30,7 +30,13 @@ export default async function SettingsPage({
     throttled: params.codesThrottled,
     error: params.codesError,
   });
-  const codesAfterReplace = params.codesAfterReplace === "1";
+  // The swap stood either way; which refusal it was decides whether retrying now is worth it.
+  const afterReplace =
+    params.codesAfterReplace === "throttled"
+      ? t("settings.recoveryCodesAfterReplaceThrottled")
+      : params.codesAfterReplace === "1"
+        ? t("settings.recoveryCodesAfterReplace")
+        : undefined;
   const factorFailure = authFailureMessage({
     throttled: params.factorThrottled,
     error: params.factorError,
@@ -163,8 +169,8 @@ export default async function SettingsPage({
             <div className="flex flex-col gap-3">
               {session.twoFactorEnabled ? (
                 <>
-                  {codesAfterReplace ? (
-                    <Alert variant="warning">{t("settings.recoveryCodesAfterReplace")}</Alert>
+                  {afterReplace !== undefined ? (
+                    <Alert variant="warning">{afterReplace}</Alert>
                   ) : (
                     codesFailure !== undefined && <Alert variant="error">{codesFailure}</Alert>
                   )}

@@ -459,7 +459,7 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
     );
   });
 
-  it("names exactly the two self-service rows, each audited and reaching no grant", () => {
+  it("names exactly the three self-service rows, each audited and reaching no grant", () => {
     const selfService = ROUTE_POLICIES.filter((row) => row.selfService === true);
     expect(selfService.map((row) => `${row.method} ${row.path}`)).toEqual([
       "POST /admin/me/sessions/revoke-others",
@@ -579,6 +579,7 @@ describe("what the grant check will read as middleware", () => {
     "/admin/*": 6,
     // Rate limiters at a concrete path, which the check reads as routed and refuses.
     "/admin/assist": 1,
+    "/admin/me/two-factor/replace/verify": 1,
     "/admin/forms/:id/draft/assist": 1,
     "/admin/forms/:id/draft/proposed/card": 1,
     // One derive limiter per key, per user and per workspace.

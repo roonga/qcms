@@ -56,6 +56,9 @@ const CLAIM_TIMEOUT_MS = 30_000;
  */
 const REPLACEMENT_TIMEOUT_MS = 120_000;
 
+/** The verify's own bound, per account, for the life of one hold (`me-route.ts`). */
+const REPLACEMENT_VERIFY_TRIES = 10;
+
 const HIBP_PREFIX = "https://api.pwnedpasswords.com/range/";
 
 async function sha1Hex(value: string): Promise<string> {
@@ -1416,7 +1419,7 @@ describe("a backup code never finishes a claim", { timeout: CLAIM_TIMEOUT_MS }, 
 });
 
 describe(
-  "the two acts an account makes on itself (issue 1321)",
+  "the acts an account makes on itself (issue 1321)",
   { timeout: REPLACEMENT_TIMEOUT_MS },
   () => {
     it("signs out every other session, keeps this one, and records the count", async () => {
@@ -1630,6 +1633,77 @@ describe(
         cookieHeader(signedIn),
       );
       expect(old.status, await old.clone().text()).toBe(200);
+    });
+
+    it("bounds a flood of wrong codes, and the flood costs the account nothing", async () => {
+      const email = "own.flood@example.test";
+      const created = await createAccount(email);
+      const password = freshPassword();
+      const first = await finishClaim(created.token, password);
+      const mine = await liveSessionTokenFor(created.userId);
+
+      expect((await adminPost("/admin/me/two-factor/replace", mine)).status).toBe(200);
+      const before = await factorRow(created.userId);
+
+      // Ten tries are the whole budget for the life of one hold; the eleventh is refused
+      // before the handler runs. Wrong codes are fixed strings, so this mints no TOTP.
+      const statuses: number[] = [];
+      for (let attempt = 0; attempt < REPLACEMENT_VERIFY_TRIES + 1; attempt += 1) {
+        const code = String(attempt).padStart(6, "9");
+        statuses.push(
+          (await adminPost("/admin/me/two-factor/replace/verify", mine, { code })).status,
+        );
+      }
+      expect(statuses.filter((status) => status === 401).length).toBe(REPLACEMENT_VERIFY_TRIES);
+      expect(statuses.at(-1)).toBe(429);
+
+      // The refusal is counted in the rate-limit store, never on the factor: the lockout
+      // counters a flood would otherwise raise are what the live authenticator signs in past.
+      const after = await factorRow(created.userId);
+      expect(after?.secret).toBe(before?.secret);
+      expect(after?.backupCodes).toBe(before?.backupCodes);
+      expect(after?.pendingSecret).toBe(before?.pendingSecret);
+      expect(after?.verified).toBe(true);
+      expect(after?.failedVerificationCount).toBe(before?.failedVerificationCount);
+      expect(after?.lockedUntil).toEqual(before?.lockedUntil);
+      expect(await siteAuditDetails(created.userId)).not.toContain(
+        "act=two-factor-replace-verified",
+      );
+
+      // And the account still gets in with the app it has been using all along.
+      const signedIn = await authPost("/sign-in/email", { email, password });
+      const old = await authPost(
+        "/two-factor/verify-totp",
+        { code: await freshTotpCode(first.secret) },
+        cookieHeader(signedIn),
+      );
+      expect(old.status, await old.clone().text()).toBe(200);
+    });
+
+    it("still swaps on a right code that follows wrong ones inside the bound", async () => {
+      const created = await createAccount("own.mistyped@example.test");
+      const password = freshPassword();
+      await finishClaim(created.token, password);
+      const mine = await liveSessionTokenFor(created.userId);
+
+      const started = await adminPost("/admin/me/two-factor/replace", mine);
+      const { totpURI } = (await started.json()) as { totpURI: string };
+      const replacement = new URL(totpURI).searchParams.get("secret") ?? "";
+
+      // A person mistypes before they get it right, and the bound has to leave room for that.
+      for (const code of ["111111", "222222", "333333"]) {
+        expect(
+          (await adminPost("/admin/me/two-factor/replace/verify", mine, { code })).status,
+        ).toBe(401);
+      }
+
+      const swapped = await adminPost("/admin/me/two-factor/replace/verify", mine, {
+        code: await freshTotpCode(replacement),
+      });
+      expect(swapped.status, await swapped.clone().text()).toBe(200);
+      const after = await factorRow(created.userId);
+      expect(after?.pendingSecret).toBeNull();
+      expect(after?.verified).toBe(true);
     });
 
     it("refuses a code the replacement did not produce, and changes nothing", async () => {

@@ -153,6 +153,22 @@ describe("a replacement whose password is refused (issue 1321)", () => {
     expect(seams.verifyTotp).not.toHaveBeenCalled();
   });
 
+  it("tells the panel a throttled codes call apart from a wrong password", async () => {
+    myAccount.verifySecondFactorReplacement.mockResolvedValue(
+      jsonResponse(200, { verified: true }),
+    );
+    seams.generateBackupCodes.mockResolvedValue(jsonResponse(429, { code: "TOO_MANY_REQUESTS" }));
+
+    const response = await enrollRoute.POST(
+      formPost("/two-factor/enroll/verify", { code: "123456", password: CHOSEN_PASSWORD }),
+    );
+
+    // The swap stood either way; only the reason the codes were not issued differs, and
+    // retrying in a moment is worth it here where retyping a password is not.
+    expect(myAccount.verifySecondFactorReplacement).toHaveBeenCalledTimes(1);
+    expect(location(response)).toBe("/settings?codesAfterReplace=throttled#recovery-codes");
+  });
+
   it("issues the codes when the password is right, and finishes on their screen", async () => {
     myAccount.verifySecondFactorReplacement.mockResolvedValue(
       jsonResponse(200, { verified: true }),

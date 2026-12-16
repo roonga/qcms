@@ -48,9 +48,8 @@ export async function POST(request: Request): Promise<Response> {
     return redirectWithGenericFailure(SETTINGS_PATH, "factorError", SECTION);
 
   const proof = await enableTwoFactorOnSession(request.headers, password);
-  // An account whose factor row was left unverified by the parking this replaced: the vendor
-  // enrols over such a row, which is the only way back for one parked before this change, and
-  // the URI and codes it answers with are the new ones.
+  // A success means there was nothing enrolled to replace: the vendor enrols over a row it
+  // does not count as enrolled, and the URI and codes it answers with are the account's.
   if (!authRefused(proof)) return enrolment(await proof.json());
   if (authThrottled(proof))
     return redirectWithGenericFailure(SETTINGS_PATH, "factorThrottled", SECTION);

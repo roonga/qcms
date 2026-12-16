@@ -69,6 +69,16 @@ describe("My account on one page (issues 1321, 1088)", () => {
     expect(screen.queryByText(/Those details did not match/i)).toBeNull();
   });
 
+  it("says to come back in a moment when the codes call was throttled, not that the password was wrong", async () => {
+    render(
+      await SettingsPage({ searchParams: Promise.resolve({ codesAfterReplace: "throttled" }) }),
+    );
+    expect(screen.getByText(/Your new authenticator app is in place/i)).toBeTruthy();
+    expect(screen.getByText(/Too many requests came in just then/i)).toBeTruthy();
+    // The account's password was never in question here, so the panel must not say it was.
+    expect(screen.queryByText(/password did not match/i)).toBeNull();
+  });
+
   it("summarises the account and links to the panels below it", async () => {
     render(await SettingsPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("link", { name: "Change your password" })).toHaveProperty(

@@ -946,7 +946,7 @@ export const SURFACES: readonly Surface[] = [
     body: {},
     anonymousReachable: false,
   },
-  // The two self-service acts. They reach the caller's own account and no grant decides
+  // The three self-service acts. They reach the caller's own account and no grant decides
   // them, so holding a live admin session is the whole of what authorises them: a request
   // holding none has to be refused here like every other admin route.
   {

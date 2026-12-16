@@ -3,7 +3,7 @@ import type { AdminSession } from "./session.ts";
 
 /**
  * The self-service acts on the caller's own account that the API owns, as against the
- * credential endpoints the auth channel owns. Both write a site-audit row.
+ * credential endpoints the auth channel owns. Each writes a site-audit row.
  */
 
 /**

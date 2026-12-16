@@ -295,6 +295,10 @@ export const messages = {
     "Your saved codes cannot be shown again. If you have lost them, generate a new set: the codes you have now will stop working.",
   "settings.recoveryCodesPassword": "Your password",
   /** After a replacement whose password was wrong: the factor did change, only the codes did not. */
+  "settings.recoveryCodesAfterReplaceThrottled":
+    "Your new authenticator app is in place. Too many requests came in just then, so no new " +
+    "recovery codes were issued: the codes you saved before still work, and you can generate a " +
+    "new set here in a moment.",
   "settings.recoveryCodesAfterReplace":
     "Your new authenticator app is in place. Your password did not match, so no new recovery codes were issued: the codes you saved before still work, and you can generate a new set here.",
   "settings.recoveryCodesAction": "Generate new recovery codes",
