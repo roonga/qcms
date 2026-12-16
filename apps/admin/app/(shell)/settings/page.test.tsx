@@ -60,6 +60,15 @@ describe("My account on one page (issues 1321, 1088)", () => {
     expect(screen.getByText(/keeps working until you enter a code from the new one/i)).toBeTruthy();
   });
 
+  it("says the replacement stood when only the new recovery codes were refused", async () => {
+    render(await SettingsPage({ searchParams: Promise.resolve({ codesAfterReplace: "1" }) }));
+    const said = screen.getByText(/Your new authenticator app is in place/i);
+    expect(said).toBeTruthy();
+    // The retry is right there, and the generic refusal does not also appear beside it.
+    expect(screen.getByRole("button", { name: "Generate new recovery codes" })).toBeTruthy();
+    expect(screen.queryByText(/Those details did not match/i)).toBeNull();
+  });
+
   it("summarises the account and links to the panels below it", async () => {
     render(await SettingsPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("link", { name: "Change your password" })).toHaveProperty(

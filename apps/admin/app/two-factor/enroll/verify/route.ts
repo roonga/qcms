@@ -71,9 +71,10 @@ async function finishReplacement(
 
   const generated = await generateBackupCodes(request.headers, password);
   // The factor is already replaced and the codes the account held still work, so a refusal
-  // here costs the new codes and nothing else. Saying "enrolment failed" would be a lie.
+  // here costs the new codes and nothing else. Saying "enrolment failed" would be a lie, and
+  // so would the generic refusal: the panel is told what did happen, where the retry is.
   if (authRefused(generated)) {
-    return redirectWithGenericFailure("/settings", "codesError", "#recovery-codes");
+    return redirectAfterPost("/settings?codesAfterReplace=1#recovery-codes");
   }
   const { backupCodes } = (await generated.json()) as { readonly backupCodes: string[] };
   return redirectAfterPost(RECOVERY_CODES_PATH, [

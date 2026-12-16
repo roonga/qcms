@@ -253,7 +253,7 @@ export const messages = {
     "Scan this code with the app you want to use from now on, then enter the six-digit code it shows along with your password. The app you use now keeps working until you do, so nothing is lost if you stop here.",
   "enroll.replacePasswordLabel": "Your password",
   "enroll.replacePasswordDescription":
-    "Confirms it is you, so a new set of recovery codes can be issued with your new app.",
+    "Needed only to issue your new recovery codes. The code above is what replaces the app, so getting the password wrong costs you the new codes and nothing else: the ones you saved before keep working, and you can ask for a new set from My account.",
 
   "recovery.title": "Save your recovery codes",
   "recovery.intro":
@@ -294,6 +294,9 @@ export const messages = {
   "settings.recoveryCodesIntro":
     "Your saved codes cannot be shown again. If you have lost them, generate a new set: the codes you have now will stop working.",
   "settings.recoveryCodesPassword": "Your password",
+  /** After a replacement whose password was wrong: the factor did change, only the codes did not. */
+  "settings.recoveryCodesAfterReplace":
+    "Your new authenticator app is in place. Your password did not match, so no new recovery codes were issued: the codes you saved before still work, and you can generate a new set here.",
   "settings.recoveryCodesAction": "Generate new recovery codes",
   /** The rule is stated where a password is chosen, so a refusal is never the first the operator hears of it. */
   "settings.passwordRules":

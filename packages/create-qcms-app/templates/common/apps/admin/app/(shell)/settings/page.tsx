@@ -30,6 +30,7 @@ export default async function SettingsPage({
     throttled: params.codesThrottled,
     error: params.codesError,
   });
+  const codesAfterReplace = params.codesAfterReplace === "1";
   const factorFailure = authFailureMessage({
     throttled: params.factorThrottled,
     error: params.factorError,
@@ -162,7 +163,11 @@ export default async function SettingsPage({
             <div className="flex flex-col gap-3">
               {session.twoFactorEnabled ? (
                 <>
-                  {codesFailure !== undefined && <Alert variant="error">{codesFailure}</Alert>}
+                  {codesAfterReplace ? (
+                    <Alert variant="warning">{t("settings.recoveryCodesAfterReplace")}</Alert>
+                  ) : (
+                    codesFailure !== undefined && <Alert variant="error">{codesFailure}</Alert>
+                  )}
                   <p className="text-sm text-(--color-text-muted)">
                     {t("settings.recoveryCodesIntro")}
                   </p>

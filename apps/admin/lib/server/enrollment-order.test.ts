@@ -10,6 +10,10 @@ function stubAdminEnv(): void {
 
 stubAdminEnv();
 beforeEach(stubAdminEnv);
+beforeEach(() => {
+  enrollment.pendingEnrollment.mockResolvedValue(undefined);
+});
+
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
@@ -41,9 +45,20 @@ vi.mock("next/headers", () => ({
   headers: (): Promise<Headers> => Promise.resolve(new Headers()),
 }));
 
+const myAccount = {
+  startSecondFactorReplacement: vi.fn(),
+  verifySecondFactorReplacement: vi.fn(),
+  revokeOtherSessions: vi.fn(),
+};
+
+vi.mock("@/lib/server/my-account", () => myAccount);
+
+// An enrolment in flight is what tells a replacement apart from a first enrolment, so the
+// replacement cases have to be able to put one there.
+const enrollment = { pendingEnrollment: vi.fn<() => Promise<string | undefined>>() };
+
 vi.mock("@/lib/server/enrollment", () => ({
-  // An enrolment in flight is what tells a replacement apart from a first enrolment.
-  pendingEnrollment: (): Promise<undefined> => Promise.resolve(undefined),
+  pendingEnrollment: enrollment.pendingEnrollment,
   pendingEnrollmentCookie: (): string => "qcms_admin.enrollment=uri; Path=/",
   recoveryCodesCookie: (): string => "qcms_admin.recovery_codes=%5B%5D; Path=/",
   clearEnrollmentCookie: (): string => "qcms_admin.enrollment=; Max-Age=0; Path=/",
@@ -98,6 +113,82 @@ function signInOk(): Response {
 function location(response: Response): string | null {
   return response.headers.get("location");
 }
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+describe("a replacement whose password is refused (issue 1321)", () => {
+  beforeEach(() => {
+    seams.proxiedSession.mockResolvedValue(
+      session({ twoFactorEnabled: true, mustChangePassword: false }),
+    );
+    // The replacement's URI is in flight, which is what admits an enrolled account here.
+    enrollment.pendingEnrollment.mockResolvedValue(
+      "otpauth://totp/QCMS:admin@example.test?secret=MZXW6YTBOI&issuer=QCMS",
+    );
+  });
+
+  it("keeps the swap and sends the account to the codes panel, which says so", async () => {
+    myAccount.verifySecondFactorReplacement.mockResolvedValue(
+      jsonResponse(200, { verified: true }),
+    );
+    seams.generateBackupCodes.mockResolvedValue(jsonResponse(401, { code: "INVALID_PASSWORD" }));
+
+    const response = await enrollRoute.POST(
+      formPost("/two-factor/enroll/verify", { code: "123456", password: "not-the-password" }),
+    );
+
+    // The swap went through on the code alone, which is the whole point of asking for the
+    // password after it rather than before.
+    expect(myAccount.verifySecondFactorReplacement).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(303);
+    expect(location(response)).toBe("/settings?codesAfterReplace=1#recovery-codes");
+    // Not the generic refusal, which would read as "the replacement failed".
+    expect(location(response)).not.toContain("codesError");
+    // And the retry is a panel the account reaches signed in, with the new app it just proved.
+    expect(seams.verifyTotp).not.toHaveBeenCalled();
+  });
+
+  it("issues the codes when the password is right, and finishes on their screen", async () => {
+    myAccount.verifySecondFactorReplacement.mockResolvedValue(
+      jsonResponse(200, { verified: true }),
+    );
+    seams.generateBackupCodes.mockResolvedValue(jsonResponse(200, { backupCodes: ["AAAA-BBBB"] }));
+
+    const response = await enrollRoute.POST(
+      formPost("/two-factor/enroll/verify", { code: "123456", password: CHOSEN_PASSWORD }),
+    );
+
+    expect(location(response)).toBe("/two-factor/recovery-codes");
+  });
+
+  it("swaps nothing when the password box is empty, so the codes are never the cost", async () => {
+    const response = await enrollRoute.POST(
+      formPost("/two-factor/enroll/verify", { code: "123456" }),
+    );
+
+    expect(myAccount.verifySecondFactorReplacement).not.toHaveBeenCalled();
+    expect(seams.generateBackupCodes).not.toHaveBeenCalled();
+    expect(location(response)).toBe(`${ENROLL_PATH}?error=1`);
+  });
+
+  it("leaves the codes alone when the code itself is refused", async () => {
+    myAccount.verifySecondFactorReplacement.mockResolvedValue(
+      jsonResponse(401, { code: "TWO_FACTOR_REPLACEMENT_UNPROVED" }),
+    );
+
+    const response = await enrollRoute.POST(
+      formPost("/two-factor/enroll/verify", { code: "000000", password: CHOSEN_PASSWORD }),
+    );
+
+    expect(seams.generateBackupCodes).not.toHaveBeenCalled();
+    expect(location(response)).toBe(`${ENROLL_PATH}?error=1`);
+  });
+});
 
 describe("two-factor/enroll/verify refuses a provisional session", () => {
   it("sends it to the forced change screen instead of verifying the factor", async () => {
