@@ -49,6 +49,13 @@ const RELAY = {
  */
 const CLAIM_TIMEOUT_MS = 30_000;
 
+/**
+ * A replacement's narrative needs more codes from one secret than the helper can mint inside a
+ * single time step, so it waits out a real 30-second boundary: where in that window the test
+ * starts decides whether it runs for fifteen seconds or forty-five (issue 604).
+ */
+const REPLACEMENT_TIMEOUT_MS = 120_000;
+
 const HIBP_PREFIX = "https://api.pwnedpasswords.com/range/";
 
 async function sha1Hex(value: string): Promise<string> {
@@ -1410,7 +1417,7 @@ describe("a backup code never finishes a claim", { timeout: CLAIM_TIMEOUT_MS }, 
 
 describe(
   "the two acts an account makes on itself (issue 1321)",
-  { timeout: CLAIM_TIMEOUT_MS },
+  { timeout: REPLACEMENT_TIMEOUT_MS },
   () => {
     it("signs out every other session, keeps this one, and records the count", async () => {
       const email = "own.sessions@example.test";
