@@ -303,6 +303,8 @@ export async function getStep(
 export interface SessionStatus {
   readonly status: "created" | "in_progress" | "submitted" | "expired";
   readonly expiresAt: string;
+  /** Whether the form still takes new sessions in this environment. */
+  readonly formOpen: boolean;
   /** The pinned version's appearance, or null; parsed by `form-appearance.ts`. */
   readonly appearance: unknown;
 }

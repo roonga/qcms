@@ -440,6 +440,7 @@ export function makeGetSessionHandler(deps: Deps): RouteHandler<typeof getSessio
     const request = deps.databases.forRequest(c.get("requestEnvironment"));
     const session = await getSession(request.exec, authedSessionId);
     if (session === undefined) throw new ApiError("SESSION_NOT_FOUND", 404, "No such session");
+    const state = await getFormEnvironmentState(request.exec, session.formId, request.environment);
 
     return c.json(
       {
@@ -447,6 +448,7 @@ export function makeGetSessionHandler(deps: Deps): RouteHandler<typeof getSessio
         status: session.status,
         formVersion: session.formVersion,
         expiresAt: session.expiresAt.toISOString(),
+        formOpen: state !== undefined && !state.closed,
         position: null,
         appearance: await servedAppearance(
           request,

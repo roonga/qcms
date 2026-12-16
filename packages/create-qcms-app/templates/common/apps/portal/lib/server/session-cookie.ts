@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 
 import { secureCookies } from "./config";
 import {
+  LEGACY_SESSION_COOKIE,
   environmentCookiePrefix,
   formKey,
   packSessionCookie,
@@ -11,6 +12,7 @@ import {
   type HeldSession,
 } from "./cookie-options";
 import { currentEnvironment, environmentPrefix } from "./environment";
+import { serverLogger } from "./logger";
 
 /**
  * `sameSite: "lax"` lets the top-level navigation from a secure-link email carry the cookie
@@ -48,27 +50,55 @@ export async function readFormSession(formSlug: string): Promise<HeldSession | u
   return unpackSessionCookie((await cookies()).get(name)?.value);
 }
 
-/** Every session token held in the current environment, for the API to match against a used link. */
-export async function heldSessionTokens(): Promise<string[]> {
-  return (await heldSessions()).slice(0, RESUME_TOKENS_MAX).map((held) => held.token);
+/**
+ * The tokens offered to the API for a link opened again, at most its cap. Sessions this
+ * same link started go first, so a browser holding more than the cap never drops the one
+ * that could match (SEC-2).
+ */
+export async function heldSessionTokens(forLinkKey?: string): Promise<string[]> {
+  const held = await heldSessions();
+  const own = held.filter((entry) => entry.linkKey !== undefined && entry.linkKey === forLinkKey);
+  const rest = held.filter((entry) => !own.includes(entry));
+  return [...own, ...rest].slice(0, RESUME_TOKENS_MAX).map((entry) => entry.token);
 }
 
-/** Replaces only the cookie for this session's own form and environment. */
+/**
+ * Replaces only the cookie for this session's own form and environment. Returns `false`
+ * rather than throwing for a session it cannot hold: the API has already created it, so
+ * the respondent is still sent on, and lands on the recovery page instead of a link error.
+ */
 export async function writeSessionCookie(
-  session: { readonly formSlug: string; readonly sessionId: string; readonly sessionToken: string },
+  session: {
+    readonly formSlug: string;
+    readonly sessionId: string;
+    readonly sessionToken: string;
+    readonly linkKey?: string;
+  },
   maxAgeSeconds?: number,
-): Promise<void> {
+): Promise<boolean> {
   const environment = await currentEnvironment();
   const name = sessionCookieName(environment, await formKey(session.formSlug));
-  const value = packSessionCookie(session.sessionId, session.sessionToken);
+  const value = packSessionCookie({
+    sessionId: session.sessionId,
+    token: session.sessionToken,
+    ...(session.linkKey === undefined ? {} : { linkKey: session.linkKey }),
+  });
   if (name === undefined || value === undefined) {
-    throw new Error("the API returned a session the portal cannot hold");
+    serverLogger.warn("session.cookie.unwritable", {
+      reason: name === undefined ? "name" : "value",
+    });
+    return false;
   }
-  (await cookies()).set(
+  const store = await cookies();
+  store.set(
     name,
     value,
     sessionCookieOptions(secureCookies(), sessionCookiePath(environment), maxAgeSeconds),
   );
+  if (store.get(LEGACY_SESSION_COOKIE) !== undefined) {
+    store.delete({ name: LEGACY_SESSION_COOKIE, path: "/" });
+  }
+  return true;
 }
 
 export async function clearSessionToken(sessionId: string): Promise<void> {

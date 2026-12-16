@@ -26,7 +26,7 @@ vi.mock("next/headers", () => ({
 }));
 
 const { ENVIRONMENT_HEADER } = await import("./environment");
-const { formKey, sessionCookieName } = await import("./cookie-options");
+const { formKey, linkKey, sessionCookieName } = await import("./cookie-options");
 const cookie = await import("./session-cookie");
 
 const PROD = { formSlug: "survey", sessionId: "ses_prod1", sessionToken: "cHJvZA.c2ln" };
@@ -89,6 +89,53 @@ describe("one session cookie per environment and form (SEC-2)", () => {
     expect(await cookie.heldSessionTokens()).toHaveLength(16);
   });
 
+  it("offers the link's own sessions first when more than 16 are held", async () => {
+    for (let index = 0; index < 20; index += 1) {
+      await cookie.writeSessionCookie(
+        { ...PROD, formSlug: `form-${String(index)}`, sessionId: `ses_p${String(index)}` },
+        3600,
+      );
+    }
+    const own = await linkKey("the-link");
+    await cookie.writeSessionCookie(
+      {
+        ...PROD,
+        formSlug: "linked",
+        sessionId: "ses_linked",
+        sessionToken: "b3du.c2ln",
+        linkKey: own,
+      },
+      3600,
+    );
+    await cookie.writeSessionCookie(
+      { ...PROD, formSlug: "elsewhere", sessionId: "ses_else", linkKey: await linkKey("other") },
+      3600,
+    );
+
+    const offered = await cookie.heldSessionTokens(own);
+    expect(offered).toHaveLength(16);
+    expect(offered[0]).toBe("b3du.c2ln");
+    expect(await cookie.heldSessionTokens()).not.toContain("b3du.c2ln");
+  });
+
+  it.each([33, 48])(
+    "holds a session in a %i-character environment at that environment's own path",
+    async (length) => {
+      const environment = `e${"2".repeat(length - 1)}`;
+      inEnvironment(environment);
+      expect(await cookie.writeSessionCookie(TEST, 3600)).toBe(true);
+      expect([...jar.values()].map((held) => held.path)).toEqual([`/${environment}`]);
+      expect(await cookie.readSessionToken(TEST.sessionId)).toBe(TEST.sessionToken);
+    },
+  );
+
+  it("expires the single pre-SEC-2 cookie when it writes a session", async () => {
+    jar.set("qcms_session", { value: "old-token", path: "/" });
+    await cookie.writeSessionCookie(PROD, 3600);
+    expect(jar.has("qcms_session")).toBe(false);
+    expect(await cookie.readSessionToken(PROD.sessionId)).toBe(PROD.sessionToken);
+  });
+
   it("clears the submitted session's cookie at its own path and nothing else", async () => {
     await cookie.writeSessionCookie(PROD, 3600);
     inEnvironment("test");
@@ -109,10 +156,10 @@ describe("one session cookie per environment and form (SEC-2)", () => {
     expect(await cookie.heldSessionTokens()).toEqual([]);
   });
 
-  it("refuses to write a session the API returned in a shape it cannot hold", async () => {
-    await expect(
-      cookie.writeSessionCookie({ ...PROD, sessionToken: "no-dot" }, 3600),
-    ).rejects.toThrow();
+  it("writes nothing, without throwing, for a session it cannot hold", async () => {
+    expect(await cookie.writeSessionCookie({ ...PROD, sessionToken: "no-dot" }, 3600)).toBe(false);
+    inEnvironment("a".repeat(49));
+    expect(await cookie.writeSessionCookie(PROD, 3600)).toBe(false);
     expect(jar.size).toBe(0);
   });
 });

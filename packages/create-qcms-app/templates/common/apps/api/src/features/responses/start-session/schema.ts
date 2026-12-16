@@ -80,6 +80,10 @@ export const SessionStatusResponse = z
     status: z.enum(["created", "in_progress", "submitted", "expired"]),
     formVersion: z.number().int().positive(),
     expiresAt: z.iso.datetime(),
+    formOpen: z.boolean().openapi({
+      description:
+        "Whether the form still takes new sessions in this environment. A session already open may still be finished after it closes.",
+    }),
     position: z
       .null()
       .openapi({ description: "Reserved for the current flow position (filled by 019)." }),

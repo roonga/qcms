@@ -24,7 +24,11 @@ test("reopening the entry page offers to continue, and keeps the answers", async
   const started = sessionPath(page);
   await chooseAccident(page, "Yes");
 
-  await page.goto(`/f/${slug}`);
+  const entry = await page.goto(`/f/${slug}`);
+  // The page names this browser's own session, so no shared cache may keep it.
+  const cacheControl = entry?.headers()["cache-control"] ?? "";
+  expect(cacheControl).toContain("no-store");
+  expect(cacheControl).not.toMatch(/public|s-maxage/);
   const resume = page.getByRole("link", { name: "Continue where you left off" });
   await expect(resume).toHaveAttribute("href", started);
   await expect(page.getByRole("button", { name: "Start again" })).toBeVisible();

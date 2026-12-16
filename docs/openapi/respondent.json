@@ -172,6 +172,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "formOpen": {
+            "type": "boolean",
+            "description": "Whether the form still takes new sessions in this environment. A session already open may still be finished after it closes."
+          },
           "position": {
             "nullable": true,
             "description": "Reserved for the current flow position (filled by 019)."
@@ -186,6 +190,7 @@
           "status",
           "formVersion",
           "expiresAt",
+          "formOpen",
           "position"
         ]
       },

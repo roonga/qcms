@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_SESSION_MAX_AGE_SECONDS,
+  ENVIRONMENT_NAME_MAX_LENGTH,
+  SESSION_TOKEN_MAX_LENGTH,
   environmentCookiePrefix,
   formKey,
+  linkKey,
   maxAgeFrom,
   packSessionCookie,
   sessionCookieName,
@@ -76,13 +79,28 @@ describe("the cookie name, one per environment and form (SEC-2)", () => {
     );
   });
 
-  it.each(["", "Prod", "pro_d", "te;st", "test/x", "1test", "a".repeat(33)])(
-    "names nothing for the environment %j",
-    async (environment) => {
-      expect(environmentCookiePrefix(environment)).toBeUndefined();
-      expect(sessionCookieName(environment, await formKey("survey"))).toBeUndefined();
+  it.each([33, 40, ENVIRONMENT_NAME_MAX_LENGTH])(
+    "names an environment of %i characters, which the platform can create",
+    async (length) => {
+      const environment = `e${"1".repeat(length - 1)}`;
+      expect(sessionCookieName(environment, await formKey("survey"))).toBe(
+        `qcms_session_${environment}_${await formKey("survey")}`,
+      );
     },
   );
+
+  it.each([
+    "",
+    "Prod",
+    "pro_d",
+    "te;st",
+    "test/x",
+    "1test",
+    "a".repeat(ENVIRONMENT_NAME_MAX_LENGTH + 1),
+  ])("names nothing for the environment %j", async (environment) => {
+    expect(environmentCookiePrefix(environment)).toBeUndefined();
+    expect(sessionCookieName(environment, await formKey("survey"))).toBeUndefined();
+  });
 
   it.each(["short", "survey; Path=/", "A".repeat(23)])("names nothing for the key %j", (key) => {
     expect(sessionCookieName("prod", key)).toBeUndefined();
@@ -91,9 +109,29 @@ describe("the cookie name, one per environment and form (SEC-2)", () => {
 
 describe("the cookie value", () => {
   it("round-trips a session id and its token", () => {
-    const packed = packSessionCookie(SESSION_ID, TOKEN);
+    const packed = packSessionCookie({ sessionId: SESSION_ID, token: TOKEN });
     expect(packed).toBe(`${SESSION_ID}.${TOKEN}`);
     expect(unpackSessionCookie(packed)).toEqual({ sessionId: SESSION_ID, token: TOKEN });
+  });
+
+  it("round-trips the key of the link that started the session", async () => {
+    const key = await linkKey("opaque-link");
+    expect(key).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(key).not.toBe(await formKey("opaque-link"));
+    const packed = packSessionCookie({ sessionId: SESSION_ID, token: TOKEN, linkKey: key });
+    expect(packed).toBe(`${SESSION_ID}.${TOKEN}.${key}`);
+    expect(unpackSessionCookie(packed)).toEqual({
+      sessionId: SESSION_ID,
+      token: TOKEN,
+      linkKey: key,
+    });
+  });
+
+  it("holds a token as long as the API accepts in resumeTokens, and no longer", () => {
+    const longest = `${"a".repeat(SESSION_TOKEN_MAX_LENGTH - 4)}.sig`;
+    expect(unpackSessionCookie(`${SESSION_ID}.${longest}`)?.token).toBe(longest);
+    expect(unpackSessionCookie(`${SESSION_ID}.a${longest}`)).toBeUndefined();
+    expect(packSessionCookie({ sessionId: SESSION_ID, token: `a${longest}` })).toBeUndefined();
   });
 
   it.each([
@@ -111,7 +149,10 @@ describe("the cookie value", () => {
 
   it("ignores an absent value and refuses to pack a malformed pair", () => {
     expect(unpackSessionCookie(undefined)).toBeUndefined();
-    expect(packSessionCookie("not-a-session", TOKEN)).toBeUndefined();
-    expect(packSessionCookie(SESSION_ID, "no-dot")).toBeUndefined();
+    expect(packSessionCookie({ sessionId: "not-a-session", token: TOKEN })).toBeUndefined();
+    expect(packSessionCookie({ sessionId: SESSION_ID, token: "no-dot" })).toBeUndefined();
+    expect(
+      packSessionCookie({ sessionId: SESSION_ID, token: TOKEN, linkKey: "short" }),
+    ).toBeUndefined();
   });
 });

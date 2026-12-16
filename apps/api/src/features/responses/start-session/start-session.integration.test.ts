@@ -494,6 +494,19 @@ describe.each([
     );
   });
 
+  it("does not resume once the link row itself has expired, own token or not", async () => {
+    const { linkId, token, session } = await startedLink();
+    await testDb.client.query(
+      `update control.secure_links set expires_at = $2 where link_id = $1`,
+      [linkId, new Date(NOW.getTime() - 1000)],
+    );
+    await expectNoResume(token, [session.sessionToken], session, "expired link");
+    const res = await post({ token, resumeTokens: [session.sessionToken] });
+    expect(((await res.json()) as ErrBody).error.code).toBe(
+      oneTime ? "LINK_CONSUMED" : "LINK_EXPIRED",
+    );
+  });
+
   it("keeps a revoked link revoked, own token or not", async () => {
     const { formId, linkId, token, session } = await startedLink();
     await revokeSecureLink(testDb.db, LinkId.parse(linkId), formId, DEFAULT_TEST_ENVIRONMENT, NOW);
@@ -697,6 +710,28 @@ describe("session-token gate (exit criterion 3, SEC-2)", () => {
   it("GET with the correct token → 200", async () => {
     const res = await get(sessionId, { authorization: `Bearer ${sessionToken}` });
     expect(res.status).toBe(200);
+  });
+});
+
+describe("session status reports whether the form still takes new sessions", () => {
+  it("is open until the form closes here, and the session stays readable after", async () => {
+    const formId = await seedForm("frm_status_open", "status-open", { versions: 1 });
+    const body = (await (await post({ formSlug: "status-open" })).json()) as StartBody;
+    const read = async (): Promise<{ status: number; formOpen: unknown }> => {
+      const res = await get(body.sessionId, { authorization: `Bearer ${body.sessionToken}` });
+      return {
+        status: res.status,
+        formOpen: ((await res.json()) as { formOpen: unknown }).formOpen,
+      };
+    };
+
+    expect(await read()).toEqual({ status: 200, formOpen: true });
+    await closeFormInEnvironment(testDb.db, {
+      formId,
+      environment: DEFAULT_TEST_ENVIRONMENT,
+      closedBy: "usr_fixture",
+    });
+    expect(await read()).toEqual({ status: 200, formOpen: false });
   });
 });
 
