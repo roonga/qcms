@@ -134,6 +134,13 @@ export const messages = {
   "shell.leave.area.elsewhere": "another part of QCMS",
   "shell.leave.stay": "Stay in Operations",
   "shell.leave.leave": "Leave",
+  "unsaved.title": "Leave without saving?",
+  "unsaved.body.question":
+    "This question has changes that are not saved. Leaving this page discards them.",
+  "unsaved.body.draft":
+    "Some changes to this draft are not saved yet. Leaving this page discards them.",
+  "unsaved.stay": "Stay on this page",
+  "unsaved.leave": "Leave without saving",
 
   /** Do not resolve refused IDs to titles: that would disclose their existence. */
   "shell.denied.title": "You do not have access to this area",

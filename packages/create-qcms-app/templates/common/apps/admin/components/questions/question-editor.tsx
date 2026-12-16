@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FieldHelp, HelpTip } from "@/components/help-tip";
+import { UnsavedGuard } from "@/components/unsaved-guard";
 import { Alert, Checkbox, Select, TextField } from "@/components/kit";
 import { useAppLocale } from "@/components/locale-context";
 import { t } from "@/lib/i18n/en";
@@ -138,6 +139,8 @@ export function QuestionEditor({
   const editing = shown.filter((panel) => panel.id !== "preview");
   const showPreview = open === "preview" && preview !== undefined && addressedPanel !== undefined;
 
+  const dirty = !isFrozen && (slug !== initialSlug || hasUnsavedEdits(definition, saved));
+
   usePublishQuestionPanels(useMemo(() => ({ panels, issueCounts: counts }), [panels, counts]));
 
   usePublishQuestionSave(
@@ -174,6 +177,8 @@ export function QuestionEditor({
 
   return (
     <>
+      {/* The editor remounts per version, so following another version's link discards edits. */}
+      <UnsavedGuard subject="question" unload={dirty} leave={dirty} watch={["v"]} />
       {/* No disabled guard is needed here: the submit control lives outside this server-rendered form and mounts
    after hydration. */}
       <form

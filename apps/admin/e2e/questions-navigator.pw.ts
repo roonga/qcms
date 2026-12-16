@@ -91,7 +91,7 @@ test("1479 draws no rail inside a question, with the version on the heading", as
       page.locator("details.qcms-rail__disclosure"),
       `no rail at ${String(width)}`,
     ).toHaveCount(0);
-    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toContainText(
+    await expect(page.getByRole("main").getByTestId("qcms-question-head-meta")).toContainText(
       `Version ${String(fixture.publishedVersion)}`,
     );
   }
@@ -117,8 +117,8 @@ test("650 marks the row the address selects, and the editor beside it shows that
   ).toHaveAttribute("data-nav-version", String(fixture.publishedVersion));
 
   await expect(
-    page.getByRole("heading", { level: 1 }),
-    "and so does the screen's heading",
+    page.getByRole("main").getByTestId("qcms-question-head-meta"),
+    "and so does the line beside the screen's heading",
   ).toContainText(`Version ${String(fixture.publishedVersion)}`);
 });
 

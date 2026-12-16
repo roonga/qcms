@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { AmbientSaveStatus } from "@/components/save-model";
+import { UnsavedGuard } from "@/components/unsaved-guard";
 import { useDraftAutosave } from "@/lib/forms/autosave";
 import type { PreviewConditionState, SaveDraftState } from "@/lib/forms/builder-state";
 import type { ValidateDraftState } from "@/lib/forms/builder-state";
@@ -68,6 +69,11 @@ export function RulesScreen({
   return (
     <div className="flex flex-col gap-6">
       <SaveNotices paused={autosave.paused} saveError={autosave.saveError} />
+      <UnsavedGuard
+        subject="draft"
+        unload={autosave.writing || autosave.stranded}
+        leave={autosave.stranded}
+      />
 
       {agentAssisted && (
         <div data-testid="qcms-builder-provenance">

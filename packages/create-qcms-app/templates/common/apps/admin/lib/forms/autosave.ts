@@ -23,6 +23,10 @@ export interface DraftAutosave {
   readonly saveError: string | undefined;
 
   readonly paused: UnsaveableReason | undefined;
+  /** A save is armed or in flight; an unload would cut it short. */
+  readonly writing: boolean;
+  /** An edit no save will store until the user acts: paused, held, or refused by the server. */
+  readonly stranded: boolean;
   // Do not save until an edit is recorded: the first server-seeded document may not be stored at all.
   readonly markDirty: () => void;
   // Feed out-of-loop settings stores into the same strip so the screen retains one save statement.
@@ -67,6 +71,7 @@ export function useDraftAutosave({
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
 
   const isDirty = useRef(false);
+  const [edited, setEdited] = useState(false);
 
   // Retain the latest debounced edit so unmount cleanup can flush it before the timer runs.
   const pending = useRef<DraftForm | undefined>(undefined);
@@ -150,8 +155,11 @@ export function useDraftAutosave({
     lastSavedAt,
     saveError,
     paused,
+    writing: status === "saving",
+    stranded: edited && (paused !== undefined || saveError !== undefined || hold === true),
     markDirty: () => {
       isDirty.current = true;
+      setEdited(true);
     },
     markSavedAt: setLastSavedAt,
     holdNow: () => {
