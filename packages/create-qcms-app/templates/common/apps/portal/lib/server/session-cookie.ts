@@ -76,5 +76,8 @@ export async function writeSessionCookie(
 export async function clearSessionToken(sessionId: string): Promise<void> {
   const held = (await heldSessions()).find((entry) => entry.sessionId === sessionId);
   if (held === undefined) return;
-  (await cookies()).delete({ name: held.name, path: sessionCookiePath(await currentEnvironment()) });
+  (await cookies()).delete({
+    name: held.name,
+    path: sessionCookiePath(await currentEnvironment()),
+  });
 }
