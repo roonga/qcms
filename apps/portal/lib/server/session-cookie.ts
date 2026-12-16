@@ -13,10 +13,8 @@ import {
 import { currentEnvironment, environmentPrefix } from "./environment";
 
 /**
- * The respondent session token lives only in an httpOnly cookie and never in client JS.
- * `sameSite: "lax"` lets the top-level navigation from a secure-link email carry the
- * cookie while blocking cross-site POST use. There is one cookie per environment and form,
- * so starting one never displaces another (SEC-2).
+ * `sameSite: "lax"` lets the top-level navigation from a secure-link email carry the cookie
+ * while blocking cross-site POST use. One cookie per environment and form (SEC-2).
  */
 
 /** The API's own cap on `resumeTokens`. */

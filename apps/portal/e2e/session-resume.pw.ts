@@ -6,8 +6,6 @@ import { ACCIDENT_LABEL, chooseAccident, startAnonymousFlow } from "./support/fl
 import { readFixtures } from "./support/fixtures.js";
 import { waitForHydration } from "./support/hydration.js";
 
-/** Issue #1081: a session is resumed rather than orphaned, and only by the browser that holds it. */
-
 function sessionPath(page: Page): string {
   return new URL(page.url()).pathname;
 }

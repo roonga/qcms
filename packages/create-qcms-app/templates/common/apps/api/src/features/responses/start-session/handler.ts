@@ -291,11 +291,8 @@ async function startFromSecureLink(
 }
 
 /**
- * SEC-2 (issue #1081): a link, used one-time or reusable, resumes only a session the
- * browser already holds a token for, started from this same link, in this environment,
- * still open and unexpired, on a form still open here. The link alone never resumes
- * anything. Every miss falls through to what the link does without tokens: a used one-time
- * link is refused as before, a reusable one starts a new session.
+ * SEC-2: only a held token for a live session this same link started resumes; the link
+ * alone never does. Every miss falls through to what the link does without tokens.
  */
 async function resumeFromLink(
   deps: Deps,
