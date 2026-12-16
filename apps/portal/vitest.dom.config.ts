@@ -1,6 +1,6 @@
 import { defineProject } from "vitest/config";
 
-import { APP_ALIAS, APP_ROOT } from "./vitest.config.ts";
+import { APP_ALIAS, APP_ROOT } from "./vitest.config";
 
 export default defineProject({
   test: {

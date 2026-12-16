@@ -151,6 +151,7 @@ describe("a step carrying a date question", () => {
       "continue",
     );
     expect(within(card).getByRole("button", { name: t("action.continue") })).toBeDefined();
+    expect(within(card).queryByRole("button", { name: t("action.submit") })).toBeNull();
   });
 
   it("counts the step in the header, in the catalogue's words", () => {

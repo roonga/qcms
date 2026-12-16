@@ -75,7 +75,8 @@ describe("the completion view", () => {
     expect(submittedText(view)).toBe(
       formatDateTime(SUBMITTED_AT, { locale: DEFAULT_LOCALE, timeZone: "Australia/Sydney" }),
     );
-    expect(submittedText(view).replace(/ /gu, " ")).toMatch(/^3 Aug 2026, 09:30 (AEST|GMT\+10)$/u);
+    // The separator before the zone name is whichever space the locale's formatter picks.
+    expect(submittedText(view)).toMatch(/^3 Aug 2026, 09:30\s(AEST|GMT\+10)$/u);
   });
 
   it("reads the instant in the respondent's own zone, east and west of the date line", () => {
