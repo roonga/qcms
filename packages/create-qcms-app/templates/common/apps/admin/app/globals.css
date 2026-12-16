@@ -2718,7 +2718,8 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-question-head__meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
+  column-gap: 0.5rem;
   min-inline-size: 0;
   color: var(--color-text-muted);
 }
@@ -2728,7 +2729,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   color: var(--color-text-muted);
 }
 .qcms-question-head__sep {
-  margin-inline: 0.5rem;
   color: var(--color-text-muted);
   font-weight: 400;
 }

@@ -1,16 +1,20 @@
 import { t } from "@/lib/i18n/en";
 import { textOf } from "@/lib/questions/definition";
-import type { LocalizedText } from "@/lib/questions/types";
+import type { LocalizedText, QuestionStatus } from "@/lib/questions/types";
 
-/** The question's label as the page heading, with its id and the version beside it; a blank label falls back to the id. */
+import { StatusTag } from "./status-tag";
+
+/** The question's label as the page heading, with its id, version and status beside it; a blank label falls back to the id. */
 export function QuestionHeading({
   questionId,
   label,
   version,
+  status,
 }: {
   readonly questionId: string;
   readonly label: LocalizedText | undefined;
   readonly version: number;
+  readonly status: QuestionStatus;
 }) {
   const text = textOf(label).trim();
   return (
@@ -30,7 +34,8 @@ export function QuestionHeading({
         )}
         <span className="qcms-question-head__version">
           {t("questions.detail.version", { version })}
-        </span>
+        </span>{" "}
+        <StatusTag status={status} />
       </p>
     </>
   );

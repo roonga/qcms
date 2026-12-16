@@ -13,7 +13,6 @@ import { QuestionHeading } from "@/components/questions/question-heading";
 import { QuestionNavigator } from "@/components/questions/question-navigator";
 import { QuestionPreview } from "@/components/questions/question-preview";
 import { QuestionSave } from "@/components/questions/question-save";
-import { StatusTag } from "@/components/questions/status-tag";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
 import { questionPanelState } from "@/lib/questions/panels";
@@ -68,8 +67,8 @@ export default async function QuestionDetailPage({
             questionId={detail.data.questionId}
             label={selected.definition.label}
             version={selected.version}
+            status={selected.status}
           />
-          <StatusTag status={selected.status} />
         </div>
         <QuestionSave mode="edit" />
         {/* Place lifecycle controls after the save note and Save in document order so the note is read before its
