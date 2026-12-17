@@ -466,8 +466,7 @@ export const messages = {
     "This value has more digits after the decimal point than Decimal places allows.",
   "questions.issue.decimalPlacesWithInteger":
     "Decimal places cannot be combined with Whole numbers only. Clear one of them.",
-  "questions.issue.minLengthAboveMaxLength":
-    "Fewest characters must not be above Most characters.",
+  "questions.issue.minLengthAboveMaxLength": "Fewest characters must not be above Most characters.",
   "questions.issue.minSelectedAboveMaxSelected":
     "Fewest selections must not be above Most selections.",
   "questions.issue.minSelectedAboveOptionCount":

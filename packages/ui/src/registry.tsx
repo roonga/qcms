@@ -261,10 +261,8 @@ function decimalSeparatorOf(locale: string): string {
 }
 
 /**
- * A comma the respondent types where the locale's decimal point is a full stop is refused,
- * never read as a group separator: react-aria would take 12,5 as 125. The group separator
- * react-aria itself displays is not typed, so it passes. Checked in the capture phase,
- * before react-aria's own blur or Enter handler commits the parse.
+ * A typed comma where the decimal point is a full stop is refused, since react-aria reads 12,5 as 125.
+ * The group separator react-aria displays was never typed, so it passes. Runs before react-aria commits.
  */
 function useCommaRefusal(): {
   readonly refused: boolean;

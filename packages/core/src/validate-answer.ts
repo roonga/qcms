@@ -402,7 +402,11 @@ export function validateAnswer(
       const holdsExclusive = exclusiveId !== undefined && parsed.data.includes(exclusiveId);
       if (holdsExclusive && parsed.data.length > 1) {
         errors.push(
-          failure("EXCLUSIVE_OPTION_COMBINED", "exclusive", exclusiveMessage(question, exclusiveId)),
+          failure(
+            "EXCLUSIVE_OPTION_COMBINED",
+            "exclusive",
+            exclusiveMessage(question, exclusiveId),
+          ),
         );
       }
       /*

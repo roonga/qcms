@@ -442,7 +442,9 @@ describe("defaultMessageFor (the editor's placeholder)", () => {
         { optionId: "opt_none", label: { en: "None of these" }, exclusive: true },
       ],
     } as const;
-    expect(defaultMessageFor("exclusive", multi)).toBe('"None of these" has to be selected on its own');
+    expect(defaultMessageFor("exclusive", multi)).toBe(
+      '"None of these" has to be selected on its own',
+    );
   });
 
   it("leaves the token visible rather than printing undefined when a bound is missing", () => {
