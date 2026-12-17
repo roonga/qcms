@@ -143,16 +143,20 @@ describe.each(PRESENTATIONS)("removing an instance, $name, with scripting", ({ f
     });
   });
 
-  it("closes on Escape without removing", async () => {
+  it("closes on Escape without removing and returns focus to Remove", async () => {
     const user = userEvent.setup();
     const { container, onRemove } = renderStep();
-    await user.click(removeOf(container, FILLED));
+    const remove = removeOf(container, FILLED);
+    await user.click(remove);
     await screen.findByRole("alertdialog");
     await user.keyboard("{Escape}");
     await waitFor(() => {
       expect(screen.queryByRole("alertdialog")).toBeNull();
     });
     expect(onRemove).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(remove);
+    });
   });
 
   it("removes once confirmed", async () => {

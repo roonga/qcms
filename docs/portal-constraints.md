@@ -63,7 +63,7 @@ than amended. An emptied required field on an Add post is neither stored nor ret
 **Removing an instance that holds answers asks first, on both paths** (issue #1083). With
 scripting an `alertdialog` asks; without it the Remove post re-renders the step with the
 question and a Cancel and Remove pair in place of the Remove, both `__qop` submits with
-`formnovalidate`. The asking post and the Cancel post call no API and commit no answer; the
+`formnovalidate`. The asking post and the Cancel post read the step but apply no roster operation and commit no answer; the
 confirm post is the ordinary remove. "Holds answers" is read from the posted values, so an
 instance filled in the same visit counts. An empty instance is removed at once
 (`apps/portal/e2e/repeat-remove-confirm.pw.ts`).

@@ -55,6 +55,17 @@ describe("clearing a single-choice Select with scripting", () => {
     expect(screen.getByRole("button", { name: "Clear answer: Country" })).toBeDefined();
   });
 
+  it("offers no Clear on a disabled question, answered or not", () => {
+    const disabled = JSON.parse(
+      JSON.stringify(SELECT_STEP).replace(
+        '"isRequired":true',
+        '"isRequired":false,"isDisabled":true',
+      ),
+    ) as A2UIStepDocument;
+    render(<Host document={disabled} initial={{ [NAME]: "opt_nz" }} onChange={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Clear answer/u })).toBeNull();
+  });
+
   it("reports absence, shows the placeholder and moves focus to the trigger", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

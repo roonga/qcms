@@ -85,6 +85,7 @@ test.describe("with scripting", () => {
     await remove.press("Enter");
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
+    await expect(remove).toBeFocused();
     expect(posts(), "Escape writes nothing").toBe(0);
 
     const survivor = await card(page, 2).getAttribute("data-qcms-instance");
