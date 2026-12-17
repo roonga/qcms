@@ -493,7 +493,7 @@ test("filters the column picker to the allowed cell types, and says why (case 62
   await openFormDetails(page);
   const rejected = validationPanel(page);
   await expect(issue(rejected, "TABLE_COLUMN_TYPE_NOT_ALLOWED")).toBeVisible({ timeout: 30_000 });
-  await expect(rejected).toContainText("presentation to stacked");
+  await expect(rejected).toContainText("Lay the group out as All instances on one page");
   await refuseDraftThroughWizard(page, { formId, environment: "test" });
   await page.goto(`/forms/${formId}`);
 

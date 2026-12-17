@@ -91,6 +91,7 @@ describe("@roonga/qcms-ui/kit surface", () => {
         "Select",
         "Table",
         "Text",
+        "TextArea",
         "TextField",
       ]),
     );

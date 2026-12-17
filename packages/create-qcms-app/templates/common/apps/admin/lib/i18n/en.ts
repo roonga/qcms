@@ -388,7 +388,7 @@ export const messages = {
   "questions.editor.required": "An answer is required",
   "questions.editor.consent": "Must be agreed to",
   "questions.editor.consentNote":
-    "The respondent sees one checkbox instead of Yes and No, and they cannot continue until they tick it. Put the respondent's own words in the Agreement, and any notice in the help text, which describes the group. The stored answer is true or nothing: a refusal is never recorded, so use an ordinary yes-or-no question where you need to record one.",
+    "The respondent sees one checkbox instead of Yes and No, and they cannot continue until they tick it. Put the respondent's own words in the Agreement, and any notice in the help text, which describes the group. Only agreement is recorded: a refusal is never stored, so use an ordinary yes-or-no question where you need to record a No.",
   "questions.editor.save": "Save draft",
   "questions.editor.saving": "Saving...",
   "questions.editor.manualModel":
@@ -433,7 +433,7 @@ export const messages = {
   "questions.constraint.integer": "Whole numbers only",
   "questions.constraint.decimalPlaces": "Decimal places",
   "questions.constraint.decimalPlacesHint":
-    "How many digits an answer may have after the decimal point, up to 6. An alternative to Whole numbers only: setting one clears the other.",
+    "How many digits an answer may have after the decimal point, up to six. An alternative to Whole numbers only: setting one clears the other.",
   "questions.constraint.earliest": "Earliest date",
   "questions.constraint.latest": "Latest date",
   /** Each bound's controls repeat, so every name carries the end it belongs to or the two ends are indistinguishable. */
@@ -462,6 +462,18 @@ export const messages = {
     "An interval needs a number other than zero. For today itself, set this bound to Today.",
   "questions.issue.dateOffsetAboveCap":
     "That interval is further from today than a bound may reach.",
+  "questions.issue.boundExceedsDecimalPlaces":
+    "This value has more digits after the decimal point than Decimal places allows.",
+  "questions.issue.decimalPlacesWithInteger":
+    "Decimal places cannot be combined with Whole numbers only. Clear one of them.",
+  "questions.issue.minLengthAboveMaxLength":
+    "Fewest characters must not be above Most characters.",
+  "questions.issue.minSelectedAboveMaxSelected":
+    "Fewest selections must not be above Most selections.",
+  "questions.issue.minSelectedAboveOptionCount":
+    "Fewest selections must not be above the number of options that can be selected together.",
+  "questions.issue.maxSelectedAboveOptionCount":
+    "Most selections must not be above the number of options that can be selected together.",
   "questions.constraint.minSelected": "Fewest selections",
   "questions.constraint.maxSelected": "Most selections",
 
@@ -490,17 +502,23 @@ export const messages = {
   "questions.message.default.required": "This question needs an answer.",
   "questions.message.default.requiredTrue": "You must agree to continue.",
   "questions.message.default.minLength": "Answer must be at least {n} characters",
+  "questions.message.default.minLength.one": "Answer must be at least {n} character",
   "questions.message.default.maxLength": "Answer must be at most {n} characters",
+  "questions.message.default.maxLength.one": "Answer must be at most {n} character",
   "questions.message.default.pattern": "Answer does not match the required format",
   "questions.message.default.min": "Answer must be at least {bound}",
   "questions.message.default.max": "Answer must be at most {bound}",
   "questions.message.default.date.min": "Answer must be no earlier than {bound}",
   "questions.message.default.date.max": "Answer must be no later than {bound}",
   "questions.message.default.integer": "Answer must be a whole number",
-  "questions.message.default.decimalPlaces": "Answer must have at most {n} decimal place(s)",
-  "questions.message.default.minSelected": "Select at least {n} option(s)",
-  "questions.message.default.maxSelected": "Select at most {n} option(s)",
+  "questions.message.default.decimalPlaces": "Answer must have at most {n} decimal places",
+  "questions.message.default.decimalPlaces.one": "Answer must have at most {n} decimal place",
+  "questions.message.default.minSelected": "Select at least {n} options",
+  "questions.message.default.minSelected.one": "Select at least {n} option",
+  "questions.message.default.maxSelected": "Select at most {n} options",
+  "questions.message.default.maxSelected.one": "Select at most {n} option",
   "questions.message.default.exclusive": "That option has to be selected on its own",
+  "questions.message.default.exclusiveNamed": '"{label}" has to be selected on its own',
 
   "questions.editor.booleanLabels": "Yes and no labels",
   "questions.editor.consentLabel": "Agreement",
@@ -508,7 +526,7 @@ export const messages = {
     'Required. This is the wording beside the checkbox, so write it as the respondent\'s own words: "I agree to the terms of service". The question label names the group around it and is not the agreement.',
   "questions.consentLabel.yes": "Wording beside the checkbox",
   "questions.booleanLabel.note":
-    "Optional. Leave a field blank and the respondent sees the default shown inside it. Each label falls back on its own, so renaming one leaves the other alone. The stored answer is still true or false, so no rule, export or report changes meaning.",
+    "Optional. Leave a field blank and the respondent sees the default shown inside it. Each label falls back on its own, so renaming one leaves the other alone. The answer is still recorded as Yes or No, so no rule, export or report changes meaning.",
   "questions.booleanLabel.yes": "Label for the affirmative choice",
   "questions.booleanLabel.no": "Label for the negative choice",
   "questions.booleanLabel.defaultYes": "Yes",
@@ -574,7 +592,7 @@ export const messages = {
   "questions.options.headStandsAlone": "Stands alone",
   "questions.options.standsAlone": "{row} stands alone",
   "questions.options.standsAloneNote":
-    "One option may stand alone, such as None of these. A respondent who picks it cannot pick any other, the screen clears the rest, and the server refuses the combination. Both selection counts then read the other options only. Marking an option moves it last; you can move it again afterwards.",
+    "One option may stand alone, such as None of these: picking it clears the others, and the selection counts leave it out. Marking an option moves it last.",
   "questions.options.standsAloneMoved": "{row} stands alone, and moved to the last position.",
   "questions.options.standsAloneCleared": "{row} no longer stands alone.",
 
@@ -603,6 +621,7 @@ export const messages = {
   "preview.respondent.removeConfirm": "Remove {label} and its answers?",
   "preview.respondent.removeConfirmAction": "Remove",
   "preview.respondent.removeCancel": "Cancel",
+  "preview.respondent.decimalComma": "Use a full stop for the decimal point",
 
   "questions.detail.versions": "Versions",
   "questions.detail.version": "Version {version}",
@@ -1111,11 +1130,11 @@ export const messages = {
   "forms.columns.empty": "No columns yet. Add a question to this group and it becomes a column.",
 
   "forms.columns.typeNote":
-    "A table column holds one of {types}. Longer answer and Choose several do not fit a cell, and they are worse again on the phone, where the table becomes one card per row. Present this group as stacked instead: that presentation allows every question type.",
+    "A table column holds one of {types}. Longer answer and Choose several do not fit a cell, and they are worse again on the phone, where the table becomes one card per row. Lay this group out as All instances on one page or One page per instance instead: both allow every question type.",
   /** Keep unsupported existing members visible so authors can repair the publish refusal. */
   "forms.columns.refused": "Not allowed as a column",
   "forms.columns.refusedHint":
-    "This question's type cannot be a table column, so this form cannot be published while it is one. Remove it from the group, or present the group as stacked.",
+    "This question's type cannot be a table column, so this form cannot be published while it is one. Remove it from the group, or lay the group out as All instances on one page or One page per instance.",
 
   "forms.rules.title": "Rules",
   "forms.rules.add": "Add rule",
@@ -1410,11 +1429,11 @@ export const messages = {
   "forms.issue.budgetExceeded":
     "This rule is shown once per {targetGroup} (up to {targetMax}) and reads all of {readGroup} (up to {readMax}) each time, which is {product} combinations every time anything is answered - above the engine's limit of {budget}. This is about this one rule's cost, not about either group's size: neither maximum is too large, and both groups publish fine without a rule that reads across them. Narrow the rule, or show it somewhere outside {targetGroup}.",
   "forms.issue.tableColumnType":
-    "A table column cannot be this question's type. Change the group's presentation to stacked, or use a question of an allowed type.",
+    "A table column cannot be this question's type. Lay the group out as All instances on one page or One page per instance, or use a question of an allowed type.",
   "forms.issue.consentLabelMissing":
     "This question must be agreed to and has no wording beside its checkbox. Write the question's Agreement.",
   "forms.issue.consentColumn":
-    "A question that must be agreed to cannot be a table column: a cell has no room for the notice or the agreement. Change the group's presentation to stacked.",
+    "A question that must be agreed to cannot be a table column: a cell has no room for the notice or the agreement. Lay the group out as All instances on one page or One page per instance.",
 
   /** Warnings do not block publication; keep that distinction from refusal issues. */
   "forms.warning.heading": "Worth a look",

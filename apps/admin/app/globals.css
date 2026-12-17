@@ -1838,7 +1838,8 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 }
 
 .qcms-opt-grid-note {
-  margin-block-end: var(--space-2);
+  max-inline-size: 60ch;
+  margin-block: var(--space-2) var(--space-3);
   font-size: 13px;
   line-height: 1.5;
   color: var(--color-text-muted);
@@ -1880,14 +1881,56 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
+/* Drawn like the kit's own checkbox, which this row cannot use because it is named by aria-label. */
+.qcms-opt-alone__box {
+  position: relative;
+  display: inline-flex;
+}
 .qcms-opt-alone__checkbox {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-  accent-color: var(--color-primary);
+  appearance: none;
+  margin: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-background);
   cursor: pointer;
 }
+.qcms-opt-alone__checkbox:checked {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+}
+.qcms-opt-alone__checkbox:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
 .qcms-opt-alone__checkbox:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
+}
+.qcms-opt-alone__tick {
+  position: absolute;
+  inset: 2px;
+  inline-size: 12px;
+  block-size: 12px;
+  fill: none;
+  stroke: var(--color-primary-foreground);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  visibility: hidden;
+}
+.qcms-opt-alone__checkbox:checked + .qcms-opt-alone__tick {
+  visibility: visible;
+}
+@media (forced-colors: active) {
+  .qcms-opt-alone__checkbox {
+    appearance: auto;
+  }
+  .qcms-opt-alone__tick {
+    display: none;
+  }
 }
 .qcms-opt-alone:has(.qcms-opt-alone__checkbox:disabled) {
   cursor: not-allowed;
@@ -5159,7 +5202,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
     0 30px 70px -30px hsl(var(--shadow-color) / 0.4);
   color: var(--color-text);
   font-size: 13px;
+  font-weight: 400;
   line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
   overflow-wrap: anywhere;
   visibility: hidden;
   opacity: 0;

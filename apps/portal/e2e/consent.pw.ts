@@ -46,6 +46,77 @@ test("a consent question is one checkbox inside a named group, never a Yes and N
   await expect(marketing.getByRole("radio")).toHaveCount(2);
 });
 
+test("the hydrated box is required to assistive technology but not invalid on arrival", async ({
+  page,
+}) => {
+  const { consentSlug } = readFixtures();
+  await start(page, consentSlug);
+  await waitForHydration(page);
+
+  const box = termsBox(page);
+  await expect(box).toHaveAttribute("aria-required", "true");
+  await expect(box).not.toHaveAttribute("required", "");
+  expect(await box.evaluate((input) => input.matches(":invalid"))).toBe(false);
+});
+
+/** The input is visually hidden, so the ring a sighted keyboard user sees is on the drawn box. */
+async function ringOfFocused(page: Page) {
+  return page.evaluate(() => {
+    const input = document.activeElement;
+    const box = input?.closest("label")?.querySelector(":scope > div");
+    if (!(input instanceof HTMLInputElement) || !(box instanceof HTMLElement)) return undefined;
+    const style = getComputedStyle(box);
+    return {
+      type: input.type,
+      width: Number.parseFloat(style.outlineWidth),
+      style: style.outlineStyle,
+    };
+  });
+}
+
+async function tabUntil(page: Page, type: string): Promise<void> {
+  for (let presses = 0; presses < 40; presses += 1) {
+    await page.keyboard.press("Tab");
+    const focused = await page.evaluate(() =>
+      document.activeElement instanceof HTMLInputElement ? document.activeElement.type : "",
+    );
+    if (focused === type) return;
+  }
+  throw new Error(`Tab never reached a ${type}`);
+}
+
+test("a checkbox and a radio reached by Tab show a focus ring on the box", async ({ page }) => {
+  const { consentSlug } = readFixtures();
+  await start(page, consentSlug);
+  await waitForHydration(page);
+
+  await page.getByRole("heading", { name: "Before you start" }).click();
+  await tabUntil(page, "checkbox");
+  const checkbox = await ringOfFocused(page);
+  expect(checkbox?.style).toBe("solid");
+  expect(checkbox?.width).toBeGreaterThanOrEqual(2);
+
+  await tabUntil(page, "radio");
+  const radio = await ringOfFocused(page);
+  expect(radio?.style).toBe("solid");
+  expect(radio?.width).toBeGreaterThanOrEqual(2);
+});
+
+test.describe("a box reached by Tab without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("still shows the ring", async ({ page }) => {
+    const { consentSlug } = readFixtures();
+    await start(page, consentSlug);
+
+    await page.getByRole("heading", { name: "Before you start" }).click();
+    await tabUntil(page, "checkbox");
+    const checkbox = await ringOfFocused(page);
+    expect(checkbox?.style).toBe("solid");
+    expect(checkbox?.width).toBeGreaterThanOrEqual(2);
+  });
+});
+
 test("ticking records true and unticking retracts it, never recording false", async ({ page }) => {
   const { consentSlug, databaseUrl } = readFixtures();
   const db = await openDb(databaseUrl);

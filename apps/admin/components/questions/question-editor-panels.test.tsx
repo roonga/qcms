@@ -530,7 +530,7 @@ describe("a number's decimal scale", () => {
     type(decimalPlaces(), "2");
 
     const message = await screen.findByRole("textbox", { name: messageName });
-    expect(message.getAttribute("placeholder")).toBe("Answer must have at most 2 decimal place(s)");
+    expect(message.getAttribute("placeholder")).toBe("Answer must have at most 2 decimal places");
 
     type(decimalPlaces(), "");
 

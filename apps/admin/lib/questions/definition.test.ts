@@ -389,10 +389,10 @@ describe("defaultMessageFor (the editor's placeholder)", () => {
   it("interpolates the selection counts", () => {
     const multi = { questionId: "q_extras", type: "multiChoice", label: { en: "Extras" } } as const;
     expect(defaultMessageFor("minSelected", { ...multi, constraints: { minSelected: 1 } })).toBe(
-      "Select at least 1 option(s)",
+      "Select at least 1 option",
     );
     expect(defaultMessageFor("maxSelected", { ...multi, constraints: { maxSelected: 3 } })).toBe(
-      "Select at most 3 option(s)",
+      "Select at most 3 options",
     );
   });
 
@@ -421,7 +421,28 @@ describe("defaultMessageFor (the editor's placeholder)", () => {
         label: { en: "Amount" },
         constraints: { decimalPlaces: 2 },
       }),
-    ).toBe("Answer must have at most 2 decimal place(s)");
+    ).toBe("Answer must have at most 2 decimal places");
+    expect(
+      defaultMessageFor("decimalPlaces", {
+        questionId: "q_amount",
+        type: "number",
+        label: { en: "Amount" },
+        constraints: { decimalPlaces: 1 },
+      }),
+    ).toBe("Answer must have at most 1 decimal place");
+  });
+
+  it("names the standalone option in its default, as the engine does", () => {
+    const multi = {
+      questionId: "q_extras",
+      type: "multiChoice",
+      label: { en: "Extras" },
+      options: [
+        { optionId: "opt_a", label: { en: "Alpha" } },
+        { optionId: "opt_none", label: { en: "None of these" }, exclusive: true },
+      ],
+    } as const;
+    expect(defaultMessageFor("exclusive", multi)).toBe('"None of these" has to be selected on its own');
   });
 
   it("leaves the token visible rather than printing undefined when a bound is missing", () => {

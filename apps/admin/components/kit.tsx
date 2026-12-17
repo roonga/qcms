@@ -36,6 +36,7 @@ export {
   TabPanel,
   Tabs,
   Text,
+  TextArea,
   TextField,
 } from "@roonga/qcms-ui/kit";
 export type {

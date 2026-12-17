@@ -57,6 +57,15 @@ const ISSUE_CODE_MESSAGES: Readonly<Record<string, Readonly<Record<string, Messa
   },
   DATE_OFFSET_AMOUNT_ZERO: { date: "questions.issue.dateOffsetZero" },
   DATE_OFFSET_ABOVE_CAP: { date: "questions.issue.dateOffsetAboveCap" },
+  BOUND_EXCEEDS_DECIMAL_PLACES: { number: "questions.issue.boundExceedsDecimalPlaces" },
+  DECIMAL_PLACES_WITH_INTEGER: { number: "questions.issue.decimalPlacesWithInteger" },
+  MIN_LENGTH_ABOVE_MAX_LENGTH: {
+    shortText: "questions.issue.minLengthAboveMaxLength",
+    longText: "questions.issue.minLengthAboveMaxLength",
+  },
+  MIN_SELECTED_ABOVE_MAX_SELECTED: { multiChoice: "questions.issue.minSelectedAboveMaxSelected" },
+  MIN_SELECTED_ABOVE_OPTION_COUNT: { multiChoice: "questions.issue.minSelectedAboveOptionCount" },
+  MAX_SELECTED_ABOVE_OPTION_COUNT: { multiChoice: "questions.issue.maxSelectedAboveOptionCount" },
 };
 
 export function messageForIssue(issue: DefinitionIssue, type: string | undefined): string {

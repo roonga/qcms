@@ -452,7 +452,8 @@ describe("validateAnswer - built-in messages count in words", () => {
 describe("validateAnswer - a stored definition with no constraints member", () => {
   /** Stored JSON is read without a parse, so the schema's prefault never ran on it. */
   function stored(type: string, extra: Record<string, unknown> = {}): QuestionDefinition {
-    return { type, questionId: "q_test", label: { en: "Test" }, ...extra } as QuestionDefinition;
+    const definition: unknown = { type, questionId: "q_test", label: { en: "Test" }, ...extra };
+    return definition as QuestionDefinition;
   }
 
   it.each([

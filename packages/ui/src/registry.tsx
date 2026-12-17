@@ -1,7 +1,7 @@
 import { createRegistry } from "@a2ra/core";
 import type { ComponentRegistry } from "@a2ra/core";
-import { useState } from "react";
-import type { ComponentProps, FocusEvent, ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
+import type { ComponentProps, DOMAttributes, FocusEvent, ReactNode } from "react";
 import { FormContext } from "react-aria-components";
 
 import {
@@ -50,6 +50,7 @@ import {
 import type { A2UIAnswerValue } from "./field-context.tsx";
 import {
   useQcmsField,
+  useQcmsLocale,
   useQcmsMessages,
   useQcmsNativeSubmit,
   useQcmsToday,
@@ -138,10 +139,13 @@ function FieldMarkers({ name, kind }: { readonly name?: string; readonly kind: N
 function FieldBlur({
   name,
   onBlur,
+  capture,
   children,
 }: {
   readonly name?: string;
   readonly onBlur: (container: HTMLElement) => void;
+  /** Capture-phase listeners, which run before the control's own handlers. */
+  readonly capture?: CaptureHandlers;
   readonly children: ReactNode;
 }) {
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
@@ -156,6 +160,7 @@ function FieldBlur({
       data-qcms-field={name}
       data-qcms-question-id={name === undefined ? undefined : questionIdOfField(name)}
       onBlur={handleBlur}
+      {...capture}
     >
       {children}
     </div>
@@ -241,6 +246,71 @@ export function numberFieldFormat(step: number | undefined): Intl.NumberFormatOp
   return { maximumFractionDigits: decimalPlacesOfStep(step) };
 }
 
+type CaptureHandlers = Pick<
+  DOMAttributes<HTMLDivElement>,
+  "onFocusCapture" | "onInputCapture" | "onBlurCapture" | "onKeyDownCapture"
+>;
+
+function commaCount(text: string): number {
+  return text.split(",").length - 1;
+}
+
+function decimalSeparatorOf(locale: string): string {
+  const parts = new Intl.NumberFormat(locale).formatToParts(1.5);
+  return parts.find((part) => part.type === "decimal")?.value ?? ".";
+}
+
+/**
+ * A comma the respondent types where the locale's decimal point is a full stop is refused,
+ * never read as a group separator: react-aria would take 12,5 as 125. The group separator
+ * react-aria itself displays is not typed, so it passes. Checked in the capture phase,
+ * before react-aria's own blur or Enter handler commits the parse.
+ */
+function useCommaRefusal(): {
+  readonly refused: boolean;
+  readonly capture: CaptureHandlers;
+  readonly blocksCommit: () => boolean;
+} {
+  const locale = useQcmsLocale();
+  const refuses = useMemo(() => decimalSeparatorOf(locale) !== ",", [locale]);
+  const [refused, setRefused] = useState(false);
+  const previous = useRef("");
+  const typed = useRef(false);
+  const pending = useRef(false);
+  const check = (target: EventTarget): void => {
+    if (!refuses || !(target instanceof HTMLInputElement)) return;
+    const blocked = typed.current && target.value.includes(",");
+    pending.current = blocked;
+    setRefused(blocked);
+  };
+  const capture: CaptureHandlers = {
+    onFocusCapture: (event) => {
+      if (!(event.target instanceof HTMLInputElement)) return;
+      previous.current = event.target.value;
+      typed.current = false;
+    },
+    onInputCapture: (event) => {
+      if (!(event.target instanceof HTMLInputElement)) return;
+      const next = event.target.value;
+      if (commaCount(next) > commaCount(previous.current)) typed.current = true;
+      if (commaCount(next) === 0) typed.current = false;
+      previous.current = next;
+    },
+    onBlurCapture: (event) => {
+      check(event.target);
+    },
+    onKeyDownCapture: (event) => {
+      if (event.key === "Enter") check(event.target);
+    },
+  };
+  const blocksCommit = (): boolean => {
+    const blocked = pending.current;
+    pending.current = false;
+    return blocked;
+  };
+  return { refused, capture, blocksCommit };
+}
+
 /**
  * The vendored NumberField splits one question across an unnamed visible text input and
  * a JavaScript-synced hidden input carrying the form value, so with scripting off
@@ -272,19 +342,30 @@ function NumberFieldField(props: Readonly<NumberFieldProps>) {
     );
   }
 
+  return <HydratedNumberField {...props} />;
+}
+
+function HydratedNumberField(props: Readonly<NumberFieldProps>) {
+  const field = useQcmsField(props.name);
+  const messages = useQcmsMessages();
+  const comma = useCommaRefusal();
   const modeProps: Partial<ComponentProps<typeof NumberField>> = {
     value: typeof field.value === "number" ? field.value : Number.NaN,
-    onChange: (n: number) => field.setValue(Number.isNaN(n) ? undefined : n),
+    onChange: (n: number) => {
+      if (comma.blocksCommit()) return;
+      field.setValue(Number.isNaN(n) ? undefined : n);
+    },
   };
+  const error = comma.refused ? messages.numberDecimalComma : field.error;
   return (
-    <FieldBlur name={props.name} onBlur={field.blur}>
+    <FieldBlur name={props.name} onBlur={field.blur} capture={comma.capture}>
       <NumberField
         key={props.name}
         {...props}
         {...modeProps}
         formatOptions={numberFieldFormat(props.step)}
-        isInvalid={field.error != null}
-        errorMessage={field.error}
+        isInvalid={error != null}
+        errorMessage={error}
       />
     </FieldBlur>
   );
@@ -488,14 +569,11 @@ type ConsentProps = NonNullable<ConsentNode["props"]>;
 function ConsentField(props: Readonly<ConsentProps>) {
   const field = useQcmsField(props.name);
   const native = useQcmsNativeSubmit();
-  const consent = <Consent key={props.name} {...props} />;
   return (
     <FieldBlur name={props.name} onBlur={field.blur}>
-      {native ? (
-        <FormContext.Provider value={NATIVE_GROUP_VALIDATION}>{consent}</FormContext.Provider>
-      ) : (
-        consent
-      )}
+      <FormContext.Provider value={NATIVE_GROUP_VALIDATION}>
+        <Consent key={props.name} {...props} />
+      </FormContext.Provider>
       {native ? <FieldMarkers name={props.name} kind="consent" /> : null}
     </FieldBlur>
   );

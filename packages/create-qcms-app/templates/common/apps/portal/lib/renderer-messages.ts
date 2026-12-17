@@ -10,4 +10,5 @@ export const RENDERER_MESSAGES: RendererMessages = {
   repeatRemoveConfirm: t("repeat.removeConfirm"),
   repeatRemoveConfirmAction: t("repeat.removeConfirmAction"),
   repeatRemoveCancel: t("repeat.removeCancel"),
+  numberDecimalComma: t("number.decimalComma"),
 };

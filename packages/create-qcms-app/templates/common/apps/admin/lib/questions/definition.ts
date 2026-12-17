@@ -1,4 +1,4 @@
-import { t } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/en.ts";
 
 import { relativeBoundOf, relativeBoundPhrase } from "./date-bounds.ts";
 import {
@@ -138,20 +138,38 @@ function boundFor(constraints: ConstraintsView, key: ValidationMessageKey): stri
   return undefined;
 }
 
+const MESSAGE_ONE: Readonly<Partial<Record<ValidationMessageKey, MessageKey>>> = {
+  minLength: "questions.message.default.minLength.one",
+  maxLength: "questions.message.default.maxLength.one",
+  decimalPlaces: "questions.message.default.decimalPlaces.one",
+  minSelected: "questions.message.default.minSelected.one",
+  maxSelected: "questions.message.default.maxSelected.one",
+};
+
+function exclusiveDefault(definition: QuestionDefinitionView): string {
+  const option = definition.options?.[exclusiveOptionIndex(definition)];
+  const label = textOf(option?.label).trim();
+  return label === ""
+    ? t("questions.message.default.exclusive")
+    : t("questions.message.default.exclusiveNamed", { label });
+}
+
 // Mirror respondent defaults so placeholders predict the shipped wording; keep the core and portal copies aligned.
 export function defaultMessageFor(
   key: ValidationMessageKey,
   definition: QuestionDefinitionView,
 ): string {
+  if (key === "exclusive") return exclusiveDefault(definition);
   const param = MESSAGE_BOUND_PARAM[key];
   if (param === undefined) return t(`questions.message.default.${key}`);
   // A date bound is said as calendar order, which reads right whether the bound is a
   // date or an interval from today; a quantity is said as at least or at most.
+  const bound = boundFor(definition.constraints ?? {}, key);
+  const one = bound === "1" ? MESSAGE_ONE[key] : undefined;
   const named =
     definition.type === "date" && (key === "min" || key === "max")
       ? (`questions.message.default.date.${key}` as const)
-      : (`questions.message.default.${key}` as const);
-  const bound = boundFor(definition.constraints ?? {}, key);
+      : (one ?? (`questions.message.default.${key}` as const));
   // Leave missing interpolation tokens visible instead of silently inventing a bound.
   return bound === undefined ? t(named) : t(named, { [param]: bound });
 }

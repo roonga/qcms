@@ -78,3 +78,45 @@ describe("a scaled number field shows the whole scale", () => {
     expect(displayed("Amount payable, in dollars")).toBe("1,250.4");
   });
 });
+
+describe("a comma typed where the decimal point is a full stop", () => {
+  const COMMA = "Use a full stop for the decimal point";
+
+  it("is refused with its own message, never committed as a different number", async () => {
+    const user = userEvent.setup();
+    const changes = useChanges();
+    render(<ControlledHost document={scaledStep(0.01)} onChange={changes.onChange} />);
+    await user.type(screen.getByRole("textbox", { name: "Amount" }), "12,5");
+    await user.tab();
+    expect(changes.record.has("q_amount")).toBe(false);
+    expect(screen.getByText(COMMA)).toBeTruthy();
+  });
+
+  it("clears the message once the respondent types a full stop", async () => {
+    const user = userEvent.setup();
+    const changes = useChanges();
+    render(<ControlledHost document={scaledStep(0.01)} onChange={changes.onChange} />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    await user.type(input, "12,5");
+    await user.tab();
+    await user.clear(input);
+    await user.type(input, "12.5");
+    await user.tab();
+    expect(changes.latest("q_amount")).toBe(12.5);
+    expect(screen.queryByText(COMMA)).toBeNull();
+  });
+
+  it("lets the group separator the field displays itself pass", async () => {
+    const user = userEvent.setup();
+    const changes = useChanges();
+    render(<ControlledHost document={scaledStep(1)} onChange={changes.onChange} />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    await user.type(input, "1234");
+    await user.tab();
+    expect(displayed()).toBe("1,234");
+    await user.type(input, "5");
+    await user.tab();
+    expect(changes.latest("q_amount")).toBe(12_345);
+    expect(screen.queryByText(COMMA)).toBeNull();
+  });
+});

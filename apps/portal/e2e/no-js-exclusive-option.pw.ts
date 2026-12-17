@@ -13,7 +13,7 @@ const EXTRAS = "q_eo_extras";
 const AUTHORED_EXCLUSIVE = "Pick None of these on its own.";
 
 /** The kernel's own wording, verbatim from `packages/core/src/validate-answer.ts`. */
-const KERNEL_EXCLUSIVE = "That option has to be selected on its own";
+const KERNEL_EXCLUSIVE = '"No extras" has to be selected on its own';
 
 function boxes(page: Page, questionId: string) {
   return page.locator(`input[type="checkbox"][name="${questionId}"]`);

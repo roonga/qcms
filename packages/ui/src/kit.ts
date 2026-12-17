@@ -25,6 +25,7 @@ export type { SelectItem } from "./components/a2ui/select/index.ts";
 export { Table } from "./components/a2ui/table/index.ts";
 export type { TableColumn, TableRow } from "./components/a2ui/table/index.ts";
 export { Text } from "./components/a2ui/text/index.ts";
+export { TextArea } from "./components/a2ui/text-area/index.ts";
 export { TextField } from "./components/a2ui/text-field/index.ts";
 
 /** The pinned registry provides no Tabs; use the stack primitives rather than hand-rolling keyboard behavior. */
