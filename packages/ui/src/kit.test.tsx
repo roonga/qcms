@@ -66,6 +66,7 @@ const PRIMITIVES = [
     />,
   ],
   ["Text", <kit.Text>Plain text.</kit.Text>],
+  ["TextArea", <kit.TextArea label="Help text" name="help" rows={3} />],
   ["TextField", <kit.TextField label="Email" name="email" />],
 ] as const;
 

@@ -95,13 +95,14 @@ describe("the column view's rows", () => {
 });
 
 describe("the sentence the refusal says", () => {
-  it("names every allowed type and the stacked presentation as the way out", () => {
+  it("names every allowed type and the other two layouts as the way out", () => {
     const note = columnTypeNote();
     for (const type of ALLOWED_COLUMN_TYPES) {
       expect(note).toContain(t(`questions.type.${type}`));
     }
 
-    expect(note).toContain("stacked");
+    expect(note).toContain(t("forms.group.presentation.stacked"));
+    expect(note).toContain(t("forms.group.presentation.perInstanceStep"));
     expect(note).not.toContain("{types}");
   });
 });

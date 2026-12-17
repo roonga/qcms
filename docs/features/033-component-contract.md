@@ -163,7 +163,7 @@ interface FormSettingsPanelProps {
 ## Kit reality (no `Switch`, `Tag`, `Accordion`, `TextArea`)
 
 `components/kit.tsx` exports: `Alert, Breadcrumb, Button, Card, Checkbox, DatePicker,
-Dialog, Form, Menu, NumberField, Select, Table, Text, TextField`.
+Dialog, Form, Menu, NumberField, Select, Table, Text, TextArea, TextField`.
 
 **The menu line changed on 2026-09-10 (issue #234)** and is corrected here rather than
 left standing: it read `MenuItem, MenuList, MenuPopover, MenuSeparator, MenuTrigger,
