@@ -30,7 +30,7 @@ const CANARIES = {
   sessionId: "ses_BELT_SESSION_CANARY",
   slug: "BELT_SLUG_CANARY",
   fetchSite: "BELT_FETCHSITE_CANARY",
-  cookie: "qcms_session=BELT_TOKEN_CANARY",
+  cookie: "qcms_session_prod_AAAAAAAAAAAAAAAAAAAAAA=ses_1.BELT_TOKEN_CANARY",
   authorization: "Bearer BELT_BEARER_CANARY",
   query: "answer=BELT_ANSWER_CANARY",
 } as const;

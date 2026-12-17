@@ -27,8 +27,9 @@ open secure links, hydrating into the shared `@roonga/qcms-ui` renderer. Task 02
   `lib/server/r2-import-surface.test.ts`). The internal API base URL and internal
   token are server-only (`lib/server/config.ts`).
 
-- **Session token.** Held only in an httpOnly, SameSite cookie (`qcms_session`),
-  never in client JS; secure in production (`lib/server/cookie-options.ts`). The
+- **Session token.** Held only in an httpOnly, SameSite cookie, one per
+  environment and form (`qcms_session_<environment>_<form key>`, SEC-2), never in
+  client JS; secure in production (`lib/server/cookie-options.ts`). The
   client hydration talks to same-origin BFF proxy routes so the token never
   leaves the server.
 - **Security headers.** `proxy.ts` (the Next 16 file convention that replaced

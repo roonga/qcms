@@ -4,12 +4,15 @@ import { PortalShell } from "@/components/portal-shell";
 import { t } from "@/lib/i18n/en";
 import { buttonClass } from "@/lib/ui";
 
+/** With `continueHref`, this browser's open session on the form is offered ahead of a fresh start. */
 export function EntryView({
   title,
   startAction,
+  continueHref,
 }: {
   readonly title: string;
   readonly startAction: string;
+  readonly continueHref?: string | undefined;
 }) {
   return (
     <PortalShell>
@@ -19,10 +22,18 @@ export function EntryView({
           {title}
         </h1>
         <p className="text-sm leading-relaxed text-(--color-text-muted)">{t("entry.startHint")}</p>
+        {continueHref !== undefined && (
+          <a href={continueHref} className={buttonClass("primary")}>
+            {t("entry.continue")}
+          </a>
+        )}
         <form action={startAction} method="post" className="flex flex-col gap-4">
           <ChallengeSlot />
-          <button type="submit" className={buttonClass("primary")}>
-            {t("action.start")}
+          <button
+            type="submit"
+            className={buttonClass(continueHref === undefined ? "primary" : "secondary")}
+          >
+            {continueHref === undefined ? t("action.start") : t("entry.startAgain")}
           </button>
         </form>
       </div>

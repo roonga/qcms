@@ -45,14 +45,21 @@ export async function authenticateSession(c: Context<ApiEnv>, deps: Deps): Promi
   if (bearer === undefined || bearer === "") {
     throw new ApiError("unauthorized", 401, "Missing session token");
   }
+  const sessionId = await verifySessionToken(bearer, deps);
+  if (sessionId === undefined) {
+    throw new ApiError("unauthorized", 401, "Invalid session token");
+  }
+  return sessionId;
+}
+
+/** The session a token names, or `undefined` for any token that fails signature, purpose, expiry or shape. */
+export async function verifySessionToken(
+  token: string,
+  deps: Deps,
+): Promise<SessionId | undefined> {
   const keys = await importSessionKeys(deps.config);
-  const verified = await verifyCompactToken(SESSION_PURPOSE, bearer, keys, deps.clock.now());
-  if (!verified.ok) {
-    throw new ApiError("unauthorized", 401, "Invalid session token");
-  }
+  const verified = await verifyCompactToken(SESSION_PURPOSE, token, keys, deps.clock.now());
+  if (!verified.ok) return undefined;
   const sessionId = parseSessionId(verified.value.sessionId);
-  if (!sessionId.ok) {
-    throw new ApiError("unauthorized", 401, "Invalid session token");
-  }
-  return sessionId.value;
+  return sessionId.ok ? sessionId.value : undefined;
 }

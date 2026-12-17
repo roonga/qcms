@@ -4,7 +4,7 @@ import { ApiError, startAnonymousSession } from "@/lib/server/api";
 import { maxAgeFrom } from "../../../../lib/server/cookie-options";
 import { portalBaseUrl } from "@/lib/server/config";
 import { isSameOriginPost } from "@/lib/server/route-helpers";
-import { writeSessionToken } from "@/lib/server/session-cookie";
+import { writeSessionCookie } from "@/lib/server/session-cookie";
 
 // `prod`'s route alone: `proxy.ts` serves `/f` under no environment prefix and on no hostname reserved for
 // one, so the redirects below need no prefix.
@@ -35,7 +35,7 @@ export async function POST(
     const session = await startAnonymousSession(
       challengeToken === undefined ? { formSlug } : { formSlug, challengeToken },
     );
-    await writeSessionToken(session.sessionToken, maxAgeFrom(session.expiresAt, new Date()));
+    await writeSessionCookie(session, maxAgeFrom(session.expiresAt, new Date()));
     return NextResponse.redirect(new URL(`/s/${session.sessionId}`, portalBaseUrl()), 303);
   } catch (error) {
     const code = error instanceof ApiError ? error.code : "internal";

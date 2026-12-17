@@ -110,6 +110,7 @@ async function get(id: string, headers: Record<string, string> = {}): Promise<Re
 interface StartBody {
   sessionId: string;
   sessionToken: string;
+  formSlug: string;
   formVersion: number;
   expiresAt: string;
 }
@@ -213,6 +214,7 @@ describe("anonymous start (exit criterion 1)", () => {
 
     expect(body.sessionId).toMatch(/^ses_[a-z0-9]+$/);
     expect(body.formVersion).toBe(1);
+    expect(body.formSlug).toBe("anon-ok");
     expect(body.sessionToken.length).toBeGreaterThan(0);
     expect(body.expiresAt).toBe(new Date(NOW.getTime() + TTL_MS).toISOString());
 
@@ -294,6 +296,7 @@ describe("secure-link start", () => {
     expect(res.status).toBe(201);
     const body = (await res.json()) as StartBody;
     expect(body.formVersion).toBe(2);
+    expect(body.formSlug).toBe("link-ok");
     expect(body.expiresAt).toBe(linkExpiry.toISOString());
 
     const row = await getSession(testDb.db, SessionId.parse(body.sessionId));
@@ -359,6 +362,180 @@ describe("whole-form closed state binds secure links (ADR-39)", () => {
     const res = await post({ token });
     expect(res.status).toBe(403);
     expect(((await res.json()) as ErrBody).error.code).toBe("LINK_REVOKED");
+  });
+});
+
+describe.each([
+  { kind: "used one-time", oneTime: true },
+  { kind: "reusable", oneTime: false },
+])("a $kind link resumes only its own live session (SEC-2, issue #1081)", ({ oneTime }) => {
+  let seq = 0;
+
+  async function startedLink(): Promise<{
+    formId: FormId;
+    slug: string;
+    linkId: string;
+    token: string;
+    session: StartBody;
+  }> {
+    seq += 1;
+    const label = `resume_${oneTime ? "once" : "reuse"}_${String(seq)}`;
+    const slug = label.replaceAll("_", "-");
+    const formId = await seedForm(`frm_${label}`, slug, { versions: 1 });
+    const linkId = `lnk_${label}`;
+    const token = await seedLink(formId, linkId, { oneTime });
+    const res = await post({ token });
+    expect(res.status).toBe(201);
+    return { formId, slug, linkId, token, session: (await res.json()) as StartBody };
+  }
+
+  /** What a request answers, with the headers that differ between any two requests left out. */
+  async function answer(res: Response): Promise<unknown> {
+    const volatile = /^(date|x-request-id|ratelimit.*|x-ratelimit.*)$/i;
+    const body = (await res.json()) as Record<string, unknown>;
+    return {
+      status: res.status,
+      // A fresh start's own ids and token differ every time; its shape does not.
+      body: res.status === 201 ? Object.keys(body).sort() : body,
+      headers: [...res.headers.entries()].filter(([name]) => !volatile.test(name)).sort(),
+    };
+  }
+
+  /** A refused resume answers exactly what the link answers with no tokens at all. */
+  async function expectNoResume(
+    token: string,
+    resumeTokens: unknown,
+    held: StartBody,
+    label: string,
+  ): Promise<void> {
+    const offered = await post({ token, resumeTokens });
+    const offeredBody = offered.clone();
+    const baseline = await post({ token });
+    expect(await answer(offered), label).toEqual(await answer(baseline));
+    if (offered.status === 201) {
+      const started = (await offeredBody.json()) as StartBody;
+      expect(started.sessionId, label).not.toBe(held.sessionId);
+    }
+  }
+
+  it("resumes the session the same link started when its token is presented", async () => {
+    const { formId, slug, token, session } = await startedLink();
+    const res = await post({ token, resumeTokens: ["not-a-token", session.sessionToken] });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as StartBody;
+    expect(body.sessionId).toBe(session.sessionId);
+    expect(body.formSlug).toBe(slug);
+    expect(body.expiresAt).toBe(session.expiresAt);
+    expect(await sessionCount(formId)).toBe(1);
+  });
+
+  it("without tokens does what it did before", async () => {
+    const { formId, token, session } = await startedLink();
+    const res = await post({ token });
+    if (oneTime) {
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as ErrBody).error.code).toBe("LINK_CONSUMED");
+      expect(await sessionCount(formId)).toBe(1);
+    } else {
+      expect(res.status).toBe(201);
+      expect(((await res.json()) as StartBody).sessionId).not.toBe(session.sessionId);
+      expect(await sessionCount(formId)).toBe(2);
+    }
+  });
+
+  it("does not resume for any token that is not this link's live session", async () => {
+    const { formId, linkId, token, session } = await startedLink();
+    const sibling = (await (
+      await post({ token: await seedLink(formId, `${linkId}_sibling`) })
+    ).json()) as StartBody;
+    const foreign = await startedLink();
+    const linkPurpose = await seedLink(formId, `${linkId}_purpose`);
+
+    const candidates: Record<string, string[]> = {
+      "a session of another form": [foreign.session.sessionToken],
+      "a session another link started on the same form": [sibling.sessionToken],
+      "a link token in place of a session token": [linkPurpose],
+      "a tampered session token": [`${session.sessionToken.slice(0, -2)}xx`],
+      garbage: ["not-a-token"],
+    };
+    for (const [label, resumeTokens] of Object.entries(candidates)) {
+      await expectNoResume(token, resumeTokens, session, label);
+    }
+  });
+
+  it("does not resume a submitted session", async () => {
+    const { token, session } = await startedLink();
+    await testDb.client.query(`update sessions set status = 'submitted' where session_id = $1`, [
+      session.sessionId,
+    ]);
+    await expectNoResume(token, [session.sessionToken], session, "submitted");
+  });
+
+  it("does not resume a session whose row has expired, whatever its token says", async () => {
+    const { token, session } = await startedLink();
+    await testDb.client.query(`update sessions set expires_at = $2 where session_id = $1`, [
+      session.sessionId,
+      new Date(NOW.getTime() - 1000),
+    ]);
+    await expectNoResume(token, [session.sessionToken], session, "expired");
+  });
+
+  it("does not resume once the form has been closed here", async () => {
+    const { formId, token, session } = await startedLink();
+    await closeFormInEnvironment(testDb.db, {
+      formId,
+      environment: DEFAULT_TEST_ENVIRONMENT,
+      closedBy: "usr_fixture",
+    });
+    await expectNoResume(token, [session.sessionToken], session, "closed");
+    const res = await post({ token, resumeTokens: [session.sessionToken] });
+    expect(((await res.json()) as ErrBody).error.code).toBe(
+      oneTime ? "LINK_CONSUMED" : "FORM_CLOSED",
+    );
+  });
+
+  it("does not resume once the link row itself has expired, own token or not", async () => {
+    const { linkId, token, session } = await startedLink();
+    await testDb.client.query(
+      `update control.secure_links set expires_at = $2 where link_id = $1`,
+      [linkId, new Date(NOW.getTime() - 1000)],
+    );
+    await expectNoResume(token, [session.sessionToken], session, "expired link");
+    const res = await post({ token, resumeTokens: [session.sessionToken] });
+    expect(((await res.json()) as ErrBody).error.code).toBe(
+      oneTime ? "LINK_CONSUMED" : "LINK_EXPIRED",
+    );
+  });
+
+  it("keeps a revoked link revoked, own token or not", async () => {
+    const { formId, linkId, token, session } = await startedLink();
+    await revokeSecureLink(testDb.db, LinkId.parse(linkId), formId, DEFAULT_TEST_ENVIRONMENT, NOW);
+    const res = await post({ token, resumeTokens: [session.sessionToken] });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as ErrBody).error.code).toBe("LINK_REVOKED");
+  });
+
+  it("refuses a malformed resumeTokens field with the body-validation refusal", async () => {
+    const { token, session } = await startedLink();
+    const unknownField = await post({ token, extra: true });
+    expect(unknownField.status).toBe(400);
+    const { code } = ((await unknownField.json()) as ErrBody).error;
+
+    const bodies: Record<string, unknown> = {
+      "more than 16 tokens": { token, resumeTokens: Array(17).fill(session.sessionToken) },
+      "an over-long token": { token, resumeTokens: ["a".repeat(1025)] },
+      "an empty token": { token, resumeTokens: [""] },
+      "not an array": { token, resumeTokens: session.sessionToken },
+      "a non-string entry": { token, resumeTokens: [42] },
+    };
+    for (const [label, body] of Object.entries(bodies)) {
+      const res = await post(body);
+      expect(res.status, label).toBe(400);
+      expect(((await res.json()) as ErrBody).error.code, label).toBe(code);
+    }
+    const sixteen = await post({ token, resumeTokens: Array(16).fill(session.sessionToken) });
+    expect(sixteen.status).toBe(201);
+    expect(((await sixteen.json()) as StartBody).sessionId).toBe(session.sessionId);
   });
 });
 
@@ -533,6 +710,28 @@ describe("session-token gate (exit criterion 3, SEC-2)", () => {
   it("GET with the correct token → 200", async () => {
     const res = await get(sessionId, { authorization: `Bearer ${sessionToken}` });
     expect(res.status).toBe(200);
+  });
+});
+
+describe("session status reports whether the form still takes new sessions", () => {
+  it("is open until the form closes here, and the session stays readable after", async () => {
+    const formId = await seedForm("frm_status_open", "status-open", { versions: 1 });
+    const body = (await (await post({ formSlug: "status-open" })).json()) as StartBody;
+    const read = async (): Promise<{ status: number; formOpen: unknown }> => {
+      const res = await get(body.sessionId, { authorization: `Bearer ${body.sessionToken}` });
+      return {
+        status: res.status,
+        formOpen: ((await res.json()) as { formOpen: unknown }).formOpen,
+      };
+    };
+
+    expect(await read()).toEqual({ status: 200, formOpen: true });
+    await closeFormInEnvironment(testDb.db, {
+      formId,
+      environment: DEFAULT_TEST_ENVIRONMENT,
+      closedBy: "usr_fixture",
+    });
+    expect(await read()).toEqual({ status: 200, formOpen: false });
   });
 });
 

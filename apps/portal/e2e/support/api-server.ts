@@ -60,6 +60,9 @@ const ONE_HOUR_MS = 60 * 60 * 1000;
  */
 const LIVE_WINDOW_MS = Math.max(Date.now() - NOW.getTime(), 0) + 24 * ONE_HOUR_MS;
 
+/** The first run and CI's two retries. */
+export const RESUME_ATTEMPTS = 3;
+
 /** The minimal shape of `@hono/node-server`'s returned server we depend on. */
 interface ClosableServer {
   close(callback?: (err?: Error) => void): void;
@@ -138,6 +141,9 @@ export interface PortalFixtures {
    */
   readonly closedFormToken: string;
   readonly testEnvironmentToken: string;
+  /** One unused one-time link per attempt, since a retry cannot reuse a link the failed attempt spent. */
+  readonly resumeOnceTokens: readonly string[];
+  readonly resumeReusableToken: string;
   readonly unpublishedPinFormId: string;
   readonly formAppearance: FormAppearanceFixtures;
 }
@@ -336,6 +342,21 @@ export async function startApiServer(): Promise<void> {
     environment: "test",
   });
 
+  const resumeOnceTokens: string[] = [];
+  for (let attempt = 0; attempt < RESUME_ATTEMPTS; attempt += 1) {
+    resumeOnceTokens.push(
+      await mintInsuranceLink(testDb.db, config, formId, {
+        linkId: `lnk_resume_once_${String(attempt)}`,
+        expiresAt: new Date(nowMs + LIVE_WINDOW_MS),
+        oneTime: true,
+      }),
+    );
+  }
+  const resumeReusableToken = await mintInsuranceLink(testDb.db, config, formId, {
+    linkId: "lnk_resume_reusable",
+    expiresAt: new Date(nowMs + LIVE_WINDOW_MS),
+  });
+
   const { formId: unpublishedPinFormId } = await seedUnpublishedPinForm(testDb.db);
   const siteAdminSessionToken = await siteAdminLogin(testDb.db);
   const formAppearance = await seedAppearanceForms(
@@ -366,6 +387,8 @@ export async function startApiServer(): Promise<void> {
     invalidToken: "not-a-real-link-token",
     closedFormToken,
     testEnvironmentToken,
+    resumeOnceTokens,
+    resumeReusableToken,
     unpublishedPinFormId,
     formAppearance,
   };

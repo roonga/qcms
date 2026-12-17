@@ -1,6 +1,7 @@
 import { EntryView } from "@/components/entry-view";
 import { MessageScreen } from "@/components/message-screen";
 import { t, type MessageKey } from "@/lib/i18n/en";
+import { resumableSession } from "@/lib/server/resumable-session";
 
 // A neutral invitation rather than form metadata: the API is internal and has no
 // unauthenticated form-meta endpoint (R2).
@@ -25,5 +26,11 @@ export default async function AnonymousEntryPage({
     return <MessageScreen tone="neutral" title={t(problem.title)} body={t(problem.body)} />;
   }
 
-  return <EntryView title={t("entry.title")} startAction={`/f/${formSlug}/start`} />;
+  return (
+    <EntryView
+      title={t("entry.title")}
+      startAction={`/f/${formSlug}/start`}
+      continueHref={await resumableSession(formSlug)}
+    />
+  );
 }

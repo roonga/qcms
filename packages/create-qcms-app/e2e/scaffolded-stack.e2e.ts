@@ -331,7 +331,7 @@ describe("a scaffolded QCMS deployment", () => {
     const sessionCookie = (redeemed.headers.getSetCookie() ?? [])
       .map((cookie) => cookie.split(";")[0] ?? "")
       .join("; ");
-    expect(sessionCookie).toContain("qcms_session=");
+    expect(sessionCookie).toMatch(/qcms_session_prod_[A-Za-z0-9_-]{22}=ses_/);
     // Next's absolute Location uses the container bind address; follow only the path.
     const sessionPath = new URL(redeemed.headers.get("location") ?? "", PORTAL).pathname;
     expect(sessionPath).toMatch(/^\/s\/ses_/);

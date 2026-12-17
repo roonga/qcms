@@ -52,6 +52,15 @@ test("axe: the entry page's HYDRATED render has zero violations", async ({ page 
   await expectNoAxeViolations(page, "entry (hydrated render)");
 });
 
+test("axe: the entry page offering to continue a session has zero violations", async ({ page }) => {
+  const { slug } = readFixtures();
+  await startAnonymousFlow(page, slug);
+  await page.goto(`/f/${slug}`);
+  await expect(page.getByRole("link", { name: "Continue where you left off" })).toBeVisible();
+  await waitForHydration(page);
+  await expectNoAxeViolations(page, "entry with a session to continue (hydrated render)");
+});
+
 test("axe: the entry page's no-JS FALLBACK render has zero violations", async ({ page }) => {
   const { slug } = readFixtures();
   const starvation = await starveScripts(page);

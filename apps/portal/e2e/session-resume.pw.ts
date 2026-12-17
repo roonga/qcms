@@ -1,0 +1,107 @@
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./support/gates.js";
+
+import { ACCIDENT_LABEL, chooseAccident, startAnonymousFlow } from "./support/flow.js";
+import { readFixtures } from "./support/fixtures.js";
+import { waitForHydration } from "./support/hydration.js";
+
+function sessionPath(page: Page): string {
+  return new URL(page.url()).pathname;
+}
+
+async function openLink(page: Page, path: string): Promise<string> {
+  await page.goto(path);
+  await page.waitForURL(/\/s\/ses_/);
+  await expect(page.getByText(ACCIDENT_LABEL)).toBeVisible();
+  await waitForHydration(page);
+  return sessionPath(page);
+}
+
+test("reopening the entry page offers to continue, and keeps the answers", async ({ page }) => {
+  const { slug } = readFixtures();
+  await startAnonymousFlow(page, slug);
+  const started = sessionPath(page);
+  await chooseAccident(page, "Yes");
+
+  const entry = await page.goto(`/f/${slug}`);
+  // The page names this browser's own session, so no shared cache may keep it.
+  const cacheControl = entry?.headers()["cache-control"] ?? "";
+  expect(cacheControl).toContain("no-store");
+  expect(cacheControl).not.toMatch(/public|s-maxage/);
+  const resume = page.getByRole("link", { name: "Continue where you left off" });
+  await expect(resume).toHaveAttribute("href", started);
+  await expect(page.getByRole("button", { name: "Start again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
+
+  await resume.click();
+  await page.waitForURL((url) => url.pathname === started);
+  await expect(page.getByRole("radio", { name: "Yes" })).toBeChecked();
+
+  await page.goto(`/f/${slug}`);
+  await page.getByRole("button", { name: "Start again" }).click();
+  await page.waitForURL(/\/s\/ses_/);
+  expect(sessionPath(page)).not.toBe(started);
+});
+
+test("an entry page with no session of this browser's offers only Start", async ({ page }) => {
+  const { slug } = readFixtures();
+  await page.goto(`/f/${slug}`);
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Continue where you left off" })).toHaveCount(0);
+});
+
+test("a test link session does not displace a prod session", async ({ page, context }) => {
+  const { slug, testEnvironmentToken } = readFixtures();
+  await startAnonymousFlow(page, slug);
+  const prodSession = sessionPath(page);
+
+  const testSession = await openLink(page, `/test/l/${testEnvironmentToken}`);
+  expect(testSession).toMatch(/^\/test\/s\/ses_/);
+
+  const held = (await context.cookies()).filter((cookie) =>
+    cookie.name.startsWith("qcms_session_"),
+  );
+  expect(held.map((cookie) => [cookie.name.split("_")[2], cookie.path]).sort()).toEqual([
+    ["prod", "/"],
+    ["test", "/test"],
+  ]);
+  expect(held.every((cookie) => cookie.httpOnly && cookie.sameSite === "Lax")).toBe(true);
+
+  await page.goto(`/f/${slug}`);
+  await expect(page.getByRole("link", { name: "Continue where you left off" })).toHaveAttribute(
+    "href",
+    prodSession,
+  );
+});
+
+test("a used one-time link resumes only in the browser that started it", async ({
+  page,
+  context,
+}, testInfo) => {
+  const token = readFixtures().resumeOnceTokens[testInfo.retry];
+  expect(token, "one unused link per attempt").toBeDefined();
+
+  const started = await openLink(page, `/l/${token ?? ""}`);
+  await chooseAccident(page, "Yes");
+
+  expect(await openLink(page, `/l/${token ?? ""}`)).toBe(started);
+  await expect(page.getByRole("radio", { name: "Yes" })).toBeChecked();
+
+  await context.clearCookies();
+  await page.goto(`/l/${token ?? ""}`);
+  await page.waitForURL(/\/link-error/);
+  await expect(page.getByText("This link has already been used")).toBeVisible();
+});
+
+test("a reusable link resumes this browser's own session and starts a new one elsewhere", async ({
+  page,
+  context,
+}) => {
+  const { resumeReusableToken } = readFixtures();
+  const started = await openLink(page, `/l/${resumeReusableToken}`);
+  expect(await openLink(page, `/l/${resumeReusableToken}`)).toBe(started);
+
+  await context.clearCookies();
+  expect(await openLink(page, `/l/${resumeReusableToken}`)).not.toBe(started);
+});

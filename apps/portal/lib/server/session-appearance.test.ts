@@ -9,6 +9,7 @@ vi.mock("next/headers", () => ({
   cookies: () =>
     Promise.resolve({
       get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+      getAll: () => [...jar].map(([name, value]) => ({ name, value })),
       set: (name: string, value: string) => jar.set(name, value),
       delete: (name: string) => {
         deleted.push(name);
@@ -66,7 +67,7 @@ describe("sessionFormAppearance", () => {
   it("reads the session status, never a step, so opening any step mints nothing", async () => {
     const { sessionFormAppearance, PATH_HEADER } = await load();
     requestHeaders.set(PATH_HEADER, "/s/ses_1");
-    jar.set("qcms_session", "token");
+    jar.set("qcms_session_prod_AAAAAAAAAAAAAAAAAAAAAA", "ses_1.payload.signature");
 
     expect(await sessionFormAppearance()).toMatchObject({ face: "lexend", corners: "pill" });
     expect(requested).toEqual(["/sessions/ses_1"]);

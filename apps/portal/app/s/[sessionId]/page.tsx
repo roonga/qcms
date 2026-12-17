@@ -22,7 +22,7 @@ export default async function FlowPage({
 }) {
   const { sessionId } = await params;
   const cursor = cursorOf((await searchParams).step);
-  const token = await readSessionToken();
+  const token = await readSessionToken(sessionId);
 
   if (token === undefined) {
     return <Recovery />;

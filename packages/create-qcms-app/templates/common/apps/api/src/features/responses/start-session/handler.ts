@@ -22,6 +22,7 @@ import type {
   Executor,
   FormEnvironmentState,
   SecureLinkRow,
+  SessionRow,
   SessionTtlConfig,
 } from "@roonga/qcms-db";
 
@@ -33,7 +34,12 @@ import type { RequestDatabase } from "../../../environments.js";
 import { ApiError } from "../../../errors.js";
 import type { ApiEnv } from "../../../openapi.js";
 import { clientIp } from "../rate-limits.js";
-import { authenticateSession, importSessionKeys, mintSessionToken } from "../session-token.js";
+import {
+  authenticateSession,
+  importSessionKeys,
+  mintSessionToken,
+  verifySessionToken,
+} from "../session-token.js";
 // Type-only, so there is no runtime import cycle with route.ts.
 import type { getSessionRoute, startLinkSessionRoute, startSessionRoute } from "./route.js";
 import { environmentChallengeVerifier } from "../challenge.js";
@@ -70,6 +76,7 @@ function ttlConfig(config: Config): SessionTtlConfig {
 interface StartResult {
   sessionId: SessionId;
   sessionToken: string;
+  formSlug: string;
   formVersion: number;
   appearance: Appearance | null;
   expiresAt: Date;
@@ -78,6 +85,7 @@ interface StartResult {
 function created(result: StartResult): {
   sessionId: SessionId;
   sessionToken: string;
+  formSlug: string;
   formVersion: number;
   appearance: Appearance | null;
   expiresAt: string;
@@ -85,6 +93,7 @@ function created(result: StartResult): {
   return {
     sessionId: result.sessionId,
     sessionToken: result.sessionToken,
+    formSlug: result.formSlug,
     formVersion: result.formVersion,
     appearance: result.appearance,
     expiresAt: result.expiresAt.toISOString(),
@@ -115,7 +124,16 @@ export function makeStartLinkSessionHandler(
     const request = deps.databases.forRequest(c.get("requestEnvironment"));
 
     return c.json(
-      created(await startFromSecureLink(deps, request, body.token, now, challenge)),
+      created(
+        await startFromSecureLink(
+          deps,
+          request,
+          body.token,
+          body.resumeTokens ?? [],
+          now,
+          challenge,
+        ),
+      ),
       201,
     );
   };
@@ -186,6 +204,7 @@ async function startAnonymous(
   return finish(
     deps,
     sessionId,
+    form.slug,
     released.version,
     await pinnedAppearance(request, form.formId, released.version),
     expiresAt,
@@ -196,6 +215,7 @@ async function startFromSecureLink(
   deps: Deps,
   request: RequestDatabase,
   token: string,
+  resumeTokens: readonly string[],
   now: Date,
   challenge: ChallengeContext,
 ): Promise<StartResult> {
@@ -215,13 +235,17 @@ async function startFromSecureLink(
   // working one for anybody who found the test address. Ahead of `assertLinkUsable`,
   // because another environment's link state is not this environment's to report.
   if (row.environment !== request.environment) throw fail.linkWrongEnvironment();
+  const resumed = await resumeFromLink(deps, request, row, resumeTokens, now);
+  if (resumed !== undefined) return resumed;
   assertLinkUsable(row, now);
 
   // A closed environment overrides every link into it, and is checked before anything is
   // spent: no one-time link consumed, no challenge charged, no session created.
   const released = await requireOpenEnvironment(request, formId);
   const form = await getForm(request.exec, formId);
-  await enforceChallenge(deps, request, form?.challengeRequired ?? false, challenge);
+  // The `forms` row is what the link's server row references, so a link has one.
+  if (form === undefined) throw fail.linkInvalid();
+  await enforceChallenge(deps, request, form.challengeRequired, challenge);
 
   // Session expiry never outlives the link, nor the TTL ceiling.
   const expiresAt = sessionExpiresAt({
@@ -259,9 +283,64 @@ async function startFromSecureLink(
   return finish(
     deps,
     sessionId,
+    form.slug,
     released.version,
     await pinnedAppearance(request, formId, released.version),
     expiresAt,
+  );
+}
+
+/**
+ * SEC-2: only a held token for a live session this same link started resumes; the link
+ * alone never does. Every miss falls through to what the link does without tokens.
+ */
+async function resumeFromLink(
+  deps: Deps,
+  request: RequestDatabase,
+  link: SecureLinkRow,
+  resumeTokens: readonly string[],
+  now: Date,
+): Promise<StartResult | undefined> {
+  if (!linkResumes(link, now) || resumeTokens.length === 0) return undefined;
+  const state = await getFormEnvironmentState(request.exec, link.formId, request.environment);
+  if (state === undefined || state.closed) return undefined;
+
+  for (const token of new Set(resumeTokens)) {
+    const sessionId = await verifySessionToken(token, deps);
+    if (sessionId === undefined) continue;
+    const session = await getSession(request.exec, sessionId);
+    if (session === undefined || !resumesFrom(session, link, request.environment, now)) continue;
+    const form = await getForm(request.exec, session.formId);
+    if (form === undefined) return undefined;
+    return finish(
+      deps,
+      session.sessionId,
+      form.slug,
+      session.formVersion,
+      await pinnedAppearance(request, session.formId, session.formVersion),
+      session.expiresAt,
+    );
+  }
+  return undefined;
+}
+
+/** A revoked or expired link keeps its own refusal. */
+function linkResumes(link: SecureLinkRow, now: Date): boolean {
+  return link.revokedAt === null && link.expiresAt.getTime() > now.getTime();
+}
+
+function resumesFrom(
+  session: SessionRow,
+  link: SecureLinkRow,
+  environment: string,
+  now: Date,
+): boolean {
+  return (
+    session.linkId === link.linkId &&
+    session.formId === link.formId &&
+    session.environment === environment &&
+    (session.status === "created" || session.status === "in_progress") &&
+    session.expiresAt.getTime() > now.getTime()
   );
 }
 
@@ -329,6 +408,7 @@ async function servedAppearance(
 async function finish(
   deps: Deps,
   sessionId: SessionId,
+  formSlug: string,
   formVersion: number,
   appearance: Appearance | null,
   expiresAt: Date,
@@ -339,7 +419,7 @@ async function finish(
     throw new Error("no session signing key configured");
   }
   const sessionToken = await mintSessionToken(sessionId, expiresAt, signingKey);
-  return { sessionId, sessionToken, formVersion, appearance, expiresAt };
+  return { sessionId, sessionToken, formSlug, formVersion, appearance, expiresAt };
 }
 
 async function importLinkKeys(config: Config): Promise<CryptoKey[]> {
@@ -360,6 +440,7 @@ export function makeGetSessionHandler(deps: Deps): RouteHandler<typeof getSessio
     const request = deps.databases.forRequest(c.get("requestEnvironment"));
     const session = await getSession(request.exec, authedSessionId);
     if (session === undefined) throw new ApiError("SESSION_NOT_FOUND", 404, "No such session");
+    const state = await getFormEnvironmentState(request.exec, session.formId, request.environment);
 
     return c.json(
       {
@@ -367,6 +448,7 @@ export function makeGetSessionHandler(deps: Deps): RouteHandler<typeof getSessio
         status: session.status,
         formVersion: session.formVersion,
         expiresAt: session.expiresAt.toISOString(),
+        formOpen: state !== undefined && !state.closed,
         position: null,
         appearance: await servedAppearance(
           request,

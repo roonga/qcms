@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   writeCookie: vi.fn(),
+  heldTokens: vi.fn(),
   basePath: vi.fn(),
 }));
 
@@ -17,15 +18,20 @@ vi.mock("@/lib/server/api", () => ({
     }
   },
 }));
-vi.mock("@/lib/server/session-cookie", () => ({ writeSessionToken: mocks.writeCookie }));
+vi.mock("@/lib/server/session-cookie", () => ({
+  writeSessionCookie: mocks.writeCookie,
+  heldSessionTokens: mocks.heldTokens,
+}));
 vi.mock("@/lib/server/environment", () => ({ currentBasePath: mocks.basePath }));
 vi.mock("@/lib/server/config", async () => import("./config"));
 
 import { GET } from "../../app/l/[token]/route";
 import { ApiError } from "@/lib/server/api";
+import { linkKey } from "./cookie-options";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.heldTokens.mockResolvedValue([]);
   vi.stubEnv("QCMS_PORTAL_BASE_URL", "http://localhost:7000");
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -40,11 +46,13 @@ describe.each(["", "/test"])("secure-link redirects with prefix '%s'", (basePath
     mocks.basePath.mockResolvedValue(basePath);
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-20T12:00:00.000Z"));
-    mocks.start.mockResolvedValue({
+    const session = {
       sessionId: "ses_created",
       sessionToken: "session-bearer",
+      formSlug: "survey",
       expiresAt: "2026-07-20T14:00:00.000Z",
-    });
+    };
+    mocks.start.mockResolvedValue(session);
 
     const response = await GET(request(), context());
     vi.useRealTimers();
@@ -52,8 +60,46 @@ describe.each(["", "/test"])("secure-link redirects with prefix '%s'", (basePath
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(`http://localhost:7000${basePath}/s/ses_created`);
     expect(mocks.start).toHaveBeenCalledWith({ token: "opaque-link" });
-    // SEC-2: the cookie lives as long as the session the API minted.
-    expect(mocks.writeCookie).toHaveBeenCalledWith("session-bearer", 2 * 60 * 60);
+    // SEC-2: the cookie lives as long as the session the API minted, and records its link.
+    expect(mocks.writeCookie).toHaveBeenCalledWith(
+      { ...session, linkKey: await linkKey("opaque-link") },
+      2 * 60 * 60,
+    );
+    expect(mocks.heldTokens).toHaveBeenCalledWith(await linkKey("opaque-link"));
+  });
+
+  it("still sends the respondent on when the cookie cannot be written", async () => {
+    mocks.basePath.mockResolvedValue(basePath);
+    mocks.writeCookie.mockResolvedValue(false);
+    mocks.start.mockResolvedValue({
+      sessionId: "ses_unheld",
+      sessionToken: "session-bearer",
+      formSlug: "survey",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+    });
+
+    const response = await GET(request(), context());
+
+    expect(response.headers.get("location")).toBe(`http://localhost:7000${basePath}/s/ses_unheld`);
+  });
+
+  it("offers the API this environment's held tokens, and lands on the session it resumes", async () => {
+    mocks.basePath.mockResolvedValue(basePath);
+    mocks.heldTokens.mockResolvedValue(["held-a", "held-b"]);
+    mocks.start.mockResolvedValue({
+      sessionId: "ses_resumed",
+      sessionToken: "session-bearer",
+      formSlug: "survey",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+    });
+
+    const response = await GET(request(), context());
+
+    expect(mocks.start).toHaveBeenCalledWith({
+      token: "opaque-link",
+      resumeTokens: ["held-a", "held-b"],
+    });
+    expect(response.headers.get("location")).toBe(`http://localhost:7000${basePath}/s/ses_resumed`);
   });
 
   it.each([

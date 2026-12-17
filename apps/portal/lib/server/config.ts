@@ -6,8 +6,6 @@
 
 import { DEFAULT_LOCALE } from "../i18n/format";
 
-export const SESSION_COOKIE = "qcms_session";
-
 export const INTERNAL_TOKEN_HEADER = "x-qcms-internal-token";
 
 function required(name: string): string {

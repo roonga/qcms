@@ -68,11 +68,11 @@ export async function GET(
   request: Request,
   ctx: { params: Promise<{ sessionId: string }> },
 ): Promise<NextResponse> {
-  const token = await readSessionToken();
+  const { sessionId } = await ctx.params;
+  const token = await readSessionToken(sessionId);
   if (token === undefined) {
     return NextResponse.json({ error: { code: "unauthorized" } }, { status: 401 });
   }
-  const { sessionId } = await ctx.params;
   const raw = new URL(request.url).searchParams.get("step");
   let stepIndex: number | undefined;
   if (raw !== null) {
@@ -192,7 +192,7 @@ export async function POST(
   // Redirect refusals back to the flow page so the respondent sees their step instead of a bare status code.
   if (!isSameOriginPost(request)) return await backToStep(request, sessionId);
 
-  const token = await readSessionToken();
+  const token = await readSessionToken(sessionId);
   if (token === undefined) {
     return await backToStep(request, sessionId);
   }
@@ -244,7 +244,7 @@ export async function POST(
     const receipt = await submitSession(sessionId, token, extras);
     await writeReceiptCookie(receipt);
     await rememberCompletionAppearance(sessionId, token);
-    await clearSessionToken();
+    await clearSessionToken(sessionId);
     return NextResponse.redirect(new URL(`${await currentBasePath()}/done`, request.url), 303);
   } catch (error) {
     if (!(error instanceof ApiError)) return await backToStep(request, sessionId);

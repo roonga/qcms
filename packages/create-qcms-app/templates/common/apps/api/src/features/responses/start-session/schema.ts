@@ -1,5 +1,8 @@
 import { z } from "@hono/zod-openapi";
 
+export const RESUME_TOKENS_MAX = 16;
+export const RESUME_TOKEN_MAX_LENGTH = 1024;
+
 const ChallengeToken = z
   .string()
   .optional()
@@ -32,6 +35,17 @@ export const StartLinkSessionBody = z
       description: "Secure-link token for invited entry.",
     }),
     challengeToken: ChallengeToken,
+    resumeTokens: z
+      .array(z.string().min(1).max(RESUME_TOKEN_MAX_LENGTH))
+      .max(RESUME_TOKENS_MAX)
+      .optional()
+      .openapi({
+        description:
+          "Session tokens the browser already holds in this environment. A token resumes the " +
+          "session it names when that session was started from this same link and is still " +
+          "open (SEC-2). Otherwise the link does what it does without them: a used one-time " +
+          "link answers LINK_CONSUMED, a reusable one starts a new session.",
+      }),
   })
   .openapi("StartLinkSessionBody");
 export type StartLinkSessionBody = z.infer<typeof StartLinkSessionBody>;
@@ -41,6 +55,10 @@ export const StartSessionResponse = z
   .object({
     sessionId: z.string().openapi({ example: "ses_9f3a2b1c" }),
     sessionToken: z.string(),
+    formSlug: z.string().openapi({
+      description: "The session's form, so the portal can keep one session per form.",
+      example: "customer-feedback",
+    }),
     formVersion: z.number().int().positive().openapi({ example: 1 }),
     /**
      * The appearance frozen with the pinned version, or null. Carried here so the first
@@ -62,6 +80,10 @@ export const SessionStatusResponse = z
     status: z.enum(["created", "in_progress", "submitted", "expired"]),
     formVersion: z.number().int().positive(),
     expiresAt: z.iso.datetime(),
+    formOpen: z.boolean().openapi({
+      description:
+        "Whether the form still takes new sessions in this environment. A session already open may still be finished after it closes.",
+    }),
     position: z
       .null()
       .openapi({ description: "Reserved for the current flow position (filled by 019)." }),

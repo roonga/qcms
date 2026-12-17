@@ -12,11 +12,11 @@ export async function POST(
   if (!isSameOriginPost(request)) {
     return NextResponse.json({ error: { code: "forbidden" } }, { status: 403 });
   }
-  const token = await readSessionToken();
+  const { sessionId } = await ctx.params;
+  const token = await readSessionToken(sessionId);
   if (token === undefined) {
     return NextResponse.json({ error: { code: "unauthorized" } }, { status: 401 });
   }
-  const { sessionId } = await ctx.params;
   let body: { questionId?: unknown; value?: unknown; step?: unknown };
   try {
     body = (await request.json()) as typeof body;

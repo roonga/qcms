@@ -34,6 +34,8 @@ export const messages = {
 
   "entry.title": "You are invited to complete this form",
   "entry.startHint": "This should take a few minutes. Your answers are saved as you go.",
+  "entry.continue": "Continue where you left off",
+  "entry.startAgain": "Start again",
 
   "errorSummary.title": "Please fix the following before continuing",
   // One template rather than a label concatenated with a message: word order and
