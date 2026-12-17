@@ -102,6 +102,14 @@ export const authTwoFactor = controlSchema.table("twoFactor", {
    * the factor row because a step means nothing beyond the secret it was computed from.
    */
   lastTotpStep: bigint("lastTotpStep", { mode: "number" }),
+  /**
+   * A replacement authenticator's secret, encrypted as `secret` is and held beside the live one
+   * until a code from it verifies, then swapped onto `secret`. Null when no replacement is in
+   * flight, and unknown to the vendor.
+   */
+  pendingSecret: text("pendingSecret"),
+  /** When `pendingSecret` was minted. A replacement older than the window is refused. */
+  pendingSecretAt: timestamp("pendingSecretAt"),
 });
 
 /** The vendor checks column nullability and defaults, not the Postgres schema owning a table. */

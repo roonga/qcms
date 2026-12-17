@@ -1,6 +1,6 @@
 import {
   createTestAdmin as createAdminAccount,
-  issueTestSignInLink,
+  issueTestClaimLink,
   openDbHandle,
 } from "../../../api/e2e/support/admin-accounts.js";
 import { readFixtures } from "../../../portal/e2e/support/fixtures.js";
@@ -96,13 +96,28 @@ export async function rewindTotpStep(email: string): Promise<void> {
 /** The token an emailed sign-in link would carry, for a spec that drives the claim screen. */
 export async function signInLinkFor(
   email: string,
-  options: { readonly expiresAt?: Date } = {},
+  options: {
+    readonly expiresAt?: Date;
+    readonly purpose?: "account-created" | "reactivated" | "reset";
+  } = {},
 ): Promise<string> {
-  return issueTestSignInLink({
+  return (await claimLinkFor(email, options)).token;
+}
+
+/** The link's own path, hint and all, as the message would carry it. */
+export async function claimLinkFor(
+  email: string,
+  options: {
+    readonly expiresAt?: Date;
+    readonly purpose?: "account-created" | "reactivated" | "reset";
+  } = {},
+): Promise<{ readonly token: string; readonly claimPath: string }> {
+  return issueTestClaimLink({
     databaseUrl: readFixtures().databaseUrl,
     authSecret: FIXED_AUTH_SECRET,
     adminBaseUrl: ADMIN_BASE_URL,
     email,
     ...(options.expiresAt === undefined ? {} : { expiresAt: options.expiresAt }),
+    ...(options.purpose === undefined ? {} : { purpose: options.purpose }),
   });
 }

@@ -956,6 +956,36 @@ export const SURFACES: readonly Surface[] = [
     body: {},
     anonymousReachable: false,
   },
+  // The three self-service acts. They reach the caller's own account and no grant decides
+  // them, so holding a live admin session is the whole of what authorises them: a request
+  // holding none has to be refused here like every other admin route.
+  {
+    name: "POST /admin/me/sessions/revoke-others",
+    row: "membership",
+    group: "admin",
+    method: "POST",
+    path: () => "/admin/me/sessions/revoke-others",
+    body: {},
+    anonymousReachable: false,
+  },
+  {
+    name: "POST /admin/me/two-factor/replace",
+    row: "membership",
+    group: "admin",
+    method: "POST",
+    path: () => "/admin/me/two-factor/replace",
+    body: {},
+    anonymousReachable: false,
+  },
+  {
+    name: "POST /admin/me/two-factor/replace/verify",
+    row: "membership",
+    group: "admin",
+    method: "POST",
+    path: () => "/admin/me/two-factor/replace/verify",
+    body: { code: "000000" },
+    anonymousReachable: false,
+  },
   {
     name: "POST /api/auth/sign-in/email",
     row: "authoring",

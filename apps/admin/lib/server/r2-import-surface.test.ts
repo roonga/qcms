@@ -11,6 +11,9 @@ const API_CLIENT_SUFFIX = "lib/server/api.ts";
 
 const ALLOWED_CLIENT_FETCH_SUFFIXES: readonly string[] = [
   "/components/agent/assistant-conversation.tsx",
+  // Posts to the admin's own route, so a refusal can stay on the page. The assertions
+  // below hold it to that: no token, no session header, no API address.
+  "/components/sign-in-form.tsx",
 ];
 
 const ALLOWED_DB_VALUE_IMPORTS = new Set<string>();

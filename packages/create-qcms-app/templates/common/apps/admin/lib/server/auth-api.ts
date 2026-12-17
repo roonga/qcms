@@ -69,7 +69,13 @@ export function signInEmail(
 /** The claim is unauthenticated: the emailed token is what identifies the account. */
 export function claimAccount(
   requestHeaders: Headers,
-  claim: { readonly token: string; readonly password: string },
+  claim: {
+    readonly token: string;
+    readonly password: string;
+    /** Echoed from the link so the API can refuse one drawn as something it is not. */
+    readonly purpose?: string | undefined;
+    readonly passwordUse?: string | undefined;
+  },
 ): Promise<Response> {
   return authApiFetch("/claim", { method: "POST", body: claim, from: requestHeaders });
 }
@@ -86,6 +92,18 @@ export function enableTwoFactor(
   const headers = new Headers(requestHeaders);
   headers.set("cookie", cookie);
   return authApiFetch("/two-factor/enable", { method: "POST", body: { password }, from: headers });
+}
+
+/** Enrol on the session the request already carries, rather than one just issued. */
+export function enableTwoFactorOnSession(
+  requestHeaders: Headers,
+  password: string,
+): Promise<Response> {
+  return authApiFetch("/two-factor/enable", {
+    method: "POST",
+    body: { password },
+    from: requestHeaders,
+  });
 }
 
 export function verifyTotp(requestHeaders: Headers, code: string): Promise<Response> {

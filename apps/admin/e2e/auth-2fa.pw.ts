@@ -80,7 +80,12 @@ test("first sign-in is forced into 2FA enrollment, which a wrong code cannot byp
   await expect(page).toHaveURL(/\/two-factor\/enroll\?error=1$/);
   await expect(authAlert(page)).toContainText("Those details did not match");
 
-  await expect(page.getByLabel(/Setup key/)).toHaveValue(secret);
+  // The refused attempt kept the pending enrolment, so the same key is still on screen,
+  // grouped in fours and nowhere near an input a browser would offer to remember.
+  await expect(page.getByTestId("qcms-setup-key")).toHaveText(
+    secret.replace(/.{1,4}/gu, "$& ").trimEnd(),
+  );
+  await expect(page.getByLabel(/Setup key/)).toHaveCount(0);
 
   await submitTotp(page, secret);
   await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
@@ -223,18 +228,20 @@ test("regenerating recovery codes needs the password, and retires the old set (i
 }) => {
   await signInWithTotp(page, EMAIL, totpSecret);
 
-  await page.goto("/settings#two-factor");
+  await page.goto("/settings#recovery-codes");
 
-  const passwordField = page.getByLabel("Your password");
+  // Scoped to the panel: Replace second factor asks for the password under the same name.
+  const panel = page.locator("#recovery-codes");
+  const passwordField = panel.getByLabel("Your password");
   await expect(passwordField).toBeVisible();
 
   await fillStable(passwordField, "not-the-current-password");
-  await page.getByRole("button", { name: "Generate new recovery codes" }).click();
+  await panel.getByRole("button", { name: "Generate new recovery codes" }).click();
   await expect(page).toHaveURL(/\/settings\?codesError=1$/);
   await expect(authAlert(page)).toContainText("Those details did not match");
 
-  await fillStable(page.getByLabel("Your password"), TEST_PASSWORD);
-  await page.getByRole("button", { name: "Generate new recovery codes" }).click();
+  await fillStable(panel.getByLabel("Your password"), TEST_PASSWORD);
+  await panel.getByRole("button", { name: "Generate new recovery codes" }).click();
   await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
 
   const list = page.getByRole("list", { name: "Recovery codes" });

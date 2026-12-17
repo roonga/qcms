@@ -46,6 +46,7 @@ export default async function ForcedPasswordChangePage({
           name="newPassword"
           type="password"
           label={t("forcedPassword.new")}
+          description={t("settings.passwordRules", { min: MIN_PASSWORD_LENGTH })}
           autoComplete="new-password"
           minLength={MIN_PASSWORD_LENGTH}
           isRequired

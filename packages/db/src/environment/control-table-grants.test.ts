@@ -103,6 +103,10 @@ const SIGN_IN_LINKS_MIGRATION = fileURLToPath(
   new URL("../../migrations/0013_sign_in_links.sql", import.meta.url),
 );
 
+const PENDING_FACTOR_MIGRATION = fileURLToPath(
+  new URL("../../migrations/0019_pending_second_factor.sql", import.meta.url),
+);
+
 const SITE_ADMINS_MIGRATION = fileURLToPath(
   new URL("../../migrations/0015_site_admins_and_approvals.sql", import.meta.url),
 );
@@ -569,6 +573,39 @@ describe("the approval request, step-up and suspension marker grants (task 092)"
 
   it("binds a step-up to its session, so it dies with the session", () => {
     expect(sql).toContain('REFERENCES "control"."session"("id") ON DELETE cascade');
+  });
+});
+
+describe("the pending second factor (issue 1321)", () => {
+  const sql = readFileSync(PENDING_FACTOR_MIGRATION, "utf8");
+
+  it("adds the two columns the replacement waits in, and nothing else", () => {
+    expect(sql).toContain('ALTER TABLE "control"."twoFactor" ADD COLUMN "pendingSecret" text;');
+    expect(sql).toContain(
+      'ALTER TABLE "control"."twoFactor" ADD COLUMN "pendingSecretAt" timestamp;',
+    );
+    const statements = sql
+      .split("--> statement-breakpoint")
+      .map((statement) => statement.trim())
+      .filter((statement) => statement !== "");
+    expect(statements).toHaveLength(2);
+  });
+
+  it("leaves both nullable, which is what keeps it additive", () => {
+    // A NOT NULL column with no default would also be refused by better-auth's own schema
+    // check, since the vendor never writes either of these.
+    expect(sql).not.toMatch(/pendingSecret(At)?" [a-z ]*NOT NULL/);
+    expect(sql).not.toContain("DEFAULT");
+  });
+
+  it("writes no data and drops nothing, so an older process keeps running against it", () => {
+    expect(sql).not.toMatch(/\b(UPDATE|DELETE|DROP|TRUNCATE)\b/);
+  });
+
+  it("changes no grant, because the control role already holds UPDATE on the table", () => {
+    expect(sql).not.toMatch(/\b(GRANT|REVOKE)\b/);
+    expect(CONTROL_READ_COLUMNS["twoFactor"]).toBeUndefined();
+    expect(grantEnvironmentStatements("staging").join(" ")).not.toContain("pendingSecret");
   });
 });
 

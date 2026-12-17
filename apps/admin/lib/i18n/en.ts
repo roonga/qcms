@@ -225,9 +225,23 @@ export const messages = {
   "claim.title": "Set up your sign-in",
   "claim.intro":
     "You opened your emailed sign-in link. It can be used once and lasts 72 hours. Set your password, then enrol a second factor.",
+  /** One screen, four states: the link says which act sent it, and the copy follows that. */
+  "claim.resetTitle": "Set a new password",
+  "claim.resetIntro":
+    "Your password was reset. Choose a new one, then enrol a second factor. This link can be used once and lasts 72 hours.",
+  "claim.factorTitle": "Set up your second factor again",
+  "claim.factorIntro":
+    "Your second factor was reset. Confirm the password you already have, then set up a new authenticator app. This link can be used once and lasts 72 hours.",
+  "claim.reactivatedTitle": "Set up your sign-in again",
+  "claim.reactivatedIntro":
+    "Your account has been reactivated. Set a new password, then enrol a second factor. This link can be used once and lasts 72 hours.",
   "claim.new": "Password",
+  "claim.current": "Your current password",
   "claim.confirm": "Confirm password",
   "claim.action": "Continue",
+  /** The link is spent whether or not the password was right, so the remedy is a resend. */
+  "claim.passwordIncorrect":
+    "That was not this account's password, and the link has now been used. Ask a Site administrator to send you a new one.",
   "claim.mismatch": "The two passwords did not match. Please type them again.",
   "claim.weakPassword":
     "That password was refused. Choose a longer one you have not used elsewhere.",
@@ -238,11 +252,20 @@ export const messages = {
   "claim.useLinkAgain":
     "Open the sign-in link in your email again. If it no longer works, ask a Site administrator to send you a new one.",
 
-  "enroll.title": "Set up two-factor authentication",
+  "enroll.title": "Set up your second factor",
   "enroll.intro":
     "Scan this code with your authenticator app, then enter the six-digit code it shows.",
   "enroll.manualLabel": "Setup key (use this if you cannot scan the code)",
   "enroll.codeLabel": "Six-digit code from your app",
+  "enroll.copyKey": "Copy setup key",
+  "enroll.keyCopied": "Setup key copied.",
+  "enroll.keyCopyFailed": "Could not copy automatically. Select the key above and copy manually.",
+  "enroll.replaceTitle": "Set up your new authenticator app",
+  "enroll.replaceIntro":
+    "Scan this code with the app you want to use from now on, then enter the six-digit code it shows along with your password. The app you use now keeps working until you do, so nothing is lost if you stop here.",
+  "enroll.replacePasswordLabel": "Your password",
+  "enroll.replacePasswordDescription":
+    "Needed only to issue your new recovery codes. The code above is what replaces the app, so getting the password wrong costs you the new codes and nothing else: the ones you saved before keep working, and you can ask for a new set from My account.",
 
   "recovery.title": "Save your recovery codes",
   "recovery.intro":
@@ -254,7 +277,7 @@ export const messages = {
   "recovery.copyFailed": "Could not copy automatically. Select the codes above and copy manually.",
   "recovery.confirm": "I have saved these codes",
 
-  "challenge.title": "Two-factor authentication",
+  "challenge.title": "Second factor",
   "challenge.intro": "Enter the six-digit code from your authenticator app.",
   "challenge.codeLabel": "Six-digit code",
   "challenge.useRecovery": "Use a recovery code instead",
@@ -276,14 +299,34 @@ export const messages = {
   /** Breach-corpus feedback may be specific because it says nothing about the account. */
   "settings.passwordCompromised":
     "That new password appears in public breach data, so it was not accepted. Choose a different password.",
-  "settings.twoFactorTitle": "Two-factor authentication",
-  "settings.twoFactorOn": "Two-factor authentication is on for this account.",
-  "settings.twoFactorOff": "Two-factor authentication is not set up for this account.",
+  "settings.twoFactorTitle": "Second factor",
+  "settings.twoFactorOn": "A second factor is set up for this account.",
+  "settings.twoFactorOff": "No second factor is set up for this account.",
   "settings.recoveryCodesTitle": "Recovery codes",
   "settings.recoveryCodesIntro":
     "Your saved codes cannot be shown again. If you have lost them, generate a new set: the codes you have now will stop working.",
   "settings.recoveryCodesPassword": "Your password",
+  /** The same, where the codes call was throttled rather than refused. */
+  "settings.recoveryCodesAfterReplaceThrottled":
+    "Your new authenticator app is in place. Too many requests came in just then, so no new " +
+    "recovery codes were issued: the codes you saved before still work, and you can generate a " +
+    "new set here in a moment.",
+  /** After a replacement whose password was wrong: the factor did change, only the codes did not. */
+  "settings.recoveryCodesAfterReplace":
+    "Your new authenticator app is in place. Your password did not match, so no new recovery codes were issued: the codes you saved before still work, and you can generate a new set here.",
   "settings.recoveryCodesAction": "Generate new recovery codes",
+  /** The rule is stated where a password is chosen, so a refusal is never the first the operator hears of it. */
+  "settings.passwordRules":
+    "Use at least {min} characters and a password you have not used elsewhere. Passwords found in public breach data are refused.",
+  "settings.twoFactorReplaceIntro":
+    "Replace this account's authenticator app, for a new phone or a new app. The app you use now keeps working until you enter a code from the new one, and you are then given a new set of recovery codes.",
+  "settings.twoFactorReplaceAction": "Replace second factor",
+  "settings.goToPassword": "Change your password",
+  "settings.goToTwoFactor": "Manage your second factor",
+  "settings.sessionsTitle": "Sessions",
+  "settings.sessionsIntro": "Ends every other session of this account.",
+  "settings.sessionsAction": "Sign out other sessions",
+  "settings.sessionsSignedOut": "Every other session of this account was signed out.",
 
   /** Confirmations teach immutable versions and permanent IDs; refusal copy names the rule and remedy without blaming the author. */
   "questions.title": "Questions",

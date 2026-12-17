@@ -33,6 +33,10 @@ export interface RoutePolicy {
   // No role reaches the route: a caller holding every grant in the installation is still
   // refused.
   readonly installationOnly?: true;
+  // The caller is the subject, so no grant decides the act and no workspace is resolved
+  // (`docs/WORKSPACE_ACCESS.md`, section 3). A row here rather than in
+  // {@link GRANT_EXEMPT_ROUTES}, so the audit column still covers it.
+  readonly selfService?: true;
   // The kind of row the route writes, where it writes one: here rather than in the handler
   // so "no path acts without an audit row" is checkable against the route list. A route
   // writing several kinds names the one recording the act; a conditional row still counts.
@@ -216,6 +220,36 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "installation",
     installationOnly: true,
     audit: "approval",
+  },
+  {
+    // The cell named is the one a Site administrator's `/admin/accounts/{id}/reset` takes
+    // to do this to somebody else. `selfService` is what decides these three, so the cell is
+    // never checked: it says who else would need what.
+    method: "POST",
+    path: "/admin/me/sessions/revoke-others",
+    resource: "membership",
+    action: "write",
+    workspace: "installation",
+    selfService: true,
+    audit: "account",
+  },
+  {
+    method: "POST",
+    path: "/admin/me/two-factor/replace",
+    resource: "membership",
+    action: "write",
+    workspace: "installation",
+    selfService: true,
+    audit: "account",
+  },
+  {
+    method: "POST",
+    path: "/admin/me/two-factor/replace/verify",
+    resource: "membership",
+    action: "write",
+    workspace: "installation",
+    selfService: true,
+    audit: "account",
   },
   {
     // Only Site administrator acts take a step-up, so nobody else needs a password oracle on their session.

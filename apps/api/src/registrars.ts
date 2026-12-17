@@ -1,5 +1,6 @@
 import type { RouteGroups } from "./app.js";
 import { registerAccountClaim } from "./features/accounts/claim-route.js";
+import { registerMyAccount } from "./features/accounts/me-route.js";
 import { registerAccounts } from "./features/accounts/route.js";
 import { registerAdminAuthProxy } from "./features/auth/route.js";
 import { registerStepUp } from "./features/auth/step-up.js";
@@ -73,6 +74,8 @@ export const appGroups: RouteGroups = {
     // The only grant write path.
     registerMembership,
     registerAccounts,
+    // Everybody's own account: no grant, no workspace, the caller's account alone.
+    registerMyAccount,
     registerStepUp,
     registerSiteAdministrators,
     registerLinks,

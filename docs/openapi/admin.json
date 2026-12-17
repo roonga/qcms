@@ -5697,6 +5697,53 @@
         ],
         "additionalProperties": false
       },
+      "SessionsRevokedResponse": {
+        "type": "object",
+        "properties": {
+          "signedOut": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "signedOut"
+        ]
+      },
+      "TwoFactorReplaceResponse": {
+        "type": "object",
+        "properties": {
+          "totpURI": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "totpURI"
+        ]
+      },
+      "TwoFactorReplaceVerifiedResponse": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "verified"
+        ]
+      },
+      "TwoFactorReplaceVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      },
       "StepUpResponse": {
         "type": "object",
         "properties": {
@@ -14343,6 +14390,190 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/me/sessions/revoke-others": {
+      "post": {
+        "summary": "Sign out every other session of your own account (admin)",
+        "description": "Deletes every session the calling account holds except the one the request rides on, and writes one site-audit row. It takes no password: ending a session can only narrow what a stolen session reaches, the screen it is on draws a single button, and a route that took one would be an unthrottled password oracle for anybody who already held a session. It reaches no other account.",
+        "tags": [
+          "accounts"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "forms:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many sessions were ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionsRevokedResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/me/two-factor/replace": {
+      "post": {
+        "summary": "Begin replacing your own second factor (admin)",
+        "description": "Mints a replacement authenticator for the calling account and holds its secret beside the live one, under the account's own lock, writing one site-audit row. The enrolled factor is left exactly as it is: the account's authenticator and recovery codes go on working, and nothing about the factor changes until a code from the replacement verifies, so an abandoned replacement leaves the account as it found it. A replacement not proved within fifteen minutes is refused, and asking again simply replaces the one waiting. It takes no password: the BFF proves the password through the vendor's own rate-limited enrolment endpoint before calling this. The response carries the otpauth URI once, for the screen that draws it; no read ever returns a pending secret.",
+        "tags": [
+          "accounts"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "forms:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A replacement is waiting, and its URI is in the response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorReplaceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/me/two-factor/replace/verify": {
+      "post": {
+        "summary": "Finish replacing your own second factor (admin)",
+        "description": "Swaps the replacement a submitted code proves onto the calling account's factor, in one transaction, and spends that code so it cannot also open a sign-in. A code that matches nothing, a replacement that has expired, and a second attempt at one already swapped all change no column, so the factor in use is never disturbed by a failure. New recovery codes are issued after this returns, by the BFF through the vendor's password-gated endpoint, which is why the codes the account already holds keep working until then. Ten attempts an account are allowed for the life of one hold; the refusal is counted in the rate-limit store, so a flood cannot disturb the factor still in use.",
+        "tags": [
+          "accounts"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "forms:write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorReplaceVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The replacement is now the account's second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorReplaceVerifiedResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
             "content": {
               "application/json": {
                 "schema": {

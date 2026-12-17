@@ -1,3 +1,5 @@
+import type { ClaimDisplayHint } from "./claim-hint.js";
+
 /**
  * 256 bits, so a link cannot be guessed. The token exists in the message and in the
  * person's browser; `control.sign_in_links` keeps only its digest.
@@ -22,7 +24,16 @@ export async function signInTokenHash(token: string): Promise<string> {
   return toHex(new Uint8Array(digest));
 }
 
-/** The path and query the message carries, resolved against the admin origin by `adminLink`. */
-export function claimPathFor(token: string): string {
-  return `${CLAIM_PATH}?token=${encodeURIComponent(token)}`;
+/**
+ * The path and query the message carries, resolved against the admin origin by `adminLink`.
+ * The hint lets the screen draw the right form without asking a server anything about the
+ * token, so an unknown, tampered, spent or expired one is still discovered only at submit.
+ */
+export function claimPathFor(token: string, hint?: ClaimDisplayHint): string {
+  const query = new URLSearchParams({ token });
+  if (hint !== undefined) {
+    query.set("purpose", hint.purpose);
+    query.set("use", hint.passwordUse);
+  }
+  return `${CLAIM_PATH}?${query.toString()}`;
 }

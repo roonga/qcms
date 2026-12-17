@@ -1,15 +1,18 @@
 import {
   boundAccountTransaction,
+  holdsAccountPassword,
   issueSignInLink,
   lockAccount,
   recordSignInLinkDelivery,
   tryLockAccount,
+  wasSentResetOrReactivationLink,
 } from "@roonga/qcms-db";
 import type { Executor } from "@roonga/qcms-db";
 
 import type { Deps } from "../../deps.js";
 import { adminLink, SIGN_IN_LINK_TTL_HOURS, type SignInLinkPurpose } from "../email/templates.js";
 import { signInLinkMessage } from "../email/templates.js";
+import { passwordUseFor } from "./claim-hint.js";
 import { claimPathFor, mintSignInToken, signInTokenHash } from "./tokens.js";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -38,7 +41,11 @@ export async function issueAndSendSignInLink(
   const now = deps.clock.now();
   const token = mintSignInToken();
   const tokenHash = await signInTokenHash(token);
-  const { issued: link, purpose } = await exec.transaction(async (tx) => {
+  const {
+    issued: link,
+    purpose,
+    passwordUse,
+  } = await exec.transaction(async (tx) => {
     await boundAccountTransaction(tx);
     if (busy === undefined) await lockAccount(tx, input.userId);
     else if (!(await tryLockAccount(tx, input.userId))) throw busy();
@@ -54,14 +61,24 @@ export async function issueAndSendSignInLink(
       issuedBy,
       now,
     });
-    return { issued, purpose };
+    // Resolved here, under the same lock that writes the link, so the hint the message
+    // carries is the account as this link was issued against it. Any later change issues a
+    // link of its own, which supersedes this one.
+    const passwordUse = passwordUseFor(purpose, {
+      holdsPassword: await holdsAccountPassword(tx, input.userId),
+      wasReset: await wasSentResetOrReactivationLink(tx, input.userId),
+    });
+    return { issued, purpose, passwordUse };
   });
 
   const result = await deps.mailer.send(
     signInLinkMessage(
       input.email,
       purpose,
-      adminLink(deps.config.mail.linkBaseUrl, claimPathFor(token)),
+      adminLink(
+        deps.config.mail.linkBaseUrl,
+        claimPathFor(token, passwordUse === undefined ? undefined : { purpose, passwordUse }),
+      ),
     ),
   );
   const delivery: SignInLinkDeliveryOutcome = result.ok ? "sent" : "undeliverable";

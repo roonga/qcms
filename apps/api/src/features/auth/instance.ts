@@ -28,7 +28,8 @@ import type { Logger } from "../../logger.js";
 import { constantTimeEqual } from "../../middleware/internal-token.js";
 import { accessControl, roles } from "../membership/policy.js";
 import { pluginWriteBackstop } from "./plugin-write-backstop.js";
-import { spendTotpCode, type SecretConfig } from "./totp.js";
+import { generateRecoveryCodes } from "./recovery-codes.js";
+import { spendTotpCode, TOTP_ISSUER, type SecretConfig } from "./totp.js";
 
 /** Add an absolute session cap because the vendor's idle window can be renewed indefinitely. */
 
@@ -492,7 +493,7 @@ export function createAdminAuth(input: AdminAuthInput) {
     },
     plugins: [
       twoFactor({
-        issuer: "QCMS",
+        issuer: TOTP_ISSUER,
         // Require factor verification before enabling it; provisioning a secret alone does not prove the operator
         // can use it.
         skipVerificationOnEnable: false,
@@ -500,6 +501,10 @@ export function createAdminAuth(input: AdminAuthInput) {
           // Pin encrypted recovery-code storage so a vendor default change cannot weaken key protection.
           // `dist/plugins/two-factor/index.mjs:25-27` <!-- expect: storeBackupCodes: "encrypted" -->
           storeBackupCodes: "encrypted",
+          // Verification is an exact string match, so the vendor's mixed-case alphabet would
+          // refuse a correctly read code.
+          // `dist/plugins/two-factor/backup-codes/index.mjs:27` <!-- expect: options?.customBackupCodesGenerate ? options.customBackupCodesGenerate() -->
+          customBackupCodesGenerate: generateRecoveryCodes,
         },
       }),
       // The breach lookup sends only five SHA-1 hex characters and fails closed; offline deployments must disable

@@ -15,17 +15,19 @@ const EN: Readonly<Record<SignInLinkPurpose, SignInLinkCopy>> = {
   "account-created": {
     subject: "Your QCMS account",
     intro: "An account has been created for you on QCMS.",
-    action: "Sign in to set your password and set up two-step verification",
+    action: "Sign in to set your password and enrol a second factor",
   },
   reactivated: {
     subject: "Your QCMS account has been reactivated",
     intro: "Your QCMS account has been reactivated.",
-    action: "Sign in to set a new password and set up two-step verification",
+    action: "Sign in to set a new password and enrol a second factor again",
   },
+  // A reset takes the password, the second factor or both, and the message cannot say
+  // which without naming what is still live on the account.
   reset: {
     subject: "Sign in to QCMS again",
     intro: "Your QCMS sign-in has been reset.",
-    action: "Sign in to finish setting up your account",
+    action: "Sign in to finish resetting your sign-in",
   },
 };
 

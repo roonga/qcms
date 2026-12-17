@@ -155,7 +155,10 @@ test.describe.serial("conditional form journey", () => {
 
     await expect(page).toHaveURL(/\/two-factor\/enroll$/);
 
-    const setupKey = await page.getByLabel(/Setup key/).inputValue();
+    // The screen shows the key grouped in fours for reading, so the spaces come out again
+    // before it is used as a secret.
+    const shown = await page.getByTestId("qcms-setup-key").innerText();
+    const setupKey = shown.replaceAll(" ", "");
     await page.getByLabel(/Six-digit code/).fill(await generate({ secret: setupKey }));
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);

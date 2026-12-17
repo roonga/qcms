@@ -433,6 +433,19 @@ function stopLoopbackForwarding() {
 }
 
 /**
+ * The path, never the password: a terminal buffer, a captured gate log and a workflow log are
+ * all places a live administrator password should not come to rest. The 0600 file is the one
+ * copy, and the spec reads it. It takes the credentials it must not print, so a test can hold
+ * it to that (issue 1088, A24).
+ *
+ * @param {{ path: string, credentials: { email: string, password: string } }} written
+ * @returns {string}
+ */
+export function credentialsAnnouncement(written) {
+  return `E2E admin credentials written to ${written.path}\n`;
+}
+
+/**
  * Not exported: `createInitialAdmin` is the sole door and closes once an account exists.
  *
  * @returns {{ email: string, password: string }}
@@ -455,13 +468,7 @@ function bootstrapAdmin() {
       `compose-e2e: the stack already had an administrator after down --volumes (${outcome}); ` +
         "the spec's credentials would not open it",
     );
-  // Suppressed on CI: the workflow log of a public repository is a public log, and the
-  // spec reads the credentials file rather than this output.
-  if (process.env.CI === undefined || process.env.CI === "")
-    process.stdout.write(
-      `E2E admin: ${credentials.email}\nE2E password: ${credentials.password}\n`,
-    );
-  else process.stdout.write(`E2E admin credentials written to ${credentialsPath}\n`);
+  process.stdout.write(credentialsAnnouncement({ path: credentialsPath, credentials }));
   return credentials;
 }
 

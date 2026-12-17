@@ -2,7 +2,12 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
-import { createTestAdmin, signInLinkFor, uniqueAdminEmail } from "./support/admin-account.js";
+import {
+  claimLinkFor,
+  createTestAdmin,
+  signInLinkFor,
+  uniqueAdminEmail,
+} from "./support/admin-account.js";
 import { fillStable, readSetupKey, submitTotp } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 
@@ -136,6 +141,32 @@ test("the spent link is refused on a second use", async ({ page }) => {
     page.getByRole("button", { name: "Continue" }).click(),
   ]);
   await expectRefusedLink(page);
+});
+
+test("a factor-only reset asks for the password the account kept, once", async ({ page }) => {
+  // Its own account: a reset returns one to unclaimed, which would take the shared account
+  // out from under the tests that follow. The path is the one the message carries, hint and
+  // all, so the screen reads its form from the link rather than from any server.
+  const email = uniqueAdminEmail("claimreset");
+  await createTestAdmin(email);
+  const { claimPath } = await claimLinkFor(email, { purpose: "reset" });
+  await page.goto(claimPath);
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Set up your second factor again" }),
+  ).toBeVisible();
+  await expect(field(page, "Your current password")).toBeVisible();
+  await expect(field(page, "Password")).toHaveCount(0);
+  await expect(field(page, "Confirm password")).toHaveCount(0);
+
+  // A wrong password spends the link, so the remedy named is a resend rather than a retry.
+  await fillStable(field(page, "Your current password"), `${CHOSEN_PASSWORD}-not-it`);
+  await Promise.all([
+    page.waitForURL(/\/claim\?passwordIncorrect=1$/),
+    page.getByRole("button", { name: "Continue" }).click(),
+  ]);
+  await expect(alertText(page)).toContainText("the link has now been used");
+  await expect(alertText(page)).toContainText("Ask a Site administrator to send you a new one.");
 });
 
 test("the claimed account signs in with the password it chose", async ({ page }) => {

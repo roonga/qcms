@@ -133,6 +133,23 @@ export async function revokeAccountSessions(
     );
 }
 
+/**
+ * The self-service "sign out other sessions": every session but the caller's own, named by
+ * its row id rather than its token, so no handler has to hold a session token to call it.
+ * The count is what the screen reports back.
+ */
+export async function revokeOtherAccountSessions(
+  exec: Executor,
+  userId: string,
+  keepSessionId: string,
+): Promise<number> {
+  const gone = await exec
+    .delete(authSession)
+    .where(and(eq(authSession.userId, userId), ne(authSession.id, keepSessionId)))
+    .returning({ id: authSession.id });
+  return gone.length;
+}
+
 /** The `user.role` value of a Site administrator; an account holds nothing by default. */
 export const SITE_ADMINISTRATOR_ROLE = "admin";
 

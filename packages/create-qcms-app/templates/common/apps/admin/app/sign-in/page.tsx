@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 
 import { AuthScreen } from "@/components/auth-screen";
 import { ClearStoredConversation } from "@/components/clear-conversation";
-import { Button, TextField } from "@/components/kit";
+import { SignInForm } from "@/components/sign-in-form";
 import { authFailureMessage } from "@/lib/auth-failure-message";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
 import { currentAdminSession, SHELL_HOME_PATH } from "@/lib/server/session";
 
-/* Use a native POST so credentials do not pass through client JavaScript. */
+/* The form submits in place, so a refusal keeps the address typed into it. It is still a
+   real `method="post"` form, which is what a submit made before hydration reaches. */
 
 export function generateMetadata(): Metadata {
   return pageMetadata(t("action.signIn"));
@@ -33,29 +34,17 @@ export default async function SignInPage({
       : "";
 
   return (
-    <AuthScreen title={t("signIn.title")} error={error}>
+    <AuthScreen title={t("signIn.title")}>
       <ClearStoredConversation />
-      <form method="post" action="/sign-in/submit" className="flex flex-col gap-4">
-        <TextField
-          name="email"
-          type="email"
-          label={t("signIn.email")}
-          autoComplete="username"
-          defaultValue={typeof params.email === "string" ? params.email : ""}
-          isRequired
-        />
-        <TextField
-          name="password"
-          type="password"
-          label={t("signIn.password")}
-          autoComplete="current-password"
-          defaultValue={password}
-          isRequired
-        />
-        <Button type="submit" variant="primary" size="md">
-          {t("action.signIn")}
-        </Button>
-      </form>
+      <SignInForm
+        action="/sign-in/submit"
+        serverError={error}
+        emailLabel={t("signIn.email")}
+        passwordLabel={t("signIn.password")}
+        submitLabel={t("action.signIn")}
+        defaultEmail={typeof params.email === "string" ? params.email : ""}
+        defaultPassword={password}
+      />
     </AuthScreen>
   );
 }

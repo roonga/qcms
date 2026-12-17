@@ -35,4 +35,9 @@ describe("the recovery-code panel", () => {
   it("has a failure sentence that tells the operator what to do instead", () => {
     expect(t("recovery.copyFailed")).toContain("Select the codes above");
   });
+
+  it("shows a code of the issued length in groups, so it can be read back", () => {
+    const grouped = renderToStaticMarkup(<RecoveryCodes codes={["ABCDEFGHJKMN"]} />);
+    expect(grouped).toContain("<li>ABCD EFGH JKMN</li>");
+  });
 });

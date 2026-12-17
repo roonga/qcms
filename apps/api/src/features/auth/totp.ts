@@ -3,8 +3,11 @@ import { acceptTotpStep, authTwoFactor, type Executor } from "@roonga/qcms-db";
 import { symmetricDecrypt } from "better-auth/crypto";
 import { and, eq } from "drizzle-orm";
 
-const TOTP_PERIOD_S = 30;
-const TOTP_DIGITS = 6;
+/** The label an authenticator files the account under, in the URI and in the vendor's own. */
+export const TOTP_ISSUER = "QCMS";
+
+export const TOTP_PERIOD_S = 30;
+export const TOTP_DIGITS = 6;
 const TOTP_WINDOW = 1;
 
 /** The vendor's key set that decrypts an enrolled secret. */
@@ -25,9 +28,14 @@ async function hotp(key: CryptoKey, counter: number): Promise<string> {
 
 /**
  * RFC 6238 over the secret the vendor enrolled, with the vendor's period, digits and window:
- * the newest time step `code` matches, or `undefined`.
+ * the newest time step `code` matches, or `undefined`. Exported for the replacement path,
+ * which holds a secret of its own to match rather than reading the enrolled one.
  */
-async function matchedStep(secret: string, code: string, now: Date): Promise<number | undefined> {
+export async function matchedStep(
+  secret: string,
+  code: string,
+  now: Date,
+): Promise<number | undefined> {
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),

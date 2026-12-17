@@ -1949,6 +1949,9 @@ const UNMOUNTED_ROUTES = [
   "POST /admin/forms/{id}/draft/proposed/card",
 ] as const;
 
+/** Answered by the session itself, so no grant is consulted and none would admit them. */
+const SELF_SERVICE_ROWS = ROUTE_POLICIES.filter((row) => row.selfService === true);
+
 const ADMINISTRATIVE_ROWS = ROUTE_POLICIES.filter(
   (row) => row.workspace === "path" && ADMINISTRATIVE_RESOURCES.has(row.resource),
 );
@@ -1971,9 +1974,14 @@ function errorCodeOf(text: string): string {
   }
 }
 
-describe("the three by-route sweeps between them reach every row of the route table", () => {
+describe("the four by-route sweeps between them reach every row of the route table", () => {
   it("leaves exactly the narrowed workspace list and the unmounted assist routes", () => {
-    const swept = new Set([...ADMINISTRATIVE_ROWS, ...SITE_ROWS, ...DATA_ROWS]);
+    const swept = new Set([
+      ...ADMINISTRATIVE_ROWS,
+      ...SITE_ROWS,
+      ...DATA_ROWS,
+      ...SELF_SERVICE_ROWS,
+    ]);
     const remainder = ROUTE_POLICIES.filter((row) => !swept.has(row)).map(
       (row) => `${row.method} ${row.path}`,
     );
@@ -1983,6 +1991,61 @@ describe("the three by-route sweeps between them reach every row of the route ta
     const expected = ["GET /admin/workspaces", ...UNMOUNTED_ROUTES];
     expected.sort();
     expect(remainder).toStrictEqual(expected);
+  });
+});
+
+/**
+ * The self-service column, by route: an act on the caller's own sign-in is answered by the
+ * session and nothing else, so it admits an account holding no grant anywhere and still
+ * refuses a request carrying no session at all.
+ */
+describe("every self-service act answers the session and refuses without one", () => {
+  let ownToken: string;
+
+  beforeAll(async () => {
+    // In no workspace and holding no grant: the actor every other column is blank for.
+    const own = await seedAdminSession(testDb.db, { label: "self-service", membership: false });
+    ownToken = own.token;
+  });
+
+  it("is the three acts on an account's own sign-in and nothing else", () => {
+    expect(SELF_SERVICE_ROWS.map((row) => `${row.method} ${row.path}`).sort()).toStrictEqual([
+      "POST /admin/me/sessions/revoke-others",
+      "POST /admin/me/two-factor/replace",
+      "POST /admin/me/two-factor/replace/verify",
+    ]);
+  });
+
+  it("refuses every one of them to a request carrying no session", async () => {
+    for (const row of SELF_SERVICE_ROWS) {
+      const res = await all.app.request(row.path, {
+        method: row.method,
+        headers: { [INTERNAL_TOKEN_HEADER]: internalToken, "content-type": "application/json" },
+        body: "{}",
+      });
+      expect(res.status, `${row.method} ${row.path} with no session`).toBe(401);
+      expectNoPayload(await res.text());
+    }
+  });
+
+  it("admits an account that holds no grant at all, which is what the flag is for", async () => {
+    for (const row of SELF_SERVICE_ROWS) {
+      const res = await all.app.request(row.path, {
+        method: row.method,
+        headers: {
+          [INTERNAL_TOKEN_HEADER]: internalToken,
+          [ADMIN_SESSION_HEADER]: ownToken,
+          "content-type": "application/json",
+        },
+        body: "{}",
+      });
+      const code = errorCodeOf(await res.text());
+      expect(res.status, `${row.method} ${row.path} for its own account`).not.toBe(401);
+      expect(code, `${row.method} ${row.path} for its own account`).not.toBe(GRANT_REFUSAL);
+      expect(code, `${row.method} ${row.path} for its own account`).not.toBe(
+        "ROUTE_NOT_AUTHORIZED",
+      );
+    }
   });
 });
 

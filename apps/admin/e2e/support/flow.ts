@@ -40,8 +40,10 @@ export async function submitSignIn(page: Page, email: string): Promise<void> {
 }
 
 // Read within the enrollment flow: each unconfirmed sign-in provisions a fresh secret.
+/** The screen groups the key in fours for reading; the key itself carries no spaces. */
 export async function readSetupKey(page: Page): Promise<string> {
-  return page.getByLabel(/Setup key/).inputValue();
+  const shown = await page.getByTestId("qcms-setup-key").innerText();
+  return shown.replaceAll(" ", "");
 }
 
 const TOTP_PERIOD_MS = 30_000;
@@ -73,6 +75,20 @@ export async function freshTotpCode(secret: string): Promise<string> {
 
 export async function submitTotp(page: Page, secret: string): Promise<void> {
   await fillStable(page.getByLabel(/Six-digit code/), await freshTotpCode(secret));
+  await page.getByRole("button", { name: "Verify" }).click();
+}
+
+/**
+ * A replacement's verify carries the password as well: it is what the new recovery codes are
+ * issued against once the swap is done.
+ */
+export async function submitReplacementTotp(
+  page: Page,
+  secret: string,
+  password: string,
+): Promise<void> {
+  await fillStable(page.getByLabel(/Six-digit code/), await freshTotpCode(secret));
+  await fillStable(page.getByLabel("Your password"), password);
   await page.getByRole("button", { name: "Verify" }).click();
 }
 
@@ -149,6 +165,16 @@ export async function enrollNewAdmin(
   email: string,
   landing: RegExp = DEFAULT_LANDING,
 ): Promise<string> {
+  const { secret } = await enrollNewAdminReadingCodes(page, email, landing);
+  return secret;
+}
+
+/** As {@link enrollNewAdmin}, and reads the codes off the screen before they are dismissed. */
+export async function enrollNewAdminReadingCodes(
+  page: Page,
+  email: string,
+  landing: RegExp = DEFAULT_LANDING,
+): Promise<{ readonly secret: string; readonly codes: string[] }> {
   await submitSignIn(page, email);
   await expect(page).toHaveURL(/\/two-factor\/enroll$/);
   // The URL can commit before the enrollment DOM is ready for the secret read.
@@ -157,9 +183,15 @@ export async function enrollNewAdmin(
   accountOfSecret.set(secret, email);
   await submitTotp(page, secret);
   await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
+  const codes = await recoveryCodesOnScreen(page);
   await page.getByRole("button", { name: "I have saved these codes" }).click();
   await page.waitForURL(landing);
-  return secret;
+  return { secret, codes };
+}
+
+/** The codes the recovery-codes screen is showing, as they are printed. */
+export function recoveryCodesOnScreen(page: Page): Promise<string[]> {
+  return page.getByRole("list", { name: "Recovery codes" }).getByRole("listitem").allInnerTexts();
 }
 
 // Poll after unmounting actions: focus restoration happens in an effect. Return the actual target for diagnostics.
