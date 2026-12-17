@@ -87,13 +87,25 @@ test("a submit refused for the group's count carries a notice, without scripting
   await submitStep(page);
   await expect(page.getByLabel("Depot name")).toHaveValue("Northern depot");
 
+  let asked = 0;
   for (let round = 0; round < 3; round += 1) {
     const served = page.waitForResponse(
       (response) => response.request().isNavigationRequest() && response.status() === 200,
     );
     await page.locator('[data-qcms-repeat-action="remove"]').first().click();
     await served;
+    const confirm = page.locator('[data-qcms-repeat-action="confirm-remove"]');
+    if ((await confirm.count()) > 0) {
+      asked += 1;
+      const confirmed = page.waitForResponse(
+        (response) => response.request().isNavigationRequest() && response.status() === 200,
+      );
+      await confirm.click();
+      await confirmed;
+    }
   }
+  // Only the instance holding the saved plate asks first.
+  expect(asked).toBe(1);
   await expect(card(page)).toHaveCount(0);
 
   await submitStep(page);

@@ -216,9 +216,11 @@ test("a count refusal on the rendered paginated step stays on the view holding A
   }
   await expect(page.getByTestId("primary-action")).toHaveText("Submit");
 
-  // Removing the rendered instance takes the group below its floor of three.
+  // Removing the rendered instance takes the group below its floor of three; it holds an
+  // answer, so Remove asks first.
   const removed = rosterPosted(page);
   await page.locator('[data-qcms-repeat-action="remove"]').first().click();
+  await page.locator('[role="alertdialog"] [data-qcms-repeat-action="confirm-remove"]').click();
   expect((await removed).status()).toBe(200);
 
   // Walk to the LAST remaining view, so the page being read is provably one past its
@@ -306,11 +308,14 @@ test.describe("without scripting", () => {
     await page.goto(`${new URL(page.url()).pathname}?step=0`);
     await served;
     await expect(page.getByRole("heading", { name: "Vehicle 1" })).toBeVisible();
-    const removed = page.waitForResponse(
-      (response) => response.request().isNavigationRequest() && response.status() === 200,
-    );
-    await page.locator('[data-qcms-repeat-action="remove"]').first().click();
-    await removed;
+    // The saved plate makes Remove ask first.
+    for (const action of ["remove", "confirm-remove"]) {
+      const served = page.waitForResponse(
+        (response) => response.request().isNavigationRequest() && response.status() === 200,
+      );
+      await page.locator(`[data-qcms-repeat-action="${action}"]`).first().click();
+      await served;
+    }
     await expect(card(page)).toHaveCount(0);
 
     // Forward to the last step and submit from there, so the refusal names a step the

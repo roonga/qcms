@@ -7,6 +7,7 @@ import {
   KS,
   answerPosted,
   blurActive,
+  chooseFromSelect,
   chooseRadio,
   clearText,
   commitCheckboxGroup,
@@ -219,6 +220,63 @@ test("unchecking one of several options is an answer, not a clear", async ({ pag
     { questionId: "q_optional_cover", value: ["opt_windscreen"], status: 200 },
   ]);
   expectNoRejectedPosts(log);
+});
+
+test("an optional Select clears through its Clear button and posts a retraction", async ({
+  page,
+}) => {
+  const { kitchenSinkSlug, databaseUrl } = readFixtures();
+  const log = watchAnswerPosts(page);
+
+  await startKitchenSink(page, kitchenSinkSlug);
+  const sessionId = sessionIdOf(page.url());
+  await fillText(page, KS.fullName, "Ada Lovelace");
+  await enterDate(page, "05171990");
+  await continueStep(page);
+  await chooseRadio(page, "No");
+  await toggleOption(page, "Breakdown");
+  await commitCheckboxGroup(page);
+  await continueStep(page);
+  await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
+
+  await chooseFromSelect(page, "q_body_type", "Wagon");
+  // Required: the no-JS fallback refuses a blank one, so there is no clear to offer here.
+  await expect(
+    page.locator('[data-qcms-field="q_body_type"] [data-qcms-select-clear]'),
+  ).toHaveCount(0);
+
+  await chooseFromSelect(page, "q_overnight_parking", "Carport");
+  const clear = page.getByRole("button", { name: `Clear answer: ${KS.overnightParking}` });
+  await expect(clear).toHaveText("Clear answer");
+  const retracted = answerPosted(page);
+  await clear.click();
+  await retracted;
+
+  expect(postsFor(log, "q_overnight_parking")).toEqual([
+    { questionId: "q_overnight_parking", value: "opt_carport", status: 200 },
+    { questionId: "q_overnight_parking", value: null, status: 200 },
+  ]);
+  const trigger = page.locator(
+    '[data-qcms-field="q_overnight_parking"] button[aria-haspopup="listbox"]',
+  );
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toContainText("Select an option");
+  await expect(clear).toHaveCount(0);
+  expectNoRejectedPosts(log);
+
+  const db = await openDb(databaseUrl);
+  try {
+    expect((await db.latestAnswers(sessionId)).has("q_overnight_parking")).toBe(false);
+    const rows = (await db.answerRows(sessionId)).filter(
+      (r) => r.questionId === "q_overnight_parking",
+    );
+    expect(rows.map((r) => [r.value, r.retracted])).toEqual([
+      ["opt_carport", false],
+      [null, true],
+    ]);
+  } finally {
+    await db.close();
+  }
 });
 
 test("a discrete choice has no clear path: it can be changed, never emptied", async ({ page }) => {

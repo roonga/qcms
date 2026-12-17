@@ -60,6 +60,14 @@ required question cannot be CLEARED without scripting" bullet below is unchanged
 than amended. An emptied required field on an Add post is neither stored nor retracted, and
 `apps/portal/e2e/no-js-repeat.pw.ts` asserts exactly that against the ledger.
 
+**Removing an instance that holds answers asks first, on both paths** (issue #1083). With
+scripting an `alertdialog` asks; without it the Remove post re-renders the step with the
+question and a Cancel and Remove pair in place of the Remove, both `__qop` submits with
+`formnovalidate`. The asking post and the Cancel post read the step but apply no roster operation and commit no answer; the
+confirm post is the ordinary remove. "Holds answers" is read from the posted values, so an
+instance filled in the same visit counts. An empty instance is removed at once
+(`apps/portal/e2e/repeat-remove-confirm.pw.ts`).
+
 **The table presentation rides the same mechanism, unchanged** (task 077, ADR-43). A
 `table`-presented group draws its instances as rows of a native `<table>` and its member
 questions as columns, and a row's Remove is the same `__qop` submit button on the same form:
@@ -269,16 +277,14 @@ one is pinned at the transport instead: `packages/ui/src/clear-paths.test.tsx` f
 bytes the emptied control posts, `apps/portal/lib/server/step-form.test.ts` for the
 `null` they decode to.
 
-**The single choice's clear exists only on this path, and that is a real asymmetry.** A
-chosen radio or a chosen option in the vendored `Select` cannot be deselected: react-aria
-emits no change for any gesture a respondent might reach for, and the trigger has no
-clear affordance (`apps/portal/e2e/clear-paths.pw.ts`). The native fallback's
-empty-valued placeholder option CAN be returned to, so with scripting off an answered
-optional single choice can go back to unanswered, and with scripting on it cannot. The
-gesture is safe in both directions - it reaches the API as the same ADR-33 retraction
-every other cleared field produces - and the asymmetry is recorded here rather than
-resolved: making the scripted control clearable is a control-design change, not a no-JS
-one.
+**The single choice clears on both paths, and only when optional** (Code Owner ruling,
+issue #993). The native fallback's empty-valued placeholder option can be returned to;
+with scripting on, an answered optional `Select` shows a Clear button beside the vendored
+control, which cannot deselect. Both reach the API as the same ADR-33 retraction
+(`apps/portal/e2e/clear-paths.pw.ts`, `apps/portal/e2e/no-js-select.pw.ts`). A required
+single choice offers no clear with scripting, because the fallback's browser refuses a blank
+required select and the two paths agree. A chosen radio still has no clear gesture on
+either path. The placeholder and the button's words come from the portal catalog.
 
 ## Rule evaluation
 

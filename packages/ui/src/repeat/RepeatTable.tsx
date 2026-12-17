@@ -60,6 +60,12 @@ export function RepeatTable({
                 className={cellClass(column.numeric, "qcms-repeat-table__colhead")}
               >
                 {column.label}
+                {column.required === true ? (
+                  <span aria-hidden="true" className="qcms-repeat-table__required">
+                    {" "}
+                    *
+                  </span>
+                ) : null}
                 {column.description === undefined ? null : (
                   // Each input keeps its own `aria-describedby`, so this is a
                   // visible home for the hint rather than its only encoding.

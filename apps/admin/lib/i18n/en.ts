@@ -596,6 +596,13 @@ export const messages = {
   "preview.island.mode.light": "Light",
   "preview.island.mode.dark": "Dark",
   "preview.island.mode.hc": "High contrast",
+  // The respondent's own control chrome inside a preview, kept word for word with the portal.
+  "preview.respondent.selectPlaceholder": "Select an option",
+  "preview.respondent.selectClear": "Clear answer",
+  "preview.respondent.selectClearNamed": "Clear answer: {label}",
+  "preview.respondent.removeConfirm": "Remove {label} and its answers?",
+  "preview.respondent.removeConfirmAction": "Remove",
+  "preview.respondent.removeCancel": "Cancel",
 
   "questions.detail.versions": "Versions",
   "questions.detail.version": "Version {version}",

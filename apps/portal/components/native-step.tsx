@@ -14,6 +14,7 @@ import {
 } from "@/lib/repeat";
 import { missingOnStep, requiredFieldErrors, stepSummaryEntries } from "@/lib/error-summary";
 import { t } from "@/lib/i18n/en";
+import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { mergeStepValues } from "@/lib/step-values";
 import { buttonClass } from "@/lib/ui";
 import { authorMessageFor } from "@/lib/validation-message";
@@ -218,6 +219,7 @@ export function NativeStep({
             locale={locale}
             today={initial.today}
             specVersion={initial.a2uiSpecVersion}
+            messages={RENDERER_MESSAGES}
             nativeSubmit={{
               action,
               submitLabel,
@@ -234,6 +236,9 @@ export function NativeStep({
               ...viewProp,
               ...(rosterState.autofocusId !== undefined
                 ? { autofocusId: rosterState.autofocusId }
+                : {}),
+              ...(rosterState.pendingRemoveId !== undefined
+                ? { pendingRemoveId: rosterState.pendingRemoveId }
                 : {}),
             }}
           />

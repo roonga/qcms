@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext } from "react";
 
 import type { NativeFormAction } from "./native-submit.ts";
+import { DEFAULT_RENDERER_MESSAGES, type RendererMessages } from "./renderer-messages.ts";
 
 /**
  * Mirror canonical answer encodings structurally to keep the client bundle kernel-free.
@@ -34,6 +35,7 @@ export interface QcmsFieldContextValue {
   readonly native: boolean;
   /** The server's calendar day, `YYYY-MM-DD`, as the step response carried it (ADR-45). */
   readonly today?: string;
+  readonly messages?: RendererMessages;
 }
 
 /**
@@ -101,6 +103,10 @@ export function useQcmsToday(): string | undefined {
     throw new Error("A2UI field components must be rendered inside <A2UIStepRenderer>.");
   }
   return ctx.today;
+}
+
+export function useQcmsMessages(): RendererMessages {
+  return useContext(QcmsFieldContext)?.messages ?? DEFAULT_RENDERER_MESSAGES;
 }
 
 export function useQcmsNativeSubmit(): boolean {

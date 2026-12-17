@@ -25,6 +25,11 @@ export interface QcmsRepeatContextValue {
    * the flush algorithm skips `autofocus` when the document has a fragment target.
    */
   readonly autofocusId?: string;
+  /**
+   * Without scripting, the instance whose Remove asked to confirm: it renders the
+   * question and a confirm and cancel pair in place of its Remove.
+   */
+  readonly pendingRemoveId?: string;
 }
 
 const EMPTY: QcmsRepeatContextValue = Object.freeze({});

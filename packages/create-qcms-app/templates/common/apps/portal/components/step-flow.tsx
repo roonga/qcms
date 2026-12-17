@@ -47,6 +47,7 @@ import {
   type RefusalOutcome,
 } from "@/lib/flow-outcome";
 import { t } from "@/lib/i18n/en";
+import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { buttonClass } from "@/lib/ui";
 import {
   authorMessageFor,
@@ -1119,6 +1120,7 @@ export function StepFlow({
               locale={locale}
               today={snapshot.today}
               specVersion={snapshot.a2uiSpecVersion}
+              messages={RENDERER_MESSAGES}
             />
           </div>
         ) : (

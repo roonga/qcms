@@ -13,6 +13,7 @@ import { QcmsFieldContext } from "./field-context.tsx";
 import { withDemotedHeadings } from "./heading-demotion.ts";
 import { isoDateLocale, withNativeSubmit, type NativeSubmitOptions } from "./native-submit.ts";
 import { registryForSpecVersion } from "./registry.tsx";
+import { DEFAULT_RENDERER_MESSAGES, type RendererMessages } from "./renderer-messages.ts";
 import { QcmsRepeatContext, type QcmsRepeatContextValue } from "./repeat/repeat-context.tsx";
 import { expandRepeatGroups, type RepeatExpansion } from "./repeat/repeat-expand.ts";
 
@@ -51,6 +52,8 @@ export interface A2UIStepRendererProps {
    * renders its chrome and no instance, which is what an admin version view shows.
    */
   readonly repeat?: RepeatExpansion & QcmsRepeatContextValue;
+  /** The host catalog's wording for renderer chrome; English when absent. */
+  readonly messages?: Partial<RendererMessages>;
 }
 
 const NO_VALUES: A2UIValues = Object.freeze({});
@@ -74,6 +77,7 @@ export function A2UIStepRenderer({
   nativeSubmit,
   headingLevelOffset = 0,
   repeat,
+  messages: hostMessages,
 }: A2UIStepRendererProps) {
   const registry = registryForSpecVersion(specVersion);
   // A date answer is an ISO day, so a locale whose default calendar differs must not
@@ -84,6 +88,10 @@ export function A2UIStepRenderer({
   // serialisable data, so a Server Action cannot ride there.
   const formAction = nativeSubmit?.formAction;
   const formHiddenFields = nativeSubmit?.hiddenFields;
+  const messages = useMemo<RendererMessages>(
+    () => ({ ...DEFAULT_RENDERER_MESSAGES, ...hostMessages }),
+    [hostMessages],
+  );
   const ctx = useMemo<QcmsFieldContextValue>(
     () => ({
       values,
@@ -92,11 +100,23 @@ export function A2UIStepRenderer({
       onBlur,
       locale,
       native,
+      messages,
       ...(today !== undefined ? { today } : {}),
       ...(formAction !== undefined ? { formAction } : {}),
       ...(formHiddenFields !== undefined ? { formHiddenFields } : {}),
     }),
-    [values, errors, onChange, onBlur, locale, native, today, formAction, formHiddenFields],
+    [
+      values,
+      errors,
+      onChange,
+      onBlur,
+      locale,
+      native,
+      messages,
+      today,
+      formAction,
+      formHiddenFields,
+    ],
   );
   // Render-time only (ADR-18). Order is load-bearing: the group label the expansion
   // emits must be in the tree before demotion, and demotion must see only the compiled
@@ -114,8 +134,16 @@ export function A2UIStepRenderer({
       ...(repeat?.busyGroupId !== undefined ? { busyGroupId: repeat.busyGroupId } : {}),
       // Omitting this loses the no-JS focus landing silently.
       ...(repeat?.autofocusId !== undefined ? { autofocusId: repeat.autofocusId } : {}),
+      ...(repeat?.pendingRemoveId !== undefined ? { pendingRemoveId: repeat.pendingRemoveId } : {}),
     }),
-    [repeat?.onAdd, repeat?.onRemove, repeat?.status, repeat?.busyGroupId, repeat?.autofocusId],
+    [
+      repeat?.onAdd,
+      repeat?.onRemove,
+      repeat?.status,
+      repeat?.busyGroupId,
+      repeat?.autofocusId,
+      repeat?.pendingRemoveId,
+    ],
   );
   return (
     <I18nProvider locale={locale}>

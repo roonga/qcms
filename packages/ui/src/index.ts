@@ -12,6 +12,9 @@ export type { NativeFieldKind, NativeFormAction, NativeSubmitOptions } from "./n
 
 export { withDemotedHeadings } from "./heading-demotion.ts";
 
+export { DEFAULT_RENDERER_MESSAGES } from "./renderer-messages.ts";
+export type { RendererMessages } from "./renderer-messages.ts";
+
 export {
   QcmsFieldContext,
   useQcmsField,
@@ -132,13 +135,16 @@ export {
   REPEAT_INSTANCE_NODE_TYPE,
   ROSTER_OPS,
   ROSTER_OP_FIELD,
+  instanceHoldsAnswers,
   instanceLabelFor,
   parseRosterOpValue,
   qualifiedFieldName,
+  removeButtonId,
+  removeCancelId,
   removeLabelFor,
   rosterOpValue,
 } from "./repeat/repeat-node.ts";
-export type { RosterOp, RosterOpRequest } from "./repeat/repeat-node.ts";
+export type { RemoveStage, RosterOp, RosterOpRequest } from "./repeat/repeat-node.ts";
 /**
  * `REPEAT_ROW_NODE_TYPE` is public because a table-presented group carries an
  * instance's label on its row rather than on an instance card.

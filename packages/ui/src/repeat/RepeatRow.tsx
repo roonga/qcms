@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 
-import { useQcmsNativeSubmit } from "../field-context.tsx";
+import { RemoveControl } from "./RemoveControl.tsx";
 import { useQcmsRepeat } from "./repeat-context.tsx";
-import { ROSTER_OP_FIELD, rosterOpValue } from "./repeat-node.ts";
 import type { RepeatRowNode } from "./repeat-table.schema.ts";
 
 /**
@@ -19,10 +18,7 @@ export function RepeatRow({
   opToken,
   children,
 }: NonNullable<RepeatRowNode["props"]> & { readonly children?: ReactNode }) {
-  const native = useQcmsNativeSubmit();
-  const { onRemove, busyGroupId, autofocusId } = useQcmsRepeat();
-  const canRemove = removeLabel !== undefined;
-  const busy = busyGroupId === groupId;
+  const { autofocusId } = useQcmsRepeat();
 
   return (
     <tr
@@ -41,39 +37,17 @@ export function RepeatRow({
         {label}
       </th>
       {children}
-      {canRemove ? (
+      {removeLabel === undefined ? null : (
         <td className="qcms-repeat-table__actions">
-          {native ? (
-            <button
-              type="submit"
-              name={ROSTER_OP_FIELD}
-              value={rosterOpValue({
-                op: "remove",
-                groupId,
-                instanceId,
-                token: opToken ?? "",
-              })}
-              formNoValidate
-              className="qcms-repeat__button"
-              data-qcms-repeat-action="remove"
-            >
-              {removeLabel}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="qcms-repeat__button"
-              data-qcms-repeat-action="remove"
-              disabled={busy || onRemove === undefined}
-              onClick={() => {
-                onRemove?.(groupId, instanceId);
-              }}
-            >
-              {removeLabel}
-            </button>
-          )}
+          <RemoveControl
+            groupId={groupId}
+            instanceId={instanceId}
+            instanceLabel={label}
+            removeLabel={removeLabel}
+            opToken={opToken}
+          />
         </td>
-      ) : null}
+      )}
     </tr>
   );
 }
