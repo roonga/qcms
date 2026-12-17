@@ -135,6 +135,30 @@ function emptyAnswerError(): ValidationError {
   );
 }
 
+function counted(count: number, one: string, other: string): string {
+  return `${String(count)} ${count === 1 ? one : other}`;
+}
+
+/**
+ * A stored definition read without a parse can lack the `constraints` member the
+ * schema prefaults, and such a question is unconstrained rather than an error.
+ */
+function constraintsOf<T extends object>(constraints: T | undefined): Partial<T> {
+  return constraints ?? {};
+}
+
+/** Named, so a respondent under a group of options knows which one; one locale at launch (R7). */
+function exclusiveMessage(question: QuestionDefinition, optionId: string): string {
+  const option =
+    question.type === "multiChoice"
+      ? question.options.find((candidate) => candidate.optionId === optionId)
+      : undefined;
+  const label = option === undefined ? undefined : Object.values(option.label)[0];
+  return label === undefined
+    ? "That option has to be selected on its own"
+    : `"${label}" has to be selected on its own`;
+}
+
 // Lengths count UTF-16 code units of the canonical string, the unit HTML
 // `maxlength` uses, so the kernel enforces what the input shows.
 function checkTextConstraints(
@@ -152,7 +176,7 @@ function checkTextConstraints(
       failure(
         "LENGTH_BELOW_MIN",
         "minLength",
-        `Answer must be at least ${String(minLength)} characters`,
+        `Answer must be at least ${counted(minLength, "character", "characters")}`,
       ),
     );
   }
@@ -161,7 +185,7 @@ function checkTextConstraints(
       failure(
         "LENGTH_ABOVE_MAX",
         "maxLength",
-        `Answer must be at most ${String(maxLength)} characters`,
+        `Answer must be at most ${counted(maxLength, "character", "characters")}`,
       ),
     );
   }
@@ -269,7 +293,7 @@ export function validateAnswer(
       if (parsed.data === "") {
         return err([emptyAnswerError()]);
       }
-      const errors = checkTextConstraints(parsed.data, question.constraints);
+      const errors = checkTextConstraints(parsed.data, constraintsOf(question.constraints));
       return errors.length > 0 ? err(errors) : ok(parsed.data);
     }
     case "number": {
@@ -277,7 +301,7 @@ export function validateAnswer(
       if (!parsed.success) {
         return err([encodingError(question)]);
       }
-      const { min, max, integer, decimalPlaces } = question.constraints;
+      const { min, max, integer, decimalPlaces } = constraintsOf(question.constraints);
       const errors = checkBounds(
         parsed.data,
         min,
@@ -285,7 +309,7 @@ export function validateAnswer(
         (bound) => String(bound),
         BOUND_WORDING.quantity,
       );
-      if (integer && !Number.isInteger(parsed.data)) {
+      if (integer === true && !Number.isInteger(parsed.data)) {
         errors.push(failure("NOT_AN_INTEGER", "integer", "Answer must be a whole number"));
       }
       if (decimalPlaces !== undefined && !hasAtMostDecimalPlaces(parsed.data, decimalPlaces)) {
@@ -293,7 +317,7 @@ export function validateAnswer(
           failure(
             "TOO_MANY_DECIMAL_PLACES",
             "decimalPlaces",
-            `Answer must have at most ${String(decimalPlaces)} decimal place(s)`,
+            `Answer must have at most ${counted(decimalPlaces, "decimal place", "decimal places")}`,
           ),
         );
       }
@@ -304,7 +328,7 @@ export function validateAnswer(
       if (!parsed.success) {
         return err([encodingError(question)]);
       }
-      const { min, max } = question.constraints;
+      const { min, max } = constraintsOf(question.constraints);
       const today = suppliedToday(context);
       if (today === undefined && (needsToday(min) || needsToday(max))) {
         return err([
@@ -378,11 +402,7 @@ export function validateAnswer(
       const holdsExclusive = exclusiveId !== undefined && parsed.data.includes(exclusiveId);
       if (holdsExclusive && parsed.data.length > 1) {
         errors.push(
-          failure(
-            "EXCLUSIVE_OPTION_COMBINED",
-            "exclusive",
-            "That option has to be selected on its own",
-          ),
+          failure("EXCLUSIVE_OPTION_COMBINED", "exclusive", exclusiveMessage(question, exclusiveId)),
         );
       }
       /*
@@ -394,13 +414,13 @@ export function validateAnswer(
       const standsAlone = holdsExclusive && parsed.data.length === 1;
       const { minSelected, maxSelected } = standsAlone
         ? { minSelected: undefined, maxSelected: undefined }
-        : question.constraints;
+        : constraintsOf(question.constraints);
       if (minSelected !== undefined && ordinaryCount < minSelected) {
         errors.push(
           failure(
             "TOO_FEW_SELECTED",
             "minSelected",
-            `Select at least ${String(minSelected)} option(s)`,
+            `Select at least ${counted(minSelected, "option", "options")}`,
           ),
         );
       }
@@ -409,7 +429,7 @@ export function validateAnswer(
           failure(
             "TOO_MANY_SELECTED",
             "maxSelected",
-            `Select at most ${String(maxSelected)} option(s)`,
+            `Select at most ${counted(maxSelected, "option", "options")}`,
           ),
         );
       }
