@@ -495,15 +495,22 @@ function RadioGroupField(props: RadioGroupProps) {
   const modeProps: Partial<ComponentProps<typeof RadioGroup>> = native
     ? { defaultValue: controlValue }
     : { value: controlValue ?? NO_SELECTION, onChange: emitChange };
+  const group = (
+    <RadioGroup
+      key={props.name}
+      {...props}
+      {...modeProps}
+      isInvalid={field.error != null}
+      errorMessage={field.error}
+    />
+  );
   return (
     <FieldBlur name={props.name} onBlur={field.blur}>
-      <RadioGroup
-        key={props.name}
-        {...props}
-        {...modeProps}
-        isInvalid={field.error != null}
-        errorMessage={field.error}
-      />
+      {native ? (
+        group
+      ) : (
+        <FormContext.Provider value={ARIA_VALIDATION}>{group}</FormContext.Provider>
+      )}
       {native ? <FieldMarkers name={props.name} kind="radio" /> : null}
     </FieldBlur>
   );
@@ -514,11 +521,11 @@ type CheckboxGroupProps = NonNullable<CheckboxGroupNode["props"]> & {
 };
 
 /**
- * HTML has no "at least one of these" constraint; react-aria puts native `required` on every checkbox and removes
- * it after the first selection, which a server-rendered page never sees. The ARIA encoding replaces it, through a
- * context over this subtree alone, since `validationBehavior` resolves per checkbox from `props ?? FormContext`.
+ * Native `required` marks a group invalid before any attempt. Hydrated groups and every checkbox group use the
+ * ARIA encoding instead, since HTML has no "at least one of these"; the no-JS radio group keeps `required`.
+ * `validationBehavior` resolves per control from `props ?? FormContext`, so a context scopes it to one subtree.
  */
-const NATIVE_GROUP_VALIDATION = { validationBehavior: "aria" } as const;
+const ARIA_VALIDATION = { validationBehavior: "aria" } as const;
 
 function CheckboxGroupField(props: CheckboxGroupProps) {
   const field = useQcmsField(props.name);
@@ -547,11 +554,7 @@ function CheckboxGroupField(props: CheckboxGroupProps) {
   );
   return (
     <FieldBlur name={props.name} onBlur={field.blur}>
-      {native ? (
-        <FormContext.Provider value={NATIVE_GROUP_VALIDATION}>{group}</FormContext.Provider>
-      ) : (
-        group
-      )}
+      <FormContext.Provider value={ARIA_VALIDATION}>{group}</FormContext.Provider>
       {native ? <FieldMarkers name={props.name} kind="multi" /> : null}
     </FieldBlur>
   );
@@ -569,7 +572,7 @@ function ConsentField(props: Readonly<ConsentProps>) {
   const native = useQcmsNativeSubmit();
   return (
     <FieldBlur name={props.name} onBlur={field.blur}>
-      <FormContext.Provider value={NATIVE_GROUP_VALIDATION}>
+      <FormContext.Provider value={ARIA_VALIDATION}>
         <Consent key={props.name} {...props} />
       </FormContext.Provider>
       {native ? <FieldMarkers name={props.name} kind="consent" /> : null}
