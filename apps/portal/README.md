@@ -40,17 +40,19 @@ open secure links, hydrating into the shared `@roonga/qcms-ui` renderer. Task 02
 
 ## Routes
 
-| Path                      | Purpose                                                    |
-| ------------------------- | ---------------------------------------------------------- |
-| `/f/:formSlug`            | Anonymous entry; Start POSTs to `/f/:formSlug/start`       |
-| `/f/:formSlug/start`      | BFF: start session, set cookie, redirect to flow           |
-| `/l/:token`               | BFF: verify secure link, redirect to flow or `/link-error` |
-| `/s/:sessionId`           | SSR flow page (real step content), hydrates for answering  |
-| `/s/:sessionId/answers`   | BFF proxy: submit one answer, return re-evaluated step     |
-| `/s/:sessionId/submit`    | BFF proxy: submit session, store receipt, go to `/done`    |
-| `/logo/:key`              | BFF: serve a stored appearance logo from this origin       |
-| `/done`                   | Completion receipt (submittedAt + contentHash)             |
-| `/link-error`, `/expired` | Friendly typed-error pages                                 |
+| Path                      | Purpose                                                          |
+| ------------------------- | ---------------------------------------------------------------- |
+| `/f/:formSlug`            | Anonymous entry; Start POSTs to `/f/:formSlug/start`             |
+| `/f/:formSlug/start`      | BFF: start session, set cookie, redirect to flow                 |
+| `/l/:token`               | BFF: verify secure link, redirect to flow or `/link-error`       |
+| `/l/:token/choose`        | A reusable link's own session held here: Continue or Start again |
+| `/l/:token/start-again`   | BFF (POST): start a new session from a reusable link             |
+| `/s/:sessionId`           | SSR flow page (real step content), hydrates for answering        |
+| `/s/:sessionId/answers`   | BFF proxy: submit one answer, return re-evaluated step           |
+| `/s/:sessionId/submit`    | BFF proxy: submit session, store receipt, go to `/done`          |
+| `/logo/:key`              | BFF: serve a stored appearance logo from this origin             |
+| `/done`                   | Completion receipt (submittedAt + contentHash)                   |
+| `/link-error`, `/expired` | Friendly typed-error pages                                       |
 
 ## Theming (ADR-30): managed themes over a four-group token contract
 

@@ -113,6 +113,7 @@ interface StartBody {
   formSlug: string;
   formVersion: number;
   expiresAt: string;
+  restartable: boolean;
 }
 interface ErrBody {
   error: { code: string; message: string };
@@ -426,9 +427,11 @@ describe.each([
     expect(body.sessionId).toBe(session.sessionId);
     expect(body.formSlug).toBe(slug);
     expect(body.expiresAt).toBe(session.expiresAt);
+    // Only a reusable link can start again; a used one-time link has nothing left to start.
+    expect(body.restartable).toBe(!oneTime);
+    expect(session.restartable).toBe(false);
     expect(await sessionCount(formId)).toBe(1);
   });
-
   it("without tokens does what it did before", async () => {
     const { formId, token, session } = await startedLink();
     const res = await post({ token });
@@ -438,7 +441,9 @@ describe.each([
       expect(await sessionCount(formId)).toBe(1);
     } else {
       expect(res.status).toBe(201);
-      expect(((await res.json()) as StartBody).sessionId).not.toBe(session.sessionId);
+      const again = (await res.json()) as StartBody;
+      expect(again.sessionId).not.toBe(session.sessionId);
+      expect(again.restartable).toBe(false);
       expect(await sessionCount(formId)).toBe(2);
     }
   });

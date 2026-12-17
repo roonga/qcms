@@ -26,6 +26,7 @@ vi.mock("@/lib/server/environment", () => ({ currentBasePath: mocks.basePath }))
 vi.mock("@/lib/server/config", async () => import("./config"));
 
 import { GET } from "../../app/l/[token]/route";
+import { POST as START_AGAIN } from "../../app/l/[token]/start-again/route";
 import { ApiError } from "@/lib/server/api";
 import { linkKey } from "./cookie-options";
 
@@ -100,6 +101,78 @@ describe.each(["", "/test"])("secure-link redirects with prefix '%s'", (basePath
       resumeTokens: ["held-a", "held-b"],
     });
     expect(response.headers.get("location")).toBe(`http://localhost:7000${basePath}/s/ses_resumed`);
+  });
+
+  it("offers a choice, not the session, when a reusable link resumed one", async () => {
+    mocks.basePath.mockResolvedValue(basePath);
+    mocks.heldTokens.mockResolvedValue(["held-a"]);
+    const session = {
+      sessionId: "ses_resumed",
+      sessionToken: "session-bearer",
+      formSlug: "survey",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      restartable: true,
+    };
+    mocks.start.mockResolvedValue(session);
+
+    const response = await GET(request(), context());
+
+    expect(response.headers.get("location")).toBe(
+      `http://localhost:7000${basePath}/l/opaque-link/choose`,
+    );
+    expect(mocks.writeCookie).toHaveBeenCalledWith(
+      { ...session, linkKey: await linkKey("opaque-link") },
+      expect.any(Number),
+    );
+  });
+
+  describe("Start again", () => {
+    const post = (origin: string): Request =>
+      new Request("http://localhost:7000/l/opaque-link/start-again", {
+        method: "POST",
+        headers: { origin },
+      });
+
+    it("starts afresh from the link, offering no held token", async () => {
+      mocks.basePath.mockResolvedValue(basePath);
+      mocks.heldTokens.mockResolvedValue(["held-a"]);
+      mocks.start.mockResolvedValue({
+        sessionId: "ses_fresh",
+        sessionToken: "session-bearer",
+        formSlug: "survey",
+        expiresAt: "2099-01-01T00:00:00.000Z",
+        restartable: false,
+      });
+
+      const response = await START_AGAIN(post("http://localhost:7000"), context());
+
+      expect(mocks.start).toHaveBeenCalledWith({ token: "opaque-link" });
+      expect(mocks.heldTokens).not.toHaveBeenCalled();
+      expect(response.headers.get("location")).toBe(`http://localhost:7000${basePath}/s/ses_fresh`);
+    });
+
+    it("reports a one-time link as already used rather than starting anything", async () => {
+      mocks.basePath.mockResolvedValue(basePath);
+      mocks.start.mockRejectedValue(new ApiError("LINK_CONSUMED", 409));
+
+      const response = await START_AGAIN(post("http://localhost:7000"), context());
+
+      expect(response.headers.get("location")).toBe(
+        `http://localhost:7000${basePath}/link-error?kind=consumed`,
+      );
+      expect(mocks.writeCookie).not.toHaveBeenCalled();
+    });
+
+    it("starts nothing for a cross-site post", async () => {
+      mocks.basePath.mockResolvedValue(basePath);
+
+      const response = await START_AGAIN(post("https://evil.example"), context());
+
+      expect(mocks.start).not.toHaveBeenCalled();
+      expect(response.headers.get("location")).toBe(
+        `http://localhost:7000${basePath}/l/opaque-link/choose`,
+      );
+    });
   });
 
   it.each([

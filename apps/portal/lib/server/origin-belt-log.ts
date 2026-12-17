@@ -10,6 +10,7 @@ export const ORIGIN_BELT_REFUSED = "origin.belt.refused";
 export type BeltRoute =
   | "/appearance"
   | "/f/{formSlug}/start"
+  | "/l/{token}/start-again"
   | "/s/{sessionId}"
   | "/s/{sessionId}/answers"
   | "/s/{sessionId}/roster"
@@ -62,6 +63,11 @@ const BELTED_ROUTES: readonly BeltedRoute[] = [
   {
     route: "/f/{formSlug}/start",
     pattern: /^\/f\/[^/]+\/start\/?$/,
+    outcome: "redirect-to-entry",
+  },
+  {
+    route: "/l/{token}/start-again",
+    pattern: /^\/l\/[^/]+\/start-again\/?$/,
     outcome: "redirect-to-entry",
   },
   {
