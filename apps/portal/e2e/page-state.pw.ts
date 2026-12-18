@@ -23,9 +23,7 @@ async function walkToDrivingHistory(page: Page, slug: string): Promise<void> {
   await continueStep(page);
 }
 
-test("the indicator is not a live region, and a Continue speaks one sentence", async ({
-  page,
-}) => {
+test("the indicator is not a live region, and a Continue speaks one sentence", async ({ page }) => {
   const { kitchenSinkSlug } = readFixtures();
   await startKitchenSink(page, kitchenSinkSlug);
   const progress = page.getByTestId("progress");
