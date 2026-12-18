@@ -16,15 +16,5 @@ export async function POST(
       303,
     );
   }
-  let challengeToken: string | undefined;
-  try {
-    const value = (await request.formData()).get("challengeToken");
-    if (typeof value === "string" && value !== "") challengeToken = value;
-  } catch {
-    // No form body: proceed without a challenge token.
-  }
-  return redeemLink(
-    token,
-    challengeToken === undefined ? { resume: false } : { resume: false, challengeToken },
-  );
+  return redeemLink(token, { resume: false });
 }

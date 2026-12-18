@@ -1,12 +1,11 @@
 import { EntryView } from "@/components/entry-view";
 import { t } from "@/lib/i18n/en";
-import { linkKey } from "@/lib/server/cookie-options";
 import { currentBasePath } from "@/lib/server/environment";
-import { readLinkSession } from "@/lib/server/session-cookie";
+import { resumableLinkSession } from "@/lib/server/resumable-session";
 
 /**
- * A reusable link opened again in a browser holding the session it started. The session is
- * named only by the cookie this link wrote, so the address carries nothing new.
+ * A reusable link opened again in a browser holding the session it started. The link token
+ * is in this page's address, so it mounts no challenge widget or third-party script (SEC-9).
  */
 export default async function LinkChoicePage({
   params,
@@ -15,14 +14,13 @@ export default async function LinkChoicePage({
 }) {
   const { token } = await params;
   const basePath = await currentBasePath();
-  const held = await readLinkSession(await linkKey(token));
+  const resume = await resumableLinkSession(token);
   return (
     <EntryView
-      title={t("linkChoice.title")}
+      title={t(resume === undefined ? "entry.title" : "linkChoice.title")}
       startAction={`${basePath}/l/${encodeURIComponent(token)}/start-again`}
-      continueHref={
-        held === undefined ? undefined : `${basePath}/s/${encodeURIComponent(held.sessionId)}`
-      }
+      continueHref={resume === undefined ? undefined : `${basePath}${resume}`}
+      challenge={false}
     />
   );
 }

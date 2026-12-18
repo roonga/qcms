@@ -432,6 +432,7 @@ describe.each([
     expect(session.restartable).toBe(false);
     expect(await sessionCount(formId)).toBe(1);
   });
+
   it("without tokens does what it did before", async () => {
     const { formId, token, session } = await startedLink();
     const res = await post({ token });

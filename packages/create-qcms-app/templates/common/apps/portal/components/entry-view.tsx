@@ -4,15 +4,20 @@ import { PortalShell } from "@/components/portal-shell";
 import { t } from "@/lib/i18n/en";
 import { buttonClass } from "@/lib/ui";
 
-/** With `continueHref`, this browser's open session on the form is offered ahead of a fresh start. */
+/**
+ * With `continueHref`, this browser's open session on the form is offered ahead of a fresh
+ * start. `challenge: false` leaves the challenge widget out of the start form.
+ */
 export function EntryView({
   title,
   startAction,
   continueHref,
+  challenge = true,
 }: {
   readonly title: string;
   readonly startAction: string;
   readonly continueHref?: string | undefined;
+  readonly challenge?: boolean;
 }) {
   return (
     <PortalShell>
@@ -28,7 +33,7 @@ export function EntryView({
           </a>
         )}
         <form action={startAction} method="post" className="flex flex-col gap-4">
-          <ChallengeSlot />
+          {challenge && <ChallengeSlot />}
           <button
             type="submit"
             className={buttonClass(continueHref === undefined ? "primary" : "secondary")}

@@ -163,6 +163,28 @@ describe.each(["", "/test"])("secure-link redirects with prefix '%s'", (basePath
       expect(mocks.writeCookie).not.toHaveBeenCalled();
     });
 
+    it("sends no challenge token, so a form that requires one answers as the link does", async () => {
+      mocks.basePath.mockResolvedValue(basePath);
+      mocks.start.mockRejectedValue(new ApiError("CHALLENGE_REQUIRED", 403));
+      const form = new FormData();
+      form.set("challengeToken", "posted-anyway");
+
+      const response = await START_AGAIN(
+        new Request("http://localhost:7000/l/opaque-link/start-again", {
+          method: "POST",
+          headers: { origin: "http://localhost:7000" },
+          body: form,
+        }),
+        context(),
+      );
+
+      expect(mocks.start).toHaveBeenCalledWith({ token: "opaque-link" });
+      expect(response.headers.get("location")).toBe(
+        `http://localhost:7000${basePath}/link-error?kind=challenge`,
+      );
+      expect(mocks.writeCookie).not.toHaveBeenCalled();
+    });
+
     it("starts nothing for a cross-site post", async () => {
       mocks.basePath.mockResolvedValue(basePath);
 

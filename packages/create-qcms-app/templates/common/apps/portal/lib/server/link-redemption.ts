@@ -13,25 +13,22 @@ export function linkChoicePath(basePath: string, token: string): string {
 }
 
 /**
- * Opens a secure link. With `resume`, the API resumes the session this link started in
- * this browser, if any (SEC-2); a reusable link then offers Continue or Start again rather
- * than landing a shared browser in someone else's session. Without it, the link starts
- * afresh, which only a reusable link can still do.
+ * Opens a secure link. With `resume`, a session this link started here is resumed and a
+ * reusable link offers Continue or Start again instead (SEC-2). Without it, the link starts
+ * afresh. Neither sends a challenge token: the link path has no challenge step.
  */
 export async function redeemLink(
   token: string,
-  options: { readonly resume: boolean; readonly challengeToken?: string },
+  options: { readonly resume: boolean },
 ): Promise<NextResponse> {
   const basePath = await currentBasePath();
   const key = await linkKey(token);
   let session;
   try {
     const resumeTokens = options.resume ? await heldSessionTokens(key) : [];
-    session = await startLinkSession({
-      token,
-      ...(resumeTokens.length === 0 ? {} : { resumeTokens }),
-      ...(options.challengeToken === undefined ? {} : { challengeToken: options.challengeToken }),
-    });
+    session = await startLinkSession(
+      resumeTokens.length === 0 ? { token } : { token, resumeTokens },
+    );
   } catch (error) {
     const kind =
       error instanceof ApiError
@@ -43,10 +40,10 @@ export async function redeemLink(
     );
   }
   await writeSessionCookie({ ...session, linkKey: key }, maxAgeFrom(session.expiresAt, new Date()));
-  // Standalone Docker requests carry the internal bind address, not the public origin.
   const next =
     options.resume && session.restartable === true
       ? linkChoicePath(basePath, token)
       : `${basePath}/s/${session.sessionId}`;
+  // Standalone Docker requests carry the internal bind address, not the public origin.
   return NextResponse.redirect(new URL(next, portalBaseUrl()), 303);
 }

@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ status: vi.fn(), held: vi.fn() }));
+const mocks = vi.hoisted(() => ({ status: vi.fn(), held: vi.fn(), linkHeld: vi.fn() }));
 
 vi.mock("./api", () => ({ getSessionStatus: mocks.status }));
-vi.mock("./session-cookie", () => ({ readFormSession: mocks.held }));
+vi.mock("./session-cookie", () => ({
+  readFormSession: mocks.held,
+  readLinkSession: mocks.linkHeld,
+}));
 
-import { resumableSession } from "./resumable-session";
+import { linkKey } from "./cookie-options";
+import { resumableLinkSession, resumableSession } from "./resumable-session";
 
 const OPEN = {
   status: "in_progress",
@@ -42,5 +46,33 @@ describe("the entry page's Continue (SEC-2)", () => {
     expect(await resumableSession("survey")).toBeUndefined();
     mocks.status.mockRejectedValue(new Error("401"));
     expect(await resumableSession("survey")).toBeUndefined();
+  });
+});
+
+describe("a reusable link's Continue (SEC-2)", () => {
+  beforeEach(() => {
+    mocks.linkHeld.mockResolvedValue({ sessionId: "ses_link", token: "bGluaw.c2ln" });
+  });
+
+  it("offers the session this link started here, found by the link's digest", async () => {
+    mocks.status.mockResolvedValue(OPEN);
+    expect(await resumableLinkSession("opaque-link")).toBe("/s/ses_link");
+    expect(mocks.linkHeld).toHaveBeenCalledWith(await linkKey("opaque-link"));
+    expect(mocks.status).toHaveBeenCalledWith("ses_link", "bGluaw.c2ln");
+  });
+
+  it.each([
+    ["a form closed since", { formOpen: false }],
+    ["a submitted session", { status: "submitted" }],
+    ["a session past its expiry", { expiresAt: "2000-01-01T00:00:00.000Z" }],
+  ])("offers nothing for %s", async (_label, change) => {
+    mocks.status.mockResolvedValue({ ...OPEN, ...change });
+    expect(await resumableLinkSession("opaque-link")).toBeUndefined();
+  });
+
+  it("offers nothing when this browser holds no session from the link", async () => {
+    mocks.linkHeld.mockResolvedValue(undefined);
+    expect(await resumableLinkSession("opaque-link")).toBeUndefined();
+    expect(mocks.status).not.toHaveBeenCalled();
   });
 });
