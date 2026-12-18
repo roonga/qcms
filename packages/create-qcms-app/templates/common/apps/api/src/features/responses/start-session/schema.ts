@@ -66,6 +66,11 @@ export const StartSessionResponse = z
      */
     appearance: z.unknown(),
     expiresAt: z.iso.datetime().openapi({ example: "2026-07-21T00:00:00.000Z" }),
+    restartable: z.boolean().openapi({
+      description:
+        "True only when a reusable link resumed a session the browser already held, so the " +
+        "respondent may start again from the link instead (SEC-2).",
+    }),
   })
   .openapi("StartSessionResponse");
 export type StartSessionResponse = z.infer<typeof StartSessionResponse>;

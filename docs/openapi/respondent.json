@@ -81,6 +81,10 @@
             "type": "string",
             "format": "date-time",
             "example": "2026-07-21T00:00:00.000Z"
+          },
+          "restartable": {
+            "type": "boolean",
+            "description": "True only when a reusable link resumed a session the browser already held, so the respondent may start again from the link instead (SEC-2)."
           }
         },
         "required": [
@@ -88,7 +92,8 @@
           "sessionToken",
           "formSlug",
           "formVersion",
-          "expiresAt"
+          "expiresAt",
+          "restartable"
         ]
       },
       "ErrorEnvelope": {

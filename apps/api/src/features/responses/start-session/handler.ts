@@ -80,6 +80,7 @@ interface StartResult {
   formVersion: number;
   appearance: Appearance | null;
   expiresAt: Date;
+  restartable?: boolean;
 }
 
 function created(result: StartResult): {
@@ -89,6 +90,7 @@ function created(result: StartResult): {
   formVersion: number;
   appearance: Appearance | null;
   expiresAt: string;
+  restartable: boolean;
 } {
   return {
     sessionId: result.sessionId,
@@ -97,6 +99,7 @@ function created(result: StartResult): {
     formVersion: result.formVersion,
     appearance: result.appearance,
     expiresAt: result.expiresAt.toISOString(),
+    restartable: result.restartable === true,
   };
 }
 
@@ -312,7 +315,7 @@ async function resumeFromLink(
     if (session === undefined || !resumesFrom(session, link, request.environment, now)) continue;
     const form = await getForm(request.exec, session.formId);
     if (form === undefined) return undefined;
-    return finish(
+    const resumed = await finish(
       deps,
       session.sessionId,
       form.slug,
@@ -320,6 +323,7 @@ async function resumeFromLink(
       await pinnedAppearance(request, session.formId, session.formVersion),
       session.expiresAt,
     );
+    return { ...resumed, restartable: !link.oneTime };
   }
   return undefined;
 }

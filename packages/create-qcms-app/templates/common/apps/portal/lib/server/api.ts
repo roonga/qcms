@@ -114,6 +114,8 @@ export interface StartSessionResponse {
   readonly formSlug: string;
   readonly formVersion: number;
   readonly expiresAt: string;
+  /** A reusable link resumed this browser's own session, so it may start again instead. */
+  readonly restartable?: boolean;
 }
 
 export interface SubmitResponse {

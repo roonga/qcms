@@ -49,6 +49,12 @@ export async function readFormSession(formSlug: string): Promise<HeldSession | u
   return unpackSessionCookie((await cookies()).get(name)?.value);
 }
 
+/** The session this browser holds that the link with this key started, if any. */
+export async function readLinkSession(forLinkKey: string): Promise<HeldSession | undefined> {
+  const held = (await heldSessions()).find((entry) => entry.linkKey === forLinkKey);
+  return held === undefined ? undefined : { sessionId: held.sessionId, token: held.token };
+}
+
 /**
  * The tokens offered to the API for a link opened again, at most its cap. Sessions this
  * same link started go first, so a browser holding more than the cap never drops the one

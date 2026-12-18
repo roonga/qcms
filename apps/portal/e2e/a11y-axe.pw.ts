@@ -61,6 +61,19 @@ test("axe: the entry page offering to continue a session has zero violations", a
   await expectNoAxeViolations(page, "entry with a session to continue (hydrated render)");
 });
 
+test("axe: a reusable link's choice between Continue and Start again has zero violations", async ({
+  page,
+}) => {
+  const { resumeReusableToken } = readFixtures();
+  await page.goto(`/l/${resumeReusableToken}`);
+  await page.waitForURL(/\/s\/ses_/);
+  await page.goto(`/l/${resumeReusableToken}`);
+  await page.waitForURL(/\/choose$/);
+  await expect(page.getByRole("button", { name: "Start again" })).toBeVisible();
+  await waitForHydration(page);
+  await expectNoAxeViolations(page, "reusable link choice (hydrated render)");
+});
+
 test("axe: the entry page's no-JS FALLBACK render has zero violations", async ({ page }) => {
   const { slug } = readFixtures();
   const starvation = await starveScripts(page);

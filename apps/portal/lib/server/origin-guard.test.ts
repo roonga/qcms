@@ -48,6 +48,8 @@ vi.mock("@/lib/server/api", () => ({
 vi.mock("@/lib/server/session-cookie", () => ({
   readSessionToken: () => Promise.resolve("respondent-bearer"),
   writeSessionToken: () => Promise.resolve(),
+  writeSessionCookie: () => Promise.resolve(true),
+  heldSessionTokens: () => Promise.resolve([]),
   clearSessionToken: () => Promise.resolve(),
 }));
 
@@ -94,7 +96,9 @@ function outcomeOnTheWire(response: Response): string {
   if (response.status === 403) return "forbidden";
   const location = new URL(response.headers.get("location") ?? "", PORTAL_BASE);
   if (location.pathname === "/") return "redirect-to-root";
-  return location.pathname.startsWith("/f/") ? "redirect-to-entry" : "redirect-to-step";
+  return location.pathname.startsWith("/f/") || location.pathname.startsWith("/l/")
+    ? "redirect-to-entry"
+    : "redirect-to-step";
 }
 
 function refusalLines(): Record<string, unknown>[] {
@@ -120,6 +124,7 @@ vi.mock("@/lib/validation-message", async () => await import("../validation-mess
 const { isSameOriginPost } = await import("./route-helpers");
 const appearanceRoute = await import("../../app/appearance/route");
 const startRoute = await import("../../app/f/[formSlug]/start/route");
+const startAgainRoute = await import("../../app/l/[token]/start-again/route");
 const answersRoute = await import("../../app/s/[sessionId]/answers/route");
 const stepRoute = await import("../../app/s/[sessionId]/step/route");
 const submitRoute = await import("../../app/s/[sessionId]/submit/route");
@@ -247,6 +252,20 @@ const ROUTES: readonly GuardedRoute[] = [
       expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/f/survey?state=error`);
     },
     logged: { beltRoute: "/f/{formSlug}/start", beltOutcome: "redirect-to-entry" },
+  },
+  {
+    path: "app/l/[token]/start-again/route.ts",
+    post: (headers) =>
+      startAgainRoute.POST(
+        formPost(`${PORTAL_BASE}/l/lnk_1/start-again`, headers, new FormData()),
+        { params: Promise.resolve({ token: "lnk_1" }) },
+      ),
+    acted: () => api.startLinkSession.mock.calls.length > 0,
+    assertRefusal: (response) => {
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/l/lnk_1/choose`);
+    },
+    logged: { beltRoute: "/l/{token}/start-again", beltOutcome: "redirect-to-entry" },
   },
   {
     path: "app/s/[sessionId]/answers/route.ts",

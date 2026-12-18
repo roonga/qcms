@@ -1,5 +1,6 @@
 import { getSessionStatus } from "./api";
-import { readFormSession } from "./session-cookie";
+import { linkKey, type HeldSession } from "./cookie-options";
+import { readFormSession, readLinkSession } from "./session-cookie";
 
 /**
  * The address of this browser's own open session on this form, or `undefined`. Asked of
@@ -7,7 +8,15 @@ import { readFormSession } from "./session-cookie";
  * closed since offers nothing either, as a link opened again would not resume (SEC-2).
  */
 export async function resumableSession(formSlug: string): Promise<string | undefined> {
-  const held = await readFormSession(formSlug);
+  return resumable(await readFormSession(formSlug));
+}
+
+/** The same, for the session a secure link started in this browser, found by its digest. */
+export async function resumableLinkSession(token: string): Promise<string | undefined> {
+  return resumable(await readLinkSession(await linkKey(token)));
+}
+
+async function resumable(held: HeldSession | undefined): Promise<string | undefined> {
   if (held === undefined) return undefined;
   try {
     const session = await getSessionStatus(held.sessionId, held.token);
