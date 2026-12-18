@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { NativeStep } from "@/components/native-step";
+import { PortalShell, initialChrome, type ShellChrome } from "@/components/portal-shell";
 import { StepFlow } from "@/components/step-flow";
 import type { StepResponse } from "@/lib/server/api";
 import type { StepContext } from "@/lib/server/route-helpers";
@@ -11,6 +12,9 @@ import type { StepContext } from "@/lib/server/route-helpers";
  * Progressive enhancement for the flow page. The client's first render is also
  * {@link NativeStep}, so hydration matches the server HTML; a mount effect then flips to
  * {@link StepFlow}. Exactly one form is live at a time, so there is no double submit.
+ *
+ * The shell sits above the swap, so the header survives it: an Appearance panel opened,
+ * or a choice made in it, before hydration is not thrown away with the native step.
  */
 export function ProgressiveStep({
   sessionId,
@@ -31,20 +35,31 @@ export function ProgressiveStep({
   readonly basePath: string;
 }) {
   const [hydrated, setHydrated] = useState(false);
+  const [chrome, setChrome] = useState<ShellChrome>(() =>
+    initialChrome(initial, sessionId, basePath),
+  );
   useEffect(() => {
     setHydrated(true);
   }, []);
 
-  if (hydrated) {
-    return <StepFlow sessionId={sessionId} initial={initial} basePath={basePath} />;
-  }
   return (
-    <NativeStep
-      sessionId={sessionId}
-      initial={initial}
-      context={context}
-      opToken={opToken}
-      basePath={basePath}
-    />
+    <PortalShell progress={chrome.progress} rail={chrome.rail}>
+      {hydrated ? (
+        <StepFlow
+          sessionId={sessionId}
+          initial={initial}
+          basePath={basePath}
+          onChrome={setChrome}
+        />
+      ) : (
+        <NativeStep
+          sessionId={sessionId}
+          initial={initial}
+          context={context}
+          opToken={opToken}
+          basePath={basePath}
+        />
+      )}
+    </PortalShell>
   );
 }

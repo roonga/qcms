@@ -12,6 +12,7 @@ import {
   textScaleClass,
   textSizePx,
 } from "../lib/appearance.js";
+import { openAppearance } from "./support/appearance.js";
 import { readFixtures } from "./support/fixtures.js";
 import { startAnonymousFlow } from "./support/flow.js";
 import { expect, test } from "./support/gates.js";
@@ -49,16 +50,6 @@ async function liveMode(page: Page): Promise<string | undefined> {
     (modes) => modes.find((mode) => document.documentElement.classList.contains(mode)),
     [...MODES],
   );
-}
-
-async function openAppearance(page: Page): Promise<void> {
-  await waitForHydration(page);
-  const disclosure = page.getByTestId("appearance");
-  if (!(await disclosure.evaluate((element) => (element as HTMLDetailsElement).open))) {
-    await page.locator('[data-testid="appearance"] > summary').click();
-  }
-  await expect(disclosure).toHaveJSProperty("open", true);
-  await expect(page.getByTestId("appearance-mode")).toBeVisible();
 }
 
 /** Addressed by value rather than position. */

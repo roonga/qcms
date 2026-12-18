@@ -67,12 +67,12 @@ function page(): ReactNode {
 let root: Root | undefined;
 
 /** Serves the page, lets `gesture` act on the unhydrated markup, then hydrates it. */
-async function hydrateAfter(gesture: (served: HTMLElement) => void): Promise<HTMLElement> {
+function hydrateAfter(gesture: (served: HTMLElement) => void): HTMLElement {
   const container = document.createElement("div");
   container.innerHTML = renderToString(page());
   document.body.append(container);
   gesture(container);
-  await act(async () => {
+  act(() => {
     root = hydrateRoot(container, page());
   });
   return container;
@@ -101,9 +101,9 @@ afterEach(() => {
 });
 
 describe("the flow page's swap to the scripted step", () => {
-  it("keeps the header the respondent opened before hydration", async () => {
+  it("keeps the header the respondent opened before hydration", () => {
     let served: HTMLDetailsElement | undefined;
-    const container = await hydrateAfter((markup) => {
+    const container = hydrateAfter((markup) => {
       served = appearancePanel(markup);
       served.open = true;
     });
@@ -116,8 +116,8 @@ describe("the flow page's swap to the scripted step", () => {
     );
   });
 
-  it("applies an appearance choice checked before hydration", async () => {
-    const container = await hydrateAfter((markup) => {
+  it("applies an appearance choice checked before hydration", () => {
+    const container = hydrateAfter((markup) => {
       radio(markup, "mode", "hc").checked = true;
       radio(markup, "textSize", "150").checked = true;
     });

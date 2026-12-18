@@ -81,6 +81,24 @@ function Segmented<T extends string>({
   );
 }
 
+function swapRootClass(remove: readonly string[], add: string): void {
+  const root = document.documentElement;
+  for (const className of remove) root.classList.remove(className);
+  if (add !== "") root.classList.add(add);
+}
+
+/** The radio checked in `form` under `name`, when it is not the one the server rendered. */
+function changedRadio<T extends string>(
+  form: HTMLFormElement,
+  name: string,
+  values: readonly T[],
+  rendered: T,
+): T | undefined {
+  const checked = form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`);
+  const value = values.find((candidate) => candidate === checked?.value);
+  return value === rendered ? undefined : value;
+}
+
 // Keeps the registry's own group order.
 function fontGroups(fonts: readonly FontChoice[]): readonly [string, readonly FontChoice[]][] {
   const groups: [string, FontChoice[]][] = [];
@@ -108,12 +126,46 @@ export function AppearanceControls() {
   const [textScale, setTextScale] = useState<TextScale>(state?.textScale ?? "100");
 
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const secure = state?.secureCookies ?? false;
+
+  const chooseMode = (next: AppearanceMode): void => {
+    setMode(next);
+    swapRootClass(APPEARANCE_MODES, next);
+    document.cookie = appearanceCookie(MODE_COOKIE, next, secure);
+  };
+
+  const chooseFont = (next: string): void => {
+    setFont(next);
+    swapRootClass(
+      (state?.fonts ?? []).map((entry) => fontClass(entry.key)),
+      fontClass(next),
+    );
+    document.cookie = appearanceCookie(FONT_COOKIE, next, secure);
+  };
+
+  const chooseTextScale = (next: TextScale): void => {
+    setTextScale(next);
+    swapRootClass(TEXT_SCALE_CLASSES, textScaleClass(next));
+    document.cookie = appearanceCookie(TEXT_SIZE_COOKIE, next, secure);
+  };
 
   useEffect(() => {
     const live = APPEARANCE_MODES.find((candidate) =>
       document.documentElement.classList.contains(candidate),
     );
     if (live !== undefined) setMode(live);
+  }, []);
+
+  // A radio checked before hydration is in the DOM and not in state, so the next render
+  // would check the server's choice again over it. It is adopted and applied instead.
+  useEffect(() => {
+    const form = formRef.current;
+    if (state === null || form === null) return;
+    const pendingMode = changedRadio(form, "mode", APPEARANCE_MODES, state.mode);
+    if (pendingMode !== undefined) chooseMode(pendingMode);
+    const pendingScale = changedRadio(form, "textSize", TEXT_SCALES, state.textScale);
+    if (pendingScale !== undefined) chooseTextScale(pendingScale);
   }, []);
 
   // The open panel overlays the step, so it closes once the respondent is elsewhere
@@ -134,34 +186,6 @@ export function AppearanceControls() {
   }, []);
 
   if (state === null) return null;
-  const secure = state.secureCookies;
-
-  const swapRootClass = (remove: readonly string[], add: string): void => {
-    const root = document.documentElement;
-    for (const className of remove) root.classList.remove(className);
-    if (add !== "") root.classList.add(add);
-  };
-
-  const chooseMode = (next: AppearanceMode): void => {
-    setMode(next);
-    swapRootClass(APPEARANCE_MODES, next);
-    document.cookie = appearanceCookie(MODE_COOKIE, next, secure);
-  };
-
-  const chooseFont = (next: string): void => {
-    setFont(next);
-    swapRootClass(
-      state.fonts.map((entry) => fontClass(entry.key)),
-      fontClass(next),
-    );
-    document.cookie = appearanceCookie(FONT_COOKIE, next, secure);
-  };
-
-  const chooseTextScale = (next: TextScale): void => {
-    setTextScale(next);
-    swapRootClass(TEXT_SCALE_CLASSES, textScaleClass(next));
-    document.cookie = appearanceCookie(TEXT_SIZE_COOKIE, next, secure);
-  };
 
   const closeOnEscape = (event: KeyboardEvent<HTMLDetailsElement>): void => {
     if (event.key !== "Escape" || !event.currentTarget.open) return;
@@ -201,6 +225,7 @@ export function AppearanceControls() {
         {t("appearance.title")}
       </summary>
       <form
+        ref={formRef}
         className="qcms-appearance__panel"
         method="post"
         action={APPEARANCE_ROUTE}
