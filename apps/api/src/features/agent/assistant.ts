@@ -386,12 +386,52 @@ export function toolOutcomeEvent(
 ): AssistEvent | undefined {
   const step = toolSteps.get(toolCallId);
   if (step === undefined || preliminary) return undefined;
-  const result = toolDataOf(output);
-  const refused =
+  const refused = isRefusal(toolDataOf(output));
+  return { type: "tool-outcome", step, outcome: errored || refused ? "failed" : "done" };
+}
+
+function isRefusal(result: unknown): result is Record<string, unknown> {
+  return (
     typeof result === "object" &&
     result !== null &&
-    REFUSAL_FLAGS.some((flag) => (result as Record<string, unknown>)[flag] === false);
-  return { type: "tool-outcome", step, outcome: errored || refused ? "failed" : "done" };
+    REFUSAL_FLAGS.some((flag) => (result as Record<string, unknown>)[flag] === false)
+  );
+}
+
+/** Code points kept of a logged refusal reason: every executor's own sentence fits. */
+export const REFUSAL_REASON_LOG_LIMIT = 300;
+
+/**
+ * A refusal reason as it may reach a log line: control, format and line-separator characters
+ * stripped, since a reason can quote a model-chosen value, and cut to a bounded length.
+ */
+export function loggableReason(reason: string): string {
+  const points = [...reason.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")];
+  if (points.length <= REFUSAL_REASON_LOG_LIMIT) return points.join("");
+  return `${points.slice(0, REFUSAL_REASON_LOG_LIMIT - 1).join("")}…`;
+}
+
+/**
+ * The stdout fields for an offered tool's refused result, or nothing. The reason is the
+ * model-facing sentence the executor wrote; the OTLP allowlist drops every one of these
+ * attributes, so it never leaves the process.
+ */
+export function toolRefusalLogFields(
+  part: TextStreamPart<ToolSet>,
+  outcome: RunOutcome,
+): Record<string, string | number> | undefined {
+  if (part.type !== "tool-result" || part.preliminary === true) return undefined;
+  const toolStep = outcome.toolSteps.get(part.toolCallId);
+  if (toolStep === undefined) return undefined;
+  const result = toolDataOf(part.output);
+  if (!isRefusal(result)) return undefined;
+  const { reason } = result;
+  return {
+    tool: part.toolName,
+    step: outcome.steps,
+    toolStep,
+    reason: typeof reason === "string" ? loggableReason(reason) : "",
+  };
 }
 
 /**
@@ -523,6 +563,10 @@ async function* runTurn(args: {
 
   try {
     for await (const part of result.stream) {
+      const refusal = toolRefusalLogFields(part, outcome);
+      if (refusal !== undefined) {
+        logger.info("draft assistant tool refused", { provider: providerId, ...refusal });
+      }
       const event = handlePart(part, outcome, thinking);
       if (event !== undefined) yield event;
       // At once, not at the end of the turn: the card is what the user reviews, and a

@@ -12,6 +12,7 @@ const SAFE_EVENTS = new Set([
   "delivery response snippets redacted",
   "draft assistant turn",
   "draft assistant tool call rejected",
+  "draft assistant tool refused",
   "draft assistant provider failure",
   "agent proposal accepted",
   "agent proposal refused",
