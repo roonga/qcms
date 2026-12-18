@@ -78,6 +78,7 @@ import {
   viewNarrowing,
 } from "@/lib/repeat";
 import type { CommitMoment } from "@/lib/visible";
+import { entryCursor, traversal, viewAddress, viewState } from "@/lib/step-history";
 import type { RosterOpResponse, StepResponse } from "@/lib/server/api";
 
 async function readJsonSafely(res: Response): Promise<unknown> {
@@ -802,8 +803,8 @@ export function StepFlow({
    * and while one intent is pending a second press is refused here, so a double click
    * advances one step and a Submit posts once.
    */
-  const runIntent = useCallback((intent: () => Promise<void>): void => {
-    if (intentRef.current || leavingRef.current) return;
+  const runIntent = useCallback((intent: () => Promise<void>): boolean => {
+    if (intentRef.current || leavingRef.current) return false;
     intentRef.current = true;
     setIntentPending(true);
     queueRef.current = queueRef.current.then(async () => {
@@ -816,11 +817,16 @@ export function StepFlow({
         }
       }
     });
+    return true;
   }, []);
 
-  const attemptAdvance = useCallback((): void => {
-    runIntent(async () => {
-      if (!(await resendOwed())) return;
+  /**
+   * The Continue gate, for the button and for the browser's Forward alike. Forward never
+   * submits and never re-reads the last view: it only ever moves one view on.
+   */
+  const advance = useCallback(
+    async (source: "button" | "history"): Promise<boolean> => {
+      if (!(await resendOwed())) return false;
       const snap = snapshotRef.current;
       const index = snap.progress.stepIndex;
       const total = snap.progress.totalVisibleSteps;
@@ -832,23 +838,33 @@ export function StepFlow({
       );
       if (stepMissing.length > 0 || Object.keys(refusals).length > 0) {
         requestSummary();
-        return;
+        return false;
       }
 
       if (index >= total - 1) {
+        if (source === "history") return false;
         if (snap.flowState.readyToSubmit) {
           if ((await doSubmit()) === "failed") reportFailure({ kind: "advance" });
-          return;
+          return false;
         }
         const read = await doNavigate("current");
         if (read === "failed") reportFailure({ kind: "advance" });
         if (read === "ok") requestSummary();
-        return;
+        return false;
       }
       setShowSummary(false);
-      if ((await doNavigate(index + 1)) === "failed") reportFailure({ kind: "advance" });
+      const moved = await doNavigate(index + 1);
+      if (moved === "failed") reportFailure({ kind: "advance" });
+      return moved === "ok";
+    },
+    [doNavigate, doSubmit, resendOwed],
+  );
+
+  const attemptAdvance = useCallback((): void => {
+    runIntent(async () => {
+      await advance("button");
     });
-  }, [doNavigate, doSubmit, resendOwed]);
+  }, [advance, runIntent]);
 
   const goBack = useCallback((): void => {
     runIntent(async () => {
@@ -871,6 +887,65 @@ export function StepFlow({
     },
     [doNavigate, resendOwed],
   );
+
+  // The view the current history entry names. A move the flow makes itself pushes an
+  // entry; a move the browser asked for only relabels the entry it already moved to.
+  const shownRef = useRef(initial.progress.stepIndex);
+  const traversingRef = useRef(false);
+  const shownIndex = snapshot.progress.stepIndex;
+
+  const relabelEntry = useCallback((): void => {
+    const cursor = shownRef.current;
+    window.history.replaceState(viewState(cursor), "", viewAddress(basePath, sessionId, cursor));
+  }, [basePath, sessionId]);
+
+  useEffect(() => {
+    window.history.replaceState(viewState(shownRef.current), "");
+  }, []);
+
+  useEffect(() => {
+    if (shownIndex === shownRef.current) return;
+    shownRef.current = shownIndex;
+    const address = viewAddress(basePath, sessionId, shownIndex);
+    if (traversingRef.current) {
+      traversingRef.current = false;
+      window.history.replaceState(viewState(shownIndex), "", address);
+    } else {
+      window.history.pushState(viewState(shownIndex), "", address);
+    }
+  }, [shownIndex, basePath, sessionId]);
+
+  // Browser Back takes the flow's own Back to the entry's view; Forward takes the Continue
+  // gate. A move that does not happen relabels the entry with the view still on screen.
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent): void => {
+      const shown = shownRef.current;
+      const target = entryCursor(event.state, window.location.href);
+      const direction = traversal(shown, target);
+      if (direction === "none" || target === undefined) return;
+      const accepted = runIntent(async () => {
+        traversingRef.current = true;
+        let moved = false;
+        if (direction === "forward") {
+          moved = await advance("history");
+        } else if (await resendOwed()) {
+          setShowSummary(false);
+          const result = await doNavigate(target);
+          if (result === "failed") reportFailure({ kind: "jump", cursor: target });
+          moved = result === "ok";
+        }
+        if (!moved || snapshotRef.current.progress.stepIndex === shown) {
+          traversingRef.current = false;
+          relabelEntry();
+        }
+      });
+      if (!accepted) relabelEntry();
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [advance, doNavigate, relabelEntry, resendOwed, runIntent]);
 
   /**
    * An answer is re-committed from the value on screen through the ordinary funnel, so
