@@ -9,12 +9,9 @@ import type { StepResponse } from "@/lib/server/api";
 import type { StepContext } from "@/lib/server/route-helpers";
 
 /**
- * Progressive enhancement for the flow page. The client's first render is also
- * {@link NativeStep}, so hydration matches the server HTML; a mount effect then flips to
- * {@link StepFlow}. Exactly one form is live at a time, so there is no double submit.
- *
- * The shell sits above the swap, so the header survives it: an Appearance panel opened,
- * or a choice made in it, before hydration is not thrown away with the native step.
+ * Progressive enhancement for the flow page: the first client render is {@link NativeStep},
+ * so hydration matches the server HTML, then a mount effect flips to {@link StepFlow}. One
+ * form is live at a time, so there is no double submit. The shell sits above the swap.
  */
 export function ProgressiveStep({
   sessionId,
