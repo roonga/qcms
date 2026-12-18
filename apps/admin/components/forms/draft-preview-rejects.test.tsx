@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DraftPreview } from "./draft-preview.tsx";
 import type { DraftForm } from "../../lib/forms/types.ts";
@@ -28,5 +28,18 @@ describe("a rejected draft preview", () => {
       await screen.findByText(t("forms.preview.failed", { message: unexpected() })),
     ).toBeTruthy();
     expect(screen.queryByText(t("forms.preview.loading"))).toBeNull();
+  });
+
+  it("says an empty draft has no steps, and asks the API nothing", async () => {
+    const preview = vi.fn(() => Promise.reject(new Error("an empty draft is never sent")));
+    render(<DraftPreview draft={{ ...DRAFT, steps: [] }} defaultTheme="slate" preview={preview} />);
+
+    expect(await screen.findByTestId("qcms-preview-no-steps")).toHaveProperty(
+      "textContent",
+      t("forms.preview.noSteps"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(preview).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("qcms-preview-rejected")).toBeNull();
   });
 });

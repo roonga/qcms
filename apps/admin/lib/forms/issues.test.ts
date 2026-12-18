@@ -4,10 +4,12 @@ import {
   anchorIsOnRulesScreen,
   formIssueCount,
   issuesForRule,
+  messageForIssue,
   stepIssueCounts,
   stepOwningAnchor,
 } from "./issues.ts";
 import type { DraftForm, FormIssue } from "./types.ts";
+import { t } from "../i18n/en.ts";
 
 const DRAFT: DraftForm = {
   formId: "frm_life",
@@ -137,5 +139,13 @@ describe("which screen an issue's anchor is on", () => {
 
   it("claims nothing for an issue with no path at all", () => {
     expect(anchorIsOnRulesScreen({ code: "X", message: "x" }, DRAFT)).toBe(false);
+  });
+});
+
+describe("an issue's wording", () => {
+  it("words a definition the engine could not read rather than quoting its code", () => {
+    const message = messageForIssue({ code: "INVALID_FORM_DEFINITION", message: "Too small" }, DRAFT);
+    expect(message).toBe(t("forms.issue.invalidDefinition"));
+    expect(message).not.toContain("INVALID_FORM_DEFINITION");
   });
 });

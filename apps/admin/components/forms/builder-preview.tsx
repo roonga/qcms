@@ -86,6 +86,7 @@ import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
 import {
+  hasSteps,
   hasVisibleQuestion,
   rosterRecord,
   useDraftPreview,
@@ -633,6 +634,9 @@ export function BuilderPreview({
           <p key={announcement.count} className="sr-only">
             {announcement.text}
           </p>
+        )}
+        {!hasSteps(shown) && (
+          <p data-testid="qcms-builder-preview-no-steps">{t("builder.preview.noSteps")}</p>
         )}
         {state.status === "loading" && <p>{t("builder.preview.loading")}</p>}
         {heldProblem !== undefined && (
