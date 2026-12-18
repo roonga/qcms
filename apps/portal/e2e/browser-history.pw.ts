@@ -22,7 +22,7 @@ function onFirstStep(page: Page) {
 }
 
 function onSecondStep(page: Page) {
-  return expect(page.getByRole("radiogroup", { name: KS.accidentGroup })).toBeVisible();
+  return expect(page.getByRole("heading", { name: "Driving history" })).toBeVisible();
 }
 
 test("browser Back and Forward walk the form's own steps, in the same session", async ({

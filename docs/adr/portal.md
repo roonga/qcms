@@ -48,6 +48,13 @@ Nothing else in this decision moves. Continue advances one **view**, Back return
 1. **"Forward" is measured against what Continue could reach**, not against the rendered page: a cursor past the last view of the first step still missing a required answer (or still owed a roster mint) is refused, and the response serves the view a request with no cursor would. A step holding only unanswered optional questions is no barrier, because Continue passes it. The refusal serves rather than errors, as an out-of-range index already did, so an answer post carrying its cursor can never fail on it. A later repeat's page can therefore open early on a per-instance step.
 2. **A completed step is one behind the rendered page, or one between it and the resume point**, which is where a back-jump leaves the steps it passed over. Only a completed step carries a `cursor`, so the rail links nothing else. An optional-only step skipped by Continue shows as done. With no appearance on the pinned version the mode is the top indicator, which is the portal as it was.
 
+**Amendment - browser history (Code Owner, 2026-10-21, issue #1081). Built.** Browser Back and Forward map to the form's own Back and Continue on the hydrated path.
+
+- Each view the flow reaches is pushed as a history entry addressed by its cursor, `/s/{sessionId}?step=N`, the same cursor the rail uses, so reloading an entry serves that view and a forward cursor is still refused by the API.
+- Browser Back moves to the entry's view through the cursor, as Back and a rail jump do.
+- Browser Forward takes the Continue gate once: it advances one view when the current one passes, and never submits. When the gate refuses, or any move fails, the entry is relabelled (`replaceState`) with the view still on screen, so the address never names a view that is not shown.
+- The no-JS path is unchanged: each step is already its own document.
+
 ### ADR-30 - Portal theming
 
 **Status:** implemented; amended 2026-11-08 (per-form appearance, per-theme high contrast, respondent controls and text size, decided, not built).
