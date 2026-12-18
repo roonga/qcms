@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { MessageScreen } from "@/components/message-screen";
 import { t, type MessageKey } from "@/lib/i18n/en";
 import type { LinkErrorKind } from "@/lib/link-error";
@@ -27,10 +29,21 @@ function copyFor(kind: string | string[] | undefined): ErrorCopy {
   return (typeof kind === "string" ? COPY.get(kind) : undefined) ?? INVALID;
 }
 
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  readonly searchParams: SearchParams;
+}): Promise<Metadata> {
+  const { kind } = await searchParams;
+  return { title: t(copyFor(kind).title) };
+}
+
 export default async function LinkErrorPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+  readonly searchParams: SearchParams;
 }) {
   const { kind } = await searchParams;
   const key = copyFor(kind);

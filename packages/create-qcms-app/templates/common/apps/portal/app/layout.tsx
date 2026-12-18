@@ -7,6 +7,7 @@ import { LocaleProvider } from "@/components/locale-context";
 import { currentBasePath } from "@/lib/server/environment";
 import { FONT_COOKIE, MODE_COOKIE, TEXT_SIZE_COOKIE } from "@/lib/appearance";
 import { t } from "@/lib/i18n/en";
+import { documentTitle } from "@/lib/page-title";
 import { appLocale, secureCookies } from "@/lib/server/config";
 import {
   FORM_APPEARANCE_ATTRIBUTE,
@@ -34,9 +35,13 @@ export const viewport: Viewport = {
 };
 
 // Generated per request rather than a static `metadata` object because the title is
-// the deployment's own brand name.
+// the deployment's own brand name. A page that sets a title gets the brand after it.
 export function generateMetadata(): Metadata {
-  return { title: portalBrand().name, description: t("app.description") };
+  const brand = portalBrand().name;
+  return {
+    title: { default: brand, template: documentTitle("%s", brand) },
+    description: t("app.description"),
+  };
 }
 
 export default async function RootLayout({ children }: { readonly children: ReactNode }) {

@@ -3,38 +3,12 @@ import type { ReactNode } from "react";
 import { AppearanceControls } from "@/components/appearance-controls";
 import { BrandMark } from "@/components/brand-mark";
 import { RailFold, SideRail, type RailNavigation } from "@/components/step-rail";
-import { t } from "@/lib/i18n/en";
+import { progressText, type StepProgress } from "@/lib/page-title";
 import type { ApiProgressMode, ApiRailStep } from "@/lib/server/api";
-
-export interface StepProgress {
-  readonly current: number;
-  readonly total: number;
-  /**
-   * The instance this page is, when a repeating group paginates the step. The indicator
-   * counts views (ADR-28), so without the name a three-vehicle group reads as three
-   * unrelated steps.
-   */
-  readonly label?: string | undefined;
-}
 
 export interface StepRailProps extends RailNavigation {
   readonly mode: ApiProgressMode;
   readonly steps: readonly ApiRailStep[];
-}
-
-export function progressText(progress: StepProgress): string {
-  return progress.label === undefined
-    ? t("progress.step", { current: progress.current, total: progress.total })
-    : t("progress.stepNamed", {
-        current: progress.current,
-        total: progress.total,
-        label: progress.label,
-      });
-}
-
-/** Whether the header's polite indicator names each page, so the flow need not. */
-export function indicatorAnnounces(rail: StepRailProps | undefined): boolean {
-  return (rail?.mode ?? "top-indicator") === "top-indicator";
 }
 
 export function PortalShell({
@@ -57,11 +31,8 @@ export function PortalShell({
         <div className="relative mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <BrandMark />
           {progress && mode === "top-indicator" ? (
-            <p
-              aria-live="polite"
-              className="text-sm text-(--color-text-muted)"
-              data-testid="progress"
-            >
+            // Not a live region: the flow's announcer is the one voice for a step change.
+            <p className="text-sm text-(--color-text-muted)" data-testid="progress">
               {progressText(progress)}
             </p>
           ) : null}

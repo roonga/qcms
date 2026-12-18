@@ -5,15 +5,10 @@ import { useActionState } from "react";
 import { useAppLocale } from "@/components/locale-context";
 import { PortalShell } from "@/components/portal-shell";
 import { rosterOperation } from "@/app/s/[sessionId]/roster-action";
-import {
-  instanceLabelTemplates,
-  viewInstanceLabel,
-  viewNarrowing,
-  NO_ROSTER_ACTION,
-  SESSION_FIELD,
-} from "@/lib/repeat";
+import { viewNarrowing, NO_ROSTER_ACTION, SESSION_FIELD } from "@/lib/repeat";
 import { missingOnStep, requiredFieldErrors, stepSummaryEntries } from "@/lib/error-summary";
 import { t } from "@/lib/i18n/en";
+import { viewProgress } from "@/lib/page-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { mergeStepValues } from "@/lib/step-values";
 import { buttonClass } from "@/lib/ui";
@@ -40,19 +35,6 @@ function authoredErrors(
     resolved[questionId] = authored ?? fallback;
   }
   return resolved;
-}
-
-function viewProgress(
-  initial: StepResponse,
-  rosters: Readonly<Record<string, readonly string[]>>,
-  stepDocument: A2UIStepDocument | null,
-): { readonly current: number; readonly total: number; readonly label?: string } {
-  const current = initial.progress.stepIndex + 1;
-  const total = initial.progress.totalVisibleSteps;
-  // Read off the stored document's template, so it is the same substitution the renderer
-  // makes.
-  const label = viewInstanceLabel(instanceLabelTemplates(stepDocument), rosters, initial.view);
-  return label === undefined ? { current, total } : { current, total, label };
 }
 
 /**
@@ -123,7 +105,7 @@ export function NativeStep({
   // cannot narrow differently.
   const narrowed = viewNarrowing(initial.view);
   const viewProp = narrowed === undefined ? {} : { view: narrowed };
-  const progress = viewProgress(initial, rosters, stepDocument);
+  const progress = viewProgress(initial, rosters);
   const expanded =
     stepDocument === null
       ? null
@@ -179,11 +161,15 @@ export function NativeStep({
           </div>
         )}
         {errorEntries.length > 0 ? (
+          // The landing after a refused post, as on the scripted path (WCAG 3.3.1), unless
+          // a roster operation names its own landing (ADR-43).
           <div
             role="alert"
+            tabIndex={-1}
+            autoFocus={rosterState.autofocusId === undefined}
             aria-labelledby="error-summary-title"
             data-testid="error-summary"
-            className="rounded-(--radius-card) border border-(--color-danger) bg-(--color-danger-subtle) p-4"
+            className="rounded-(--radius-card) border border-(--color-danger) bg-(--color-danger-subtle) p-4 outline-none"
           >
             <p id="error-summary-title" className="text-sm font-medium text-(--color-danger-fg)">
               {t("errorSummary.title")}

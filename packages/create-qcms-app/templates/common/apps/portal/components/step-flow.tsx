@@ -7,7 +7,8 @@ import type { MouseEvent, RefObject } from "react";
 
 import { HydrationMarker } from "@/components/hydration-marker";
 import { useAppLocale } from "@/components/locale-context";
-import { indicatorAnnounces, PortalShell, type StepRailProps } from "@/components/portal-shell";
+import { useAppearance } from "@/components/appearance-context";
+import { PortalShell, type StepRailProps } from "@/components/portal-shell";
 import {
   diffFlow,
   cssEscape,
@@ -35,7 +36,12 @@ import {
   type PostedRecord,
   type RejectedAnswers,
 } from "@/lib/answer-record";
-import { missingOnStep, refusalsOnStep, stepSummaryEntries } from "@/lib/error-summary";
+import {
+  missingOnStep,
+  refusalsOnStep,
+  requiredFieldErrors,
+  stepSummaryEntries,
+} from "@/lib/error-summary";
 import {
   countRefusalAfterSuccess,
   failureAfterSuccess,
@@ -47,6 +53,13 @@ import {
   type RefusalOutcome,
 } from "@/lib/flow-outcome";
 import { t } from "@/lib/i18n/en";
+import {
+  documentTitle,
+  stepHeading,
+  stepTitle,
+  viewProgress,
+  type StepProgress,
+} from "@/lib/page-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { buttonClass } from "@/lib/ui";
 import {
@@ -74,7 +87,6 @@ import {
   focusAfterRemoval,
   instanceLabelTemplates,
   resolvedInstanceLabel,
-  viewInstanceLabel,
   viewNarrowing,
 } from "@/lib/repeat";
 import type { CommitMoment } from "@/lib/visible";
@@ -127,31 +139,32 @@ const flowViewOf = (snapshot: StepResponse): FlowView => ({
   visibleQuestions: snapshot.flowState.visibleQuestions,
 });
 
-// Priority order: a step change, then becoming ready, then a branch count.
+function totalAnnouncement(total: number): string {
+  return total === 1 ? t("announce.totalChanged.one") : t("announce.totalChanged.other", { total });
+}
+
+/**
+ * The announcer is the page's only live region (`docs/a11y.md`), so this is the one
+ * sentence a projection speaks. Priority: a step change, then becoming ready, then a
+ * branch count; a changed total rides on the last two because nothing else voices it.
+ */
 function announcementText(
   delta: FlowDelta,
   becameReady: boolean,
-  stepIndex: number,
-  total: number,
-  headingText: string | undefined,
-  /**
-   * True when the progress indicator's own polite region already names this page, in
-   * which case the step-change sentence is suppressed here or a screen reader says it
-   * twice on every Continue.
-   */
-  namedByIndicator: boolean,
+  progress: StepProgress,
+  /** A paginated view's instance name, else the step's heading. */
+  title: string | undefined,
+  totalChanged: boolean,
 ): string {
+  const { current, total } = progress;
   if (delta.stepChanged) {
-    // Silent rather than falling through: a move between two views of one step changes
-    // the whole visible set, which the branch case below would report as an insertion.
-    if (namedByIndicator) return "";
-    const current = stepIndex + 1;
-    return headingText
-      ? t("announce.stepChange", { current, total, title: headingText })
+    return title
+      ? t("announce.stepChange", { current, total, title })
       : t("announce.stepChangeNoTitle", { current, total });
   }
-  if (becameReady) return t("announce.ready");
-  return branchAnnouncement(delta.added, delta.removed);
+  const change = becameReady ? t("announce.ready") : branchAnnouncement(delta.added, delta.removed);
+  if (!totalChanged) return change;
+  return change === "" ? totalAnnouncement(total) : `${change} ${totalAnnouncement(total)}`;
 }
 
 /**
@@ -381,6 +394,8 @@ export function StepFlow({
    */
   const [submitMissing, setSubmitMissing] = useState<readonly string[]>([]);
   const prevReadyRef = useRef<boolean>(initial.flowState.readyToSubmit);
+  const prevTotalRef = useRef<number>(initial.progress.totalVisibleSteps);
+  const brandName = useAppearance()?.brandName;
 
   // Keeps the ref the queued gate reads in step with the state.
   const updateRejected = useCallback(
@@ -920,23 +935,15 @@ export function StepFlow({
   const total = snapshot.progress.totalVisibleSteps;
   const isFirstStep = stepIndex <= 0;
   const isFinalStep = stepIndex >= total - 1;
-  const viewLabel = viewInstanceLabel(
-    instanceLabelTemplates(snapshot.step as unknown as A2UIStepDocument | null),
-    rosters,
-    snapshot.view,
-  );
-  const progress = {
-    current: stepIndex + 1,
-    total,
-    ...(viewLabel === undefined ? {} : { label: viewLabel }),
-  };
+  const progress = viewProgress(snapshot, rosters);
+  const heading = stepHeading(snapshot.step as unknown as A2UIStepDocument | null);
   const rail: StepRailProps = {
     mode: snapshot.progressMode,
     steps: snapshot.steps,
     stepHref: `${basePath}/s/${encodeURIComponent(sessionId)}`,
     onJump: jumpTo,
   };
-  const namedByIndicator = viewLabel !== undefined && indicatorAnnounces(rail);
+  const pageTitle = stepTitle(heading, progress);
   const primaryLabel = isFinalStep ? t("action.submit") : t("action.continue");
   // Absent rather than `false` when nothing is pending, so the markup is unchanged then.
   const pendingAttr = intentPending ? true : undefined;
@@ -946,14 +953,17 @@ export function StepFlow({
   // `missingOnStep` narrows to the rendered view, so a field the sweep named on another
   // step or another instance drops out here rather than being reported where it is not.
   const missingReported = [...new Set([...snapshot.flowState.missingRequired, ...submitMissing])];
-  const summaryEntries = showSummary
-    ? stepSummaryEntries(
-        expandedStep,
-        stepRefusals,
-        missingOnStep(missingReported, stepVisibleQuestions, stepRefusals),
-        stepVisibleQuestions,
-      )
+  const missingShown = showSummary
+    ? missingOnStep(missingReported, stepVisibleQuestions, stepRefusals)
     : [];
+  const summaryEntries = showSummary
+    ? stepSummaryEntries(expandedStep, stepRefusals, missingShown, stepVisibleQuestions)
+    : [];
+  // The field carries the summary's message too, as on the no-JS path (WCAG 3.3.1).
+  const fieldErrors: A2UIErrors =
+    missingShown.length === 0
+      ? errors
+      : { ...errors, ...requiredFieldErrors(expandedStep, missingShown) };
   const summaryCountRef = useRef(0);
   summaryCountRef.current = summaryEntries.length;
 
@@ -969,17 +979,11 @@ export function StepFlow({
     const ready = snapshot.flowState.readyToSubmit;
     const becameReady = previous !== undefined && !prevReadyRef.current && ready;
     prevReadyRef.current = ready;
+    const totalChanged = prevTotalRef.current !== progress.total;
+    prevTotalRef.current = progress.total;
 
-    const headingText = container?.querySelector("h1, h2")?.textContent?.trim() || undefined;
     setAnnouncement(
-      announcementText(
-        delta,
-        becameReady,
-        next.stepIndex,
-        snapshot.progress.totalVisibleSteps,
-        headingText,
-        namedByIndicator,
-      ),
+      announcementText(delta, becameReady, progress, progress.label ?? heading, totalChanged),
     );
 
     // A different step lands focus at its heading, so keyboard and screen-reader users
@@ -1006,6 +1010,12 @@ export function StepFlow({
       nextVisible: new Set(next.visibleQuestions),
     });
   }, [snapshot]);
+
+  // The server set the first title (`generateMetadata`); a step reached without a page
+  // load has only this.
+  useEffect(() => {
+    if (brandName !== undefined) document.title = documentTitle(pageTitle, brandName);
+  }, [pageTitle, brandName]);
 
   // Keyed on the press alone (WCAG 3.3.1): the entries change as the respondent corrects
   // fields, and moving focus on that would pull them out of the field they are in.
@@ -1102,7 +1112,7 @@ export function StepFlow({
                 snapshot.flowState.visibleQuestions,
               )}
               values={values}
-              errors={errors}
+              errors={fieldErrors}
               onChange={handleChange}
               onBlur={handleBlur}
               repeat={{
