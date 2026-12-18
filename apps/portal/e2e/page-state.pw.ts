@@ -113,7 +113,11 @@ test("the Appearance panel closes on Escape, on a press outside it and when focu
   await expect(disclosure).toHaveJSProperty("open", false);
 });
 
-test("an address that is no page gets the branded 404, naming no environment", async ({ page }) => {
+test("an address that is no page gets the branded 404, naming no environment", async ({
+  page,
+  browserGuard,
+}) => {
+  browserGuard.expectRequestFailure({ status: 404, url: /\/test\/f\/sample-library$/ });
   const response = await page.goto("/test/f/sample-library");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "This page could not be found" })).toBeVisible();
