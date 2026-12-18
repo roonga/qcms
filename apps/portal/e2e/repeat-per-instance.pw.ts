@@ -132,21 +132,22 @@ test("a member hidden in this instance is not rendered on the hydrated path (#10
   await expect(odometer(page)).toBeVisible();
 });
 
-test("the move between views is announced once, by the indicator and not twice", async ({
+test("the move between views is announced once, by the announcer and not the indicator", async ({
   page,
 }) => {
   await startTour(page);
   const announcer = page.getByTestId("flow-announcer");
+  await expect(page.getByTestId("progress")).not.toHaveAttribute("aria-live");
   await fillPlate(page, "AAA111");
   await navigate(page, "primary-action");
 
   await expect(page.getByTestId("progress")).toHaveText("Step 2 of 3: Vehicle 2");
-  await expect(announcer).toHaveText("");
+  await expect(announcer).toHaveText("Step 2 of 3: Vehicle 2");
 
   await fillPlate(page, "BBB222");
   await navigate(page, "primary-action");
   await expect(page.getByTestId("progress")).toHaveText("Step 3 of 3: Vehicle 3");
-  await expect(announcer).toHaveText("");
+  await expect(announcer).toHaveText("Step 3 of 3: Vehicle 3");
   await fillPlate(page, "CCC333");
   await expect(announcer).toHaveText("You have answered everything. You can now submit.");
 });

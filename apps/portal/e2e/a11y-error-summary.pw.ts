@@ -7,6 +7,8 @@ import { browserConsoleFault } from "./support/gates.js";
 import { waitForHydration } from "./support/hydration.js";
 import { KS, startKitchenSink } from "./support/kitchen-sink.js";
 
+const MISSING_ON_FIELD = "This question needs an answer.";
+
 function focusedQuestion(page: Page): Promise<string | null> {
   return page.evaluate(
     () =>
@@ -35,6 +37,13 @@ test("error summary: each link names its own field and jumps to it", async ({ pa
 
   await expect(fullName).toHaveAttribute("href", "#q_full_name");
   await expect(dob).toHaveAttribute("href", "#q_dob");
+
+  // The same marks the no-JS path draws for this blank step (`no-js-required.pw.ts`).
+  await expect(page.getByRole("textbox", { name: KS.fullName })).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.getByText(MISSING_ON_FIELD, { exact: true })).toHaveCount(2);
 
   await fullName.click();
   expect(await focusedQuestion(page)).toBe("q_full_name");

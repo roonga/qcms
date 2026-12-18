@@ -721,8 +721,9 @@ form's appearance) is the whole story.
 
 ### The brand mark
 
-`QCMS_PORTAL_BRAND_NAME` is the text in the header and the document title. The
-name is **always rendered as text**, and a configured logo sits beside it rather
+`QCMS_PORTAL_BRAND_NAME` is the text in the header and the document title, where
+it ends a step's title (`About you - Step 1 of 3 - {brand}`) and stands alone on the
+entry page. The name is **always rendered as text**, and a configured logo sits beside it rather
 than replacing it: a logo-only mark makes the header's accessible name depend on
 alt text supplied in an environment variable, and a blank or careless one leaves a
 respondent with an unlabelled image where the organisation's name should be. So

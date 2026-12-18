@@ -33,7 +33,8 @@ export const messages = {
   "home.body": "Open your questionnaire from the link you were sent.",
 
   "entry.title": "You are invited to complete this form",
-  "entry.startHint": "This should take a few minutes. Your answers are saved as you go.",
+  // Names no duration: one sentence is shown for every form, long or short.
+  "entry.startHint": "Your answers are saved as you go.",
   "entry.continue": "Continue where you left off",
   "entry.startAgain": "Start again",
   "linkChoice.title": "This form is already in progress in this browser",
@@ -109,6 +110,18 @@ export const messages = {
   "announce.branchRemoved.other": "{count} questions were removed.",
 
   "announce.ready": "You have answered everything. You can now submit.",
+  // Appended to a within-step announcement when an answer changes how many steps there
+  // are: the indicator shows the new count, and nothing else would say it.
+  "announce.totalChanged.one": "This form now has 1 step.",
+  "announce.totalChanged.other": "This form now has {total} steps.",
+
+  // The step page's own title, which `title.page` then follows with the brand.
+  "title.step": "{heading} - {progress}",
+  "title.page": "{title} - {brand}",
+
+  // Names no environment: a missing environment and a missing page read the same.
+  "notFound.title": "This page could not be found",
+  "notFound.body": "Check the link you were sent, or ask the sender for a new one.",
 
   "link.expired.title": "This link has expired",
   "link.expired.body": "The secure link is no longer valid. Please request a new one.",

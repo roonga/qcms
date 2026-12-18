@@ -2,7 +2,7 @@
 
 import { fontClass } from "@roonga/qcms-ui/fonts";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { useAppearance, type FontChoice } from "@/components/appearance-context";
 import {
@@ -107,11 +107,30 @@ export function AppearanceControls() {
   const [font, setFont] = useState<string>(state?.font ?? "");
   const [textScale, setTextScale] = useState<TextScale>(state?.textScale ?? "100");
 
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
   useEffect(() => {
     const live = APPEARANCE_MODES.find((candidate) =>
       document.documentElement.classList.contains(candidate),
     );
     if (live !== undefined) setMode(live);
+  }, []);
+
+  // The open panel overlays the step, so it closes once the respondent is elsewhere
+  // rather than covering the field they moved to (WCAG 2.4.11).
+  useEffect(() => {
+    const closeOutside = (event: Event): void => {
+      const details = detailsRef.current;
+      if (details?.open !== true) return;
+      if (event.target instanceof Node && details.contains(event.target)) return;
+      details.open = false;
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
   }, []);
 
   if (state === null) return null;
@@ -158,7 +177,12 @@ export function AppearanceControls() {
   };
 
   return (
-    <details className="qcms-appearance" data-testid="appearance" onKeyDown={closeOnEscape}>
+    <details
+      ref={detailsRef}
+      className="qcms-appearance"
+      data-testid="appearance"
+      onKeyDown={closeOnEscape}
+    >
       <summary className="qcms-appearance__summary">
         {/* Decorative: the visible label names the control. */}
         <svg

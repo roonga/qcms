@@ -112,6 +112,31 @@ test("a crafted post that skips the browser is refused by the API and reported o
   }
 });
 
+test("a blank step refused without scripting focuses the summary and marks each field", async ({
+  page,
+}) => {
+  const { kitchenSinkSlug } = readFixtures();
+  const sessionId = await startWithoutJs(page, kitchenSinkSlug);
+
+  const response = await page.request.post(`/s/${sessionId}/step`, {
+    headers: { "sec-fetch-site": "same-origin" },
+    form: { __qk__q_full_name: "string", q_full_name: "", __qk__q_dob: "string", q_dob: "" },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(303);
+  await page.goto(`/s/${sessionId}`);
+
+  // The same marks the scripted path draws for this blank step (`a11y-error-summary.pw.ts`).
+  const summary = page.getByTestId("error-summary");
+  await expect(summary).toBeFocused();
+  await expect(summary.getByRole("link")).toHaveText([
+    `${KS.fullName} needs an answer.`,
+    `${KS.dob} needs an answer.`,
+  ]);
+  await expect(page.locator(NAME_FIELD)).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("This question needs an answer.", { exact: true })).toHaveCount(2);
+});
+
 test("the API's own 422 lands next to its field too, with the rest of the step intact", async ({
   page,
 }) => {
