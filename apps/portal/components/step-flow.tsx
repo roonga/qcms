@@ -78,7 +78,14 @@ import {
   viewNarrowing,
 } from "@/lib/repeat";
 import type { CommitMoment } from "@/lib/visible";
-import { entryCursor, traversal, viewAddress, viewState } from "@/lib/step-history";
+import {
+  entryCursor,
+  entryPosition,
+  traversal,
+  undoDistance,
+  viewAddress,
+  viewState,
+} from "@/lib/step-history";
 import type { RosterOpResponse, StepResponse } from "@/lib/server/api";
 
 async function readJsonSafely(res: Response): Promise<unknown> {
@@ -888,20 +895,25 @@ export function StepFlow({
     [doNavigate, resendOwed],
   );
 
-  // The view the current history entry names. A move the flow makes itself pushes an
-  // entry; a move the browser asked for only relabels the entry it already moved to.
+  // The view the current history entry names, and where that entry sits. A move the flow
+  // makes itself pushes an entry; a move the browser made and the flow refused is undone,
+  // so the stack keeps one entry per view reached and the press can be tried again.
   const shownRef = useRef(initial.progress.stepIndex);
+  const entryRef = useRef<number | undefined>(undefined);
   const traversingRef = useRef(false);
   const shownIndex = snapshot.progress.stepIndex;
 
-  const relabelEntry = useCallback((): void => {
-    const cursor = shownRef.current;
-    window.history.replaceState(viewState(cursor), "", viewAddress(basePath, sessionId, cursor));
-  }, [basePath, sessionId]);
-
   useEffect(() => {
-    window.history.replaceState(viewState(shownRef.current), "");
-  }, []);
+    const cursor = shownRef.current;
+    const position = entryPosition(window.history.state) ?? 0;
+    entryRef.current = position;
+    const named = entryCursor(undefined, window.location.href);
+    const address =
+      named === undefined || named === cursor
+        ? undefined
+        : viewAddress(basePath, sessionId, cursor);
+    window.history.replaceState(viewState(cursor, position), "", address);
+  }, [basePath, sessionId]);
 
   useEffect(() => {
     if (shownIndex === shownRef.current) return;
@@ -909,17 +921,26 @@ export function StepFlow({
     const address = viewAddress(basePath, sessionId, shownIndex);
     if (traversingRef.current) {
       traversingRef.current = false;
-      window.history.replaceState(viewState(shownIndex), "", address);
+      window.history.replaceState(viewState(shownIndex, entryRef.current ?? 0), "", address);
     } else {
-      window.history.pushState(viewState(shownIndex), "", address);
+      const position = (entryRef.current ?? 0) + 1;
+      entryRef.current = position;
+      window.history.pushState(viewState(shownIndex, position), "", address);
     }
   }, [shownIndex, basePath, sessionId]);
 
   // Browser Back takes the flow's own Back to the entry's view; Forward takes the Continue
-  // gate. A move that does not happen relabels the entry with the view still on screen.
+  // gate. The undo lands on the entry that names the view on screen, so its own popstate
+  // is a traversal to nowhere and runs no check.
   useEffect(() => {
+    const undo = (shownAt: number | undefined, direction: "back" | "forward"): void => {
+      const distance = undoDistance(shownAt, entryRef.current, direction);
+      if (distance !== 0) window.history.go(distance);
+    };
     const onPopState = (event: PopStateEvent): void => {
       const shown = shownRef.current;
+      const shownAt = entryRef.current;
+      entryRef.current = entryPosition(event.state);
       const target = entryCursor(event.state, window.location.href);
       const direction = traversal(shown, target);
       if (direction === "none" || target === undefined) return;
@@ -940,16 +961,16 @@ export function StepFlow({
         }
         if (!moved || snapshotRef.current.progress.stepIndex === shown) {
           traversingRef.current = false;
-          relabelEntry();
+          undo(shownAt, direction);
         }
       });
-      if (!accepted) relabelEntry();
+      if (!accepted) undo(shownAt, direction);
     };
     window.addEventListener("popstate", onPopState);
     return () => {
       window.removeEventListener("popstate", onPopState);
     };
-  }, [advance, doNavigate, relabelEntry, resendOwed, runIntent]);
+  }, [advance, doNavigate, resendOwed, runIntent]);
 
   /**
    * An answer is re-committed from the value on screen through the ordinary funnel, so

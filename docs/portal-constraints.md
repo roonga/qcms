@@ -298,8 +298,8 @@ A progress mode from the pinned version's appearance (side rail, top indicator, 
 where the respondent is; the rail links completed steps only, and the API refuses a forward
 jump. The rail lists steps and nothing else: no question links under the current step (Code
 Owner, 2026-11-30). Browser Back and Forward are the flow's own Back and Continue: each view
-is a history entry at `?step=N`, and Forward takes the Continue gate and never submits
-(ADR-28, 2026-10-21).
+is a history entry at `?step=N`, Forward takes the Continue gate and never submits, and a
+refused move is undone so the press can be tried again (ADR-28, 2026-10-21 and 2026-12-19).
 
 **ADR-31.** Answer commitment semantics: each control commits at its decided moment, and an
 emptied control reports **absence** rather than an empty string or an empty array.

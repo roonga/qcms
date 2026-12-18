@@ -14,7 +14,7 @@
 
 ### ADR-28 - Explicit portal navigation
 
-**Status:** implemented; amended 2026-08-31 (issue #725) and 2026-09-29 (the cursor indexes step views, built by task 076); amended 2026-11-08 (the step rail, decided, not built).
+**Status:** implemented; amended 2026-08-31 (issue #725) and 2026-09-29 (the cursor indexes step views, built by task 076); amended 2026-10-21 (browser history, issue #1081); amended 2026-11-08 (the step rail, decided, not built).
 
 **Decision.** Continue advances only after current-step validation, Back returns to the previous visible step and is hidden on the first step, and Submit appears only on the last visible step. Answering never changes the rendered step by itself.
 
@@ -52,7 +52,9 @@ Nothing else in this decision moves. Continue advances one **view**, Back return
 
 - Each view the flow reaches is pushed as a history entry addressed by its cursor, `/s/{sessionId}?step=N`, the same cursor the rail uses, so reloading an entry serves that view and a forward cursor is still refused by the API.
 - Browser Back moves to the entry's view through the cursor, as Back and a rail jump do.
-- Browser Forward takes the Continue gate once: it advances one view when the current one passes, and never submits. When the gate refuses, or any move fails, the entry is relabelled (`replaceState`) with the view still on screen, so the address never names a view that is not shown.
+- Browser Forward takes the Continue gate once: it advances one view when the current one passes, and never submits.
+- A browser move the flow refuses (the gate refuses, a save is owed, or the read fails) is undone (Code Owner, 2026-12-19, PR #1566 review): a refused Forward goes back to the entry it left and a refused Back goes forward to it. The stack keeps one entry per view reached, no press is dead, and the same press works once the step is fixed. The undo lands on the entry naming the view on screen, so it runs no check and no request. This replaces the issue's relabelling (`replaceState`) of a refused entry.
+- On load, an address whose `?step` names a view other than the one served is replaced with the served view's, so the address never names a view that is not shown.
 - The no-JS path is unchanged: each step is already its own document.
 
 ### ADR-30 - Portal theming
