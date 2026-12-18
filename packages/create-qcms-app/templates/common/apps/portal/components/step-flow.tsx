@@ -923,6 +923,10 @@ export function StepFlow({
       const target = entryCursor(event.state, window.location.href);
       const direction = traversal(shown, target);
       if (direction === "none" || target === undefined) return;
+      // A press commits the focused field's edit by taking focus from it; the browser's
+      // buttons take none, so the edit is committed here, ahead of the move in the queue.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && fieldsRef.current?.contains(active)) active.blur();
       const accepted = runIntent(async () => {
         traversingRef.current = true;
         let moved = false;

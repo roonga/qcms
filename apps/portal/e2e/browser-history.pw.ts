@@ -4,6 +4,7 @@ import { expect, test } from "./support/gates.js";
 import { readFixtures } from "./support/fixtures.js";
 import {
   KS,
+  answerPosted,
   chooseRadio,
   clearText,
   continueStep,
@@ -90,6 +91,33 @@ test("browser Forward takes the Continue gate and stays put when it refuses", as
   await continueStep(page);
   await onSecondStep(page);
   expect(address(page).searchParams.get("step")).toBe("1");
+});
+
+test("browser Forward commits an edit still in focus before the Continue gate", async ({
+  page,
+}) => {
+  const { kitchenSinkSlug } = readFixtures();
+  await startKitchenSink(page, kitchenSinkSlug);
+  await fillText(page, KS.fullName, "Ada Lovelace");
+  await enterDate(page, "05171990");
+  await continueStep(page);
+  await onSecondStep(page);
+
+  await page.goBack();
+  await onFirstStep(page);
+  const name = page.getByRole("textbox", { name: KS.fullName });
+  await name.click();
+  await name.press("ControlOrMeta+a");
+  await name.press("Backspace");
+  await expect(name).toBeFocused();
+
+  const retracted = answerPosted(page);
+  await page.goForward();
+  await retracted;
+  await expect(page.getByRole("alert").filter({ hasText: KS.fullName })).toBeVisible();
+  await onFirstStep(page);
+  await expect(name).toHaveValue("");
+  await expect.poll(() => address(page).searchParams.get("step")).toBe("0");
 });
 
 test("a reload of a history entry serves that entry's step", async ({ page }) => {
