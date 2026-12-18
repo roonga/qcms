@@ -248,11 +248,37 @@ export function numberFieldFormat(step: number | undefined): Intl.NumberFormatOp
 
 type CaptureHandlers = Pick<
   DOMAttributes<HTMLDivElement>,
-  "onFocusCapture" | "onInputCapture" | "onBlurCapture" | "onKeyDownCapture"
+  "onFocusCapture" | "onInputCapture" | "onPasteCapture" | "onBlurCapture" | "onKeyDownCapture"
 >;
 
-function commaCount(text: string): number {
-  return text.split(",").length - 1;
+const GROUPED_DECIMAL = /^[-+]?\d{1,3}(,\d{3})+\.\d*$/;
+const SHORT_GROUP = /,(?!\d{3})/;
+
+/**
+ * Whether react-aria could read a comma in `text` as something other than what the respondent meant. Commas before
+ * a full stop group thousands. A comma the respondent inserted is otherwise refused, and a displayed separator is
+ * refused once fewer than three digits follow it, since 1,5 left from 1,234 reads as a decimal comma.
+ */
+function commaIsAmbiguous(text: string, atFocus: string, insertedComma: boolean): boolean {
+  const value = text.trim();
+  if (!value.includes(",") || value === atFocus.trim()) return false;
+  if (GROUPED_DECIMAL.test(value)) return false;
+  return insertedComma || SHORT_GROUP.test(value);
+}
+
+/** The text an edit put in, found by trimming what the old and new values share at each end. */
+function insertedText(before: string, after: string): string {
+  let start = 0;
+  while (start < before.length && start < after.length && before[start] === after[start]) start++;
+  let end = 0;
+  while (
+    end < before.length - start &&
+    end < after.length - start &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  ) {
+    end++;
+  }
+  return after.slice(start, after.length - end);
 }
 
 function decimalSeparatorOf(locale: string): string {
@@ -261,8 +287,9 @@ function decimalSeparatorOf(locale: string): string {
 }
 
 /**
- * A typed comma where the decimal point is a full stop is refused, since react-aria reads 12,5 as 125.
- * The group separator react-aria displays was never typed, so it passes. Runs before react-aria commits.
+ * Where the decimal point is a full stop, react-aria reads 12,5 as 125, so an edited value holding a comma is refused
+ * unless the commas group whole thousands: before a full stop, or in a field that was already showing grouping.
+ * Runs before react-aria commits.
  */
 function useCommaRefusal(): {
   readonly refused: boolean;
@@ -272,27 +299,36 @@ function useCommaRefusal(): {
   const locale = useQcmsLocale();
   const refuses = useMemo(() => decimalSeparatorOf(locale) !== ",", [locale]);
   const [refused, setRefused] = useState(false);
+  const atFocus = useRef("");
   const previous = useRef("");
-  const typed = useRef(false);
+  const insertedComma = useRef(false);
   const pending = useRef(false);
   const check = (target: EventTarget): void => {
     if (!refuses || !(target instanceof HTMLInputElement)) return;
-    const blocked = typed.current && target.value.includes(",");
+    const blocked = commaIsAmbiguous(target.value, atFocus.current, insertedComma.current);
     pending.current = blocked;
     setRefused(blocked);
   };
   const capture: CaptureHandlers = {
     onFocusCapture: (event) => {
       if (!(event.target instanceof HTMLInputElement)) return;
+      atFocus.current = event.target.value;
       previous.current = event.target.value;
-      typed.current = false;
+      insertedComma.current = false;
+      pending.current = false;
     },
     onInputCapture: (event) => {
       if (!(event.target instanceof HTMLInputElement)) return;
       const next = event.target.value;
-      if (commaCount(next) > commaCount(previous.current)) typed.current = true;
-      if (commaCount(next) === 0) typed.current = false;
+      if (insertedText(previous.current, next).includes(",")) insertedComma.current = true;
       previous.current = next;
+    },
+    onPasteCapture: (event) => {
+      // react-aria commits a paste over the whole value at once, before any blur; leave it a plain edit instead.
+      const input = event.target;
+      if (!refuses || !(input instanceof HTMLInputElement)) return;
+      const whole = (input.selectionEnd ?? -1) - (input.selectionStart ?? 0) === input.value.length;
+      if (whole && event.clipboardData.getData("text/plain").includes(",")) event.stopPropagation();
     },
     onBlurCapture: (event) => {
       check(event.target);

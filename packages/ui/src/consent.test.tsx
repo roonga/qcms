@@ -184,8 +184,7 @@ describe("with no scripting", () => {
     expect(input.getAttribute("aria-required")).toBe("true");
   });
 
-  // The browser reports a native-required unticked box as invalid before any attempt,
-  // so a screen reader announced the error on arrival.
+  // Native required would make an unticked box invalid before any attempt.
   it("says required the same way in the scripted render", () => {
     const { container } = renderStep();
     const input = box(container, TERMS);

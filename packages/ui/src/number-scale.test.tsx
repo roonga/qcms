@@ -106,6 +106,46 @@ describe("a comma typed where the decimal point is a full stop", () => {
     expect(screen.queryByText(COMMA)).toBeNull();
   });
 
+  it("refuses a comma pasted over the displayed value", async () => {
+    const user = userEvent.setup();
+    const changes = useChanges();
+    render(<ControlledHost document={scaledStep(0.01)} onChange={changes.onChange} />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    await user.type(input, "1234");
+    await user.tab();
+    expect(displayed()).toBe("1,234");
+    await user.tripleClick(input);
+    await user.paste("2,5");
+    await user.tab();
+    expect(changes.latest("q_amount")).toBe(1234);
+    expect(screen.getByText(COMMA)).toBeTruthy();
+  });
+
+  it("refuses a displayed separator left as a decimal comma by deleting the digits after it", async () => {
+    const user = userEvent.setup();
+    const changes = useChanges();
+    render(<ControlledHost document={scaledStep(0.01)} onChange={changes.onChange} />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    await user.type(input, "1234");
+    await user.tab();
+    await user.click(input);
+    await user.keyboard("{End}{Backspace}{Backspace}{Backspace}5");
+    expect(displayed()).toBe("1,5");
+    await user.tab();
+    expect(changes.latest("q_amount")).toBe(1234);
+    expect(screen.getByText(COMMA)).toBeTruthy();
+  });
+
+  it("accepts commas that group the digits before a full stop", async () => {
+    const user = userEvent.setup();
+    const changes = useChanges();
+    render(<ControlledHost document={scaledStep(0.01)} onChange={changes.onChange} />);
+    await user.type(screen.getByRole("textbox", { name: "Amount" }), "1,234.5");
+    await user.tab();
+    expect(changes.latest("q_amount")).toBe(1234.5);
+    expect(screen.queryByText(COMMA)).toBeNull();
+  });
+
   it("lets the group separator the field displays itself pass", async () => {
     const user = userEvent.setup();
     const changes = useChanges();
