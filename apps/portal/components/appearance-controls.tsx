@@ -201,8 +201,10 @@ export function AppearanceControls() {
   };
 
   return (
+    // A respondent can open it before hydration, and the open attribute is theirs to keep.
     <details
       ref={detailsRef}
+      suppressHydrationWarning
       className="qcms-appearance"
       data-testid="appearance"
       onKeyDown={closeOnEscape}
