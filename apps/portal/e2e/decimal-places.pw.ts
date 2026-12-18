@@ -93,6 +93,38 @@ test("the scripted step shows the author's wording when the server refuses the s
   }
 });
 
+test("a comma is refused with its own message, never read as a group separator", async ({
+  page,
+}) => {
+  const { authorMessagesSlug, databaseUrl } = readFixtures();
+  const db = await openDb(databaseUrl);
+  try {
+    const sessionId = await startAuthorMessages(page, authorMessagesSlug);
+    await waitForHydration(page);
+    const log = watchAnswerPosts(page);
+
+    const fuel = page.getByRole("textbox", { name: FUEL });
+    await fuel.fill("12,5");
+    await blurActive(page);
+
+    await expect(page.getByText("Use a full stop for the decimal point")).toBeVisible();
+    await expect(fuel).toHaveAttribute("aria-invalid", "true");
+    await expect(fuel).not.toHaveValue("125");
+    expect(postsFor(log, "q_am_fuel")).toEqual([]);
+
+    const posted = page.waitForResponse(
+      (r) => r.url().includes("/answers") && r.request().method() === "POST",
+    );
+    await fuel.fill("12.5");
+    await blurActive(page);
+    await posted;
+    await expect(page.getByText("Use a full stop for the decimal point")).toBeHidden();
+    expect(String((await db.latestAnswers(sessionId)).get("q_am_fuel"))).toBe("12.5");
+  } finally {
+    await db.close();
+  }
+});
+
 // The crafted post leaves the page's own request log alone, so no browser request
 // failure is declared here: the refusal never reaches the document.
 test("an off-scale answer another client sends is refused, and stored nowhere", async ({

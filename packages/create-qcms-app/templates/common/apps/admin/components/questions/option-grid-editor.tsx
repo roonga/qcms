@@ -508,17 +508,27 @@ export function OptionGridEditor({
                   <div className="qcms-opt-cell qcms-opt-cell--alone">
                     {row.isPending ? null : (
                       <label className="qcms-opt-alone">
-                        <input
-                          type="checkbox"
-                          className="qcms-opt-alone__checkbox"
-                          data-option-alone=""
-                          checked={options[row.index]?.exclusive === true}
-                          disabled={isFrozen}
-                          aria-label={t("questions.options.standsAlone", { row: rowName })}
-                          onChange={(event) => {
-                            toggleStandsAlone(row, event.target.checked);
-                          }}
-                        />
+                        <span className="qcms-opt-alone__box">
+                          <input
+                            type="checkbox"
+                            className="qcms-opt-alone__checkbox"
+                            data-option-alone=""
+                            checked={options[row.index]?.exclusive === true}
+                            disabled={isFrozen}
+                            aria-label={t("questions.options.standsAlone", { row: rowName })}
+                            onChange={(event) => {
+                              toggleStandsAlone(row, event.target.checked);
+                            }}
+                          />
+                          <svg
+                            className="qcms-opt-alone__tick"
+                            viewBox="0 0 12 12"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <polyline points="1.5 6 4.5 9.5 10.5 2.5" />
+                          </svg>
+                        </span>
                         {/* Below the stacked width the column header is gone, so the box carries its own name. */}
                         <span className="qcms-opt-alone__name" aria-hidden="true">
                           {t("questions.options.headStandsAlone")}

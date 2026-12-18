@@ -80,6 +80,36 @@
   border-radius: var(--radius-sm);
 }
 
+/* The box sits on the first line of a long label rather than centred on the paragraph. */
+[data-qcms-theme-scope]
+  [data-qcms-field]
+  label[data-rac]:has(input:is([type="checkbox"], [type="radio"])) {
+  align-items: flex-start;
+}
+
+[data-qcms-theme-scope]
+  [data-qcms-field]
+  label[data-rac]:has(input:is([type="checkbox"], [type="radio"]))
+  > div {
+  margin-block-start: calc((1lh - 1rem) / 2);
+}
+
+/* The input itself is visually hidden, so the ring goes on the box a sighted keyboard user can see. */
+[data-qcms-theme-scope]
+  [data-qcms-field]
+  label[data-rac]:is([data-focus-visible], :has(input:focus-visible))
+  > div {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+[data-qcms-theme-scope].hc
+  [data-qcms-field]
+  label[data-rac]:is([data-focus-visible], :has(input:focus-visible))
+  > div {
+  outline-width: 3px;
+}
+
 /* The vertical padding is also what keeps the hit target above the 2.5.8 floor. */
 [data-qcms-theme-scope] [data-qcms-field] label[data-rac] {
   padding-block: var(--space-stack);
@@ -676,6 +706,13 @@
 
   [data-qcms-theme-scope] [data-qcms-field] label[data-rac]:has(input[type="radio"]) > div > div {
     background-color: CanvasText;
+  }
+
+  [data-qcms-theme-scope]
+    [data-qcms-field]
+    label[data-rac]:is([data-focus-visible], :has(input:focus-visible))
+    > div {
+    outline: 3px solid Highlight;
   }
 
   [data-qcms-theme-scope] [data-qcms-field] [role="spinbutton"][data-focused] {

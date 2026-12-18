@@ -184,9 +184,12 @@ describe("with no scripting", () => {
     expect(input.getAttribute("aria-required")).toBe("true");
   });
 
-  it("leaves the scripted render's native required encoding alone", () => {
+  // Native required would make an unticked box invalid before any attempt.
+  it("says required the same way in the scripted render", () => {
     const { container } = renderStep();
-    expect(box(container, TERMS).required).toBe(true);
+    const input = box(container, TERMS);
+    expect(input.hasAttribute("required")).toBe(false);
+    expect(input.getAttribute("aria-required")).toBe("true");
   });
 });
 

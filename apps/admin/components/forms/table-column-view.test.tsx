@@ -63,11 +63,13 @@ describe("the column view", () => {
     expect(rows[0]?.querySelector('th[scope="row"]')?.textContent).toBe("The q_plate");
   });
 
-  it("says which five types a column may be, and names the stacked presentation", () => {
+  it("says which five types a column may be, and names the layouts that allow every type", () => {
     render(<TableColumnView members={[pin("q_plate")]} library={LIBRARY} />);
     const note = screen.getByTestId("column-type-note").textContent ?? "";
     expect(note).toContain(t("questions.type.shortText"));
-    expect(note).toContain("stacked");
+    expect(note).toContain(t("forms.group.presentation.stacked"));
+    expect(note).toContain(t("forms.group.presentation.perInstanceStep"));
+    expect(note).not.toContain("stacked");
   });
 
   it("lists a refused column, marks it, and warns once for the panel", () => {
@@ -126,11 +128,11 @@ describe("the filtered library picker (acceptance case 62's substance)", () => {
     expect(listed).not.toContain("q_extras");
   });
 
-  it("says why the others are absent, and names the stacked presentation", () => {
+  it("says why the others are absent, and names the layouts that allow every type", () => {
     openPicker(true);
     const note = document.querySelector('[data-testid="qcms-picker-column-note"]');
     expect(note?.textContent).toContain(t("questions.type.longText"));
-    expect(note?.textContent).toContain("stacked");
+    expect(note?.textContent).toContain(t("forms.group.presentation.stacked"));
   });
 
   it("is the unfiltered picker by default, with no note at all", () => {

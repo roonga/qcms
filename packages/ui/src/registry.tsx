@@ -1,7 +1,7 @@
 import { createRegistry } from "@a2ra/core";
 import type { ComponentRegistry } from "@a2ra/core";
-import { useState } from "react";
-import type { ComponentProps, FocusEvent, ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
+import type { ComponentProps, DOMAttributes, FocusEvent, ReactNode } from "react";
 import { FormContext } from "react-aria-components";
 
 import {
@@ -50,6 +50,7 @@ import {
 import type { A2UIAnswerValue } from "./field-context.tsx";
 import {
   useQcmsField,
+  useQcmsLocale,
   useQcmsMessages,
   useQcmsNativeSubmit,
   useQcmsToday,
@@ -138,10 +139,13 @@ function FieldMarkers({ name, kind }: { readonly name?: string; readonly kind: N
 function FieldBlur({
   name,
   onBlur,
+  capture,
   children,
 }: {
   readonly name?: string;
   readonly onBlur: (container: HTMLElement) => void;
+  /** Capture-phase listeners, which run before the control's own handlers. */
+  readonly capture?: CaptureHandlers;
   readonly children: ReactNode;
 }) {
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
@@ -156,6 +160,7 @@ function FieldBlur({
       data-qcms-field={name}
       data-qcms-question-id={name === undefined ? undefined : questionIdOfField(name)}
       onBlur={handleBlur}
+      {...capture}
     >
       {children}
     </div>
@@ -241,6 +246,105 @@ export function numberFieldFormat(step: number | undefined): Intl.NumberFormatOp
   return { maximumFractionDigits: decimalPlacesOfStep(step) };
 }
 
+type CaptureHandlers = Pick<
+  DOMAttributes<HTMLDivElement>,
+  "onFocusCapture" | "onInputCapture" | "onPasteCapture" | "onBlurCapture" | "onKeyDownCapture"
+>;
+
+const GROUPED_DECIMAL = /^[-+]?\d{1,3}(,\d{3})+\.\d*$/;
+const SHORT_GROUP = /,(?!\d{3})/;
+
+/**
+ * Whether react-aria could read a comma in `text` as something other than what the respondent meant. Commas before
+ * a full stop group thousands. A comma the respondent inserted is otherwise refused, and a displayed separator is
+ * refused once fewer than three digits follow it, since 1,5 left from 1,234 reads as a decimal comma.
+ */
+function commaIsAmbiguous(text: string, atFocus: string, insertedComma: boolean): boolean {
+  const value = text.trim();
+  if (!value.includes(",") || value === atFocus.trim()) return false;
+  if (GROUPED_DECIMAL.test(value)) return false;
+  return insertedComma || SHORT_GROUP.test(value);
+}
+
+/** The text an edit put in, found by trimming what the old and new values share at each end. */
+function insertedText(before: string, after: string): string {
+  let start = 0;
+  while (start < before.length && start < after.length && before[start] === after[start]) start++;
+  let end = 0;
+  while (
+    end < before.length - start &&
+    end < after.length - start &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  ) {
+    end++;
+  }
+  return after.slice(start, after.length - end);
+}
+
+function decimalSeparatorOf(locale: string): string {
+  const parts = new Intl.NumberFormat(locale).formatToParts(1.5);
+  return parts.find((part) => part.type === "decimal")?.value ?? ".";
+}
+
+/**
+ * Where the decimal point is a full stop, react-aria reads 12,5 as 125, so an edited value holding a comma is refused
+ * unless the commas group whole thousands: before a full stop, or in a field that was already showing grouping.
+ * Runs before react-aria commits.
+ */
+function useCommaRefusal(): {
+  readonly refused: boolean;
+  readonly capture: CaptureHandlers;
+  readonly blocksCommit: () => boolean;
+} {
+  const locale = useQcmsLocale();
+  const refuses = useMemo(() => decimalSeparatorOf(locale) !== ",", [locale]);
+  const [refused, setRefused] = useState(false);
+  const atFocus = useRef("");
+  const previous = useRef("");
+  const insertedComma = useRef(false);
+  const pending = useRef(false);
+  const check = (target: EventTarget): void => {
+    if (!refuses || !(target instanceof HTMLInputElement)) return;
+    const blocked = commaIsAmbiguous(target.value, atFocus.current, insertedComma.current);
+    pending.current = blocked;
+    setRefused(blocked);
+  };
+  const capture: CaptureHandlers = {
+    onFocusCapture: (event) => {
+      if (!(event.target instanceof HTMLInputElement)) return;
+      atFocus.current = event.target.value;
+      previous.current = event.target.value;
+      insertedComma.current = false;
+      pending.current = false;
+    },
+    onInputCapture: (event) => {
+      if (!(event.target instanceof HTMLInputElement)) return;
+      const next = event.target.value;
+      if (insertedText(previous.current, next).includes(",")) insertedComma.current = true;
+      previous.current = next;
+    },
+    onPasteCapture: (event) => {
+      // react-aria commits a paste over the whole value at once, before any blur; leave it a plain edit instead.
+      const input = event.target;
+      if (!refuses || !(input instanceof HTMLInputElement)) return;
+      const whole = (input.selectionEnd ?? -1) - (input.selectionStart ?? 0) === input.value.length;
+      if (whole && event.clipboardData.getData("text/plain").includes(",")) event.stopPropagation();
+    },
+    onBlurCapture: (event) => {
+      check(event.target);
+    },
+    onKeyDownCapture: (event) => {
+      if (event.key === "Enter") check(event.target);
+    },
+  };
+  const blocksCommit = (): boolean => {
+    const blocked = pending.current;
+    pending.current = false;
+    return blocked;
+  };
+  return { refused, capture, blocksCommit };
+}
+
 /**
  * The vendored NumberField splits one question across an unnamed visible text input and
  * a JavaScript-synced hidden input carrying the form value, so with scripting off
@@ -272,19 +376,30 @@ function NumberFieldField(props: Readonly<NumberFieldProps>) {
     );
   }
 
+  return <HydratedNumberField {...props} />;
+}
+
+function HydratedNumberField(props: Readonly<NumberFieldProps>) {
+  const field = useQcmsField(props.name);
+  const messages = useQcmsMessages();
+  const comma = useCommaRefusal();
   const modeProps: Partial<ComponentProps<typeof NumberField>> = {
     value: typeof field.value === "number" ? field.value : Number.NaN,
-    onChange: (n: number) => field.setValue(Number.isNaN(n) ? undefined : n),
+    onChange: (n: number) => {
+      if (comma.blocksCommit()) return;
+      field.setValue(Number.isNaN(n) ? undefined : n);
+    },
   };
+  const error = comma.refused ? messages.numberDecimalComma : field.error;
   return (
-    <FieldBlur name={props.name} onBlur={field.blur}>
+    <FieldBlur name={props.name} onBlur={field.blur} capture={comma.capture}>
       <NumberField
         key={props.name}
         {...props}
         {...modeProps}
         formatOptions={numberFieldFormat(props.step)}
-        isInvalid={field.error != null}
-        errorMessage={field.error}
+        isInvalid={error != null}
+        errorMessage={error}
       />
     </FieldBlur>
   );
@@ -416,15 +531,22 @@ function RadioGroupField(props: RadioGroupProps) {
   const modeProps: Partial<ComponentProps<typeof RadioGroup>> = native
     ? { defaultValue: controlValue }
     : { value: controlValue ?? NO_SELECTION, onChange: emitChange };
+  const group = (
+    <RadioGroup
+      key={props.name}
+      {...props}
+      {...modeProps}
+      isInvalid={field.error != null}
+      errorMessage={field.error}
+    />
+  );
   return (
     <FieldBlur name={props.name} onBlur={field.blur}>
-      <RadioGroup
-        key={props.name}
-        {...props}
-        {...modeProps}
-        isInvalid={field.error != null}
-        errorMessage={field.error}
-      />
+      {native ? (
+        group
+      ) : (
+        <FormContext.Provider value={ARIA_VALIDATION}>{group}</FormContext.Provider>
+      )}
       {native ? <FieldMarkers name={props.name} kind="radio" /> : null}
     </FieldBlur>
   );
@@ -435,11 +557,11 @@ type CheckboxGroupProps = NonNullable<CheckboxGroupNode["props"]> & {
 };
 
 /**
- * HTML has no "at least one of these" constraint; react-aria puts native `required` on every checkbox and removes
- * it after the first selection, which a server-rendered page never sees. The ARIA encoding replaces it, through a
- * context over this subtree alone, since `validationBehavior` resolves per checkbox from `props ?? FormContext`.
+ * Native `required` marks a group invalid before any attempt. Hydrated groups and every checkbox group use the
+ * ARIA encoding instead, since HTML has no "at least one of these"; the no-JS radio group keeps `required`.
+ * `validationBehavior` resolves per control from `props ?? FormContext`, so a context scopes it to one subtree.
  */
-const NATIVE_GROUP_VALIDATION = { validationBehavior: "aria" } as const;
+const ARIA_VALIDATION = { validationBehavior: "aria" } as const;
 
 function CheckboxGroupField(props: CheckboxGroupProps) {
   const field = useQcmsField(props.name);
@@ -468,11 +590,7 @@ function CheckboxGroupField(props: CheckboxGroupProps) {
   );
   return (
     <FieldBlur name={props.name} onBlur={field.blur}>
-      {native ? (
-        <FormContext.Provider value={NATIVE_GROUP_VALIDATION}>{group}</FormContext.Provider>
-      ) : (
-        group
-      )}
+      <FormContext.Provider value={ARIA_VALIDATION}>{group}</FormContext.Provider>
       {native ? <FieldMarkers name={props.name} kind="multi" /> : null}
     </FieldBlur>
   );
@@ -488,14 +606,11 @@ type ConsentProps = NonNullable<ConsentNode["props"]>;
 function ConsentField(props: Readonly<ConsentProps>) {
   const field = useQcmsField(props.name);
   const native = useQcmsNativeSubmit();
-  const consent = <Consent key={props.name} {...props} />;
   return (
     <FieldBlur name={props.name} onBlur={field.blur}>
-      {native ? (
-        <FormContext.Provider value={NATIVE_GROUP_VALIDATION}>{consent}</FormContext.Provider>
-      ) : (
-        consent
-      )}
+      <FormContext.Provider value={ARIA_VALIDATION}>
+        <Consent key={props.name} {...props} />
+      </FormContext.Provider>
       {native ? <FieldMarkers name={props.name} kind="consent" /> : null}
     </FieldBlur>
   );

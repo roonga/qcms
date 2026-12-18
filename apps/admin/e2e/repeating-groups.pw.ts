@@ -471,14 +471,16 @@ test("filters the column picker to the allowed cell types, and says why (case 62
 
   const note = columns.getByTestId("column-type-note");
   await expect(note).toContainText(ALLOWED_COLUMN_TYPES.map((type) => typeLabel(type)).join(", "));
-  await expect(note).toContainText("Present this group as stacked instead");
+  await expect(note).toContainText(
+    "Lay this group out as All instances on one page or One page per instance instead",
+  );
 
   await columns.getByRole("button", { name: "Add column" }).click();
   const columnPicker = page.getByRole("dialog");
   await expect(columnPicker).toBeVisible();
 
   await expect(columnPicker.getByTestId("qcms-picker-column-note")).toContainText(
-    "Present this group as stacked instead",
+    "Lay this group out as All instances on one page or One page per instance instead",
   );
 
   await expect(pickerChoice(columnPicker, questionIdFor(MEMO), 1)).toHaveCount(0);
@@ -493,7 +495,7 @@ test("filters the column picker to the allowed cell types, and says why (case 62
   await openFormDetails(page);
   const rejected = validationPanel(page);
   await expect(issue(rejected, "TABLE_COLUMN_TYPE_NOT_ALLOWED")).toBeVisible({ timeout: 30_000 });
-  await expect(rejected).toContainText("presentation to stacked");
+  await expect(rejected).toContainText("Lay the group out as All instances on one page");
   await refuseDraftThroughWizard(page, { formId, environment: "test" });
   await page.goto(`/forms/${formId}`);
 

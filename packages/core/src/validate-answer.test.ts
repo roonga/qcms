@@ -431,6 +431,46 @@ describe("validateAnswer - multiChoice", () => {
   });
 });
 
+describe("validateAnswer - built-in messages count in words", () => {
+  it.each([
+    [question("shortText", { minLength: 2 }), "x", "Answer must be at least 2 characters"],
+    [question("shortText", { maxLength: 1 }), "xy", "Answer must be at most 1 character"],
+    [question("longText", { maxLength: 2 }), "xyz", "Answer must be at most 2 characters"],
+    [question("number", { decimalPlaces: 1 }), 1.25, "Answer must have at most 1 decimal place"],
+    [question("number", { decimalPlaces: 2 }), 1.255, "Answer must have at most 2 decimal places"],
+    [question("multiChoice", { minSelected: 2 }, OPTIONS), ["opt_a"], "Select at least 2 options"],
+    [
+      question("multiChoice", { maxSelected: 1 }, OPTIONS),
+      ["opt_a", "opt_b"],
+      "Select at most 1 option",
+    ],
+  ])("words %#", (definition, value, expected) => {
+    expect(errorsOf(definition, value)[0]?.message).toBe(expected);
+  });
+});
+
+describe("validateAnswer - a stored definition with no constraints member", () => {
+  /** Stored JSON is read without a parse, so the schema's prefault never ran on it. */
+  function stored(type: string, extra: Record<string, unknown> = {}): QuestionDefinition {
+    const definition: unknown = { type, questionId: "q_test", label: { en: "Test" }, ...extra };
+    return definition as QuestionDefinition;
+  }
+
+  it.each([
+    ["shortText", "text", {}],
+    ["longText", "text", {}],
+    ["number", 12.345, {}],
+    ["date", "2026-12-18", {}],
+    ["multiChoice", ["opt_a", "opt_b"], OPTIONS],
+  ] as const)("validates a %s as unconstrained instead of throwing", (type, value, extra) => {
+    expect(validateAnswer(stored(type, extra), value)).toEqual({ ok: true, value });
+  });
+
+  it("still refuses the encoding of such a question", () => {
+    expectErrors(errorsOf(stored("number"), "12"), [["INVALID_NUMBER_ANSWER", "encoding"]]);
+  });
+});
+
 describe("validateAnswer - empty text and empty selections (ADR-33)", () => {
   const EMPTY: readonly [ValidationErrorCode, ValidationConstraint][] = [
     ["EMPTY_ANSWER_NOT_ALLOWED", "encoding"],

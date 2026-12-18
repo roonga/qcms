@@ -119,6 +119,12 @@ describe("validateAnswer", () => {
     ]);
   });
 
+  it("names the standalone option in the refusal, so a respondent knows which one", () => {
+    const result = validateAnswer(question, ["opt_alpha", "opt_none"]);
+    if (result.ok) throw new Error("expected a refusal");
+    expect(result.error[0]?.message).toBe('"None of these" has to be selected on its own');
+  });
+
   it("refuses a combination that duplicates reduce to two selections", () => {
     const result = validateAnswer(question, ["opt_none", "opt_alpha", "opt_none"]);
     expect(result.ok).toBe(false);

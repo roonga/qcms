@@ -102,20 +102,31 @@ describe("a required multi-choice group with no scripting (issue #974)", () => {
     const field = container.querySelector<HTMLElement>(`[data-qcms-field="${GROUP_QUESTION}"]`);
     expect(field?.textContent).toContain("This question needs an answer.");
   });
+});
 
-  it("leaves the scripted render's required encoding alone", () => {
-    // A whole-markup comparison would need the base's own output to diff against,
-    // which a single-head suite does not have.
-    const before = render(<A2UIStepRenderer document={groupStep} />);
-    const scripted = before.container.querySelector<HTMLElement>(
-      `[data-qcms-field="${GROUP_QUESTION}"]`,
-    );
-    expect(scripted).not.toBeNull();
-    const scriptedBoxes = [
-      ...scripted!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
-    ];
+describe("a required group with scripting is not invalid on arrival", () => {
+  it("encodes a multi-choice group with ARIA, not native required", () => {
+    const { container } = render(<A2UIStepRenderer document={groupStep} />);
+    const scriptedBoxes = boxes(container);
     expect(scriptedBoxes.length).toBeGreaterThan(1);
-    expect(scriptedBoxes.every((box) => box.required)).toBe(true);
-    expect(scriptedBoxes.some((box) => box.hasAttribute("aria-required"))).toBe(false);
+    expect(scriptedBoxes.some((box) => box.required)).toBe(false);
+    expect(scriptedBoxes.every((box) => box.getAttribute("aria-required") === "true")).toBe(true);
+    expect(scriptedBoxes.every((box) => box.checkValidity())).toBe(true);
+  });
+
+  it("encodes a radio group with ARIA, while the no-JS render keeps native required", () => {
+    const { container } = render(<A2UIStepRenderer document={groupStep} />);
+    const radios = [
+      ...container.querySelectorAll<HTMLInputElement>(
+        `input[type="radio"][name="${RADIO_QUESTION}"]`,
+      ),
+    ];
+    expect(radios.length).toBe(2);
+    expect(radios.some((radio) => radio.required)).toBe(false);
+    expect(radios.every((radio) => radio.checkValidity())).toBe(true);
+    const radioGroup = container.querySelector<HTMLElement>(
+      `[data-qcms-field="${RADIO_QUESTION}"] [role="radiogroup"]`,
+    );
+    expect(radioGroup?.getAttribute("aria-required")).toBe("true");
   });
 });

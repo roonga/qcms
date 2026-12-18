@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } 
 
 import { FieldHelp, HelpTip } from "@/components/help-tip";
 import { UnsavedGuard } from "@/components/unsaved-guard";
-import { Alert, Checkbox, Select, TextField } from "@/components/kit";
+import { Alert, Checkbox, Select, TextArea, TextField } from "@/components/kit";
 import { useAppLocale } from "@/components/locale-context";
 import { t } from "@/lib/i18n/en";
 import {
@@ -413,8 +413,9 @@ function ContentPanel({
             onPatch({ label: localizedDraft(next) ?? {} });
           }}
         />
-        <TextField
+        <TextArea
           label={t("questions.editor.help")}
+          rows={3}
           value={textOf(definition.help)}
           isDisabled={isFrozen}
           {...fieldErrorProps(issues, "help")}

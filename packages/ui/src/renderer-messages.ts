@@ -13,6 +13,8 @@ export interface RendererMessages {
   readonly repeatRemoveConfirm: string;
   readonly repeatRemoveConfirmAction: string;
   readonly repeatRemoveCancel: string;
+  /** A number typed with a comma where the locale's decimal point is a full stop. */
+  readonly numberDecimalComma: string;
 }
 
 /** The English wording a host that passes no catalog gets. */
@@ -23,6 +25,7 @@ export const DEFAULT_RENDERER_MESSAGES: RendererMessages = Object.freeze({
   repeatRemoveConfirm: "Remove {label} and its answers?",
   repeatRemoveConfirmAction: "Remove",
   repeatRemoveCancel: "Cancel",
+  numberDecimalComma: "Use a full stop for the decimal point",
 });
 
 /** Fills `{label}` without exposing the value to `$` expansion. */

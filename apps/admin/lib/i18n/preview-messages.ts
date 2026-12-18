@@ -10,4 +10,5 @@ export const PREVIEW_RENDERER_MESSAGES: RendererMessages = {
   repeatRemoveConfirm: t("preview.respondent.removeConfirm"),
   repeatRemoveConfirmAction: t("preview.respondent.removeConfirmAction"),
   repeatRemoveCancel: t("preview.respondent.removeCancel"),
+  numberDecimalComma: t("preview.respondent.decimalComma"),
 };

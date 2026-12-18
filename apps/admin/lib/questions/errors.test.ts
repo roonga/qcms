@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { t, type MessageKey } from "../i18n/en.ts";
+
 import {
   fieldError,
   fieldErrorProps,
   issuesByField,
   messageForCode,
+  messageForIssue,
   unplacedIssues,
 } from "./errors.ts";
 import type { DefinitionIssue } from "./types.ts";
@@ -24,6 +27,40 @@ const API_CODES = [
   "rate_limited",
   "internal",
 ];
+
+describe("messageForIssue", () => {
+  const CASES: readonly (readonly [string, string, MessageKey])[] = [
+    ["BOUND_EXCEEDS_DECIMAL_PLACES", "number", "questions.issue.boundExceedsDecimalPlaces"],
+    ["DECIMAL_PLACES_WITH_INTEGER", "number", "questions.issue.decimalPlacesWithInteger"],
+    ["MIN_LENGTH_ABOVE_MAX_LENGTH", "shortText", "questions.issue.minLengthAboveMaxLength"],
+    ["MIN_LENGTH_ABOVE_MAX_LENGTH", "longText", "questions.issue.minLengthAboveMaxLength"],
+    [
+      "MIN_SELECTED_ABOVE_MAX_SELECTED",
+      "multiChoice",
+      "questions.issue.minSelectedAboveMaxSelected",
+    ],
+    [
+      "MIN_SELECTED_ABOVE_OPTION_COUNT",
+      "multiChoice",
+      "questions.issue.minSelectedAboveOptionCount",
+    ],
+    [
+      "MAX_SELECTED_ABOVE_OPTION_COUNT",
+      "multiChoice",
+      "questions.issue.maxSelectedAboveOptionCount",
+    ],
+  ];
+
+  it.each(CASES)("says %s on a %s question in the author's words", (code, type, key) => {
+    expect(messageForIssue({ code, message: "engine text" }, type)).toBe(t(key));
+  });
+
+  it("keeps the engine's text for a code it has no sentence for", () => {
+    expect(messageForIssue({ code: "SOMETHING_NEW", message: "engine text" }, "number")).toBe(
+      "engine text",
+    );
+  });
+});
 
 describe("messageForCode", () => {
   it.each(API_CODES)("has a human sentence for %s", (code) => {

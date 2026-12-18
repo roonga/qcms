@@ -89,7 +89,7 @@ test("the standalone answer on its own satisfies a minimum of two", async ({ pag
     { questionId: COVER, value: ["opt_no_cover"], status: 200 },
   ]);
   await expect(page.getByText(AUTHORED_EXCLUSIVE)).toBeHidden();
-  await expect(page.getByText("Select at least 2 option(s)")).toBeHidden();
+  await expect(page.getByText("Select at least 2 options")).toBeHidden();
 
   await tickAndCommit(page, ["No extras"]);
   await page.getByTestId("primary-action").click();

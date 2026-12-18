@@ -130,6 +130,6 @@ test("setting a scale offers its validation message", async ({ page }) => {
   await openPanel(page, "messages");
   await expect(field(page, MESSAGE)).toHaveAttribute(
     "placeholder",
-    "Answer must have at most 2 decimal place(s)",
+    "Answer must have at most 2 decimal places",
   );
 });
