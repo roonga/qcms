@@ -144,7 +144,10 @@ describe("which screen an issue's anchor is on", () => {
 
 describe("an issue's wording", () => {
   it("words a definition the engine could not read rather than quoting its code", () => {
-    const message = messageForIssue({ code: "INVALID_FORM_DEFINITION", message: "Too small" }, DRAFT);
+    const message = messageForIssue(
+      { code: "INVALID_FORM_DEFINITION", message: "Too small" },
+      DRAFT,
+    );
     expect(message).toBe(t("forms.issue.invalidDefinition"));
     expect(message).not.toContain("INVALID_FORM_DEFINITION");
   });

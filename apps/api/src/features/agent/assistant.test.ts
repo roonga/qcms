@@ -514,7 +514,10 @@ describe("draft assistant tool loop (fake provider)", () => {
         toolRefusalLogFields(result({ proposed: false }, { preliminary: true }), outcome),
       ).toBe(undefined);
       expect(
-        toolRefusalLogFields(result({ proposed: false, reason: "No." }, { toolCallId: "x" }), outcome),
+        toolRefusalLogFields(
+          result({ proposed: false, reason: "No." }, { toolCallId: "x" }),
+          outcome,
+        ),
       ).toBe(undefined);
       expect(toolRefusalLogFields(result({ proposed: false }), outcome)).toMatchObject({
         reason: "",
