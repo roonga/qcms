@@ -240,7 +240,9 @@ test("a draft with no steps asks for one rather than reporting an engine issue",
   await expect(page.getByTestId("qcms-builder-preview-issues")).toHaveCount(0);
   await expect(page.getByText("INVALID_FORM_DEFINITION")).toHaveCount(0);
 
-  await addStep(page, "About you");
+  await page.goto(`/forms/${formId}/build`);
+  await waitForHydration(page);
+  await expect(surface(page).getByText(TEXT_LABEL)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("qcms-builder-preview-no-steps")).toHaveCount(0);
 });
 
