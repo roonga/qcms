@@ -83,6 +83,8 @@ test.describe("with scripting", () => {
     expect(posts(), "Cancel writes nothing").toBe(0);
 
     await remove.press("Enter");
+    // Escape is only heard once the dialog holds focus.
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(remove).toBeFocused();

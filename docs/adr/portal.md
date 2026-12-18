@@ -14,7 +14,7 @@
 
 ### ADR-28 - Explicit portal navigation
 
-**Status:** implemented; amended 2026-08-31 (issue #725) and 2026-09-29 (the cursor indexes step views, built by task 076); amended 2026-11-08 (the step rail, decided, not built).
+**Status:** implemented; amended 2026-08-31 (issue #725) and 2026-09-29 (the cursor indexes step views, built by task 076); amended 2026-10-21 (browser history, issue #1081); amended 2026-11-08 (the step rail, decided, not built).
 
 **Decision.** Continue advances only after current-step validation, Back returns to the previous visible step and is hidden on the first step, and Submit appears only on the last visible step. Answering never changes the rendered step by itself.
 
@@ -47,6 +47,15 @@ Nothing else in this decision moves. Continue advances one **view**, Back return
 
 1. **"Forward" is measured against what Continue could reach**, not against the rendered page: a cursor past the last view of the first step still missing a required answer (or still owed a roster mint) is refused, and the response serves the view a request with no cursor would. A step holding only unanswered optional questions is no barrier, because Continue passes it. The refusal serves rather than errors, as an out-of-range index already did, so an answer post carrying its cursor can never fail on it. A later repeat's page can therefore open early on a per-instance step.
 2. **A completed step is one behind the rendered page, or one between it and the resume point**, which is where a back-jump leaves the steps it passed over. Only a completed step carries a `cursor`, so the rail links nothing else. An optional-only step skipped by Continue shows as done. With no appearance on the pinned version the mode is the top indicator, which is the portal as it was.
+
+**Amendment - browser history (Code Owner, 2026-10-21, issue #1081). Built.** Browser Back and Forward map to the form's own Back and Continue on the hydrated path.
+
+- Each view the flow reaches is pushed as a history entry addressed by its cursor, `/s/{sessionId}?step=N`, the same cursor the rail uses, so reloading an entry serves that view and a forward cursor is still refused by the API.
+- Browser Back moves to the entry's view through the cursor, as Back and a rail jump do.
+- Browser Forward takes the Continue gate once: it advances one view when the current one passes, and never submits.
+- A browser move the flow refuses (the gate refuses, a save is owed, or the read fails) is undone (Code Owner, 2026-12-19, PR #1566 review): a refused Forward goes back to the entry it left and a refused Back goes forward to it. The stack keeps one entry per view reached, no press is dead, and the same press works once the step is fixed. The undo lands on the entry naming the view on screen, so it runs no check and no request. This replaces the issue's relabelling (`replaceState`) of a refused entry.
+- On load, an address whose `?step` names a view other than the one served is replaced with the served view's, so the address never names a view that is not shown.
+- The no-JS path is unchanged: each step is already its own document.
 
 ### ADR-30 - Portal theming
 
