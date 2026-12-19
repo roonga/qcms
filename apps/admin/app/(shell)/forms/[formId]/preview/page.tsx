@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Alert } from "@/components/kit";
 import { DraftPreview } from "@/components/forms/draft-preview";
 import { FormPageHeader } from "@/components/forms/form-page-header";
+import { builderHrefFor } from "@/lib/server/builder-entry";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
@@ -40,7 +41,8 @@ export default async function FormPreviewPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <FormPageHeader formId={form.formId} section="preview" form={form} />
+      <FormPageHeader
+        builderHref={builderHrefFor(form)} formId={form.formId} section="preview" form={form} />
       {form.draft === null ? (
         <p className="text-sm text-(--color-text-muted)">{t("forms.preview.noSteps")}</p>
       ) : (

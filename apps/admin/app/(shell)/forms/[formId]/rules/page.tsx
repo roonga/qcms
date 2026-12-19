@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { FormPageHeader } from "@/components/forms/form-page-header";
+import { builderHrefFor } from "@/lib/server/builder-entry";
 import { FormProductionReview } from "@/components/forms/form-production-review";
 import { readOnlyNotice } from "@/lib/forms/role-states";
 import { resolvedEnvironment } from "@/lib/server/environments";
@@ -67,7 +68,8 @@ export default async function FormRulesPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <FormPageHeader formId={form.formId} section="rules" form={form} />
+      <FormPageHeader
+        builderHref={builderHrefFor(form)} formId={form.formId} section="rules" form={form} />
 
       {!library.ok && (
         <Alert variant="warning">

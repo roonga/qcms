@@ -18,6 +18,9 @@ const HANDLERS: Readonly<Record<string, readonly string[]>> = {
   ],
   "forms/release-panel.tsx": ["release (forms/release-panel-rejects.test.tsx)"],
   "forms/held-publish-panel.tsx": ["approve and reject (forms/held-publish-panel.test.tsx)"],
+  "forms/publish-blockers.tsx": [
+    "publish the questions a draft is blocked on (forms/publish-wizard-blockers.test.tsx)",
+  ],
   "forms/publish-wizard.tsx": [
     "read the review (forms/publish-wizard-rejects.test.tsx)",
     "confirm, whose lost answer is uncertain (forms/publish-wizard-rejects.test.tsx)",

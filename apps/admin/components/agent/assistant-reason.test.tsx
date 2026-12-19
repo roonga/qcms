@@ -40,6 +40,17 @@ function frame(event: string, data: Record<string, unknown>): string {
   return `event: ${event}\ndata: ${JSON.stringify({ type: event, ...data })}\n\n`;
 }
 
+/** A turn that reads something, then says why it proposes the card: the reply is more than the reason. */
+function proposing(why: string, proposal: Record<string, unknown>): string {
+  return (
+    frame("text", { delta: "I read the form first." }) +
+    frame("status", { phase: "tool", tool: "read_form", step: 1 }) +
+    frame("tool-outcome", { step: 1, outcome: "done" }) +
+    frame("text", { delta: why }) +
+    frame("plan", { proposal })
+  );
+}
+
 function stream(body: string): Response {
   return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
 }
@@ -102,7 +113,7 @@ describe("the reason a card quotes", () => {
   }
 
   it("quotes the sentence the turn that proposed it wrote", async () => {
-    mount([frame("text", { delta: WHY }) + frame("plan", { proposal: PLAN })]);
+    mount([proposing(WHY, PLAN)]);
     say("give me a link");
     await vi.waitFor(() => {
       expect(quoted()).toBe(WHY);
@@ -111,7 +122,7 @@ describe("the reason a card quotes", () => {
 
   it("keeps that sentence when a later turn proposes no card of its own", async () => {
     mount([
-      frame("text", { delta: WHY }) + frame("plan", { proposal: PLAN }),
+      proposing(WHY, PLAN),
       frame("text", { delta: LATER }),
     ]);
     say("give me a link");
@@ -132,8 +143,8 @@ describe("the reason a card quotes", () => {
   it("takes the new turn's sentence when that turn does propose a card", async () => {
     const second = { ...PLAN, proposalId: "prp_two" };
     mount([
-      frame("text", { delta: WHY }) + frame("plan", { proposal: PLAN }),
-      frame("text", { delta: LATER }) + frame("plan", { proposal: second }),
+      proposing(WHY, PLAN),
+      proposing(LATER, second),
     ]);
     say("give me a link");
     await vi.waitFor(() => {
@@ -144,5 +155,15 @@ describe("the reason a card quotes", () => {
     await vi.waitFor(() => {
       expect(quoted()).toBe(LATER);
     });
+  });
+
+  it("quotes nothing when the reply is the reason, word for word", async () => {
+    mount([frame("text", { delta: WHY }) + frame("plan", { proposal: PLAN })]);
+    say("give me a link");
+    await vi.waitFor(() => {
+      expect(screen.getAllByRole("button", { name: t("agent.card.confirm") }).length).toBe(1);
+    });
+    expect(screen.getByTestId("qcms-assistant-turns").textContent).toContain(WHY);
+    expect(quoted()).toBeUndefined();
   });
 });

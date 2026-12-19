@@ -77,7 +77,9 @@ export function useDraftAutosave({
   const isDirty = useRef(false);
   const [edited, setEdited] = useState(false);
 
-  const stored = useRef<DraftForm>(draft);
+  // The first draft may never have been stored, so nothing counts as stored until a save says so.
+  const stored = useRef<DraftForm | undefined>(undefined);
+  const adopted = useRef<DraftForm | undefined>(undefined);
   const latest = useRef<DraftForm>(draft);
   latest.current = draft;
 
@@ -94,6 +96,7 @@ export function useDraftAutosave({
   );
   const markStored = useCallback((next: DraftForm) => {
     stored.current = next;
+    adopted.current = next;
   }, []);
 
   const paused = unsaveableReason(draft);
@@ -114,7 +117,7 @@ export function useDraftAutosave({
   };
 
   useEffect(() => {
-    if (draft === stored.current) {
+    if (draft === adopted.current) {
       pending.current = undefined;
       return undefined;
     }

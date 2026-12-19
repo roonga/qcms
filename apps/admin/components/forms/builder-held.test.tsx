@@ -199,7 +199,7 @@ describe("the publish question", () => {
     await userEvent.click(link);
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog.textContent).toContain("Leave with proposed questions?");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Keep for later" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep in this tab" }));
     expect(push).toHaveBeenCalledWith("/forms/frm_a");
     expect(currentHeld()?.proposal.steps).toHaveLength(1);
     link.remove();

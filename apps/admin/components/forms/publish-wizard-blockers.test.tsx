@@ -6,6 +6,7 @@ import { PublishWizard } from "./publish-wizard.tsx";
 import type { PublishBlockers } from "../../lib/forms/publish-blockers.ts";
 import type { DraftForm } from "../../lib/forms/types.ts";
 import { t, tPlural } from "../../lib/i18n/en.ts";
+import { unexpected } from "../../lib/ops/unexpected.ts";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
@@ -193,6 +194,22 @@ describe("publishing the blocking questions from the wizard", () => {
     await vi.waitFor(() => {
       expect(status.textContent).toBe(
         t("forms.publish.blockers.failed", { published: 1, message: "You cannot publish this." }),
+      );
+    });
+  });
+
+  it("says so when the publish never answers, and publishes nothing more", async () => {
+    const user = userEvent.setup();
+    wizard({ blockers: QUESTIONS, publishQuestions: () => Promise.reject(new Error("offline")) });
+
+    await user.click(screen.getByRole("button", { name: act }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: act }));
+
+    const status = await screen.findByTestId("qcms-publish-blockers-status");
+    await vi.waitFor(() => {
+      expect(status.textContent).toBe(
+        t("forms.publish.blockers.failed", { published: 0, message: unexpected() }),
       );
     });
   });
