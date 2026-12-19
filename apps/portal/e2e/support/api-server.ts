@@ -109,8 +109,10 @@ export interface FormAppearanceFixtures {
   readonly siteAdminSessionToken: string;
   readonly workspaceId: string;
   readonly forms: Readonly<Record<AppearanceFormName, AppearanceForm>>;
-  /** Keyed by the seed primary. */
-  readonly looks: Readonly<Record<"teal" | "crimson", DerivedLook>>;
+  /** Keyed by the seed primary. `butter` is light enough to fail 3:1 on a white page. */
+  readonly looks: Readonly<Record<"teal" | "crimson" | "butter", DerivedLook>>;
+  /** Every control type on one form, for the look to be read off each of them. */
+  readonly kitchenSink: AppearanceForm;
 }
 
 /** The fixtures the specs read: the form slug and one link token per outcome. */
@@ -424,6 +426,11 @@ async function seedAppearanceForms(
     });
     forms[name] = { formId, slug };
   }
+  const kitchenSink = await seedKitchenSinkForm(db, {
+    formId: "frm_appearance_kitchen",
+    slug: "appearance-kitchen",
+    sharedQuestionsSeeded: true,
+  });
   const core = (await import(
     pathToFileURL(apiRequire.resolve("@roonga/qcms-core")).href
   )) as CoreAppearance;
@@ -438,7 +445,9 @@ async function seedAppearanceForms(
     looks: {
       teal: core.deriveAppearance({ primary: "#0f766e" }),
       crimson: core.deriveAppearance({ primary: "#b91c1c" }),
+      butter: core.deriveAppearance({ primary: "#fdd957" }),
     },
+    kitchenSink,
   };
 }
 
