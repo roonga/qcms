@@ -4822,9 +4822,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   padding: var(--space-2);
   background-color: var(--color-background);
 }
-.qcms-assistant__composer:focus-within {
-  border-color: var(--color-focus-ring);
-  box-shadow: 0 0 0 1px var(--color-focus-ring);
+/* The box is the field the eye sees, so it carries the ring; an outline survives forced colours. */
+.qcms-assistant__composer:has(textarea:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -1px;
 }
 .qcms-assistant__composer textarea {
   inline-size: 100%;

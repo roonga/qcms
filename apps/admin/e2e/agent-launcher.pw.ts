@@ -756,7 +756,10 @@ async function expectOneScroller(page: Page, where: string): Promise<void> {
 async function expectComposerRingShown(page: Page, where: string): Promise<void> {
   await composer(page).focus();
   const ring = await page.evaluate(() => {
-    const area = document.querySelector('[data-testid="qcms-assistant-composer"]');
+    // The ring is drawn on the box around the field and its controls, not on the field itself.
+    const area = document
+      .querySelector('[data-testid="qcms-assistant-composer"]')
+      ?.closest(".qcms-assistant__composer");
     const panel = document.getElementById("qcms-assistant-panel");
     if (!(area instanceof HTMLElement) || panel === null) return undefined;
     const style = window.getComputedStyle(area);
