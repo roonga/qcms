@@ -4,7 +4,7 @@ export const getMenuStyles = () => ({
 		"bg-(--color-background-muted) text-(--color-text)",
 		"border border-(--color-border)",
 		"hover:bg-(--color-border) transition-colors",
-		"focus-visible:outline-2 focus-visible:outline-(--color-primary)",
+		"focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)",
 	].join(" "),
 	popover: [
 		"min-w-[150px] rounded-lg p-1 outline-none",
@@ -17,7 +17,7 @@ export const getMenuStyles = () => ({
 		"flex cursor-pointer items-center rounded px-3 py-1.5 text-sm text-(--color-text) outline-none transition-colors",
 		"data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
 		"data-[focused]:bg-(--color-background-muted)",
-		"data-[selected]:font-medium data-[selected]:text-(--color-primary)",
+		"data-[selected]:font-medium data-[selected]:text-(--color-focus-ring)",
 	].join(" "),
 	header: "px-3 py-1.5 text-sm text-(--color-text-muted)",
 	separator: "my-1 h-px border-0 bg-(--color-border)",

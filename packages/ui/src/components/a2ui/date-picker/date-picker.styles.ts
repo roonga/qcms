@@ -5,7 +5,7 @@ export const getDatePickerStyles = () => ({
 	group: [
 		"flex items-center border border-(--color-border) rounded px-2 py-1 gap-1",
 		"bg-(--color-surface)",
-		"data-[focused]:border-(--color-primary)",
+		"data-[focused]:border-(--color-focus-ring)",
 		"data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed",
 		"data-[invalid]:border-(--color-danger)",
 	].join(" "),
@@ -19,7 +19,7 @@ export const getDatePickerStyles = () => ({
 	button: [
 		"min-h-11 min-w-11 flex items-center justify-center rounded text-(--color-text-muted) outline-none",
 		"hover:text-(--color-text)",
-		"focus-visible:outline-2 focus-visible:outline-(--color-primary)",
+		"focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)",
 	].join(" "),
 	description: "text-sm text-(--color-text-muted)",
 	error: "text-sm text-(--color-danger)",
@@ -30,19 +30,19 @@ export const getDatePickerStyles = () => ({
 	navButton: [
 		"p-1 rounded text-(--color-text-muted) outline-none text-xs",
 		"hover:text-(--color-text)",
-		"focus-visible:outline-2 focus-visible:outline-(--color-primary)",
+		"focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)",
 	].join(" "),
 	grid: "border-collapse w-full",
 	cell: [
 		"w-8 h-8 text-xs text-center rounded-full cursor-default outline-none flex items-center justify-center",
 		"hover:bg-(--color-surface)",
-		"data-[today]:font-bold data-[today]:text-(--color-primary)",
+		"data-[today]:font-bold data-[today]:text-(--color-focus-ring)",
 		"data-[selected]:bg-(--color-primary) data-[selected]:text-(--color-primary-foreground)",
 		"data-[selection-start]:rounded-full data-[selection-end]:rounded-full",
 		"data-[outside-month]:opacity-30",
 		"data-[disabled]:opacity-30",
 		"data-[unavailable]:line-through data-[unavailable]:text-(--color-danger)",
-		"focus-visible:outline-2 focus-visible:outline-(--color-primary)",
+		"focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)",
 	].join(" "),
 	rangeSeparator: "text-(--color-text-muted) px-1 text-sm",
 })

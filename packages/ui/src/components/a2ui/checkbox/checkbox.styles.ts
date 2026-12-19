@@ -20,7 +20,7 @@ export const getCheckboxStyles = () => ({
 			return `${indicatorBase} bg-(--color-background) border-(--color-danger)`
 		}
 		if (isSelected || isIndeterminate) {
-			return `${indicatorBase} bg-(--color-primary) border-(--color-primary) text-(--color-primary-foreground)`
+			return `${indicatorBase} bg-(--color-primary) border-(--color-focus-ring) text-(--color-primary-foreground)`
 		}
 		return `${indicatorBase} bg-(--color-background) border-(--color-border)`
 	},

@@ -133,6 +133,20 @@ export async function deleteWorkspaceTheme(
   );
 }
 
+/** Stores an image for a form's own look. No theme changes; the answer is the key to name. */
+export async function uploadWorkspaceLogo(
+  session: AdminSession,
+  workspaceId: string,
+  bytesBase64: string,
+): Promise<ApiResult<{ readonly logoKey?: unknown }>> {
+  return readResult<{ logoKey?: unknown }>(
+    await adminApiFetch(session, `${themesPath(workspaceId)}/logo` as `/${string}`, {
+      method: "POST",
+      body: { bytesBase64 },
+    }),
+  );
+}
+
 export async function uploadWorkspaceThemeLogo(
   session: AdminSession,
   workspaceId: string,

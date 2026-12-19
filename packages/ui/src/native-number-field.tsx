@@ -29,7 +29,7 @@ export interface NativeNumberFieldProps {
 const INPUT_CLASS = [
   "flex items-center min-h-11 w-full border border-(--color-border) rounded px-3 py-1",
   "bg-(--color-background) text-sm text-(--color-text) placeholder-(--color-text-muted)",
-  "focus-visible:outline-2 focus-visible:outline-(--color-primary)",
+  "focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)",
   "disabled:opacity-50 disabled:cursor-not-allowed",
   "aria-invalid:border-(--color-danger)",
 ].join(" ");

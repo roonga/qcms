@@ -320,7 +320,7 @@
 }
 
 [data-qcms-theme-scope] .qcms-repeat__heading:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -508,14 +508,14 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-primary);
+  color: var(--color-focus-ring);
   font-size: var(--type-hint);
   text-decoration: underline;
   cursor: pointer;
 }
 
 [data-qcms-theme-scope] .qcms-select__clear:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -537,7 +537,7 @@
 }
 
 [data-qcms-theme-scope] .qcms-repeat-table__rowhead:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 

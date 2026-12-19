@@ -35,7 +35,7 @@ export interface NativeDateFieldProps {
 const INPUT_CLASS = [
   "flex items-center min-h-11 border border-(--color-border) rounded px-2 py-1",
   "bg-(--color-surface) text-sm text-(--color-text)",
-  "focus-visible:outline-2 focus-visible:outline-(--color-primary)",
+  "focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)",
   "disabled:opacity-50 disabled:cursor-not-allowed",
   "aria-invalid:border-(--color-danger)",
 ].join(" ");

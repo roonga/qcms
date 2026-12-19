@@ -50,6 +50,7 @@ export function ShellChrome({
   environment,
   environmentName,
   trailing,
+  builderTrailing,
   workspace,
 }: {
   readonly capabilities: ShellCapabilities;
@@ -59,6 +60,8 @@ export function ShellChrome({
   /** The selected environment's name, empty when it is unknown. */
   readonly environmentName: string;
   readonly trailing: ReactNode;
+  /** What stays beside the builder's own actions: the theme toggle and the account menu. */
+  readonly builderTrailing?: ReactNode;
   readonly workspace?: ReactNode;
 }) {
   const pathname = usePathname();
@@ -125,7 +128,10 @@ export function ShellChrome({
         )}
       </div>
       {inBuilder ? (
-        <div className="qcms-topbar__tools" id={BUILDER_ACTIONS_SLOT_ID} />
+        <div className="qcms-topbar__tools">
+          <div className="contents" id={BUILDER_ACTIONS_SLOT_ID} />
+          {builderTrailing}
+        </div>
       ) : (
         <div className="qcms-topbar__tools">{trailing}</div>
       )}

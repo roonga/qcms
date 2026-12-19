@@ -33,16 +33,20 @@ import { PreviewErrorSummary } from "@/components/forms/preview-error-summary";
 import { PreviewToolbar } from "@/components/forms/preview-toolbar";
 import { usePreviewValidation } from "@/components/forms/use-preview-validation";
 import type { NewWorkspaceTheme, ThemeOption, ThemeSeed } from "@/lib/forms/appearance-edit";
+import { sameAppearance } from "@/lib/forms/appearance-edit";
 import {
   APPEARANCE_PANE_DOCKED_QUERY,
   appearancePaneCookie,
   type AppearancePaneSetting,
 } from "@/lib/forms/appearance-pane";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
+import { useSidebar } from "@/components/sidebar-toggle";
+import { RAIL_REGION_ID, SIDEBAR_QUERY } from "@/lib/sidebar";
 import type {
   CreateThemeState,
   DeriveThemeState,
   ThemePaletteState,
+  UploadLogoState,
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
 import { useHeldHandOff } from "@/lib/agent/waiting";
@@ -79,6 +83,11 @@ import {
 } from "@/lib/forms/preview-devices";
 import { messageForIssue } from "@/lib/forms/issues";
 import { formLogoSrc } from "@/lib/forms/logo";
+import {
+  builderSubjectName,
+  serverBuilderSubjectName,
+  subscribeBuilderSubject,
+} from "@/lib/shell/builder-subject";
 import { forgetLogoFailures } from "@/lib/forms/logo-failures";
 import { questionLabelInStep } from "@/lib/forms/preview-labels";
 import { previewRail } from "@/lib/forms/preview-rail";
@@ -103,8 +112,16 @@ import {
 
 const FALLBACK_PANE: Size = { width: 1024, height: 768 };
 
+/** The app's own polarity: its explicit class, else the system's, as the app's Auto resolves it. */
+function appPolarity(): PreviewLook["polarity"] {
+  const root = document.documentElement.classList;
+  if (root.contains("dark")) return "dark";
+  if (root.contains("light")) return "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 function subscribeDocked(listener: () => void): () => void {
-  const query = window.matchMedia(APPEARANCE_PANE_DOCKED_QUERY);
+  const query = window.matchMedia(SIDEBAR_QUERY);
   query.addEventListener("change", listener);
   return () => {
     query.removeEventListener("change", listener);
@@ -112,12 +129,12 @@ function subscribeDocked(listener: () => void): () => void {
 }
 
 function isDockedWidth(): boolean {
-  return window.matchMedia(APPEARANCE_PANE_DOCKED_QUERY).matches;
+  return window.matchMedia(SIDEBAR_QUERY).matches;
 }
 
 /** The server cannot know the width; the sheet draws the first paint and this follows on hydration. */
 function dockedOnServer(): boolean {
-  return false;
+  return true;
 }
 
 interface Outline {
@@ -223,6 +240,8 @@ export interface BuilderPreviewSource {
   readonly deriveTheme: (url: string) => Promise<DeriveThemeState>;
   /** Palettes for colours the person chose. No address and no fetch, so the flag does not gate it. */
   readonly themePalette: (seed: ThemeSeed) => Promise<ThemePaletteState>;
+  /** Stores an image the person picked as this form's logo. */
+  readonly uploadLogo?: ((bytesBase64: string) => Promise<UploadLogoState>) | undefined;
   readonly createTheme: (theme: NewWorkspaceTheme) => Promise<CreateThemeState>;
 }
 
@@ -280,58 +299,123 @@ function useAppearancePane(appearancePane: {
   readonly setting: AppearancePaneSetting;
   readonly secureCookies: boolean;
 }) {
-  const [remembered, setRemembered] = useState<AppearancePaneSetting>(appearancePane.setting);
-  const [overlay, setOverlay] = useState(false);
+  void appearancePane;
+  const { hidden, setSetting } = useSidebar();
+  const [disclosed, setDisclosed] = useState(false);
   const dockedWidth = useSyncExternalStore(subscribeDocked, isDockedWidth, dockedOnServer);
-  const drawerMounted = remembered === "open" || overlay;
-  const drawerShown = dockedWidth ? drawerMounted : overlay;
-  const drawerDocked = dockedWidth && drawerMounted;
+  const drawerShown = dockedWidth ? !hidden : disclosed;
+  const drawerDocked = dockedWidth && !hidden;
   const openedByAuthor = useRef(false);
-  const appearanceToggle = useRef<HTMLButtonElement>(null);
-  const secureCookies = appearancePane.secureCookies;
-
-  const remember = useCallback(
-    (next: AppearancePaneSetting): void => {
-      setRemembered(next);
-      document.cookie = appearancePaneCookie(next, secureCookies);
-    },
-    [secureCookies],
-  );
 
   const closeDrawer = useCallback((): void => {
-    setOverlay(false);
-    if (isDockedWidth()) remember("closed");
-    appearanceToggle.current?.focus();
-  }, [remember]);
-
-  const toggleDrawer = (): void => {
-    if (drawerShown) {
-      closeDrawer();
-      return;
-    }
-    openedByAuthor.current = true;
-    if (dockedWidth) remember("open");
-    else setOverlay(true);
-  };
-
-  /** A hand-off shows the editor without changing what the author chose to remember. */
-  const revealDrawer = useCallback((): void => {
-    openedByAuthor.current = true;
-    setOverlay(true);
+    setDisclosed(false);
   }, []);
 
+  /** A hand-off shows the editor: the column through the rail's own setting, the disclosure by opening. */
+  const revealDrawer = useCallback((): void => {
+    openedByAuthor.current = true;
+    if (isDockedWidth()) setSetting("shown");
+    else setDisclosed(true);
+  }, [setSetting]);
+
   return {
-    remembered,
-    overlayAttr: overlay ? "" : undefined,
-    drawerMounted,
+    dockedWidth,
     drawerShown,
     drawerDocked,
     openedByAuthor,
-    appearanceToggle,
     closeDrawer,
-    toggleDrawer,
+    setDisclosed,
     revealDrawer,
   };
+}
+
+/** The editor's place: the rail's column from the sidebar breakpoint, its disclosure below it. */
+function AppearanceRail({
+  wide,
+  shown,
+  onDisclose,
+  onExpand,
+  children,
+}: {
+  readonly wide: boolean;
+  readonly shown: boolean;
+  readonly onDisclose: (open: boolean) => void;
+  /** Collapsed, the whole strip is the way back. */
+  readonly onExpand: () => void;
+  readonly children: ReactNode;
+}) {
+  if (wide) {
+    return (
+      <div
+        id={RAIL_REGION_ID}
+        className="qcms-arail"
+        data-testid="qcms-appearance-rail"
+        data-state={shown ? "shown" : "hidden"}
+      >
+        {shown ? (
+          children
+        ) : (
+          <button
+            type="button"
+            className="qcms-arail__expand"
+            aria-label={t("appearance.rail.expand")}
+            title={t("appearance.rail.expand")}
+            data-testid="qcms-appearance-rail-expand"
+            onClick={onExpand}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width={20}
+              height={20}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
+              <circle cx="15" cy="7" r="2" />
+              <circle cx="9" cy="12" r="2" />
+              <circle cx="17" cy="17" r="2" />
+            </svg>
+            <svg
+              className="qcms-rail__expand-arrow"
+              viewBox="0 0 24 24"
+              width={16}
+              height={16}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <details
+      id={RAIL_REGION_ID}
+      className="qcms-arail qcms-arail--disclosure"
+      data-testid="qcms-appearance-rail"
+      open={shown}
+      onToggle={(event) => {
+        onDisclose(event.currentTarget.open);
+      }}
+    >
+      <summary className="qcms-rail__summary">
+        <span className="qcms-rail__summary-text">{t("appearance.drawer.heading")}</span>
+        <span className="qcms-rail__chevron" aria-hidden="true">
+          {"\u203a"}
+        </span>
+      </summary>
+      {shown && children}
+    </details>
+  );
 }
 
 function keepsUnsavedLook(dirty: boolean, locked: boolean): boolean {
@@ -359,12 +443,15 @@ function useMoreBelow(surfaceRef: RefObject<HTMLDivElement | null>): boolean {
 
 export function BuilderPreview({
   formId,
+  formName: givenName,
   draft,
   source,
   appearancePane = { setting: "open", secureCookies: false },
   onAppearanceDocked,
 }: {
   readonly formId: string;
+  /** The form's name where no builder page around the preview has published it. */
+  readonly formName?: string | undefined;
   readonly draft: DraftForm;
   readonly source: BuilderPreviewSource;
   /** Whether the author left the appearance editor open, read from its cookie for the first paint. */
@@ -376,6 +463,12 @@ export function BuilderPreview({
   readonly onAppearanceDocked?: (docked: boolean) => void;
 }) {
   const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
+  const storedName = useSyncExternalStore(
+    subscribeBuilderSubject,
+    builderSubjectName,
+    serverBuilderSubjectName,
+  );
+  const formName = givenName ?? storedName;
   const { createTheme } = source;
   const previewLocale = usePreviewLocale();
   const held = useHeldSnapshot();
@@ -388,6 +481,10 @@ export function BuilderPreview({
      live, and the stored draft re-seeds it when a turn's own edit or its Undo changes it. */
   const stored = useSeededAppearance(source.appearance);
   const appearance = stored.appearance;
+  const latestLook = useRef(appearance);
+  useEffect(() => {
+    latestLook.current = appearance;
+  });
   const seenAppearance = useRef(source.appearance);
   useEffect(() => {
     if (seenAppearance.current === source.appearance) return;
@@ -395,15 +492,12 @@ export function BuilderPreview({
     forgetLogoFailures();
   }, [source.appearance]);
   const {
-    remembered,
-    overlayAttr,
-    drawerMounted,
+    dockedWidth,
     drawerShown,
     drawerDocked,
     openedByAuthor,
-    appearanceToggle,
     closeDrawer,
-    toggleDrawer,
+    setDisclosed,
     revealDrawer,
   } = useAppearancePane(appearancePane);
   useEffect(() => {
@@ -411,6 +505,26 @@ export function BuilderPreview({
   }, [drawerDocked, onAppearanceDocked]);
   const [frame, setFrame] = useState<FrameState>(INITIAL_FRAME);
   const [look, setLook] = useState<PreviewLook>(INITIAL_LOOK);
+  // The preview opens as the app looks and follows the app's toggle; the toolbar's own choice
+  // holds until the app's mode next changes.
+  useEffect(() => {
+    let shown = appPolarity();
+    setLook((current) => ({ ...current, polarity: shown }));
+    const follow = (): void => {
+      const next = appPolarity();
+      if (next === shown) return;
+      shown = next;
+      setLook((current) => ({ ...current, polarity: next }));
+    };
+    const observer = new MutationObserver(follow);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    system.addEventListener("change", follow);
+    return () => {
+      observer.disconnect();
+      system.removeEventListener("change", follow);
+    };
+  }, []);
   const [inspecting, setInspecting] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [submitted, setSubmitted] = useState(false);
@@ -733,19 +847,24 @@ export function BuilderPreview({
       className="qcms-builder-preview"
       data-testid="qcms-builder-preview-pane"
       data-qcms-layout-fact={facts.layout === undefined ? "" : JSON.stringify(facts.layout)}
-      data-appearance={remembered}
-      data-appearance-overlay={overlayAttr}
+      data-appearance={drawerShown ? "open" : "closed"}
     >
-      {drawerMounted && (
+      <AppearanceRail
+        wide={dockedWidth}
+        shown={drawerShown}
+        onDisclose={setDisclosed}
+        onExpand={revealDrawer}
+      >
         <AppearanceDrawer
           appearance={appearance}
+          defaultLook={themes.find((theme) => theme.key === `shipped:${defaultTheme}`)}
           themes={themes}
           faces={faces}
           locked={appearanceLocked}
           deriveEnabled={source.deriveEnabled}
           dirty={stored.dirty}
           autoFocus={openedByAuthor.current}
-          closeOnSave={!drawerDocked}
+          closeOnSave={false}
           onRevert={stored.revert}
           handedOffAddress={handedOffAddress}
           handedOffThemeName={handedOffThemeName}
@@ -756,6 +875,7 @@ export function BuilderPreview({
           }}
           onDerive={deriveTheme}
           onPalette={source.themePalette}
+          onUploadLogo={source.uploadLogo}
           onCreateTheme={async (name, look, sourceHost) => {
             const kept = await createTheme({
               name,
@@ -773,15 +893,18 @@ export function BuilderPreview({
           onSave={async (next) => {
             const saved = await saveAppearance(next);
             if (saved.status === "saved") {
-              stored.settle();
+              if (sameAppearance(next, latestLook.current)) stored.settle();
               forgetLogoFailures();
-              setAnnouncement(t("appearance.saved"));
             }
             return saved;
           }}
           onClose={closeDrawer}
+          previewMode={look.polarity}
+          onPreviewMode={(polarity) => {
+            setLook((current) => ({ ...current, polarity }));
+          }}
         />
-      )}
+      </AppearanceRail>
       <div className="qcms-builder-preview__main">
         <PreviewToolbar
           frame={frame}
@@ -790,10 +913,6 @@ export function BuilderPreview({
           pane={stage.size}
           look={look}
           onLook={setLook}
-          appearanceOpen={drawerShown}
-          appearanceControls={DRAWER_ID}
-          appearanceRef={appearanceToggle}
-          onAppearance={toggleDrawer}
           inspecting={inspecting}
           onInspect={() => {
             if (inspecting) stopInspecting();
@@ -894,8 +1013,12 @@ export function BuilderPreview({
                 <PreviewPortalChrome
                   brand={
                     appearance === null
-                      ? brand
-                      : { name: brand.name, logoSrc: formLogoSrc(formId, appearance.logo) }
+                      ? { ...brand, formName }
+                      : {
+                          name: appearance.brandName,
+                          logoSrc: formLogoSrc(formId, appearance.logo),
+                          formName,
+                        }
                   }
                   mode={mode}
                   progress={progress}

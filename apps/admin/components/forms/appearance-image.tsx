@@ -2,6 +2,7 @@
 
 import { useCallback, useId, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
 
+import { FieldHelp } from "@/components/help-tip";
 import { Alert } from "@/components/kit";
 import {
   IMAGE_MAX_BYTES,
@@ -105,7 +106,13 @@ export function AppearanceImage({
         read(imageIn(event.dataTransfer.files));
       }}
     >
-      <span className="qcms-adrawer__sublabel">{heading}</span>
+      <FieldHelp
+        help={t("appearance.image.hint", { size: megabytes })}
+        label={heading}
+        helpId={hintId}
+      >
+        <span className="qcms-adrawer__sublabel">{heading}</span>
+      </FieldHelp>
       <input
         ref={field}
         type="file"
@@ -120,6 +127,7 @@ export function AppearanceImage({
           event.target.value = "";
         }}
       />
+      <div className="qcms-aderive__pick">
       <button
         type="button"
         className="qcms-adrawer__derive"
@@ -132,9 +140,8 @@ export function AppearanceImage({
       >
         {t(reading ? "appearance.image.reading" : "appearance.image.choose")}
       </button>
-      <p className="qcms-adrawer__hint" id={hintId}>
-        {t("appearance.image.hint", { size: megabytes })} {t("appearance.image.kept")}
-      </p>
+        <span className="qcms-adrawer__hint">{t("appearance.image.also")}</span>
+      </div>
       {refusal !== undefined && (
         <div data-testid="qcms-appearance-image-error">
           <Alert variant="error">{t(REFUSALS[refusal])}</Alert>

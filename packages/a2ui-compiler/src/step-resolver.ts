@@ -53,9 +53,6 @@ function heading(as: "h1" | "h2", text: string): A2UINode {
 export const staticStepResolver: StepResolver = {
   resolveStep(step, context) {
     const children: A2UINode[] = [];
-    if (context.isFirstStep) {
-      children.push(heading("h1", context.resolveText(context.snapshot.definition.title)));
-    }
     children.push(heading("h2", context.resolveText(step.title)));
     for (const item of step.items) {
       // The compiler is answer-blind, so it cannot expand a group itself.

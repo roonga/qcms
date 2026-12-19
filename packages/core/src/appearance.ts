@@ -151,6 +151,8 @@ export function sniffRasterLogo(bytes: Uint8Array): RasterLogoContentType | null
 export const Appearance = z.strictObject({
   palettes: AppearancePalettes,
   logo: LogoKey.nullable(),
+  /** Shown beside the form's name in the header. Absent where the form sets none. */
+  brandName: z.string().min(1).max(60).optional(),
   face: AppearanceFace,
   corners: z.enum(APPEARANCE_CORNERS),
   density: z.enum(APPEARANCE_DENSITIES),
@@ -229,8 +231,6 @@ const NON_TEXT_PAIRS: readonly Pair[] = [
   ["border-strong", "background"],
   ["focus-ring", "background"],
   ["focus-ring", "surface"],
-  ["primary", "surface"],
-  ["primary", "background"],
 ];
 
 export interface ContrastPair {
