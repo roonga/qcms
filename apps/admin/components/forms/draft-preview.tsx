@@ -39,6 +39,10 @@ export type DraftPreviewAction = (input: {
   readonly instances: Readonly<Record<string, readonly string[]>>;
 }) => Promise<DraftPreviewState>;
 
+export function hasSteps(draft: DraftForm | null): draft is DraftForm {
+  return draft !== null && draft.steps.length > 0;
+}
+
 /** Hypothetical answers and roster sizes for a draft, and the served preview they produce. */
 export function useDraftPreview(draft: DraftForm | null, preview: DraftPreviewAction) {
   const [answers, setAnswers] = useState<A2UIValues>({});
@@ -57,6 +61,11 @@ export function useDraftPreview(draft: DraftForm | null, preview: DraftPreviewAc
     if (draft === null) return undefined;
     const id = requestId.current + 1;
     requestId.current = id;
+    // The kernel refuses a form with no steps, and a refusal there has nothing to point at.
+    if (!hasSteps(draft)) {
+      setState(IDLE_DRAFT_PREVIEW);
+      return undefined;
+    }
     const timer = setTimeout(() => {
       setState((current) =>
         current.status === "ok" ? current : { ...current, status: "loading" },
@@ -94,7 +103,7 @@ export function useDraftPreview(draft: DraftForm | null, preview: DraftPreviewAc
   latest.current = { draft, answers, instances, preview };
   const validate = useCallback(async (): Promise<DraftPreviewState | undefined> => {
     const current = latest.current;
-    if (current.draft === null) return undefined;
+    if (current.draft === null || !hasSteps(current.draft)) return undefined;
     const id = requestId.current + 1;
     requestId.current = id;
     try {
@@ -217,8 +226,10 @@ export function DraftPreview({
         <HelpTip>{t("forms.preview.explain")}</HelpTip>
       </div>
 
-      {draft === null && (
-        <p className="text-sm text-(--color-text-muted)">{t("forms.preview.noSteps")}</p>
+      {!hasSteps(draft) && (
+        <p className="text-sm text-(--color-text-muted)" data-testid="qcms-preview-no-steps">
+          {t("forms.preview.noSteps")}
+        </p>
       )}
 
       <div aria-live="polite" className="flex flex-col gap-2" data-testid="qcms-preview-status">

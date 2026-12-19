@@ -809,6 +809,7 @@ export const messages = {
   "builder.preview.reset": "Reset answers",
   "builder.preview.loading": "Loading the preview...",
   "builder.preview.unavailable": "The preview is unavailable until these are fixed:",
+  "builder.preview.noSteps": "Add a step to preview this form.",
   "builder.preview.failed": "The preview did not load. {message}",
   "builder.preview.emptyStep": "No question on this step is shown for the answers given.",
   "builder.preview.frame": "Respondent view",
@@ -1407,6 +1408,7 @@ export const messages = {
   "forms.issue.foreignWorkspacePin":
     "This pin points at a question another workspace owns. Pins that were already published keep working; a new one needs a question in this form's own workspace or in the shared library.",
   "forms.issue.onStep": "On {step}",
+  "forms.issue.invalidDefinition": "The engine could not read part of this draft.",
   "forms.issue.unknown": "The engine reported an issue this screen has no wording for ({code}).",
 
   "forms.issue.blankText":

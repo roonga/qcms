@@ -2,13 +2,13 @@
 
 import { A2UIStepRenderer, expandRepeatGroups } from "@roonga/qcms-ui";
 import type { A2UIAnswerValue, A2UIErrors, A2UIStepDocument, A2UIValues } from "@roonga/qcms-ui";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, RefObject } from "react";
 
 import { HydrationMarker } from "@/components/hydration-marker";
 import { useAppLocale } from "@/components/locale-context";
 import { useAppearance } from "@/components/appearance-context";
-import { PortalShell, type StepRailProps } from "@/components/portal-shell";
+import { stepChrome, stepHref, type ShellChrome } from "@/components/portal-shell";
 import {
   diffFlow,
   cssEscape,
@@ -53,13 +53,7 @@ import {
   type RefusalOutcome,
 } from "@/lib/flow-outcome";
 import { t } from "@/lib/i18n/en";
-import {
-  documentTitle,
-  stepHeading,
-  stepTitle,
-  viewProgress,
-  type StepProgress,
-} from "@/lib/page-title";
+import { documentTitle, stepHeading, stepTitle, type StepProgress } from "@/lib/page-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { buttonClass } from "@/lib/ui";
 import {
@@ -291,6 +285,7 @@ export function StepFlow({
   sessionId,
   initial,
   basePath,
+  onChrome,
 }: {
   readonly sessionId: string;
   readonly initial: StepResponse;
@@ -300,6 +295,8 @@ export function StepFlow({
    * address below depend on the one the browser happens to be at (Q21).
    */
   readonly basePath: string;
+  /** Hands the indicator and rail up to the shell `ProgressiveStep` keeps across the swap. */
+  readonly onChrome: (chrome: ShellChrome) => void;
 }) {
   const [snapshot, setSnapshot] = useState<StepResponse>(initial);
   // Seeded from the answers the server already holds, or a resumed step renders empty
@@ -1035,14 +1032,13 @@ export function StepFlow({
   const total = snapshot.progress.totalVisibleSteps;
   const isFirstStep = stepIndex <= 0;
   const isFinalStep = stepIndex >= total - 1;
-  const progress = viewProgress(snapshot, rosters);
+  const chrome = useMemo(
+    () =>
+      stepChrome(snapshot, rosters, { stepHref: stepHref(basePath, sessionId), onJump: jumpTo }),
+    [snapshot, rosters, basePath, sessionId, jumpTo],
+  );
+  const { progress } = chrome;
   const heading = stepHeading(snapshot.step as unknown as A2UIStepDocument | null);
-  const rail: StepRailProps = {
-    mode: snapshot.progressMode,
-    steps: snapshot.steps,
-    stepHref: `${basePath}/s/${encodeURIComponent(sessionId)}`,
-    onJump: jumpTo,
-  };
   const pageTitle = stepTitle(heading, progress);
   const primaryLabel = isFinalStep ? t("action.submit") : t("action.continue");
   // Absent rather than `false` when nothing is pending, so the markup is unchanged then.
@@ -1111,6 +1107,11 @@ export function StepFlow({
     });
   }, [snapshot]);
 
+  // Before paint, so the header never shows one step's count over the next step's fields.
+  useLayoutEffect(() => {
+    onChrome(chrome);
+  }, [onChrome, chrome]);
+
   // The server set the first title (`generateMetadata`); a step reached without a page
   // load has only this.
   useEffect(() => {
@@ -1164,10 +1165,10 @@ export function StepFlow({
   );
 
   return (
-    <PortalShell progress={progress} rail={rail}>
-      {/* Mounted on the controlled flow rather than in `PortalShell`, which `NativeStep`
-          also uses: a marker there would be stamped during the very window the e2e wait
-          exists to close. */}
+    <>
+      {/* Mounted on the controlled flow rather than in the shell, which is already live
+          under `NativeStep`: a marker there would be stamped during the very window the
+          e2e wait exists to close. */}
       <HydrationMarker />
       <div className="flex flex-col gap-6">
         {/* Always present so screen readers register it; visually hidden because the
@@ -1283,6 +1284,6 @@ export function StepFlow({
           </div>
         </div>
       </div>
-    </PortalShell>
+    </>
   );
 }

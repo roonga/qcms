@@ -19,11 +19,14 @@ import {
   aiSdkDraftAssistant,
   appendTextSegment,
   handlePart,
+  loggableReason,
   newRunOutcome,
   REFUSAL_FLAGS,
+  REFUSAL_REASON_LOG_LIMIT,
   selectDraftAssistant,
   toModelMessages,
   toolOutcomeEvent,
+  toolRefusalLogFields,
 } from "./assistant.js";
 import { FAKE_REASONING_SENTINEL, fakeAssistantModel } from "./fake-model.js";
 import {
@@ -445,6 +448,80 @@ describe("draft assistant tool loop (fake provider)", () => {
         ["propose_plan", "failed"],
       ]);
       expect(events.some((event) => event.type === "plan")).toBe(false);
+    });
+
+    it("logs a refused proposal's tool, step and reason, so the refusal can be diagnosed later", async () => {
+      const { ctx } = contextFor("a vehicle-insurance quote");
+      const { logger, records } = capturingLogger();
+      await collect(ctx, logger, {
+        propose: () =>
+          Promise.resolve({
+            ok: false,
+            reason: "Step 1 applies a draft,\nand this turn has proposed none.",
+          }),
+      });
+      const refused = records.filter((r) => r.message === "draft assistant tool refused");
+      expect(refused).toEqual([
+        {
+          message: "draft assistant tool refused",
+          fields: {
+            provider: "fake",
+            tool: "propose_plan",
+            step: 3,
+            toolStep: 3,
+            reason: "Step 1 applies a draft, and this turn has proposed none.",
+          },
+        },
+      ]);
+    });
+
+    it("logs nothing for a turn whose tools all succeeded", async () => {
+      const { ctx } = contextFor("a vehicle-insurance quote");
+      const { logger, records } = capturingLogger();
+      await collect(ctx, logger);
+      expect(records.map((r) => r.message)).not.toContain("draft assistant tool refused");
+    });
+
+    it("bounds a logged reason and strips characters that could forge a line", () => {
+      expect(loggableReason("a\u0000b‮c d")).toBe("a b c d");
+      const long = loggableReason("x".repeat(REFUSAL_REASON_LOG_LIMIT + 50));
+      expect([...long]).toHaveLength(REFUSAL_REASON_LOG_LIMIT);
+      expect(long.endsWith("…")).toBe(true);
+      const exact = "y".repeat(REFUSAL_REASON_LOG_LIMIT);
+      expect(loggableReason(exact)).toBe(exact);
+    });
+
+    it("reads a refusal only off an announced, final, refused result", () => {
+      const outcome = newRunOutcome();
+      outcome.toolSteps.set("call_1", 2);
+      outcome.steps = 4;
+      const result = (output: unknown, extra: object = {}) =>
+        ({
+          type: "tool-result",
+          toolCallId: "call_1",
+          toolName: "edit_step",
+          input: {},
+          output,
+          ...extra,
+        }) as unknown as Parameters<typeof toolRefusalLogFields>[0];
+      expect(
+        toolRefusalLogFields(result({ accepted: false, saved: false, reason: "No." }), outcome),
+      ).toEqual({ tool: "edit_step", step: 4, toolStep: 2, reason: "No." });
+      expect(toolRefusalLogFields(result({ accepted: true, saved: false }), outcome)).toBe(
+        undefined,
+      );
+      expect(
+        toolRefusalLogFields(result({ proposed: false }, { preliminary: true }), outcome),
+      ).toBe(undefined);
+      expect(
+        toolRefusalLogFields(
+          result({ proposed: false, reason: "No." }, { toolCallId: "x" }),
+          outcome,
+        ),
+      ).toBe(undefined);
+      expect(toolRefusalLogFields(result({ proposed: false }), outcome)).toMatchObject({
+        reason: "",
+      });
     });
 
     it("classifies every boolean a tool result can answer false", () => {
