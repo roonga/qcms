@@ -456,7 +456,7 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
     }
   });
 
-  it("declares every kind each multi-kind route writes, and no other route writes more than one", () => {
+  it("pins the full kind list of every route that declares further kinds", () => {
     const declared = Object.fromEntries(
       ROUTE_POLICIES.filter((row) => row.alsoAudit !== undefined).map((row) => [
         `${row.method} ${row.path}`,
