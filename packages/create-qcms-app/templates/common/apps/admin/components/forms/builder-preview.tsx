@@ -19,11 +19,7 @@ import {
 
 import { Alert } from "@/components/kit";
 import { UnsavedGuard } from "@/components/unsaved-guard";
-import {
-  AppearanceDrawer,
-  DRAWER_ID,
-  type FaceChoice,
-} from "@/components/forms/appearance-drawer";
+import { AppearanceDrawer, DRAWER_ID, type FaceChoice } from "@/components/forms/appearance-drawer";
 import { usePreviewLocale } from "@/components/locale-context";
 import { PreviewSurface } from "@/components/preview-theme-island";
 import {
@@ -64,7 +60,7 @@ import {
   publishSelection,
   useBuilderFacts,
 } from "@/lib/agent/builder-facts-store";
-import { QUESTION_ATTRIBUTE, measureStep } from "@/lib/forms/layout-collector";
+import { QUESTION_ATTRIBUTE, measureStep, undrawn } from "@/lib/forms/layout-collector";
 import {
   INITIAL_LOOK,
   surfaceClasses,
@@ -130,9 +126,13 @@ interface Outline {
   readonly height: number;
 }
 
+/** How far from the bottom the step may end and still read as all on show, in frame pixels. */
+const MORE_BELOW_SLACK = 4;
+
 function outlineOf(wrapper: Element, frame: HTMLElement, scale: number): Outline | undefined {
   const origin = frame.getBoundingClientRect();
   const rects = Array.from(wrapper.children)
+    .filter((child) => !undrawn(child))
     .map((child) => child.getBoundingClientRect())
     .filter((rect) => rect.width > 0 || rect.height > 0);
   if (rects.length === 0) return undefined;
@@ -458,6 +458,15 @@ export function BuilderPreview({
     };
   }, []);
 
+  const [moreBelow, setMoreBelow] = useState(false);
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current;
+    setMoreBelow(
+      surface !== null &&
+        surface.scrollHeight - surface.clientHeight - surface.scrollTop > MORE_BELOW_SLACK,
+    );
+  }, [scrolled, size.width, size.height, scale, state.preview, index, answers, look]);
+
   const selected = facts.selection;
 
   useLayoutEffect(() => {
@@ -729,75 +738,78 @@ export function BuilderPreview({
         />
       )}
       <div className="qcms-builder-preview__main">
-      <PreviewToolbar
-        frame={frame}
-        onFrame={setFrame}
-        size={size}
-        pane={stage.size}
-        look={look}
-        onLook={setLook}
-        appearanceOpen={drawerShown}
-        appearanceControls={DRAWER_ID}
-        appearanceRef={appearanceToggle}
-        onAppearance={toggleDrawer}
-        inspecting={inspecting}
-        onInspect={() => {
-          if (inspecting) stopInspecting();
-          else setInspecting(true);
-        }}
-        stepIndex={index + 1}
-        stepTotal={Math.max(1, views.length)}
-        onStep={(delta) => {
-          showStep(index + delta);
-        }}
-        onReset={reset}
-      />
+        <PreviewToolbar
+          frame={frame}
+          onFrame={setFrame}
+          size={size}
+          pane={stage.size}
+          look={look}
+          onLook={setLook}
+          appearanceOpen={drawerShown}
+          appearanceControls={DRAWER_ID}
+          appearanceRef={appearanceToggle}
+          onAppearance={toggleDrawer}
+          inspecting={inspecting}
+          onInspect={() => {
+            if (inspecting) stopInspecting();
+            else setInspecting(true);
+          }}
+          stepIndex={index + 1}
+          stepTotal={Math.max(1, views.length)}
+          onStep={(delta) => {
+            showStep(index + delta);
+          }}
+          onReset={reset}
+        />
 
-      <div aria-live="polite" className="qcms-builder-preview__status">
-        {inspecting && <p>{t("builder.preview.inspectHint")}</p>}
-        {submitted && (
-          <p data-testid="qcms-builder-preview-submitted">{t("builder.preview.notStored")}</p>
-        )}
-        {announcement.text !== "" && (
-          <p key={announcement.count} className="sr-only">
-            {announcement.text}
-          </p>
-        )}
-        {!hasSteps(shown) && (
-          <p data-testid="qcms-builder-preview-no-steps">{t("builder.preview.noSteps")}</p>
-        )}
-        {state.status === "loading" && <p>{t("builder.preview.loading")}</p>}
-        {heldProblem !== undefined && (
-          <p data-testid="qcms-builder-held-preview-failed">
-            {t("builder.held.previewFailed", { message: heldProblem })}
-          </p>
-        )}
-        {badges.length > 0 && (
-          <p className="sr-only">
-            {t("builder.held.onStep", {
-              labels: formatList(
-                badges.map((badge) => badge.label),
-                DEFAULT_LOCALE,
-              ),
-            })}
-          </p>
-        )}
-        {state.status === "rejected" && (
-          <>
-            <p>{t("builder.preview.unavailable")}</p>
-            <ul className="qcms-builder-preview__issues" data-testid="qcms-builder-preview-issues">
-              {(state.issues ?? []).map((issue, at) => (
-                <li key={`${issue.code}:${String(at)}`}>{messageForIssue(issue, shown)}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {state.status === "error" && (
-          <Alert variant="error">
-            {t("builder.preview.failed", { message: state.message ?? "" })}
-          </Alert>
-        )}
-      </div>
+        <div aria-live="polite" className="qcms-builder-preview__status">
+          {inspecting && <p>{t("builder.preview.inspectHint")}</p>}
+          {submitted && (
+            <p data-testid="qcms-builder-preview-submitted">{t("builder.preview.notStored")}</p>
+          )}
+          {announcement.text !== "" && (
+            <p key={announcement.count} className="sr-only">
+              {announcement.text}
+            </p>
+          )}
+          {!hasSteps(shown) && (
+            <p data-testid="qcms-builder-preview-no-steps">{t("builder.preview.noSteps")}</p>
+          )}
+          {state.status === "loading" && <p>{t("builder.preview.loading")}</p>}
+          {heldProblem !== undefined && (
+            <p data-testid="qcms-builder-held-preview-failed">
+              {t("builder.held.previewFailed", { message: heldProblem })}
+            </p>
+          )}
+          {badges.length > 0 && (
+            <p className="sr-only">
+              {t("builder.held.onStep", {
+                labels: formatList(
+                  badges.map((badge) => badge.label),
+                  DEFAULT_LOCALE,
+                ),
+              })}
+            </p>
+          )}
+          {state.status === "rejected" && (
+            <>
+              <p>{t("builder.preview.unavailable")}</p>
+              <ul
+                className="qcms-builder-preview__issues"
+                data-testid="qcms-builder-preview-issues"
+              >
+                {(state.issues ?? []).map((issue, at) => (
+                  <li key={`${issue.code}:${String(at)}`}>{messageForIssue(issue, shown)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {state.status === "error" && (
+            <Alert variant="error">
+              {t("builder.preview.failed", { message: state.message ?? "" })}
+            </Alert>
+          )}
+        </div>
 
         <div
           className="qcms-builder-preview__stage"
@@ -920,6 +932,26 @@ export function BuilderPreview({
                   </span>
                 </div>
               ))}
+              {moreBelow && (
+                <div
+                  aria-hidden="true"
+                  className="qcms-builder-device__more"
+                  data-testid="qcms-builder-preview-more"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width={16}
+                    height={16}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </div>
+              )}
               {selectedOutline !== undefined && (
                 <div
                   aria-hidden="true"

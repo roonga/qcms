@@ -690,7 +690,6 @@ export const messages = {
 
   "builder.newForm": "New form",
   "builder.heading": "Agent builder: {name}",
-  "builder.editByHand": "Edit by hand",
   "builder.openPreview": "Open preview",
   "builder.publish": "Publish",
   "builder.notYetCreated": "Open preview and Publish open once the form is created.",
@@ -2242,6 +2241,7 @@ export const messages = {
     "Replaces this version's wording with the wording on this card.",
   "agent.card.question.publish.title": "Publish version {version} of the question {question}",
   "agent.card.question.publishMany.title": "Publish {count} questions",
+  "agent.card.question.createMany.title": "Create {count} questions",
   "agent.card.exact": "Exactly what this step sends",
   "forms.assist.definition.questionId": "Id",
   "agent.card.question.publishMany.version": "{question} (version {version})",
@@ -3933,7 +3933,6 @@ export const messages = {
   "appearance.image.choose": "Choose an image",
   "appearance.image.reading": "Reading the image",
   "appearance.image.stored": "Nothing of the image is kept except these values.",
-  "appearance.image.kept": "Your browser reads the colours. The image is never uploaded or stored.",
   "appearance.image.unsupported": "That image is not a PNG, a JPEG or a WebP.",
   "appearance.image.tooLarge": "That image is too large. Try one under 8 MB.",
   "appearance.image.unreadable": "That image could not be read. Try another one.",

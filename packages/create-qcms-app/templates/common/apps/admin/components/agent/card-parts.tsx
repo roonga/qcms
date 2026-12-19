@@ -9,6 +9,7 @@ import type { AgentPlanStep } from "@/lib/forms/assist-stream";
 import { copyMintedUrl, downloadMintedLinks, linkExpiryInstant } from "@/lib/forms/links";
 import {
   createdHref,
+  displayText,
   hasIrreversibleStep,
   isProductionStep,
   productionSentence,
@@ -35,7 +36,7 @@ import {
   type ReportedResults,
   type StepReveal,
 } from "@/lib/agent/plan-state";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t, tPlural, type MessageKey } from "@/lib/i18n/en";
 
 import { ApplyDraftDetail } from "./apply-draft-detail";
 import { DefinitionDetail } from "./definition-detail";
@@ -423,10 +424,14 @@ function StepNumber({
 
 const NO_STEPS: readonly AgentPlanStep[] = [];
 
-/* Publishing seven questions is one decision made seven times over, so a run of them reads as one
-   row that names each. A run folds only while its steps stand together: once one is running or has
-   failed, each is shown on its own so the odd one out can be seen. */
-const FOLDED_KIND = "question.publish";
+/* Publishing or creating seven questions is one decision made seven times over, so a run of them
+   reads as one row that names each, and the review dialog keeps every step in full. A run folds
+   only while its steps stand together: once one is running or has failed, each is shown on its
+   own so the odd one out can be seen. */
+const FOLDED_TITLES: Readonly<Record<string, MessageKey>> = {
+  "question.publish": "agent.card.question.publishMany.title",
+  "question.create": "agent.card.question.createMany.title",
+};
 const FOLD_FROM = 3;
 const FOLDED_STATES: readonly AgentStepState[] = ["proposed", "done"];
 
@@ -452,10 +457,11 @@ export function stepRows(
   while (index < steps.length) {
     const state = views[index]?.state ?? "proposed";
     let end = index;
-    if (steps[index]?.kind === FOLDED_KIND && FOLDED_STATES.includes(state)) {
+    const kind = steps[index]?.kind ?? "";
+    if (kind in FOLDED_TITLES && FOLDED_STATES.includes(state)) {
       while (
         end < steps.length &&
-        steps[end]?.kind === FOLDED_KIND &&
+        steps[end]?.kind === kind &&
         steps[end]?.environment === steps[index]?.environment &&
         folds(views[end], state)
       ) {
@@ -488,7 +494,9 @@ export function StepRun({
   const first = run[0] as AgentPlanStep;
   const range = `${String(row.start + 1)}-${String(row.start + row.length)}`;
   const word = t(STEP_STATE_WORDS[state]);
-  const title = t("agent.card.question.publishMany.title", { count: row.length });
+  const title = t(FOLDED_TITLES[first.kind] ?? "agent.card.question.publishMany.title", {
+    count: row.length,
+  });
   const inGutter = state === "proposed";
   return (
     <li className="qcms-acard__step" data-s={state} data-titled="true" data-run="true">
@@ -507,7 +515,13 @@ export function StepRun({
       )}
       <ul className="qcms-acard__run">
         {run.map((step, at) => {
-          const question = stepQuestionName(step, steps, names, reported);
+          const question =
+            step.kind === "question.create"
+              ? (displayText(
+                  (step.args[DEFINITION_ARGUMENT] as { readonly label?: unknown } | undefined)
+                    ?.label,
+                ) ?? stepQuestionName(step, steps, names, reported))
+              : stepQuestionName(step, steps, names, reported);
           const version = step.args["version"];
           return (
             <li key={`${String(row.start + at)}:${question}`}>
@@ -617,9 +631,7 @@ export function StepItem({
   const inGutter = numbered && titled && state === "proposed";
   // A subject the title has just named is not named again on the line under it.
   // A single-step card carries this title in its head, so the subject is named there either way.
-  const body = lines.filter(
-    (line) => !line.idOnly && (full || !namedByTitle(line, title, lines)),
-  );
+  const body = lines.filter((line) => !line.idOnly && (full || !namedByTitle(line, title, lines)));
   return (
     <li className="qcms-acard__step" data-s={state} data-titled={String(titled)}>
       <StepGutter state={state} number={inGutter ? index + 1 : undefined} titled={titled} />

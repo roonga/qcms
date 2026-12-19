@@ -132,6 +132,8 @@ export interface BuilderTurnHooks {
   readonly renderBar?: () => ReactNode;
   /** Hands the builder a way to put a card up that no turn proposed: the held proposal's own. */
   readonly bindPresenter?: (present: CardPresenter | undefined) => void;
+  /** The proposal on the open card while it waits for Confirm, else `undefined`. */
+  readonly onWaiting?: (proposal: AgentProposal | undefined) => void;
 }
 
 /** A card the builder puts up itself, and what it hears back about it. */
@@ -375,6 +377,15 @@ function ScreenConversation({
       observer.disconnect();
     };
   }, [cards.open?.proposal.proposalId, card?.state]);
+
+  const onWaiting = turnHooks?.onWaiting;
+  useEffect(() => {
+    if (onWaiting === undefined) return undefined;
+    onWaiting(card?.state === "proposed" ? proposal : undefined);
+    return () => {
+      onWaiting(undefined);
+    };
+  }, [card?.state, onWaiting, proposal]);
 
   useEffect(() => {
     if (publish === undefined) return;
