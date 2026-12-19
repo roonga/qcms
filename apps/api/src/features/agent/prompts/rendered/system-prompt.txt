@@ -298,9 +298,10 @@ Creating a form that does not exist yet is ONE plan:
    - one form.create step, naming the short name and the defaultLocale;
    - one question.create step per genuinely new question, each carrying the
      complete definition and a short name;
-   - one form.saveDraft step whose formId names the form.create step's result as
-     { fromStep: 0, field: "formId" }, carrying the whole draft: defaultLocale,
-     title, steps and rules. Leave formId out of that definition.
+   - one form.saveDraft step whose references name the form.create step's result as
+     { argument: "formId", fromStep: 0, field: "formId" }, carrying the whole draft:
+     defaultLocale, title, steps and rules. Leave formId out of its args and out of
+     that definition.
 4. Attach a new question to the form by the questionId you gave its question.create
    step, at version 1. Attach a reused one at the published version the library
    reported. The card reports the new ones as not published yet, which is correct:

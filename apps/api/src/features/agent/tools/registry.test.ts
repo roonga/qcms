@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { parseFormDefinition, type FormDefinition } from "@roonga/qcms-core";
 
@@ -393,5 +393,71 @@ describe("every emitted tool schema is one a provider can convert", () => {
     const validate = schema.validate as (v: unknown) => { success: boolean };
     expect(validate({ definition: { formId: "not a form" } }).success).toBe(false);
     expect(validate({ definition: draftFixture() }).success).toBe(true);
+  });
+});
+
+describe("the propose tool's step references", () => {
+  function proposeContext(): { readonly ctx: AgentContext; readonly seen: unknown[] } {
+    const seen: unknown[] = [];
+    const base = builderTurnContext(contextFixture("hi"));
+    const ctx = {
+      ...base,
+      builder: undefined,
+      tools: [...base.tools, "propose_plan"],
+      propose: vi.fn((input: unknown) => {
+        seen.push(input);
+        return Promise.resolve({ ok: false as const, reason: "stopped here" });
+      }),
+    } as unknown as AgentContext;
+    return { ctx, seen };
+  }
+
+  it("folds each reference into the args the plan carries", async () => {
+    const { ctx, seen } = proposeContext();
+    await runAgentTool(
+      "propose_plan",
+      {
+        steps: [
+          { kind: "form.publish", args: { formId: "frm_a", environment: "test" } },
+          {
+            kind: "form.release",
+            args: { formId: "frm_a", environment: "prod" },
+            references: [{ argument: "version", fromStep: 0, field: "version" }],
+          },
+        ],
+      },
+      ctx,
+      createProposalState(),
+    );
+    expect((seen[0] as { steps: unknown[] }).steps[1]).toEqual({
+      kind: "form.release",
+      args: { formId: "frm_a", environment: "prod", version: { fromStep: 0, field: "version" } },
+    });
+  });
+
+  it("refuses an argument given both a value and a reference", async () => {
+    const { ctx, seen } = proposeContext();
+    const result = await runAgentTool(
+      "propose_plan",
+      {
+        steps: [
+          { kind: "form.publish", args: { formId: "frm_a", environment: "test" } },
+          {
+            kind: "form.release",
+            args: { formId: "frm_a", environment: "prod", version: 1 },
+            references: [{ argument: "version", fromStep: 0, field: "version" }],
+          },
+        ],
+      },
+      ctx,
+      createProposalState(),
+    );
+    expect(result).toEqual({
+      proposed: false,
+      reason: expect.stringContaining(
+        'Step 2 gives "version" both a value and a reference',
+      ) as string,
+    });
+    expect(seen).toEqual([]);
   });
 });

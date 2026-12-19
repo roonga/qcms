@@ -2,19 +2,29 @@ import { z } from "zod";
 
 import type { ActionKindDef } from "../actions/types.js";
 
-/**
- * `id` is what keeps the advertised document one definition rather than a copy per
- * argument: the propose tool offers this shape in place of every argument of every kind,
- * and a registered id is what the JSON Schema conversion emits as a single `$ref` target.
- */
+/** One step's argument reference as the propose tool's internal plan carries it, in place of a value. */
 export const StepReferenceSchema = z
   .strictObject({
     fromStep: z.number().int().min(0).describe("The zero-based index of an earlier step."),
     field: z.string().min(1).max(100).describe("A result field that step returns."),
   })
+  .describe("A reference to an earlier step's result, resolved when the plan runs.");
+
+/**
+ * The model names a step's references once, beside its arguments, rather than as a union in
+ * every argument. `id` makes the advertised document carry one definition behind every kind.
+ */
+export const NamedStepReferenceSchema = z
+  .strictObject({
+    argument: z.string().min(1).max(100).describe("The argument the reference supplies."),
+    fromStep: z.number().int().min(0).describe("The zero-based index of an earlier step."),
+    field: z.string().min(1).max(100).describe("A result field that step returns."),
+  })
   .meta({
     id: "StepReference",
-    description: "A reference to an earlier step's result, resolved when the plan runs.",
+    description:
+      "An argument supplied by an earlier step's result, resolved when the plan runs. " +
+      "Leave that argument out of args.",
   });
 
 export function argumentMembers(def: ActionKindDef): Readonly<Record<string, z.ZodType>> {

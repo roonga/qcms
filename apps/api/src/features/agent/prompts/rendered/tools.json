@@ -2949,7 +2949,7 @@
   },
   {
     "name": "propose_plan",
-    "description": "Propose an ordered plan of actions for the user to review and confirm once. A single action is a plan of one step. It runs nothing: the user sees a card with every step and every argument in full and confirms it on the screen's own control. An argument may reference an earlier step's result as { fromStep, field }, at most one such reference per step. The plan stops at the first failure. Returns whether the proposal was accepted, or the reason it was refused. The sentence you write immediately before this call is quoted on the card as its reason and stays there after the card has run, so make it say WHY the plan does what it does. Name neither the card nor its state anywhere in it, at its start no less than at its end, and say nothing about what their Confirm will do: \"The plan is on a card for you to confirm.\", \"The card is up.\", \"waiting for your Confirm\" and \"Nothing changes until you confirm it.\" all say what the card already says, and each one is wrong the moment they confirm it. Give a plan of more than one step a title as well: what it leaves behind, in the person's own words, which the card uses as its heading. In the agent builder a plan of library steps is held for the preview instead of put on a card, and each of its steps may carry a placement saying where the question goes.",
+    "description": "Propose an ordered plan of actions for the user to review and confirm once. A single action is a plan of one step. It runs nothing: the user sees a card with every step and every argument in full and confirms it on the screen's own control. A step may take one argument from an earlier step's result: name it once in the step's references as { argument, fromStep, field } and leave that argument out of args. The plan stops at the first failure. Returns whether the proposal was accepted, or the reason it was refused. The sentence you write immediately before this call is quoted on the card as its reason and stays there after the card has run, so make it say WHY the plan does what it does. Name neither the card nor its state anywhere in it, at its start no less than at its end, and say nothing about what their Confirm will do: \"The plan is on a card for you to confirm.\", \"The card is up.\", \"waiting for your Confirm\" and \"Nothing changes until you confirm it.\" all say what the card already says, and each one is wrong the moment they confirm it. Give a plan of more than one step a title as well: what it leaves behind, in the person's own words, which the card uses as its heading. In the agent builder a plan of library steps is held for the preview instead of put on a card, and each of its steps may carry a placement saying where the question goes.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
@@ -2971,50 +2971,32 @@
                     "type": "object",
                     "properties": {
                       "slug": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200,
-                            "description": "The slug the form is addressed by. The form id is derived from it once and never changes, so a mistyped slug is permanent."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The slug the form is addressed by. The form id is derived from it once and never changes, so a mistyped slug is permanent."
                       },
                       "defaultLocale": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 2,
-                            "maxLength": 35,
-                            "description": "The locale the first draft is authored in, such as en or en-AU."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 35,
+                        "description": "The locale the first draft is authored in, such as en or en-AU."
                       },
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "description": "The workspace the form belongs to. Omitted where the installation has one, and required where it has more.",
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "description": "The workspace the form belongs to. Omitted where the installation has one, and required where it has more.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "slug",
-                      "defaultLocale"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3022,7 +3004,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. The form's title is authored in the builder afterwards; creating it changes nothing a respondent can reach."
+                "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. The form's title is authored in the builder afterwards; creating it changes nothing a respondent can reach. Required arguments: slug, defaultLocale."
               },
               {
                 "type": "object",
@@ -3035,22 +3017,19 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "formId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3058,7 +3037,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Apply the draft you proposed with propose_draft to this form's working draft, for the user to review as a diff and confirm. Call propose_draft first. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant."
+                "description": "Apply the draft you proposed with propose_draft to this form's working draft, for the user to review as a diff and confirm. Call propose_draft first. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant. Required arguments: formId."
               },
               {
                 "type": "object",
@@ -3071,39 +3050,28 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200,
-                            "description": "The form whose draft this replaces. Name an earlier step's result where that step creates the form."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The form whose draft this replaces. Name an earlier step's result where that step creates the form."
                       },
                       "definition": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "propertyNames": {
-                              "type": "string"
-                            },
-                            "additionalProperties": {},
-                            "description": "The complete draft: defaultLocale, title, steps and rules. Leave formId out of it; the step's own formId argument is the form, and the server fills it in."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {},
+                        "description": "The complete draft: defaultLocale, title, steps and rules. Leave formId out of it; the step's own formId argument is the form, and the server fills it in."
                       }
                     },
-                    "required": [
-                      "formId",
-                      "definition"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3111,7 +3079,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Save a complete draft to a form, through the same save path every edit in the builder takes. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant. This is how a form goes from blank to a reviewable draft, after form.create and any question.create steps of the same plan."
+                "description": "Save a complete draft to a form, through the same save path every edit in the builder takes. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant. This is how a form goes from blank to a reviewable draft, after form.create and any question.create steps of the same plan. Required arguments: formId, definition."
               },
               {
                 "type": "object",
@@ -3124,37 +3092,26 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "environment": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 53,
-                            "pattern": "^[a-z][a-z0-9]*$",
-                            "description": "The one environment the newly frozen version goes live in."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 53,
+                        "pattern": "^[a-z][a-z0-9]*$",
+                        "description": "The one environment the newly frozen version goes live in."
                       }
                     },
-                    "required": [
-                      "formId",
-                      "environment"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3162,7 +3119,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Publish the form's working draft to one environment: freeze it as the next version and make that version live there, in one act. Needs Edit forms and Publish forms for that environment. Where a non-production environment exists a draft is never published straight to production. The workflow and second approval apply exactly as they do on the screen."
+                "description": "Publish the form's working draft to one environment: freeze it as the next version and make that version live there, in one act. Needs Edit forms and Publish forms for that environment. Where a non-production environment exists a draft is never published straight to production. The workflow and second approval apply exactly as they do on the screen. Required arguments: formId, environment."
               },
               {
                 "type": "object",
@@ -3175,62 +3132,36 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "version": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "exclusiveMinimum": 0,
-                            "maximum": 1000000
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1000000
                       },
                       "environment": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 53,
-                            "pattern": "^[a-z][a-z0-9]*$"
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 53,
+                        "pattern": "^[a-z][a-z0-9]*$"
                       },
                       "fromEnvironment": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 53,
-                            "pattern": "^[a-z][a-z0-9]*$"
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 53,
+                        "pattern": "^[a-z][a-z0-9]*$"
                       }
                     },
-                    "required": [
-                      "formId",
-                      "version",
-                      "environment"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3238,7 +3169,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Publish an existing version to one environment, including an earlier one, which makes that earlier version live again. Nothing is frozen. Production accepts only a version already live in a non-production environment, where one exists. The workflow revision, the destination's current state and second approval are all rechecked at confirmation, so a stale review is refused and writes nothing, exactly as on the screen."
+                "description": "Publish an existing version to one environment, including an earlier one, which makes that earlier version live again. Nothing is frozen. Production accepts only a version already live in a non-production environment, where one exists. The workflow revision, the destination's current state and second approval are all rechecked at confirmation, so a stale review is refused and writes nothing, exactly as on the screen. Required arguments: formId, version, environment."
               },
               {
                 "type": "object",
@@ -3251,53 +3182,36 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "challengeRequired": {
-                        "anyOf": [
-                          {
-                            "description": "Whether a respondent must pass the challenge before submitting.",
-                            "type": "boolean"
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "description": "Whether a respondent must pass the challenge before submitting.",
+                        "type": "boolean"
                       },
                       "minSubmitMs": {
+                        "description": "The minimum time on the form, or null to use the deployment's own floor.",
                         "anyOf": [
                           {
-                            "description": "The minimum time on the form, or null to use the deployment's own floor.",
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 3600000
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3600000
                           },
                           {
-                            "$ref": "#/$defs/StepReference_d3"
+                            "type": "null"
                           }
                         ]
                       }
                     },
-                    "required": [
-                      "formId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3305,7 +3219,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Change the form's abuse-control settings. It affects sessions started from now on and leaves every session already under way untouched."
+                "description": "Change the form's abuse-control settings. It affects sessions started from now on and leaves every session already under way untouched. Required arguments: formId."
               },
               {
                 "type": "object",
@@ -3318,22 +3232,19 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "formId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3341,7 +3252,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Close the form to new sessions in the current environment. Every session already under way keeps its pinned version and finishes normally."
+                "description": "Close the form to new sessions in the current environment. Every session already under way keeps its pinned version and finishes normally. Required arguments: formId."
               },
               {
                 "type": "object",
@@ -3354,22 +3265,19 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "formId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3377,7 +3285,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Reopen the form to new sessions in the current environment."
+                "description": "Reopen the form to new sessions in the current environment. Required arguments: formId."
               },
               {
                 "type": "object",
@@ -3390,62 +3298,35 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "count": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 100,
-                            "description": "How many links to mint."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100,
+                        "description": "How many links to mint."
                       },
                       "expiresAt": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                            "description": "When the links stop working, as a full UTC instant such as 2026-12-31T23:59:59.000Z."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                        "description": "When the links stop working, as a full UTC instant such as 2026-12-31T23:59:59.000Z."
                       },
                       "oneTime": {
-                        "anyOf": [
-                          {
-                            "type": "boolean",
-                            "description": "Whether each link is consumed by the first respondent."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "boolean",
+                        "description": "Whether each link is consumed by the first respondent."
                       }
                     },
-                    "required": [
-                      "formId",
-                      "count",
-                      "expiresAt",
-                      "oneTime"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3453,7 +3334,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create one-time or reusable respondent links for a form, in the environment the person's screen is set to. You do not choose that environment and cannot name another one. A link reaches the form only where that form is already live, so read the form first and say which environment the links are for before they confirm. expiresAt must be an instant still to come: one already past is refused when they confirm. The turn's context gives you the instant the person's own clock is at and the zone it is read in, so work every expiry out from those rather than asking them how long it should last. Where they want to see what a lapsed link does, propose one a few minutes ahead and say when it lapses. The card shows that instant in their own zone rather than as you wrote it. The URLs are shown to the user once and are never returned to you."
+                "description": "Create one-time or reusable respondent links for a form, in the environment the person's screen is set to. You do not choose that environment and cannot name another one. A link reaches the form only where that form is already live, so read the form first and say which environment the links are for before they confirm. expiresAt must be an instant still to come: one already past is refused when they confirm. The turn's context gives you the instant the person's own clock is at and the zone it is read in, so work every expiry out from those rather than asking them how long it should last. Where they want to see what a lapsed link does, propose one a few minutes ahead and say when it lapses. The card shows that instant in their own zone rather than as you wrote it. The URLs are shown to the user once and are never returned to you. Required arguments: formId, count, expiresAt, oneTime."
               },
               {
                 "type": "object",
@@ -3466,35 +3347,24 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "linkId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "formId",
-                      "linkId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3502,7 +3372,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Revoke one respondent link in the current environment."
+                "description": "Revoke one respondent link in the current environment. Required arguments: formId, linkId."
               },
               {
                 "type": "object",
@@ -3515,52 +3385,33 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "sessionId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "reason": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "enum": [
-                              "subject_request",
-                              "retention_policy",
-                              "operator_error"
-                            ],
-                            "description": "Why the data is being erased. It is recorded on the tombstone."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "enum": [
+                          "subject_request",
+                          "retention_policy",
+                          "operator_error"
+                        ],
+                        "description": "Why the data is being erased. It is recorded on the tombstone."
                       }
                     },
-                    "required": [
-                      "formId",
-                      "sessionId",
-                      "reason"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3568,7 +3419,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Erase one respondent's answers and submission, recording a tombstone. It cannot be undone, and the user types the last 8 characters of the session id on the card before it can run."
+                "description": "Erase one respondent's answers and submission, recording a tombstone. It cannot be undone, and the user types the last 8 characters of the session id on the card before it can run. Required arguments: formId, sessionId, reason."
               },
               {
                 "type": "object",
@@ -3581,35 +3432,24 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "sessionId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "formId",
-                      "sessionId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3617,7 +3457,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Send one flagged response's withheld submission event on, so its consumers receive it."
+                "description": "Send one flagged response's withheld submission event on, so its consumers receive it. Required arguments: formId, sessionId."
               },
               {
                 "type": "object",
@@ -3630,91 +3470,51 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "format": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "enum": [
-                              "csv",
-                              "json"
-                            ],
-                            "description": "The file format the download produces."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "enum": [
+                          "csv",
+                          "json"
+                        ],
+                        "description": "The file format the download produces."
                       },
                       "shape": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "enum": [
-                              "long",
-                              "wide"
-                            ],
-                            "description": "One row per answer, or one row per submission. CSV only."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "enum": [
+                          "long",
+                          "wide"
+                        ],
+                        "description": "One row per answer, or one row per submission. CSV only."
                       },
                       "version": {
-                        "anyOf": [
-                          {
-                            "description": "The version whose shape the export follows. Required for a wide CSV.",
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "description": "The version whose shape the export follows. Required for a wide CSV.",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
                       },
                       "from": {
-                        "anyOf": [
-                          {
-                            "description": "The first day of the range, as YYYY-MM-DD.",
-                            "type": "string",
-                            "maxLength": 40
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "description": "The first day of the range, as YYYY-MM-DD.",
+                        "type": "string",
+                        "maxLength": 40
                       },
                       "to": {
-                        "anyOf": [
-                          {
-                            "description": "The last day of the range, as YYYY-MM-DD.",
-                            "type": "string",
-                            "maxLength": 40
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "description": "The last day of the range, as YYYY-MM-DD.",
+                        "type": "string",
+                        "maxLength": 40
                       }
                     },
-                    "required": [
-                      "formId",
-                      "format",
-                      "shape"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3722,7 +3522,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Open the export dialog with these filters. The user presses Export and the file downloads in their browser; no part of it is returned to you."
+                "description": "Open the export dialog with these filters. The user presses Export and the file downloads in their browser; no part of it is returned to you. Required arguments: formId, format, shape."
               },
               {
                 "type": "object",
@@ -3735,48 +3535,29 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "url": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "maxLength": 2000,
-                            "format": "uri",
-                            "description": "The endpoint's full URL, with its query string if it has one."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "maxLength": 2000,
+                        "format": "uri",
+                        "description": "The endpoint's full URL, with its query string if it has one."
                       },
                       "active": {
-                        "anyOf": [
-                          {
-                            "type": "boolean",
-                            "description": "Whether deliveries start at once."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "boolean",
+                        "description": "Whether deliveries start at once."
                       }
                     },
-                    "required": [
-                      "formId",
-                      "url",
-                      "active"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3784,7 +3565,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Configure a new delivery endpoint for this form in the current environment. Its signing secret is shown to the user once and is never returned to you."
+                "description": "Configure a new delivery endpoint for this form in the current environment. Its signing secret is shown to the user once and is never returned to you. Required arguments: formId, url, active."
               },
               {
                 "type": "object",
@@ -3797,35 +3578,24 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "webhookId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "formId",
-                      "webhookId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3833,7 +3603,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Replace an endpoint's signing secret. Deliveries signed with the old one stop verifying, and the new secret is shown to the user once."
+                "description": "Replace an endpoint's signing secret. Deliveries signed with the old one stop verifying, and the new secret is shown to the user once. Required arguments: formId, webhookId."
               },
               {
                 "type": "object",
@@ -3846,49 +3616,30 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "webhookId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "url": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "maxLength": 2000,
-                            "format": "uri",
-                            "description": "The endpoint's full URL, with its query string if it has one."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "maxLength": 2000,
+                        "format": "uri",
+                        "description": "The endpoint's full URL, with its query string if it has one."
                       }
                     },
-                    "required": [
-                      "formId",
-                      "webhookId",
-                      "url"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3896,7 +3647,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Point an endpoint at another URL. The card names the endpoint and shows the new target in full, query string included."
+                "description": "Point an endpoint at another URL. The card names the endpoint and shows the new target in full, query string included. Required arguments: formId, webhookId, url."
               },
               {
                 "type": "object",
@@ -3909,35 +3660,24 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "webhookId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "formId",
-                      "webhookId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3945,7 +3685,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Put a deactivated endpoint back in service in the current environment."
+                "description": "Put a deactivated endpoint back in service in the current environment. Required arguments: formId, webhookId."
               },
               {
                 "type": "object",
@@ -3958,35 +3698,24 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "webhookId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "formId",
-                      "webhookId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3994,7 +3723,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Stop delivering to an endpoint. The row and its delivery history stay, and a delivery already in flight keeps its own retry state."
+                "description": "Stop delivering to an endpoint. The row and its delivery history stay, and a delivery already in flight keeps its own retry state. Required arguments: formId, webhookId."
               },
               {
                 "type": "object",
@@ -4007,35 +3736,24 @@
                     "type": "object",
                     "properties": {
                       "formId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "deliveryId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "formId",
-                      "deliveryId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4043,7 +3761,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Reset one dead-lettered delivery to due-now, so the worker attempts it again. It reads no part of the payload."
+                "description": "Reset one dead-lettered delivery to due-now, so the worker attempts it again. It reads no part of the payload. Required arguments: formId, deliveryId."
               },
               {
                 "type": "object",
@@ -4056,78 +3774,51 @@
                     "type": "object",
                     "properties": {
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "name": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 120,
-                            "description": "The group's name, unique within the workspace. It is a label, not a rule."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "description": "The group's name, unique within the workspace. It is a label, not a rule."
                       },
                       "roles": {
-                        "anyOf": [
-                          {
-                            "minItems": 1,
-                            "maxItems": 5,
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": [
-                                "forms.viewer",
-                                "forms.editor",
-                                "forms.publisher",
-                                "responses.viewer",
-                                "responses.eraser"
-                              ]
-                            },
-                            "description": "Every role each holder of this group is granted."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "forms.viewer",
+                            "forms.editor",
+                            "forms.publisher",
+                            "responses.viewer",
+                            "responses.eraser"
+                          ]
+                        },
+                        "description": "Every role each holder of this group is granted."
                       },
                       "environments": {
-                        "anyOf": [
-                          {
-                            "maxItems": 32,
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "maxLength": 53,
-                              "pattern": "^[a-z][a-z0-9]*$"
-                            },
-                            "description": "The environments the group applies in. There is no value meaning all of them. Empty only where every role in the group is forms.viewer or forms.editor, which apply in every environment."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "maxItems": 32,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 53,
+                          "pattern": "^[a-z][a-z0-9]*$"
+                        },
+                        "description": "The environments the group applies in. There is no value meaning all of them. Empty only where every role in the group is forms.viewer or forms.editor, which apply in every environment."
                       }
                     },
-                    "required": [
-                      "workspaceId",
-                      "name",
-                      "roles",
-                      "environments"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4135,7 +3826,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create an access group in a workspace. The group grants nobody anything until somebody holds it, so creating one changes no access by itself."
+                "description": "Create an access group in a workspace. The group grants nobody anything until somebody holds it, so creating one changes no access by itself. Required arguments: workspaceId, name, roles, environments."
               },
               {
                 "type": "object",
@@ -4148,35 +3839,24 @@
                     "type": "object",
                     "properties": {
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "teamId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "workspaceId",
-                      "teamId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4184,7 +3864,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Remove an access group and every grant it carried. Each holder loses that access at once, and one revoke row is written for each."
+                "description": "Remove an access group and every grant it carried. Each holder loses that access at once, and one revoke row is written for each. Required arguments: workspaceId, teamId."
               },
               {
                 "type": "object",
@@ -4197,50 +3877,31 @@
                     "type": "object",
                     "properties": {
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "teamId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "email": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "maxLength": 320,
-                            "format": "email",
-                            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-                            "description": "The address of the person the group is granted to."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "maxLength": 320,
+                        "format": "email",
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                        "description": "The address of the person the group is granted to."
                       }
                     },
-                    "required": [
-                      "workspaceId",
-                      "teamId",
-                      "email"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4248,7 +3909,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Grant an access group to one person, by address. Nothing offered to you reads the people on this site, so you cannot tell beforehand whether an address has an account: propose the address they gave you, and where there is no active account for it the step is refused at their Confirm and the card carries the reason. A self-grant of a response role is held for another administrator to approve while the workspace has second approval on."
+                "description": "Grant an access group to one person, by address. Nothing offered to you reads the people on this site, so you cannot tell beforehand whether an address has an account: propose the address they gave you, and where there is no active account for it the step is refused at their Confirm and the card carries the reason. A self-grant of a response role is held for another administrator to approve while the workspace has second approval on. Required arguments: workspaceId, teamId, email."
               },
               {
                 "type": "object",
@@ -4261,48 +3922,29 @@
                     "type": "object",
                     "properties": {
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "teamId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "userId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "workspaceId",
-                      "teamId",
-                      "userId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4310,7 +3952,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Revoke one person from an access group. Everybody else in it keeps theirs."
+                "description": "Revoke one person from an access group. Everybody else in it keeps theirs. Required arguments: workspaceId, teamId, userId."
               },
               {
                 "type": "object",
@@ -4323,51 +3965,32 @@
                     "type": "object",
                     "properties": {
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "userId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "role": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "enum": [
-                              "forms.owner",
-                              "member"
-                            ],
-                            "description": "The member row's new role."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "enum": [
+                          "forms.owner",
+                          "member"
+                        ],
+                        "description": "The member row's new role."
                       }
                     },
-                    "required": [
-                      "workspaceId",
-                      "userId",
-                      "role"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4375,7 +3998,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Make a member an owner of the workspace, or take ownership away. Removing the last owner is refused."
+                "description": "Make a member an owner of the workspace, or take ownership away. Removing the last owner is refused. Required arguments: workspaceId, userId, role."
               },
               {
                 "type": "object",
@@ -4388,34 +4011,23 @@
                     "type": "object",
                     "properties": {
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "requireSecondApprover": {
-                        "anyOf": [
-                          {
-                            "type": "boolean",
-                            "description": "Whether a publish to production and a response self-grant need a second account."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "boolean",
+                        "description": "Whether a publish to production and a response self-grant need a second account."
                       }
                     },
-                    "required": [
-                      "workspaceId",
-                      "requireSecondApprover"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4423,7 +4035,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Change the workspace's Second approval switch: whether a publish to production and a response self-grant need a second account."
+                "description": "Change the workspace's Second approval switch: whether a publish to production and a response self-grant need a second account. Required arguments: workspaceId, requireSecondApprover."
               },
               {
                 "type": "object",
@@ -4436,52 +4048,34 @@
                     "type": "object",
                     "properties": {
                       "slug": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200,
-                            "description": "The slug the question is addressed by, unique in the library."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The slug the question is addressed by, unique in the library."
                       },
                       "definition": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "propertyNames": {
-                              "type": "string"
-                            },
-                            "additionalProperties": {},
-                            "description": "The question definition, as the kernel takes it: `questionId`, `type`, `label` and whatever that type requires. The API refuses one that is not valid, and the card shows every field of it before anybody confirms."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {},
+                        "description": "The question definition, as the kernel takes it: `questionId`, `type`, `label` and whatever that type requires. The API refuses one that is not valid, and the card shows every field of it before anybody confirms."
                       },
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "description": "The workspace the question belongs to. On a form's own screens it is that form's workspace when left out; elsewhere it is needed where the installation has more than one.",
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "description": "The workspace the question belongs to. On a form's own screens it is that form's workspace when left out; elsewhere it is needed where the installation has more than one.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "slug",
-                      "definition"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4489,7 +4083,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create a question and its first draft version in the library. The id is made once and never changes. Nothing pins the question until a form's draft does, and nothing serves it until the version is published."
+                "description": "Create a question and its first draft version in the library. The id is made once and never changes. Nothing pins the question until a form's draft does, and nothing serves it until the version is published. Required arguments: slug, definition."
               },
               {
                 "type": "object",
@@ -4502,52 +4096,33 @@
                     "type": "object",
                     "properties": {
                       "questionId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "version": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647,
-                            "description": "The version this act names. A draft for a save, a published one to deprecate."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "description": "The version this act names. A draft for a save, a published one to deprecate."
                       },
                       "definition": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "propertyNames": {
-                              "type": "string"
-                            },
-                            "additionalProperties": {},
-                            "description": "The question definition, as the kernel takes it: `questionId`, `type`, `label` and whatever that type requires. The API refuses one that is not valid, and the card shows every field of it before anybody confirms."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {},
+                        "description": "The question definition, as the kernel takes it: `questionId`, `type`, `label` and whatever that type requires. The API refuses one that is not valid, and the card shows every field of it before anybody confirms."
                       }
                     },
-                    "required": [
-                      "questionId",
-                      "version",
-                      "definition"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4555,7 +4130,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Replace a draft version's definition. A published or deprecated version is refused: published content is immutable, so changing one means opening a new version."
+                "description": "Replace a draft version's definition. A published or deprecated version is refused: published content is immutable, so changing one means opening a new version. Required arguments: questionId, version, definition."
               },
               {
                 "type": "object",
@@ -4568,36 +4143,25 @@
                     "type": "object",
                     "properties": {
                       "questionId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "version": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647,
-                            "description": "The version this act names. A draft for a save, a published one to deprecate."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "description": "The version this act names. A draft for a save, a published one to deprecate."
                       }
                     },
-                    "required": [
-                      "questionId",
-                      "version"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4605,7 +4169,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Freeze a draft version and make it pinnable. Its content can never change again, and a form's draft that pins it stops reporting an unpublished pin."
+                "description": "Freeze a draft version and make it pinnable. Its content can never change again, and a form's draft that pins it stops reporting an unpublished pin. Required arguments: questionId, version."
               },
               {
                 "type": "object",
@@ -4618,36 +4182,25 @@
                     "type": "object",
                     "properties": {
                       "questionId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "version": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 2147483647,
-                            "description": "The version this act names. A draft for a save, a published one to deprecate."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "description": "The version this act names. A draft for a save, a published one to deprecate."
                       }
                     },
-                    "required": [
-                      "questionId",
-                      "version"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4655,7 +4208,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Block new pins on a published version. Every form already pinned to it is untouched and keeps serving it."
+                "description": "Block new pins on a published version. Every form already pinned to it is untouched and keeps serving it. Required arguments: questionId, version."
               },
               {
                 "type": "object",
@@ -4668,22 +4221,19 @@
                     "type": "object",
                     "properties": {
                       "questionId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "questionId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4691,7 +4241,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Open a new draft version, seeded from the latest one. Nothing published changes, and no form moves to it until a draft pins the new version."
+                "description": "Open a new draft version, seeded from the latest one. Nothing published changes, and no form moves to it until a draft pins the new version. Required arguments: questionId."
               },
               {
                 "type": "object",
@@ -4704,23 +4254,20 @@
                     "type": "object",
                     "properties": {
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200,
-                            "description": "The workspace whose themes this acts on."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The workspace whose themes this acts on."
                       }
                     },
-                    "required": [
-                      "workspaceId"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4728,7 +4275,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Reads one website once and answers the colours, the heading face and the logo a theme could start from, saving nothing. You never supply the address: the person types it on the card, where it is shown in full, and nothing is fetched until they confirm. Propose this when they ask for the form to look like their own site. What it finds is shown to them in the appearance panel, and no part of that page is sent to you."
+                "description": "Reads one website once and answers the colours, the heading face and the logo a theme could start from, saving nothing. You never supply the address: the person types it on the card, where it is shown in full, and nothing is fetched until they confirm. Propose this when they ask for the form to look like their own site. What it finds is shown to them in the appearance panel, and no part of that page is sent to you. Required arguments: workspaceId."
               },
               {
                 "type": "object",
@@ -4741,37 +4288,26 @@
                     "type": "object",
                     "properties": {
                       "workspaceId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200,
-                            "description": "The workspace whose themes this acts on."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The workspace whose themes this acts on."
                       },
                       "name": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 120,
-                            "description": "What to call the theme. A workspace cannot hold two themes of the same name."
-                          },
-                          {
-                            "$ref": "#/$defs/StepReference_d3"
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "description": "What to call the theme. A workspace cannot hold two themes of the same name."
                       }
                     },
-                    "required": [
-                      "workspaceId",
-                      "name"
-                    ],
                     "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4779,7 +4315,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Keeps the look the appearance panel is showing as a workspace theme, under the name you give, so every form in that workspace can pick it. You name only the theme; the colours, face, corners and logo are the ones in front of the person. Propose it once they are happy with a look, and never as a way to change the form itself."
+                "description": "Keeps the look the appearance panel is showing as a workspace theme, under the name you give, so every form in that workspace can pick it. You name only the theme; the colours, face, corners and logo are the ones in front of the person. Propose it once they are happy with a look, and never as a way to change the form itself. Required arguments: workspaceId, name."
               }
             ]
           },
@@ -4800,9 +4336,15 @@
       ],
       "additionalProperties": false,
       "$defs": {
-        "StepReference_d3": {
+        "StepReference_d2": {
           "type": "object",
           "properties": {
+            "argument": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "The argument the reference supplies."
+            },
             "fromStep": {
               "type": "integer",
               "minimum": 0,
@@ -4817,11 +4359,19 @@
             }
           },
           "required": [
+            "argument",
             "fromStep",
             "field"
           ],
           "additionalProperties": false,
-          "description": "A reference to an earlier step's result, resolved when the plan runs."
+          "description": "An argument supplied by an earlier step's result, resolved when the plan runs. Leave that argument out of args."
+        },
+        "StepReferences_d3": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepReference_d2"
+          },
+          "description": "Arguments this step takes from an earlier step's result, at most one. An argument named here is left out of args."
         }
       }
     }

@@ -10,7 +10,7 @@ import { actionKind } from "../actions/registry.js";
 import type { ActionKindDef } from "../actions/types.js";
 import type { OfferedActionKind } from "../grant-filter.js";
 import { isHeldKind, Placement } from "../held-proposal.js";
-import { argumentMembers, StepReferenceSchema } from "./args-schema.js";
+import { argumentMembers, NamedStepReferenceSchema } from "./args-schema.js";
 import { MAX_PLAN_TITLE } from "./plan-title.js";
 import { MAX_PLAN_STEPS } from "./propose.js";
 
@@ -30,18 +30,39 @@ function environmentMember(
 }
 
 /**
- * One kind's arguments as the model is shown them: every member may instead be a symbolic
- * reference, which the propose tool validates as a reference in that member's place.
+ * One kind's arguments as the model is shown them. Every member is optional here because a
+ * step's `references` may supply one; the kind's own schema checks the folded step, and the
+ * step's description names the required members.
  */
 function advertisedArgs(def: ActionKindDef, environments: readonly string[]): z.ZodType {
   const members: Record<string, z.ZodType> = {};
   for (const [name, member] of Object.entries(argumentMembers(def))) {
     const narrowed = environmentMember(def, name, environments) ?? member;
-    const union = z.union([narrowed, StepReferenceSchema]);
-    members[name] = isOptional(member) ? union.optional() : union;
+    members[name] = isOptional(narrowed) ? narrowed : narrowed.optional();
   }
   return z.strictObject(members);
 }
+
+function requiredArguments(def: ActionKindDef): readonly string[] {
+  return Object.entries(argumentMembers(def))
+    .filter(([, member]) => !isOptional(member))
+    .map(([name]) => name);
+}
+
+function stepDescription(def: ActionKindDef): string {
+  const required = requiredArguments(def);
+  return required.length === 0
+    ? def.description
+    : `${def.description} Required arguments: ${required.join(", ")}.`;
+}
+
+// Registered once, so every kind's `references` is one `$ref` in the advertised document.
+const StepReferences = z.array(NamedStepReferenceSchema).meta({
+  id: "StepReferences",
+  description:
+    "Arguments this step takes from an earlier step's result, at most one. An argument " +
+    "named here is left out of args.",
+});
 
 const PLACEMENT_TEXT =
   "Where the question goes in the builder's preview before it is saved: the stepId (and " +
@@ -55,11 +76,12 @@ function stepMember(entry: OfferedActionKind, placements: boolean): z.ZodType | 
     .strictObject({
       kind: z.literal(def.kind),
       args: advertisedArgs(def, entry.environments),
+      references: StepReferences.optional(),
       ...(placements && isHeldKind(def.kind)
         ? { placement: Placement.optional().describe(PLACEMENT_TEXT) }
         : {}),
     })
-    .describe(def.description);
+    .describe(stepDescription(def));
 }
 
 /**
