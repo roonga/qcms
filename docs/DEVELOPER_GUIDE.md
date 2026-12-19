@@ -908,7 +908,7 @@ Three things to know before reading its output. It measures the **job**, `starte
 - `0`: every required context passed (`success`, `neutral` or `skipped`, as the ruleset reads them).
 - `1`: a required context concluded anything else. Its line names the conclusion and the run URL.
 - `75`: the slice (`--slice`, default 540 s) ended with a context still running. Call it again.
-- `76`: nothing is running, yet a required context has no run on the commit at all. That is neither a pass nor a fail: read the workflow triggers.
+- `76`: no check run on the commit is still running, yet a required context has no run at all. A context such as `browser-e2e`, created only when its shards finish, counts as running while they do. That is neither a pass nor a fail: read the workflow triggers.
 - `2`: the `gh` call failed, for example on a commit GitHub has not seen.
 
 **`pnpm vendor:cite` reprints every better-auth citation against the installed package** (issue #864). This repository justifies security properties by citing better-auth's compiled source at a `file:line`, and `check:vendor-pin` can only check the version digit beside the package name - not that the line is still the line. This prints each cited line with two lines of context either side, resolved against the package that ships the path (`@better-auth/core` ships about a third of what is cited here, and reading those under `better-auth` is how issue #857 landed a citation a line out):

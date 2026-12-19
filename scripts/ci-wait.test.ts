@@ -87,6 +87,11 @@ describe("verdict", () => {
     expect(verdict(states(runs), false)).toBeUndefined();
     expect(verdict(states(runs), true)).toBe(EXIT_NEVER_CREATED);
   });
+
+  it("keeps waiting for an aggregate context while its shards still run", () => {
+    const runs = ALL_GREEN.filter((entry) => entry.name !== "browser-e2e");
+    expect(verdict(states(runs), true, true)).toBe(EXIT_STILL_RUNNING);
+  });
 });
 
 describe("parseArgs", () => {

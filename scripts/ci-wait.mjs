@@ -62,17 +62,20 @@ export function contextStates(runs, contexts = REQUIRED_CONTEXTS) {
 }
 
 /**
- * Final means the wait can stop before the slice ends: a red, or every context green.
+ * Final means the wait can stop before the slice ends: a red, or every context green. A
+ * missing context counts as in flight while any run on the commit is, because an aggregate
+ * such as `browser-e2e` is only created once its shards finish.
  *
  * @param {readonly ContextState[]} states
  * @param {boolean} sliceEnded
+ * @param {boolean} [anyInFlight]
  * @returns {number | undefined}
  */
-export function verdict(states, sliceEnded) {
+export function verdict(states, sliceEnded, anyInFlight = false) {
   if (states.some((state) => state.state === "failed")) return EXIT_FAILED;
   if (states.every((state) => state.state === "passed")) return EXIT_PASSED;
   if (!sliceEnded) return undefined;
-  if (states.some((state) => state.state === "pending")) return EXIT_STILL_RUNNING;
+  if (anyInFlight || states.some((state) => state.state === "pending")) return EXIT_STILL_RUNNING;
   return EXIT_NEVER_CREATED;
 }
 
@@ -186,8 +189,11 @@ export async function main(args) {
   const printed = new Map();
   for (;;) {
     let states;
+    let anyInFlight = false;
     try {
-      states = contextStates(fetchCheckRuns(sha));
+      const runs = fetchCheckRuns(sha);
+      states = contextStates(runs);
+      anyInFlight = runs.some((run) => run.status !== "completed");
     } catch (error) {
       console.error(`ci-wait: ${error instanceof Error ? error.message : String(error)}`);
       return EXIT_API_ERROR;
@@ -200,7 +206,7 @@ export async function main(args) {
       }
     }
     const sliceEnded = Date.now() + parsed.pollSeconds * 1000 > deadline;
-    const code = verdict(states, sliceEnded);
+    const code = verdict(states, sliceEnded, anyInFlight);
     if (code !== undefined) {
       const headline = {
         [EXIT_PASSED]: "every required context passed",
