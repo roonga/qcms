@@ -344,7 +344,8 @@ export async function resolveHeldSteps(
       step.kind === "question.saveDraft"
         ? (pending
             .filter((entry) => entry.questionId === questionId && entry.version === written.version)
-            .at(-1)?.definition ?? stored.find((row) => row.version === written.version)?.definition)
+            .at(-1)?.definition ??
+          stored.find((row) => row.version === written.version)?.definition)
         : undefined;
     const normal = before === undefined ? undefined : checkQuestionDefinition(before);
     const change =
