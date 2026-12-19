@@ -3452,6 +3452,7 @@ export const messages = {
   "membership.agentAudit.detail": "{label}: {value}",
   "membership.agentAudit.removed": "Removed since",
   "membership.agentAudit.formGone": "A form no longer in this workspace",
+  "membership.agentAudit.screen.build": "Agent builder",
   "membership.agentAudit.screen.other": "Another screen",
   "membership.agentAudit.act.other": "An action this screen does not name yet",
   "membership.agentAudit.arg.revision": "Draft revision",
