@@ -6290,6 +6290,9 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   margin: 0;
   font-size: 13px;
 }
+.qcms-aderive__values > dl {
+  margin: 0;
+}
 .qcms-aderive__values > dt {
   color: var(--color-text-muted);
 }

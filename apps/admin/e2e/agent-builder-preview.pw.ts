@@ -524,6 +524,10 @@ test("no toolbar interaction moves a control or the stage", async ({ page }) => 
     await expect(stage).toBeVisible();
     await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 30_000 });
     const at = `${String(viewport.width)}x${String(viewport.height)}`;
+    if (await page.getByTestId("qcms-appearance-drawer").isVisible()) {
+      await page.getByRole("button", { name: "Close appearance" }).click();
+      await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
+    }
     const moved: string[] = [];
     let baseline = "";
     await expect

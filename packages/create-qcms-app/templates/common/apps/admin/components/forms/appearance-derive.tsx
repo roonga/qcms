@@ -134,13 +134,13 @@ function FoundValues({
 }): ReactNode {
   const [accent, page, ink] = themeSwatch(derived.palettes);
   return (
-    <dl className="qcms-aderive__values" data-testid="qcms-appearance-derive-values">
-      <div className="qcms-aderive__colours">
+    <div className="qcms-aderive__values" data-testid="qcms-appearance-derive-values">
+      <dl className="qcms-aderive__colours">
         <Row label={t("appearance.derive.row.accent")} value={accent} color />
         <Row label={t("appearance.derive.row.page")} value={page} color />
         <Row label={t("appearance.derive.row.ink")} value={ink} color />
-      </div>
-      <div className="qcms-aderive__facts">
+      </dl>
+      <dl className="qcms-aderive__facts">
         <Row label={t("appearance.derive.row.face")} value={faceLabel(faces, derived.face)} />
         <Row
           label={t("appearance.derive.row.tint")}
@@ -154,8 +154,8 @@ function FoundValues({
               : "appearance.derive.logo.found",
           )}
         />
-      </div>
-    </dl>
+      </dl>
+    </div>
   );
 }
 
