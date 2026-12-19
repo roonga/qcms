@@ -99,11 +99,12 @@ export function proposePlanSchema(
       .boolean()
       .optional()
       .describe(
-        "True only where a second card has to follow this one, which is the case you say " +
-          "one sentence about before this one goes up. The screen gives you a turn as soon " +
-          "as every step here has run, so you put that next card up yourself and the person " +
-          "does not have to ask again. Leave it out otherwise: a card they did not ask for " +
-          "is never promised and never put up.",
+        "True only where something they asked for has to follow this card: a second card, " +
+          "or an answer that needs what this card does, such as the address of a form it " +
+          "puts live. Say one sentence about it before this one goes up. The screen gives " +
+          "you a turn as soon as every step here has run, so you put that next card up or " +
+          "give that answer yourself and the person does not have to ask again. Leave it " +
+          "out otherwise: a card they did not ask for is never promised and never put up.",
       ),
     title: z
       .string()

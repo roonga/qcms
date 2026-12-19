@@ -563,7 +563,9 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   justify-content: flex-end;
   gap: var(--space-2);
 }
-.qcms-builder__actions > .qcms-button-link {
+.qcms-builder__actions > .qcms-button-link,
+.qcms-builder__actions > .qcms-builder__unavailable {
+  gap: var(--space-2);
   white-space: nowrap;
 }
 /* An act that is not open yet keeps its place and focus, and looks unavailable. */
@@ -643,10 +645,11 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   border-block-end: 1px solid var(--color-border);
 }
 .qcms-builder__pane-head > .qcms-builder__pane-heading {
-  display: block;
-  flex: 1 1 auto;
-  min-inline-size: 0;
+  display: flex;
+  flex: none;
   padding: 0;
+}
+.qcms-builder__pane-head > .qcms-builder__subject {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

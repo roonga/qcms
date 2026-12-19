@@ -35,11 +35,17 @@ export interface HeldStep {
   readonly placement?: HeldPlacement;
 }
 
+export const HELD_CHANGES = ["optional", "required", "wording"] as const;
+
+export type HeldChange = (typeof HELD_CHANGES)[number];
+
 export interface HeldTarget {
   readonly n: number;
   readonly kind: HeldKind;
   readonly questionId: string;
   readonly version: number;
+  /** What a draft rewrite changes, when the API could read it as one thing. */
+  readonly change?: HeldChange;
 }
 
 /** What a request carries back: exactly the token's own steps, any of them discarded. */
@@ -109,7 +115,10 @@ function parseTarget(raw: unknown): HeldTarget | undefined {
   const { n, kind, questionId, version } = raw;
   if (!isIndex(n) || !isHeldKind(kind) || typeof questionId !== "string") return undefined;
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1) return undefined;
-  return { n, kind, questionId, version };
+  const change = HELD_CHANGES.find((candidate) => candidate === raw["change"]);
+  return change === undefined
+    ? { n, kind, questionId, version }
+    : { n, kind, questionId, version, change };
 }
 
 function parseList<T>(raw: unknown, parse: (entry: unknown) => T | undefined): T[] | undefined {
@@ -180,6 +189,7 @@ export function parseStoredHeld(raw: string | null, user: string): HeldState | u
 export interface HeldRow {
   readonly n: number;
   readonly kind: HeldKind;
+  readonly change?: HeldChange;
   readonly questionId: string;
   readonly version: number;
   readonly label: string;
@@ -213,6 +223,7 @@ export function heldRows(state: HeldState, draft: DraftForm | null): readonly He
     return {
       n: step.n,
       kind: step.kind,
+      ...(target?.change === undefined ? {} : { change: target.change }),
       questionId: target?.questionId ?? "",
       version: target?.version ?? 0,
       label: labelOf(definition, locale),

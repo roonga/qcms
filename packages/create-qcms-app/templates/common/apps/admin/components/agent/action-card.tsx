@@ -44,8 +44,8 @@ export interface ActionCardProps {
   readonly card: AgentCardView;
   readonly reason?: string;
   /**
-   * The reply directly above the card is the reason and nothing more, so the card does not say it
-   * a second time. The review dialog covers that reply, and still quotes it.
+   * The reply directly above the card already says the reason, so the card does not say it a
+   * second time. The review dialog covers that reply, and still quotes it.
    */
   readonly reasonIsReply?: boolean;
   /** The value the person typed on the card, where the plan asked for one. */

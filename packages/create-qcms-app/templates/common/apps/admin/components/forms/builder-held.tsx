@@ -43,6 +43,12 @@ const KIND_LABELS: Readonly<Record<HeldRow["kind"], MessageKey>> = {
   "question.newVersion": "builder.held.kind.newVersion",
 };
 
+const CHANGE_LABELS: Readonly<Record<NonNullable<HeldRow["change"]>, MessageKey>> = {
+  optional: "builder.held.kind.optional",
+  required: "builder.held.kind.required",
+  wording: "builder.held.kind.wording",
+};
+
 /** A hold the API refused carries one of these codes; anything else is a check that can pass later. */
 const HOLD_REFUSAL = /^AGENT_HOLD_/u;
 
@@ -451,7 +457,9 @@ function HeldRowItem({
       <span className="qcms-builder-held__what">
         <span className="qcms-builder-held__label">{label}</span>
         <span className="qcms-builder-held__tags">
-          <span className="qcms-tag qcms-tag--info">{t(KIND_LABELS[row.kind])}</span>
+          <span className="qcms-tag qcms-tag--info">
+            {t(row.change === undefined ? KIND_LABELS[row.kind] : CHANGE_LABELS[row.change])}
+          </span>
           {row.type !== "" && (
             <span className="qcms-builder-held__type">
               {t(`questions.type.${row.type}` as MessageKey)}
