@@ -578,7 +578,7 @@ test("no toolbar interaction moves a control or the stage", async ({ page }) => 
     await check("inspect off");
 
     const appearance = bar.getByRole("button", { name: "Appearance", exact: true });
-    await appearance.click();
+    if ((await appearance.getAttribute("aria-expanded")) !== "true") await appearance.click();
     await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
     await page.getByRole("button", { name: "Close appearance" }).click();
     await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
@@ -640,7 +640,8 @@ test("the form's text size reaches the preview", async ({ page }) => {
     label.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
   const before = await fontSize();
 
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  const appearance = page.getByRole("button", { name: "Appearance", exact: true });
+  if ((await appearance.getAttribute("aria-expanded")) !== "true") await appearance.click();
   await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
   await page
     .getByRole("group", { name: "Text size preset" })

@@ -76,7 +76,8 @@ async function axeClean(page: Page, where: string): Promise<void> {
 }
 
 async function openDrawer(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  const toggle = page.getByRole("button", { name: "Appearance", exact: true });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
   await expect(drawer(page)).toBeVisible();
 }
 
