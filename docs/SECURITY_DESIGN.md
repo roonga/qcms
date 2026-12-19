@@ -1434,6 +1434,10 @@ The watch reports that named condition per accepted id, and reports separately t
 On the 2026-12-14 measurement the named condition reads as **met**: `CVE-2026-5450` is absent from `node:26-trixie-slim` and the perl ids were cleared in bookworm, while ten watched ids are unfixed in that base, so the wider reading says the move is no clean win.
 **Opening the base-move lane on the named reading is a decision owed, this change does not take it, and the weekly issue says so in those words** rather than letting the watch read as an authorisation.
 
+**Unfixed, no-fix image findings are accepted as recorded risk (Code Owner, 2026-12-19, issue #977).**
+A finding with no published fix in the base distribution stays reported and does not block, beyond the per-id ledger above.
+Each base-image digest bump re-checks them, and the acceptance ends for any finding the bump clears.
+
 **GitHub Actions: third-party actions are pinned by full commit SHA, and GitHub's own are not (Code Owner, 2026-09-19, issue #948).**
 The argument is the one the base-image digests above are built on, one layer up: a tag is a mutable pointer the action's owner can move at any time, so a workflow that names one runs whatever it points at on the day it runs, while "pinning an action to a full-length commit SHA is currently the only way to use an action as an immutable release" ([GitHub, secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use), read 2026-09-19).
 `docs/SECURITY_DESIGN.md` said nothing about Actions before this, so tag references were an undocumented gap rather than a recorded deviation.
