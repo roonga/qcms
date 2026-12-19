@@ -237,8 +237,12 @@ describe("the builder's own key sets", () => {
   }
 
   it("offers a caller who may publish the publish and link kinds on the builder, as on Form details", () => {
+    const grants: readonly HeldGrant[] = [
+      { roles: ["forms.editor", "forms.publisher"], environments: [...ENVIRONMENTS] },
+    ];
     const onBuilder = offeredActionKinds({
-      grants: [{ roles: ["forms.editor", "forms.publisher"], environments: [...ENVIRONMENTS] }],
+      memberRole: undefined,
+      grants,
       environments: [...ENVIRONMENTS],
       current: "test",
       enabledFlags: ["themeDerive"],
