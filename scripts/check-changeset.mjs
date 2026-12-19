@@ -2,9 +2,8 @@
 // @ts-check
 /**
  * Fails when the diff touches a publishable package and no changeset in that diff names it. The
- * publishable set comes from `private` and the changesets `ignore` list, never a hardcoded list.
- * Markdown and test files are exempt, as is a path a negated `files` entry keeps out of the
- * tarball; only committed state is compared.
+ * publishable set comes from `private` and the changesets `ignore` list. Docs, tests and paths a
+ * negated `files` entry keeps out of the tarball are exempt; only committed state is compared.
  */
 
 import { execFileSync } from "node:child_process";
