@@ -347,7 +347,8 @@ export async function resolveHeldSteps(
           )?.definition ?? stored.find((row) => row.version === written.version)?.definition)
         : undefined;
     const normal = before === undefined ? undefined : checkQuestionDefinition(before);
-    const change = normal?.ok === true ? heldChange(normal.definition, written.definition) : undefined;
+    const change =
+      normal?.ok === true ? heldChange(normal.definition, written.definition) : undefined;
     pending.push({ questionId, version: written.version, definition: written.definition });
     targets.push({
       n: step.n,

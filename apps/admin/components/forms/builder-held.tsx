@@ -457,7 +457,9 @@ function HeldRowItem({
       <span className="qcms-builder-held__what">
         <span className="qcms-builder-held__label">{label}</span>
         <span className="qcms-builder-held__tags">
-          <span className="qcms-tag qcms-tag--info">{t(row.change === undefined ? KIND_LABELS[row.kind] : CHANGE_LABELS[row.change])}</span>
+          <span className="qcms-tag qcms-tag--info">
+            {t(row.change === undefined ? KIND_LABELS[row.kind] : CHANGE_LABELS[row.change])}
+          </span>
           {row.type !== "" && (
             <span className="qcms-builder-held__type">
               {t(`questions.type.${row.type}` as MessageKey)}

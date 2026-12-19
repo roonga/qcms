@@ -178,10 +178,16 @@ describe("what a held draft may carry", () => {
 });
 
 describe("what a held draft rewrite changes", () => {
-  const stored = (extra: Record<string, unknown>): LibraryLookup => () =>
-    Promise.resolve([
-      { version: 1, status: "draft", definition: { ...definition("q_dob", "Date of birth"), required: true, ...extra } },
-    ]);
+  const stored =
+    (extra: Record<string, unknown>): LibraryLookup =>
+    () =>
+      Promise.resolve([
+        {
+          version: 1,
+          status: "draft",
+          definition: { ...definition("q_dob", "Date of birth"), required: true, ...extra },
+        },
+      ]);
   const rewrite = (changes: Record<string, unknown>): HeldStep => ({
     n: 0,
     kind: "question.saveDraft",

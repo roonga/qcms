@@ -116,7 +116,9 @@ function parseTarget(raw: unknown): HeldTarget | undefined {
   if (!isIndex(n) || !isHeldKind(kind) || typeof questionId !== "string") return undefined;
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1) return undefined;
   const change = HELD_CHANGES.find((candidate) => candidate === raw["change"]);
-  return change === undefined ? { n, kind, questionId, version } : { n, kind, questionId, version, change };
+  return change === undefined
+    ? { n, kind, questionId, version }
+    : { n, kind, questionId, version, change };
 }
 
 function parseList<T>(raw: unknown, parse: (entry: unknown) => T | undefined): T[] | undefined {
