@@ -22,6 +22,7 @@ import { PaneWidthMenu } from "@/components/agent/pane-width-menu";
 import { ResizeEdge } from "@/components/agent/resize-edge";
 import { BuilderPreview, type BuilderPreviewSource } from "@/components/forms/builder-preview";
 import { HeldProvider } from "@/components/forms/builder-held";
+import { ProposedOutline } from "@/components/forms/builder-proposed-outline";
 import { SelectedQuestion } from "@/components/forms/selected-question";
 import { ConversationProvider, useConversation } from "@/lib/agent/conversation";
 import { clearBuilderFacts } from "@/lib/agent/builder-facts-store";
@@ -36,10 +37,7 @@ import {
   panelWidthLimit,
 } from "@/lib/agent/panel";
 import { useAssistant } from "@/lib/agent/panel-context";
-import {
-  APPEARANCE_PANE_WIDTH,
-  type AppearancePaneSetting,
-} from "@/lib/forms/appearance-pane";
+import { APPEARANCE_PANE_WIDTH, type AppearancePaneSetting } from "@/lib/forms/appearance-pane";
 import {
   BUILDER_ACTIONS_SLOT_ID,
   builderPublishHref,
@@ -208,9 +206,13 @@ function PreviewPane({
   }
   return (
     <div className="qcms-builder__pane-body" data-testid="qcms-builder-preview">
-      <p className="text-sm text-(--color-text-muted)">
-        {formId === null ? t("builder.preview.newForm") : t("builder.preview.empty")}
-      </p>
+      <ProposedOutline
+        fallback={
+          <p className="text-sm text-(--color-text-muted)">
+            {formId === null ? t("builder.preview.newForm") : t("builder.preview.empty")}
+          </p>
+        }
+      />
     </div>
   );
 }
@@ -533,7 +535,11 @@ function Actions({
             reasonId={PUBLISH_REASON_ID}
             primary
           />
-          <span id={PUBLISH_REASON_ID} className="sr-only" data-testid="qcms-builder-publish-reason">
+          <span
+            id={PUBLISH_REASON_ID}
+            className="sr-only"
+            data-testid="qcms-builder-publish-reason"
+          >
             {publishReason}
           </span>
         </>

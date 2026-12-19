@@ -22,6 +22,8 @@ import {
 } from "@/lib/agent/builder-edits";
 import { useConversation } from "@/lib/agent/conversation";
 import { useAssistant } from "@/lib/agent/panel-context";
+import { proposedFormOutline } from "@/lib/agent/proposed-form";
+import { publishProposedForm } from "@/lib/agent/proposed-form-store";
 import { builderConversationKey } from "@/lib/agent/conversation-state";
 import type { ConversationScreen } from "@/lib/agent/screens";
 import { builderPublishHref } from "@/lib/forms/build-return";
@@ -269,6 +271,15 @@ export function BuilderAssistant({
           }),
       /* The new form's route reads its own tab-storage entry, so the conversation that asked for
          the form is copied there rather than restarted under it. */
+      ...(formId === null
+        ? {
+            onWaiting: (proposal) => {
+              publishProposedForm(
+                proposal === undefined ? undefined : proposedFormOutline(proposal),
+              );
+            },
+          }
+        : {}),
       onFormCreated: (created) => {
         if (formId !== null) return;
         conversation.carryTo(builderConversationKey(userId, workspaceId, created));
