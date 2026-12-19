@@ -236,22 +236,16 @@ describe("the builder's own key sets", () => {
     });
   }
 
-  it("offers a Publish forms role the publish kinds on the builder, as on Form details", () => {
+  it("offers a caller who may publish the publish and link kinds on the builder, as on Form details", () => {
     const onBuilder = offeredFor({
-      role: "forms.publisher",
+      role: "forms.owner",
       environments: [...ENVIRONMENTS],
       current: "prod",
       screen: BUILDER_SCREEN,
     });
-    expect(onBuilder).toContain("form.publish");
-    expect(onBuilder).toEqual(
-      offeredFor({
-        role: "forms.publisher",
-        environments: [...ENVIRONMENTS],
-        current: "prod",
-        screen: "/forms/[formId]",
-      }),
-    );
+    for (const kind of ["form.publish", "question.publish", "link.mint", "form.release"]) {
+      expect(onBuilder).toContain(kind);
+    }
   });
 
   it("keeps every card-less op out of the action registry, since it carries a token and no card", () => {

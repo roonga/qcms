@@ -83,6 +83,7 @@ const READS: readonly {
       hasDraft: true,
       latestPublishedVersion: 2,
       releasedVersion: 2,
+      publicAddress: null,
       closed: false,
       challengeRequired: false,
       stepCount: 1,

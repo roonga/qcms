@@ -1192,6 +1192,51 @@
                         {
                           "type": "object",
                           "properties": {
+                            "newStep": {
+                              "type": "object",
+                              "properties": {
+                                "stepId": {
+                                  "type": "string",
+                                  "pattern": "^stp_[a-z0-9_]+$",
+                                  "description": "An id no step of the open draft has."
+                                },
+                                "title": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "description": "The new step's title, per locale."
+                                },
+                                "position": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 500,
+                                  "description": "Zero-based index among the form's steps. The end when absent."
+                                }
+                              },
+                              "required": [
+                                "stepId",
+                                "title"
+                              ],
+                              "additionalProperties": false,
+                              "description": "A new step this question goes on. Give every question for that step the same newStep."
+                            },
+                            "position": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 500,
+                              "description": "Zero-based index on that step. The end when absent."
+                            }
+                          },
+                          "required": [
+                            "newStep"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
                             "repin": {
                               "type": "boolean",
                               "enum": [
