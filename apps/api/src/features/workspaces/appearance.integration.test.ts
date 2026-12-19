@@ -67,7 +67,10 @@ let siteAdmin: { token: string; userId: string };
 
 beforeAll(async () => {
   testDb = await startTestDb();
-  deps = makeDeps({ db: testDb.db, env: validEnv({ QCMS_FLAG_AGENT_AUTHORING: "fake" }) });
+  deps = makeDeps({
+    db: testDb.db,
+    env: validEnv({ QCMS_FLAG_AGENT_AUTHORING: "fake", QCMS_FLAG_THEME_DERIVE: "off" }),
+  });
   app = createApp(deps, ADMIN_ONLY, {
     groups: {
       admin: [

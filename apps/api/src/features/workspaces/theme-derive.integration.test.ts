@@ -169,7 +169,7 @@ describe("the derive route's own flag (SEC-18 S1)", { timeout: TIMEOUT_MS }, () 
   it("is 404 with the agent flag on and the SEC-18 flag off", async () => {
     const workspaceId = await newWorkspace("derive-flag-off");
     const offFetcher = site();
-    const off = compose({ QCMS_FLAG_THEME_DERIVE: undefined }, offFetcher);
+    const off = compose({ QCMS_FLAG_THEME_DERIVE: "off" }, offFetcher);
     expect(off.deps.config.flags.agentAuthoring).toBe("fake");
     expect(off.deps.config.flags.themeDerive).toBe("off");
     const res = await derive(workspaceId, "https://brand.example/", editor.token, off.app);

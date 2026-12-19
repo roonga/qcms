@@ -117,10 +117,15 @@ describe("who the builder offers them to", () => {
  * nobody, so the builder never puts up a card the appearance drawer has no row to finish.
  */
 describe("the derive flag decides whether the kind is offered at all", () => {
-  it("reads the flag off the deployment configuration, in both states", () => {
-    const off = loadConfig(validEnv({ QCMS_FLAG_AGENT_AUTHORING: "fake" }));
+  it("reads the flag off the deployment configuration, off, unset and on", () => {
+    const off = loadConfig(
+      validEnv({ QCMS_FLAG_AGENT_AUTHORING: "fake", QCMS_FLAG_THEME_DERIVE: "off" }),
+    );
     expect(off.flags.themeDerive).toBe("off");
     expect(enabledActionKindFlags(off.flags)).toEqual([]);
+
+    const unset = loadConfig(validEnv({ QCMS_FLAG_AGENT_AUTHORING: "fake" }));
+    expect(enabledActionKindFlags(unset.flags)).toEqual(["themeDerive"]);
 
     const on = loadConfig(
       validEnv({ QCMS_FLAG_AGENT_AUTHORING: "fake", QCMS_FLAG_THEME_DERIVE: "on" }),

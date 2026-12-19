@@ -118,7 +118,8 @@ the same work is a plan of `question.create` steps and one `form.saveDraft`, and
 both the refusal and the system prompt say so.
 
 **A kind can also be turned off by the deployment.** `theme.derive` names
-`QCMS_FLAG_THEME_DERIVE` on its own definition, and the grant filter withholds a
+`QCMS_FLAG_THEME_DERIVE` on its own definition, a flag that is on unless the
+deployment sets it to `off`, and the grant filter withholds a
 kind whose flag is off from every caller: it is absent from the propose tool's
 schema, so no plan can name it, and a plan that names it anyway is refused as
 turned off rather than as a permission nobody holds. The route is unmounted and

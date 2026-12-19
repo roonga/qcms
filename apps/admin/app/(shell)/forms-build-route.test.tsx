@@ -114,6 +114,7 @@ vi.mock("@/lib/server/forms", () => ({
     }),
   listForms: () => Promise.resolve({ ok: true, data: [FORM_ROW] }),
   loadPinnableQuestions: () => Promise.resolve({ ok: true, data: [] }),
+  validateDraft: () => Promise.resolve({ ok: true, data: { valid: true, issues: [], warnings: [] } }),
 }));
 vi.mock("@/lib/server/membership", () => ({
   readMyAccess: () => Promise.resolve(accessResult),
@@ -175,6 +176,7 @@ vi.mock("./forms/actions", () => ({
   confirmPublishAction: () => Promise.resolve({ status: "idle" }),
   lookupPublishResultAction: () => Promise.resolve({ status: "idle" }),
   decideHeldPublishAction: () => Promise.resolve({ status: "idle" }),
+  publishBlockingQuestionsAction: () => Promise.resolve({ status: "done", published: 0 }),
 }));
 vi.mock("./forms/new/create-form", () => ({
   CreateForm: () => <form data-testid="qcms-create-form-stub" />,
@@ -381,27 +383,30 @@ describe("the publish wizard's returnTo is decided on the server", () => {
 });
 
 describe("the derive flag reaches the drawer through the build route", () => {
-  it("offers no derive row with QCMS_FLAG_THEME_DERIVE unset or off", async () => {
+  it("offers the derive row with QCMS_FLAG_THEME_DERIVE unset, empty or on", async () => {
+    vi.stubEnv("QCMS_FLAG_THEME_DERIVE", undefined);
     await renderFormBuild();
-    expect(previewSource()["deriveEnabled"]).toBe(false);
-    builderProps.length = 0;
+    expect(previewSource()["deriveEnabled"]).toBe(true);
+    for (const value of ["", "on"]) {
+      builderProps.length = 0;
+      deriveFlag(value);
+      await renderFormBuild();
+      expect(previewSource()["deriveEnabled"], value).toBe(true);
+    }
+  });
+
+  it("offers no row with the flag off", async () => {
     deriveFlag("off");
     await renderFormBuild();
     expect(previewSource()["deriveEnabled"]).toBe(false);
   });
 
-  it("offers the row with the flag on", async () => {
-    deriveFlag("on");
-    await renderFormBuild();
-    expect(previewSource()["deriveEnabled"]).toBe(true);
-  });
-
-  it("reads only the API's own spelling, so the two sides cannot disagree", async () => {
-    for (const value of ["true", "yes", "1", "ON"]) {
+  it("turns off only on the API's own spelling, so the two sides cannot disagree", async () => {
+    for (const value of ["false", "no", "0", "OFF"]) {
       builderProps.length = 0;
       deriveFlag(value);
       await renderFormBuild();
-      expect(previewSource()["deriveEnabled"], value).toBe(false);
+      expect(previewSource()["deriveEnabled"], value).toBe(true);
     }
   });
 });

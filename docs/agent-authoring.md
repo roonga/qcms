@@ -198,8 +198,9 @@ What stays a Confirm card in the builder: creating the form, because the slug is
 names the workspace it is created in; a question written to the **shared question library**,
 because an unpublished library version persists until it is deprecated and Undo does not reverse
 it; and the two theme acts, reading a website and keeping a look as a workspace theme. The
-website read is offered only where `QCMS_FLAG_THEME_DERIVE=on`: with the flag off the assistant is
-offered no card for it, because the drawer that would finish one has no such row.
+website read is offered unless `QCMS_FLAG_THEME_DERIVE=off` (it is on by default): with the flag
+off the assistant is offered no card for it, because the drawer that would finish one has no such
+row.
 
 ### Proposed questions before their card
 
