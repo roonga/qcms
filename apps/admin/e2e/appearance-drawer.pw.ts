@@ -89,15 +89,16 @@ async function openBuilder(page: Page, email: string, secret: string): Promise<v
   await expect(surface(page).getByText(TEXT_LABEL)).toBeVisible({ timeout: 30_000 });
 }
 
-/** At 1280px and wider the editor is a column, open unless the author closed it. */
+/** At 1280px and wider the editor is a column, open unless the author collapsed it. */
 async function openDrawer(page: Page): Promise<void> {
-  const toggle = page.getByRole("button", { name: "Appearance", exact: true });
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  const expand = page.getByTestId("qcms-appearance-rail-expand");
+  if (await expand.isVisible()) await expand.click();
   await expect(drawer(page)).toBeVisible();
 }
 
 async function chooseTheme(page: Page, name: string): Promise<void> {
-  await drawer(page).getByLabel("Theme", { exact: true }).selectOption({ label: name });
+  await drawer(page).getByRole("button", { name: /^Theme: / }).click();
+  await page.getByRole("menuitemradio", { name }).click();
 }
 
 async function axeClean(page: Page, where: string): Promise<void> {
@@ -131,7 +132,7 @@ test("builds a draft the drawer can dress", async ({ page }) => {
   await waitForSaved(page);
 });
 
-test("a theme and a text size render at once and are kept by Done", async ({ page }) => {
+test("a theme and a text size render at once and are kept without a save step", async ({ page }) => {
   test.setTimeout(300_000);
   await openBuilder(page, EMAIL, totpSecret);
   await openDrawer(page);
@@ -157,13 +158,9 @@ test("a theme and a text size render at once and are kept by Done", async ({ pag
   await expect(surface(page)).toHaveClass(/\bdensity-spacious\b/u);
 
   await expect(page.getByTestId("qcms-appearance-status")).toHaveText(
-    t("appearance.status.unsaved"),
+    t("appearance.status.saved"),
   );
-  await page.getByTestId("qcms-appearance-done").click();
-  await expect(drawer(page), "Done saves and leaves the docked column open").toBeVisible();
-  await expect(page.getByTestId("qcms-builder-preview-pane")).toContainText(
-    "Appearance saved to the draft.",
-  );
+  await expect(drawer(page), "saving leaves the docked column open").toBeVisible();
 
   await page.reload();
   await waitForHydration(page);
@@ -174,9 +171,9 @@ test("a theme and a text size render at once and are kept by Done", async ({ pag
     "true",
   );
   await expect(
-    drawer(page).getByLabel("Theme", { exact: true }),
+    page.getByTestId("qcms-appearance-theme-menu"),
     "the Theme row still names the preset the save kept",
-  ).toHaveValue("shipped:plum");
+  ).toHaveAttribute("data-value", "shipped:plum");
 });
 
 test("a locked workspace disables the drawer and attempts no save", async ({ page }) => {
@@ -194,14 +191,12 @@ test("a locked workspace disables the drawer and attempts no save", async ({ pag
   const reasonId = (await reason.getAttribute("id")) ?? "";
   const locked: Locator[] = [
     drawer(page).getByLabel("Theme", { exact: true }),
-    drawer(page).getByLabel("Face", { exact: true }),
-    drawer(page).getByRole("checkbox", { name: /Tint the page background/u }),
+    drawer(page).getByLabel("Font", { exact: true }),
     drawer(page).getByRole("button", { name: "Medium", exact: true }),
     drawer(page).getByRole("button", { name: "Custom", exact: true }),
     drawer(page).getByRole("button", { name: "Spacious", exact: true }),
     drawer(page).getByRole("button", { name: "Rounded", exact: true }),
     drawer(page).getByRole("button", { name: "None", exact: true }),
-    page.getByTestId("qcms-appearance-done"),
   ];
   for (const control of locked) {
     await expect(control).toBeDisabled();

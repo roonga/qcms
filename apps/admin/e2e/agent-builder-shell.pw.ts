@@ -140,10 +140,6 @@ test("enters from the New form screen, and Edit by hand returns to it", async ({
   await expect(
     page.getByRole("button", { name: t("forms.versions.publishEntry") }),
   ).toHaveAttribute("aria-disabled", "true");
-  await expect(page.getByRole("button", { name: "Open preview" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
   await axeClean(page, "/forms/new/build");
 
   await Promise.all([page.waitForURL(/\/forms\/new$/u), exit(page).click()]);
@@ -172,16 +168,6 @@ test("enters from a form's menu, and Edit by hand opens Form details", async ({ 
     "href",
     `/forms/${formId}/publish?returnTo=${encodeURIComponent(buildPath(formId))}`,
   );
-  await expect(page.getByRole("link", { name: "Open preview" })).toHaveAttribute(
-    "href",
-    `/forms/${formId}/preview`,
-  );
-  const fill = (name: string) =>
-    page
-      .getByRole("link", { name, exact: true })
-      .evaluate((node) => getComputedStyle(node).backgroundColor);
-  const primary = await fill(t("forms.versions.publishEntry"));
-  expect(await fill("Open preview"), "Open preview is secondary").not.toBe(primary);
   await expect(exit(page)).not.toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: t("forms.mode.builder") })).toHaveAttribute(
     "aria-current",

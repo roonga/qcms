@@ -76,8 +76,8 @@ async function axeClean(page: Page, where: string): Promise<void> {
 }
 
 async function openDrawer(page: Page): Promise<void> {
-  const toggle = page.getByRole("button", { name: "Appearance", exact: true });
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  const expand = page.getByTestId("qcms-appearance-rail-expand");
+  if (await expand.isVisible()) await expand.click();
   await expect(drawer(page)).toBeVisible();
 }
 
@@ -205,7 +205,7 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
 
   // The derived look is live in the preview and marked unsaved in the Current slot.
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(SITE_ACCENT);
-  await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
+  await expect(page.getByTestId("qcms-appearance-theme-menu")).toContainText("Not saved");
   await expect(page.getByTestId("qcms-appearance-unsaved")).toBeVisible();
   await expect.poll(() => derivedLogo).toBeDefined();
   const logo = surface(page).getByTestId("qcms-preview-brand").locator("img");
@@ -223,15 +223,14 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
   await expect(logo).toHaveAttribute("src", `/forms/${formId}/logos/${String(derivedLogo)}`);
   await axeClean(page, "the drawer after the theme was kept");
 
-  await page.getByTestId("qcms-appearance-done").click();
-  await expect(page.getByText("Appearance saved to the draft.")).toBeVisible();
+  await expect(page.getByTestId("qcms-appearance-status")).toHaveText("Saved to the draft.");
 
   await page.reload();
   await waitForHydration(page);
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(SITE_ACCENT);
   await expect(logo).toBeVisible();
   await openDrawer(page);
-  await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText(THEME_NAME);
+  await expect(page.getByTestId("qcms-appearance-theme-menu")).toContainText(THEME_NAME);
 
   expect(outbound, "the browser contacted the site itself").toEqual([]);
 });
@@ -257,7 +256,7 @@ test("offers the accents it ranked, previews another, and adjusts one by hand", 
   // Picking the runner-up re-derives through the kernel and reaches the open preview.
   await offered.getByRole("radio", { name: LINK_ACCENT }).check();
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(LINK_ACCENT);
-  await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
+  await expect(page.getByTestId("qcms-appearance-theme-menu")).toContainText("Not saved");
   await axeClean(page, "the drawer with the accents it offered");
 
   // Adjust opens the picker and the hex field, which carry the same value.
@@ -274,9 +273,8 @@ test("offers the accents it ranked, previews another, and adjusts one by hand", 
   await expect(picker).toHaveValue(ADJUSTED);
   await axeClean(page, "the drawer adjusting a colour");
 
-  // Only Done reaches the draft, and what it saves is the adjusted colour.
-  await page.getByTestId("qcms-appearance-done").click();
-  await expect(page.getByText("Appearance saved to the draft.")).toBeVisible();
+  // The change autosaves, and what it saves is the adjusted colour.
+  await expect(page.getByTestId("qcms-appearance-status")).toHaveText("Saved to the draft.");
   expect(await storedPrimary(page)).toBe(ADJUSTED);
 });
 
@@ -350,13 +348,12 @@ test("reads a pasted screenshot in the browser and sends no image anywhere", asy
   await expect(offered.getByRole("radio").first()).toHaveAccessibleName(PASTED_ACCENT);
   await expect(offered).toContainText(PASTED_SECOND);
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(PASTED_ACCENT);
-  await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
+  await expect(page.getByTestId("qcms-appearance-theme-menu")).toContainText("Not saved");
   await axeClean(page, "the drawer with a pasted screenshot");
 
   expect(uploads, "the image was sent somewhere").toEqual([]);
 
-  await page.getByTestId("qcms-appearance-done").click();
-  await expect(page.getByText("Appearance saved to the draft.")).toBeVisible();
+  await expect(page.getByTestId("qcms-appearance-status")).toHaveText("Saved to the draft.");
   expect(await storedPrimary(page)).toBe(PASTED_ACCENT);
 });
 
@@ -450,7 +447,7 @@ test("reads the address typed on a confirmed card, once, and keeps the look", as
   await expect(values).toBeVisible({ timeout: 60_000 });
   await expect(values).toContainText(SITE_ACCENT);
   await expect(drawer(page).getByLabel("Website address")).toHaveValue(SITE);
-  await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
+  await expect(page.getByTestId("qcms-appearance-theme-menu")).toContainText("Not saved");
   const read = await deriveContacts();
   expect(read, "the confirmed address was read").toBeGreaterThan(before);
   await axeClean(page, "the drawer a confirmed card handed an address");
@@ -489,7 +486,7 @@ test("reads a derived look at a phone's width", async ({ page }) => {
     await derive(page, SITE);
     await expect(values).toBeVisible({ timeout: 60_000 });
     await expect(values).toContainText(SITE_ACCENT);
-    await expect(drawer(page).getByLabel("Theme", { exact: true })).toContainText("Not saved");
+    await expect(page.getByTestId("qcms-appearance-theme-menu")).toContainText("Not saved");
     expect(
       await values.evaluate((element) => element.scrollWidth - element.clientWidth),
       `the derive result overflowed at ${String(width)}`,
