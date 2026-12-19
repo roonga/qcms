@@ -429,7 +429,12 @@ test("the toolbar is one row of named controls standing on one baseline", async 
       return new Set(tops).size;
     });
   };
-  await expect.poll(() => rowsAt(1440), "one row at 1440px").toBe(1);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const editor = page.getByTestId("qcms-appearance-drawer");
+  if (await editor.isVisible())
+    await page.getByRole("button", { name: "Close appearance" }).click();
+  await expect(editor).toHaveCount(0);
+  await expect.poll(() => rowsAt(1440), "one row at 1440px beside a closed editor").toBe(1);
   const zoomLabel = bar
     .getByRole("button", { name: /^Zoom: /u })
     .locator(".qcms-builder-preview__control-label");
