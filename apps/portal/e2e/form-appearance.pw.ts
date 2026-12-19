@@ -295,9 +295,7 @@ test("a form that sets a brand name shows it before the form name, which is the 
   await expect(formName).toHaveText(FORM_HEADING);
   expect(await formName.evaluate((element) => element.tagName)).toBe("H1");
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page).toHaveTitle(
-    new RegExp(`Northfield Clinic - ${FORM_HEADING}$`, "u"),
-  );
+  await expect(page).toHaveTitle(new RegExp(`Northfield Clinic - ${FORM_HEADING}$`, "u"));
 });
 
 test("a form face the deployment does not offer applies, and the font menu shows it", async ({

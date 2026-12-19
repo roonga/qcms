@@ -286,9 +286,9 @@ describe("an appearance edit", () => {
     expect(appearanceOf(applyAppearanceEdit(current, { corners: "pill" }, 0)).brandName).toBe(
       "Northfield Clinic",
     );
-    expect(
-      appearanceRefusal(applyAppearanceEdit(current, { brandName: "Ours" }, 0)),
-    ).toMatch(/unrecognized|not parse/iu);
+    expect(appearanceRefusal(applyAppearanceEdit(current, { brandName: "Ours" }, 0))).toMatch(
+      /unrecognized|not parse/iu,
+    );
   });
 
   it("names no brand on a look that sets none, rather than an empty one", () => {

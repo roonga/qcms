@@ -264,7 +264,10 @@ describe("headerNames", () => {
 
   it("prefers the form's own brand name to the deployment's", () => {
     expect(
-      headerNames({ appearance: parsed({ brandName: "Northfield Clinic" }), name: "Quote" }, deployment),
+      headerNames(
+        { appearance: parsed({ brandName: "Northfield Clinic" }), name: "Quote" },
+        deployment,
+      ),
     ).toEqual({ brandName: "Northfield Clinic", formName: "Quote" });
   });
 

@@ -229,7 +229,10 @@
 
   /* A closed list's trigger under the pointer, and the chosen row of an open one. */
   [data-qcms-theme-scope]
-    button[data-rac][aria-haspopup]:is(:hover, [data-hovered]):not([data-invalid], [data-disabled]) {
+    button[data-rac][aria-haspopup]:is(:hover, [data-hovered]):not(
+      [data-invalid],
+      [data-disabled]
+    ) {
     border-color: var(--color-focus-ring);
   }
 
@@ -239,8 +242,7 @@
   }
 
   /* A link is not a fill either. React-aria renders one without an address as a span. */
-  [data-qcms-theme-scope]
-    :is(a, [role="link"])[data-rac]:not([data-current], [data-disabled]) {
+  [data-qcms-theme-scope] :is(a, [role="link"])[data-rac]:not([data-current], [data-disabled]) {
     color: var(--color-focus-ring);
   }
 
