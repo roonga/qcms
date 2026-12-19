@@ -387,8 +387,8 @@ const allSurfaces = createApp(
 
 const WALKED: ReadonlyArray<readonly [string, OpenApiDocument, number]> = [
   ["respondent", readCommitted("respondent"), 6],
-  ["admin", committedAdmin, 39],
-  ["all surfaces with every flag on", allSurfaces, 49],
+  ["admin", committedAdmin, 40],
+  ["all surfaces with every flag on", allSurfaces, 50],
 ];
 
 describe("every request body rejects unknown keys (issue #893)", () => {

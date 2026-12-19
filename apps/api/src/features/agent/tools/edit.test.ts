@@ -278,6 +278,24 @@ describe("an appearance edit", () => {
     );
   });
 
+  it("keeps a brand name the person set, which no turn may name either", () => {
+    const current = { ...look("#1d4ed8"), brandName: "Northfield Clinic" };
+    expect(appearanceOf(applyAppearanceEdit(current, { primary: "#2e7d32" }, 0)).brandName).toBe(
+      "Northfield Clinic",
+    );
+    expect(appearanceOf(applyAppearanceEdit(current, { corners: "pill" }, 0)).brandName).toBe(
+      "Northfield Clinic",
+    );
+    expect(
+      appearanceRefusal(applyAppearanceEdit(current, { brandName: "Ours" }, 0)),
+    ).toMatch(/unrecognized|not parse/iu);
+  });
+
+  it("names no brand on a look that sets none, rather than an empty one", () => {
+    const next = appearanceOf(applyAppearanceEdit(look("#1d4ed8"), { corners: "pill" }, 0));
+    expect("brandName" in next).toBe(false);
+  });
+
   it("needs a brand colour before anything else on a form with no appearance", () => {
     expect(appearanceRefusal(applyAppearanceEdit(null, { corners: "pill" }, 0))).toContain(
       "brand colour",

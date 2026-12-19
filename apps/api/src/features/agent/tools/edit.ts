@@ -450,6 +450,8 @@ export function applyAppearanceEdit(
   const next: Appearance = {
     palettes: seeded?.palettes ?? (current as Appearance).palettes,
     logo: current?.logo ?? null,
+    // Held, not offered: the brand name is the person's wording, and no turn supplies one.
+    ...(current?.brandName === undefined ? {} : { brandName: current.brandName }),
     face: wanted.face ?? current?.face ?? APPEARANCE_DEFAULTS.face,
     corners: wanted.corners ?? current?.corners ?? APPEARANCE_DEFAULTS.corners,
     density: wanted.density ?? current?.density ?? APPEARANCE_DEFAULTS.density,

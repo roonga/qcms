@@ -50,7 +50,10 @@ import { registerForms } from "../forms/route.js";
 import { registerAdminLogos, registerLogos } from "../logos/route.js";
 import { registerGrantCheck } from "../membership/middleware.js";
 import { registerServeStep } from "../responses/serve-step/route.js";
-import { registerAnonymousEntry } from "../responses/start-session/route.js";
+import {
+  registerAnonymousEntry,
+  registerSessionStatus,
+} from "../responses/start-session/route.js";
 import { registerWorkspaces } from "./route.js";
 
 const TIMEOUT_MS = 30_000;
@@ -87,7 +90,10 @@ beforeAll(async () => {
   // Its own app, so the logo route is reached exactly as a respondent reaches it: the
   // channel token and no session gate at all.
   respondentApp = createApp(deps, PUBLIC_ONLY, {
-    groups: { anonymous: [registerAnonymousEntry], respondent: [registerServeStep, registerLogos] },
+    groups: {
+      anonymous: [registerAnonymousEntry],
+      respondent: [registerServeStep, registerSessionStatus, registerLogos],
+    },
   });
   internalToken = internalTokenFor(deps.config);
   editor = await seedAdminSession(testDb.db, { label: "appearance-editor" });
@@ -286,6 +292,17 @@ async function startSession(formSlug: string): Promise<{
   });
   expect(res.status, await res.clone().text()).toBe(201);
   return (await res.json()) as { sessionId: string; sessionToken: string; appearance: unknown };
+}
+
+async function statusOf(sessionId: string, sessionToken: string): Promise<unknown> {
+  const res = await respondentApp.request(`/sessions/${sessionId}`, {
+    headers: {
+      "x-qcms-internal-token": internalToken,
+      authorization: `Bearer ${sessionToken}`,
+    },
+  });
+  expect(res.status, await res.clone().text()).toBe(200);
+  return res.json();
 }
 
 async function stepOf(sessionId: string, sessionToken: string): Promise<unknown> {
@@ -1195,6 +1212,220 @@ describe(
     });
   },
 );
+
+describe("the logo route with no theme to point at it (issue #1571)", { timeout: TIMEOUT_MS }, () => {
+  async function uploadWorkspaceLogo(workspaceId: string, bytesBase64: string): Promise<Response> {
+    return send("POST", `/workspaces/${workspaceId}/themes/logo`, { bytesBase64 });
+  }
+
+  it("stores and serves bytes under the same key the theme route would, and keeps no theme", async () => {
+    const workspaceId = await newWorkspace("logo-themeless");
+    const themeId = await createTheme(workspaceId, "Beside it", "#1d4ed8");
+
+    const uploaded = await uploadWorkspaceLogo(workspaceId, pngBase64(0x41));
+    expect(uploaded.status, await uploaded.clone().text()).toBe(201);
+    const { logoKey, contentType } = (await uploaded.json()) as {
+      logoKey: string;
+      contentType: string;
+    };
+    expect(logoKey).toMatch(/^[0-9a-f]{64}$/u);
+    expect(contentType).toBe("image/png");
+
+    const served = await serveLogo(logoKey);
+    expect(served.status, await served.clone().text()).toBe(200);
+    expect(served.headers.get("content-type")).toBe("image/png");
+    expect(logoKey).toBe(createHash("sha256").update(Buffer.from(await served.arrayBuffer())).digest("hex"));
+
+    // The theme beside it is untouched: this route names no theme and changes none.
+    const themes = await listWorkspaceThemes(testDb.db, workspaceId);
+    expect(themes.map((theme) => theme.logoKey)).toStrictEqual([null]);
+    expect(themes.map((theme) => theme.id)).toStrictEqual([themeId]);
+
+    // The theme route stores the same bytes under the same key, so a draft can be saved
+    // against a key from either route.
+    const again = await uploadLogo(workspaceId, themeId, pngBase64(0x41));
+    expect(again.status, await again.clone().text()).toBe(201);
+    expect(((await again.json()) as { logoKey: string }).logoKey).toBe(logoKey);
+  });
+
+  it("refuses what the theme route refuses, code for code", async () => {
+    const workspaceId = await newWorkspace("logo-themeless-refusals");
+    const themeId = await createTheme(workspaceId, "Refusals", "#1d4ed8");
+
+    const uploads: readonly (readonly [string, string, number, string])[] = [
+      [
+        "an SVG",
+        Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>').toString("base64"),
+        422,
+        "LOGO_NOT_RASTER",
+      ],
+      [
+        "a polyglot",
+        Buffer.concat([Buffer.from("<svg/>"), Buffer.from(PNG_SIGNATURE)]).toString("base64"),
+        422,
+        "LOGO_NOT_RASTER",
+      ],
+      ["an over-cap body", signatureOnlyBase64(LOGO_MAX_BYTES), 413, "LOGO_TOO_LARGE"],
+      ["a body that is not base64", "not base64 at all!!", 400, "INVALID_LOGO"],
+      [
+        "an interlaced PNG",
+        withIhdr(pngBytes(0x42), 4, 4, 1).toString("base64"),
+        422,
+        "LOGO_UNSUPPORTED",
+      ],
+      ["a WebP", "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==", 422, "LOGO_UNSUPPORTED"],
+      [
+        "too many pixels",
+        withIhdr(pngBytes(0x43), 5000, 5000).toString("base64"),
+        422,
+        "LOGO_TOO_MANY_PIXELS",
+      ],
+    ];
+
+    for (const [what, bytesBase64, status, code] of uploads) {
+      const themeless = await uploadWorkspaceLogo(workspaceId, bytesBase64);
+      const themed = await uploadLogo(workspaceId, themeId, bytesBase64);
+      expect(themeless.status, what).toBe(status);
+      expect(await codeOf(themeless), what).toBe(code);
+      expect([themed.status, await codeOf(themed)], what).toStrictEqual([status, code]);
+    }
+  });
+
+  it("re-encodes the upload, so the stored bytes are never the ones that arrived (SEC-18 F7)", async () => {
+    const workspaceId = await newWorkspace("logo-themeless-reencode");
+    const grey = new pngjs.PNG({ width: 4, height: 4, colorType: 0, inputHasAlpha: false });
+    grey.data.fill(0x44);
+    const original = pngjs.PNG.sync.write(grey, { colorType: 0 });
+
+    const uploaded = await uploadWorkspaceLogo(workspaceId, original.toString("base64"));
+    expect(uploaded.status, await uploaded.clone().text()).toBe(201);
+    const { logoKey } = (await uploaded.json()) as { logoKey: string };
+    expect(logoKey).not.toBe(createHash("sha256").update(original).digest("hex"));
+    const served = Buffer.from(await (await serveLogo(logoKey)).arrayBuffer());
+    expect(served.equals(original)).toBe(false);
+    expect(logoKey).toBe(createHash("sha256").update(served).digest("hex"));
+  });
+
+  it("is Edit forms, like every other theme route", async () => {
+    const workspaceId = await newWorkspace("logo-themeless-roles");
+    const viewer = await seedAdminSession(testDb.db, {
+      label: "logo-themeless-viewer",
+      owner: false,
+      workspaceId,
+      grants: ["forms.viewer"],
+    });
+    const workspaceAdministrator = await seedAdminSession(testDb.db, {
+      label: "logo-themeless-wsadmin",
+      workspaceId,
+      grants: [],
+    });
+    const elsewhere = await seedAdminSession(testDb.db, {
+      label: "logo-themeless-elsewhere",
+      owner: false,
+      workspaceId: await newWorkspace("logo-themeless-theirs"),
+      grants: ["forms.editor"],
+    });
+
+    for (const actor of [viewer, workspaceAdministrator, elsewhere, siteAdmin]) {
+      const res = await as(actor.token, "POST", `/workspaces/${workspaceId}/themes/logo`, {
+        bytesBase64: pngBase64(0x45),
+      });
+      expect(res.status, await res.clone().text()).toBe(403);
+    }
+  });
+
+  it("is refused into an archived workspace", async () => {
+    const workspaceId = await newWorkspace("logo-themeless-archived");
+    await archiveWorkspace(testDb.db, workspaceId, new Date());
+    const res = await uploadWorkspaceLogo(workspaceId, pngBase64(0x46));
+    expect(res.status, await res.clone().text()).toBe(409);
+  });
+});
+
+describe("a form's brand name travels by value (issue #1571)", { timeout: TIMEOUT_MS }, () => {
+  it("is validated on the draft save, frozen with the version and served to a respondent", async () => {
+    const workspaceId = await newWorkspace("brand-name");
+    const formId = await newForm(workspaceId);
+    const named: Appearance = { ...appearanceFor("#1d4ed8"), brandName: "Northfield Clinic" };
+
+    const saved = await send("PUT", `/forms/${formId}/draft`, {
+      definition: definitionFor(formId),
+      appearance: named,
+    });
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    expect((await getDraft(testDb.db, formId))?.appearance).toStrictEqual(named);
+
+    await publishAndRelease(formId);
+    expect((await getFormVersion(testDb.db, formId, 1))?.appearance).toStrictEqual(named);
+
+    const session = await startSession(slugOf(formId));
+    expect(session.appearance).toStrictEqual(named);
+    expect(await stepOf(session.sessionId, session.sessionToken)).toStrictEqual(named);
+  });
+
+  it("refuses an empty one and one over 60 characters, with the appearance code", async () => {
+    const workspaceId = await newWorkspace("brand-name-refusals");
+    const formId = await newForm(workspaceId);
+
+    for (const brandName of ["", "a".repeat(61), 7, null]) {
+      const res = await send("PUT", `/forms/${formId}/draft`, {
+        definition: definitionFor(formId),
+        appearance: { ...appearanceFor("#1d4ed8"), brandName },
+      });
+      expect(res.status, JSON.stringify(brandName)).toBe(422);
+      expect(await codeOf(res), JSON.stringify(brandName)).toBe("INVALID_APPEARANCE");
+    }
+  });
+});
+
+describe("the session status names the form (issue #1571)", { timeout: TIMEOUT_MS }, () => {
+  it("carries the pinned version's own name beside its appearance", async () => {
+    const workspaceId = await newWorkspace("status-form-name");
+    const formId = await newForm(workspaceId);
+    const named: Appearance = { ...appearanceFor("#1d4ed8"), brandName: "Northfield Clinic" };
+    const saved = await send("PUT", `/forms/${formId}/draft`, {
+      definition: definitionFor(formId),
+      appearance: named,
+    });
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    await publishAndRelease(formId);
+
+    const session = await startSession(slugOf(formId));
+    const status = await statusOf(session.sessionId, session.sessionToken);
+    expect(status).toMatchObject({ formTitle: "Appearance fixture", appearance: named });
+  });
+
+  it("names the version the session is pinned to, not the newest (ADR-07)", async () => {
+    const workspaceId = await newWorkspace("status-pinned-name");
+    const formId = await newForm(workspaceId);
+    const first = await send("PUT", `/forms/${formId}/draft`, {
+      definition: definitionFor(formId),
+      appearance: appearanceFor("#1d4ed8"),
+    });
+    expect(first.status, await first.clone().text()).toBe(200);
+    await publishAndRelease(formId);
+    const session = await startSession(slugOf(formId));
+
+    const renamed = {
+      ...(definitionFor(formId) as unknown as Record<string, unknown>),
+      title: { en: "Renamed fixture" },
+    };
+    const second = await send("PUT", `/forms/${formId}/draft`, {
+      definition: renamed,
+      appearance: appearanceFor("#1d4ed8"),
+    });
+    expect(second.status, await second.clone().text()).toBe(200);
+    await publishAndRelease(formId);
+
+    expect(await statusOf(session.sessionId, session.sessionToken)).toMatchObject({
+      formTitle: "Appearance fixture",
+    });
+    const later = await startSession(slugOf(formId));
+    expect(await statusOf(later.sessionId, later.sessionToken)).toMatchObject({
+      formTitle: "Renamed fixture",
+    });
+  });
+});
 
 describe("a Site administrator may take a stored logo down", { timeout: TIMEOUT_MS }, () => {
   async function storedLogo(label: string, fill: number): Promise<string> {
