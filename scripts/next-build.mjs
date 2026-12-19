@@ -195,6 +195,7 @@ function commandOf(pid, io) {
  * @typedef {object} Attempt
  * @property {number} code the child's exit code, or 128+signal when it was signalled
  * @property {string} output combined stdout and stderr
+ * @property {string} [signal] the stop signal forwarded to the child during this attempt
  */
 
 /**
@@ -224,6 +225,7 @@ export async function buildWaitingForLock({ run, holders, log, sleep, now, waitM
       }
       return 0;
     }
+    if (attempt.signal !== undefined) return attempt.code;
     if (!isBuildLockContention(attempt.output)) return attempt.code;
     if (waitedMs >= waitMs) {
       log(
@@ -410,6 +412,7 @@ function spawnAttempt(command, args) {
             ? (code ?? 1)
             : 128 + signalNumber(stoppedBy),
         output,
+        ...(forwarded === undefined ? {} : { signal: forwarded }),
       });
     });
   });

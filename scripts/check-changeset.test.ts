@@ -298,7 +298,9 @@ describe("check-changeset helpers", () => {
     expect(isExcludedByFilesNegation(files, "src/a/b.test.ts")).toBe(true);
     expect(isExcludedByFilesNegation(files, "src/index.ts")).toBe(false);
     expect(isExcludedByFilesNegation(files, "tsconfig.build.json")).toBe(false);
-    expect(isExcludedByFilesNegation([...files, "src/test-support/kept.ts"], "src/test-support/kept.ts")).toBe(false);
+    expect(
+      isExcludedByFilesNegation([...files, "src/test-support/kept.ts"], "src/test-support/kept.ts"),
+    ).toBe(false);
     expect(() => isExcludedByFilesNegation(["!src/{a,b}/**"], "src/a/x.ts")).toThrow(
       /unsupported "files" entry/,
     );
@@ -320,7 +322,9 @@ describe("check-changeset helpers", () => {
       const tracked = spawnSync("git", ["ls-files", "--", "."], {
         cwd: join(REPO_ROOT, dir),
         encoding: "utf8",
-      }).stdout.split("\n").filter((line) => line !== "");
+      })
+        .stdout.split("\n")
+        .filter((line) => line !== "");
 
       const exempted = tracked.filter((path) => isExcludedByFilesNegation(files, path));
       expect(exempted.filter((path) => shipped.has(path))).toEqual([]);
