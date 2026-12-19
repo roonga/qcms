@@ -449,7 +449,7 @@ describe("FormBuilder and the apply-draft card", () => {
     expect(kept.steps[0]?.title["en"]).toBe("Proposed");
   });
 
-  it("reloads the stored draft when a lost accept response makes the retry a replay", async () => {
+  it("reloads the stored draft, and saves it no second time, when a lost accept response makes the retry a replay", async () => {
     const actions = builderActions();
     const accepted = {
       ...renamedDraft("Accepted on the server"),
@@ -496,14 +496,13 @@ describe("FormBuilder and the apply-draft card", () => {
     });
 
     await waitFor(() => expect(readStoredDraft).toHaveBeenCalled(), { timeout: 3000 });
-    await waitFor(() => expect(actions.saveDraft).toHaveBeenCalledTimes(3), { timeout: 3000 });
-    const [reloaded, accept] = actions.saveDraft.mock.calls[2] as [
-      { title: Record<string, string>; steps: readonly { title: Record<string, string> }[] },
-      unknown,
-    ];
-    expect(accept).toBeUndefined();
-    expect(reloaded.title["en"]).toBe("Accepted on the server");
-    expect(reloaded.steps[0]?.title["en"]).toBe("Accepted on the server");
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText(t("forms.builder.formTitle")) as HTMLInputElement).value,
+      ).toBe("Accepted on the server");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(actions.saveDraft).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the draft on screen when the reload after a replay cannot be read", async () => {

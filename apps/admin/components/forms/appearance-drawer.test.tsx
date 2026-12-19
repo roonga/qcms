@@ -236,7 +236,7 @@ describe("choosing a theme", () => {
     render(drawer(null));
     expect(isOff(screen.getByRole("button", { name: "Medium" }))).toBe(true);
     expect(isOff(picker("Face"))).toBe(true);
-    expect(isOff(tint())).toBe(true);
+    expect(screen.queryByRole("checkbox", { name: /Tint the page background/u })).toBeNull();
   });
 });
 
@@ -262,6 +262,7 @@ describe("text size", () => {
   it("refuses a value under the floor and keeps the last valid one applied", async () => {
     const onPreview = vi.fn();
     render(drawer(APPLIED, { onPreview }));
+    await userEvent.click(screen.getByRole("button", { name: "Custom" }));
     const field = screen.getByTestId("qcms-appearance-text-size");
     await userEvent.clear(field);
     await userEvent.type(field, "9");
@@ -287,13 +288,13 @@ describe("a locked workspace", () => {
       picker("Theme"),
       picker("Face"),
       tint(),
-      screen.getByTestId("qcms-appearance-text-size"),
       ...["Medium", "Custom", "Spacious", "Rounded", "None"].map((name) =>
         screen.getByRole("button", { name }),
       ),
-      screen.getByTestId("qcms-appearance-reset"),
       screen.getByTestId("qcms-appearance-done"),
     ];
+    expect(screen.queryByTestId("qcms-appearance-text-size")).toBeNull();
+    expect(screen.queryByTestId("qcms-appearance-discard")).toBeNull();
     for (const control of controls) {
       expect(isOff(control), control.id).toBe(true);
       expect(control.getAttribute("aria-describedby"), control.id).toBe(reason.id);
@@ -719,7 +720,8 @@ describe("the derive flag decides whether a website row is offered at all", () =
 
   it("keeps the screenshot with the flag off, which makes no outbound fetch", () => {
     render(drawer(APPLIED, { deriveEnabled: false }));
-    expect(screen.getByText("From your website")).toBeTruthy();
+    expect(screen.getByText("From a screenshot of your site")).toBeTruthy();
+    expect(screen.queryByText("From your website")).toBeNull();
     expect(screen.getByTestId("qcms-appearance-image")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose an image" })).toBeTruthy();
   });
@@ -733,7 +735,7 @@ describe("the derive flag decides whether a website row is offered at all", () =
     render(drawer(APPLIED, { deriveEnabled: false }));
     expect(picker("Theme")).toBeTruthy();
     expect(picker("Face")).toBeTruthy();
-    expect(screen.getByTestId("qcms-appearance-text-size")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Text size preset" })).toBeTruthy();
   });
 
   it("fetches nothing for an address a card handed over while the flag is off", async () => {

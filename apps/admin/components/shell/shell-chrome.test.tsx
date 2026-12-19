@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ShellChrome } from "./shell-chrome.tsx";
 import { t } from "../../lib/i18n/en.ts";
-import { BUILDER_RETURN_KEY } from "../../lib/forms/build-return.ts";
+import { BUILDER_ACTIONS_SLOT_ID, BUILDER_RETURN_KEY } from "../../lib/forms/build-return.ts";
 import { setBuilderSubjectName } from "../../lib/shell/builder-subject.ts";
 import { OPERATIONS_RETURN_KEY } from "../../lib/shell/leave-operations.ts";
 import type { ShellCapabilities } from "../../lib/shell/modes.ts";
@@ -82,8 +82,12 @@ describe("the top bar", () => {
   });
 });
 
-describe("the assistant mode's top bar group", () => {
-  it("replaces the navigation with the title, the form's name and Exit, with no environment", () => {
+describe("the builder's top bar group", () => {
+  function hand(): HTMLElement {
+    return screen.getByRole("link", { name: t("forms.mode.hand") });
+  }
+
+  it("replaces the navigation with the two-way switch and the form's name, with no environment", () => {
     location.pathname = "/forms/frm_a/build";
     render(chrome());
     act(() => {
@@ -94,14 +98,15 @@ describe("the assistant mode's top bar group", () => {
     expect(screen.getByTestId("qcms-builder-subject").textContent).toBe("Patient intake");
     expect(screen.queryByRole("navigation", { name: "Primary" })).toBeNull();
     expect(screen.queryByTestId("qcms-environment-switcher")).toBeNull();
-    const exit = screen.getByRole("link", { name: t("shell.mode.builder.exit") });
-    expect(exit.textContent).toBe("Exit");
+    const builder = screen.getByRole("link", { name: t("forms.mode.builder") });
+    expect(builder.getAttribute("aria-current")).toBe("page");
+    expect(hand().hasAttribute("aria-current")).toBe(false);
     act(() => {
       setBuilderSubjectName("");
     });
   });
 
-  it("shows the builder group alone, with no workspace switcher, theme toggle or account menu", () => {
+  it("shows the builder group alone, leaving the tools as the slot for the screen's actions", () => {
     const view = render(chrome());
     expect(screen.getByTestId("qcms-workspace-switcher")).toBeTruthy();
     expect(screen.getByTestId("qcms-tools-stub")).toBeTruthy();
@@ -111,32 +116,31 @@ describe("the assistant mode's top bar group", () => {
     expect(screen.getByRole("group", { name: t("shell.mode.builder.name") })).toBeTruthy();
     expect(screen.queryByTestId("qcms-workspace-switcher")).toBeNull();
     expect(screen.queryByTestId("qcms-tools-stub")).toBeNull();
-    expect(view.container.querySelector(".qcms-topbar__tools")).toBeNull();
+    const tools = view.container.querySelector(".qcms-topbar__tools");
+    expect(tools?.id).toBe(BUILDER_ACTIONS_SLOT_ID);
+    expect(tools?.childElementCount).toBe(0);
   });
 
-  it("names a new form and exits to the New form screen", () => {
+  it("names a new form and goes by hand to the New form screen", () => {
     location.pathname = "/forms/new/build";
     render(chrome());
     expect(screen.getByTestId("qcms-builder-subject").textContent).toBe("New form");
-    expect(screen.getByTestId("qcms-mode-exit").getAttribute("href")).toBe("/forms/new");
+    expect(hand().getAttribute("href")).toBe("/forms/new");
   });
 
-  it("exits to the list it was entered from, recorded in this tab", () => {
-    location.pathname = "/forms";
-    location.search = "status=open";
+  it("goes by hand back to the form screen it was entered from, recorded in this tab", () => {
+    location.pathname = "/forms/frm_a/rules";
     const view = render(chrome());
-    expect(window.sessionStorage.getItem(BUILDER_RETURN_KEY)).toBe("/forms?status=open");
 
     location.pathname = "/forms/frm_a/build";
-    location.search = "";
     view.rerender(chrome());
-    expect(screen.getByTestId("qcms-mode-exit").getAttribute("href")).toBe("/forms?status=open");
+    expect(hand().getAttribute("href")).toBe("/forms/frm_a/rules");
   });
 
-  it("exits to the form page when the recorded address is not an entry point", () => {
-    window.sessionStorage.setItem(BUILDER_RETURN_KEY, "/questions");
+  it("goes by hand to Form details when it was entered from anywhere else", () => {
+    window.sessionStorage.setItem(BUILDER_RETURN_KEY, "/forms?status=open");
     location.pathname = "/forms/frm_a/build";
     render(chrome());
-    expect(screen.getByTestId("qcms-mode-exit").getAttribute("href")).toBe("/forms/frm_a");
+    expect(hand().getAttribute("href")).toBe("/forms/frm_a");
   });
 });

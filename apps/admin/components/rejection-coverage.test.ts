@@ -84,13 +84,13 @@ describe("the rejection handlers of the admin's forms and ops components", () =>
     expect(found).toStrictEqual(declared);
   });
 
-  it("number twenty-two, of which nineteen are action rejections (nine at issue #352)", () => {
+  it("number twenty-three, of which twenty are action rejections (nine at issue #352)", () => {
     const entries = Object.values(HANDLERS).flat();
-    expect(entries).toHaveLength(22);
+    expect(entries).toHaveLength(23);
 
     const clipboard = entries.filter((entry) => entry.startsWith("copy"));
     expect(clipboard).toHaveLength(3);
 
-    expect(entries.length - clipboard.length).toBe(19);
+    expect(entries.length - clipboard.length).toBe(20);
   });
 });

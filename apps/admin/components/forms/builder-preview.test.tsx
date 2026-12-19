@@ -102,7 +102,9 @@ describe("the builder preview's spoken status", () => {
       await user.click(screen.getByRole("button", { name: t("appearance.drawer.open") }));
       await user.click(await screen.findByTestId("qcms-appearance-done"));
       await waitFor(() => {
-        expect(screen.queryByTestId("qcms-appearance-drawer")).toBeNull();
+        expect(
+          screen.getByTestId("qcms-builder-preview-pane").hasAttribute("data-appearance-overlay"),
+        ).toBe(false);
       });
     }
 

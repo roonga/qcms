@@ -693,7 +693,7 @@ export const messages = {
   "builder.editByHand": "Edit by hand",
   "builder.openPreview": "Open preview",
   "builder.publish": "Publish",
-  "builder.notYetCreated": "Edit by hand, Open preview and Publish open once the form is created.",
+  "builder.notYetCreated": "Open preview and Publish open once the form is created.",
   "builder.panes": "Builder panes",
   "builder.pane.assistant": "Assistant",
   "builder.pane.preview": "Preview",
