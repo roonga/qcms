@@ -33,6 +33,7 @@ jobs:
       # Only an explicit false skips a suite; an output the base classifier lacks arrives empty.
       ui_needed: ${{ steps.classify.outputs.ui_needed }}
       api_needed: ${{ steps.classify.outputs.api_needed }}
+      core_needed: ${{ steps.classify.outputs.core_needed }}
     steps:
       # The classifier needs merge-base history; a shallow checkout disables the fast lane.
       - uses: actions/checkout@v7
@@ -56,7 +57,7 @@ jobs:
             merge_group) BASE="${MERGE_GROUP_BASE_SHA}" ;;
             *)
               echo "Event is ${GITHUB_EVENT_NAME}, not pull_request or merge_group: running the full suite."
-              printf 'plan_only=false\nadmin_only=false\nui_needed=true\napi_needed=true\n' >> "$GITHUB_OUTPUT"
+              printf 'plan_only=false\nadmin_only=false\nui_needed=true\napi_needed=true\ncore_needed=true\n' >> "$GITHUB_OUTPUT"
               exit 0
               ;;
           esac
@@ -65,7 +66,7 @@ jobs:
             node "${RUNNER_TEMP}/classify.mjs"
           else
             echo "::warning::ci-plan-only: ${CLASSIFIER} is absent on ${BASE}; running the full suite."
-            printf 'plan_only=false\nadmin_only=false\nui_needed=true\napi_needed=true\n' >> "$GITHUB_OUTPUT"
+            printf 'plan_only=false\nadmin_only=false\nui_needed=true\napi_needed=true\ncore_needed=true\n' >> "$GITHUB_OUTPUT"
           fi
 
       # Publish classification first; pass untrusted PR text through the environment.
@@ -88,6 +89,8 @@ jobs:
     env:
       # Fast-lane jobs still report their required context after running check:plan.
       PLAN_ONLY: ${{ needs.changes.outputs.plan_only }}
+      # Only an explicit false skips the kernel coverage gate; an absent classification runs it.
+      CORE_NEEDED: ${{ needs.changes.outputs.core_needed }}
     steps:
       # The append-only guard requires default-branch history.
       - uses: actions/checkout@v7
@@ -146,6 +149,17 @@ jobs:
       - run: pnpm test:golden-drift
         if: env.PLAN_ONLY != 'true'
 
+      # The kernel's line threshold is measured on kernel diffs only: the v8 instrumentation
+      # costs more than the gate is worth on a diff that cannot move it. `coverage` chains
+      # check-coverage-measured.mjs, which fails closed when the report measures nothing.
+      - run: pnpm --filter @roonga/qcms-core coverage
+        if: env.PLAN_ONLY != 'true' && env.CORE_NEEDED != 'false'
+
+      # Say so in the required context's own log, so a kernel gate that stops running is visible.
+      - name: No path in the diff reaches the kernel
+        if: env.PLAN_ONLY == 'true' || env.CORE_NEEDED == 'false'
+        run: echo "The classifier found no path under packages/core/ - the kernel coverage threshold has nothing to measure on this diff."
+
       - run: pnpm check:golden-append-only
         if: env.PLAN_ONLY != 'true'
         env:
@@ -171,6 +185,10 @@ jobs:
 
       # Every new job must choose its registry guards; the composite actions alone cannot enforce coverage.
       - run: pnpm check:docker-job-guards
+        if: env.PLAN_ONLY != 'true'
+
+      # A `# syntax=` directive admits no fallback, so a floating frontend tag moves every build.
+      - run: pnpm check:dockerfile-syntax
         if: env.PLAN_ONLY != 'true'
 
       - run: pnpm check:licenses

@@ -17,11 +17,13 @@ import {
   GITHUB_OFF_LANE_PREFIXES,
   GITHUB_PREFIX,
   HARNESS_SCRIPTS,
+  KERNEL_PREFIX,
   PLAN_PREFIX,
   changedFiles,
   diffBase,
   isAdminOnly,
   isApiNeeded,
+  isCoreNeeded,
   isDocsLanePath,
   isFastLanePath,
   isGithubLanePath,
@@ -705,6 +707,34 @@ describe("api_needed: whether the API suite can observe the diff", () => {
   });
 });
 
+describe("core_needed: whether the kernel coverage threshold has anything to measure", () => {
+  it("runs on any kernel path, source, test or fixture", () => {
+    expect(isCoreNeeded([`${KERNEL_PREFIX}src/rules.ts`])).toBe(true);
+    expect(isCoreNeeded(["packages/core/src/rules.test.ts"])).toBe(true);
+    expect(isCoreNeeded(["packages/core/fixtures/questions/basic.json"])).toBe(true);
+    expect(isCoreNeeded(["packages/core/package.json"])).toBe(true);
+  });
+
+  it("runs when one path of a wider diff is a kernel path", () => {
+    expect(isCoreNeeded(["apps/admin/app/page.tsx", "packages/core/src/rules.ts"])).toBe(true);
+  });
+
+  it("skips a diff that reaches no kernel path", () => {
+    expect(isCoreNeeded(["apps/api/src/routes/forms.ts"])).toBe(false);
+    expect(isCoreNeeded(["packages/db/src/schema.ts"])).toBe(false);
+    expect(isCoreNeeded(["pnpm-lock.yaml"])).toBe(false);
+    expect(isCoreNeeded(["docs/SECURITY_DESIGN.md"])).toBe(false);
+  });
+
+  it("does not match a sibling whose name starts with the kernel's", () => {
+    expect(isCoreNeeded(["packages/core-extras/src/index.ts"])).toBe(false);
+  });
+
+  it("treats an empty diff as needing it, so an unclassified run still measures", () => {
+    expect(isCoreNeeded([])).toBe(true);
+  });
+});
+
 /**
  * Recomputes the relative-import closure of the browser and API harnesses and the workspace
  * builds, so a new script import or a support file outside the held-back tree fails here
@@ -990,6 +1020,7 @@ describe("the classifier's outputs for each event", () => {
         admin_only: "false",
         ui_needed: "false",
         api_needed: "false",
+        core_needed: "false",
       });
     }
   });
@@ -1006,6 +1037,7 @@ describe("the classifier's outputs for each event", () => {
         admin_only: "true",
         ui_needed: "true",
         api_needed: "false",
+        core_needed: "false",
       });
     }
   });
@@ -1027,11 +1059,21 @@ describe("the classifier's outputs for each event", () => {
   it("covers every PR in a queue entry, so one code change runs both suites", () => {
     branch("stacked", ["docker/api.Dockerfile"]);
     commitFiles(["packages/core/src/rules.ts"]);
-    expect(outputs(queue())).toMatchObject({ ui_needed: "true", api_needed: "true" });
+    expect(outputs(queue())).toMatchObject({
+      ui_needed: "true",
+      api_needed: "true",
+      core_needed: "true",
+    });
   });
 
   it("runs every suite for a push or a queue entry without a base SHA", () => {
-    const full = { plan_only: "false", admin_only: "false", ui_needed: "true", api_needed: "true" };
+    const full = {
+      plan_only: "false",
+      admin_only: "false",
+      ui_needed: "true",
+      api_needed: "true",
+      core_needed: "true",
+    };
     expect(outputs({ GITHUB_EVENT_NAME: "push" })).toEqual(full);
     expect(outputs({ GITHUB_EVENT_NAME: "merge_group", MERGE_GROUP_BASE_SHA: "" })).toEqual(full);
   });

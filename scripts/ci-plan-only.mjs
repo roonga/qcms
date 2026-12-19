@@ -259,6 +259,23 @@ export function isApiNeeded(files) {
   );
 }
 
+/** The kernel tree whose coverage threshold `pnpm --filter @roonga/qcms-core coverage` measures. */
+export const KERNEL_PREFIX = "packages/core/";
+
+/**
+ * True unless the diff provably contains no kernel path. Uncertainty resolves to true like every
+ * other classification here: running the coverage gate on a diff that did not need it costs a few
+ * minutes, and skipping it on one that did is the whole failure it exists to catch.
+ *
+ * @param {readonly string[]} files
+ * @returns {boolean}
+ */
+export function isCoreNeeded(files) {
+  const paths = classifiable(files);
+  if (paths.length === 0) return true;
+  return paths.some((path) => path.startsWith(KERNEL_PREFIX));
+}
+
 /**
  * @param {readonly string[]} args
  * @param {string | undefined} [cwd]
@@ -323,6 +340,7 @@ function reportFullSuite(why) {
   report("admin_only", false, why);
   report("ui_needed", true, why);
   report("api_needed", true, why);
+  report("core_needed", true, why);
 }
 
 /**
@@ -420,6 +438,15 @@ function main() {
     apiNeededBy === undefined
       ? "no path reaches the API suite"
       : `first path the API suite needs: ${JSON.stringify(apiNeededBy)}`,
+  );
+
+  const kernelPath = mapped.find((path) => path.startsWith(KERNEL_PREFIX));
+  report(
+    "core_needed",
+    isCoreNeeded(files),
+    kernelPath === undefined
+      ? `no path under ${KERNEL_PREFIX}`
+      : `first kernel path: ${JSON.stringify(kernelPath)}`,
   );
 }
 
