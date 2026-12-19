@@ -237,12 +237,13 @@ describe("the builder's own key sets", () => {
   }
 
   it("offers a caller who may publish the publish and link kinds on the builder, as on Form details", () => {
-    const onBuilder = offeredFor({
-      role: "forms.owner",
+    const onBuilder = offeredActionKinds({
+      grants: [{ roles: ["forms.editor", "forms.publisher"], environments: [...ENVIRONMENTS] }],
       environments: [...ENVIRONMENTS],
-      current: "prod",
+      current: "test",
+      enabledFlags: ["themeDerive"],
       screen: BUILDER_SCREEN,
-    });
+    }).map((entry) => entry.kind);
     for (const kind of ["form.publish", "question.publish", "link.mint", "form.release"]) {
       expect(onBuilder).toContain(kind);
     }
