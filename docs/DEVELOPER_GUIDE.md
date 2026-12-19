@@ -427,7 +427,12 @@ Two traps the `-lc` form has, both silent:
 - From Git Bash, set `MSYS_NO_PATHCONV=1` on any `wsl.exe` call that names a POSIX path, or Git Bash rewrites it to a Windows path.
 - Have every gate script print `git rev-parse --short HEAD` first, so the log says which tree it vouches for.
 - `node scripts/agent-scratch.mjs` creates the lane directory as well as printing it.
-- Run the browser gate detached with `QCMS_HARNESS_BUILD=1`, on a seat nothing else holds. Wait in slices and read the wait's exit code from the tool result itself: a trailing `echo $?` after a pipe reports the pipe's code, not the wait's 75.
+- When running the full browser gate (optional), run it detached with `QCMS_HARNESS_BUILD=1`, on a seat nothing else holds. Wait in slices and read the wait's exit code from the tool result itself: a trailing `echo $?` after a pipe reports the pipe's code, not the wait's 75.
+- Run WSL scripts from PowerShell: Git Bash rewrites `/mnt/c` paths in the arguments.
+- File tools cannot edit the Windows network-share view of the WSL filesystem. Files copied from Windows arrive mode 0755, so `chmod 644` them before a template sync.
+- `gh pr checks` exits 8 while checks are pending, which is not a failure.
+- A dev server started without `setsid` dies when the WSL session ends.
+- `dev:admin` and `dev:portal` cannot share a seat: use two seats.
 
 **`Execution context was destroyed, most likely because of a navigation` in a local browser run is usually the dev server, not the branch.** `next dev` compiles a route on its first visit and swaps the document under the page while it does. It is the first attempt in a cold worktree that sees it, and a retry passes. `QCMS_HARNESS_BUILD=1` serves a production build instead and removes the shape entirely; see "Serving a production build instead of `next dev`" below.
 
@@ -910,7 +915,7 @@ It exits non-zero on any path or line it cannot open, and `--expect` additionall
 
 **A half-hour gate run in the foreground of anything that can time out produces a verdict nobody can read** (issue #846). `verify:browser` is about three quarters of an hour unsharded (`pnpm ci:durations --prefix "browser-e2e (shard"` for what CI now waits), which outlasts every per-command cap an agent harness or a script wrapper imposes. The lost time is not the problem: the problem is that a kill at the cap and a red suite look identical from outside, both a nonzero exit code over a log with no Playwright summary at the end of it. Three lanes hit exactly that on 2026-09-06, at 25, 30 and 33 minutes, with `EXIT=143` twice and `EXIT=137` once and no test failure in any of them, and each kill left the seat's two `next dev` servers orphaned so the preflight refused the next attempt.
 
-So run it detached and wait for it in slices:
+The local full gate is optional since the Code Owner's 2026-12-19 ruling: CI's `browser-e2e` shards are the full gate, and a UI lane runs only its changed or added specs locally, `QCMS_PORT_SEAT=<1-9> pnpm exec playwright test --project=<name> --repeat-each=10 <spec>`. When a lane does want the whole suite, run it detached and wait for it in slices:
 
 The section below, on waiting for a long gate, is the general case; this is the browser gate's own answer to it.
 

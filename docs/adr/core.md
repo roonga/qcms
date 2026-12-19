@@ -12,6 +12,8 @@
 
 **Decision.** `FormDefinition` is the source of meaning. A pure compiler projects each published snapshot to A2UI documents. Storage and rendering consume those outputs and never redefine domain behavior.
 
+**Note - the stored format is the `@a2ra/core` node format at the pinned version (Code Owner, 2026-12-19, issue #1411).** Stored compiled documents are nested `{ type, props, children }` trees in the `@a2ra/core` node format, and `a2uiSpecVersion` stamps that package version. No alignment with the A2UI 1.0 wire format (flat component list, versioned message envelopes) is claimed. A later move to another shape is a new golden generation and never a rewrite of stored documents.
+
 **Note.** The compiler also emits one non-domain node per step (the ADR-12 honeypot decoy), and it also runs outside publish for the admin draft preview, whose output is not the ADR-18 audit copy.
 
 **Note - the compiler emits a template the renderer expands (ADR-42, Code Owner, 2026-09-29).** A repeating group's instance count is answer-dependent and `compileFormWith` is answer-blind, so the compiler cannot expand a group. It emits a **`RepeatGroup` template node** carrying the member controls once, and the renderer clones that template per live instance at render time and qualifies each cloned control's `name`. The stored compiled document is unaffected, which keeps ADR-18 exact: the bytes served are the bytes published, and expansion is a render-time transform on the precedent `withNativeSubmit` and `documentForVisible` already set. `RepeatGroup` is a qcms-owned node type rather than an `@a2ra/core` registry component, on the `HONEYPOT_NODE_TYPE` precedent this Note already records. Decided, not built: tasks 071 and 073.
