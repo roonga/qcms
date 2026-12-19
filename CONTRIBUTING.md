@@ -5,7 +5,7 @@
 
 ## Ground rules
 
-The reference documents in `docs/` are authoritative; the discipline rules R1–R8 and decisions ADR-01…44 / SEC-1…17 are not relitigated in PRs - a PR that violates them is not mergeable regardless of quality. Conflicts with a decision are raised as an issue proposing a new ADR, never resolved silently in code. The launch cut-line (R7) applies to contributions: out-of-scope features become `phase-4` issues, not PRs.
+The reference documents in `docs/` are authoritative; the discipline rules R1–R8 and decisions ADR-01…47 / SEC-1…18 are not relitigated in PRs - a PR that violates them is not mergeable regardless of quality. Conflicts with a decision are raised as an issue proposing a new ADR, never resolved silently in code. The launch cut-line (R7) applies to contributions: out-of-scope features become `phase-4` issues, not PRs.
 
 **Record a ruling at the artifact it changes, not only in the amendment** (issue #631).
 Everyone works to the contracts as they stand on `origin/main`, and that rule is right: `main` is the one state every seat and every executor can independently check.
@@ -273,7 +273,7 @@ QCMS_PORT_SEAT=1 pnpm verify:browser   # the Playwright suite (portal e2e + a11y
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `pnpm build` (both occurrences)                                                 | `pnpm build`                                                                                         |
 | `pnpm typecheck`                                                                | `pnpm typecheck`                                                                                     |
-| `pnpm lint`                                                                     | `pnpm lint` (turbo eslint + `prettier --check .` + `check:fixture-domain`)                           |
+| `pnpm lint`                                                                     | `pnpm lint` (turbo eslint + `prettier --check --cache .` + `check:fixture-domain`)                   |
 | `pnpm test`                                                                     | `pnpm test` (both halves: turbo test incl. the api e2e project, **and** `test:tooling`)              |
 | `pnpm test:golden-drift`                                                        | `pnpm test:golden-drift`                                                                             |
 | `pnpm check:golden-append-only`                                                 | `pnpm check:all`                                                                                     |
@@ -300,6 +300,7 @@ QCMS_PORT_SEAT=1 pnpm verify:browser   # the Playwright suite (portal e2e + a11y
 | `pnpm check:templates`                                                          | `pnpm check:all`                                                                                     |
 | `pnpm check:agent-step-args`                                                    | `pnpm check:all`                                                                                     |
 | `pnpm check:comments` (comment length, history markers; admin support included) | `pnpm check:all`                                                                                     |
+| `pnpm check:decision-ranges` (hand-written ADR, SEC and R ranges)               | `pnpm check:all`                                                                                     |
 | `changes (ci)` PR body step (`scripts/check-pr-body.mjs`)                       | Not a local gate (reads the PR body)                                                                 |
 | `pnpm check:plan` (fast-lane pull requests only)                                | `pnpm check:plan` - a superset of `check:all`, see "The instruction and plan fast lane" below        |
 | `api-e2e` job (`--project qcms-api-e2e`)                                        | `pnpm test` (apps/api's `test` script runs that project)                                             |
@@ -313,6 +314,10 @@ QCMS_PORT_SEAT=1 pnpm verify:browser   # the Playwright suite (portal e2e + a11y
 package and tooling directory, root configuration and `.devcontainer/`.
 Vendored sources, generated scaffold mirrors and snapshots retain their source of truth.
 Infrastructure formats are reviewed manually; shell help extracted from comments remains executable content.
+
+`pnpm lint` runs Prettier with `--cache --cache-strategy content` (issue #960). The cache lives in the checkout's own `node_modules/.cache/prettier`, so worktrees never share it, and CI installs a fresh `node_modules` on every run, so CI always checks uncached. Measured on a loaded WSL host over the whole tree: about 140 s uncached, 160 s for the first cached run, 12 to 21 s for the runs after it. The content strategy keys on file contents rather than modification times, so a checkout or rebase that rewrites mtimes does not invalidate it, and a Prettier version or configuration change invalidates it on its own.
+
+`check:changeset` exempts a path that a negated `files` entry in its package's manifest keeps out of the tarball, such as `src/test-support/**` (issue #958). A path that no `files` entry names, such as `tsconfig.build.json`, is not exempt, because build inputs shape what ships; a test compares the exemption with `pnpm pack --dry-run` for every publishable package.
 
 `check:changeset` is new with this gate: it enforces the "Changeset for any change to a publishable package" merge requirement (issue #55, folded into #19), locally and in CI.
 
