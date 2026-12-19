@@ -99,11 +99,8 @@ describe("the propose tool's advertised schema", () => {
         { kind: "form.publish", args: { formId: "frm_a", environment: "test" } },
         {
           kind: "form.release",
-          args: {
-            formId: "frm_a",
-            version: { fromStep: 0, field: "version" },
-            environment: "test",
-          },
+          args: { formId: "frm_a", environment: "test" },
+          references: [{ argument: "version", fromStep: 0, field: "version" }],
         },
       ],
     });
@@ -123,23 +120,54 @@ describe("the propose tool's advertised schema", () => {
     expect(mixed.success).toBe(false);
   });
 
-  it("lets any argument carry a symbolic reference to an earlier step", async () => {
+  it("lists a step's references once beside its args, not as a union in every argument", async () => {
     const schema = JSON.stringify(
       await advertisedJsonSchema(
         proposePlanSchema([{ kind: "form.release", environments: ["test"] }]),
       ),
     );
     expect(schema).toContain("fromStep");
+    expect(schema).not.toContain("anyOf");
   });
 
-  it("writes the step reference once and points every argument at that one definition", async () => {
+  it("keeps each argument's own required, but not for one a reference may supply", async () => {
+    const schema = (await advertisedJsonSchema(
+      proposePlanSchema([{ kind: "form.release", environments: ["test"] }]),
+    )) as {
+      properties: {
+        steps: {
+          items: {
+            description: string;
+            properties: { args: { required?: string[]; properties: Record<string, unknown> } };
+          };
+        };
+      };
+    };
+    const step = schema.properties.steps.items;
+    expect(Object.keys(step.properties.args.properties)).toEqual(
+      expect.arrayContaining(["formId", "version", "environment"]),
+    );
+    expect(step.properties.args.required).toEqual(["environment"]);
+    expect(step.description).toMatch(/Required, in args or references: formId, version\./u);
+  });
+
+  it("treats every field some kind returns as an argument a reference may supply", async () => {
+    const schema = (await advertisedJsonSchema(
+      proposePlanSchema([{ kind: "webhook.rotate", environments: [] }]),
+    )) as {
+      properties: { steps: { items: { properties: { args: { required?: string[] } } } } };
+    };
+    expect(schema.properties.steps.items.properties.args.required ?? []).not.toContain("webhookId");
+  });
+
+  it("writes the references once and points every kind at that one definition", async () => {
     const schema = await advertisedJsonSchema(
       proposePlanSchema([
         { kind: "form.publish", environments: ["test"] },
         { kind: "form.release", environments: ["test"] },
       ]),
     );
-    const refs = collectRefs(schema).filter(({ ref }) => ref.includes("StepReference"));
+    const refs = collectRefs(schema).filter(({ ref }) => ref.includes("StepReferences"));
     expect(refs.length).toBeGreaterThan(1);
     for (const { resolves } of refs) expect(resolves).toBe(true);
     expect(new Set(refs.map(({ ref }) => ref)).size).toBe(1);

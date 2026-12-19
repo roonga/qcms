@@ -309,12 +309,45 @@ function textParts(text: string, id = "t0"): StreamPart[] {
   ];
 }
 
+// The model names a reference beside the arguments; the scripts build steps the way the plan
+// carries them, so the propose call is put in the model's shape here.
+function asModelInput(toolName: string, input: unknown): unknown {
+  if (toolName !== "propose_plan") return input;
+  const plan = input as { steps?: unknown };
+  if (!Array.isArray(plan.steps)) return input;
+  return {
+    ...plan,
+    steps: plan.steps.map((step: { args?: Record<string, unknown> }) => {
+      const args: Record<string, unknown> = {};
+      const references: { argument: string; fromStep: unknown; field: unknown }[] = [];
+      for (const [argument, value] of Object.entries(step.args ?? {})) {
+        if (isReferenceValue(value)) {
+          references.push({ argument, fromStep: value.fromStep, field: value.field });
+        } else {
+          args[argument] = value;
+        }
+      }
+      return references.length === 0 ? step : { ...step, args, references };
+    }),
+  };
+}
+
+function isReferenceValue(value: unknown): value is { fromStep: number; field: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.keys(value).length === 2 &&
+    typeof (value as { fromStep?: unknown }).fromStep === "number" &&
+    typeof (value as { field?: unknown }).field === "string"
+  );
+}
+
 function toolInputParts(toolName: string, input: unknown, nonce = ""): StreamPart[] {
   // The input phase keys on `id`, which the matching `tool-call` spells `toolCallId`.
   const id = `call_${toolName}${nonce}`;
   return [
     { type: "tool-input-start", id, toolName },
-    { type: "tool-input-delta", id, delta: JSON.stringify(input) },
+    { type: "tool-input-delta", id, delta: JSON.stringify(asModelInput(toolName, input)) },
     { type: "tool-input-end", id },
   ];
 }
@@ -338,7 +371,7 @@ function toolCallPart(toolName: string, input: unknown, nonce = ""): StreamPart 
     // Tool call ids must be unique across a turn.
     toolCallId: `call_${toolName}${nonce}`,
     toolName,
-    input: JSON.stringify(input),
+    input: JSON.stringify(asModelInput(toolName, input)),
   };
 }
 

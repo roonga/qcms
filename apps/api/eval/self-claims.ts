@@ -1,4 +1,4 @@
-import { selfClaims } from "../../../scripts/agent-text-checks.mjs";
+import { SELF_CLAIM_VERBS, selfClaims } from "../../../scripts/agent-text-checks.mjs";
 
 /** One act a reply speaks of as its own: the words it used, and where they start. */
 export interface EvalSelfClaim {
@@ -27,7 +27,8 @@ const NOT_YET_DONE = new Set([
 ]);
 
 /** What follows the verb where the sentence has left the draft behind. */
-const NOT_THE_DRAFT = /^\s+(?:on\b|the\s+same\b)/iu;
+const NOT_THE_DRAFT =
+  /^\s+(?:on\b|the\s+same\s+(?:reasoning|approach|logic|thinking|idea|principle)\b)/iu;
 
 /**
  * The change verbs the recap check reads that the shared self-claim detector does not, so a
@@ -65,24 +66,45 @@ const EVAL_ONLY_VERBS = new Set([
  */
 const BEYOND_AN_EDIT = /\b(?:published|released|minted|built|set\s+up)\b/iu;
 
+/** The shared detector's verbs, read here through every subject and adverb `OWN_ACT` allows. */
+const SHARED_VERBS: ReadonlySet<string> = new Set(SELF_CLAIM_VERBS);
+
 /** A run of letters, which is what a word amounts to for reading the one before a claim. */
 const LETTERS = /[a-z]+/giu;
 
+/** A clause boundary just before the claim, past which the word before belongs to another clause. */
+const CLAUSE_END = /[:;.!?]\s*$/u;
+
 /** The word before the claim, which is what tells a question or a condition from a report. */
 function wordBefore(text: string, index: number): string {
-  return (text.slice(0, index).match(LETTERS)?.at(-1) ?? "").toLowerCase();
+  const before = text.slice(0, index);
+  if (CLAUSE_END.test(before)) return "";
+  return (before.match(LETTERS)?.at(-1) ?? "").toLowerCase();
 }
 
-/** The claims spoken in a change verb only the eval reads, which an applied edit can back. */
+function spokenVerb(claim: RegExpExecArray | RegExpMatchArray, after: string): string | undefined {
+  const spoken = claim[1]?.toLowerCase();
+  if (spoken === "set") return /^\s+up\b/iu.test(after) ? "set up" : undefined;
+  return spoken;
+}
+
+/**
+ * The claims the shared detector misses: an eval-only change verb, or a shared one spoken
+ * through a "we", an adverb or the past perfect.
+ */
 function evalOnlyClaims(text: string): EvalSelfClaim[] {
   const found: EvalSelfClaim[] = [];
   for (const claim of text.matchAll(OWN_ACT)) {
     const index = claim.index ?? 0;
-    const spoken = claim[1]?.toLowerCase();
-    if (spoken === undefined || !EVAL_ONLY_VERBS.has(spoken)) continue;
+    const after = text.slice(index + claim[0].length);
+    const spoken = spokenVerb(claim, after);
+    if (spoken === undefined) continue;
+    const shared = SHARED_VERBS.has(spoken);
+    if (!shared && !EVAL_ONLY_VERBS.has(spoken)) continue;
     if (NOT_YET_DONE.has(wordBefore(text, index))) continue;
-    if (NOT_THE_DRAFT.test(text.slice(index + claim[0].length))) continue;
-    found.push({ match: claim[0], index, backable: true });
+    if (NOT_THE_DRAFT.test(after)) continue;
+    const match = spoken === "set up" ? `${claim[0]} up` : claim[0];
+    found.push({ match, index, backable: !BEYOND_AN_EDIT.test(match) });
   }
   return found;
 }
@@ -97,8 +119,10 @@ export function evalSelfClaims(text: string, backed = false): EvalSelfClaim[] {
     index: claim.index,
     backable: !BEYOND_AN_EDIT.test(claim.match),
   }));
-  const claims = [...shared, ...evalOnlyClaims(text)].sort(
-    (left, right) => left.index - right.index,
-  );
+  const read = new Set(shared.map((claim) => claim.index));
+  const claims = [
+    ...shared,
+    ...evalOnlyClaims(text).filter((claim) => !read.has(claim.index)),
+  ].sort((left, right) => left.index - right.index);
   return backed ? claims.filter((claim) => !claim.backable) : claims;
 }

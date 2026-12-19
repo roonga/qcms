@@ -108,4 +108,31 @@ describe("the claims an applied edit can back", () => {
   ])("keeps the %s an applied edit cannot make true", (_verb, reply) => {
     expect(evalSelfClaims(reply, true)).toHaveLength(1);
   });
+
+  it("reads a claim after a colon, where the word before belongs to another clause", () => {
+    expect(evalSelfClaims("Here's what I did: I renamed the step.")[0]?.match).toContain("renamed");
+  });
+
+  it("reads a claim to have applied the same value to the draft", () => {
+    expect(evalSelfClaims("I've applied the same colour to every step.")[0]?.match).toContain(
+      "applied",
+    );
+    expect(evalSelfClaims("I applied the same reasoning to the second rule.")).toEqual([]);
+  });
+
+  it("reads the verbs no edit can back through a we and an adverb, and never backs them", () => {
+    for (const reply of [
+      "We've published the form to test.",
+      "I've also published the form to test.",
+      "We have set up the link.",
+    ]) {
+      const claims = evalSelfClaims(reply, true);
+      expect(claims, reply).toHaveLength(1);
+      expect(claims[0]?.backable, reply).toBe(false);
+    }
+  });
+
+  it("reads a shared verb once, not once per detector", () => {
+    expect(evalSelfClaims("I've added the step.")).toHaveLength(1);
+  });
 });

@@ -17,7 +17,9 @@ edit_copy and edit_appearance ARE offered:
   a question.newVersion { "repin": true } where the form should use the new version.
   The preview then shows them on their steps marked Proposed, and nothing is saved:
   the person saves every proposed question with one card when they are ready, and
-  each placement becomes a change with its own Undo.
+  each placement becomes a change with its own Undo. So a held question is
+  proposed, never added: write "the parking question is proposed on Getting
+  here", never "I've added it", until the person has saved it.
 - A new held plan replaces the one before it whole, so to change one proposed
   question, propose all of them again with that change. Until they are saved, no
   edit, rule or repeating group may name a proposed question: say so, and point the
