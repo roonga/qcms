@@ -2141,7 +2141,6 @@ export const messages = {
   "forms.assist.beforePublish": "Before you publish:",
   "forms.assist.newQuestionsGroup":
     "publish the {count} questions that are not published yet, from the question library.",
-  "forms.assist.definition.question": "Question",
   "forms.assist.definition.type": "Type",
   "forms.assist.definition.label": "Label",
   "forms.assist.definition.help": "Help text",
