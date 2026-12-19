@@ -3167,8 +3167,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   .qcms-shell-body:has(> .qcms-rail) > .qcms-crumbs {
     grid-row: 1;
   }
+  /* Without the automatic content minimum a wide table scrolls in its own box, not the document. */
   .qcms-shell-body:has(> .qcms-rail) > #main-content {
     grid-row: 2;
+    min-inline-size: 0;
   }
   /* Collapsed, the rail is a strip whose contents leave the tab order and the accessibility tree. */
   :root[data-sidebar="hidden"] .qcms-shell-body:has(> .qcms-rail) {
@@ -4538,6 +4540,23 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
     grid-row: 1 / span 2;
   }
 }
+/* From the width where nothing holds the rail, its track is fixed: a shrinkable one would share the
+   spare width with the content column and leave the rail part drawn. */
+@media (width >= 80rem) {
+  .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
+    grid-template-columns:
+      var(--admin-rail-w)
+      minmax(var(--bp-compact), var(--main-cap))
+      minmax(auto, 1fr);
+  }
+  :root[data-sidebar="hidden"]
+    .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
+    grid-template-columns:
+      var(--admin-rail-collapsed-w)
+      minmax(var(--bp-compact), var(--main-cap))
+      minmax(auto, 1fr);
+  }
+}
 /* Remove the grid item's automatic content minimum so wide tables scroll inside their box rather than
    widening the document. */
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])) > #main-content {
@@ -5240,6 +5259,7 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   color: var(--color-text-muted);
 }
 .qcms-acard__link {
+  min-block-size: 24px;
   border: 0;
   background: none;
   padding: 0;
