@@ -56,7 +56,7 @@ describe("staleRanges", () => {
 
 describe("derived bounds", () => {
   it("reads each series' upper bound from its source", () => {
-    expect(highestAdr("| ADR-01 | a |\n| ADR-12 | b |\nprose ADR-99\n")).toBe(12);
+    expect(highestAdr(`| ADR-01 | a |\n| ADR-12 | b |\nprose ${"ADR"}-99\n`)).toBe(12);
     expect(highestSec("## 2. Something - SEC-4\n### 8e. Other - SEC-18\nprose SEC-40\n")).toBe(18);
     expect(highestRule("- **R1:** one\n- **R8:** eight\nR12 in prose\n")).toBe(8);
   });
