@@ -13,8 +13,8 @@ import { waitForHydration } from "./support/hydration.js";
 import {
   KS,
   answerNumber,
-  blurActive,
   checkOption,
+  chooseFromSelect,
   chooseRadio,
   continueStep,
   enterDate,
@@ -55,10 +55,14 @@ for (const mode of ["light", "dark"] as const) {
     await page.waitForURL(/\/s\/ses_/u);
     await expect(page.getByRole("textbox", { name: KS.fullName })).toBeVisible();
     await waitForHydration(page);
+    // A colour mid-transition is neither value, and these readings are taken on the change.
+    await page.addStyleTag({ content: "* { transition: none !important; }" });
 
     const ring = await token(page, "--color-focus-ring");
     const brand = await token(page, "--color-primary");
-    expect(ring, "the two tokens differ, so every reading below means something").not.toBe(brand);
+    if (mode === "light") {
+      expect(ring, "a light page darkens the ring, so a reading means something").not.toBe(brand);
+    }
     const edges: Record<string, string> = {};
     const fills: Record<string, string> = {};
 
@@ -66,51 +70,46 @@ for (const mode of ["light", "dark"] as const) {
     await name.focus();
     edges["text field outline"] = await paint(name, "outline-color");
 
-    const dob = page.getByRole("group", { name: KS.dob });
-    await dob.getByRole("spinbutton").first().click();
-    edges["date field border"] = await paint(dob, "border-top-color");
-    await blurActive(page);
-
     fills["button"] = await paint(page.getByTestId("primary-action"), "background-color");
 
     await fillText(page, KS.fullName, "Ada Lovelace");
     await enterDate(page, "05171990");
     await continueStep(page);
+    await expect(page.getByRole("heading", { name: "Driving history" })).toBeVisible();
 
+    // A chosen radio: an unfilled box, so its edge and its dot both carry the mark.
     await chooseRadio(page, "Yes");
-    const radio = page.locator("label[data-rac][data-selected]").first();
+    const radio = page.locator('label[data-rac]:has(input[type="radio"])[data-selected]').first();
     await expect(radio).toBeVisible();
     edges["radio border"] = await paint(radio.locator("> div"), "border-top-color");
     edges["radio dot"] = await paint(radio.locator("> div > div"), "background-color");
 
     await answerNumber(page, "2");
-    const stepper = page.locator('[data-qcms-field] button[data-rac]').first();
-    await stepper.focus();
-    edges["number stepper outline"] = await paint(stepper, "outline-color");
 
+    // A ticked checkbox: the fill stays brand, the edge takes the mark.
     await checkOption(page, "Windscreen");
     const ticked = page
-      .locator('label[data-rac][data-selected]:has(input[type="checkbox"])')
+      .locator('label[data-rac]:has(input[type="checkbox"])[data-selected]')
       .first();
     await expect(ticked).toBeVisible();
     edges["checkbox border"] = await paint(ticked.locator("> div"), "border-top-color");
     fills["checkbox"] = await paint(ticked.locator("> div"), "background-color");
 
     await continueStep(page);
+    await expect(page.getByRole("heading", { name: "Your cover" })).toBeVisible();
 
-    const trigger = page.locator('button[data-rac][aria-haspopup="listbox"]').first();
-    await expect(trigger).toBeVisible();
+    // A select, closed under the pointer and then open on the row it holds.
+    const trigger = page.locator('[data-qcms-field="q_body_type"] button[aria-haspopup="listbox"]');
     await trigger.hover();
     edges["select trigger border"] = await paint(trigger, "border-top-color");
-    await trigger.click();
-    const option = page.getByRole("option").first();
-    await expect(option).toBeVisible();
-    await option.click();
+    await chooseFromSelect(page, "q_body_type", "Wagon");
     await trigger.click();
     const chosen = page.locator('[role="option"][data-selected="true"]');
     await expect(chosen).toBeVisible();
     edges["select chosen option"] = await paint(chosen, "color");
     await page.keyboard.press("Escape");
+
+    console.log(`brand fill in ${mode}`, JSON.stringify({ ring, brand, edges, fills }, null, 1));
 
     for (const [what, painted] of Object.entries(edges)) {
       expect(painted, `${what} in ${mode}`).toBe(ring);

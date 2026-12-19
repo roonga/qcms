@@ -51,19 +51,43 @@ function scanRules(css: string): readonly Rule[] {
   }
 }
 
+/** Lifts the rules a guard holds out of it, so the scan reads them and not the guard. */
+function insideGuard(css: string): string {
+  const at = css.indexOf("@media");
+  if (at === -1) return css;
+  const open = css.indexOf("{", at);
+  let depth = 0;
+  for (let i = open; i < css.length; i += 1) {
+    if (css[i] === "{") depth += 1;
+    if (css[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return css.slice(0, at) + css.slice(open + 1, i) + css.slice(i + 1);
+    }
+  }
+  return css;
+}
+
 /** The rules of the one section, as selector and declaration-block pairs. */
 function sectionRules(): readonly Rule[] {
-  const start = COMPONENTS_CSS.indexOf(SECTION_START);
+  const start = COMPONENTS_CSS.lastIndexOf("/*", COMPONENTS_CSS.indexOf(SECTION_START));
   const end = COMPONENTS_CSS.indexOf(SECTION_END);
   expect(start, "the brand-fill section is in theme-components.css").toBeGreaterThan(-1);
   expect(end, "and the next section still follows it").toBeGreaterThan(start);
-  return scanRules(withoutComments(COMPONENTS_CSS.slice(start, end)));
+  return scanRules(insideGuard(withoutComments(COMPONENTS_CSS.slice(start, end))));
+}
+
+/** The platform palette replaces every colour, so nothing here may outrank it. */
+function guardedSection(): string {
+  const start = COMPONENTS_CSS.indexOf(SECTION_START);
+  const end = COMPONENTS_CSS.indexOf(SECTION_END);
+  return COMPONENTS_CSS.slice(start, end);
 }
 
 /** Whether a rule of the section that names the token reaches this element. */
 function ringReaches(element: Element, property: string): boolean {
+  const wanted = `${property}: var(--color-focus-ring)`;
   return sectionRules()
-    .filter((rule) => rule.body.includes(`${property}: var(--color-focus-ring)`))
+    .filter((rule) => rule.body.split(";").some((part) => part.trim() === wanted))
     .some((rule) => element.matches(rule.selector));
 }
 
@@ -84,6 +108,17 @@ afterEach(() => {
 });
 
 describe("nothing but a fill is drawn in the brand colour", () => {
+  it("hands every colour back under forced colours", () => {
+    const section = guardedSection();
+    expect(section).toContain("@media not (forced-colors: active)");
+    const guard = section.indexOf("@media not (forced-colors: active)");
+    for (const declaration of ["outline-color", "border-color", "background-color", "color"]) {
+      const first = section.indexOf(`${declaration}: var(--color-focus-ring)`);
+      if (first === -1) continue;
+      expect(first, `${declaration} is inside the guard`).toBeGreaterThan(guard);
+    }
+  });
+
   it("names the two tokens apart, so the swap is a visible one", () => {
     loadSheets();
     const root = globalThis.getComputedStyle(document.documentElement);
@@ -149,17 +184,15 @@ describe("nothing but a fill is drawn in the brand colour", () => {
     const current = links.filter((link) => link.hasAttribute("data-current"));
     expect(rest.length, "a trail with one link left to follow").toBeGreaterThan(0);
     expect(current.length, "and the page it ends on").toBeGreaterThan(0);
-    for (const link of rest) expect(declared(link, "color")).toBe("var(--color-focus-ring)");
+    for (const link of rest) expect(ringReaches(link, "color")).toBe(true);
     // The page a trail ends on is not a link to follow and keeps the vendored colour.
-    for (const link of current) expect(declared(link, "color")).not.toBe("var(--color-focus-ring)");
+    for (const link of current) expect(ringReaches(link, "color")).toBe(false);
   });
 
   it("draws text asked for in the brand colour in the ring colour instead", () => {
     loadSheets();
     const { container } = render(<kit.Text color="primary">Read the notes.</kit.Text>);
-    expect(declared(container.firstElementChild as HTMLElement, "color")).toBe(
-      "var(--color-focus-ring)",
-    );
+    expect(ringReaches(container.firstElementChild as HTMLElement, "color")).toBe(true);
   });
 
   it("gives a dialog description a block box, so the margin it carries applies", async () => {

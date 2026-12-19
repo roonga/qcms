@@ -430,6 +430,7 @@ async function seedAppearanceForms(
     formId: "frm_appearance_kitchen",
     slug: "appearance-kitchen",
     sharedQuestionsSeeded: true,
+    ownQuestionsSeeded: true,
   });
   const core = (await import(
     pathToFileURL(apiRequire.resolve("@roonga/qcms-core")).href

@@ -5,7 +5,14 @@
 
 import type { RouteHandler } from "@hono/zod-openapi";
 import { importCompactTokenKey, resolveText, verifySecureLink } from "@roonga/qcms-core";
-import type { FormDefinition, FormId, LinkId, SessionId } from "@roonga/qcms-core";
+import type {
+  FormDefinition,
+  FormId,
+  LinkId,
+  LocaleCode,
+  LocalizedText,
+  SessionId,
+} from "@roonga/qcms-core";
 import {
   consumeSecureLink,
   createSession,
@@ -405,9 +412,10 @@ async function pinnedAppearance(
  * cannot be read, which is the same answer its appearance gives.
  */
 function pinnedFormTitle(definition: FormDefinition | undefined): string | null {
-  if (definition === undefined) return null;
-  const { defaultLocale } = definition;
-  const resolved = resolveText(definition.title, defaultLocale, defaultLocale);
+  const title: LocalizedText | undefined = definition?.title;
+  const locale: LocaleCode | undefined = definition?.defaultLocale;
+  if (title === undefined || locale === undefined) return null;
+  const resolved = resolveText(title, locale, locale);
   return resolved.ok ? resolved.value : null;
 }
 
