@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import {
   FormDefinition as FormDefinitionSchema,
+  LocalizedText,
   StepId,
   parseQuestionId,
   ruleReferences,
@@ -30,7 +31,7 @@ import {
   type HoldRefusalCode,
   type HoldStepBinding,
 } from "./hold-token.js";
-import { argumentsDigest } from "./proposal-token.js";
+import { argumentsDigest, canonicalJson } from "./proposal-token.js";
 import { applyBuilderEdit } from "./tools/edit.js";
 
 /** The library writes a builder turn holds rather than puts on a card. */
@@ -42,16 +43,39 @@ export function isHeldKind(kind: string): kind is HeldKind {
   return (HELD_KINDS as readonly string[]).includes(kind);
 }
 
+const PositionOnStep = z
+  .number()
+  .int()
+  .min(0)
+  .max(500)
+  .optional()
+  .describe("Zero-based index on that step. The end when absent.");
+
+/** A step the open draft does not have yet, made with the first question placed on it. */
+export const NewStep = z.strictObject({
+  stepId: StepId.describe("An id no step of the open draft has."),
+  title: LocalizedText.describe("The new step's title, per locale."),
+  position: z
+    .number()
+    .int()
+    .min(0)
+    .max(500)
+    .optional()
+    .describe("Zero-based index among the form's steps. The end when absent."),
+});
+
+export type NewStep = z.infer<typeof NewStep>;
+
 export const Placement = z.union([
   z.strictObject({
     stepId: StepId.describe("The step of the open draft the new question goes on."),
-    position: z
-      .number()
-      .int()
-      .min(0)
-      .max(500)
-      .optional()
-      .describe("Zero-based index on that step. The end when absent."),
+    position: PositionOnStep,
+  }),
+  z.strictObject({
+    newStep: NewStep.describe(
+      "A new step this question goes on. Give every question for that step the same newStep.",
+    ),
+    position: PositionOnStep,
   }),
   z.strictObject({
     repin: z
@@ -91,9 +115,10 @@ export function placementRefusal(
 ): string | undefined {
   const at = `Step ${String(index + 1)}`;
   if (kind === "question.create") {
-    return placement !== undefined && "stepId" in placement
+    return placement !== undefined && !("repin" in placement)
       ? undefined
-      : `${at} creates a question, so it needs a placement naming the stepId it goes on.`;
+      : `${at} creates a question, so it needs a placement naming the stepId it goes on, ` +
+          "or the newStep to make for it.";
   }
   if (kind === "question.newVersion") {
     return placement === undefined || "repin" in placement
@@ -301,36 +326,93 @@ export type PlacementOutcome =
       readonly ok: true;
       readonly definition: FormDefinition;
       /** The draft after each placement in turn, which is what each placement's edit saves. */
-      readonly edits: readonly { readonly n: number; readonly definition: FormDefinition }[];
+      readonly edits: readonly PlacedEdit[];
     }
   | { readonly ok: false; readonly n: number; readonly reason: string };
 
-/** The draft with every held placement applied in order, as ordinary pin and repin edits. */
+/** One placement as the draft edit that saves it: a pin or repin, or the step a pin arrives with. */
+export interface PlacedEdit {
+  readonly n: number;
+  readonly op: "question" | "step";
+  readonly definition: FormDefinition;
+}
+
+type PlacementEdit =
+  | { readonly op: "question" | "step"; readonly input: unknown }
+  | { readonly reason: string };
+
+function isOnForm(draft: FormDefinition, questionId: string): boolean {
+  return draft.steps.some((step) =>
+    stepQuestionRefs(step).some((ref) => ref.questionId === questionId),
+  );
+}
+
+/**
+ * The edit one placement makes. A new step is added once, by the first placement that names
+ * it and with that question on it, since a step holds at least one; a later placement naming
+ * the same new step pins onto it. A step the draft already had is never taken for a new one.
+ */
+function placementEdit(
+  draft: FormDefinition,
+  placement: Placement,
+  target: HeldTarget,
+  made: Map<string, string>,
+): PlacementEdit {
+  const pin = { questionId: target.questionId, version: target.version };
+  const at = placement.position === undefined ? {} : { position: placement.position };
+  if ("repin" in placement) return { op: "question", input: { action: "repin", ...pin } };
+  if ("stepId" in placement) {
+    return { op: "question", input: { action: "pin", ...pin, stepId: placement.stepId, ...at } };
+  }
+  const { stepId, title, position } = placement.newStep;
+  const asked = canonicalJson(placement.newStep);
+  const earlier = made.get(stepId);
+  if (earlier !== undefined) {
+    return earlier === asked
+      ? { op: "question", input: { action: "pin", ...pin, stepId, ...at } }
+      : { reason: `Two placements describe the new step ${stepId} differently.` };
+  }
+  if (draft.steps.some((step) => step.stepId === stepId)) {
+    return {
+      reason:
+        `There is already a step ${stepId} in this draft, so it cannot be made as new. ` +
+        `Place the question on it with { "stepId": "${stepId}" }, or choose another id.`,
+    };
+  }
+  if (isOnForm(draft, target.questionId)) {
+    return { reason: `${target.questionId} is already on this form.` };
+  }
+  made.set(stepId, asked);
+  return {
+    op: "step",
+    input: {
+      action: "add",
+      stepId,
+      step: { stepId, title, items: [pin] },
+      ...(position === undefined ? {} : { position }),
+    },
+  };
+}
+
+/** The draft with every held placement applied in order, as ordinary draft edits. */
 export function applyHeldPlacements(
   draft: FormDefinition,
   steps: readonly HeldStep[],
   targets: readonly HeldTarget[],
 ): PlacementOutcome {
   let current = draft;
-  const edits: { n: number; definition: FormDefinition }[] = [];
+  const edits: PlacedEdit[] = [];
+  const made = new Map<string, string>();
   for (const step of steps) {
     const placement = step.placement;
     const target = targets.find((entry) => entry.n === step.n);
     if (placement === undefined || target === undefined) continue;
-    const input =
-      "stepId" in placement
-        ? {
-            action: "pin",
-            questionId: target.questionId,
-            version: target.version,
-            stepId: placement.stepId,
-            ...(placement.position === undefined ? {} : { position: placement.position }),
-          }
-        : { action: "repin", questionId: target.questionId, version: target.version };
-    const applied = applyBuilderEdit(current, "question", input, 0);
+    const edit = placementEdit(current, placement, target, made);
+    if ("reason" in edit) return { ok: false, n: step.n, reason: edit.reason };
+    const applied = applyBuilderEdit(current, edit.op, edit.input, 0);
     if (!applied.ok) return { ok: false, n: step.n, reason: applied.reason };
     current = applied.definition;
-    edits.push({ n: step.n, definition: current });
+    edits.push({ n: step.n, op: edit.op, definition: current });
   }
   return { ok: true, definition: current, edits };
 }

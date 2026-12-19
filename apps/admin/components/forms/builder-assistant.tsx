@@ -31,7 +31,7 @@ import type { DraftForm } from "@/lib/forms/types";
 import { t, type MessageKey } from "@/lib/i18n/en";
 import { builderPath } from "@/lib/shell/modes";
 
-import { HeldList, SaveBar, useHeldController } from "./builder-held";
+import { HeldProposalCard, HeldStatus, useHeldController } from "./builder-held";
 
 const OP_LABELS: Readonly<Record<BuilderEditOp, MessageKey>> = {
   question: "builder.edit.op.question",
@@ -261,8 +261,8 @@ export function BuilderAssistant({
         : {
             onHeld: held.replace,
             proposed: held.proposed,
-            renderHeld: () => <HeldList />,
-            renderBar: () => <SaveBar />,
+            renderHeld: () => <HeldProposalCard draft={draft} />,
+            renderBar: () => <HeldStatus />,
             bindPresenter: held.bindPresenter,
           }),
       /* The new form's route reads its own tab-storage entry, so the conversation that asked for
@@ -276,6 +276,7 @@ export function BuilderAssistant({
     [
       changeRecords,
       conversation,
+      draft,
       formId,
       held,
       ports,

@@ -1001,14 +1001,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   background-color: var(--color-info-subtle);
 }
 .qcms-builder-held {
+  inline-size: 100%;
+}
+.qcms-builder-held__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  inline-size: 100%;
-}
-.qcms-builder-held__heading {
-  font-size: 0.875rem;
-  font-weight: 600;
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
 }
 .qcms-builder-held__list {
   display: flex;
@@ -1016,7 +1016,6 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 }
 .qcms-builder-held__row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding-block: var(--space-2);
@@ -1024,40 +1023,110 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 .qcms-builder-held__row + .qcms-builder-held__row {
   border-block-start: 1px solid var(--color-border);
 }
-.qcms-builder-held__label {
-  flex: 1 1 12rem;
+.qcms-builder-held__what {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
   min-inline-size: 0;
+}
+.qcms-builder-held__label {
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
+}
+.qcms-builder-held__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 .qcms-builder-held__type {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
 }
-.qcms-builder-savebar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-card);
-  background-color: var(--color-info-subtle);
-  color: var(--color-text);
-}
-.qcms-builder-savebar__text {
-  font-size: 0.875rem;
-}
-.qcms-builder-savebar__note {
+.qcms-builder-held__note {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
 }
-.qcms-builder-savebar__error {
+.qcms-builder-held__error {
   font-size: 0.8125rem;
   color: var(--color-danger-fg);
 }
-.qcms-builder-savebar__actions {
+/* The outline scrolls inside the preview pane, which is one viewport tall with the builder. */
+.qcms-builder-outline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-block-size: 0;
+  max-block-size: 100%;
+  max-inline-size: 40rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.qcms-builder-outline__note {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+.qcms-builder-outline__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.qcms-builder-outline__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.qcms-builder-outline__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface);
+}
+.qcms-builder-outline__step-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.qcms-builder-outline__questions {
+  display: flex;
+  flex-direction: column;
+}
+.qcms-builder-outline__question,
+.qcms-builder-outline__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--space-2);
+}
+.qcms-builder-outline__questions > li + li {
+  border-block-start: 1px solid var(--color-border);
+}
+.qcms-builder-outline__group > .qcms-builder-outline__questions {
+  padding-inline-start: var(--space-4);
+}
+.qcms-builder-outline__label {
+  font-size: 0.875rem;
+}
+.qcms-builder-outline__id {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+.qcms-builder-outline__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+.qcms-builder-outline__empty {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
 }
 
 /* The viewport's own min-width rule reaches the island at any admin width, so the frame restates the

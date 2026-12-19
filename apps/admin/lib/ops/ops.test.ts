@@ -6,6 +6,7 @@ import {
   answerText,
   PREVIEW_ENTRIES,
   PREVIEW_VALUE_CHARS,
+  previewQuestionIds,
 } from "./answers.ts";
 import type { AppliedFilters } from "./browse.ts";
 import { responsePageLink } from "./browse.ts";
@@ -21,7 +22,13 @@ import {
   shapeApplies,
   versionRequired,
 } from "./export.ts";
-import { labelFor, labelsForPins, orderedAnswerKeys, pinsOf } from "./labels.ts";
+import {
+  answerFormatsForPins,
+  labelFor,
+  labelsForPins,
+  orderedAnswerKeys,
+  pinsOf,
+} from "./labels.ts";
 import { t } from "../i18n/en.ts";
 import type { QuestionDetail } from "../questions/types.ts";
 
@@ -421,6 +428,68 @@ describe("question labels resolve through the pin", () => {
 
     expect(labelFor(labels, "q_gone")).toBe("q_gone");
     expect(labelFor(labels, "q_never_heard_of")).toBe("q_never_heard_of");
+  });
+
+  describe("the preview of a row whose version is resolved", () => {
+    const choice: QuestionDetail = {
+      questionId: "q_days",
+      slug: "days",
+      createdAt: "",
+      today: "2026-12-04",
+      versions: [
+        {
+          questionId: "q_days",
+          version: 1,
+          status: "published",
+          publishedAt: null,
+          definition: {
+            questionId: "q_days",
+            type: "multiChoice",
+            label: { en: "Days you can help" },
+            options: [
+              { optionId: "opt_tuesday", label: { en: "Tuesday" } },
+              { optionId: "opt_saturday", label: { en: "Saturday" } },
+            ],
+          },
+        },
+      ],
+    };
+    const pins = [...pinsOf(definition), { questionId: "q_days", version: 1 }];
+    const all = [...details, choice];
+    const resolved = {
+      pins,
+      labels: labelsForPins(pins, all),
+      formats: answerFormatsForPins(pins, all),
+    };
+
+    it("captions with the pinned label and names options by their labels", () => {
+      expect(
+        answerPreviewText({ q_days: ["opt_tuesday", "opt_saturday"], q_name: "Ada" }, resolved),
+      ).toBe(`Your name: Ada${SEPARATOR}Days you can help: Tuesday; Saturday`);
+    });
+
+    it("previews in the form's own order, not identifier order", () => {
+      const preview = answerPreview({ q_age: 30, q_days: ["opt_tuesday"], q_name: "Ada" }, resolved);
+      expect(preview.entries.map((entry) => entry.questionId)).toEqual(["q_name", "q_age"]);
+      expect(preview.hidden).toBe(1);
+      expect(previewQuestionIds({ q_age: 30, q_days: [], q_name: "Ada" }, pins)).toEqual([
+        "q_name",
+        "q_age",
+      ]);
+    });
+
+    it("keeps the identifier for a question or option the version does not resolve", () => {
+      expect(answerPreviewText({ q_gone: "x", q_days: ["opt_new"] }, resolved)).toBe(
+        `q_gone: x${SEPARATOR}Days you can help: opt_new`,
+      );
+    });
+
+    it("clips a labelled value to the same privacy budget", () => {
+      const preview = answerPreview({ q_name: "x".repeat(500) }, resolved);
+      expect(preview.entries[0]?.caption).toBe("Your name");
+      expect(preview.entries[0]?.value).toHaveLength(PREVIEW_VALUE_CHARS);
+      expect(preview.entries[0]?.clipped).toBe(true);
+    });
   });
 
   it("orders answers in document order, with strays appended", () => {

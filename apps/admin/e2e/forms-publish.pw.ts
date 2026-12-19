@@ -403,14 +403,14 @@ test("a refused publish lists every issue and each one moves focus (exit criteri
   }).toPass({ timeout: 30_000 });
 
   await refuseDraftThroughWizard(page, { formId, environment: "test" });
-  await expect(page.getByTestId("qcms-publish-rejected")).toContainText(
-    /issues? blocks? publishing/u,
+  const blockers = page.getByTestId("qcms-publish-blockers");
+  await expect(blockers.getByTestId("qcms-publish-blockers-issues")).toContainText(
+    "A rule can only show something that comes after every question its condition reads",
   );
 
-  await expect(page.getByRole("link", { name: "Open the builder", exact: true })).toHaveAttribute(
-    "href",
-    `/forms/${formId}`,
-  );
+  await expect(
+    blockers.getByRole("link", { name: "Fix these in the builder", exact: true }),
+  ).toHaveAttribute("href", `/forms/${formId}`);
 
   await page.goto(`/forms/${formId}/versions`);
   await expect(page.getByRole("link", { name: "View v2" })).toHaveCount(0);

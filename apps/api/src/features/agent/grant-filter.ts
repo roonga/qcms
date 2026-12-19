@@ -5,7 +5,7 @@
  */
 
 import { decideAccess, isEnvironmentScoped, type HeldGrant } from "../membership/policy.js";
-import { ACTION_KIND_NAMES, BUILDER_ACTION_KINDS, actionKind } from "./actions/registry.js";
+import { ACTION_KIND_NAMES, actionKind } from "./actions/registry.js";
 import { BUILDER_SCREEN } from "./edit-token.js";
 import type { ActionKindDef, ActionKindFlag } from "./actions/types.js";
 
@@ -27,8 +27,9 @@ export interface GrantFilterInput {
   readonly current: string;
   /**
    * The screen the turn is on. It decides two things: a `local` kind, which is run by the
-   * screen's own client-side write path and so exists only where that screen is, and the agent
-   * builder's narrower set. Every other kind is decided by the caller's grants alone.
+   * screen's own client-side write path and so exists only where that screen is, and the
+   * whole-draft save the agent builder leaves to its own edits. Every other kind is decided by
+   * the caller's grants alone.
    */
   readonly screen?: string | undefined;
   /**
@@ -67,16 +68,16 @@ function flagOffers(def: ActionKindDef, enabled: readonly ActionKindFlag[] | und
 }
 
 /**
- * A local kind reaches no route, so only its own screen may offer it. The builder edits
- * its draft without a card and publishes through the wizard, so it offers the library writes
- * alone.
+ * A local kind reaches no route, so only its own screen may offer it. The builder is offered
+ * what the form's own screens are, with one exception derived from the kind: a whole-draft
+ * save, because the builder changes its draft through its own edits, each with an Undo.
  */
 function screenOffers(def: ActionKindDef, screen: string | undefined): boolean {
   if (def.local === true && def.screen !== screen) return false;
   // A kind whose own screen is the builder exists only there: its card finishes in the
   // appearance drawer, which no other screen mounts.
   if (def.screen === BUILDER_SCREEN && screen !== BUILDER_SCREEN) return false;
-  return screen !== BUILDER_SCREEN || BUILDER_ACTION_KINDS.includes(def.kind);
+  return !(screen === BUILDER_SCREEN && def.carriesDraftArgument === true);
 }
 
 /**

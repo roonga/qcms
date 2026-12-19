@@ -29,6 +29,7 @@ import { t, tPlural, type MessageKey } from "@/lib/i18n/en";
 
 import { AppearanceImage } from "./appearance-image";
 
+const HEADING_ID = "qcms-appearance-derive-heading";
 const URL_FIELD_ID = "qcms-appearance-derive-url";
 const URL_HINT_ID = "qcms-appearance-derive-hint";
 const NAME_FIELD_ID = "qcms-appearance-theme-name";
@@ -103,10 +104,10 @@ function Row({
   readonly color?: boolean;
 }): ReactNode {
   return (
-    <>
+    <div className="qcms-aderive__value">
       <dt>{label}</dt>
       <dd>{color === true ? <ColorValue color={value} /> : value}</dd>
-    </>
+    </div>
   );
 }
 
@@ -134,20 +135,26 @@ function FoundValues({
   const [accent, page, ink] = themeSwatch(derived.palettes);
   return (
     <dl className="qcms-aderive__values" data-testid="qcms-appearance-derive-values">
-      <Row label={t("appearance.derive.row.accent")} value={accent} color />
-      <Row label={t("appearance.derive.row.page")} value={page} color />
-      <Row label={t("appearance.derive.row.ink")} value={ink} color />
-      <Row label={t("appearance.derive.row.face")} value={faceLabel(faces, derived.face)} />
-      <Row
-        label={t("appearance.derive.row.tint")}
-        value={t(derived.pageTint ? "appearance.derive.on" : "appearance.derive.off")}
-      />
-      <Row
-        label={t("appearance.derive.row.logo")}
-        value={t(
-          derived.logoKey === null ? "appearance.derive.logo.none" : "appearance.derive.logo.found",
-        )}
-      />
+      <div className="qcms-aderive__colours">
+        <Row label={t("appearance.derive.row.accent")} value={accent} color />
+        <Row label={t("appearance.derive.row.page")} value={page} color />
+        <Row label={t("appearance.derive.row.ink")} value={ink} color />
+      </div>
+      <div className="qcms-aderive__facts">
+        <Row label={t("appearance.derive.row.face")} value={faceLabel(faces, derived.face)} />
+        <Row
+          label={t("appearance.derive.row.tint")}
+          value={t(derived.pageTint ? "appearance.derive.on" : "appearance.derive.off")}
+        />
+        <Row
+          label={t("appearance.derive.row.logo")}
+          value={t(
+            derived.logoKey === null
+              ? "appearance.derive.logo.none"
+              : "appearance.derive.logo.found",
+          )}
+        />
+      </div>
     </dl>
   );
 }
@@ -618,13 +625,25 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
   const ready = isDerivableAddress(typed);
 
   return (
-    <div className="qcms-adrawer__field qcms-aderive" data-testid="qcms-appearance-derive">
+    <section
+      className="qcms-adrawer__field qcms-aderive"
+      aria-labelledby={HEADING_ID}
+      data-testid="qcms-appearance-derive"
+    >
       <hr className="qcms-adrawer__rule" />
-      <span className="qcms-adrawer__label">{t("appearance.derive.heading")}</span>
+      <h4 className="qcms-adrawer__label" id={HEADING_ID}>
+        {t(enabled ? "appearance.derive.heading" : "appearance.image.headingAlone")}
+      </h4>
 
       {enabled && (
-        <>
-          <label className="qcms-adrawer__label" htmlFor={URL_FIELD_ID}>
+        <form
+          className="qcms-aderive__address"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!locked && !pending && ready) derive(typed.trim());
+          }}
+        >
+          <label className="qcms-adrawer__sublabel" htmlFor={URL_FIELD_ID}>
             {t("appearance.derive.label")}
           </label>
           <input
@@ -641,22 +660,19 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
               setTyped(event.target.value);
             }}
           />
-          <p className="qcms-adrawer__hint" id={URL_HINT_ID}>
-            {t("appearance.derive.hint")}
-          </p>
           <button
-            type="button"
+            type="submit"
             className="qcms-adrawer__derive"
             data-testid="qcms-appearance-derive-get"
             disabled={locked || pending || !ready}
             {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
-            onClick={() => {
-              derive(typed.trim());
-            }}
           >
             {t(pending ? "appearance.derive.working" : "appearance.derive.get")}
           </button>
-        </>
+          <p className="qcms-adrawer__hint qcms-aderive__address-hint" id={URL_HINT_ID}>
+            {t("appearance.derive.hint")}
+          </p>
+        </form>
       )}
 
       {/* Offered whether or not the form has a look yet, and whatever the flag says: the
@@ -665,6 +681,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
         locked={locked}
         describedBy={describedBy}
         busy={pending}
+        alone={!enabled}
         onPalette={fromImage}
       />
 
@@ -676,7 +693,9 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
 
       {shown !== undefined && offered !== undefined && chosen !== undefined && (
         <div className="qcms-aderive__result">
-          <span className="qcms-adrawer__label">{t("appearance.derive.found")}</span>
+          <span className="qcms-adrawer__sublabel">
+            {t(offered.fromImage ? "appearance.image.found" : "appearance.derive.found")}
+          </span>
           <FoundValues derived={shown} faces={faces} />
           <p className="qcms-adrawer__hint" data-testid="qcms-appearance-derive-face-note">
             {faceSentence(offered, shown.face, faces)}
@@ -700,9 +719,6 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
               refine({ ...chosen, face });
             }}
           />
-          <p className="qcms-adrawer__hint">
-            {t(offered.fromImage ? "appearance.image.stored" : "appearance.derive.stored")}
-          </p>
           <Corrections derived={shown} />
 
           {adjusting && (
@@ -734,7 +750,6 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
                   refine({ ...chosen, text: color });
                 }}
               />
-              <p className="qcms-adrawer__hint">{t("appearance.derive.adjust.hint")}</p>
             </div>
           )}
 
@@ -761,9 +776,12 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
                 props.onDiscard();
               }}
             >
-              {t("appearance.derive.cancel")}
+              {t("appearance.derive.discard")}
             </button>
           </div>
+          <p className="qcms-adrawer__hint">
+            {t(offered.fromImage ? "appearance.image.stored" : "appearance.derive.stored")}
+          </p>
         </div>
       )}
 
@@ -791,6 +809,6 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
           }}
         />
       )}
-    </div>
+    </section>
   );
 }

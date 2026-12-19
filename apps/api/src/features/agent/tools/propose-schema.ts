@@ -44,9 +44,9 @@ function advertisedArgs(def: ActionKindDef, environments: readonly string[]): z.
 }
 
 const PLACEMENT_TEXT =
-  "Where the question goes in the builder's preview before it is saved: the stepId (and " +
-  "position) for question.create, { repin: true } for question.newVersion, nothing for " +
-  "question.saveDraft.";
+  "Where the question goes on the form once its card is confirmed: for question.create the " +
+  "stepId (and position) of a step the draft has, or a newStep (stepId, title, position) to " +
+  "make for it; { repin: true } for question.newVersion; nothing for question.saveDraft.";
 
 function stepMember(entry: OfferedActionKind, placements: boolean): z.ZodType | undefined {
   const def = actionKind(entry.kind);

@@ -36,10 +36,13 @@ export function ResponseBrowser({
   formId,
   environment,
   page,
+  previews,
   versions,
   filters,
   hasFilters,
 }: {
+  /** Each row's preview captioned through its own form version; a row absent here shows stored identifiers. */
+  readonly previews?: Readonly<Record<string, string>> | undefined;
   readonly formId: string;
   /** The environment the page showed; `undefined` when it could not be confirmed. */
   readonly environment: string | undefined;
@@ -276,7 +279,7 @@ export function ResponseBrowser({
                     </td>
                     <td className="qcms-cell--drop">
                       <span className="qcms-answer-preview" data-testid="qcms-answer-preview">
-                        {answerPreviewText(row.answers)}
+                        {previews?.[row.sessionId] ?? answerPreviewText(row.answers)}
                       </span>
                     </td>
                   </tr>

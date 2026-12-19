@@ -4,6 +4,7 @@ import {
   parseSafeMarkdown,
   type MarkdownBlock,
   type MarkdownInline,
+  type MarkdownList,
 } from "@/lib/forms/assist-markdown";
 
 export function AssistMarkdown({
@@ -43,19 +44,7 @@ function Block({
       </pre>
     );
   }
-  if (block.kind === "list") {
-    const items = block.items.map((item, index) => (
-      <li key={index}>
-        <Inlines nodes={item} />
-        {index === block.items.length - 1 ? trailing : null}
-      </li>
-    ));
-    return block.ordered ? (
-      <ol start={block.start === 1 ? undefined : block.start}>{items}</ol>
-    ) : (
-      <ul>{items}</ul>
-    );
-  }
+  if (block.kind === "list") return <List list={block} trailing={trailing} />;
   return (
     <p>
       {block.lines.map((line, index) => (
@@ -66,6 +55,31 @@ function Block({
       ))}
       {trailing}
     </p>
+  );
+}
+
+/* Trailing content follows the last thing written, which is the innermost list's last item. */
+function List({ list, trailing }: { readonly list: MarkdownList; readonly trailing: ReactNode }) {
+  const items = list.items.map((item, index) => {
+    const tail = index === list.items.length - 1 ? trailing : undefined;
+    return (
+      <li key={index}>
+        <Inlines nodes={item.content} />
+        {item.lists.length === 0 ? tail : null}
+        {item.lists.map((nested, at) => (
+          <List
+            key={at}
+            list={nested}
+            trailing={at === item.lists.length - 1 ? tail : undefined}
+          />
+        ))}
+      </li>
+    );
+  });
+  return list.ordered ? (
+    <ol start={list.start === 1 ? undefined : list.start}>{items}</ol>
+  ) : (
+    <ul>{items}</ul>
   );
 }
 

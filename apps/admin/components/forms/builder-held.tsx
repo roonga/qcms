@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -27,6 +28,7 @@ import {
   type HeldState,
 } from "@/lib/agent/held-proposal";
 import { currentHeld, publishHeld, useHeld } from "@/lib/agent/held-store";
+import { cardMatchesHeld, heldHeadline, heldPlace } from "@/lib/agent/held-summary";
 import type { AgentCardView } from "@/lib/agent/plan-state";
 import type { BuilderEdits } from "@/lib/forms/assist-stream";
 import type { HeldCardState } from "@/lib/forms/builder-state";
@@ -44,15 +46,25 @@ const KIND_LABELS: Readonly<Record<HeldRow["kind"], MessageKey>> = {
 /** A hold the API refused carries one of these codes; anything else is a check that can pass later. */
 const HOLD_REFUSAL = /^AGENT_HOLD_/u;
 
+/** Which of the card's two ways in is waiting on the API. */
+type HeldRequest = "confirm" | "review";
+
 export interface HeldController {
   readonly held: HeldState | undefined;
   readonly rows: readonly HeldRow[];
+  /** What confirming does, in one sentence: the card's title and the minted card's too. */
+  readonly title: string;
   readonly saveable: boolean;
-  readonly saving: boolean;
+  readonly requesting: HeldRequest | undefined;
+  /** The minted card is in the conversation, so the proposal is not listed a second time. */
+  readonly cardOpen: boolean;
   readonly message: string | undefined;
   readonly notPlaced: number;
   readonly announcement: string;
-  readonly save: () => void;
+  /** The person's Confirm: asks the API for the card and runs it, with no second press. */
+  readonly confirm: () => void;
+  /** Asks the API for the card and opens it step by step; its own Confirm is what runs it. */
+  readonly review: () => void;
   readonly discard: (n: number) => void;
   readonly discardAll: () => void;
   readonly replace: (held: HeldState) => void;
@@ -75,15 +87,37 @@ function placedOutcomes(settled: AgentCardView) {
   });
 }
 
+function headline(held: HeldState, draft: DraftForm | null): string {
+  const summary = heldHeadline(held, draft);
+  if (summary.kind === "add-to-step") {
+    return tPlural("builder.held.card.place.one", "builder.held.card.place.other", summary.count, {
+      step: summary.step,
+    });
+  }
+  if (summary.kind === "add-to-steps") {
+    return tPlural(
+      "builder.held.card.placeSteps.one",
+      "builder.held.card.placeSteps.other",
+      summary.count,
+    );
+  }
+  return tPlural("builder.held.cardTitle.one", "builder.held.cardTitle.other", summary.count);
+}
+
 interface PendingLeave {
   readonly kind: HeldLeave;
   readonly href: string;
 }
 
+interface QueuedCard {
+  readonly card: HeldCard;
+  readonly confirmed: boolean;
+}
+
 /**
- * The builder's held proposal: the store bound to this user and form, Save to library and the
- * questions asked before the publish screen and on leaving. It never writes anything itself:
- * Save to library asks the API for a card, and only that card's Confirm runs.
+ * The builder's held proposal: the store bound to this user and form, its confirmation card and
+ * the questions asked before the publish screen and on leaving. It never writes anything itself:
+ * it asks the API for a card, and only that card's Confirm path runs.
  */
 export function HeldProvider({
   formId,
@@ -108,8 +142,9 @@ export function HeldProvider({
   const router = useRouter();
   const held = useHeld(heldStorageKey(userId, formId), userId);
   const presenter = useRef<CardPresenter | undefined>(undefined);
-  const waiting = useRef<HeldCard | undefined>(undefined);
-  const [saving, setSaving] = useState(false);
+  const waiting = useRef<QueuedCard | undefined>(undefined);
+  const [requesting, setRequesting] = useState<HeldRequest>();
+  const [openCard, setOpenCard] = useState<string>();
   const [message, setMessage] = useState<string>();
   const [notPlaced, setNotPlaced] = useState(0);
   const [announcement, setAnnouncement] = useState("");
@@ -120,11 +155,19 @@ export function HeldProvider({
   });
 
   const rows = useMemo(() => (held === undefined ? [] : heldRows(held, draft)), [draft, held]);
+  const title = useMemo(() => (held === undefined ? "" : headline(held, draft)), [draft, held]);
   const saveable = held !== undefined && canSave(held, draft) && card !== undefined;
+
+  const discardAll = useCallback(() => {
+    publishHeld(undefined);
+    setMessage(undefined);
+    setAnnouncement(t("builder.held.announce.discardedAll"));
+  }, []);
 
   const afterRun = useCallback(
     (heldCard: HeldCard) =>
       (settled: AgentCardView): Promise<BuilderEdits | undefined> => {
+        setOpenCard(undefined);
         const ran = ranSteps(heldCard, placedOutcomes(settled));
         const now = currentHeld();
         if (now !== undefined) publishHeld(withoutRun(now, [...ran.keys()]));
@@ -137,21 +180,29 @@ export function HeldProvider({
   );
 
   const present = useCallback(
-    (heldCard: HeldCard) => {
-      const count = heldCard.proposal.steps.length;
-      const proposal = {
-        ...heldCard.proposal,
-        title: tPlural("builder.held.cardTitle.one", "builder.held.cardTitle.other", count),
-      };
+    (queued: QueuedCard) => {
       const show = presenter.current;
       if (show === undefined) {
-        waiting.current = heldCard;
+        waiting.current = queued;
         showAssistant.current();
         return;
       }
-      show(proposal, afterRun(heldCard));
+      const now = currentHeld();
+      const proposal = {
+        ...queued.card.proposal,
+        title: now === undefined ? queued.card.proposal.title : headline(now, draft),
+      };
+      setOpenCard(proposal.proposalId);
+      show(proposal, {
+        onSettled: afterRun(queued.card),
+        onClosed: (how) => {
+          setOpenCard(undefined);
+          if (how === "cancelled") discardAll();
+        },
+        confirmed: queued.confirmed && cardMatchesHeld(queued.card, now),
+      });
     },
-    [afterRun],
+    [afterRun, discardAll, draft],
   );
 
   const bindPresenter = useCallback(
@@ -165,40 +216,45 @@ export function HeldProvider({
     [present],
   );
 
-  const save = useCallback(() => {
-    if (held === undefined || card === undefined || saving) return;
-    setSaving(true);
-    setMessage(undefined);
-    setNotPlaced(0);
-    const settle = (result: HeldCardState): void => {
-      setSaving(false);
-      if (result.status === "card") {
-        present(result.card);
-        return;
-      }
-      if (HOLD_REFUSAL.test(result.code)) {
-        const now = currentHeld();
-        if (now !== undefined) publishHeld({ ...now, refused: result.message });
-        return;
-      }
-      setMessage(result.message);
-    };
-    card(held.proposal).then(settle, () => {
-      settle({ status: "error", code: "UNREACHABLE", message: unexpected() });
-    });
-  }, [card, held, present, saving]);
+  const request = useCallback(
+    (how: HeldRequest) => {
+      if (held === undefined || card === undefined || requesting !== undefined) return;
+      setRequesting(how);
+      setMessage(undefined);
+      setNotPlaced(0);
+      const settle = (result: HeldCardState): void => {
+        setRequesting(undefined);
+        if (result.status === "card") {
+          present({ card: result.card, confirmed: how === "confirm" });
+          return;
+        }
+        if (HOLD_REFUSAL.test(result.code)) {
+          const now = currentHeld();
+          if (now !== undefined) publishHeld({ ...now, refused: result.message });
+          return;
+        }
+        setMessage(result.message);
+      };
+      card(held.proposal).then(settle, () => {
+        settle({ status: "error", code: "UNREACHABLE", message: unexpected() });
+      });
+    },
+    [card, held, present, requesting],
+  );
+
+  const confirm = useCallback(() => {
+    request("confirm");
+  }, [request]);
+
+  const review = useCallback(() => {
+    request("review");
+  }, [request]);
 
   const discard = useCallback((n: number) => {
     const now = currentHeld();
     if (now === undefined) return;
     publishHeld(discardStep(now, n));
     setAnnouncement(t("builder.held.announce.discarded"));
-  }, []);
-
-  const discardAll = useCallback(() => {
-    publishHeld(undefined);
-    setMessage(undefined);
-    setAnnouncement(t("builder.held.announce.discardedAll"));
   }, []);
 
   const replace = useCallback((next: HeldState) => {
@@ -250,16 +306,20 @@ export function HeldProvider({
     };
   }, [builderPath]);
 
+  const cardOpen = openCard !== undefined;
   const controller = useMemo<HeldController>(
     () => ({
       held,
       rows,
+      title,
       saveable,
-      saving,
+      requesting,
+      cardOpen,
       message,
       notPlaced,
       announcement,
-      save,
+      confirm,
+      review,
       discard,
       discardAll,
       replace,
@@ -270,6 +330,8 @@ export function HeldProvider({
     [
       announcement,
       bindPresenter,
+      cardOpen,
+      confirm,
       discard,
       discardAll,
       held,
@@ -278,10 +340,11 @@ export function HeldProvider({
       proposed,
       publish,
       replace,
+      requesting,
+      review,
       rows,
-      save,
       saveable,
-      saving,
+      title,
     ],
   );
 
@@ -298,7 +361,7 @@ export function HeldProvider({
           }}
           onSave={() => {
             setPending(null);
-            save();
+            review();
           }}
           onDiscard={() => {
             setPending(null);
@@ -313,10 +376,6 @@ export function HeldProvider({
       )}
     </HeldContext.Provider>
   );
-}
-
-function saveLabel(count: number): string {
-  return tPlural("builder.held.save.one", "builder.held.save.other", count);
 }
 
 function HeldLeaveDialog({
@@ -352,7 +411,7 @@ function HeldLeaveDialog({
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" size="md" isDisabled={!saveable} onPress={onSave}>
-            {saveLabel(count)}
+            {tPlural("builder.held.save.one", "builder.held.save.other", count)}
           </Button>
           {!publishing && (
             <Button variant="secondary" size="md" onPress={onKeep}>
@@ -373,119 +432,155 @@ function HeldLeaveDialog({
   );
 }
 
-/** The proposed questions as the conversation lists them, each with its own Discard. */
-export function HeldList(): ReactNode {
-  const controller = useHeldController();
-  if (controller === undefined || controller.rows.length === 0) return null;
-  const { rows, discard } = controller;
+function HeldRowItem({
+  row,
+  held,
+  draft,
+  onDiscard,
+}: {
+  readonly row: HeldRow;
+  readonly held: HeldState;
+  readonly draft: DraftForm | null;
+  readonly onDiscard: (n: number) => void;
+}) {
+  const label = row.label === "" ? row.questionId : row.label;
+  const place = heldPlace(
+    held.proposal.steps.find((step) => step.n === row.n),
+    draft,
+  );
   return (
-    <li className="qcms-assistant__turn" data-role="assistant" data-testid="qcms-builder-held">
-      <div className="qcms-builder-held">
-        <p className="qcms-builder-held__heading">
-          {tPlural("builder.held.heading.one", "builder.held.heading.other", rows.length)}
-        </p>
-        <ul className="qcms-builder-held__list" aria-label={t("builder.held.listLabel")}>
-          {rows.map((row) => {
-            const label = row.label === "" ? row.questionId : row.label;
-            return (
-              <li
-                key={row.n}
-                className="qcms-builder-held__row"
-                data-testid="qcms-builder-held-row"
-              >
-                <span className="qcms-builder-held__label">{label}</span>
-                <span className="qcms-tag qcms-tag--info">{t(KIND_LABELS[row.kind])}</span>
-                {row.type !== "" && (
-                  <span className="qcms-builder-held__type">
-                    {t(`questions.type.${row.type}` as MessageKey)}
-                  </span>
-                )}
-                {row.stepGone && (
-                  <span className="qcms-tag qcms-tag--danger">{t("builder.held.stepGone")}</span>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => {
-                    discard(row.n);
-                  }}
-                >
-                  {t("builder.held.discard")}
-                  <span className="sr-only">{`, ${t("builder.held.discardName", { label })}`}</span>
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+    <li className="qcms-builder-held__row" data-testid="qcms-builder-held-row">
+      <span className="qcms-builder-held__what">
+        <span className="qcms-builder-held__label">{label}</span>
+        <span className="qcms-builder-held__tags">
+          <span className="qcms-tag qcms-tag--info">{t(KIND_LABELS[row.kind])}</span>
+          {row.type !== "" && (
+            <span className="qcms-builder-held__type">
+              {t(`questions.type.${row.type}` as MessageKey)}
+            </span>
+          )}
+          {row.stepGone && (
+            <span className="qcms-tag qcms-tag--danger">{t("builder.held.stepGone")}</span>
+          )}
+        </span>
+        {place.kind === "step" && (
+          <span className="qcms-builder-held__type">
+            {t("builder.held.row.step", { step: place.title })}
+          </span>
+        )}
+        {place.kind === "repin" && (
+          <span className="qcms-builder-held__type">{t("builder.held.row.repin")}</span>
+        )}
+      </span>
+      <Button
+        variant="ghost"
+        size="sm"
+        onPress={() => {
+          onDiscard(row.n);
+        }}
+      >
+        {t("builder.held.discard")}
+        <span className="sr-only">{`, ${t("builder.held.discardName", { label })}`}</span>
+      </Button>
     </li>
   );
 }
 
-/** Shown above the composer while anything is proposed, so the decision is never out of sight. */
-export function SaveBar(): ReactNode {
+/**
+ * The held proposal as a card in the conversation: what confirming adds to the library and where
+ * each question goes. Confirm asks the API for the real card and runs it; Cancel discards.
+ */
+export function HeldProposalCard({ draft }: { readonly draft: DraftForm | null }): ReactNode {
   const controller = useHeldController();
+  const titleId = useId();
   if (controller === undefined) return null;
-  const { held, rows, saveable, saving, message, notPlaced, announcement } = controller;
-  const live = (
-    <p className="sr-only" aria-live="polite" data-testid="qcms-builder-held-announce">
-      {announcement}
-    </p>
-  );
-  if (held === undefined) {
-    return (
-      <>
-        {notPlaced > 0 && (
-          <p className="qcms-builder-savebar__note" data-testid="qcms-builder-not-placed">
-            {tPlural("builder.held.notPlaced.one", "builder.held.notPlaced.other", notPlaced)}
-          </p>
-        )}
-        {live}
-      </>
-    );
-  }
+  const { held, rows, saveable, requesting, message } = controller;
+  if (held === undefined || rows.length === 0 || controller.cardOpen) return null;
+  const refused = held.refused !== undefined;
   const stepGone = rows.some((row) => row.stepGone);
   return (
-    <div
-      className="qcms-builder-savebar"
-      role="region"
-      aria-label={t("builder.held.bar.label")}
-      data-testid="qcms-builder-savebar"
-    >
-      <p className="qcms-builder-savebar__text">
-        {held.refused === undefined
-          ? tPlural("builder.held.bar.one", "builder.held.bar.other", rows.length)
-          : t("builder.held.refused")}
-      </p>
-      {stepGone && held.refused === undefined && (
-        <p className="qcms-builder-savebar__note">{t("builder.held.bar.stepGone")}</p>
-      )}
-      {message !== undefined && (
-        <p className="qcms-builder-savebar__error" role="alert">
-          {message}
-        </p>
-      )}
+    <li className="qcms-assistant__turn" data-role="assistant" data-testid="qcms-builder-held">
+      <article className="qcms-acard qcms-builder-held" aria-labelledby={titleId}>
+        <header className="qcms-acard__head">
+          <h2 className="qcms-acard__title" id={titleId}>
+            {controller.title}
+          </h2>
+          {!refused && (
+            <span className="qcms-acard__state" data-s="proposed">
+              {t("agent.card.state.proposed")}
+            </span>
+          )}
+        </header>
+        <div className="qcms-builder-held__body">
+          <p className="qcms-builder-held__note" data-testid="qcms-builder-held-note">
+            {refused ? t("builder.held.refused") : t("builder.held.card.note")}
+          </p>
+          <ul className="qcms-builder-held__list" aria-label={t("builder.held.listLabel")}>
+            {rows.map((row) => (
+              <HeldRowItem
+                key={row.n}
+                row={row}
+                held={held}
+                draft={draft}
+                onDiscard={controller.discard}
+              />
+            ))}
+          </ul>
+          {stepGone && !refused && (
+            <p className="qcms-builder-held__note">{t("builder.held.bar.stepGone")}</p>
+          )}
+          {message !== undefined && (
+            <p className="qcms-builder-held__error" role="alert">
+              {message}
+            </p>
+          )}
+        </div>
+        <footer className="qcms-acard__foot">
+          {!refused && (
+            <Button
+              variant="primary"
+              size="md"
+              isDisabled={!saveable || requesting !== undefined}
+              onPress={controller.confirm}
+            >
+              {requesting === "confirm" ? t("builder.held.preparing") : t("agent.card.confirm")}
+            </Button>
+          )}
+          <Button variant="ghost" size="md" onPress={controller.discardAll}>
+            {refused ? t("builder.held.discardAll") : t("agent.card.cancel")}
+          </Button>
+          {!refused && (
+            <button
+              className="qcms-acard__link"
+              type="button"
+              data-testid="qcms-builder-held-review"
+              disabled={!saveable || requesting !== undefined}
+              onClick={controller.review}
+            >
+              {t(rows.length > 1 ? "agent.card.open" : "agent.card.openOne")}
+            </button>
+          )}
+        </footer>
+      </article>
+    </li>
+  );
+}
+
+/** What the held proposal reports once its card is gone, and its announcements. */
+export function HeldStatus(): ReactNode {
+  const controller = useHeldController();
+  if (controller === undefined) return null;
+  const { notPlaced, announcement } = controller;
+  return (
+    <>
       {notPlaced > 0 && (
-        <p className="qcms-builder-savebar__note" data-testid="qcms-builder-not-placed">
+        <p className="qcms-builder-held__note" data-testid="qcms-builder-not-placed">
           {tPlural("builder.held.notPlaced.one", "builder.held.notPlaced.other", notPlaced)}
         </p>
       )}
-      <div className="qcms-builder-savebar__actions">
-        {held.refused === undefined && (
-          <Button
-            variant="primary"
-            size="sm"
-            isDisabled={!saveable || saving}
-            onPress={controller.save}
-          >
-            {saving ? t("builder.held.preparing") : saveLabel(rows.length)}
-          </Button>
-        )}
-        <Button variant="secondary" size="sm" onPress={controller.discardAll}>
-          {t("builder.held.discardAll")}
-        </Button>
-      </div>
-      {live}
-    </div>
+      <p className="sr-only" aria-live="polite" data-testid="qcms-builder-held-announce">
+        {announcement}
+      </p>
+    </>
   );
 }

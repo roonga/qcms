@@ -27,6 +27,7 @@ import { environmentLabel, shownEnvironment } from "@/lib/environment";
 import { readMyAccess } from "@/lib/server/membership";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { formCellsHeld } from "@/lib/server/operations";
+import { responsePreviews } from "@/lib/server/response-previews";
 import { listResponses } from "@/lib/server/responses";
 import { requireAdminSession } from "@/lib/server/session";
 
@@ -176,6 +177,10 @@ export default async function FormResponsesPage({
     </Alert>
   );
 
+  const previews = responses.ok
+    ? await responsePreviews(session, formId, responses.data.responses, appLocale())
+    : {};
+
   if (!responses.ok && responses.code === "FORBIDDEN") {
     return (
       <div className="flex flex-col gap-6">
@@ -214,6 +219,7 @@ export default async function FormResponsesPage({
         formId={formId}
         environment={shown}
         page={readState(responses)}
+        previews={previews}
         versions={versions}
         filters={applied}
         hasFilters={hasFilters}

@@ -120,24 +120,6 @@ export const BUILDER_EDIT_TOOLS: Readonly<Record<string, BuilderEditOp>> = Objec
 
 export const OPEN_WIZARD_TOOL: AgentToolName = "open_publish_wizard";
 
-/**
- * The read tools the builder offers: its form, that form's versions and the library.
- * The builder reaches no response, link, webhook or erasure, and changes no release.
- */
-export const BUILDER_READ_TOOLS: readonly AgentToolName[] = Object.freeze([
-  "search_question_library",
-  "list_questions",
-  "read_question",
-  "diff_question_versions",
-  "question_recipes",
-  "validate_draft",
-  "project_draft",
-  "test_rule",
-  "read_form",
-  "list_form_versions",
-  "diff_form_versions",
-]);
-
 const BUILDER: ReadonlySet<string> = new Set<string>(AGENT_BUILDER_TOOL_NAMES);
 
 export const AGENT_READ_TOOL_NAMES: readonly AgentToolName[] = AGENT_TOOL_NAMES.filter(
@@ -433,6 +415,9 @@ const Outputs = {
     hasDraft: z.boolean(),
     latestPublishedVersion: z.number().int().nullable(),
     releasedVersion: z.number().int().nullable(),
+    // The address respondents open in production: the deployment's own portal address and the
+    // form's slug. Never a minted link, which carries a bearer token and reaches no read.
+    publicAddress: z.string().nullable(),
     closed: z.boolean(),
     challengeRequired: z.boolean(),
     stepCount: z.number().int(),
@@ -774,6 +759,41 @@ interface AgentToolDef {
   execute(input: unknown, ctx: AgentContext, state: ProposalState): Promise<unknown>;
 }
 
+const PUBLISH_FORM_KIND = "form.publish";
+
+const PUBLISH_AFTER_UNSEEN_WORK =
+  "This turn has already changed the draft or proposed new questions, and none of that is " +
+  "saved or on show yet, so the form cannot be published in the same turn. Finish without " +
+  "the publish: say the changes are applied when this turn ends and show in the preview, " +
+  "each with its own Undo, and that publishing is the next thing to ask for once they have " +
+  "looked.";
+
+/**
+ * In the builder a turn's edits and held questions carry no card, so a publish may not share
+ * their turn: the person sees them saved, in the preview, before any card can publish them.
+ */
+function publishesUnseenWork(
+  steps: readonly BuilderStep[],
+  ctx: AgentContext,
+  state: ProposalState,
+): boolean {
+  if (ctx.builder === undefined) return false;
+  if (!steps.some((step) => step.kind === PUBLISH_FORM_KIND)) return false;
+  return state.edits.length > 0 || state.held !== undefined;
+}
+
+const CHANGE_AFTER_PUBLISH_CARD =
+  "This turn has already put a publish on a card, and a change to the draft now would make " +
+  "that card stale. Make no change in this turn: the person confirms or cancels the card " +
+  "first.";
+
+/** The other order of the same rule: no draft change follows a publish card in its own turn. */
+function publishProposed(state: ProposalState): boolean {
+  return state.actionProposals.some((proposal) =>
+    proposal.steps.some((step) => step.kind === PUBLISH_FORM_KIND),
+  );
+}
+
 /**
  * Proposing executes nothing: the port validates every step, checks it against the
  * caller's grants, applies the caps and mints the token Confirm carries. A refusal returns
@@ -787,6 +807,9 @@ async function propose(
   const plan = (input ?? {}) as { title?: unknown; thenAnother?: unknown };
   const steps = stepsOf(input);
   const holds = ctx.builder?.hold !== undefined && steps.some((step) => isHeldKind(step.kind));
+  if (publishesUnseenWork(steps, ctx, state)) {
+    return { proposed: false, reason: PUBLISH_AFTER_UNSEEN_WORK };
+  }
   if (!holds && steps.some((step) => step.placement !== undefined)) {
     return {
       proposed: false,
@@ -1035,6 +1058,9 @@ async function builderEdit(
 ): Promise<Record<string, unknown>> {
   const builder = port(ctx.builder, `edit ${op}`);
   port(builder.mintEdits, `edit ${op}`);
+  if (publishProposed(state)) {
+    return { ...NOT_SAVED, accepted: false, reason: CHANGE_AFTER_PUBLISH_CARD };
+  }
   const before = state.workingDraft ?? builder.draft;
   const outcome = applyBuilderEdit(before, op, input, state.edits.length);
   if (!outcome.ok) return { ...NOT_SAVED, accepted: false, reason: outcome.reason };
@@ -1045,7 +1071,9 @@ async function builderEdit(
       accepted: false,
       reason:
         `${unsaved} is a proposed question, not yet in the question library, so no edit may ` +
-        "name it. Say that the person saves the proposed questions to the library first.",
+        "name it. A new question goes on a step through its own placement in propose_plan, " +
+        "which can name a new step. A rule that names it waits until the person has " +
+        "confirmed the card that saves it.",
     };
   }
   state.workingDraft = outcome.definition;
@@ -1107,6 +1135,9 @@ function appearanceEdit(
 ): Record<string, unknown> {
   const builder = port(ctx.builder, "edit appearance");
   port(builder.mintEdits, "edit appearance");
+  if (publishProposed(state)) {
+    return { ...NOT_SAVED, accepted: false, reason: CHANGE_AFTER_PUBLISH_CARD };
+  }
   const outcome = applyAppearanceEdit(
     state.workingAppearance ?? builder.appearance,
     input,
