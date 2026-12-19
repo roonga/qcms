@@ -188,16 +188,15 @@ export async function main(args) {
   /** @type {Map<string, string>} */
   const printed = new Map();
   for (;;) {
-    let states;
-    let anyInFlight = false;
+    let runs;
     try {
-      const runs = fetchCheckRuns(sha);
-      states = contextStates(runs);
-      anyInFlight = runs.some((run) => run.status !== "completed");
+      runs = fetchCheckRuns(sha);
     } catch (error) {
       console.error(`ci-wait: ${error instanceof Error ? error.message : String(error)}`);
       return EXIT_API_ERROR;
     }
+    const states = contextStates(runs);
+    const anyInFlight = runs.some((run) => run.status !== "completed");
     for (const state of states) {
       const line = describeState(state);
       if (printed.get(state.context) !== line) {
