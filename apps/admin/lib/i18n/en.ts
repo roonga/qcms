@@ -3853,8 +3853,7 @@ export const messages = {
   "appearance.theme": "Theme",
   "appearance.theme.deployment": "Default",
   "appearance.theme.ownColours": "Custom",
-  "appearance.theme.deployment.hint":
-    "Pick a theme to change the rest.",
+  "appearance.theme.deployment.hint": "Pick a theme to change the rest.",
   "appearance.pageTint": "Tint the background with the button colour",
   "appearance.face": "Font",
   "appearance.brandName": "Brand name (optional)",
@@ -3938,8 +3937,7 @@ export const messages = {
   "appearance.import.use": "Use this look",
   "appearance.derive.label": "From a website",
   "appearance.derive.placeholder": "https://www.example.org",
-  "appearance.derive.hint":
-    "Reads one page for its colours, heading font and logo.",
+  "appearance.derive.hint": "Reads one page for its colours, heading font and logo.",
   "appearance.derive.get": "Get theme",
   "appearance.derive.working": "Reading the site",
   "appearance.derive.found": "Colours",
@@ -4030,8 +4028,7 @@ export const messages = {
   "themes.logo.uploaded": "Logo saved to the theme.",
   "themes.logo.error.malformed": "That file could not be read. Pick the image again.",
   "themes.logo.error.empty": "That file is empty. Pick an image.",
-  "themes.logo.error.notRaster":
-    "Use a PNG, JPEG or SVG for the logo.",
+  "themes.logo.error.notRaster": "Use a PNG, JPEG or SVG for the logo.",
   "themes.logo.error.svg": "That SVG could not be drawn. Save the logo as a PNG instead.",
   "themes.logo.error.unsupported":
     "That image type is not accepted. Save the logo as a non-interlaced PNG or a JPEG.",

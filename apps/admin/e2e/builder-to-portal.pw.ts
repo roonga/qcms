@@ -79,7 +79,9 @@ test("dresses it in the drawer, publishes through the wizard and hands back to t
   await expect(surface(page).getByText(TEXT_LABEL)).toBeVisible({ timeout: 30_000 });
 
   await expect(drawer(page), "the editor is open by default at this width").toBeVisible();
-  await drawer(page).getByRole("button", { name: /^Theme: / }).click();
+  await drawer(page)
+    .getByRole("button", { name: /^Theme: / })
+    .click();
   await page.getByRole("menuitemradio", { name: "Plum" }).click();
   await drawer(page).getByRole("button", { name: "Large", exact: true }).click();
   await drawer(page).getByRole("button", { name: "Custom", exact: true }).click();

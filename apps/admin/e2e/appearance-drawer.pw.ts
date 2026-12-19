@@ -97,7 +97,9 @@ async function openDrawer(page: Page): Promise<void> {
 }
 
 async function chooseTheme(page: Page, name: string): Promise<void> {
-  await drawer(page).getByRole("button", { name: /^Theme: / }).click();
+  await drawer(page)
+    .getByRole("button", { name: /^Theme: / })
+    .click();
   await page.getByRole("menuitemradio", { name }).click();
 }
 
@@ -132,7 +134,9 @@ test("builds a draft the drawer can dress", async ({ page }) => {
   await waitForSaved(page);
 });
 
-test("a theme and a text size render at once and are kept without a save step", async ({ page }) => {
+test("a theme and a text size render at once and are kept without a save step", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   await openBuilder(page, EMAIL, totpSecret);
   await openDrawer(page);
@@ -157,9 +161,7 @@ test("a theme and a text size render at once and are kept without a save step", 
   await drawer(page).getByRole("button", { name: "Spacious", exact: true }).click();
   await expect(surface(page)).toHaveClass(/\bdensity-spacious\b/u);
 
-  await expect(page.getByTestId("qcms-appearance-status")).toHaveText(
-    t("appearance.status.saved"),
-  );
+  await expect(page.getByTestId("qcms-appearance-status")).toHaveText(t("appearance.status.saved"));
   await expect(drawer(page), "saving leaves the docked column open").toBeVisible();
 
   await page.reload();
