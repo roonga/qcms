@@ -67,6 +67,7 @@ Design comparison and e2e coverage are in "UI changes" in `PROJECT_INSTRUCTIONS.
 
 - One branch per task or issue, each in its own worktree: `feat/NNN-slug` for a numbered task, `fix/NN-slug` for an issue, `docs/slug` or `chore/slug` otherwise.
 - Small same-area issues may share one branch and PR, each closed by its own `Fixes #NN` line. Small untracked chores are batched into one PR too.
+- Batches are area-sized: CI and the merge queue cost about an hour per PR regardless of size, so fewer, larger PRs finish sooner. An item that stalls more than one fix round is cut from its batch. A large batch gets two reviewers splitting the diff.
 - Never share a worktree between sessions. Never push to `main`.
 - Never force-push any branch, `--force-with-lease` included. To take `main`, merge it in and push plainly, and only to resolve a conflict, never to catch up.
 - The pushed branch is the claim. Park unfinished work with a committed `HANDOFF.md` whose first line is `HANDOFF: AWAITING-HUMAN`, `HANDOFF: BLOCKED` or `HANDOFF: INTERRUPTED`. Nothing else freezes a live branch.
