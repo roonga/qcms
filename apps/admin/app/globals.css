@@ -4476,9 +4476,11 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   flex-direction: column;
   min-block-size: 0;
 }
-/* The content column grows to its own cap and the dock takes what is left, up to its own. */
+/* The dock asks for its own width, or for the width the content column cannot use once that
+   column is at its cap, up to a cap of its own. Its track gives it no more than the window has. */
 .qcms-shell-body {
   --main-cap: var(--container-measure-wide);
+  --shell-rail: 0px;
 }
 .qcms-shell-body:has(> #main-content.max-w-measure-prose) {
   --main-cap: var(--container-measure-prose);
@@ -4491,12 +4493,15 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-shell-body > .qcms-assistant[data-mode="dock"] {
   justify-self: end;
-  inline-size: 100%;
-  min-inline-size: var(--assistant-w);
+  inline-size: clamp(
+    var(--assistant-w),
+    100vw - var(--shell-rail) - var(--main-cap),
+    max(var(--assistant-w), 45rem)
+  );
 }
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
   display: grid;
-  grid-template-columns: minmax(var(--bp-compact), var(--main-cap)) minmax(auto, 1fr);
+  grid-template-columns: minmax(var(--bp-compact), 1fr) minmax(0, auto);
 }
 /* Without a rail the breadcrumb and the content share the first track, so the dock keeps the second. */
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])):not(:has(> .qcms-rail)) {
@@ -4515,46 +4520,38 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   grid-row: 1 / span 2;
 }
 @variant sidebar {
+  .qcms-shell-body:has(> .qcms-rail) {
+    --shell-rail: var(--admin-rail-w);
+  }
+  :root[data-sidebar="hidden"] .qcms-shell-body:has(> .qcms-rail) {
+    --shell-rail: var(--admin-rail-collapsed-w);
+  }
+  :root[data-sidebar-hold="hidden"] .qcms-shell-body:has(> .qcms-rail) {
+    --shell-rail: 0px;
+  }
   /* The rail takes what the content column and the dock leave it, down to nothing. The hold that
      takes its track away below the wide layouts is a client effect, so a paint with the dock
      already open would otherwise keep a track there is no room for. */
   .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
     grid-template-columns:
       minmax(0, var(--admin-rail-w))
-      minmax(var(--bp-compact), var(--main-cap))
-      minmax(auto, 1fr);
+      minmax(var(--bp-compact), 1fr)
+      minmax(0, auto);
   }
   :root[data-sidebar="hidden"]
     .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
     grid-template-columns:
       minmax(0, var(--admin-rail-collapsed-w))
-      minmax(var(--bp-compact), var(--main-cap))
-      minmax(auto, 1fr);
+      minmax(var(--bp-compact), 1fr)
+      minmax(0, auto);
   }
   :root[data-sidebar-hold="hidden"]
     .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
-    grid-template-columns: 0 minmax(var(--bp-compact), var(--main-cap)) minmax(auto, 1fr);
+    grid-template-columns: 0 minmax(var(--bp-compact), 1fr) minmax(0, auto);
   }
   .qcms-shell-body:has(> .qcms-rail) > .qcms-assistant[data-mode="dock"] {
     grid-column: 3;
     grid-row: 1 / span 2;
-  }
-}
-/* From the width where nothing holds the rail, its track is fixed: a shrinkable one would share the
-   spare width with the content column and leave the rail part drawn. */
-@media (width >= 80rem) {
-  .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
-    grid-template-columns:
-      var(--admin-rail-w)
-      minmax(var(--bp-compact), var(--main-cap))
-      minmax(auto, 1fr);
-  }
-  :root[data-sidebar="hidden"]
-    .qcms-shell-body:has(> .qcms-rail):has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
-    grid-template-columns:
-      var(--admin-rail-collapsed-w)
-      minmax(var(--bp-compact), var(--main-cap))
-      minmax(auto, 1fr);
   }
 }
 /* Remove the grid item's automatic content minimum so wide tables scroll inside their box rather than
@@ -4562,10 +4559,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])) > #main-content {
   min-inline-size: 0;
 }
-/* The dock fills the track the content column leaves it, so its own width can never overflow. */
+/* The dock never outgrows the track the content column leaves it, so its width cannot overflow. */
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden]))
   > .qcms-assistant[data-mode="dock"] {
-  max-inline-size: min(100%, max(var(--assistant-w), 45rem));
+  max-inline-size: 100%;
 }
 .qcms-assistant[data-mode="expanded"],
 .qcms-assistant[data-mode="sheet"] {
@@ -5259,6 +5256,8 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   color: var(--color-text-muted);
 }
 .qcms-acard__link {
+  display: inline-flex;
+  align-items: center;
   min-block-size: 24px;
   border: 0;
   background: none;
