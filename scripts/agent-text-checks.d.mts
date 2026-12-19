@@ -10,6 +10,7 @@ export interface TextHit {
 }
 
 export declare const PROMPT_AVOID_WORDS: readonly string[];
+export declare const SELF_CLAIM_VERBS: readonly string[];
 export declare const PROMPT_SOURCE: string;
 export declare const REVIEW_ONLY_TERMS: readonly string[];
 export declare const FORBIDDEN_TERMS: readonly string[];

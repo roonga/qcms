@@ -460,4 +460,31 @@ describe("the propose tool's step references", () => {
     });
     expect(seen).toEqual([]);
   });
+
+  it("refuses an argument named twice in references, by name", async () => {
+    const { ctx, seen } = proposeContext();
+    const result = await runAgentTool(
+      "propose_plan",
+      {
+        steps: [
+          { kind: "form.publish", args: { formId: "frm_a", environment: "test" } },
+          {
+            kind: "form.release",
+            args: { formId: "frm_a", environment: "prod" },
+            references: [
+              { argument: "version", fromStep: 0, field: "version" },
+              { argument: "version", fromStep: 0, field: "version" },
+            ],
+          },
+        ],
+      },
+      ctx,
+      createProposalState(),
+    );
+    expect(result).toEqual({
+      proposed: false,
+      reason: 'Step 2 names "version" in references more than once.',
+    });
+    expect(seen).toEqual([]);
+  });
 });

@@ -882,7 +882,14 @@ function stepsOf(
   for (const [index, entry] of steps.entries()) {
     const { references = [], ...step } = BuilderStep.parse(entry);
     const args: Record<string, unknown> = { ...step.args };
+    const referenced = new Set<string>();
     for (const { argument, fromStep, field } of references) {
+      if (referenced.has(argument)) {
+        return {
+          reason: `Step ${String(index + 1)} names "${argument}" in references more than once.`,
+        };
+      }
+      referenced.add(argument);
       if (argument in args) {
         return {
           reason:

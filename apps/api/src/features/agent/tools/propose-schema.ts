@@ -29,31 +29,34 @@ function environmentMember(
   return z.enum([...environments] as [string, ...string[]]);
 }
 
+/** The arguments an earlier step's result can supply, so `references` may stand in for one. */
+const REFERENCEABLE_ARGUMENTS: ReadonlySet<string> = new Set(["formId", "version", "questionId"]);
+
 /**
- * One kind's arguments as the model is shown them. Every member is optional here because a
- * step's `references` may supply one; the kind's own schema checks the folded step, and the
- * step's description names the required members.
+ * One kind's arguments as the model is shown them. A referenceable member is optional here, and
+ * the kind's own schema checks the folded step; every other member keeps its own `required`.
  */
 function advertisedArgs(def: ActionKindDef, environments: readonly string[]): z.ZodType {
   const members: Record<string, z.ZodType> = {};
   for (const [name, member] of Object.entries(argumentMembers(def))) {
     const narrowed = environmentMember(def, name, environments) ?? member;
-    members[name] = isOptional(narrowed) ? narrowed : narrowed.optional();
+    const loosened = REFERENCEABLE_ARGUMENTS.has(name) && !isOptional(narrowed);
+    members[name] = loosened ? narrowed.optional() : narrowed;
   }
   return z.strictObject(members);
 }
 
-function requiredArguments(def: ActionKindDef): readonly string[] {
+function referenceableRequired(def: ActionKindDef): readonly string[] {
   return Object.entries(argumentMembers(def))
-    .filter(([, member]) => !isOptional(member))
+    .filter(([name, member]) => REFERENCEABLE_ARGUMENTS.has(name) && !isOptional(member))
     .map(([name]) => name);
 }
 
 function stepDescription(def: ActionKindDef): string {
-  const required = requiredArguments(def);
+  const required = referenceableRequired(def);
   return required.length === 0
     ? def.description
-    : `${def.description} Required arguments: ${required.join(", ")}.`;
+    : `${def.description} Required, in args or references: ${required.join(", ")}.`;
 }
 
 // Registered once, so every kind's `references` is one `$ref` in the advertised document.

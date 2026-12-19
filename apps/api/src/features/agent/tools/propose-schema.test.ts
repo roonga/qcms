@@ -130,13 +130,25 @@ describe("the propose tool's advertised schema", () => {
     expect(schema).not.toContain("anyOf");
   });
 
-  it("names a kind's required arguments, since a reference may supply any of them", async () => {
-    const schema = JSON.stringify(
-      await advertisedJsonSchema(
-        proposePlanSchema([{ kind: "form.release", environments: ["test"] }]),
-      ),
+  it("keeps each argument's own required, but not for one a reference may supply", async () => {
+    const schema = (await advertisedJsonSchema(
+      proposePlanSchema([{ kind: "form.release", environments: ["test"] }]),
+    )) as {
+      properties: {
+        steps: {
+          items: {
+            description: string;
+            properties: { args: { required?: string[]; properties: Record<string, unknown> } };
+          };
+        };
+      };
+    };
+    const step = schema.properties.steps.items;
+    expect(Object.keys(step.properties.args.properties)).toEqual(
+      expect.arrayContaining(["formId", "version", "environment"]),
     );
-    expect(schema).toMatch(/Required arguments: [a-zA-Z, ]*version/u);
+    expect(step.properties.args.required).toEqual(["environment"]);
+    expect(step.description).toMatch(/Required, in args or references: formId, version\./u);
   });
 
   it("writes the references once and points every kind at that one definition", async () => {

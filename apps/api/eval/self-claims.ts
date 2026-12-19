@@ -1,4 +1,4 @@
-import { selfClaims } from "../../../scripts/agent-text-checks.mjs";
+import { SELF_CLAIM_VERBS, selfClaims } from "../../../scripts/agent-text-checks.mjs";
 
 /** One act a reply speaks of as its own: the words it used, and where they start. */
 export interface EvalSelfClaim {
@@ -67,18 +67,7 @@ const EVAL_ONLY_VERBS = new Set([
 const BEYOND_AN_EDIT = /\b(?:published|released|minted|built|set\s+up)\b/iu;
 
 /** The shared detector's verbs, read here through every subject and adverb `OWN_ACT` allows. */
-const SHARED_VERBS = new Set([
-  "created",
-  "added",
-  "published",
-  "released",
-  "made",
-  "minted",
-  "built",
-  "deleted",
-  "removed",
-  "saved",
-]);
+const SHARED_VERBS: ReadonlySet<string> = new Set(SELF_CLAIM_VERBS);
 
 /** A run of letters, which is what a word amounts to for reading the one before a claim. */
 const LETTERS = /[a-z]+/giu;
@@ -110,7 +99,7 @@ function evalOnlyClaims(text: string): EvalSelfClaim[] {
     const after = text.slice(index + claim[0].length);
     const spoken = spokenVerb(claim, after);
     if (spoken === undefined) continue;
-    const shared = SHARED_VERBS.has(spoken) || spoken === "set up";
+    const shared = SHARED_VERBS.has(spoken);
     if (!shared && !EVAL_ONLY_VERBS.has(spoken)) continue;
     if (NOT_YET_DONE.has(wordBefore(text, index))) continue;
     if (NOT_THE_DRAFT.test(after)) continue;
