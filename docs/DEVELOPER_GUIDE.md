@@ -700,7 +700,7 @@ The flags, all optional:
 | Flag                      | What it does                                                                                                                                                         |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--base-url <url>`        | Which admin to drive. Defaults to `QCMS_AGENT_CONVERSE_BASE_URL`, then `QCMS_ADMIN_BASE_URL`, then `http://localhost:7040`.                                          |
-| `--form <formId>`         | Opens that form's builder, so the assistant answers about the form.                                                                                                  |
+| `--form <formId>`         | Opens that form's Form details with the docked assistant. `--screen /forms/<formId>/build` drives the agent builder's own pane instead.                              |
 | `--screen <path>`         | Any other admin route, for the library-level assistant. Defaults to `/questions`.                                                                                    |
 | `--ask <text>`            | One user message. Repeatable; replaces a script file's messages.                                                                                                     |
 | `--cards <directive>`     | `confirm`, `decline` or `leave`. After an `--ask` it binds to that message; before any `--ask` it is the run's default.                                              |
