@@ -70,15 +70,15 @@ describe("the builder's heading row", () => {
     expect(screen.getByRole("link", { name: "Open preview" }).getAttribute("href")).toBe(
       "/forms/frm_a/preview",
     );
-    expect(screen.getByRole("link", { name: "Publish" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: t("forms.versions.publishEntry") }).getAttribute("href")).toBe(
       "/forms/frm_a/publish?returnTo=%2Fforms%2Ffrm_a%2Fbuild",
     );
   });
 
   it("offers Publish to a Publish forms holder only", () => {
     render(shell({ canPublish: false }));
-    expect(screen.queryByRole("link", { name: "Publish" })).toBeNull();
-    const publish = screen.getByRole("button", { name: "Publish" });
+    expect(screen.queryByRole("link", { name: t("forms.versions.publishEntry") })).toBeNull();
+    const publish = screen.getByRole("button", { name: t("forms.versions.publishEntry") });
     expect(publish.getAttribute("aria-disabled")).toBe("true");
     expect(publish.getAttribute("aria-describedby")).toBe(
       screen.getByTestId("qcms-builder-publish-reason").id,
@@ -88,7 +88,7 @@ describe("the builder's heading row", () => {
   it("keeps every action off until a new form exists", () => {
     render(shell({ formId: null, name: "New form", canPublish: false }));
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-    for (const name of ["Open preview", "Publish"]) {
+    for (const name of ["Open preview", t("forms.versions.publishEntry")]) {
       const action = screen.getByRole("button", { name });
       expect(action.getAttribute("aria-disabled")).toBe("true");
       expect(action.getAttribute("title")).toBe(t("builder.notYetCreated"));

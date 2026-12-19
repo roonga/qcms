@@ -1,8 +1,8 @@
-import { mayBuildForm } from "@/lib/forms/build-access";
-import type { FormDetail } from "@/lib/forms/types";
-import { builderPath } from "@/lib/shell/modes";
+import { mayBuildForm } from "../forms/build-access.ts";
+import type { FormDetail } from "../forms/types.ts";
+import { builderPath } from "../shell/modes.ts";
 
-import { agentAuthoringEnabled } from "./agent";
+import { agentAuthoringEnabled } from "./agent.ts";
 
 /** The agent builder's address for a form's own screens, where the caller may build it there. */
 export function builderHrefFor(
