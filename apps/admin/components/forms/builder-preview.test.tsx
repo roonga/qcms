@@ -92,33 +92,6 @@ async function handOff(): Promise<void> {
   await userEvent.click(screen.getByRole("button", { name: "hand off" }));
 }
 
-describe("the builder preview's spoken status", () => {
-  it("speaks a second identical save again, as a new line in the live region", async () => {
-    const user = userEvent.setup();
-    render(host());
-    const saved = t("appearance.saved");
-
-    async function save(): Promise<void> {
-      await user.click(screen.getByRole("button", { name: t("appearance.drawer.open") }));
-      await user.click(await screen.findByTestId("qcms-appearance-done"));
-      await waitFor(() => {
-        expect(
-          screen.getByTestId("qcms-builder-preview-pane").hasAttribute("data-appearance-overlay"),
-        ).toBe(false);
-      });
-    }
-
-    await save();
-    const first = screen.getByText(saved);
-    await save();
-
-    await waitFor(() => {
-      expect(screen.getByText(saved)).not.toBe(first);
-    });
-    expect(first.isConnected).toBe(false);
-  });
-});
-
 describe("a confirmed derive card handed to the builder preview", () => {
   it("opens the drawer on the address and reads the website with the flag on", async () => {
     const deriveTheme = vi.fn<(url: string) => Promise<DeriveThemeState>>(() =>

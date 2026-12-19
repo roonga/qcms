@@ -177,6 +177,8 @@ vi.mock("./forms/actions", () => ({
   heldCardAction: () => Promise.resolve({ status: "error", code: "", message: "" }),
   previewDraftAction: () => Promise.resolve({ status: "idle" }),
   saveAppearanceAction: () => Promise.resolve({ status: "saved" }),
+  uploadFormLogoAction: () =>
+    Promise.resolve({ status: "error", code: "INVALID_LOGO", message: "" }),
   deriveWorkspaceThemeAction: () =>
     Promise.resolve({ status: "error", code: "THEME_DERIVE_REFUSED", message: "" }),
   themePaletteAction: () =>

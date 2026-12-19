@@ -84,7 +84,6 @@ test("dresses it in the drawer, publishes through the wizard and hands back to t
     .click();
   await page.getByRole("menuitemradio", { name: "Plum" }).click();
   await drawer(page).getByRole("button", { name: "Large", exact: true }).click();
-  await drawer(page).getByRole("button", { name: "Custom", exact: true }).click();
   await expect(page.getByTestId("qcms-appearance-text-size")).toHaveValue(String(TEXT_BASE_PX));
   await expect(page.getByTestId("qcms-appearance-status")).toHaveText("Saved to the draft.");
 

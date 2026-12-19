@@ -151,7 +151,7 @@ test("a theme and a text size render at once and are kept without a save step", 
     "aria-pressed",
     "true",
   );
-  await expect(page.getByTestId("qcms-appearance-text-size")).toHaveCount(0);
+  await expect(page.getByTestId("qcms-appearance-text-size")).toHaveValue("20");
   await page.emulateMedia({ forcedColors: "active" });
   await expect(
     drawer(page).getByRole("button", { name: "Large", exact: true }),
@@ -195,7 +195,6 @@ test("a locked workspace disables the drawer and attempts no save", async ({ pag
     drawer(page).getByLabel("Theme", { exact: true }),
     drawer(page).getByLabel("Font", { exact: true }),
     drawer(page).getByRole("button", { name: "Medium", exact: true }),
-    drawer(page).getByRole("button", { name: "Custom", exact: true }),
     drawer(page).getByRole("button", { name: "Spacious", exact: true }),
     drawer(page).getByRole("button", { name: "Rounded", exact: true }),
     drawer(page).getByRole("button", { name: "None", exact: true }),

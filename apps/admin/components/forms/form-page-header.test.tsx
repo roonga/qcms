@@ -8,15 +8,15 @@ describe("a form screen's heading row", () => {
     ["rules", "/forms/frm_one/rules"],
     ["preview", "/forms/frm_one/preview"],
     ["versions", "/forms/frm_one/versions"],
-  ] as const)("offers the two-way switch on %s, current on Edit by hand", (section, here) => {
+  ] as const)("offers the two-way switch on %s, current on Editor", (section, here) => {
     render(
       <FormPageHeader formId="frm_one" section={section} builderHref="/forms/frm_one/build" />,
     );
     const modes = within(screen.getByRole("navigation", { name: "How to edit this form" }));
-    const hand = modes.getByRole("link", { name: "Edit by hand" });
+    const hand = modes.getByRole("link", { name: "Editor" });
     expect(hand.getAttribute("href")).toBe(here);
     expect(hand.getAttribute("aria-current")).toBe("page");
-    expect(modes.getByRole("link", { name: "Agent builder" }).getAttribute("href")).toBe(
+    expect(modes.getByRole("link", { name: "Assistant" }).getAttribute("href")).toBe(
       "/forms/frm_one/build",
     );
   });

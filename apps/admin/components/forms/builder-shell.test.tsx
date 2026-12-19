@@ -65,11 +65,8 @@ function shell(props: Partial<Parameters<typeof BuilderShell>[0]> = {}) {
 }
 
 describe("the builder's heading row", () => {
-  it("holds Open preview and Publish, each named by what it shows", () => {
+  it("holds Publish, named by what it shows", () => {
     render(shell());
-    expect(screen.getByRole("link", { name: "Open preview" }).getAttribute("href")).toBe(
-      "/forms/frm_a/preview",
-    );
     expect(
       screen.getByRole("link", { name: t("forms.versions.publishEntry") }).getAttribute("href"),
     ).toBe("/forms/frm_a/publish?returnTo=%2Fforms%2Ffrm_a%2Fbuild");
@@ -88,7 +85,7 @@ describe("the builder's heading row", () => {
   it("keeps every action off until a new form exists", () => {
     render(shell({ formId: null, name: "New form", canPublish: false }));
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-    for (const name of ["Open preview", t("forms.versions.publishEntry")]) {
+    for (const name of [t("forms.versions.publishEntry")]) {
       const action = screen.getByRole("button", { name });
       expect(action.getAttribute("aria-disabled")).toBe("true");
       expect(action.getAttribute("title")).toBe(t("builder.notYetCreated"));

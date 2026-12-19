@@ -116,9 +116,9 @@ describe("the builder's top bar group", () => {
     expect(screen.getByRole("group", { name: t("shell.mode.builder.name") })).toBeTruthy();
     expect(screen.queryByTestId("qcms-workspace-switcher")).toBeNull();
     expect(screen.queryByTestId("qcms-tools-stub")).toBeNull();
-    const tools = view.container.querySelector(".qcms-topbar__tools");
-    expect(tools?.id).toBe(BUILDER_ACTIONS_SLOT_ID);
-    expect(tools?.childElementCount).toBe(0);
+    const slot = view.container.querySelector(`.qcms-topbar__tools > #${BUILDER_ACTIONS_SLOT_ID}`);
+    expect(slot).not.toBeNull();
+    expect(slot?.childElementCount).toBe(0);
   });
 
   it("names a new form and goes by hand to the New form screen", () => {

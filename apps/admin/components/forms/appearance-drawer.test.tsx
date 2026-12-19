@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   appearanceFromTheme,
   shippedThemeKey,
-  themeSwatch,
   type DerivedTheme,
   type ThemeOption,
   type ThemeSeed,
@@ -93,8 +92,13 @@ function picker(name: string): HTMLSelectElement {
   return screen.getByRole<HTMLSelectElement>("combobox", { name });
 }
 
-function tint(): HTMLInputElement {
-  return screen.getByRole<HTMLInputElement>("checkbox", { name: /Tint the page background/u });
+async function chooseTheme(name: string): Promise<void> {
+  await userEvent.click(screen.getByRole("button", { name: /^Theme: / }));
+  await userEvent.click(await screen.findByRole("menuitemradio", { name }));
+}
+
+async function openImport(): Promise<void> {
+  await userEvent.click(screen.getByTestId("qcms-appearance-import-open"));
 }
 
 function drawer(
@@ -213,7 +217,7 @@ function HandOffHost({
 }
 
 function address(): HTMLInputElement {
-  return screen.getByRole<HTMLInputElement>("textbox", { name: "Website address" });
+  return screen.getByRole<HTMLInputElement>("textbox", { name: "From a website" });
 }
 
 function getTheme(): HTMLButtonElement {
@@ -224,7 +228,7 @@ describe("choosing a theme", () => {
   it("reports the chosen theme's palettes for the preview to render", async () => {
     const onPreview = vi.fn();
     render(drawer(null, { onPreview }));
-    await userEvent.selectOptions(picker("Theme"), PLUM.key);
+    await chooseTheme("Plum");
     expect(onPreview).toHaveBeenCalledTimes(1);
     expect(onPreview.mock.calls[0]?.[0]).toMatchObject({ palettes: PLUM.palettes });
   });
@@ -232,8 +236,7 @@ describe("choosing a theme", () => {
   it("leaves every other axis off while the form has no appearance to sit on", () => {
     render(drawer(null));
     expect(isOff(screen.getByRole("button", { name: "Medium" }))).toBe(true);
-    expect(isOff(picker("Face"))).toBe(true);
-    expect(screen.queryByRole("checkbox", { name: /Tint the page background/u })).toBeNull();
+    expect(isOff(picker("Font"))).toBe(true);
   });
 });
 
@@ -244,9 +247,10 @@ describe("text size", () => {
       "true",
     );
     rerender(drawer({ ...APPLIED, textSize: 21 }));
-    expect(screen.getByRole("button", { name: "Custom" }).getAttribute("aria-pressed")).toBe(
-      "true",
+    expect(screen.getByRole("button", { name: "Medium" }).getAttribute("aria-pressed")).toBe(
+      "false",
     );
+    expect(screen.getByTestId<HTMLInputElement>("qcms-appearance-text-size").value).toBe("21");
   });
 
   it("writes a preset's number into the field", async () => {
@@ -259,19 +263,18 @@ describe("text size", () => {
   it("refuses a value under the floor and keeps the last valid one applied", async () => {
     const onPreview = vi.fn();
     render(drawer(APPLIED, { onPreview }));
-    await userEvent.click(screen.getByRole("button", { name: "Custom" }));
     const field = screen.getByTestId("qcms-appearance-text-size");
     await userEvent.clear(field);
     await userEvent.type(field, "9");
     expect(screen.getByRole("alert").textContent).toContain("16 px is the smallest");
     expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(isOff(screen.getByTestId("qcms-appearance-done"))).toBe(true);
     expect(onPreview).not.toHaveBeenCalled();
   });
 
-  it("notes the scale at which the respondent's size reaches the cap", () => {
+  it("notes the scale at which the respondent's size reaches the cap", async () => {
     render(drawer({ ...APPLIED, textSize: 22 }));
-    expect(screen.getByTestId("qcms-appearance-cap").textContent).toContain("150%");
+    await userEvent.hover(screen.getByRole("button", { name: /Text size/u }));
+    expect((await screen.findAllByText(/150%/u)).length).toBeGreaterThan(0);
   });
 });
 
@@ -283,21 +286,18 @@ describe("a locked workspace", () => {
     expect(reason.textContent).toContain("A Workspace administrator can unlock it in Settings.");
     const controls: Element[] = [
       picker("Theme"),
-      picker("Face"),
-      tint(),
-      ...["Medium", "Custom", "Spacious", "Rounded", "None"].map((name) =>
+      picker("Font"),
+      ...["Medium", "Spacious", "Rounded", "None"].map((name) =>
         screen.getByRole("button", { name }),
       ),
-      screen.getByTestId("qcms-appearance-done"),
+      screen.getByTestId("qcms-appearance-text-size"),
     ];
-    expect(screen.queryByTestId("qcms-appearance-text-size")).toBeNull();
-    expect(screen.queryByTestId("qcms-appearance-discard")).toBeNull();
     for (const control of controls) {
       expect(isOff(control), control.id).toBe(true);
-      expect(control.getAttribute("aria-describedby"), control.id).toBe(reason.id);
+      expect(control.getAttribute("aria-describedby"), control.id).toContain(reason.id);
     }
-    const save = screen.getByTestId("qcms-appearance-done");
-    await userEvent.click(save);
+    await userEvent.click(screen.getByRole("button", { name: "Medium" }));
+    await new Promise((resolve) => setTimeout(resolve, 700));
     expect(onSave).not.toHaveBeenCalled();
   });
 });
@@ -320,9 +320,10 @@ describe("saving", () => {
         ],
       }),
     );
-    render(drawer(APPLIED, { onSave }));
-    await userEvent.click(screen.getByTestId("qcms-appearance-done"));
-    expect(onSave).toHaveBeenCalledWith(APPLIED);
+    render(drawer(APPLIED, { onSave, dirty: true }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(APPLIED);
+    });
     const refusal = await screen.findByTestId("qcms-appearance-save-error");
     expect(refusal.textContent).toContain(
       t("appearance.contrastFailure", {
@@ -335,30 +336,19 @@ describe("saving", () => {
     );
   });
 
-  it("closes once the save lands, and stays open on a refusal", async () => {
-    const onClose = vi.fn();
-    render(drawer(APPLIED, { onClose }));
-    await userEvent.click(screen.getByTestId("qcms-appearance-done"));
+  it("saves a look the preview holds on its own, and says so", async () => {
+    const onSave = vi.fn(() => Promise.resolve(SAVED));
+    render(drawer(APPLIED, { onSave, dirty: true }));
     await waitFor(() => {
-      expect(onClose).toHaveBeenCalled();
+      expect(onSave).toHaveBeenCalledTimes(1);
     });
+  });
 
-    const refused = vi.fn();
-    render(
-      drawer(APPLIED, {
-        onClose: refused,
-        onSave: () =>
-          Promise.resolve<SaveAppearanceState>({
-            status: "error",
-            code: "APPEARANCE_CONTRAST",
-            message: "Some colour pairs do not reach their minimum contrast.",
-            failures: [],
-          }),
-      }),
-    );
-    await userEvent.click(screen.getAllByTestId("qcms-appearance-done")[1] as HTMLElement);
-    await screen.findAllByTestId("qcms-appearance-save-error");
-    expect(refused).not.toHaveBeenCalled();
+  it("saves nothing while the preview holds only what is stored", async () => {
+    const onSave = vi.fn(() => Promise.resolve(SAVED));
+    render(drawer(APPLIED, { onSave, dirty: false }));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it("closes on Escape", async () => {
@@ -372,6 +362,7 @@ describe("saving", () => {
 describe("reading a theme from a website", () => {
   it("offers Get theme only for a full https address", async () => {
     render(drawer(APPLIED));
+    await openImport();
     expect(isOff(getTheme())).toBe(true);
     await userEvent.type(address(), "example.org");
     expect(isOff(getTheme())).toBe(true);
@@ -386,6 +377,7 @@ describe("reading a theme from a website", () => {
   it("derives the address typed here, and nothing else", async () => {
     const onDerive = vi.fn<(url: string) => Promise<DeriveThemeState>>(() => Promise.resolve(READ));
     render(drawer(APPLIED, { onDerive }));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     expect(onDerive.mock.calls).toStrictEqual([["https://www.example.org/"]]);
@@ -394,62 +386,57 @@ describe("reading a theme from a website", () => {
   it("previews the look it answered and reports what it kept", async () => {
     const onPreview = vi.fn();
     render(drawer(APPLIED, { onPreview }));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
-    expect(await screen.findByTestId("qcms-appearance-derive-values")).toBeTruthy();
+    expect(await screen.findByTestId("qcms-appearance-derive-candidates")).toBeTruthy();
     expect(onPreview.mock.calls.at(-1)?.[0]).toMatchObject({
       palettes: DERIVED.palettes,
       face: "lexend",
       pageTint: true,
       logo: DERIVED.logoKey,
     });
-    expect(screen.getByText(/Nothing from the site is stored/u)).toBeTruthy();
   });
 
   it("names every colour it moved to keep the look readable", async () => {
     render(drawer(APPLIED));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     const report = await screen.findByTestId("qcms-appearance-derive-corrections");
-    expect(report.textContent).toContain("2 colours were moved");
+    expect(report.textContent).toContain("One colour was moved");
     expect(report.textContent).toContain(`${SITE_COLOUR} became ${DARKER} in Light mode`);
     expect(report.textContent).toContain("The page tint was left off");
   });
 
-  it("shows a swatch beside every colour, with the hex text kept", async () => {
+  it("shows a swatch beside each colour it moved, with the hex text kept", async () => {
     render(drawer(APPLIED));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
-    const values = await screen.findByTestId("qcms-appearance-derive-values");
-    const [accent] = themeSwatch(DERIVED.palettes);
-    const valueSwatches = within(values).getAllByTestId("qcms-appearance-derive-swatch");
-    expect(valueSwatches).toHaveLength(3);
-    expect((valueSwatches[0] as HTMLElement).style.backgroundColor).not.toBe("");
-    expect(valueSwatches.every((swatch) => swatch.getAttribute("aria-hidden") === "true")).toBe(
-      true,
-    );
-    expect(values.textContent).toContain(accent);
-
-    const report = screen.getByTestId("qcms-appearance-derive-corrections");
+    const report = await screen.findByTestId("qcms-appearance-derive-corrections");
     const items = within(report).getAllByRole("listitem");
-    expect(items).toHaveLength(2);
+    expect(items).toHaveLength(1);
     const first = items[0] as HTMLElement;
     const pair = within(first).getAllByTestId("qcms-appearance-derive-swatch");
     expect(pair).toHaveLength(2);
-    expect(first.textContent).toBe(`${SITE_COLOUR} became ${DARKER} in Light mode.`);
+    expect(first.textContent).toBe(`Main buttons: ${SITE_COLOUR} became ${DARKER} in Light mode.`);
     const [before, after] = pair as [HTMLElement, HTMLElement];
     expect(before.nextSibling?.textContent).toBe(SITE_COLOUR);
     expect(after.nextSibling?.textContent).toBe(DARKER);
     expect(before.style.backgroundColor).not.toBe(after.style.backgroundColor);
+    expect(pair.every((swatch) => swatch.getAttribute("aria-hidden") === "true")).toBe(true);
   });
 
   it("marks the derived look Not saved until it is kept as a workspace theme", async () => {
     render(drawer(APPLIED));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
-    expect((await screen.findByRole("combobox", { name: "Theme" })).textContent).toContain(
-      "Not saved",
-    );
+    await userEvent.click(await screen.findByTestId("qcms-appearance-import-use"));
+    await waitFor(() => {
+      expect(screen.getByTestId("qcms-appearance-theme-menu").textContent).toContain("Not saved");
+    });
     expect(screen.getByTestId("qcms-appearance-unsaved")).toBeTruthy();
   });
 
@@ -458,8 +445,10 @@ describe("reading a theme from a website", () => {
       (name: string, look: Appearance, host: string | null) => Promise<CreateThemeState>
     >(() => Promise.resolve(KEPT));
     render(drawer(APPLIED, { onCreateTheme }));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
+    await userEvent.click(await screen.findByTestId("qcms-appearance-import-use"));
     await userEvent.click(await screen.findByTestId("qcms-appearance-theme-save"));
     await userEvent.type(screen.getByTestId("qcms-appearance-theme-name"), "Example");
     await userEvent.click(screen.getByTestId("qcms-appearance-theme-save"));
@@ -473,16 +462,18 @@ describe("reading a theme from a website", () => {
     const onPreview = vi.fn();
     const onDeriveDropped = vi.fn();
     render(drawer(APPLIED, { onPreview, onDeriveDropped }));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     await userEvent.click(await screen.findByTestId("qcms-appearance-derive-cancel"));
     expect(onPreview.mock.calls.at(-1)?.[0]).toStrictEqual(APPLIED);
-    expect(screen.queryByTestId("qcms-appearance-derive-values")).toBeNull();
+    expect(screen.queryByTestId("qcms-appearance-derive-candidates")).toBeNull();
     expect(onDeriveDropped).toHaveBeenCalledTimes(1);
   });
 
   it("offers the accents the site gave, with the top pick taken", async () => {
     render(drawer(APPLIED));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     const offered = await screen.findByTestId("qcms-appearance-derive-candidates");
@@ -501,6 +492,7 @@ describe("reading a theme from a website", () => {
     const onPreview = vi.fn();
     const onSave = vi.fn(() => Promise.resolve(SAVED));
     render(drawer(APPLIED, { onPalette, onPreview, onSave }));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     const offered = await screen.findByTestId("qcms-appearance-derive-candidates");
@@ -518,13 +510,10 @@ describe("reading a theme from a website", () => {
       Promise.resolve(palette(DARKER)),
     );
     render(drawer(APPLIED, { onPalette }));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
-    const adjust = await screen.findByTestId("qcms-appearance-derive-adjust");
-    expect(adjust.getAttribute("aria-expanded")).toBe("false");
-    await userEvent.click(adjust);
-    expect(adjust.getAttribute("aria-expanded")).toBe("true");
-
+    await screen.findByTestId("qcms-appearance-derive-adjusting");
     const hex = screen.getByTestId<HTMLInputElement>("qcms-appearance-derive-accent-hex");
     const picker_ = screen.getByTestId<HTMLInputElement>("qcms-appearance-derive-accent-picker");
     expect(hex.value.toLowerCase()).toBe(picker_.value.toLowerCase());
@@ -534,8 +523,8 @@ describe("reading a theme from a website", () => {
       expect(onPalette).toHaveBeenCalled();
     });
     expect(onPalette.mock.calls.at(-1)?.[0]).toMatchObject({ primary: DARKER.toLowerCase() });
-    expect(screen.getByLabelText("Page as hex")).toBeTruthy();
-    expect(screen.getByLabelText("Text as hex")).toBeTruthy();
+    expect(screen.getByTestId("qcms-appearance-derive-page-hex")).toBeTruthy();
+    expect(screen.getByTestId("qcms-appearance-derive-ink-hex")).toBeTruthy();
   });
 
   it("recomputes what was moved against the colour now chosen", async () => {
@@ -553,6 +542,7 @@ describe("reading a theme from a website", () => {
           }),
       }),
     );
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     const offered = await screen.findByTestId("qcms-appearance-derive-candidates");
@@ -569,10 +559,11 @@ describe("reading a theme from a website", () => {
 
   it("says which font the site asked for, and offers the faces nearest it", async () => {
     render(drawer(APPLIED));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     expect((await screen.findByTestId("qcms-appearance-derive-face-note")).textContent).toBe(
-      "Gotham Narrow is not available. The closest face is Lexend.",
+      "Gotham Narrow is not available. The closest font is Lexend.",
     );
     const offered = screen.getByTestId("qcms-appearance-derive-faces");
     const picks = within(offered).getAllByRole<HTMLInputElement>("radio");
@@ -588,6 +579,7 @@ describe("reading a theme from a website", () => {
       Promise.resolve(palette(SITE_COLOUR)),
     );
     render(drawer(APPLIED, { onPalette }));
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     const offered = await screen.findByTestId("qcms-appearance-derive-faces");
@@ -611,13 +603,14 @@ describe("reading a theme from a website", () => {
           }),
       }),
     );
+    await openImport();
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     expect((await screen.findByTestId("qcms-appearance-derive-error")).textContent).toContain(
       "That address could not be read for a theme.",
     );
     expect(onPreview).not.toHaveBeenCalled();
-    expect(screen.queryByTestId("qcms-appearance-derive-values")).toBeNull();
+    expect(screen.queryByTestId("qcms-appearance-derive-candidates")).toBeNull();
   });
 
   it("derives the address a confirmed card handed over, already typed", async () => {
@@ -625,8 +618,7 @@ describe("reading a theme from a website", () => {
     render(
       drawer(APPLIED, { onDerive, handedOffAddress: { url: "https://brand.example/", nonce: 1 } }),
     );
-    expect(await screen.findByTestId("qcms-appearance-derive-values")).toBeTruthy();
-    expect(address().value).toBe("https://brand.example/");
+    expect(await screen.findByTestId("qcms-appearance-derive-candidates")).toBeTruthy();
     expect(onDerive.mock.calls).toStrictEqual([["https://brand.example/"]]);
   });
 
@@ -638,22 +630,23 @@ describe("reading a theme from a website", () => {
       </ProposalSeamProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: "hand off" }));
-    expect(await screen.findByTestId("qcms-appearance-derive-values")).toBeTruthy();
+    expect(await screen.findByTestId("qcms-appearance-derive-candidates")).toBeTruthy();
     expect(onDerive.mock.calls).toStrictEqual([["https://brand.example/"]]);
+    await userEvent.click(screen.getByTestId("qcms-appearance-import-use"));
 
-    await userEvent.click(screen.getByRole("button", { name: "close the drawer" }));
+    await userEvent.click(screen.getByRole("button", { name: "close the drawer", hidden: true }));
     expect(screen.queryByTestId("qcms-appearance-drawer")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "open the drawer" }));
+    await userEvent.click(screen.getByRole("button", { name: "open the drawer", hidden: true }));
     expect(screen.getByTestId("qcms-appearance-drawer")).toBeTruthy();
     expect(onDerive.mock.calls).toStrictEqual([["https://brand.example/"]]);
-    expect(address().value).toBe("");
+    expect(screen.queryByTestId("qcms-appearance-import")).toBeNull();
   });
 
-  it("disables the address, Get theme and the save on a locked workspace", () => {
+  it("disables the import on a locked workspace, pointing at the one reason", () => {
     render(drawer(APPLIED, { locked: true }));
-    expect(isOff(address())).toBe(true);
-    expect(isOff(getTheme())).toBe(true);
-    expect(address().getAttribute("aria-describedby")).toContain("qcms-appearance-lock-reason");
+    const open = screen.getByTestId("qcms-appearance-import-open");
+    expect(isOff(open)).toBe(true);
+    expect(open.getAttribute("aria-describedby")).toContain("qcms-appearance-lock-reason");
   });
 });
 
@@ -702,23 +695,25 @@ describe("keeping the drawer's look as a workspace theme", () => {
 });
 
 describe("the derive flag decides whether a website row is offered at all", () => {
-  it("offers the row, and a fetch, with QCMS_FLAG_THEME_DERIVE on", () => {
+  it("offers the row, and a fetch, with QCMS_FLAG_THEME_DERIVE on", async () => {
     render(drawer(APPLIED, { deriveEnabled: true }));
-    expect(screen.getByText("From your website")).toBeTruthy();
+    await openImport();
     expect(screen.getByTestId("qcms-appearance-derive-url")).toBeTruthy();
     expect(getTheme()).toBeTruthy();
   });
 
-  it("offers no address with the flag off, because the route it calls is not mounted", () => {
+  it("offers no address with the flag off, because the route it calls is not mounted", async () => {
     render(drawer(APPLIED, { deriveEnabled: false }));
+    await openImport();
     expect(screen.queryByTestId("qcms-appearance-derive-url")).toBeNull();
     expect(screen.queryByTestId("qcms-appearance-derive-get")).toBeNull();
   });
 
-  it("keeps the screenshot with the flag off, which makes no outbound fetch", () => {
+  it("keeps the screenshot with the flag off, which makes no outbound fetch", async () => {
     render(drawer(APPLIED, { deriveEnabled: false }));
+    await openImport();
     expect(screen.getByText("From a screenshot of your site")).toBeTruthy();
-    expect(screen.queryByText("From your website")).toBeNull();
+    expect(screen.queryByTestId("qcms-appearance-derive-url")).toBeNull();
     expect(screen.getByTestId("qcms-appearance-image")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose an image" })).toBeTruthy();
   });
@@ -730,8 +725,8 @@ describe("the derive flag decides whether a website row is offered at all", () =
 
   it("leaves every other axis of the drawer in place", () => {
     render(drawer(APPLIED, { deriveEnabled: false }));
-    expect(picker("Theme")).toBeTruthy();
-    expect(picker("Face")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Theme: / })).toBeTruthy();
+    expect(picker("Font")).toBeTruthy();
     expect(screen.getByRole("group", { name: "Text size preset" })).toBeTruthy();
   });
 
