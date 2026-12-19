@@ -119,6 +119,15 @@ describe("the preview overlay", () => {
     expect(heldRows(held, DRAFT).every((row) => !row.stepGone)).toBe(true);
   });
 
+  it("keeps a known change on a target and drops one it does not know", () => {
+    const [first] = HELD.targets;
+    const read = (change: unknown) =>
+      parseHeld("frm_a", HELD.proposal, [{ ...first!, change }, ...HELD.targets.slice(1)])
+        ?.targets[0];
+    expect(read("optional")).toHaveProperty("change", "optional");
+    expect(read("renamed")).not.toHaveProperty("change");
+  });
+
   it("refuses a new step that names no id or carries a title that is not text", () => {
     const bad = (placement: unknown) =>
       parseHeld(

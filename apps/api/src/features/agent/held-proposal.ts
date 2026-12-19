@@ -218,6 +218,32 @@ export interface HeldTarget {
   readonly kind: HeldKind;
   readonly questionId: QuestionId;
   readonly version: number;
+  /** What a draft rewrite changes, when it is only the required flag or only the wording. */
+  readonly change?: HeldChange;
+}
+
+export type HeldChange = "optional" | "required" | "wording";
+
+const WORDING_KEYS: ReadonlySet<string> = new Set(["label", "help", "messages"]);
+
+function asRecord(raw: unknown): Readonly<Record<string, unknown>> {
+  return typeof raw === "object" && raw !== null && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : {};
+}
+
+/** The one-word reading of a rewrite, or undefined when it changes more than one kind of thing. */
+export function heldChange(before: unknown, after: unknown): HeldChange | undefined {
+  const was = asRecord(before);
+  const now = asRecord(after);
+  const changed = [...new Set([...Object.keys(was), ...Object.keys(now)])].filter(
+    (key) => canonicalJson(was[key] ?? null) !== canonicalJson(now[key] ?? null),
+  );
+  if (changed.length === 0) return undefined;
+  if (changed.length === 1 && changed[0] === "required") {
+    return now["required"] === true ? "required" : "optional";
+  }
+  return changed.every((key) => WORDING_KEYS.has(key)) ? "wording" : undefined;
 }
 
 export type HeldResolution =
@@ -314,8 +340,22 @@ export async function resolveHeldSteps(
     const stored = await lookup(questionId);
     const written = WRITES[step.kind]({ step, questionId, stored, pending, next });
     if (!written.ok) return { ok: false, n: step.n, reason: written.reason };
+    const before =
+      step.kind === "question.saveDraft"
+        ? (pending.findLast(
+            (entry) => entry.questionId === questionId && entry.version === written.version,
+          )?.definition ?? stored.find((row) => row.version === written.version)?.definition)
+        : undefined;
+    const normal = before === undefined ? undefined : checkQuestionDefinition(before);
+    const change = normal?.ok === true ? heldChange(normal.definition, written.definition) : undefined;
     pending.push({ questionId, version: written.version, definition: written.definition });
-    targets.push({ n: step.n, kind: step.kind, questionId, version: written.version });
+    targets.push({
+      n: step.n,
+      kind: step.kind,
+      questionId,
+      version: written.version,
+      ...(change === undefined ? {} : { change }),
+    });
     if (step.kind !== "question.saveDraft") next.set(questionId, written.version + 1);
   }
   return { ok: true, pending, targets };

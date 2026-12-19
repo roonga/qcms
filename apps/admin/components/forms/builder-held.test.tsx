@@ -109,6 +109,37 @@ describe("the held proposal's card", () => {
     expect(screen.getAllByTestId("qcms-builder-held-row")).toHaveLength(2);
   });
 
+  it("names a draft rewrite by what it changes: made optional, else a changed question", () => {
+    const rewrite = (n: number, label: string) => ({
+      n,
+      kind: "question.saveDraft" as const,
+      args: {
+        questionId: `q_${String(n)}`,
+        version: 1,
+        definition: { questionId: `q_${String(n)}`, type: "date", label: { en: label } },
+      },
+    });
+    act(() => {
+      publishHeld({
+        formId: "frm_a",
+        proposal: {
+          holdId: "hld_abcdefgh",
+          token: "body.mac",
+          steps: [rewrite(0, "Date of birth"), rewrite(1, "Email")],
+        },
+        targets: [
+          { n: 0, kind: "question.saveDraft", questionId: "q_0", version: 1, change: "optional" },
+          { n: 1, kind: "question.saveDraft", questionId: "q_1", version: 1 },
+        ],
+      });
+    });
+    renderHeld();
+    const [first, second] = screen.getAllByTestId("qcms-builder-held-row");
+    expect(first?.textContent).toContain("Made optional");
+    expect(first?.textContent).not.toContain("Changed");
+    expect(second?.textContent).toContain("Changed question");
+  });
+
   it("shows nothing while nothing is proposed", () => {
     renderHeld();
     expect(screen.queryByTestId("qcms-builder-held")).toBeNull();
