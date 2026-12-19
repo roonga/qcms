@@ -208,9 +208,6 @@ function SideRail({
       className="hidden w-72 flex-none flex-col gap-4 qcms-cq-lg-flex"
     >
       <StepList steps={steps} navigation={navigation} />
-      <p className="px-3 text-xs leading-relaxed text-(--color-text-muted)">
-        {t("builder.preview.portal.hint")}
-      </p>
     </nav>
   );
 }

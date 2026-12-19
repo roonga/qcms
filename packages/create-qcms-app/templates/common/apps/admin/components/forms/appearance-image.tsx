@@ -128,18 +128,18 @@ export function AppearanceImage({
         }}
       />
       <div className="qcms-aderive__pick">
-      <button
-        type="button"
-        className="qcms-adrawer__derive"
-        data-testid="qcms-appearance-image-choose"
-        disabled={locked || busy || reading}
-        {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
-        onClick={() => {
-          field.current?.click();
-        }}
-      >
-        {t(reading ? "appearance.image.reading" : "appearance.image.choose")}
-      </button>
+        <button
+          type="button"
+          className="qcms-adrawer__derive"
+          data-testid="qcms-appearance-image-choose"
+          disabled={locked || busy || reading}
+          {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
+          onClick={() => {
+            field.current?.click();
+          }}
+        >
+          {t(reading ? "appearance.image.reading" : "appearance.image.choose")}
+        </button>
         <span className="qcms-adrawer__hint">{t("appearance.image.also")}</span>
       </div>
       {refusal !== undefined && (
