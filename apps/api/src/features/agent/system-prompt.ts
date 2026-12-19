@@ -7,7 +7,7 @@ export const SYSTEM_PROMPT_VERSION = 48;
 
 /** The sha256 `pnpm check:prompts` holds the Markdown sources to at this version. */
 export const PROMPT_SOURCE_HASH =
-  "009e6bf5e9a034f19f22f3f71b1a86ddaa41b16bf8bd453f0c3288aba913d946";
+  "90063deb181fe633f9b442e612b34f1a5afac96d537772ee0a3c1bc00f288953";
 
 /** Written out because the `Condition` union exports no name list; the test keeps it in step. */
 export const CONDITION_OPERATORS = [
