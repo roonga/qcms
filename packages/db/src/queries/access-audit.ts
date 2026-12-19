@@ -78,7 +78,7 @@ export async function listAccessAudit(
     .select(auditColumns)
     .from(accessAudit)
     .where(where)
-    .orderBy(desc(accessAudit.occurredAt), desc(accessAudit.id))
+    .orderBy(desc(accessAudit.occurredAt), desc(accessAudit.seq))
     .limit(options.limit ?? 50)
     .offset(options.offset ?? 0);
 

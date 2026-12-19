@@ -116,7 +116,7 @@ export async function listSiteAudit(
     .select(siteAuditColumns)
     .from(siteAudit)
     .where(where)
-    .orderBy(desc(siteAudit.occurredAt), desc(siteAudit.id))
+    .orderBy(desc(siteAudit.occurredAt), desc(siteAudit.seq))
     .limit(options.limit ?? 50)
     .offset(options.offset ?? 0);
 
