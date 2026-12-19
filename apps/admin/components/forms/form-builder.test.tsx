@@ -497,9 +497,9 @@ describe("FormBuilder and the apply-draft card", () => {
 
     await waitFor(() => expect(readStoredDraft).toHaveBeenCalled(), { timeout: 3000 });
     await waitFor(() => {
-      expect(
-        (screen.getByLabelText(t("forms.builder.formTitle")) as HTMLInputElement).value,
-      ).toBe("Accepted on the server");
+      expect((screen.getByLabelText(t("forms.builder.formTitle")) as HTMLInputElement).value).toBe(
+        "Accepted on the server",
+      );
     });
     await new Promise((resolve) => setTimeout(resolve, 1500));
     expect(actions.saveDraft).toHaveBeenCalledTimes(2);

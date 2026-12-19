@@ -69,7 +69,11 @@ export default async function FormRulesPage({
   return (
     <div className="flex flex-col gap-6">
       <FormPageHeader
-        builderHref={builderHrefFor(form)} formId={form.formId} section="rules" form={form} />
+        builderHref={builderHrefFor(form)}
+        formId={form.formId}
+        section="rules"
+        form={form}
+      />
 
       {!library.ok && (
         <Alert variant="warning">

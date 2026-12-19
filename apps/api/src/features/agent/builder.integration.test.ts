@@ -40,11 +40,7 @@ import { fakeAssistantModel } from "./fake-model.js";
 import { registerAgentProvenance } from "./provenance-mount.js";
 import { PROPOSAL_HEADER, PROPOSAL_STEP_HEADER } from "./provenance.js";
 import { registerAgentChanges, registerFormsAssist } from "./route.js";
-import {
-  AGENT_BUILDER_TOOL_NAMES,
-  AGENT_READ_TOOL_NAMES,
-  toolDataOf,
-} from "./tools/registry.js";
+import { AGENT_BUILDER_TOOL_NAMES, AGENT_READ_TOOL_NAMES, toolDataOf } from "./tools/registry.js";
 import type { AssistEvent } from "./types.js";
 
 /**

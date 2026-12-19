@@ -121,10 +121,7 @@ describe("the reason a card quotes", () => {
   });
 
   it("keeps that sentence when a later turn proposes no card of its own", async () => {
-    mount([
-      proposing(WHY, PLAN),
-      frame("text", { delta: LATER }),
-    ]);
+    mount([proposing(WHY, PLAN), frame("text", { delta: LATER })]);
     say("give me a link");
     await vi.waitFor(() => {
       expect(quoted()).toBe(WHY);
@@ -142,10 +139,7 @@ describe("the reason a card quotes", () => {
 
   it("takes the new turn's sentence when that turn does propose a card", async () => {
     const second = { ...PLAN, proposalId: "prp_two" };
-    mount([
-      proposing(WHY, PLAN),
-      proposing(LATER, second),
-    ]);
+    mount([proposing(WHY, PLAN), proposing(LATER, second)]);
     say("give me a link");
     await vi.waitFor(() => {
       expect(quoted()).toBe(WHY);

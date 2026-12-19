@@ -125,7 +125,9 @@ describe("the held proposal's card", () => {
     await userEvent.click(screen.getByRole("button", { name: "Discard, Discard Q 2" }));
     expect(currentHeld()?.proposal.steps.map((step) => step.n)).toEqual([0, 1]);
     expect(
-      disabled(within(screen.getByTestId("qcms-builder-held")).getByRole("button", { name: "Confirm" })),
+      disabled(
+        within(screen.getByTestId("qcms-builder-held")).getByRole("button", { name: "Confirm" }),
+      ),
     ).toBe(false);
   });
 

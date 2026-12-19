@@ -67,11 +67,7 @@ function List({ list, trailing }: { readonly list: MarkdownList; readonly traili
         <Inlines nodes={item.content} />
         {item.lists.length === 0 ? tail : null}
         {item.lists.map((nested, at) => (
-          <List
-            key={at}
-            list={nested}
-            trailing={at === item.lists.length - 1 ? tail : undefined}
-          />
+          <List key={at} list={nested} trailing={at === item.lists.length - 1 ? tail : undefined} />
         ))}
       </li>
     );

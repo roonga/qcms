@@ -44,7 +44,7 @@ export function undrawn(element: Element): boolean {
 }
 
 function drawnWithin(wrapper: Element, element: Element): boolean {
-  for (let node: Element | null = element; node !== null && node !== wrapper; ) {
+  for (let node: Element | null = element; node !== null && node !== wrapper;) {
     if (undrawn(node)) return false;
     node = node.parentElement;
   }

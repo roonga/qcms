@@ -122,5 +122,9 @@ export function proposedFormOutline(
     });
     return [named({ stepId, items }, "title", displayText(raw["title"]))];
   });
-  return named({ proposalId: proposal.proposalId, steps }, "title", displayText(definition["title"]));
+  return named(
+    { proposalId: proposal.proposalId, steps },
+    "title",
+    displayText(definition["title"]),
+  );
 }

@@ -206,11 +206,7 @@ function themeChoices(
   ];
 }
 
-function themeValue(
-  themeKey: string | undefined,
-  noAppearance: boolean,
-  unsaved: boolean,
-): string {
+function themeValue(themeKey: string | undefined, noAppearance: boolean, unsaved: boolean): string {
   if (noAppearance) return DEPLOYMENT_THEME;
   return unsaved ? "" : (themeKey ?? "");
 }

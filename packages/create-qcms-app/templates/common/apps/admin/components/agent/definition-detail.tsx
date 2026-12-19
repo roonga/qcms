@@ -154,7 +154,8 @@ function mapLines(
 function lineValue(name: string, value: unknown, type: unknown, patternAsWords: boolean): string {
   // A format check is a regular expression, which is not a thing to read and confirm.
   if (name === "pattern" && patternAsWords) return t("forms.assist.definition.patternSet");
-  const bound = type === "date" && (name === "min" || name === "max") ? relativeBoundOf(value) : undefined;
+  const bound =
+    type === "date" && (name === "min" || name === "max") ? relativeBoundOf(value) : undefined;
   if (bound !== undefined) return relativeBoundPhrase(bound);
   return localized(value) ?? scalar(value);
 }

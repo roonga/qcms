@@ -469,7 +469,10 @@ describe("question labels resolve through the pin", () => {
     });
 
     it("previews in the form's own order, not identifier order", () => {
-      const preview = answerPreview({ q_age: 30, q_days: ["opt_tuesday"], q_name: "Ada" }, resolved);
+      const preview = answerPreview(
+        { q_age: 30, q_days: ["opt_tuesday"], q_name: "Ada" },
+        resolved,
+      );
       expect(preview.entries.map((entry) => entry.questionId)).toEqual(["q_name", "q_age"]);
       expect(preview.hidden).toBe(1);
       expect(previewQuestionIds({ q_age: 30, q_days: [], q_name: "Ada" }, pins)).toEqual([

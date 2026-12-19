@@ -1,10 +1,5 @@
 import { answerPreviewText, previewQuestionIds, type PreviewLabels } from "../ops/answers.ts";
-import {
-  answerFormatsForPins,
-  labelsForPins,
-  pinsOf,
-  type QuestionPin,
-} from "../ops/labels.ts";
+import { answerFormatsForPins, labelsForPins, pinsOf, type QuestionPin } from "../ops/labels.ts";
 import type { ResponseListItem } from "../ops/types.ts";
 import type { QuestionDetail } from "../questions/types.ts";
 

@@ -124,7 +124,8 @@ vi.mock("@/lib/server/forms", () => ({
     }),
   listForms: () => Promise.resolve({ ok: true, data: [FORM_ROW] }),
   loadPinnableQuestions: () => Promise.resolve({ ok: true, data: [] }),
-  validateDraft: () => Promise.resolve({ ok: true, data: { valid: true, issues: [], warnings: [] } }),
+  validateDraft: () =>
+    Promise.resolve({ ok: true, data: { valid: true, issues: [], warnings: [] } }),
 }));
 vi.mock("@/lib/server/membership", () => ({
   readMyAccess: () => Promise.resolve(accessResult),

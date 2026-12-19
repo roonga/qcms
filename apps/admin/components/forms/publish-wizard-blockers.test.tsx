@@ -145,14 +145,18 @@ describe("publishing the blocking questions from the wizard", () => {
   });
 
   it("asks before publishing, naming the questions, and publishes nothing on Cancel", async () => {
-    const publishQuestions = vi.fn(() => Promise.resolve({ status: "done" as const, published: 2 }));
+    const publishQuestions = vi.fn(() =>
+      Promise.resolve({ status: "done" as const, published: 2 }),
+    );
     const user = userEvent.setup();
     wizard({ blockers: QUESTIONS, publishQuestions });
 
     await user.click(screen.getByRole("button", { name: act }));
 
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog.textContent).toContain(t("forms.publish.blockers.confirmTitle.other", { count: 2 }));
+    expect(dialog.textContent).toContain(
+      t("forms.publish.blockers.confirmTitle.other", { count: 2 }),
+    );
     expect(dialog.textContent).toContain("Email address");
     expect(dialog.textContent).toContain("Days you can help");
     expect(publishQuestions).not.toHaveBeenCalled();
@@ -163,7 +167,9 @@ describe("publishing the blocking questions from the wizard", () => {
   });
 
   it("publishes on confirmation and re-reads the page", async () => {
-    const publishQuestions = vi.fn(() => Promise.resolve({ status: "done" as const, published: 2 }));
+    const publishQuestions = vi.fn(() =>
+      Promise.resolve({ status: "done" as const, published: 2 }),
+    );
     const user = userEvent.setup();
     wizard({ blockers: QUESTIONS, publishQuestions });
 

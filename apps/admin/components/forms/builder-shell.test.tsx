@@ -70,9 +70,9 @@ describe("the builder's heading row", () => {
     expect(screen.getByRole("link", { name: "Open preview" }).getAttribute("href")).toBe(
       "/forms/frm_a/preview",
     );
-    expect(screen.getByRole("link", { name: t("forms.versions.publishEntry") }).getAttribute("href")).toBe(
-      "/forms/frm_a/publish?returnTo=%2Fforms%2Ffrm_a%2Fbuild",
-    );
+    expect(
+      screen.getByRole("link", { name: t("forms.versions.publishEntry") }).getAttribute("href"),
+    ).toBe("/forms/frm_a/publish?returnTo=%2Fforms%2Ffrm_a%2Fbuild");
   });
 
   it("offers Publish to a Publish forms holder only", () => {

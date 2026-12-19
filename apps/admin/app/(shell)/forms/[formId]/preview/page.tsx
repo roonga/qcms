@@ -42,7 +42,11 @@ export default async function FormPreviewPage({
   return (
     <div className="flex flex-col gap-6">
       <FormPageHeader
-        builderHref={builderHrefFor(form)} formId={form.formId} section="preview" form={form} />
+        builderHref={builderHrefFor(form)}
+        formId={form.formId}
+        section="preview"
+        form={form}
+      />
       {form.draft === null ? (
         <p className="text-sm text-(--color-text-muted)">{t("forms.preview.noSteps")}</p>
       ) : (

@@ -338,8 +338,7 @@ export interface PlacedEdit {
 }
 
 type PlacementEdit =
-  | { readonly op: "question" | "step"; readonly input: unknown }
-  | { readonly reason: string };
+  { readonly op: "question" | "step"; readonly input: unknown } | { readonly reason: string };
 
 function isOnForm(draft: FormDefinition, questionId: string): boolean {
   return draft.steps.some((step) =>

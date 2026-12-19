@@ -19,9 +19,7 @@ export function heldPlace(step: HeldStep | undefined, draft: DraftForm | null): 
   if (!("stepId" in placement)) return { kind: "none" };
   const found = draft?.steps.find((entry) => entry.stepId === placement.stepId);
   const title = displayText(found?.title);
-  return title === undefined
-    ? { kind: "none" }
-    : { kind: "step", stepId: placement.stepId, title };
+  return title === undefined ? { kind: "none" } : { kind: "step", stepId: placement.stepId, title };
 }
 
 /**

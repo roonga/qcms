@@ -266,7 +266,6 @@ describe("the builder's own key sets", () => {
       expect(cell, name).toEqual({ resource: "form", action: "write" });
     }
   });
-
 });
 
 /**

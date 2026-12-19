@@ -387,9 +387,11 @@ describe("the builder's key set (Q16)", () => {
       enabledFlags: ["themeDerive"],
     }).map((entry) => entry.kind);
     expect(offered).toEqual(
-      [...onForm.filter((kind) => kind !== "form.saveDraft" && kind !== "apply-draft"), "theme.derive", "theme.save"].sort(
-        (left, right) => ACTION_KIND_NAMES.indexOf(left) - ACTION_KIND_NAMES.indexOf(right),
-      ),
+      [
+        ...onForm.filter((kind) => kind !== "form.saveDraft" && kind !== "apply-draft"),
+        "theme.derive",
+        "theme.save",
+      ].sort((left, right) => ACTION_KIND_NAMES.indexOf(left) - ACTION_KIND_NAMES.indexOf(right)),
     );
     for (const kind of ["form.publish", "question.publish", "link.mint", "form.release"]) {
       expect(offered).toContain(kind);

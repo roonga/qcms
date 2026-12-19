@@ -22,7 +22,9 @@ describe("the Form details heading row", () => {
       "Agent builder",
       "Publish…",
     ]);
-    expect(row.getAllByRole("link").filter((link) => link.className === "qcms-button-link")).toHaveLength(1);
+    expect(
+      row.getAllByRole("link").filter((link) => link.className === "qcms-button-link"),
+    ).toHaveLength(1);
   });
 
   it("leaves the switch out when the page gives the builder no address", () => {
