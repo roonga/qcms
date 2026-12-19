@@ -69,7 +69,7 @@ function Item({ item }: { readonly item: OutlineItem }) {
 export function ProposedOutline({ fallback = null }: { readonly fallback?: ReactNode }): ReactNode {
   const outline = useProposedForm();
   const headingId = useId();
-  if (outline === undefined) return fallback;
+  if (outline === undefined) return <>{fallback}</>;
   return (
     <section
       className="qcms-builder-outline"

@@ -15,6 +15,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type RefObject,
 } from "react";
 
 import { Alert } from "@/components/kit";
@@ -271,45 +272,14 @@ function useHeldOverlay(
 }
 
 /** The builder's preview: the draft as a respondent sees it, in a device frame the toolbar drives. */
-export function BuilderPreview({
-  formId,
-  draft,
-  source,
-  appearancePane = { setting: "open", secureCookies: false },
-  onAppearanceDocked,
-}: {
-  readonly formId: string;
-  readonly draft: DraftForm;
-  readonly source: BuilderPreviewSource;
-  /** Whether the author left the appearance editor open, read from its cookie for the first paint. */
-  readonly appearancePane?: {
-    readonly setting: AppearancePaneSetting;
-    readonly secureCookies: boolean;
-  };
-  /** Told when the editor takes a column of its own, which the assistant pane gives way to. */
-  readonly onAppearanceDocked?: (docked: boolean) => void;
+/**
+ * The appearance editor's place. Wide enough, it is a column remembered open or closed; narrower,
+ * it lies over the preview, opens only when asked and is never remembered.
+ */
+function useAppearancePane(appearancePane: {
+  readonly setting: AppearancePaneSetting;
+  readonly secureCookies: boolean;
 }) {
-  const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
-  const { createTheme } = source;
-  const previewLocale = usePreviewLocale();
-  const held = useHeldSnapshot();
-  const { shown, previewAction, heldProblem, proposed } = useHeldOverlay(draft, held, preview);
-  const { answers, state, handleChange, clearAnswers, validate } = useDraftPreview(
-    shown,
-    previewAction,
-  );
-  /* The drawer's changes render here before they are saved, which is what makes the preview
-     live, and the stored draft re-seeds it when a turn's own edit or its Undo changes it. */
-  const stored = useSeededAppearance(source.appearance);
-  const appearance = stored.appearance;
-  const seenAppearance = useRef(source.appearance);
-  useEffect(() => {
-    if (seenAppearance.current === source.appearance) return;
-    seenAppearance.current = source.appearance;
-    forgetLogoFailures();
-  }, [source.appearance]);
-  /* Wide enough, the editor is a column that is remembered open or closed. Narrower, it lies
-     over the preview, opens only when asked and is never remembered. */
   const [remembered, setRemembered] = useState<AppearancePaneSetting>(appearancePane.setting);
   const [overlay, setOverlay] = useState(false);
   const dockedWidth = useSyncExternalStore(subscribeDocked, isDockedWidth, dockedOnServer);
@@ -350,6 +320,92 @@ export function BuilderPreview({
     setOverlay(true);
   }, []);
 
+  return {
+    remembered,
+    overlayAttr: overlay ? "" : undefined,
+    drawerMounted,
+    drawerShown,
+    drawerDocked,
+    openedByAuthor,
+    appearanceToggle,
+    closeDrawer,
+    toggleDrawer,
+    revealDrawer,
+  };
+}
+
+function keepsUnsavedLook(dirty: boolean, locked: boolean): boolean {
+  return dirty && !locked;
+}
+
+function useRevealOn(handOff: unknown, reveal: () => void): void {
+  useEffect(() => {
+    if (handOff !== undefined) reveal();
+  }, [handOff, reveal]);
+}
+
+/** Whether the step runs on below the frame's bottom edge, re-read after every render. */
+function useMoreBelow(surfaceRef: RefObject<HTMLDivElement | null>): boolean {
+  const [moreBelow, setMoreBelow] = useState(false);
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current;
+    setMoreBelow(
+      surface !== null &&
+        surface.scrollHeight - surface.clientHeight - surface.scrollTop > MORE_BELOW_SLACK,
+    );
+  });
+  return moreBelow;
+}
+
+export function BuilderPreview({
+  formId,
+  draft,
+  source,
+  appearancePane = { setting: "open", secureCookies: false },
+  onAppearanceDocked,
+}: {
+  readonly formId: string;
+  readonly draft: DraftForm;
+  readonly source: BuilderPreviewSource;
+  /** Whether the author left the appearance editor open, read from its cookie for the first paint. */
+  readonly appearancePane?: {
+    readonly setting: AppearancePaneSetting;
+    readonly secureCookies: boolean;
+  };
+  /** Told when the editor takes a column of its own, which the assistant pane gives way to. */
+  readonly onAppearanceDocked?: (docked: boolean) => void;
+}) {
+  const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
+  const { createTheme } = source;
+  const previewLocale = usePreviewLocale();
+  const held = useHeldSnapshot();
+  const { shown, previewAction, heldProblem, proposed } = useHeldOverlay(draft, held, preview);
+  const { answers, state, handleChange, clearAnswers, validate } = useDraftPreview(
+    shown,
+    previewAction,
+  );
+  /* The drawer's changes render here before they are saved, which is what makes the preview
+     live, and the stored draft re-seeds it when a turn's own edit or its Undo changes it. */
+  const stored = useSeededAppearance(source.appearance);
+  const appearance = stored.appearance;
+  const seenAppearance = useRef(source.appearance);
+  useEffect(() => {
+    if (seenAppearance.current === source.appearance) return;
+    seenAppearance.current = source.appearance;
+    forgetLogoFailures();
+  }, [source.appearance]);
+  const {
+    remembered,
+    overlayAttr,
+    drawerMounted,
+    drawerShown,
+    drawerDocked,
+    openedByAuthor,
+    appearanceToggle,
+    closeDrawer,
+    toggleDrawer,
+    revealDrawer,
+  } = useAppearancePane(appearancePane);
   useEffect(() => {
     onAppearanceDocked?.(drawerDocked);
   }, [drawerDocked, onAppearanceDocked]);
@@ -412,13 +468,8 @@ export function BuilderPreview({
   /* The API withholds the derive kind while its flag is off, so no hand-off can arrive without
      a website row. If one does, the drawer still opens and the row takes the address without
      fetching, rather than the step starting and the screen saying nothing. */
-  useEffect(() => {
-    if (deriveHandOff !== undefined) revealDrawer();
-  }, [deriveHandOff, revealDrawer]);
-
-  useEffect(() => {
-    if (saveHandOff !== undefined) revealDrawer();
-  }, [saveHandOff, revealDrawer]);
+  useRevealOn(deriveHandOff, revealDrawer);
+  useRevealOn(saveHandOff, revealDrawer);
 
   const size = frameSize(frame, stage.size);
   const percent = zoomPercent(frame, size, stage.size);
@@ -458,14 +509,8 @@ export function BuilderPreview({
     };
   }, []);
 
-  const [moreBelow, setMoreBelow] = useState(false);
-  useLayoutEffect(() => {
-    const surface = surfaceRef.current;
-    setMoreBelow(
-      surface !== null &&
-        surface.scrollHeight - surface.clientHeight - surface.scrollTop > MORE_BELOW_SLACK,
-    );
-  }, [scrolled, size.width, size.height, scale, state.preview, index, answers, look]);
+  const moreBelow = useMoreBelow(surfaceRef);
+  const unsavedLook = keepsUnsavedLook(stored.dirty, appearanceLocked);
 
   const selected = facts.selection;
 
@@ -689,7 +734,7 @@ export function BuilderPreview({
       data-testid="qcms-builder-preview-pane"
       data-qcms-layout-fact={facts.layout === undefined ? "" : JSON.stringify(facts.layout)}
       data-appearance={remembered}
-      data-appearance-overlay={overlay ? "" : undefined}
+      data-appearance-overlay={overlayAttr}
     >
       {drawerMounted && (
         <AppearanceDrawer
@@ -969,11 +1014,7 @@ export function BuilderPreview({
           </div>
         </div>
       </div>
-      <UnsavedGuard
-        unload={stored.dirty && !appearanceLocked}
-        leave={stored.dirty && !appearanceLocked}
-        subject="appearance"
-      />
+      <UnsavedGuard unload={unsavedLook} leave={unsavedLook} subject="appearance" />
     </div>
   );
 }

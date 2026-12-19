@@ -230,6 +230,59 @@ function CloseGlyph() {
   );
 }
 
+/** Whether anything is unsaved, said once, with Discard beside Done. */
+function DrawerFoot({
+  dirty,
+  locked,
+  pending,
+  ready,
+  onDiscard,
+  onDone,
+}: {
+  readonly dirty: boolean;
+  readonly locked: boolean;
+  readonly pending: boolean;
+  readonly ready: boolean;
+  readonly onDiscard: () => void;
+  readonly onDone: () => void;
+}) {
+  return (
+    <div className="qcms-adrawer__foot">
+      <p
+        className="qcms-adrawer__status"
+        role="status"
+        data-testid="qcms-appearance-status"
+        data-dirty={dirty ? "" : undefined}
+      >
+        {t(dirty ? "appearance.status.unsaved" : "appearance.status.model")}
+      </p>
+      <div className="qcms-adrawer__actions">
+        {dirty && (
+          <button
+            type="button"
+            className="qcms-adrawer__reset"
+            data-testid="qcms-appearance-discard"
+            disabled={pending}
+            onClick={onDiscard}
+          >
+            {t("appearance.discard")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="qcms-adrawer__done"
+          data-testid="qcms-appearance-done"
+          disabled={locked || pending || !ready}
+          {...(locked ? { "aria-describedby": LOCK_REASON_ID } : {})}
+          onClick={onDone}
+        >
+          {pending ? t("appearance.saving") : t("appearance.done")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * A form's appearance beside the live preview: every change renders at once and is kept by Done,
  * which is the draft save. A locked workspace disables the lot, because the save would be refused.
@@ -666,47 +719,22 @@ export function AppearanceDrawer({
         </p>
       </div>
 
-      <div className="qcms-adrawer__foot">
-        <p
-          className="qcms-adrawer__status"
-          role="status"
-          data-testid="qcms-appearance-status"
-          data-dirty={dirty ? "" : undefined}
-        >
-          {t(dirty ? "appearance.status.unsaved" : "appearance.status.model")}
-        </p>
-        <div className="qcms-adrawer__actions">
-          {dirty && (
-            <button
-              type="button"
-              className="qcms-adrawer__reset"
-              data-testid="qcms-appearance-discard"
-              disabled={pending}
-              onClick={revert}
-            >
-              {t("appearance.discard")}
-            </button>
-          )}
-          <button
-            type="button"
-            className="qcms-adrawer__done"
-            data-testid="qcms-appearance-done"
-            disabled={locked || pending || entry.status !== "ok"}
-            {...(locked ? { "aria-describedby": LOCK_REASON_ID } : {})}
-            onClick={() => {
-              startTransition(async () => {
-                const settled = await onSave(appearance);
-                setState(settled);
-                if (settled.status !== "saved") return;
-                setUnsaved(undefined);
-                if (closeOnSave) onClose();
-              });
-            }}
-          >
-            {pending ? t("appearance.saving") : t("appearance.done")}
-          </button>
-        </div>
-      </div>
+      <DrawerFoot
+        dirty={dirty}
+        locked={locked}
+        pending={pending}
+        ready={entry.status === "ok"}
+        onDiscard={revert}
+        onDone={() => {
+          startTransition(async () => {
+            const settled = await onSave(appearance);
+            setState(settled);
+            if (settled.status !== "saved") return;
+            setUnsaved(undefined);
+            if (closeOnSave) onClose();
+          });
+        }}
+      />
     </aside>
   );
 }

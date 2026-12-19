@@ -56,8 +56,9 @@ function stable(value: unknown): string {
   if (typeof value === "object" && value !== null) {
     const entries = Object.entries(value as Record<string, unknown>)
       .filter(([, member]) => member !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([key, member]) => `${JSON.stringify(key)}:${stable(member)}`).join(",")}}`;
+      .sort(([a], [b]) => a.localeCompare(b, "en"));
+    const members = entries.map(([key, member]) => JSON.stringify(key) + ":" + stable(member));
+    return `{${members.join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
 }

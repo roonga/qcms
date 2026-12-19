@@ -23,7 +23,7 @@ function pixels(value: string): number {
 }
 
 function clippedAway(style: CSSStyleDeclaration): boolean {
-  const clip = style.clip.replaceAll(/\s+/gu, "");
+  const clip = style.getPropertyValue("clip").replaceAll(/\s+/gu, "");
   if (/^rect\(0(?:px)?,?0(?:px)?,?0(?:px)?,?0(?:px)?\)$/u.test(clip)) return true;
   return style.clipPath.replaceAll(/\s+/gu, "") === "inset(50%)";
 }

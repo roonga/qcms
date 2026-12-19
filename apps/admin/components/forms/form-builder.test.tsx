@@ -497,7 +497,7 @@ describe("FormBuilder and the apply-draft card", () => {
 
     await waitFor(() => expect(readStoredDraft).toHaveBeenCalled(), { timeout: 3000 });
     await waitFor(() => {
-      expect((screen.getByLabelText(t("forms.builder.formTitle")) as HTMLInputElement).value).toBe(
+      expect(screen.getByLabelText<HTMLInputElement>(t("forms.builder.formTitle")).value).toBe(
         "Accepted on the server",
       );
     });

@@ -68,6 +68,10 @@ export interface ActionCardProps {
   readonly openOnArrival?: boolean;
 }
 
+function shownReason(props: ActionCardProps): string | undefined {
+  return props.reasonIsReply === true ? undefined : props.reason;
+}
+
 export function ActionCard(props: ActionCardProps): React.ReactElement {
   const { proposal, card } = props;
   const generated = useId();
@@ -155,7 +159,7 @@ export function ActionCard(props: ActionCardProps): React.ReactElement {
 
         <IrreversibleBand steps={proposal.steps} />
 
-        <ReasonBlock reason={props.reasonIsReply === true ? undefined : props.reason} />
+        <ReasonBlock reason={shownReason(props)} />
 
         <ol className="qcms-acard__steps" aria-label={t("agent.card.stepsLabel")}>
           {stepRows(proposal.steps, card.steps).map(({ start, length }) =>

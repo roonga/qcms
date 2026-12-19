@@ -103,6 +103,14 @@ function proposed(overrides: Partial<AgentDraftProposal> = {}): AgentDraftPropos
   };
 }
 
+function pin(question: string) {
+  return {
+    code: "UNPUBLISHED_QUESTION_PIN",
+    message: "Publish the question first.",
+    path: { step: "stp_new", question },
+  };
+}
+
 describe("the apply-draft step's detail", () => {
   it("outlines each new or changed step with the questions it asks, by label", () => {
     render(<WithBuilder draft={proposed()} current={CURRENT} library={LIBRARY} />);
@@ -253,11 +261,6 @@ describe("the apply-draft step's detail", () => {
   });
 
   it("says once what to publish first when several questions are not published yet", () => {
-    const pin = (question: string) => ({
-      code: "UNPUBLISHED_QUESTION_PIN",
-      message: "Publish the question first.",
-      path: { step: "stp_new", question },
-    });
     render(
       <WithBuilder
         draft={proposed({
@@ -300,11 +303,6 @@ describe("the apply-draft step's detail", () => {
   });
 
   it("names one question in the singular when two issues are about it", () => {
-    const pin = (question: string) => ({
-      code: "UNPUBLISHED_QUESTION_PIN",
-      message: "Publish the question first.",
-      path: { step: "stp_new", question },
-    });
     render(
       <WithBuilder
         draft={proposed({
