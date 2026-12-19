@@ -20,7 +20,7 @@ Launch ships predefined themes, per-deployment selection, and respondent appeara
 2. Contrast floor enforced: a failing pair blocks save with an inline explanation (test).
 3. Predefined themes remain immutable; forking is the only edit path (test).
 4. axe and responsive browser checks pass for the editor and its live preview.
-5. `pnpm verify` + `verify:browser` green.
+5. `pnpm verify` green; changed Playwright specs pass locally with `--repeat-each=10`, and CI's browser shards are the full gate.
 
 ## Out of scope (binding)
 

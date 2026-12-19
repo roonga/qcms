@@ -376,4 +376,4 @@ Layout rules: golden/fixture directories live with the package that owns their m
 
 ---
 
-_Companion documents: `PROJECT_GOAL.md` (vision and scope) · `adr/` (ADR-01…44) · `SECURITY_DESIGN.md` (SEC-1…17) · `IMPLEMENTATION_PLAN.md` (staged delivery) · `DOMAIN_SCHEMA.md` (domain model and rule semantics)._
+_Companion documents: `PROJECT_GOAL.md` (vision and scope) · `adr/` (ADR-01…47) · `SECURITY_DESIGN.md` (SEC-1…18) · `IMPLEMENTATION_PLAN.md` (staged delivery) · `DOMAIN_SCHEMA.md` (domain model and rule semantics)._

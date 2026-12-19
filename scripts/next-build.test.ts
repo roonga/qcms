@@ -39,7 +39,11 @@ const CONTENTION_OUTPUT = [
 interface NextApp {
   /** Repository-relative directory, e.g. `apps/portal`. */
   directory: string;
-  manifest: { dependencies?: Record<string, string>; scripts?: Record<string, string> };
+  manifest: {
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+    scripts?: Record<string, string>;
+  };
 }
 
 /**
@@ -55,7 +59,11 @@ function nextApps(): NextApp[] {
       const parsed: unknown = JSON.parse(readFileSync(join(REPO_ROOT, path), "utf8"));
       return { directory: dirname(path), manifest: parsed as NextApp["manifest"] };
     })
-    .filter((app) => app.manifest.dependencies?.next !== undefined);
+    .filter(
+      (app) =>
+        app.manifest.dependencies?.next !== undefined ||
+        app.manifest.devDependencies?.next !== undefined,
+    );
 }
 
 const tempDirs: string[] = [];
@@ -85,7 +93,7 @@ function fakeRun(codes: readonly number[], output: string) {
 }
 
 async function runWait(
-  run: () => Promise<{ code: number; output: string }>,
+  run: () => Promise<{ code: number; output: string; signal?: string }>,
   options: { waitMs?: number; pollMs?: number; holders?: string[] } = {},
 ) {
   const lines: string[] = [];
@@ -166,6 +174,18 @@ describe("waiting", () => {
     expect(gaveUp).toContain("gave up after 30 s");
     expect(gaveUp).toContain("THIS checkout");
     expect(gaveUp).toContain("never a sibling worktree");
+  });
+
+  it("does not retry a stop signal that landed beside the lock message", async () => {
+    let calls = 0;
+    const result = await runWait(async () => {
+      calls += 1;
+      return { code: 143, output: CONTENTION_OUTPUT, signal: "SIGTERM" };
+    });
+
+    expect(result.code).toBe(143);
+    expect(calls).toBe(1);
+    expect(result.lines).toEqual([]);
   });
 
   it("returns a real build failure on the first attempt", async () => {
