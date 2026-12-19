@@ -523,9 +523,37 @@ export function StepRun({
   );
 }
 
-function namedByTitle(line: StepArgumentLine, title: string): boolean {
+/** Where `name` stands whole in `text`: not run into a word or number on either side. */
+function wholeAt(text: string, name: string): readonly number[] {
+  const found: number[] = [];
+  if (name === "") return found;
+  for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1)) {
+    const before = text.slice(0, at);
+    const after = text.slice(at + name.length);
+    if (!/[\p{L}\p{N}]$/u.test(before) && !/^[\p{L}\p{N}]/u.test(after)) found.push(at);
+  }
+  return found;
+}
+
+/**
+ * Whether the title names this line's subject on its own. A name met only inside a longer name
+ * on another line, the form "Contact" inside the question "Contact email", is not named by it.
+ */
+function namedByTitle(
+  line: StepArgumentLine,
+  title: string,
+  lines: readonly StepArgumentLine[],
+): boolean {
   if (line.name === "version") return title.toLowerCase().includes(`version ${line.value}`);
-  return (line.id !== undefined || line.fromStep !== undefined) && title.includes(line.value);
+  if (line.id === undefined && line.fromStep === undefined) return false;
+  const covered = new Set<number>();
+  for (const other of lines) {
+    if (other === line || other.value === line.value || !other.value.includes(line.value)) continue;
+    for (const start of wholeAt(title, other.value)) {
+      for (const inner of wholeAt(other.value, line.value)) covered.add(start + inner);
+    }
+  }
+  return wholeAt(title, line.value).some((at) => !covered.has(at));
 }
 
 function CreatedLink({ href }: { readonly href: string | undefined }): React.ReactElement | null {
@@ -584,12 +612,14 @@ export function StepItem({
     // also shown as a line of JSON.
     .filter((line) => line.name !== DEFINITION_ARGUMENT || !(readable || step.draft !== undefined));
   // An id nobody can read names nothing: the title above says which subject this is, and the
-  // disclosure below keeps the id for support.
+  // ids line under the step keeps the id for support.
   const title = stepTitle(step, reported, steps, names);
   const inGutter = numbered && titled && state === "proposed";
   // A subject the title has just named is not named again on the line under it.
   // A single-step card carries this title in its head, so the subject is named there either way.
-  const body = lines.filter((line) => !line.idOnly && (full || !namedByTitle(line, title)));
+  const body = lines.filter(
+    (line) => !line.idOnly && (full || !namedByTitle(line, title, lines)),
+  );
   return (
     <li className="qcms-acard__step" data-s={state} data-titled={String(titled)}>
       <StepGutter state={state} number={inGutter ? index + 1 : undefined} titled={titled} />
@@ -619,7 +649,7 @@ export function StepItem({
       {step.draft === undefined ? null : (
         <ApplyDraftDetail draft={step.draft} id={`${idBase}-${String(index)}`} />
       )}
-      {full && !readable ? <ExactDraft step={step} /> : null}
+      {full ? <ExactDraft step={step} /> : null}
       {view?.message === undefined ? null : <p className="qcms-acard__note">{view.message}</p>}
       <StepIssues issues={view?.issues} />
       <CreatedLink href={href} />
@@ -656,12 +686,15 @@ function argumentLine(line: StepArgumentLine): React.ReactElement {
   );
 }
 
-/* A draft is read as an outline, which leaves out what the outline has no line for. The review
-   page shows the definition the step sends, whole, so nothing in it goes unseen before Confirm. */
+/* An outline or a field-by-field reading leaves out what it has no line for. The review page shows
+   the definition the step sends, whole, so nothing in it goes unseen before Confirm. */
+const APPLY_DRAFT_KIND = "apply-draft";
+
 function ExactDraft({ step }: { readonly step: AgentPlanStep }): React.ReactElement | null {
   const definition = step.args[DEFINITION_ARGUMENT] ?? step.draft?.definition;
   if (typeof definition !== "object" || definition === null) return null;
-  const added = step.draft?.newQuestions ?? [];
+  // Only applying a draft sends the questions it adds; a draft save sends the definition alone.
+  const added = step.kind === APPLY_DRAFT_KIND ? (step.draft?.newQuestions ?? []) : [];
   const sent = added.length === 0 ? definition : { definition, newQuestions: added };
   return (
     <div className="qcms-acard__exact" data-testid="qcms-acard-exact">
@@ -687,7 +720,9 @@ function IdentifierDetail({
     (line) =>
       line.id !== undefined &&
       (all ||
-        (line.name !== "workspaceId" && !(line.value !== line.id && title.includes(line.value)))),
+        // A workspace the proposal carries no name for has no line above, so its id is kept.
+        ((line.name !== "workspaceId" || line.idOnly) &&
+          !(line.value !== line.id && title.includes(line.value)))),
   );
   if (ids.length === 0) return null;
   return (

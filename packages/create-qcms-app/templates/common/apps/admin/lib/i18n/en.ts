@@ -139,6 +139,8 @@ export const messages = {
     "This question has changes that are not saved. Leaving this page discards them.",
   "unsaved.body.draft":
     "Some changes to this draft are not saved yet. Leaving this page discards them.",
+  "unsaved.body.appearance":
+    "The form's look has changes that are not saved. Leaving this page discards them; Done keeps them.",
   "unsaved.stay": "Stay on this page",
   "unsaved.leave": "Leave without saving",
 
@@ -681,6 +683,9 @@ export const messages = {
 
   /** Copy must teach manual frozen pins, forward-only targets, set equality versus containment, and deployment-dependent challenges; none may imply protection or upgrades the API does not provide. */
   "forms.title": "Forms",
+  "forms.mode.label": "How to edit this form",
+  "forms.mode.hand": "Edit by hand",
+  "forms.mode.builder": "Agent builder",
   "forms.new": "New form",
 
   "builder.newForm": "New form",
@@ -688,7 +693,7 @@ export const messages = {
   "builder.editByHand": "Edit by hand",
   "builder.openPreview": "Open preview",
   "builder.publish": "Publish",
-  "builder.notYetCreated": "Edit by hand, Open preview and Publish open once the form is created.",
+  "builder.notYetCreated": "Open preview and Publish open once the form is created.",
   "builder.panes": "Builder panes",
   "builder.pane.assistant": "Assistant",
   "builder.pane.preview": "Preview",
@@ -722,17 +727,24 @@ export const messages = {
   "builder.edit.announce.undone": "The edit is undone.",
   "builder.held.badge": "Proposed",
   "builder.held.listLabel": "Proposed questions",
-  "builder.held.heading.one": "Proposed: 1 question",
-  "builder.held.heading.other": "Proposed: {count} questions",
+  "builder.held.card.place.one":
+    "Add 1 question to the question library and place it in step {step}",
+  "builder.held.card.place.other":
+    "Add {count} questions to the question library and place them in step {step}",
+  "builder.held.card.placeSteps.one":
+    "Add 1 question to the question library and place it on its step",
+  "builder.held.card.placeSteps.other":
+    "Add {count} questions to the question library and place them on their steps",
+  "builder.held.card.note":
+    "Nothing is saved until you confirm. The preview shows each one marked Proposed.",
+  "builder.held.row.step": "Goes in step {step}",
+  "builder.held.row.repin": "Replaces the version the form uses",
   "builder.held.kind.create": "New question",
-  "builder.held.kind.saveDraft": "Changed wording",
+  "builder.held.kind.saveDraft": "Changed question",
   "builder.held.kind.newVersion": "New version",
   "builder.held.stepGone": "Its step is gone",
   "builder.held.discard": "Discard",
   "builder.held.discardName": "Discard {label}",
-  "builder.held.bar.one": "1 proposed question is not in the question library yet.",
-  "builder.held.bar.other": "{count} proposed questions are not in the question library yet.",
-  "builder.held.bar.label": "Proposed questions",
   "builder.held.bar.stepGone":
     "A proposed question's step is no longer in the draft. Discard it to save the rest.",
   "builder.held.refused":
@@ -741,7 +753,7 @@ export const messages = {
   "builder.held.save.other": "Save {count} questions to the library",
   "builder.held.preparing": "Preparing the card",
   "builder.held.discardAll": "Discard all",
-  "builder.held.keep": "Keep for later",
+  "builder.held.keep": "Keep in this tab",
   "builder.held.cancel": "Cancel",
   "builder.held.cardTitle.one": "Save 1 question to the question library",
   "builder.held.cardTitle.other": "Save {count} questions to the question library",
@@ -754,12 +766,22 @@ export const messages = {
     "Proposed questions are not in the question library, so the publish screen does not include them. Save them first, or discard them and publish the draft as it is.",
   "builder.held.leave.title": "Leave with proposed questions?",
   "builder.held.leave.body":
-    "Proposed questions live in this browser tab only. Save them to the question library, keep them here for when you come back, or discard them.",
+    "Proposed questions are kept in this browser tab only, until you close the tab or sign out. Save them to the question library, keep them here for when you come back in this tab, or discard them.",
   "builder.held.announce.held": "Proposed questions are in the preview.",
   "builder.held.announce.discarded": "The proposed question is discarded.",
   "builder.held.announce.discardedAll": "The proposed questions are discarded.",
   "builder.held.previewFailed": "The proposed questions could not be previewed: {message}",
   "builder.held.onStep": "Proposed on this step: {labels}",
+  "builder.outline.note":
+    "This form does not exist yet. Nothing is created until you confirm the card.",
+  "builder.outline.untitled": "Untitled form",
+  "builder.outline.noSteps": "The proposed form has no steps yet.",
+  "builder.outline.step": "Step {number}: {title}",
+  "builder.outline.stepUntitled": "Step {number}",
+  "builder.outline.stepEmpty": "No questions on this step.",
+  "builder.outline.group": "Repeating group: {label}",
+  "builder.outline.groupUnnamed": "Repeating group",
+  "builder.outline.fromLibrary": "Already in the question library",
   "builder.preview.controls": "Preview controls",
   "builder.preview.device": "Device",
   "builder.preview.device.named": "Device: {name}",
@@ -777,6 +799,7 @@ export const messages = {
   "builder.preview.device.rail-edge": "Rail edge",
   "builder.preview.size": "{width} × {height}",
   "builder.preview.rotate": "Rotate device",
+  "builder.preview.rotate.short": "Rotate",
   "builder.preview.zoom": "Zoom",
   "builder.preview.zoom.named": "Zoom: {level}",
   "builder.preview.zoom.fit": "Fit, {percent}%",
@@ -786,6 +809,7 @@ export const messages = {
   "builder.preview.dark": "Dark",
   "builder.preview.highContrast": "High contrast",
   "builder.preview.inspect": "Inspect: select a question in the preview",
+  "builder.preview.inspect.short": "Inspect",
   "builder.preview.inspectHint":
     "Inspect is on: choose a question in the preview, or press Enter inside one, to select it.",
   "builder.preview.stepOf": "Step {index} of {total}",
@@ -1815,6 +1839,24 @@ export const messages = {
     "{count} issues block publishing. They are listed in the builder, each one linking to " +
     "its cause.",
   "forms.publish.wizardBlockedLink": "Open the builder",
+  "forms.publish.blockers.heading.one": "1 issue blocks publishing the draft",
+  "forms.publish.blockers.heading.other": "{count} issues block publishing the draft",
+  "forms.publish.blockers.questions.one":
+    "The draft pins 1 question version that is not published. A form can only pin a version that is published.",
+  "forms.publish.blockers.questions.other":
+    "The draft pins {count} question versions that are not published. A form can only pin a version that is published.",
+  "forms.publish.blockers.question": "{label}, v{version}",
+  "forms.publish.blockers.publishQuestions.one": "Publish this question",
+  "forms.publish.blockers.publishQuestions.other": "Publish these {count} questions",
+  "forms.publish.blockers.publishing": "Publishing...",
+  "forms.publish.blockers.confirmTitle.one": "Publish 1 question?",
+  "forms.publish.blockers.confirmTitle.other": "Publish {count} questions?",
+  "forms.publish.blockers.confirmBody":
+    "Publishing freezes each version's content for good, so a form can use it. To change a question afterwards you create a new version of it.",
+  "forms.publish.blockers.failed": "{published} published before one was refused. {message}",
+  "forms.publish.blockers.builderLink": "Fix these in the builder",
+  "forms.publish.blockers.next":
+    "The draft can be published once nothing blocks it. An existing version can still be published now.",
 
   "forms.workflow.release": "Publish v{version} to {environment}",
   "forms.workflow.publishedForm": "Published form",
@@ -2141,7 +2183,9 @@ export const messages = {
   "forms.assist.newQuestionPending":
     "{question} is a new question. Accepting adds it to the question library, not published yet. Publish it there before you publish this form.",
   "forms.assist.beforePublish": "Before you publish:",
-  "forms.assist.newQuestionsGroup":
+  "forms.assist.newQuestionsGroup.one":
+    "publish the question that is not published yet, from the question library.",
+  "forms.assist.newQuestionsGroup.other":
     "publish the {count} questions that are not published yet, from the question library.",
   "forms.assist.definition.type": "Type",
   "forms.assist.definition.label": "Label",
@@ -3797,10 +3841,11 @@ export const messages = {
   "appearance.saved": "Appearance saved to the draft.",
   "appearance.saving": "Saving",
   "appearance.done": "Done",
-  "appearance.reset": "Use the deployment's look",
   "appearance.theme": "Theme",
   "appearance.theme.deployment": "The deployment's look",
   "appearance.theme.ownColours": "This form's own colours",
+  "appearance.theme.deployment.hint":
+    "Choose a theme to set the face, text size, density, corners and progress.",
   "appearance.pageTint": "Tint the page background with the accent",
   "appearance.face": "Face",
   "appearance.face.system": "System default",
@@ -3834,11 +3879,10 @@ export const messages = {
   "appearance.progress.sideRail": "Side rail",
   "appearance.progress.topIndicator": "Top indicator",
   "appearance.progress.none": "None",
-  "appearance.respondent": "Respondent controls",
-  "appearance.respondent.display": "Display: system, light or dark",
-  "appearance.respondent.contrast": "High contrast",
-  "appearance.respondent.textSize": "Text size, up to 200%",
   "appearance.respondent.note": "Respondents always keep these, because they are access needs.",
+  "appearance.status.unsaved": "Unsaved changes. Done saves them to the draft.",
+  "appearance.status.model": "Changes show at once and are saved to the draft by Done.",
+  "appearance.discard": "Discard changes",
   "appearance.mode.light": "Light mode",
   "appearance.mode.dark": "Dark mode",
   "appearance.mode.lightHighContrast": "Light, high contrast",
@@ -3881,6 +3925,9 @@ export const messages = {
   "appearance.derive.adjust.hint":
     "Nothing is saved until you choose Done at the foot of the drawer.",
   "appearance.image.heading": "Or paste a screenshot of your site",
+  "appearance.image.headingAlone": "From a screenshot of your site",
+  "appearance.image.alone": "Paste or drop a screenshot of your site",
+  "appearance.image.found": "What the screenshot gave",
   "appearance.image.hint":
     "Paste with Ctrl+V or Cmd+V, drop an image here, or choose one: PNG, JPEG or WebP up to {size} MB.",
   "appearance.image.choose": "Choose an image",
@@ -3891,8 +3938,8 @@ export const messages = {
   "appearance.image.tooLarge": "That image is too large. Try one under 8 MB.",
   "appearance.image.unreadable": "That image could not be read. Try another one.",
   "appearance.image.noColour": "That image holds no colour a theme could start from.",
-  "appearance.derive.cancel": "Cancel",
   "appearance.derive.failed": "That did not work: {message}",
+  "appearance.derive.discard": "Discard this look",
   "appearance.derive.notSaved": "Not saved",
   "appearance.derive.notSaved.hint":
     "This look is in the draft only. Save it as a workspace theme to offer it to every form here.",

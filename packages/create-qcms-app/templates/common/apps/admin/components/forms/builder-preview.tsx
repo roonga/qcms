@@ -10,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
@@ -17,7 +18,12 @@ import {
 } from "react";
 
 import { Alert } from "@/components/kit";
-import { AppearanceDrawer, type FaceChoice } from "@/components/forms/appearance-drawer";
+import { UnsavedGuard } from "@/components/unsaved-guard";
+import {
+  AppearanceDrawer,
+  DRAWER_ID,
+  type FaceChoice,
+} from "@/components/forms/appearance-drawer";
 import { usePreviewLocale } from "@/components/locale-context";
 import { PreviewSurface } from "@/components/preview-theme-island";
 import {
@@ -30,6 +36,11 @@ import { PreviewErrorSummary } from "@/components/forms/preview-error-summary";
 import { PreviewToolbar } from "@/components/forms/preview-toolbar";
 import { usePreviewValidation } from "@/components/forms/use-preview-validation";
 import type { NewWorkspaceTheme, ThemeOption, ThemeSeed } from "@/lib/forms/appearance-edit";
+import {
+  APPEARANCE_PANE_DOCKED_QUERY,
+  appearancePaneCookie,
+  type AppearancePaneSetting,
+} from "@/lib/forms/appearance-pane";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
 import type {
   CreateThemeState,
@@ -94,6 +105,23 @@ import {
 } from "./draft-preview";
 
 const FALLBACK_PANE: Size = { width: 1024, height: 768 };
+
+function subscribeDocked(listener: () => void): () => void {
+  const query = window.matchMedia(APPEARANCE_PANE_DOCKED_QUERY);
+  query.addEventListener("change", listener);
+  return () => {
+    query.removeEventListener("change", listener);
+  };
+}
+
+function isDockedWidth(): boolean {
+  return window.matchMedia(APPEARANCE_PANE_DOCKED_QUERY).matches;
+}
+
+/** The server cannot know the width; the sheet draws the first paint and this follows on hydration. */
+function dockedOnServer(): boolean {
+  return false;
+}
 
 interface Outline {
   readonly left: number;
@@ -247,10 +275,19 @@ export function BuilderPreview({
   formId,
   draft,
   source,
+  appearancePane = { setting: "open", secureCookies: false },
+  onAppearanceDocked,
 }: {
   readonly formId: string;
   readonly draft: DraftForm;
   readonly source: BuilderPreviewSource;
+  /** Whether the author left the appearance editor open, read from its cookie for the first paint. */
+  readonly appearancePane?: {
+    readonly setting: AppearancePaneSetting;
+    readonly secureCookies: boolean;
+  };
+  /** Told when the editor takes a column of its own, which the assistant pane gives way to. */
+  readonly onAppearanceDocked?: (docked: boolean) => void;
 }) {
   const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
   const { createTheme } = source;
@@ -271,8 +308,51 @@ export function BuilderPreview({
     seenAppearance.current = source.appearance;
     forgetLogoFailures();
   }, [source.appearance]);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  /* Wide enough, the editor is a column that is remembered open or closed. Narrower, it lies
+     over the preview, opens only when asked and is never remembered. */
+  const [remembered, setRemembered] = useState<AppearancePaneSetting>(appearancePane.setting);
+  const [overlay, setOverlay] = useState(false);
+  const dockedWidth = useSyncExternalStore(subscribeDocked, isDockedWidth, dockedOnServer);
+  const drawerMounted = remembered === "open" || overlay;
+  const drawerShown = dockedWidth ? drawerMounted : overlay;
+  const drawerDocked = dockedWidth && drawerMounted;
+  const openedByAuthor = useRef(false);
   const appearanceToggle = useRef<HTMLButtonElement>(null);
+  const secureCookies = appearancePane.secureCookies;
+
+  const remember = useCallback(
+    (next: AppearancePaneSetting): void => {
+      setRemembered(next);
+      document.cookie = appearancePaneCookie(next, secureCookies);
+    },
+    [secureCookies],
+  );
+
+  const closeDrawer = useCallback((): void => {
+    setOverlay(false);
+    if (isDockedWidth()) remember("closed");
+    appearanceToggle.current?.focus();
+  }, [remember]);
+
+  const toggleDrawer = (): void => {
+    if (drawerShown) {
+      closeDrawer();
+      return;
+    }
+    openedByAuthor.current = true;
+    if (dockedWidth) remember("open");
+    else setOverlay(true);
+  };
+
+  /** A hand-off shows the editor without changing what the author chose to remember. */
+  const revealDrawer = useCallback((): void => {
+    openedByAuthor.current = true;
+    setOverlay(true);
+  }, []);
+
+  useEffect(() => {
+    onAppearanceDocked?.(drawerDocked);
+  }, [drawerDocked, onAppearanceDocked]);
   const [frame, setFrame] = useState<FrameState>(INITIAL_FRAME);
   const [look, setLook] = useState<PreviewLook>(INITIAL_LOOK);
   const [inspecting, setInspecting] = useState(false);
@@ -333,12 +413,12 @@ export function BuilderPreview({
      a website row. If one does, the drawer still opens and the row takes the address without
      fetching, rather than the step starting and the screen saying nothing. */
   useEffect(() => {
-    if (deriveHandOff !== undefined) setDrawerOpen(true);
-  }, [deriveHandOff]);
+    if (deriveHandOff !== undefined) revealDrawer();
+  }, [deriveHandOff, revealDrawer]);
 
   useEffect(() => {
-    if (saveHandOff !== undefined) setDrawerOpen(true);
-  }, [saveHandOff]);
+    if (saveHandOff !== undefined) revealDrawer();
+  }, [saveHandOff, revealDrawer]);
 
   const size = frameSize(frame, stage.size);
   const percent = zoomPercent(frame, size, stage.size);
@@ -599,7 +679,56 @@ export function BuilderPreview({
       className="qcms-builder-preview"
       data-testid="qcms-builder-preview-pane"
       data-qcms-layout-fact={facts.layout === undefined ? "" : JSON.stringify(facts.layout)}
+      data-appearance={remembered}
+      data-appearance-overlay={overlay ? "" : undefined}
     >
+      {drawerMounted && (
+        <AppearanceDrawer
+          appearance={appearance}
+          themes={themes}
+          faces={faces}
+          locked={appearanceLocked}
+          deriveEnabled={source.deriveEnabled}
+          dirty={stored.dirty}
+          autoFocus={openedByAuthor.current}
+          closeOnSave={!drawerDocked}
+          onRevert={stored.revert}
+          handedOffAddress={handedOffAddress}
+          handedOffThemeName={handedOffThemeName}
+          onAddressTaken={deriveTaken}
+          onThemeNameTaken={saveTaken}
+          onDeriveDropped={() => {
+            publishDerivedTheme(undefined);
+          }}
+          onDerive={deriveTheme}
+          onPalette={source.themePalette}
+          onCreateTheme={async (name, look, sourceHost) => {
+            const kept = await createTheme({
+              name,
+              palettes: look.palettes,
+              face: look.face,
+              corners: look.corners,
+              pageTint: look.pageTint,
+              logoKey: look.logo,
+              sourceHost,
+            });
+            if (kept.status === "created") forgetLogoFailures();
+            return kept;
+          }}
+          onPreview={stored.preview}
+          onSave={async (next) => {
+            const saved = await saveAppearance(next);
+            if (saved.status === "saved") {
+              stored.settle();
+              forgetLogoFailures();
+              setAnnouncement(t("appearance.saved"));
+            }
+            return saved;
+          }}
+          onClose={closeDrawer}
+        />
+      )}
+      <div className="qcms-builder-preview__main">
       <PreviewToolbar
         frame={frame}
         onFrame={setFrame}
@@ -607,11 +736,10 @@ export function BuilderPreview({
         pane={stage.size}
         look={look}
         onLook={setLook}
-        appearanceOpen={drawerOpen}
+        appearanceOpen={drawerShown}
+        appearanceControls={DRAWER_ID}
         appearanceRef={appearanceToggle}
-        onAppearance={() => {
-          setDrawerOpen((current) => !current);
-        }}
+        onAppearance={toggleDrawer}
         inspecting={inspecting}
         onInspect={() => {
           if (inspecting) stopInspecting();
@@ -671,7 +799,6 @@ export function BuilderPreview({
         )}
       </div>
 
-      <div className="qcms-builder-preview__canvas">
         <div
           className="qcms-builder-preview__stage"
           ref={stage.ref}
@@ -809,52 +936,12 @@ export function BuilderPreview({
             </div>
           </div>
         </div>
-        {drawerOpen && (
-          <AppearanceDrawer
-            appearance={appearance}
-            themes={themes}
-            faces={faces}
-            locked={appearanceLocked}
-            deriveEnabled={source.deriveEnabled}
-            handedOffAddress={handedOffAddress}
-            handedOffThemeName={handedOffThemeName}
-            onAddressTaken={deriveTaken}
-            onThemeNameTaken={saveTaken}
-            onDeriveDropped={() => {
-              publishDerivedTheme(undefined);
-            }}
-            onDerive={deriveTheme}
-            onPalette={source.themePalette}
-            onCreateTheme={async (name, look, sourceHost) => {
-              const kept = await createTheme({
-                name,
-                palettes: look.palettes,
-                face: look.face,
-                corners: look.corners,
-                pageTint: look.pageTint,
-                logoKey: look.logo,
-                sourceHost,
-              });
-              if (kept.status === "created") forgetLogoFailures();
-              return kept;
-            }}
-            onPreview={stored.preview}
-            onSave={async (next) => {
-              const saved = await saveAppearance(next);
-              if (saved.status === "saved") {
-                stored.settle();
-                forgetLogoFailures();
-                setAnnouncement(t("appearance.saved"));
-              }
-              return saved;
-            }}
-            onClose={() => {
-              setDrawerOpen(false);
-              appearanceToggle.current?.focus();
-            }}
-          />
-        )}
       </div>
+      <UnsavedGuard
+        unload={stored.dirty && !appearanceLocked}
+        leave={stored.dirty && !appearanceLocked}
+        subject="appearance"
+      />
     </div>
   );
 }

@@ -136,14 +136,17 @@ function Chevron() {
   );
 }
 
+/** An icon that also writes its short name where the toolbar has the room for one. */
 function IconControl({
   label,
+  text,
   pressed,
   isDisabled = false,
   onPress,
   children,
 }: {
   readonly label: string;
+  readonly text?: string;
   readonly pressed?: boolean;
   readonly isDisabled?: boolean;
   readonly onPress: () => void;
@@ -160,6 +163,7 @@ function IconControl({
       onClick={onPress}
     >
       {children}
+      {text !== undefined && <span className="qcms-builder-preview__control-text">{text}</span>}
     </button>
   );
 }
@@ -239,6 +243,7 @@ export function PreviewToolbar({
   look,
   onLook,
   appearanceOpen,
+  appearanceControls,
   appearanceRef,
   onAppearance,
   inspecting,
@@ -257,6 +262,8 @@ export function PreviewToolbar({
   readonly look: PreviewLook;
   readonly onLook: (next: PreviewLook) => void;
   readonly appearanceOpen: boolean;
+  /** The editor's id, which the toggle controls. */
+  readonly appearanceControls: string;
   readonly appearanceRef: RefObject<HTMLButtonElement | null>;
   readonly onAppearance: () => void;
   readonly inspecting: boolean;
@@ -280,7 +287,26 @@ export function PreviewToolbar({
       role="group"
       aria-label={t("builder.preview.controls")}
     >
+      {/* First in the bar, on the edge the editor opens from. Its pressed look is drawn from the
+          pane's own state, so the first paint is right before this button knows the width. */}
       <div className="qcms-builder-preview__group">
+        <button
+          type="button"
+          ref={appearanceRef}
+          className={`${ICON_ONLY} qcms-builder-preview__control--appearance`}
+          aria-label={t("appearance.drawer.open")}
+          title={t("appearance.drawer.open")}
+          aria-expanded={appearanceOpen}
+          aria-controls={appearanceControls}
+          data-testid="qcms-appearance-toggle"
+          onClick={onAppearance}
+        >
+          <SlidersGlyph />
+          <span className="qcms-builder-preview__control-text">{t("appearance.drawer.open")}</span>
+        </button>
+      </div>
+
+      <div className="qcms-builder-preview__group qcms-builder-preview__group--divided">
         <Menu
           triggerLabel={t("builder.preview.device.named", { name: deviceName(frame.device) })}
           trigger={
@@ -307,6 +333,7 @@ export function PreviewToolbar({
         </p>
         <IconControl
           label={t("builder.preview.rotate")}
+          text={t("builder.preview.rotate.short")}
           isDisabled={!canRotate(frame)}
           onPress={() => {
             onFrame({ ...frame, rotated: !frame.rotated });
@@ -372,18 +399,12 @@ export function PreviewToolbar({
       </div>
 
       <div className="qcms-builder-preview__group qcms-builder-preview__group--divided">
-        <button
-          type="button"
-          ref={appearanceRef}
-          className={ICON_ONLY}
-          aria-label={t("appearance.drawer.open")}
-          title={t("appearance.drawer.open")}
-          aria-pressed={appearanceOpen}
-          onClick={onAppearance}
+        <IconControl
+          label={t("builder.preview.inspect")}
+          text={t("builder.preview.inspect.short")}
+          pressed={inspecting}
+          onPress={onInspect}
         >
-          <SlidersGlyph />
-        </button>
-        <IconControl label={t("builder.preview.inspect")} pressed={inspecting} onPress={onInspect}>
           <InspectGlyph />
         </IconControl>
       </div>
@@ -410,7 +431,11 @@ export function PreviewToolbar({
         >
           <StepGlyph direction="next" />
         </IconControl>
-        <IconControl label={t("builder.preview.reset")} onPress={onReset}>
+        <IconControl
+          label={t("builder.preview.reset")}
+          text={t("builder.preview.reset")}
+          onPress={onReset}
+        >
           <ResetGlyph />
         </IconControl>
       </div>

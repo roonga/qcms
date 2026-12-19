@@ -122,6 +122,19 @@ function shorten(blocks: readonly (readonly string[])[], max: number): string {
   return wholeParagraphs(blocks, max) ?? cutLines(blocks[0] ?? [], max);
 }
 
+function spaced(text: string | undefined): string {
+  return (text ?? "").replaceAll(/\s+/g, " ").trim();
+}
+
+/**
+ * Whether the card's quote would say the reply over again, word for word. A reply that says more
+ * than the quote does, before it or after a cut, is not a repeat.
+ */
+export function quoteRepeatsReply(reply: string, reason: string, max: number): boolean {
+  const quoted = spaced(plainQuote(reason, max));
+  return quoted !== "" && quoted === spaced(plainQuote(reply, Number.POSITIVE_INFINITY));
+}
+
 /** The reason as a card may quote it, or `undefined` when there is nothing to quote. */
 export function plainQuote(reason: string | undefined, max: number): string | undefined {
   if (reason === undefined) return undefined;

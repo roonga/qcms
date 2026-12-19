@@ -21,7 +21,7 @@ import {
   shapeApplies,
   versionRequired,
 } from "@/lib/ops/export";
-import type { ResponsePage } from "@/lib/ops/types";
+import type { ResponseListItem, ResponsePage } from "@/lib/ops/types";
 import { OperatorDateTime, useOperatorZone } from "@/components/operator-time";
 import { environmentLabel } from "@/lib/environment";
 import { t, tPlural } from "@/lib/i18n/en";
@@ -36,10 +36,13 @@ export function ResponseBrowser({
   formId,
   environment,
   page,
+  previews,
   versions,
   filters,
   hasFilters,
 }: {
+  /** Each row's preview captioned through its own form version; a row absent here shows stored identifiers. */
+  readonly previews?: Readonly<Record<string, string>> | undefined;
   readonly formId: string;
   /** The environment the page showed; `undefined` when it could not be confirmed. */
   readonly environment: string | undefined;
@@ -276,7 +279,7 @@ export function ResponseBrowser({
                     </td>
                     <td className="qcms-cell--drop">
                       <span className="qcms-answer-preview" data-testid="qcms-answer-preview">
-                        {answerPreviewText(row.answers)}
+                        {previewOf(row, previews)}
                       </span>
                     </td>
                   </tr>
@@ -491,4 +494,12 @@ function ExportDialog({
       </div>
     </Dialog>
   );
+}
+
+/** The row's answers labelled from its own form version where the server could, else as stored. */
+function previewOf(
+  row: ResponseListItem,
+  previews: Readonly<Record<string, string>> | undefined,
+): string {
+  return previews?.[row.sessionId] ?? answerPreviewText(row.answers);
 }

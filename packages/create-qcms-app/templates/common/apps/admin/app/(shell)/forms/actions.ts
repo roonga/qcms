@@ -32,6 +32,8 @@ import { blankDraft, formIdFromSlug } from "@/lib/forms/draft";
 import { linkExpiryInstant } from "@/lib/forms/links";
 import { t } from "@/lib/i18n/en";
 import { messageForFormCode } from "@/lib/forms/errors";
+import { unpublishedPins, type PublishQuestionsState } from "@/lib/forms/publish-blockers";
+import { publishVersion } from "@/lib/server/questions";
 import { readState, type ReadState } from "@/lib/read-state";
 import type {
   PublishDestination,
@@ -436,6 +438,34 @@ export async function startBuildDraftAction(formId: string): Promise<StartDraftS
   if (!saved.ok) return { status: "error", message: saved.message };
   revalidatePath(`/forms/${formId}`, "layout");
   return { status: "started" };
+}
+
+/* Re-derive the pins from the kernel's own refusal of the stored draft: the caller names no question. */
+export async function publishBlockingQuestionsAction(
+  formId: string,
+): Promise<PublishQuestionsState> {
+  const session = await requireAdminSession();
+  const detail = await getForm(session, formId);
+  if (!detail.ok) return { status: "error", published: 0, message: detail.message };
+  const draft = detail.data.draftSource === "open" ? detail.data.draft : null;
+  if (draft === null) {
+    return { status: "error", published: 0, message: t("forms.publish.source.noDraft") };
+  }
+  const validated = await validateDraft(session, formId, draft);
+  const issues = validated.ok ? validated.data.issues : validated.issues;
+  let published = 0;
+  for (const pin of unpublishedPins(issues, draft)) {
+    const result = await publishVersion(session, pin.questionId, pin.version);
+    if (!result.ok) {
+      revalidatePath(`/forms/${formId}`, "layout");
+      revalidatePath("/questions");
+      return { status: "error", published, message: result.message };
+    }
+    published += 1;
+  }
+  revalidatePath(`/forms/${formId}`, "layout");
+  revalidatePath("/questions");
+  return { status: "done", published };
 }
 
 export async function validateDraftAction(

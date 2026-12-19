@@ -27,7 +27,7 @@ import type { FormId } from "@roonga/qcms-core";
 
 import { ApiError } from "../../../errors.js";
 import { previewConditionFlow, projectDraftFlow, validateDraft } from "../../forms/handler.js";
-import { endpointUrlShown } from "../../membership/policy.js";
+import { endpointUrlShown, PRODUCTION_ENVIRONMENT } from "../../membership/policy.js";
 import { resolveCallerWorkspaces, workspacesAllowing } from "../../membership/resolver.js";
 import { endpointUrlFor } from "../../webhooks/mask.js";
 import { unpublishedDraftPins } from "../draft-pins.js";
@@ -320,17 +320,32 @@ function testRulePort(input: ScreenBuildInput, resolve: FormDefinitionPort): Tes
   };
 }
 
+/**
+ * The address anyone may open, which exists in production alone: every other environment is
+ * reached through a minted link, and that address is a bearer secret no read returns.
+ */
+function publicFormAddress(portalBaseUrl: string, slug: string): string | null {
+  try {
+    return new URL(`/f/${encodeURIComponent(slug)}`, portalBaseUrl).toString();
+  } catch {
+    return null;
+  }
+}
+
 function readFormPort(input: ScreenBuildInput): ReadFormPort {
   return async (asked) => {
     const { formId, workspaceId, row } = await resolveForm(input, asked.formId);
     await requireCell(input, { workspaceId, resource: "form", action: "read" });
     const exec = input.deps.databases.control;
-    const [draft, published, state, titles, workspace] = await Promise.all([
+    const [draft, published, state, titles, workspace, production] = await Promise.all([
       getDraft(exec, formId),
       getLatestPublishedVersion(exec, formId),
       getFormEnvironmentState(exec, formId, input.environment),
       publishedTitlesByForm(exec, [formId]),
       getWorkspace(exec, workspaceId),
+      input.deps.databases.names.includes(PRODUCTION_ENVIRONMENT)
+        ? getFormEnvironmentState(exec, formId, PRODUCTION_ENVIRONMENT)
+        : Promise.resolve(undefined),
     ]);
     const definition = draft?.definition ?? published?.definition;
     const shape = definition as DraftShape | undefined;
@@ -358,6 +373,10 @@ function readFormPort(input: ScreenBuildInput): ReadFormPort {
       hasDraft: draft !== undefined,
       latestPublishedVersion: published?.version ?? null,
       releasedVersion: state?.version ?? null,
+      publicAddress:
+        typeof production?.version === "number"
+          ? publicFormAddress(input.deps.config.portalBaseUrl, row.slug)
+          : null,
       closed: state?.closed ?? false,
       challengeRequired: row.challengeRequired,
       stepCount: shape?.steps?.length ?? 0,
