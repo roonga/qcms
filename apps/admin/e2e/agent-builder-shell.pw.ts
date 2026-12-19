@@ -194,6 +194,9 @@ test("enters from a form's menu, and Edit by hand opens Form details", async ({ 
   const markSize = await mark.evaluate((node) => Math.round(node.getBoundingClientRect().width));
   expect(markSize, "the mark names the pane in place of a title word, at 24px").toBe(24);
 
+  // The open appearance column holds the preview at 800px, which would cap the pane below 560px.
+  await page.getByRole("button", { name: "Close appearance" }).click();
+  await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
   const paneWidth = () =>
     page
       .getByRole("region", { name: "Assistant" })

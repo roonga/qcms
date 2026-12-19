@@ -317,7 +317,10 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
   }
 
   // The drawer takes part of the canvas, which is the other way the stage changes size.
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  const appearanceToggle = page.getByRole("button", { name: "Appearance", exact: true });
+  if ((await appearanceToggle.getAttribute("aria-expanded")) !== "true") {
+    await appearanceToggle.click();
+  }
   await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
   await expectStageStill(page, "beside the drawer");
   await page.getByRole("button", { name: "Close appearance" }).click();
