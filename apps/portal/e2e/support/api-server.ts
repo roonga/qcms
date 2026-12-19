@@ -96,6 +96,7 @@ const APPEARANCE_FORMS = [
   "axe",
   "noJs",
   "noLogo",
+  "brandName",
   "face",
   "faceNoJs",
   "done",

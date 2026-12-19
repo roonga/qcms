@@ -495,30 +495,6 @@ function Actions({
     formId === null ? t("builder.notYetCreated") : t("forms.workflow.noPublishPermission");
   return (
     <div className="qcms-builder__actions" data-testid="qcms-builder-actions">
-      {formId === null ? (
-        <>
-          <Unavailable
-            label={t("builder.openPreview")}
-            reason={t("builder.notYetCreated")}
-            reasonId={PREVIEW_REASON_ID}
-          >
-            <OpenPreviewLabel />
-          </Unavailable>
-          <span id={PREVIEW_REASON_ID} className="sr-only">
-            {t("builder.notYetCreated")}
-          </span>
-        </>
-      ) : (
-        <Link
-          className="qcms-button-link qcms-button-link--secondary"
-          href={openPreviewHref(formId)}
-          aria-label={t("builder.openPreview")}
-          title={t("builder.openPreview")}
-          data-testid="qcms-builder-open-preview"
-        >
-          <OpenPreviewLabel />
-        </Link>
-      )}
       {formId !== null && canPublish ? (
         <Link
           className="qcms-button-link"

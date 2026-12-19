@@ -227,6 +227,11 @@ export interface RevokeLinkState {
 
 export const IDLE_REVOKE: RevokeLinkState = { status: "idle" };
 
+/** A logo stored for a form's own look, by the key its appearance then names. */
+export type UploadLogoState =
+  | { readonly status: "stored"; readonly logoKey: string }
+  | { readonly status: "error"; readonly message: string };
+
 /** One palette answered for colours the person chose, which nothing has saved yet. */
 export type ThemePaletteState =
   | { readonly status: "derived"; readonly derived: DerivedTheme }

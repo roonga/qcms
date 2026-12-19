@@ -157,7 +157,6 @@ describe("the preview's portal chrome against the portal shell", () => {
       "rail.label": "builder.preview.portal.rail",
       "rail.done": "builder.preview.portal.done",
       "rail.notNeeded": "builder.preview.portal.notNeeded",
-      "rail.hint": "builder.preview.portal.hint",
       "rail.toggle": "builder.preview.portal.toggle",
       "action.back": "builder.preview.portal.back",
       "action.continue": "builder.preview.portal.continue",

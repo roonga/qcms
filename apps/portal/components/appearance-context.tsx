@@ -20,7 +20,15 @@ export interface AppearanceState {
   readonly font: string;
   readonly textScale: TextScale;
   readonly fonts: readonly FontChoice[];
-  readonly brandName: string;
+  /**
+   * The name shown before the form name: the form's own brand name, else the
+   * deployment's where the form sets no appearance and the deployment set a name.
+   */
+  readonly brandName: string | undefined;
+  /** The form's own name, which the header makes the page heading on a flow page. */
+  readonly formName: string | undefined;
+  /** The header's names as the document title's trailing segment. Never empty. */
+  readonly titleBrand: string;
   readonly brandLogoSrc: string | undefined;
   readonly secureCookies: boolean;
   /**

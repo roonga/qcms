@@ -73,6 +73,13 @@ Nothing else in this decision moves. Continue advances one **view**, Back return
 - **Text size compounds (Q9).** The author's base size, 16 to 24 px, is multiplied by the respondent's scale, 100, 125, 150 or 200 percent, and the product is capped at 32 px. Reflow is proven at 320 CSS px.
 - **Faces stay in the registry (Q11).** A derived or chosen face maps to a registry face or to System; a new face is its own registry change.
 
+**Note - the respondent header names the form, and a brand fill is no longer measured against the page (Code Owner, 2026-12-19, issue #1571).**
+
+- **The header shows the logo, then the brand name where there is one, then the form's own name.** The form name is the page's `h1` on a flow step, because no compiled step carries the form title any more (`docs/a2ui-mapping.md`, generation `v6`): a respondent page has one `h1` to spend and the header spends it. A page that names itself, the receipt and the message screens, keeps its own `h1` and the header's form name is a `span` there.
+- **The brand beside a form name is the form's own, else the deployment's.** `Appearance` carries an optional `brandName`, 1 to 60 characters, validated by the kernel and frozen with the version like the rest of the look. Where a form sets one it is the brand; where it sets none, `QCMS_PORTAL_BRAND_NAME` stands in exactly as it does today, and only where the deployment set one, so the catalogue's generic default never sits beside a form name. Pages with no form, the entry page, the home page and the 404, are unchanged and still show the deployment's name.
+- **The name travels by value.** The session status answers the pinned version's own name beside its appearance, so the layout reads both in one call and evaluates no flow. The completion page holds no session token, so its cookie copy of the look carries the two names with it.
+- **A brand fill is measured against its own label and nothing else.** `primary` against `background` and against `surface` leave `NON_TEXT_PAIRS` in the kernel: a button fill no longer has to reach 3:1 against the page or a card, so a dark accent an author declares is kept rather than lightened, and the label on it still has to reach 4.5:1 (7:1 in high contrast). Outlines, marks and link text moved from `--color-primary` to `--color-focus-ring`, which is still measured, so the controls that depend on a visible edge keep one.
+
 ### ADR-31 - Answer commitment
 
 **Status:** implemented; commit-moment rows amended and confirmed.

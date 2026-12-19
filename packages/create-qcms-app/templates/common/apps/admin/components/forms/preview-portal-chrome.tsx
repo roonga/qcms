@@ -19,6 +19,8 @@ export type PreviewProgressMode = "side-rail" | "top-indicator" | "none";
 
 export interface PreviewBrand {
   readonly name: string | undefined;
+  /** The form's own name, which the header always carries where it is known. */
+  readonly formName?: string | undefined;
   readonly logoSrc: string | undefined;
 }
 
@@ -340,9 +342,19 @@ export function PreviewPortalChrome({
             {brand.logoSrc === undefined ? null : (
               <BrandLogo key={brand.logoSrc} src={brand.logoSrc} />
             )}
-            <span className="qcms-brand__name">
-              {brand.name ?? t("builder.preview.portal.brand")}
-            </span>
+            {brand.name === undefined ? null : (
+              <span className="qcms-brand__name" data-testid="qcms-preview-brand-name">
+                {brand.name}
+              </span>
+            )}
+            {brand.formName === undefined || brand.formName === "" ? null : (
+              <span
+                className={brand.name === undefined ? "qcms-brand__name" : "qcms-brand__form"}
+                data-testid="qcms-preview-form-name"
+              >
+                {brand.formName}
+              </span>
+            )}
           </span>
           {progress !== undefined && mode === "top-indicator" ? (
             <p className="text-sm text-(--color-text-muted)" data-testid="qcms-preview-progress">

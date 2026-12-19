@@ -38,8 +38,9 @@ export function viewProgress(
 }
 
 /**
- * The step's own heading: its first `h2`, or its first `h1` when it has no `h2`. The
- * form's first step carries the form title as an `h1` above the step title.
+ * The step's own heading: its first `h2`, or its first `h1` when it has no `h2`. A
+ * document compiled before generation `v6` opened the first step with the form title as
+ * an `h1`; from `v6` the header names the form and no step carries it (issue #1571).
  */
 export function stepHeading(document: A2UIStepDocument | null): string | undefined {
   let firstH1: string | undefined;
@@ -77,4 +78,15 @@ export function stepTitle(heading: string | undefined, progress: StepProgress): 
 
 export function documentTitle(title: string, brand: string): string {
   return t("title.page", { title, brand });
+}
+
+/** What the header names, as the one trailing segment of the document title. */
+export function brandText(
+  brandName: string | undefined,
+  formName: string | undefined,
+  deploymentName: string,
+): string {
+  if (formName === undefined) return brandName ?? deploymentName;
+  if (brandName === undefined) return formName;
+  return t("title.brand", { brand: brandName, form: formName });
 }

@@ -4,7 +4,7 @@ import { settleTransitions } from "@roonga/qcms-e2e-support/animations";
 
 import { FONT_COOKIE, MODE_COOKIE, TEXT_SIZE_COOKIE } from "../lib/appearance.js";
 import { readFixtures } from "./support/fixtures.js";
-import { chooseAccident } from "./support/flow.js";
+import { chooseAccident, FORM_HEADING } from "./support/flow.js";
 import {
   admin,
   appearanceOf,
@@ -262,9 +262,7 @@ test("a themed page passes axe in light, dark and high contrast, and yields to f
   await expect(page.locator("body")).toHaveCSS("color", canvasText ?? "");
 });
 
-test("a form with an appearance but no logo shows none, keeping the brand name", async ({
-  page,
-}) => {
+test("a form with an appearance but no logo shows none, and names the form", async ({ page }) => {
   const { formAppearance: fixtures } = readFixtures();
   const { formId, slug } = fixtures.forms.noLogo;
   await publishAppearance(fixtures, formId, appearanceOf(fixtures.looks.teal, { logo: null }));
@@ -274,7 +272,32 @@ test("a form with an appearance but no logo shows none, keeping the brand name",
   const mark = page.getByTestId("brand-mark");
   await expect(mark).toBeVisible();
   await expect(mark.locator("img")).toHaveCount(0);
-  await expect(mark).toHaveText(HARNESS_BRAND_NAME);
+  // A form that sets no brand name of its own keeps the deployment's, as before, and the
+  // header names the form after it (issue #1571).
+  await expect(page.getByTestId("brand-name")).toHaveText(HARNESS_BRAND_NAME);
+  await expect(page.getByTestId("form-name")).toHaveText(FORM_HEADING);
+});
+
+test("a form that sets a brand name shows it before the form name, which is the h1", async ({
+  page,
+}) => {
+  const { formAppearance: fixtures } = readFixtures();
+  const { formId, slug } = fixtures.forms.brandName;
+  await publishAppearance(
+    fixtures,
+    formId,
+    appearanceOf(fixtures.looks.teal, { brandName: "Northfield Clinic" }),
+  );
+
+  await startSession(page, slug);
+  await expect(page.getByTestId("brand-name")).toHaveText("Northfield Clinic");
+  const formName = page.getByTestId("form-name");
+  await expect(formName).toHaveText(FORM_HEADING);
+  expect(await formName.evaluate((element) => element.tagName)).toBe("H1");
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page).toHaveTitle(
+    new RegExp(`Northfield Clinic - ${FORM_HEADING}$`, "u"),
+  );
 });
 
 test("a form face the deployment does not offer applies, and the font menu shows it", async ({
@@ -303,7 +326,11 @@ test("the completion page keeps the form's appearance", async ({ page }) => {
   const { formAppearance: fixtures } = readFixtures();
   const { formId, slug } = fixtures.forms.done;
   const look = fixtures.looks.crimson;
-  await publishAppearance(fixtures, formId, appearanceOf(look, { corners: "pill" }));
+  await publishAppearance(
+    fixtures,
+    formId,
+    appearanceOf(look, { corners: "pill", brandName: "Shelbourne Mutual" }),
+  );
 
   await pin(page, { [MODE_COOKIE]: "light" });
   await startSession(page, slug);
@@ -318,6 +345,14 @@ test("the completion page keeps the form's appearance", async ({ page }) => {
   await expect(root).toHaveAttribute(CARRIER, "");
   await expect(root).toHaveClass(/\bradius-pill\b/u);
   await expectPalette(page, look.palettes["light"] ?? {}, "completion page");
+
+  // The receipt page holds no session token, so its copy of the form carries the two
+  // names as well as the look (issue #1571).
+  await expect(page.getByTestId("brand-name")).toHaveText("Shelbourne Mutual");
+  await expect(page.getByTestId("form-name")).toHaveText(FORM_HEADING);
+  // The receipt names itself, so the header does not spend the page's only h1.
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.getByTestId("form-name")).not.toHaveRole("heading");
 });
 
 test("a logo taken down after publish is hidden rather than drawn broken", async ({ page }) => {
@@ -340,7 +375,7 @@ test("a logo taken down after publish is hidden rather than drawn broken", async
   await expect(page.getByTestId("step-card")).toBeVisible();
   const mark = page.getByTestId("brand-mark");
   await expect(mark.locator("img")).toHaveCount(0);
-  await expect(mark).toHaveText(HARNESS_BRAND_NAME);
+  await expect(page.getByTestId("form-name")).toHaveText(FORM_HEADING);
   await expectPalette(page, teal.palettes["light"] ?? {}, "after the takedown");
 });
 

@@ -25,6 +25,8 @@ const APPEARANCE: AppearanceState = {
     { key: "atkinson", label: "Atkinson Hyperlegible", group: "Legibility" },
   ],
   brandName: "Northfield Clinic",
+  formName: "Vehicle insurance quote",
+  titleBrand: "Northfield Clinic - Vehicle insurance quote",
   brandLogoSrc: undefined,
   secureCookies: false,
   basePath: "",

@@ -309,6 +309,8 @@ export interface SessionStatus {
   readonly formOpen: boolean;
   /** The pinned version's appearance, or null; parsed by `form-appearance.ts`. */
   readonly appearance: unknown;
+  /** The pinned version's own name, or null where the API could not read the version. */
+  readonly formTitle: string | null;
 }
 
 /** Reads the session without serving a step, so it never evaluates the flow or mints a roster. */

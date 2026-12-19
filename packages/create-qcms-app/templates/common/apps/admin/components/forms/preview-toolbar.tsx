@@ -242,10 +242,6 @@ export function PreviewToolbar({
   pane,
   look,
   onLook,
-  appearanceOpen,
-  appearanceControls,
-  appearanceRef,
-  onAppearance,
   inspecting,
   onInspect,
   stepIndex,
@@ -261,11 +257,6 @@ export function PreviewToolbar({
   readonly pane: Size;
   readonly look: PreviewLook;
   readonly onLook: (next: PreviewLook) => void;
-  readonly appearanceOpen: boolean;
-  /** The editor's id, which the toggle controls. */
-  readonly appearanceControls: string;
-  readonly appearanceRef: RefObject<HTMLButtonElement | null>;
-  readonly onAppearance: () => void;
   readonly inspecting: boolean;
   readonly onInspect: () => void;
   readonly stepIndex: number;
@@ -287,26 +278,7 @@ export function PreviewToolbar({
       role="group"
       aria-label={t("builder.preview.controls")}
     >
-      {/* First in the bar, on the edge the editor opens from. Its pressed look is drawn from the
-          pane's own state, so the first paint is right before this button knows the width. */}
       <div className="qcms-builder-preview__group">
-        <button
-          type="button"
-          ref={appearanceRef}
-          className={`${ICON_ONLY} qcms-builder-preview__control--appearance`}
-          aria-label={t("appearance.drawer.open")}
-          title={t("appearance.drawer.open")}
-          aria-expanded={appearanceOpen}
-          aria-controls={appearanceControls}
-          data-testid="qcms-appearance-toggle"
-          onClick={onAppearance}
-        >
-          <SlidersGlyph />
-          <span className="qcms-builder-preview__control-text">{t("appearance.drawer.open")}</span>
-        </button>
-      </div>
-
-      <div className="qcms-builder-preview__group qcms-builder-preview__group--divided">
         <Menu
           triggerLabel={t("builder.preview.device.named", { name: deviceName(frame.device) })}
           trigger={

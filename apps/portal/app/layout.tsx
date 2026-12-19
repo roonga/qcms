@@ -7,15 +7,16 @@ import { LocaleProvider } from "@/components/locale-context";
 import { currentBasePath } from "@/lib/server/environment";
 import { FONT_COOKIE, MODE_COOKIE, TEXT_SIZE_COOKIE } from "@/lib/appearance";
 import { t } from "@/lib/i18n/en";
-import { documentTitle } from "@/lib/page-title";
+import { brandText, documentTitle } from "@/lib/page-title";
 import { appLocale, secureCookies } from "@/lib/server/config";
 import {
   FORM_APPEARANCE_ATTRIBUTE,
   formAppearanceCss,
   formLogoSrc,
+  headerNames,
 } from "@/lib/server/form-appearance";
 import { modeBootstrapScript } from "@/lib/server/mode-bootstrap";
-import { sessionFormAppearance } from "@/lib/server/session-appearance";
+import { sessionPortalForm } from "@/lib/server/session-appearance";
 import {
   modeClass,
   pageFontChoices,
@@ -34,10 +35,15 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// Generated per request rather than a static `metadata` object because the title is
-// the deployment's own brand name. A page that sets a title gets the brand after it.
-export function generateMetadata(): Metadata {
-  const brand = portalBrand().name;
+/*
+ * Generated per request rather than a static `metadata` object: the trailing segment is
+ * what the header names, which is the form's own name and brand name on a form's page and
+ * the deployment's name everywhere else. A page that sets a title gets it after that.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const deployment = portalBrand();
+  const names = headerNames(await sessionPortalForm(), deployment);
+  const brand = brandText(names.brandName, names.formName, deployment.name);
   return {
     title: { default: brand, template: documentTitle("%s", brand) },
     description: t("app.description"),
@@ -48,38 +54,42 @@ export default async function RootLayout({ children }: { readonly children: Reac
   const [headerList, cookieJar, form, basePath] = await Promise.all([
     headers(),
     cookies(),
-    sessionFormAppearance(),
+    sessionPortalForm(),
     currentBasePath(),
   ]);
   const nonce = headerList.get("x-nonce") ?? undefined;
 
   // Resolved from the request's cookies (ADR-30) so the first paint is already correct
   // rather than corrected after hydration.
+  const look = form.appearance;
   const appearance = resolveAppearance(
     {
       mode: cookieJar.get(MODE_COOKIE)?.value,
       font: cookieJar.get(FONT_COOKIE)?.value,
       textSize: cookieJar.get(TEXT_SIZE_COOKIE)?.value,
     },
-    form,
+    look,
   );
   const configuredMode = portalMode();
   const theme = portalTheme();
-  const corners = resolveCorners(form);
+  const corners = resolveCorners(look);
   const brand = portalBrand();
+  const names = headerNames(form, brand);
 
   const state: AppearanceState = {
     mode: modeClass(appearance.mode),
     font: appearance.font,
     textScale: appearance.textScale,
-    fonts: pageFontChoices(form).map((entry) => ({
+    fonts: pageFontChoices(look).map((entry) => ({
       key: entry.key,
       label: entry.label,
       group: entry.group,
     })),
-    brandName: brand.name,
+    brandName: names.brandName,
+    formName: names.formName,
+    titleBrand: brandText(names.brandName, names.formName, brand.name),
     // A form with an appearance shows its own logo or none, never the deployment's.
-    brandLogoSrc: form === null ? brand.logoSrc : formLogoSrc(form, basePath),
+    brandLogoSrc: look === null ? brand.logoSrc : formLogoSrc(look, basePath),
     secureCookies: secureCookies(),
     basePath,
   };
@@ -91,7 +101,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
       // The token contract's scope carrier (ADR-38), presence-only: the stylesheets
       // match the bare attribute, and nothing reads the value.
       data-qcms-theme-scope=""
-      {...(form === null ? {} : { [FORM_APPEARANCE_ATTRIBUTE]: "" })}
+      {...(look === null ? {} : { [FORM_APPEARANCE_ATTRIBUTE]: "" })}
       className={rootClassName(appearance, corners)}
       suppressHydrationWarning
     >
@@ -105,7 +115,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
             __html: modeBootstrapScript(configuredMode, appearance.modeChosen ? state.mode : null),
           }}
         />
-        {form === null ? null : <style nonce={nonce}>{formAppearanceCss(form)}</style>}
+        {look === null ? null : <style nonce={nonce}>{formAppearanceCss(look)}</style>}
         {/* Revealed by CSS rather than conditional rendering so the served HTML is one
             document either way: no hydration boundary and no layout shift. */}
         <noscript>

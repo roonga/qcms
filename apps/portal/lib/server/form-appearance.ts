@@ -34,6 +34,8 @@ const FormAppearanceSchema = z.object({
     >,
   ),
   logo: z.string().regex(LOGO_KEY).nullable(),
+  /** The same 1 to 60 characters the kernel accepts; absent where the form sets none. */
+  brandName: z.string().min(1).max(60).optional(),
   face: z.string().refine((key) => fontByKey(key) !== undefined),
   corners: z.enum(PORTAL_CORNERS),
   density: z.enum(DENSITY_LEVELS),
@@ -85,16 +87,43 @@ export function formLogoSrc(appearance: FormAppearance, basePath: string): strin
   return appearance.logo === null ? undefined : `${basePath}/logo/${appearance.logo}`;
 }
 
-const PACKED_VERSION = "2";
+const PACKED_VERSION = "3";
 const PACKED_SEPARATOR = "~";
 const FACE_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+/** What the respondent page needs of the form the session is pinned to. */
+export interface PortalForm {
+  /** The appearance frozen with that version, or null where the form sets none. */
+  readonly appearance: FormAppearance | null;
+  /** The form's own name as that version froze it, or undefined off a form's page. */
+  readonly name: string | undefined;
+}
+
+export const NO_PORTAL_FORM: PortalForm = { appearance: null, name: undefined };
+
+/**
+ * Author wording can hold anything, the separator included, so it travels percent-encoded.
+ * `encodeURIComponent` leaves `~` alone, which is exactly the character that must not survive.
+ */
+function encodedText(value: string | undefined): string {
+  return encodeURIComponent(value ?? "").replaceAll("~", "%7E");
+}
+
+function decodedText(value: string | undefined): string | undefined {
+  if (value === undefined || value === "") return undefined;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * The appearance in a form small enough for a cookie (the four palettes share one name
  * list) and written only in characters a cookie value carries unencoded. `undefined`
  * when the palettes do not share one token set.
  */
-export function packFormAppearance(appearance: FormAppearance): string | undefined {
+function packedAppearance(appearance: FormAppearance): readonly string[] | undefined {
   const names = Object.keys(appearance.palettes.light).sort();
   const rows: string[] = [];
   for (const kind of PALETTE_KINDS) {
@@ -104,42 +133,78 @@ export function packFormAppearance(appearance: FormAppearance): string | undefin
   }
   if (!FACE_KEY.test(appearance.face)) return undefined;
   return [
-    PACKED_VERSION,
     appearance.logo ?? "",
+    encodedText(appearance.brandName),
     appearance.face,
     appearance.corners,
     appearance.density,
     String(appearance.textSize),
     names.join("."),
     ...rows,
-  ].join(PACKED_SEPARATOR);
+  ];
 }
 
-/** The inverse of {@link packFormAppearance}, validated as strictly as the API's own copy. */
-export function unpackFormAppearance(packed: string | undefined): FormAppearance | null {
-  if (packed === undefined) return null;
-  const [version, logo, face, corners, density, textSize, joined, ...rows] =
+/** `undefined` where there is nothing to carry: no name and no packable appearance. */
+export function packPortalForm(form: PortalForm): string | undefined {
+  const appearance = form.appearance === null ? undefined : packedAppearance(form.appearance);
+  if (form.name === undefined && appearance === undefined) return undefined;
+  return [PACKED_VERSION, encodedText(form.name), ...(appearance ?? [])].join(PACKED_SEPARATOR);
+}
+
+/** The inverse of {@link packPortalForm}, validated as strictly as the API's own copy. */
+export function unpackPortalForm(packed: string | undefined): PortalForm {
+  if (packed === undefined) return NO_PORTAL_FORM;
+  const [version, name, logo, brandName, face, corners, density, textSize, joined, ...rows] =
     packed.split(PACKED_SEPARATOR);
-  if (version !== PACKED_VERSION || joined === undefined || rows.length !== PALETTE_KINDS.length) {
-    return null;
+  if (version !== PACKED_VERSION) return NO_PORTAL_FORM;
+  const formName = decodedText(name);
+  if (joined === undefined || rows.length !== PALETTE_KINDS.length) {
+    return { appearance: null, name: formName };
   }
   const names = joined.split(".");
   const palettes: Record<string, Record<string, string>> = {};
   for (const [at, kind] of PALETTE_KINDS.entries()) {
     const row = rows[at] ?? "";
-    if (row.length !== names.length * 6) return null;
+    if (row.length !== names.length * 6) return { appearance: null, name: formName };
     palettes[kind] = Object.fromEntries(
-      names.map((name, index) => [name, `#${row.slice(index * 6, index * 6 + 6)}`]),
+      names.map((token, index) => [token, `#${row.slice(index * 6, index * 6 + 6)}`]),
     );
   }
-  return parseFormAppearance({
-    palettes,
-    logo: logo === "" ? null : logo,
-    face,
-    corners,
-    density,
-    textSize: /^\d{2}$/u.test(textSize ?? "") ? Number(textSize) : undefined,
-  });
+  return {
+    appearance: parseFormAppearance({
+      palettes,
+      logo: logo === "" ? null : logo,
+      brandName: decodedText(brandName),
+      face,
+      corners,
+      density,
+      textSize: /^\d{2}$/u.test(textSize ?? "") ? Number(textSize) : undefined,
+    }),
+    name: formName,
+  };
+}
+
+/** The two names the header shows, in header order. */
+export interface HeaderNames {
+  readonly brandName: string | undefined;
+  readonly formName: string | undefined;
+}
+
+/**
+ * A form's own brand name wins. Where it sets none, the deployment's name stands in as it
+ * does on a page with no form, and only where the deployment set one: the catalogue's
+ * generic default never sits beside a form name (issue #1571, Code Owner).
+ */
+export function headerNames(
+  form: PortalForm,
+  deployment: { readonly name: string; readonly configured: boolean },
+): HeaderNames {
+  if (form.name === undefined) return { brandName: deployment.name, formName: undefined };
+  const own = form.appearance?.brandName;
+  return {
+    brandName: own ?? (deployment.configured ? deployment.name : undefined),
+    formName: form.name,
+  };
 }
 
 const SESSION_PATH = /^\/s\/([^/]+)\/?$/u;

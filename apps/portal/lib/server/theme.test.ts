@@ -198,15 +198,22 @@ describe("density config (task 053)", () => {
 
 describe("brand mark config (task 053, issue #25)", () => {
   it("falls back to the catalog's generic name, never the engine's", () => {
-    expect(portalBrand()).toEqual({ name: messages["brand.defaultName"], logoSrc: undefined });
+    expect(portalBrand()).toEqual({
+      name: messages["brand.defaultName"],
+      configured: false,
+      logoSrc: undefined,
+    });
     expect(messages["brand.defaultName"]).not.toContain("QCMS");
   });
 
   it("takes the configured name, and treats blank or whitespace as unset", () => {
     process.env.QCMS_PORTAL_BRAND_NAME = "  Northwind Rowing Club  ";
-    expect(portalBrand().name).toBe("Northwind Rowing Club");
+    expect(portalBrand()).toMatchObject({ name: "Northwind Rowing Club", configured: true });
     process.env.QCMS_PORTAL_BRAND_NAME = "   ";
-    expect(portalBrand().name).toBe(messages["brand.defaultName"]);
+    expect(portalBrand()).toMatchObject({
+      name: messages["brand.defaultName"],
+      configured: false,
+    });
   });
 
   it("accepts a same-origin path and an inline data image", () => {

@@ -94,6 +94,11 @@ export function portalFont(): string {
 export interface PortalBrand {
   /** Header text and document title. Never empty. */
   readonly name: string;
+  /**
+   * False where the deployment set no name, so `name` is the catalogue's generic default.
+   * The generic word never sits beside a form name (issue #1571, Code Owner).
+   */
+  readonly configured: boolean;
   /** A same-origin path or a `data:` image, or `undefined` for text only. */
   readonly logoSrc: string | undefined;
 }
@@ -121,6 +126,7 @@ export function portalBrand(): PortalBrand {
   const logo = (process.env.QCMS_PORTAL_BRAND_LOGO ?? "").trim();
   return {
     name: name === "" ? t("brand.defaultName") : name,
+    configured: name !== "",
     logoSrc: isLoadableLogo(logo) ? logo : undefined,
   };
 }

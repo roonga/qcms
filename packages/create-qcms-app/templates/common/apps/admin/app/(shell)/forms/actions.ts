@@ -21,6 +21,7 @@ import type {
   SaveDraftState,
   SettingsState,
   ThemePaletteState,
+  UploadLogoState,
   StartDraftState,
   StoredDraftState,
   ValidateDraftState,
@@ -63,6 +64,7 @@ import {
   createWorkspaceTheme,
   deriveWorkspaceTheme,
   themePaletteFromSeed,
+  uploadWorkspaceLogo,
 } from "@/lib/server/themes";
 import type { AgentProposalRef } from "@/lib/server/agent-proposal";
 import type { BatchOutcome } from "@/lib/server/releases";
@@ -368,6 +370,21 @@ export async function themePaletteAction(
   const result = await themePaletteFromSeed(session, workspaceId, read);
   if (!result.ok) return { status: "error", code: result.code, message: result.message };
   return { status: "derived", derived: result.data };
+}
+
+/** An image the person picked for this form's look, stored and answered by key. */
+export async function uploadFormLogoAction(
+  workspaceId: string,
+  bytesBase64: string,
+): Promise<UploadLogoState> {
+  const session = await requireAdminSession();
+  const result = await uploadWorkspaceLogo(session, workspaceId, bytesBase64);
+  if (!result.ok) return { status: "error", message: result.message };
+  const key = result.data.logoKey;
+  if (typeof key !== "string") {
+    return { status: "error", message: messageForFormCode(MALFORMED_CODE) };
+  }
+  return { status: "stored", logoKey: key };
 }
 
 export async function createWorkspaceThemeAction(

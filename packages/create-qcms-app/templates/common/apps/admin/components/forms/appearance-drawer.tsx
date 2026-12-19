@@ -3,7 +3,9 @@
 import type { Appearance } from "@roonga/qcms-core";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
-import { Alert } from "@/components/kit";
+import { FieldHelp } from "@/components/help-tip";
+import { Alert, Dialog, Menu } from "@/components/kit";
+import { menuClasses } from "@/components/menu-slots";
 import { AssistIconButton } from "@/components/forms/assist-icon-button";
 import {
   DEFAULT_CORNERS,
@@ -23,6 +25,7 @@ import type {
   CreateThemeState,
   DeriveThemeState,
   ThemePaletteState,
+  UploadLogoState,
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
 import {
@@ -60,7 +63,7 @@ const SIZE_CUSTOM_ID = "qcms-appearance-size-custom";
 const SIZE_LABEL_ID = "qcms-appearance-size-label";
 const THEME_FIELD_ID = "qcms-appearance-theme";
 const FACE_FIELD_ID = "qcms-appearance-face";
-const TINT_FIELD_ID = "qcms-appearance-page-tint";
+const BRAND_FIELD_ID = "qcms-appearance-brand-name";
 
 const DENSITY_LABELS: Readonly<Record<string, MessageKey>> = {
   compact: "appearance.density.compact",
@@ -189,9 +192,10 @@ function themeChoices(
   themeKey: string | undefined,
   noAppearance: boolean,
   unsaved: boolean,
+  edited: boolean,
 ): readonly { readonly label: string; readonly value: string }[] {
   const own =
-    !noAppearance && (themeKey === undefined || unsaved)
+    !noAppearance && (themeKey === undefined || unsaved || edited)
       ? [
           {
             label: t(unsaved ? "appearance.derive.notSaved" : "appearance.theme.ownColours"),
@@ -206,9 +210,29 @@ function themeChoices(
   ];
 }
 
-function themeValue(themeKey: string | undefined, noAppearance: boolean, unsaved: boolean): string {
+function themeValue(
+  themeKey: string | undefined,
+  noAppearance: boolean,
+  unsaved: boolean,
+  edited: boolean,
+): string {
   if (noAppearance) return DEPLOYMENT_THEME;
-  return unsaved ? "" : (themeKey ?? "");
+  return unsaved || edited ? "" : (themeKey ?? "");
+}
+
+/** A theme is the current one only while the look still carries everything the theme sets. */
+function carriedTheme(
+  appearance: Appearance | null,
+  themes: readonly ThemeOption[],
+): string | undefined {
+  const key = currentThemeKey(appearance, themes);
+  const theme = themes.find((candidate) => candidate.key === key);
+  if (appearance === null || theme === undefined) return undefined;
+  const same =
+    theme.face === appearance.face &&
+    theme.corners === appearance.corners &&
+    theme.pageTint === appearance.pageTint;
+  return same ? key : undefined;
 }
 
 function Swatch({ palettes }: { readonly palettes: Appearance["palettes"] }) {
@@ -222,6 +246,86 @@ function Swatch({ palettes }: { readonly palettes: Appearance["palettes"] }) {
   );
 }
 
+const THEME_MENU = {
+  ...menuClasses("qcms-adrawer__select qcms-adrawer__theme"),
+  popover: "qcms-menu qcms-menu--match",
+};
+/** A menu row needs a key, and the form's own look has none. */
+const CUSTOM_ROW = "custom";
+
+/** The Theme row as a menu, so each choice shows its colours. Locked, it is the plain control that says why. */
+function ThemePicker({
+  id,
+  label,
+  value,
+  options,
+  isDisabled,
+  describedBy,
+  paletteFor,
+  onPick,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly value: string;
+  readonly options: readonly { readonly label: string; readonly value: string }[];
+  readonly isDisabled: boolean;
+  readonly describedBy: string | undefined;
+  readonly paletteFor: (value: string) => Appearance["palettes"] | undefined;
+  readonly onPick: (value: string) => void;
+}) {
+  if (isDisabled) {
+    return (
+      <Picker
+        id={id}
+        label={label}
+        value={value}
+        options={options}
+        isDisabled
+        describedBy={describedBy}
+        onPick={onPick}
+      />
+    );
+  }
+  const row = (option: { readonly label: string; readonly value: string }): ReactNode => {
+    const palettes = paletteFor(option.value);
+    return (
+      <span className="qcms-adrawer__themerow">
+        {palettes === undefined ? (
+          <span className="qcms-adrawer__chip" aria-hidden="true" />
+        ) : (
+          <Swatch palettes={palettes} />
+        )}
+        <span>{option.label}</span>
+      </span>
+    );
+  };
+  const current = options.find((option) => option.value === value);
+  return (
+    <>
+      <span className="sr-only">{label}</span>
+      <div id={id} data-testid="qcms-appearance-theme-menu" data-value={value}>
+        <Menu
+          triggerLabel={`${label}: ${current?.label ?? ""}`}
+          trigger={current === undefined ? label : row(current)}
+          menuLabel={label}
+          classNames={THEME_MENU}
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[value === "" ? CUSTOM_ROW : value]}
+          onAction={(key) => {
+            onPick(key === CUSTOM_ROW ? "" : key);
+          }}
+          items={options.map((option) => ({
+            id: option.value === "" ? CUSTOM_ROW : option.value,
+            label: row(option),
+            textValue: option.label,
+          }))}
+        />
+      </div>
+    </>
+  );
+}
+
 function CloseGlyph() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -230,55 +334,25 @@ function CloseGlyph() {
   );
 }
 
-/** Whether anything is unsaved, said once, with Discard beside Done. */
+/** The way back to the default, which asks first. */
 function DrawerFoot({
-  dirty,
-  locked,
-  pending,
-  ready,
-  onDiscard,
-  onDone,
+  canReset,
+  onReset,
 }: {
-  readonly dirty: boolean;
-  readonly locked: boolean;
-  readonly pending: boolean;
-  readonly ready: boolean;
-  readonly onDiscard: () => void;
-  readonly onDone: () => void;
+  readonly canReset: boolean;
+  readonly onReset: () => void;
 }) {
   return (
     <div className="qcms-adrawer__foot">
-      <p
-        className="qcms-adrawer__status"
-        role="status"
-        data-testid="qcms-appearance-status"
-        data-dirty={dirty ? "" : undefined}
+      <button
+        type="button"
+        className="qcms-adrawer__reset"
+        data-testid="qcms-appearance-reset"
+        disabled={!canReset}
+        onClick={onReset}
       >
-        {t(dirty ? "appearance.status.unsaved" : "appearance.status.model")}
-      </p>
-      <div className="qcms-adrawer__actions">
-        {dirty && (
-          <button
-            type="button"
-            className="qcms-adrawer__reset"
-            data-testid="qcms-appearance-discard"
-            disabled={pending}
-            onClick={onDiscard}
-          >
-            {t("appearance.discard")}
-          </button>
-        )}
-        <button
-          type="button"
-          className="qcms-adrawer__done"
-          data-testid="qcms-appearance-done"
-          disabled={locked || pending || !ready}
-          {...(locked ? { "aria-describedby": LOCK_REASON_ID } : {})}
-          onClick={onDone}
-        >
-          {pending ? t("appearance.saving") : t("appearance.done")}
-        </button>
-      </div>
+        {t("appearance.reset")}
+      </button>
     </div>
   );
 }
@@ -289,6 +363,7 @@ function DrawerFoot({
  */
 export function AppearanceDrawer({
   appearance,
+  defaultLook,
   themes,
   faces,
   locked,
@@ -303,13 +378,18 @@ export function AppearanceDrawer({
   onDeriveDropped,
   onDerive,
   onPalette,
+  onUploadLogo,
   onCreateTheme,
   onPreview,
   onRevert,
   onSave,
   onClose,
+  previewMode,
+  onPreviewMode,
 }: {
   readonly appearance: Appearance | null;
+  /** The deployment's own look, which an edit made on Default starts from. */
+  readonly defaultLook?: ThemeOption | undefined;
   readonly themes: readonly ThemeOption[];
   readonly faces: readonly FaceChoice[];
   readonly locked: boolean;
@@ -333,6 +413,7 @@ export function AppearanceDrawer({
   readonly onDerive: (url: string) => Promise<DeriveThemeState>;
   /** Palettes for colours the person chose, from a swatch, an adjustment or a screenshot. */
   readonly onPalette: (seed: ThemeSeed) => Promise<ThemePaletteState>;
+  readonly onUploadLogo?: ((bytesBase64: string) => Promise<UploadLogoState>) | undefined;
   readonly onCreateTheme: (
     name: string,
     look: Appearance,
@@ -343,6 +424,8 @@ export function AppearanceDrawer({
   readonly onRevert: () => void;
   readonly onSave: (next: Appearance | null) => Promise<SaveAppearanceState>;
   readonly onClose: () => void;
+  readonly previewMode?: "light" | "dark" | undefined;
+  readonly onPreviewMode?: ((mode: "light" | "dark") => void) | undefined;
 }): ReactNode {
   const heading = useRef<HTMLHeadingElement>(null);
   const sizeField = useRef<HTMLInputElement>(null);
@@ -352,6 +435,12 @@ export function AppearanceDrawer({
   const [unsaved, setUnsaved] = useState<{ readonly host: string | null } | undefined>(undefined);
   const [beforeDerive, setBeforeDerive] = useState<Appearance | null>(null);
   const [deriveRound, setDeriveRound] = useState(0);
+  const [edited, setEdited] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [round, setRound] = useState(0);
+  const save = useRef(onSave);
+  const latest = useRef(appearance);
+  const inFlight = useRef(false);
   const [pending, startTransition] = useTransition();
   const focusOnMount = useRef(autoFocus);
 
@@ -359,7 +448,7 @@ export function AppearanceDrawer({
     if (focusOnMount.current) heading.current?.focus();
   }, []);
 
-  const themeKey = currentThemeKey(appearance, themes);
+  const themeKey = carriedTheme(appearance, themes);
   const size = appearance?.textSize ?? DEFAULT_TEXT_SIZE;
   const entry: TextSizeEntry =
     typed === undefined ? { status: "ok", px: size } : readTextSize(typed);
@@ -369,8 +458,9 @@ export function AppearanceDrawer({
   /* Every axis but the theme needs palettes to sit on, so a form on the deployment's look
      offers the theme alone until one is chosen. */
   const noAppearance = appearance === null;
-  const off = locked || noAppearance;
-  const reason = reasonId(locked, noAppearance);
+  const noBase = noAppearance && defaultLook === undefined;
+  const off = locked || noBase;
+  const reason = reasonId(locked, noBase);
 
   useEffect(() => {
     if (custom && customSize) sizeField.current?.focus();
@@ -382,8 +472,11 @@ export function AppearanceDrawer({
   };
 
   const edit = (patch: Partial<Appearance>): void => {
-    if (appearance === null) return;
-    change({ ...appearance, ...patch });
+    const base =
+      appearance ?? (defaultLook === undefined ? null : appearanceFromTheme(defaultLook, null));
+    if (base === null) return;
+    if (appearance === null) setEdited(true);
+    change({ ...base, ...patch });
   };
 
   const applySize = (px: number): void => {
@@ -391,15 +484,48 @@ export function AppearanceDrawer({
     edit({ textSize: px });
   };
 
-  const revert = (): void => {
-    setState(undefined);
+  const reset = (): void => {
+    setResetting(false);
     setTyped(undefined);
     setCustomSize(false);
     setUnsaved(undefined);
+    setEdited(false);
     setDeriveRound((round) => round + 1);
     onDeriveDropped();
-    onRevert();
+    change(null);
   };
+
+  const ready = entry.status === "ok";
+  useEffect(() => {
+    save.current = onSave;
+    latest.current = appearance;
+  });
+  /* One save at a time: a change made while one is away is sent when it comes back. */
+  useEffect(() => {
+    if (!dirty || locked || !ready || inFlight.current) return;
+    const sent = appearance;
+    const timer = window.setTimeout(() => {
+      inFlight.current = true;
+      startTransition(async () => {
+        const settled = await save.current(sent);
+        inFlight.current = false;
+        setState(settled);
+        if (latest.current !== sent) setRound((value) => value + 1);
+      });
+    }, 600);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [appearance, dirty, locked, ready, round]);
+
+  const footStatus =
+    state?.status === "error"
+      ? "failed"
+      : pending || (dirty && ready)
+        ? "saving"
+        : state?.status === "saved"
+          ? "saved"
+          : "idle";
 
   return (
     <aside
@@ -423,14 +549,14 @@ export function AppearanceDrawer({
         >
           {t("appearance.drawer.heading")}
         </h3>
-        <span className="qcms-adrawer__scope">{t("appearance.drawer.scope")}</span>
-        <AssistIconButton
-          label={t("appearance.drawer.close")}
-          testId="qcms-appearance-close"
-          onPress={onClose}
+        <p
+          className="qcms-adrawer__status"
+          role="status"
+          data-testid="qcms-appearance-status"
+          data-state={footStatus}
         >
-          <CloseGlyph />
-        </AssistIconButton>
+          {footStatus === "idle" ? "" : t(`appearance.status.${footStatus}`)}
+        </p>
       </div>
 
       <div className="qcms-adrawer__body" tabIndex={0}>
@@ -460,17 +586,24 @@ export function AppearanceDrawer({
         )}
 
         <div className="qcms-adrawer__field">
-          <Picker
+          <ThemePicker
+            paletteFor={(value) => {
+              if (value === DEPLOYMENT_THEME) return defaultLook?.palettes;
+              if (value === "") return appearance?.palettes;
+              return themes.find((candidate) => candidate.key === value)?.palettes;
+            }}
             id={THEME_FIELD_ID}
             label={t("appearance.theme")}
-            value={themeValue(themeKey, noAppearance, unsaved !== undefined)}
+            value={themeValue(themeKey, noAppearance, unsaved !== undefined, edited)}
             isDisabled={locked}
             describedBy={describedBy(
               unsaved === undefined ? undefined : UNSAVED_ID,
               locked ? LOCK_REASON_ID : undefined,
             )}
-            options={themeChoices(themes, themeKey, noAppearance, unsaved !== undefined)}
+            options={themeChoices(themes, themeKey, noAppearance, unsaved !== undefined, edited)}
             onPick={(next) => {
+              if (next === "") return;
+              setEdited(false);
               if (next === DEPLOYMENT_THEME) {
                 setUnsaved(undefined);
                 change(null);
@@ -487,7 +620,7 @@ export function AppearanceDrawer({
               {t("appearance.derive.notSaved.hint")}
             </p>
           )}
-          {noAppearance && !locked && (
+          {noBase && !locked && (
             <p
               className="qcms-adrawer__hint"
               id={NO_THEME_REASON_ID}
@@ -496,29 +629,41 @@ export function AppearanceDrawer({
               {t("appearance.theme.deployment.hint")}
             </p>
           )}
-          {appearance !== null && (
-            <div className="qcms-adrawer__check">
-              <input
-                id={TINT_FIELD_ID}
-                type="checkbox"
-                checked={appearance.pageTint}
-                disabled={off}
-                {...(reason === undefined ? {} : { "aria-describedby": reason })}
-                onChange={(event) => {
-                  edit({ pageTint: event.target.checked });
-                }}
-              />
-              <label htmlFor={TINT_FIELD_ID}>{t("appearance.pageTint")}</label>
-              <Swatch palettes={appearance.palettes} />
-            </div>
-          )}
         </div>
+        {(appearance !== null || defaultLook !== undefined) && (
+          <div className="qcms-adrawer__field">
+            <label className="qcms-adrawer__label" htmlFor={BRAND_FIELD_ID}>
+              {t("appearance.brandName")}
+            </label>
+            <input
+              id={BRAND_FIELD_ID}
+              type="text"
+              className="qcms-adrawer__name"
+              data-testid="qcms-appearance-brand-name"
+              maxLength={60}
+              disabled={off}
+              placeholder={t("appearance.brandName.placeholder")}
+              {...(reason === undefined ? {} : { "aria-describedby": reason })}
+              value={appearance?.brandName ?? ""}
+              onChange={(event) => {
+                const base =
+                  appearance ??
+                  (defaultLook === undefined ? null : appearanceFromTheme(defaultLook, null));
+                if (base === null) return;
+                const { brandName: _unset, ...rest } = base;
+                if (appearance === null) setEdited(true);
+                const value = event.target.value;
+                change(value.trim() === "" ? rest : { ...rest, brandName: value });
+              }}
+            />
+          </div>
+        )}
 
         <div className="qcms-adrawer__field">
           <Picker
             id={FACE_FIELD_ID}
             label={t("appearance.face")}
-            value={appearance?.face ?? ""}
+            value={appearance?.face ?? defaultLook?.face ?? ""}
             isDisabled={off}
             describedBy={reason}
             options={faces.map((face) => ({ label: face.label, value: face.key }))}
@@ -526,15 +671,25 @@ export function AppearanceDrawer({
               edit({ face: next as Appearance["face"] });
             }}
           />
-          {appearance?.logo !== null && appearance !== null && (
-            <p className="qcms-adrawer__hint">{t("appearance.logo.fromTheme")}</p>
-          )}
         </div>
 
         <div className="qcms-adrawer__field">
-          <span className="qcms-adrawer__label" id={SIZE_LABEL_ID}>
-            {t("appearance.textSize")}
-          </span>
+          <FieldHelp
+            label={t("appearance.textSize")}
+            help={[
+              t("appearance.textSize.bounds", { min: TEXT_SIZE_MIN, max: TEXT_SIZE_MAX }),
+              capped === null
+                ? ""
+                : t("appearance.textSize.cap", { scale: capped, cap: TEXT_SIZE_PRODUCT_CAP }),
+            ]
+              .join(" ")
+              .trim()}
+          >
+            <span className="qcms-adrawer__label" id={SIZE_LABEL_ID}>
+              {t("appearance.textSize")}
+            </span>
+          </FieldHelp>
+          <div className="qcms-adrawer__sizerow">
           <div className="qcms-segments" role="group" aria-label={t("appearance.textSize.presets")}>
             {TEXT_SIZE_PRESETS.map((preset) => (
               <button
@@ -552,23 +707,9 @@ export function AppearanceDrawer({
                 {t(`appearance.textSize.${preset.key}` as MessageKey)}
               </button>
             ))}
-            <button
-              type="button"
-              className="qcms-segment"
-              aria-pressed={custom}
-              aria-expanded={custom}
-              aria-controls={SIZE_CUSTOM_ID}
-              disabled={off}
-              {...(reason === undefined ? {} : { "aria-describedby": reason })}
-              onClick={() => {
-                setCustomSize(true);
-              }}
-            >
-              {t("appearance.textSize.custom")}
-            </button>
           </div>
-          <div id={SIZE_CUSTOM_ID} className="qcms-adrawer__custom" hidden={!custom}>
-            {custom && (
+          <div id={SIZE_CUSTOM_ID} className="qcms-adrawer__custom">
+            {(
               <>
                 <div className="qcms-adrawer__number">
                   <button
@@ -622,7 +763,7 @@ export function AppearanceDrawer({
                   </button>
                 </div>
                 {entry.status === "ok" ? (
-                  <p className="qcms-adrawer__hint" id={SIZE_HINT_ID}>
+                  <p className="sr-only" id={SIZE_HINT_ID}>
                     {t("appearance.textSize.bounds", { min: TEXT_SIZE_MIN, max: TEXT_SIZE_MAX })}
                   </p>
                 ) : (
@@ -633,11 +774,7 @@ export function AppearanceDrawer({
               </>
             )}
           </div>
-          {capped !== null && (
-            <p className="qcms-adrawer__hint" data-testid="qcms-appearance-cap">
-              {t("appearance.textSize.cap", { scale: capped, cap: TEXT_SIZE_PRODUCT_CAP })}
-            </p>
-          )}
+          </div>
         </div>
 
         <Segments
@@ -655,7 +792,7 @@ export function AppearanceDrawer({
           label={t("appearance.corners")}
           values={PREVIEW_CORNERS}
           labels={CORNER_LABELS}
-          current={appearance?.corners ?? DEFAULT_CORNERS}
+          current={appearance?.corners ?? defaultLook?.corners ?? DEFAULT_CORNERS}
           isDisabled={off}
           describedBy={reason}
           onPick={(value) => {
@@ -676,6 +813,8 @@ export function AppearanceDrawer({
 
         <AppearanceDerive
           key={deriveRound}
+          previewMode={previewMode}
+          onPreviewMode={onPreviewMode}
           locked={locked}
           enabled={deriveEnabled}
           describedBy={locked ? LOCK_REASON_ID : undefined}
@@ -685,8 +824,13 @@ export function AppearanceDrawer({
           onTaken={onAddressTaken}
           onNameTaken={onThemeNameTaken}
           canSave={appearance !== null}
+          current={
+            appearance ??
+            (defaultLook === undefined ? null : appearanceFromTheme(defaultLook, null))
+          }
           onDerive={onDerive}
           onPalette={onPalette}
+          onUploadLogo={onUploadLogo}
           onCreateTheme={(name) =>
             appearance === null
               ? Promise.resolve<CreateThemeState>({
@@ -713,28 +857,46 @@ export function AppearanceDrawer({
             setUnsaved(undefined);
           }}
         />
-
-        <p className="qcms-adrawer__hint" data-testid="qcms-appearance-respondent">
-          {t("appearance.respondent.note")}
-        </p>
       </div>
 
       <DrawerFoot
-        dirty={dirty}
-        locked={locked}
-        pending={pending}
-        ready={entry.status === "ok"}
-        onDiscard={revert}
-        onDone={() => {
-          startTransition(async () => {
-            const settled = await onSave(appearance);
-            setState(settled);
-            if (settled.status !== "saved") return;
-            setUnsaved(undefined);
-            if (closeOnSave) onClose();
-          });
+        canReset={!locked && appearance !== null}
+        onReset={() => {
+          setResetting(true);
         }}
       />
+      {resetting && (
+        <Dialog
+          isOpen
+          role="alertdialog"
+          title={t("appearance.reset.title")}
+          description={t("appearance.reset.body")}
+          onOpenChange={(open) => {
+            if (!open) setResetting(false);
+          }}
+        >
+          <div className="qcms-adrawer__actions">
+            <button
+              type="button"
+              className="qcms-adrawer__reset qcms-adrawer__done"
+              data-testid="qcms-appearance-reset-confirm"
+              onClick={reset}
+            >
+              {t("appearance.reset.confirm")}
+            </button>
+            <button
+              type="button"
+              className="qcms-adrawer__reset"
+              data-testid="qcms-appearance-reset-cancel"
+              onClick={() => {
+                setResetting(false);
+              }}
+            >
+              {t("appearance.reset.cancel")}
+            </button>
+          </div>
+        </Dialog>
+      )}
     </aside>
   );
 }

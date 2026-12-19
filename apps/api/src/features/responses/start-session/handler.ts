@@ -5,7 +5,7 @@
 
 import type { RouteHandler } from "@hono/zod-openapi";
 import { importCompactTokenKey, resolveText, verifySecureLink } from "@roonga/qcms-core";
-import type { FormId, LinkId, SessionId } from "@roonga/qcms-core";
+import type { FormDefinition, FormId, LinkId, SessionId } from "@roonga/qcms-core";
 import {
   consumeSecureLink,
   createSession,
@@ -21,7 +21,6 @@ import {
 import type {
   Executor,
   FormEnvironmentState,
-  FormVersionRow,
   SecureLinkRow,
   SessionRow,
   SessionTtlConfig,
@@ -405,10 +404,10 @@ async function pinnedAppearance(
  * default locale, there being one locale before Phase 4 (R7). `null` where the version
  * cannot be read, which is the same answer its appearance gives.
  */
-function pinnedFormTitle(version: FormVersionRow | undefined): string | null {
-  if (version === undefined) return null;
-  const { definition } = version;
-  const resolved = resolveText(definition.title, definition.defaultLocale, definition.defaultLocale);
+function pinnedFormTitle(definition: FormDefinition | undefined): string | null {
+  if (definition === undefined) return null;
+  const { defaultLocale } = definition;
+  const resolved = resolveText(definition.title, defaultLocale, defaultLocale);
   return resolved.ok ? resolved.value : null;
 }
 
@@ -470,7 +469,7 @@ export function makeGetSessionHandler(deps: Deps): RouteHandler<typeof getSessio
         formOpen: state !== undefined && !state.closed,
         position: null,
         appearance: await servedAppearance(request, version?.appearance ?? null),
-        formTitle: pinnedFormTitle(version),
+        formTitle: pinnedFormTitle(version?.definition),
       },
       200,
     );

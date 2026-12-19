@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   formAppearanceCss,
   formLogoSrc,
+  headerNames,
   isCompletionPath,
-  packFormAppearance,
+  packPortalForm,
   parseFormAppearance,
   sessionIdFromPath,
-  unpackFormAppearance,
+  unpackPortalForm,
   type FormAppearance,
 } from "./form-appearance.js";
 
@@ -155,12 +156,45 @@ describe("isCompletionPath", () => {
   });
 });
 
-describe("packFormAppearance", () => {
-  it("round-trips the axes the portal applies", () => {
+describe("packPortalForm", () => {
+  it("round-trips the axes the portal applies, the two names with them", () => {
     const appearance = parsed();
-    expect(unpackFormAppearance(packFormAppearance(appearance))).toEqual(appearance);
-    const plain = parsed({ logo: null });
-    expect(unpackFormAppearance(packFormAppearance(plain))).toEqual(plain);
+    const form = { appearance, name: "Vehicle insurance quote" };
+    expect(unpackPortalForm(packPortalForm(form))).toEqual(form);
+    const plain = { appearance: parsed({ logo: null }), name: undefined };
+    expect(unpackPortalForm(packPortalForm(plain))).toEqual(plain);
+    const branded = {
+      appearance: parsed({ brandName: "Northfield Clinic" }),
+      name: "Vehicle insurance quote",
+    };
+    expect(unpackPortalForm(packPortalForm(branded))).toEqual(branded);
+  });
+
+  it("carries a name the separator and the encoding would otherwise eat", () => {
+    for (const name of ["A ~ B", "Zoe & Co. 50%", "100% cover~", "Ab~~cd"]) {
+      const packed = packPortalForm({ appearance: parsed({ brandName: name }), name });
+      expect(packed, name).toMatch(/^[A-Za-z0-9._~%-]+$/u);
+      expect(unpackPortalForm(packed), name).toEqual({
+        appearance: parsed({ brandName: name }),
+        name,
+      });
+    }
+  });
+
+  it("carries a name with no appearance to carry it with", () => {
+    const packed = packPortalForm({ appearance: null, name: "Vehicle insurance quote" });
+    expect(unpackPortalForm(packed)).toEqual({
+      appearance: null,
+      name: "Vehicle insurance quote",
+    });
+  });
+
+  it("has nothing to carry without a name or a packable appearance", () => {
+    expect(packPortalForm({ appearance: null, name: undefined })).toBeUndefined();
+    const uneven = { ...palettes(), dark: { primary: "#000000" } };
+    expect(
+      packPortalForm({ appearance: parsed({ palettes: uneven }), name: undefined }),
+    ).toBeUndefined();
   });
 
   it("fits a cookie at the full token set, in characters a cookie carries unencoded", () => {
@@ -169,35 +203,89 @@ describe("packFormAppearance", () => {
       (_, at) => `surface-container-highest-${"x".repeat((at % 7) + 1)}`,
     );
     const full = Object.fromEntries(names.map((name) => [name, "#123abc"]));
-    const packed = packFormAppearance(
-      parsed({
+    const packed = packPortalForm({
+      appearance: parsed({
         palettes: { light: full, dark: full, lightHighContrast: full, darkHighContrast: full },
+        brandName: "N".repeat(60),
       }),
-    );
+      name: "V".repeat(200),
+    });
     expect(packed).toMatch(/^[A-Za-z0-9._~-]+$/u);
     expect(packed?.length).toBeLessThan(3000);
-  });
-
-  it("declines palettes that do not share one token set", () => {
-    const uneven = { ...palettes(), dark: { primary: "#000000" } };
-    expect(packFormAppearance(parsed({ palettes: uneven }))).toBeUndefined();
   });
 
   it.each([
     undefined,
     "",
-    "3~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
-    "1~~atkinson~rounded~compact~primary~000000~000000~000000~000000",
-    "2~~atkinson~rounded~compact~30~primary~000000~000000~000000~000000",
-    "2~~atkinson~rounded~compact~1e1~primary~000000~000000~000000~000000",
-    "2~~atkinson~rounded~compact~~primary~000000~000000~000000~000000",
-    "2~~atkinson~rounded~compact~18~primary~000000~000000~000000",
-    "2~~atkinson~rounded~compact~18~primary~00000~000000~000000~000000",
-    "2~~atkinson~rounded~compact~18~primary~zzzzzz~000000~000000~000000",
-    "2~~atkinson~rounded~compact~18~Primary;x~000000~000000~000000~000000",
-    "2~../x~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
-    "2~~no-such-face~rounded~compact~18~primary~000000~000000~000000~000000",
-  ])("unpacks %s to nothing", (packed) => {
-    expect(unpackFormAppearance(packed)).toBeNull();
+    "4~~~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
+    "2~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
+  ])("unpacks %s to no form at all", (packed) => {
+    expect(unpackPortalForm(packed)).toEqual({ appearance: null, name: undefined });
+  });
+
+  it.each([
+    "3~Named~~~atkinson~rounded~compact~30~primary~000000~000000~000000~000000",
+    "3~Named~~~atkinson~rounded~compact~1e1~primary~000000~000000~000000~000000",
+    "3~Named~~~atkinson~rounded~compact~~primary~000000~000000~000000~000000",
+    "3~Named~~~atkinson~rounded~compact~18~primary~000000~000000~000000",
+    "3~Named~~~atkinson~rounded~compact~18~primary~00000~000000~000000~000000",
+    "3~Named~~~atkinson~rounded~compact~18~primary~zzzzzz~000000~000000~000000",
+    "3~Named~~~atkinson~rounded~compact~18~Primary;x~000000~000000~000000~000000",
+    "3~Named~../x~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
+    "3~Named~~~no-such-face~rounded~compact~18~primary~000000~000000~000000~000000",
+    `3~Named~~${"n".repeat(61)}~atkinson~rounded~compact~18~primary~000000~000000~000000~000000`,
+  ])("keeps the name from %s and unpacks no appearance", (packed) => {
+    expect(unpackPortalForm(packed)).toEqual({ appearance: null, name: "Named" });
+  });
+
+  it("drops a name no decoder can read and keeps the look it came with", () => {
+    expect(
+      unpackPortalForm(
+        "3~%E0%A4%A~~%E0%A4%A~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
+      ),
+    ).toMatchObject({ appearance: { face: "atkinson" }, name: undefined });
+  });
+});
+
+describe("headerNames", () => {
+  const deployment = { name: "Acme Insurance", configured: true };
+  const unnamed = { name: "Questionnaire", configured: false };
+
+  it("names the deployment and no form off a form page", () => {
+    expect(headerNames({ appearance: null, name: undefined }, deployment)).toEqual({
+      brandName: "Acme Insurance",
+      formName: undefined,
+    });
+    expect(headerNames({ appearance: null, name: undefined }, unnamed)).toEqual({
+      brandName: "Questionnaire",
+      formName: undefined,
+    });
+  });
+
+  it("prefers the form's own brand name to the deployment's", () => {
+    expect(
+      headerNames({ appearance: parsed({ brandName: "Northfield Clinic" }), name: "Quote" }, deployment),
+    ).toEqual({ brandName: "Northfield Clinic", formName: "Quote" });
+  });
+
+  it("stands the deployment's name in for a form whose appearance sets none", () => {
+    expect(headerNames({ appearance: parsed(), name: "Quote" }, deployment)).toEqual({
+      brandName: "Acme Insurance",
+      formName: "Quote",
+    });
+  });
+
+  it("falls back to a deployment name only where there is one to fall back to", () => {
+    for (const appearance of [null, parsed()]) {
+      expect(headerNames({ appearance, name: "Quote" }, deployment)).toEqual({
+        brandName: "Acme Insurance",
+        formName: "Quote",
+      });
+      // The catalogue's generic word is not a brand, so it never sits beside a form name.
+      expect(headerNames({ appearance, name: "Quote" }, unnamed)).toEqual({
+        brandName: undefined,
+        formName: "Quote",
+      });
+    }
   });
 });

@@ -5,6 +5,7 @@ import { useRef, useState, useTransition, type ReactNode } from "react";
 import { Alert, SwitchButton, SwitchField, TextField } from "@/components/kit";
 import { themeSwatch, type ThemePalettes } from "@/lib/forms/appearance-edit";
 import { LOGO_ACCEPT, LOGO_MAX_LABEL, logoSizeRefusal } from "@/lib/forms/logo";
+import { uploadableLogo } from "@/lib/forms/logo-svg";
 import { t } from "@/lib/i18n/en";
 import type { MembershipActionState } from "@/lib/membership/types";
 
@@ -37,7 +38,7 @@ function Swatch({ palettes }: { readonly palettes: ThemePalettes }) {
   );
 }
 
-async function base64Of(file: File): Promise<string> {
+async function base64Of(file: Blob): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -269,7 +270,17 @@ export function WorkspaceAppearancePanel({
                 setState({ status: "error", message: LOGO_SIZE_MESSAGES[refusal]() });
                 return;
               }
-              run(async () => uploadLogo(workspaceId, themeId, await base64Of(file)));
+              run(async () => {
+                const image = await uploadableLogo(file);
+                if (image === undefined) {
+                  return { status: "error", message: t("themes.logo.error.svg") };
+                }
+                const grown = logoSizeRefusal(image.size);
+                if (grown !== undefined) {
+                  return { status: "error", message: LOGO_SIZE_MESSAGES[grown]() };
+                }
+                return uploadLogo(workspaceId, themeId, await base64Of(image));
+              });
             }}
           />
         ))}

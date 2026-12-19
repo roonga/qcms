@@ -108,7 +108,7 @@ function refusalLines(): Record<string, unknown>[] {
 }
 
 vi.mock("@/lib/server/session-appearance", () => ({
-  rememberCompletionAppearance: () => Promise.resolve(),
+  rememberCompletionForm: () => Promise.resolve(),
 }));
 vi.mock("@/lib/server/config", async () => await import("./config"));
 vi.mock("@/lib/server/environment", async () => await import("./environment"));

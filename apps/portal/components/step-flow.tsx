@@ -400,7 +400,7 @@ export function StepFlow({
   const [submitMissing, setSubmitMissing] = useState<readonly string[]>([]);
   const prevReadyRef = useRef<boolean>(initial.flowState.readyToSubmit);
   const prevTotalRef = useRef<number>(initial.progress.totalVisibleSteps);
-  const brandName = useAppearance()?.brandName;
+  const titleBrand = useAppearance()?.titleBrand;
 
   // Keeps the ref the queued gate reads in step with the state.
   const updateRejected = useCallback(
@@ -1118,8 +1118,8 @@ export function StepFlow({
   // The server set the first title (`generateMetadata`); a step reached without a page
   // load has only this.
   useEffect(() => {
-    if (brandName !== undefined) document.title = documentTitle(pageTitle, brandName);
-  }, [pageTitle, brandName]);
+    if (titleBrand !== undefined) document.title = documentTitle(pageTitle, titleBrand);
+  }, [pageTitle, titleBrand]);
 
   // Keyed on the press alone (WCAG 3.3.1): the entries change as the respondent corrects
   // fields, and moving focus on that would pull them out of the field they are in.
