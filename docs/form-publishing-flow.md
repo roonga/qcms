@@ -52,16 +52,23 @@ test release does not itself prove that manual testing passed. The diagram assum
 the form is open in both environments. Draft editing belongs to no environment, so the
 Operations environment menu never decides where a draft is released.
 
-Publishing from the agent builder (`plan/agent-builder-decisions.md` Q14 and Q16; tasks 113
-and 115) goes through this same wizard and no other path.
+Publishing from the agent builder (`plan/agent-builder-decisions.md` Q14 and Q16, Q16 amended
+for builder parity on 2026-12-19) goes through this wizard, or through the same publish card the
+assistant offers on Form details, under the same permissions, approvals, environment rules and
+audit.
 
 - The wizard accepts a `returnTo` and goes back there when the operator leaves it. The
   server validates it against `/forms/<id>/build` for the same form only; an absolute or
   protocol-relative URL, another form's id, an encoded slash or any other path falls back
   to the form page.
 - The builder's agent may open the wizard for a Publish forms holder, with no card since
-  the wizard is the confirmation, and never publishes itself. A turn that edits and opens
-  the wizard finishes every save first.
+  the wizard is the confirmation. A turn that edits and opens the wizard finishes every save
+  first.
+- A publish card proposed on the builder runs only on Confirm, like every card. A lone form
+  publish there is bound to the draft revision it was proposed on, and is refused in a turn
+  that already edited the draft or holds proposed questions; a draft edit after it in the same
+  turn is refused too.
+- The wizard names what blocks a publish on its first step, before the environment choice.
 - The agent's draft edits take no card each. Entered from the builder, or for a draft the
   assistant has changed, the wizard shows every change since the last publish, by anyone,
   and lists the steps the assistant made beside it, from the audit rows alone.
@@ -141,8 +148,8 @@ The icon button at the start of the top bar, or `Alt+Shift+S` outside a text fie
 collapses the rail to a narrow strip. The choice is remembered per browser. Below 1024px the
 rail is a disclosure named Menu instead, and the toggle steps aside.
 
-The agent builder also draws no rail: its top bar group names it and the form and carries
-Exit.
+The agent builder also draws no rail: its top bar is one row holding the two-way switch (Edit by
+hand, Agent builder), the form's name, Open preview and Publish.
 
 ## Sources
 

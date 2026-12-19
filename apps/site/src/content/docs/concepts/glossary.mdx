@@ -67,16 +67,18 @@ un-archive it.
 
 ## Agent builder
 
-A screen where you build one form by talking to the [assistant](#assistant), with the form's
-[draft](#draft) on one side and a live [preview](#preview) on the other. It edits that draft and
-nothing else: the top bar names it, and Exit returns you where you came from.
+A screen where you build one form by talking to the [assistant](#assistant), with a live
+[preview](#preview) of the form's [draft](#draft) beside the conversation. Its edits reach that
+draft, each with an Undo; anything else it offers, a publish included, is a [card](#card) you
+confirm, exactly as on the form's own screens. A switch in the top bar takes you back to
+[Edit by hand](#edit-by-hand).
 
 ## Assistant
 
 The helper that works beside you on an admin screen. It reads what you can read, proposes what you
 could do yourself, and changes nothing until you confirm a [card](#card).
 
-The assistant never publishes and never sees respondent answers, and a change it made to a
+The assistant never publishes on its own and never sees respondent answers, and a change it made to a
 [draft](#draft) is yours to undo.
 
 ## Audit
@@ -172,6 +174,12 @@ a form ever sees. A form has one draft that everybody with [Edit forms](#edit-fo
 why the publish screen calls it **the shared draft**.
 
 [Publishing](#publish) turns a draft into a [version](#version). See also [Freeze](#freeze).
+
+## Edit by hand
+
+Working on a form through its own screens, Form details, Rules, Preview and Versions, rather than
+through the [agent builder](#agent-builder). The two are the sides of one switch at the end of each
+of those screens' heading row, and both edit the same [draft](#draft).
 
 ## Edit forms
 
