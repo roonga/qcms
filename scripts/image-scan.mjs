@@ -190,7 +190,7 @@ export function summarizeImage({ image, document, report }, floors) {
 }
 
 /**
- * The advisory ids the 2026-09-19 ruling accepted per id, with a row in the acceptance ledger in
+ * The advisory ids accepted per id, with a row in the acceptance ledger in
  * `docs/SECURITY_DESIGN.md` section 9. The base watch reads these as the named trigger, so the
  * recorded-risk ids below stay out of it.
  */
@@ -204,9 +204,9 @@ export const ACCEPTED_IDS = [
 ];
 
 /**
- * The no-fix findings at or above the reporting floor accepted as recorded risk (Code Owner,
- * 2026-12-19, issue #977), each with a row in the second acceptance ledger table in
- * `docs/SECURITY_DESIGN.md` section 9. A base-image digest bump that clears one ends its acceptance.
+ * The no-fix findings at or above the reporting floor accepted as recorded risk, each with a row
+ * in the second acceptance ledger table in `docs/SECURITY_DESIGN.md` section 9. A base-image
+ * digest bump that clears one ends its acceptance.
  */
 export const RECORDED_RISK_IDS = [
   "CVE-2025-13151",

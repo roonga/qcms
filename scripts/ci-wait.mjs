@@ -65,8 +65,7 @@ export function contextStates(runs, contexts = REQUIRED_CONTEXTS) {
  * Final means the wait can stop before the slice ends: a red, or every context green. A
  * missing context counts as in flight while any run on the commit is, because an aggregate
  * such as `browser-e2e` is only created once its shards finish. A cancelled newest run is
- * pending while any run is in flight: a body edit or reopen cancels the old run and its
- * replacement has not started yet.
+ * pending while any run is in flight, as a reopen's replacement has not started yet.
  *
  * @param {readonly ContextState[]} states
  * @param {boolean} sliceEnded
