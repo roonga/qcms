@@ -1,4 +1,4 @@
-import { getEnvironmentChallengeProvider } from "@roonga/qcms-db";
+import { ENVIRONMENT_CHALLENGE_PROVIDERS, getEnvironmentChallengeProvider } from "@roonga/qcms-db";
 import type { Executor } from "@roonga/qcms-db";
 
 import type { Config } from "../../config.js";
@@ -39,9 +39,6 @@ export function selectChallengeVerifier(config: Config, logger: Logger): Challen
   }
 }
 
-/** `challenge_provider` is a `text` column so a new provider needs no migration: validated here, on read. */
-const ENVIRONMENT_CHALLENGE_PROVIDERS = ["none", "turnstile"] as const;
-
 const failClosedChallengeVerifier: ChallengeVerifier = {
   verify(): Promise<ChallengeResult> {
     return Promise.resolve({ ok: false });
@@ -50,7 +47,8 @@ const failClosedChallengeVerifier: ChallengeVerifier = {
 
 /**
  * `NULL` leaves the installation-wide verifier in force. A missing row or an
- * unrecognised provider name is a misconfiguration and fails closed.
+ * unrecognised provider name is a misconfiguration and fails closed: `challenge_provider` is a
+ * `text` column, so a new provider needs no migration and is validated here, on read.
  */
 export async function environmentChallengeVerifier(
   deps: { readonly challenge: ChallengeVerifier; readonly logger: Logger },

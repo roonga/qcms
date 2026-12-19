@@ -2989,6 +2989,10 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "slug",
+                      "defaultLocale"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3004,7 +3008,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. The form's title is authored in the builder afterwards; creating it changes nothing a respondent can reach. Required arguments: slug, defaultLocale."
+                "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. The form's title is authored in the builder afterwards; creating it changes nothing a respondent can reach."
               },
               {
                 "type": "object",
@@ -3037,7 +3041,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Apply the draft you proposed with propose_draft to this form's working draft, for the user to review as a diff and confirm. Call propose_draft first. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant. Required arguments: formId."
+                "description": "Apply the draft you proposed with propose_draft to this form's working draft, for the user to review as a diff and confirm. Call propose_draft first. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3064,6 +3068,9 @@
                         "description": "The complete draft: defaultLocale, title, steps and rules. Leave formId out of it; the step's own formId argument is the form, and the server fills it in."
                       }
                     },
+                    "required": [
+                      "definition"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3079,7 +3086,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Save a complete draft to a form, through the same save path every edit in the builder takes. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant. This is how a form goes from blank to a reviewable draft, after form.create and any question.create steps of the same plan. Required arguments: formId, definition."
+                "description": "Save a complete draft to a form, through the same save path every edit in the builder takes. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant. This is how a form goes from blank to a reviewable draft, after form.create and any question.create steps of the same plan. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3104,6 +3111,9 @@
                         "description": "The one environment the newly frozen version goes live in."
                       }
                     },
+                    "required": [
+                      "environment"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3119,7 +3129,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Publish the form's working draft to one environment: freeze it as the next version and make that version live there, in one act. Needs Edit forms and Publish forms for that environment. Where a non-production environment exists a draft is never published straight to production. The workflow and second approval apply exactly as they do on the screen. Required arguments: formId, environment."
+                "description": "Publish the form's working draft to one environment: freeze it as the next version and make that version live there, in one act. Needs Edit forms and Publish forms for that environment. Where a non-production environment exists a draft is never published straight to production. The workflow and second approval apply exactly as they do on the screen. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3154,6 +3164,9 @@
                         "pattern": "^[a-z][a-z0-9]*$"
                       }
                     },
+                    "required": [
+                      "environment"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3169,7 +3182,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Publish an existing version to one environment, including an earlier one, which makes that earlier version live again. Nothing is frozen. Production accepts only a version already live in a non-production environment, where one exists. The workflow revision, the destination's current state and second approval are all rechecked at confirmation, so a stale review is refused and writes nothing, exactly as on the screen. Required arguments: formId, version, environment."
+                "description": "Publish an existing version to one environment, including an earlier one, which makes that earlier version live again. Nothing is frozen. Production accepts only a version already live in a non-production environment, where one exists. The workflow revision, the destination's current state and second approval are all rechecked at confirmation, so a stale review is refused and writes nothing, exactly as on the screen. Required, in args or references: formId, version."
               },
               {
                 "type": "object",
@@ -3219,7 +3232,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Change the form's abuse-control settings. It affects sessions started from now on and leaves every session already under way untouched. Required arguments: formId."
+                "description": "Change the form's abuse-control settings. It affects sessions started from now on and leaves every session already under way untouched. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3252,7 +3265,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Close the form to new sessions in the current environment. Every session already under way keeps its pinned version and finishes normally. Required arguments: formId."
+                "description": "Close the form to new sessions in the current environment. Every session already under way keeps its pinned version and finishes normally. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3285,7 +3298,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Reopen the form to new sessions in the current environment. Required arguments: formId."
+                "description": "Reopen the form to new sessions in the current environment. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3319,6 +3332,11 @@
                         "description": "Whether each link is consumed by the first respondent."
                       }
                     },
+                    "required": [
+                      "count",
+                      "expiresAt",
+                      "oneTime"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3334,7 +3352,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create one-time or reusable respondent links for a form, in the environment the person's screen is set to. You do not choose that environment and cannot name another one. A link reaches the form only where that form is already live, so read the form first and say which environment the links are for before they confirm. expiresAt must be an instant still to come: one already past is refused when they confirm. The turn's context gives you the instant the person's own clock is at and the zone it is read in, so work every expiry out from those rather than asking them how long it should last. Where they want to see what a lapsed link does, propose one a few minutes ahead and say when it lapses. The card shows that instant in their own zone rather than as you wrote it. The URLs are shown to the user once and are never returned to you. Required arguments: formId, count, expiresAt, oneTime."
+                "description": "Create one-time or reusable respondent links for a form, in the environment the person's screen is set to. You do not choose that environment and cannot name another one. A link reaches the form only where that form is already live, so read the form first and say which environment the links are for before they confirm. expiresAt must be an instant still to come: one already past is refused when they confirm. The turn's context gives you the instant the person's own clock is at and the zone it is read in, so work every expiry out from those rather than asking them how long it should last. Where they want to see what a lapsed link does, propose one a few minutes ahead and say when it lapses. The card shows that instant in their own zone rather than as you wrote it. The URLs are shown to the user once and are never returned to you. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3357,6 +3375,9 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "linkId"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3372,7 +3393,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Revoke one respondent link in the current environment. Required arguments: formId, linkId."
+                "description": "Revoke one respondent link in the current environment. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3404,6 +3425,10 @@
                         "description": "Why the data is being erased. It is recorded on the tombstone."
                       }
                     },
+                    "required": [
+                      "sessionId",
+                      "reason"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3419,7 +3444,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Erase one respondent's answers and submission, recording a tombstone. It cannot be undone, and the user types the last 8 characters of the session id on the card before it can run. Required arguments: formId, sessionId, reason."
+                "description": "Erase one respondent's answers and submission, recording a tombstone. It cannot be undone, and the user types the last 8 characters of the session id on the card before it can run. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3442,6 +3467,9 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "sessionId"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3457,7 +3485,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Send one flagged response's withheld submission event on, so its consumers receive it. Required arguments: formId, sessionId."
+                "description": "Send one flagged response's withheld submission event on, so its consumers receive it. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3507,6 +3535,10 @@
                         "maxLength": 40
                       }
                     },
+                    "required": [
+                      "format",
+                      "shape"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3522,7 +3554,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Open the export dialog with these filters. The user presses Export and the file downloads in their browser; no part of it is returned to you. Required arguments: formId, format, shape."
+                "description": "Open the export dialog with these filters. The user presses Export and the file downloads in their browser; no part of it is returned to you. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3550,6 +3582,10 @@
                         "description": "Whether deliveries start at once."
                       }
                     },
+                    "required": [
+                      "url",
+                      "active"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3565,7 +3601,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Configure a new delivery endpoint for this form in the current environment. Its signing secret is shown to the user once and is never returned to you. Required arguments: formId, url, active."
+                "description": "Configure a new delivery endpoint for this form in the current environment. Its signing secret is shown to the user once and is never returned to you. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3588,6 +3624,9 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "webhookId"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3603,7 +3642,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Replace an endpoint's signing secret. Deliveries signed with the old one stop verifying, and the new secret is shown to the user once. Required arguments: formId, webhookId."
+                "description": "Replace an endpoint's signing secret. Deliveries signed with the old one stop verifying, and the new secret is shown to the user once. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3632,6 +3671,10 @@
                         "description": "The endpoint's full URL, with its query string if it has one."
                       }
                     },
+                    "required": [
+                      "webhookId",
+                      "url"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3647,7 +3690,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Point an endpoint at another URL. The card names the endpoint and shows the new target in full, query string included. Required arguments: formId, webhookId, url."
+                "description": "Point an endpoint at another URL. The card names the endpoint and shows the new target in full, query string included. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3670,6 +3713,9 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "webhookId"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3685,7 +3731,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Put a deactivated endpoint back in service in the current environment. Required arguments: formId, webhookId."
+                "description": "Put a deactivated endpoint back in service in the current environment. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3708,6 +3754,9 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "webhookId"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3723,7 +3772,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Stop delivering to an endpoint. The row and its delivery history stay, and a delivery already in flight keeps its own retry state. Required arguments: formId, webhookId."
+                "description": "Stop delivering to an endpoint. The row and its delivery history stay, and a delivery already in flight keeps its own retry state. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3746,6 +3795,9 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "deliveryId"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3761,7 +3813,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Reset one dead-lettered delivery to due-now, so the worker attempts it again. It reads no part of the payload. Required arguments: formId, deliveryId."
+                "description": "Reset one dead-lettered delivery to due-now, so the worker attempts it again. It reads no part of the payload. Required, in args or references: formId."
               },
               {
                 "type": "object",
@@ -3811,6 +3863,12 @@
                         "description": "The environments the group applies in. There is no value meaning all of them. Empty only where every role in the group is forms.viewer or forms.editor, which apply in every environment."
                       }
                     },
+                    "required": [
+                      "workspaceId",
+                      "name",
+                      "roles",
+                      "environments"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3826,7 +3884,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create an access group in a workspace. The group grants nobody anything until somebody holds it, so creating one changes no access by itself. Required arguments: workspaceId, name, roles, environments."
+                "description": "Create an access group in a workspace. The group grants nobody anything until somebody holds it, so creating one changes no access by itself."
               },
               {
                 "type": "object",
@@ -3849,6 +3907,10 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "workspaceId",
+                      "teamId"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3864,7 +3926,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Remove an access group and every grant it carried. Each holder loses that access at once, and one revoke row is written for each. Required arguments: workspaceId, teamId."
+                "description": "Remove an access group and every grant it carried. Each holder loses that access at once, and one revoke row is written for each."
               },
               {
                 "type": "object",
@@ -3894,6 +3956,11 @@
                         "description": "The address of the person the group is granted to."
                       }
                     },
+                    "required": [
+                      "workspaceId",
+                      "teamId",
+                      "email"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3909,7 +3976,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Grant an access group to one person, by address. Nothing offered to you reads the people on this site, so you cannot tell beforehand whether an address has an account: propose the address they gave you, and where there is no active account for it the step is refused at their Confirm and the card carries the reason. A self-grant of a response role is held for another administrator to approve while the workspace has second approval on. Required arguments: workspaceId, teamId, email."
+                "description": "Grant an access group to one person, by address. Nothing offered to you reads the people on this site, so you cannot tell beforehand whether an address has an account: propose the address they gave you, and where there is no active account for it the step is refused at their Confirm and the card carries the reason. A self-grant of a response role is held for another administrator to approve while the workspace has second approval on."
               },
               {
                 "type": "object",
@@ -3937,6 +4004,11 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "workspaceId",
+                      "teamId",
+                      "userId"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3952,7 +4024,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Revoke one person from an access group. Everybody else in it keeps theirs. Required arguments: workspaceId, teamId, userId."
+                "description": "Revoke one person from an access group. Everybody else in it keeps theirs."
               },
               {
                 "type": "object",
@@ -3983,6 +4055,11 @@
                         "description": "The member row's new role."
                       }
                     },
+                    "required": [
+                      "workspaceId",
+                      "userId",
+                      "role"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -3998,7 +4075,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Make a member an owner of the workspace, or take ownership away. Removing the last owner is refused. Required arguments: workspaceId, userId, role."
+                "description": "Make a member an owner of the workspace, or take ownership away. Removing the last owner is refused."
               },
               {
                 "type": "object",
@@ -4020,6 +4097,10 @@
                         "description": "Whether a publish to production and a response self-grant need a second account."
                       }
                     },
+                    "required": [
+                      "workspaceId",
+                      "requireSecondApprover"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -4035,7 +4116,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Change the workspace's Second approval switch: whether a publish to production and a response self-grant need a second account. Required arguments: workspaceId, requireSecondApprover."
+                "description": "Change the workspace's Second approval switch: whether a publish to production and a response self-grant need a second account."
               },
               {
                 "type": "object",
@@ -4068,6 +4149,10 @@
                         "maxLength": 200
                       }
                     },
+                    "required": [
+                      "slug",
+                      "definition"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -4083,7 +4168,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create a question and its first draft version in the library. The id is made once and never changes. Nothing pins the question until a form's draft does, and nothing serves it until the version is published. Required arguments: slug, definition."
+                "description": "Create a question and its first draft version in the library. The id is made once and never changes. Nothing pins the question until a form's draft does, and nothing serves it until the version is published."
               },
               {
                 "type": "object",
@@ -4115,6 +4200,9 @@
                         "description": "The question definition, as the kernel takes it: `questionId`, `type`, `label` and whatever that type requires. The API refuses one that is not valid, and the card shows every field of it before anybody confirms."
                       }
                     },
+                    "required": [
+                      "definition"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -4130,7 +4218,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Replace a draft version's definition. A published or deprecated version is refused: published content is immutable, so changing one means opening a new version. Required arguments: questionId, version, definition."
+                "description": "Replace a draft version's definition. A published or deprecated version is refused: published content is immutable, so changing one means opening a new version. Required, in args or references: questionId, version."
               },
               {
                 "type": "object",
@@ -4169,7 +4257,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Freeze a draft version and make it pinnable. Its content can never change again, and a form's draft that pins it stops reporting an unpublished pin. Required arguments: questionId, version."
+                "description": "Freeze a draft version and make it pinnable. Its content can never change again, and a form's draft that pins it stops reporting an unpublished pin. Required, in args or references: questionId, version."
               },
               {
                 "type": "object",
@@ -4208,7 +4296,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Block new pins on a published version. Every form already pinned to it is untouched and keeps serving it. Required arguments: questionId, version."
+                "description": "Block new pins on a published version. Every form already pinned to it is untouched and keeps serving it. Required, in args or references: questionId, version."
               },
               {
                 "type": "object",
@@ -4241,7 +4329,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Open a new draft version, seeded from the latest one. Nothing published changes, and no form moves to it until a draft pins the new version. Required arguments: questionId."
+                "description": "Open a new draft version, seeded from the latest one. Nothing published changes, and no form moves to it until a draft pins the new version. Required, in args or references: questionId."
               },
               {
                 "type": "object",
@@ -4260,6 +4348,9 @@
                         "description": "The workspace whose themes this acts on."
                       }
                     },
+                    "required": [
+                      "workspaceId"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -4275,7 +4366,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Reads one website once and answers the colours, the heading face and the logo a theme could start from, saving nothing. You never supply the address: the person types it on the card, where it is shown in full, and nothing is fetched until they confirm. Propose this when they ask for the form to look like their own site. What it finds is shown to them in the appearance panel, and no part of that page is sent to you. Required arguments: workspaceId."
+                "description": "Reads one website once and answers the colours, the heading face and the logo a theme could start from, saving nothing. You never supply the address: the person types it on the card, where it is shown in full, and nothing is fetched until they confirm. Propose this when they ask for the form to look like their own site. What it finds is shown to them in the appearance panel, and no part of that page is sent to you."
               },
               {
                 "type": "object",
@@ -4300,6 +4391,10 @@
                         "description": "What to call the theme. A workspace cannot hold two themes of the same name."
                       }
                     },
+                    "required": [
+                      "workspaceId",
+                      "name"
+                    ],
                     "additionalProperties": false
                   },
                   "references": {
@@ -4315,7 +4410,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Keeps the look the appearance panel is showing as a workspace theme, under the name you give, so every form in that workspace can pick it. You name only the theme; the colours, face, corners and logo are the ones in front of the person. Propose it once they are happy with a look, and never as a way to change the form itself. Required arguments: workspaceId, name."
+                "description": "Keeps the look the appearance panel is showing as a workspace theme, under the name you give, so every form in that workspace can pick it. You name only the theme; the colours, face, corners and logo are the ones in front of the person. Propose it once they are happy with a look, and never as a way to change the form itself."
               }
             ]
           },
