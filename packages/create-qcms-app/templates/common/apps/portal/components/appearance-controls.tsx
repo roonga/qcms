@@ -157,8 +157,8 @@ export function AppearanceControls() {
     if (live !== undefined) setMode(live);
   }, []);
 
-  // A radio checked before hydration is in the DOM and not in state, so the next render
-  // would check the server's choice again over it. It is adopted and applied instead.
+  // A choice made before hydration is in the DOM and not in state, so the next render
+  // would put the server's choice back over it. It is adopted and applied instead.
   useEffect(() => {
     const form = formRef.current;
     if (state === null || form === null) return;
@@ -166,6 +166,11 @@ export function AppearanceControls() {
     if (pendingMode !== undefined) chooseMode(pendingMode);
     const pendingScale = changedRadio(form, "textSize", TEXT_SCALES, state.textScale);
     if (pendingScale !== undefined) chooseTextScale(pendingScale);
+    const fontField = form.elements.namedItem("font");
+    const pendingFont = fontField instanceof HTMLSelectElement ? fontField.value : state.font;
+    if (pendingFont !== state.font && state.fonts.some((entry) => entry.key === pendingFont)) {
+      chooseFont(pendingFont);
+    }
   }, []);
 
   // The open panel overlays the step, so it closes once the respondent is elsewhere
@@ -228,6 +233,8 @@ export function AppearanceControls() {
       </summary>
       <form
         ref={formRef}
+        // Off, so a value the browser restores on reload is never read back as a choice.
+        autoComplete="off"
         className="qcms-appearance__panel"
         method="post"
         action={APPEARANCE_ROUTE}

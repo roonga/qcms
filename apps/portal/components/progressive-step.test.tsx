@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppearanceProvider, type AppearanceState } from "@/components/appearance-context";
 import { LocaleProvider } from "@/components/locale-context";
 import { ProgressiveStep } from "@/components/progressive-step";
-import { MODE_COOKIE, TEXT_SIZE_COOKIE } from "@/lib/appearance";
+import { FONT_COOKIE, MODE_COOKIE, TEXT_SIZE_COOKIE } from "@/lib/appearance";
 import { t } from "@/lib/i18n/en";
 import { DEFAULT_LOCALE } from "@/lib/i18n/format";
 import type { StepResponse } from "@/lib/server/api";
@@ -20,7 +20,10 @@ const APPEARANCE: AppearanceState = {
   mode: "light",
   font: "system",
   textScale: "100",
-  fonts: [{ key: "system", label: "System", group: "System" }],
+  fonts: [
+    { key: "system", label: "System", group: "System" },
+    { key: "atkinson", label: "Atkinson Hyperlegible", group: "Legibility" },
+  ],
   brandName: "Northfield Clinic",
   brandLogoSrc: undefined,
   secureCookies: false,
@@ -90,12 +93,18 @@ function radio(scope: HTMLElement, name: string, value: string): HTMLInputElemen
   return input;
 }
 
+function fontSelect(scope: HTMLElement): HTMLSelectElement {
+  const select = scope.querySelector<HTMLSelectElement>('select[name="font"]');
+  if (select === null) throw new Error("no font select");
+  return select;
+}
+
 afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
   document.body.replaceChildren();
   document.documentElement.className = "";
-  for (const name of [MODE_COOKIE, TEXT_SIZE_COOKIE]) {
+  for (const name of [MODE_COOKIE, TEXT_SIZE_COOKIE, FONT_COOKIE]) {
     document.cookie = `${name}=; Path=/; Max-Age=0`;
   }
 });
@@ -116,10 +125,11 @@ describe("the flow page's swap to the scripted step", () => {
     );
   });
 
-  it("applies an appearance choice checked before hydration", () => {
+  it("applies an appearance choice made before hydration", () => {
     const container = hydrateAfter((markup) => {
       radio(markup, "mode", "hc").checked = true;
       radio(markup, "textSize", "150").checked = true;
+      fontSelect(markup).value = "atkinson";
     });
 
     expect(container.querySelector('[data-testid="primary-action"]')).not.toBeNull();
@@ -129,5 +139,14 @@ describe("the flow page's swap to the scripted step", () => {
     expect(document.documentElement.classList.contains("hc")).toBe(true);
     expect(document.cookie).toContain(`${MODE_COOKIE}=hc`);
     expect(document.cookie).toContain(`${TEXT_SIZE_COOKIE}=150`);
+    expect(fontSelect(container).value).toBe("atkinson");
+    expect(document.documentElement.classList.contains("font-atkinson")).toBe(true);
+    expect(document.cookie).toContain(`${FONT_COOKIE}=atkinson`);
+  });
+
+  it("asks the browser not to restore the panel's fields on reload", () => {
+    const container = hydrateAfter(() => {});
+    const form = container.querySelector("form.qcms-appearance__panel");
+    expect(form?.getAttribute("autocomplete")).toBe("off");
   });
 });
