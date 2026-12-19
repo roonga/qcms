@@ -11,7 +11,7 @@ const PROD_SHOWN = environmentLabel("prod");
 
 /**
  * One form's operational screens in a browser: the area's rail beside them, the tabs at the
- * top of them, and the journey a response viewer walks. The editor's tabs are swept by
+ * top of them, and the journey a response viewer walks. The editor's rail rows are swept by
  * `form-tabs.pw.ts` instead.
  */
 

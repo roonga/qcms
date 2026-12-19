@@ -129,7 +129,7 @@ test("publishes a draft, verifies it in test, then promotes the same version to 
   await waitForSaveAfter(page, beforeRule);
 
   await page.goto(`/forms/${formId}/preview`);
-  await expect(page.getByTestId("qcms-preview-banner")).toHaveText("Preview - not published");
+  await expect(page.getByTestId("qcms-preview-banner")).toHaveText(t("forms.preview.banner"));
   await expect(
     page.getByTestId("qcms-draft-preview").getByText(draftLabel("singleChoice")),
   ).toBeVisible();

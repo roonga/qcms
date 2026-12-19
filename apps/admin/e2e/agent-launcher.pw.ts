@@ -785,7 +785,7 @@ test("docks beside a screen that has no rail, and opening it leaves the page whe
 }) => {
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: WIDE, height: 700 });
-  await page.goto(`/forms/${FORM_ID}`);
+  await page.goto("/forms/new");
   await chooseEnvironment(page, "test");
   await expect(page.locator("aside.qcms-rail")).toHaveCount(0);
   await open(page);

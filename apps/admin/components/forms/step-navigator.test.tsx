@@ -38,7 +38,7 @@ function renderNavigator(counts: { steps?: Map<string, number>; form?: number } 
     moveGroup: noop,
     removeGroup: noop,
   };
-  return within(render(<StepNavigator formName="Life cover" builder={builder} />).container);
+  return within(render(<StepNavigator builder={builder} />).container);
 }
 
 /** The text each painted part of a row shows, read off the rendered node, in order. */
@@ -66,20 +66,5 @@ describe("the step navigator's rows satisfy label-in-name (WCAG 2.5.3)", () => {
     const scope = renderNavigator({ steps: new Map([["stp_health", 2]]) });
     const row = scope.getByRole("button", { name: /^2\. Health/u });
     expect(row.querySelector("[data-issues]")?.textContent).toBe("2 issues");
-  });
-});
-
-describe("the Form details row's issue badge", () => {
-  it("shows the issues no step or rule owns", () => {
-    const scope = renderNavigator({ form: 1 });
-    const row = scope.getByRole("button", { name: /^Life cover/u });
-    expect(row.querySelector("[data-issues]")?.getAttribute("data-issues")).toBe("1");
-  });
-
-  it("shows no badge on a clean form", () => {
-    const scope = renderNavigator();
-    expect(scope.getByRole("button", { name: "Life cover" }).querySelector("[data-issues]")).toBe(
-      null,
-    );
   });
 });

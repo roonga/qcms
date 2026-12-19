@@ -154,9 +154,9 @@ test("More actions offers Move form, and the preview names the affected people b
   await page.getByRole("menuitem", { name: "Move form", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/forms/${previewForm}/move$`, "u"));
   await waitForHydration(page);
-  await expect(page.locator('[data-tab-item="section:builder"]')).toHaveAttribute(
-    "aria-selected",
-    "true",
+  await expect(page.locator('aside.qcms-rail [data-rail-item="section:builder"]')).toHaveAttribute(
+    "aria-current",
+    "page",
   );
 
   // The chooser never offers the form's own workspace, so the screen cannot ask for the move

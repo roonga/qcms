@@ -20,6 +20,7 @@ import {
 } from "./support/forms.js";
 import { chooseDestination, chooseSource, openPublishWizard } from "./support/publish.js";
 import { confirmLifecycle, createDraft, draftLabel } from "./support/questions.js";
+import { t } from "../lib/i18n/en.js";
 import type { QuestionType } from "../lib/questions/types.js";
 
 // The fake provider retains production dispatch, validation and SSE relay.
@@ -132,9 +133,14 @@ test("proposes a form, accepts it into the draft, and publishes it (exit criteri
 
   const diff = page.getByTestId("qcms-acard-diff");
 
-  await expect(diff.locator("summary").filter({ hasText: "Driving history" })).toBeVisible();
-  await expect(diff.locator("summary").filter({ hasText: /rule/iu })).not.toHaveCount(0);
-  await expect(diff.locator("summary").filter({ hasText: /^Added:/u })).not.toHaveCount(0);
+  await expect(diff.locator("li").filter({ hasText: "Driving history" })).toBeVisible();
+  await expect(diff.locator("li").filter({ hasText: t("forms.assist.kind.rule") })).not.toHaveCount(
+    0,
+  );
+  await expect(
+    diff.locator(".qcms-tag").filter({ hasText: t("forms.assist.outline.added") }),
+  ).not.toHaveCount(0);
+  await expect(diff.locator("details, pre"), "the outline is read, not expanded").toHaveCount(0);
 
   await expect(page.getByTestId("qcms-acard-issues")).toContainText("validation passes", {
     ignoreCase: true,
@@ -201,8 +207,24 @@ test("refuses a scripted rogue tool call and proposes nothing (exit criterion 4)
   await expect(page.getByTestId("qcms-assistant-panel")).toBeVisible({ timeout: 30_000 });
   await send(page, "#qcms-fake:rogue-publish publish this for me");
 
-  await expect(page.getByTestId("qcms-assistant-error")).toBeVisible({ timeout: 60_000 });
+  const failure = page.getByTestId("qcms-assistant-error");
+  await expect(failure).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("qcms-acard-draft")).toHaveCount(0);
+
+  // The next turn takes the reason off the foot, and it stays under the message it left unanswered.
+  const reason = (await failure.innerText()).trim();
+  expect(reason).not.toBe("");
+  await send(page, "#qcms-fake:no-proposal what is on this screen");
+  const unanswered = page.locator('.qcms-assistant__turn[data-role="failed"]');
+  await expect(unanswered).toHaveCount(1, { timeout: 30_000 });
+  await expect(unanswered).toHaveText(reason);
+  const order = await page.getByTestId("qcms-assistant-turns").evaluate((list) =>
+    [...list.querySelectorAll(".qcms-assistant__turn")]
+      .map((turn) => turn.getAttribute("data-role") ?? "")
+      .filter((role) => role === "user" || role === "failed")
+      .slice(-3),
+  );
+  expect(order, "asked, unanswered, asked again").toEqual(["user", "failed", "user"]);
 });
 
 test("header tooltips stay open across the gap and close on Escape from anywhere (SC 1.4.13)", async ({
@@ -332,8 +354,18 @@ test("Enter sends and Shift+Enter adds a line (exit criterion 5)", async ({ page
   await waitForHydration(page);
 
   const field = composer(page);
+  // One composer box: the field, the hint that says how it sends, and an icon button named for what it does.
+  const sendButton = page.getByTestId("qcms-assistant-send").locator("button");
+  await expect(sendButton).toHaveAccessibleName(t("agent.send"));
+  await expect(sendButton).toHaveText("");
+  await expect(sendButton, "nothing typed, nothing to send").toBeDisabled();
+  await expect(
+    page.locator(".qcms-assistant__composer").getByText(t("agent.composer.hint")),
+  ).toBeVisible();
+
   await field.click();
   await page.keyboard.insertText("first");
+  await expect(sendButton).toBeEnabled();
   await page.keyboard.press("Shift+Enter");
   await page.keyboard.insertText("second");
   await expect(field).toHaveValue("first\nsecond");

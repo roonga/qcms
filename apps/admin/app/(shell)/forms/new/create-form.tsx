@@ -48,7 +48,7 @@ export function CreateForm({
         <p className="text-xs uppercase tracking-wide text-(--color-text-muted)">
           {t("forms.create.id")} <HelpTip>{t("forms.create.idNote")}</HelpTip>
         </p>
-        <p className="qcms-id-callout__value">
+        <p className="qcms-id-callout__value" data-pending={formId === "" ? "true" : undefined}>
           {formId === "" ? t("forms.create.idPending") : formId}
         </p>
       </div>

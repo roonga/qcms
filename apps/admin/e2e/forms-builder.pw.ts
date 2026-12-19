@@ -125,7 +125,7 @@ test("builds the insurance form through the UI and saves it (exit criterion 1)",
   await expect(page.locator("tr[data-rule-id] [data-rule-issues]")).toHaveCount(0);
 
   await openFormDetails(page);
-  await expect(issueSummary(page)).toContainText("has not been checked yet");
+  await expect(issueSummary(page)).toContainText("Not checked yet");
 
   const beforeTitle = await savedStamp(page);
   await field(page, "Form title").fill("Insurance quote");

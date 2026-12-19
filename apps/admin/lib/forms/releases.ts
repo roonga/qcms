@@ -18,6 +18,20 @@ export interface ReleaseRecord {
   readonly closed: boolean;
 }
 
+/** The accounts a release history names, by id, for a screen that holds only the id elsewhere. */
+export function accountNamesOf(
+  releases: readonly ReleaseRecord[],
+): Readonly<Record<string, string>> {
+  const names: Record<string, string> = {};
+  for (const row of releases) {
+    if (row.releasedByEmail !== null) names[row.releasedBy] = row.releasedByEmail;
+    if (row.approvedBy !== null && row.approvedByEmail !== null) {
+      names[row.approvedBy] = row.approvedByEmail;
+    }
+  }
+  return names;
+}
+
 export function parseReleases(value: unknown): readonly ReleaseRecord[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -14,7 +15,6 @@ import {
 import { AssistMark } from "@/components/forms/assist-mark";
 import { AssistMarkdown } from "@/components/forms/assist-markdown";
 import { REASON_CHARS } from "@/lib/agent/reason";
-import { Button } from "@/components/kit";
 import { nextDraftSaved, type BuilderAssistSnapshot } from "@/lib/agent/builder-assist-bridge";
 import { turnFacts } from "@/lib/agent/builder-facts";
 import { builderFacts } from "@/lib/agent/builder-facts-store";
@@ -50,7 +50,7 @@ import {
   type ProposalWindow,
 } from "@/lib/agent/proposal-window";
 import type { HeldProposalWire, HeldState } from "@/lib/agent/held-proposal";
-import { revealIn } from "@/lib/agent/panel-scroll";
+import { followUps } from "@/lib/agent/follow-ups";
 import { pinsDecision } from "@/lib/agent/pinned-confirm";
 import { runPlan } from "@/lib/agent/runner";
 import { displayText, planNames, stepTitle, typedConfirmation } from "@/lib/agent/card-copy";
@@ -87,8 +87,17 @@ function builderNames(
   builder: BuilderAssistSnapshot | undefined,
 ): ReadonlyMap<string, string> | undefined {
   const draft = builder?.draft;
-  const title = draft === undefined ? undefined : displayText(draft.title);
-  return draft === undefined || title === undefined ? undefined : new Map([[draft.formId, title]]);
+  if (draft === undefined) return undefined;
+  const known = new Map<string, string>();
+  const title = displayText(draft.title);
+  if (title !== undefined) known.set(draft.formId, title);
+  // The library it read names the questions too, so a card about them does not wait on a lookup.
+  const library = builder?.library;
+  for (const question of library?.ok === true ? library.data : []) {
+    const label = displayText(question.label ?? undefined);
+    if (label !== undefined) known.set(question.questionId, label);
+  }
+  return known.size === 0 ? undefined : known;
 }
 
 function handOffFields(args: Readonly<Record<string, unknown>>): Readonly<Record<string, string>> {
@@ -251,6 +260,10 @@ function ScreenConversation({
   const [shown, setShown] = useState<readonly ShownTurn[]>(() => restored(conversation.turns));
   const [live, setLive] = useState<AssistantTurnView | undefined>(undefined);
   const [failure, setFailure] = useState<AssistError | undefined>(undefined);
+  // Whether the reader has scrolled up from the newest turn, which is when the way back is offered.
+  const [awayFromNewest, setAwayFromNewest] = useState(false);
+  // The plan that last ran cleanly, until the person asks for something else.
+  const [ranPlan, setRanPlan] = useState<AgentProposal | undefined>(undefined);
   const [reason, setReason] = useState("");
   const [cards, setCards] = useState<CardsView>(NO_CARDS);
   const cardsRef = useRef<CardsView>(NO_CARDS);
@@ -270,14 +283,11 @@ function ScreenConversation({
   const turnsRef = useRef<HTMLOListElement>(null);
   const openCardRef = useRef<HTMLLIElement>(null);
   const followsNewest = useRef(true);
-  // Where the last reveal left the list, so the scroll it causes is told from the reader's own.
-  const revealedAt = useRef<number | null>(null);
-  const revealing = useRef(false);
-  const reveal = useCallback((item: HTMLElement): void => {
+  // The newest thing is at the foot, a card's Confirm included, so following means the foot.
+  const reveal = useCallback((): void => {
     const list = turnsRef.current;
     if (list === null) return;
-    revealIn(list, item);
-    revealedAt.current = list.scrollTop;
+    list.scrollTop = list.scrollHeight;
   }, []);
   // One module reads the operator's zone, and the turn context carries what it reports, so a
   // date the model works out is the one their screen writes.
@@ -296,31 +306,21 @@ function ScreenConversation({
     list.scrollTop = list.scrollHeight;
   }, [cards, live, shown]);
 
-  // The open card is the list's last child whatever turn proposed it, so a turn that produced
-  // no card leaves its reply above it: follow the reply rather than the list's foot.
-  useEffect(() => {
-    const list = turnsRef.current;
-    if (list === null || !followsNewest.current) return;
-    const newest = list.children.item(shown.length - 1);
-    if (newest instanceof HTMLElement) revealIn(list, newest);
-  }, [shown]);
-
   // An arriving card brings its decision into view, and this effect is declared last so it
-  // decides where the card leaves the panel. Measured again until the reader scrolls: a card
-  // settles taller than it first rendered, and one measure strands the Confirm by that much.
+  // decides where the card leaves the panel. Followed again until the reader scrolls away: a
+  // card settles taller than it first rendered, and grows again as its steps run.
   useEffect(() => {
     const list = turnsRef.current;
     const item = openCardRef.current;
     if (list === null || item === null) return;
-    followsNewest.current = false;
-    revealing.current = true;
-    reveal(item);
+    followsNewest.current = true;
+    reveal();
     const measure = (): void => {
       setBoxes({ cardHeight: item.offsetHeight, viewHeight: list.clientHeight });
     };
     measure();
     const observer = new ResizeObserver(() => {
-      if (revealing.current) reveal(item);
+      if (followsNewest.current) reveal();
       measure();
     });
     observer.observe(item);
@@ -329,6 +329,28 @@ function ScreenConversation({
       observer.disconnect();
     };
   }, [cards.open?.proposal.proposalId, reveal]);
+
+  // The pinned pair stands in for the card's own Confirm only while that one is out of view;
+  // both on screen at once reads as two decisions.
+  const [ownDecisionSeen, setOwnDecisionSeen] = useState(false);
+  useEffect(() => {
+    const list = turnsRef.current;
+    const foot = openCardRef.current?.querySelector(".qcms-acard__foot");
+    if (list === null || foot == null || typeof IntersectionObserver === "undefined") {
+      setOwnDecisionSeen(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setOwnDecisionSeen(entries.some((entry) => entry.isIntersecting));
+      },
+      { root: list, threshold: 0.6 },
+    );
+    observer.observe(foot);
+    return () => {
+      observer.disconnect();
+    };
+  }, [cards.open?.proposal.proposalId, card?.state]);
 
   useEffect(() => {
     if (publish === undefined) return;
@@ -475,6 +497,7 @@ function ScreenConversation({
       windowLeftMs: () => remainingWindowMs(windowRef.current, monotonicNow()),
     });
     settle(plan, settled);
+    setRanPlan(ranCleanly(settled) ? plan : undefined);
     const created = createdFormId(plan, settled);
     if (created !== undefined) turnHooks?.onFormCreated?.(created);
     const after = afterRun.current.get(plan.proposalId);
@@ -577,10 +600,20 @@ function ScreenConversation({
     onAnnounce(t("agent.launcher.toReview"));
   };
 
+  // A card is placed once the reply that proposed it is in the list, so it follows that reply.
+  const placeCard = (proposalId: string): void => {
+    setShown((current) =>
+      current.some((turn) => turn.role === "card" && turn.proposalId === proposalId)
+        ? current
+        : capped([...current, { role: "card", proposalId }]),
+    );
+  };
+
   const present: CardPresenter = (arriving, onSettled) => {
     afterRun.current.set(arriving.proposalId, onSettled);
     followsNewest.current = true;
     openCard(arriving);
+    if (live === undefined) placeCard(arriving.proposalId);
     setOpensDialog(arriving.proposalId);
   };
   const presentRef = useRef(present);
@@ -615,8 +648,15 @@ function ScreenConversation({
     waitingCard: readonly WaitingProposalTurn[],
   ): Promise<void> => {
     if (screen === undefined || live !== undefined) return;
+    // The reason leaves the foot with the next turn, so it stays in the conversation under the
+    // message it left unanswered.
+    if (failure !== undefined) {
+      const content = messageForError(failure);
+      setShown((current) => capped([...current, { role: "failed", content }]));
+    }
     setFailure(undefined);
     if (message !== undefined) {
+      setRanPlan(undefined);
       setShown((current) => capped([...current, { role: "user", content: message }]));
       conversation.append([{ role: "user", content: message }]);
     }
@@ -653,8 +693,10 @@ function ScreenConversation({
       if (text !== "") conversation.append([{ role: "assistant", content: text }]);
       // The quote belongs to the turn that proposed the card and stays with it; a later
       // turn's prose is about something else and must not overwrite it.
-      if (cardsRef.current.open?.proposal.proposalId !== cardBefore) {
+      const arrived = cardsRef.current.open?.proposal.proposalId;
+      if (arrived !== undefined && arrived !== cardBefore) {
         setReason(lastTextSegment(ended).trim().slice(0, REASON_SOURCE_CHARS));
+        placeCard(arrived);
       }
       await settleBuilderTurn(builderTurn);
       onAnnounce(stoppedRef.current ? t("agent.announce.stopped") : t("agent.announce.done"));
@@ -680,6 +722,72 @@ function ScreenConversation({
     await runTurn(message, undefined, waitingProposalTurns(waiting ? proposal : undefined));
   };
 
+  const keptItem = (entry: OneCard): ReactNode => (
+    <li
+      key={`card-${entry.proposal.proposalId}`}
+      className="qcms-assistant__turn"
+      data-role="assistant"
+    >
+      <ActionCard
+        id={`${cardId}-kept-${entry.proposal.proposalId}`}
+        proposal={entry.proposal}
+        card={entry.card}
+        names={names}
+        kept
+        remainingMs={0}
+        onConfirm={noop}
+        onCancel={noop}
+        onStop={noop}
+        onDismissReveal={(index) => {
+          dismissKeptReveal(entry.proposal.proposalId, index);
+        }}
+      />
+    </li>
+  );
+  const openItem = (): ReactNode => {
+    if (proposal === undefined || card === undefined) return null;
+    return (
+      <li
+        key={`card-${proposal.proposalId}`}
+        className="qcms-assistant__turn"
+        data-role="assistant"
+        ref={openCardRef}
+      >
+        <ActionCard
+          id={cardId}
+          proposal={proposal}
+          card={card}
+          names={names}
+          {...(opensDialog === proposal.proposalId ? {} : { reason })}
+          openOnArrival={opensDialog === proposal.proposalId}
+          remainingMs={remainingWindowMs(windowRef.current, monotonicNow())}
+          onConfirm={(typedInput) => void confirmCard(proposal, card, typedInput)}
+          onCancel={() => settle(proposal, cancelCard(card, new Date().toISOString()))}
+          onStop={() => {
+            showCardOf(proposal.proposalId, requestStop(card));
+          }}
+          onDismissReveal={dismissOpenReveal}
+        />
+      </li>
+    );
+  };
+  /* A card sits where it was proposed: after the reply that came with it and before whatever
+     is said next. One keyed list, so a card moving from the foot to its place is the same
+     element and keeps what was typed into it. */
+  const cardItem = (proposalId: string): ReactNode => {
+    if (proposal?.proposalId === proposalId) return openItem();
+    const entry = cards.kept.find((candidate) => candidate.proposal.proposalId === proposalId);
+    return entry === undefined ? null : keptItem(entry);
+  };
+  const items = listItems({
+    shown,
+    cards,
+    cardItem,
+    edits: (turnId) => turnHooks?.renderEdits(turnId),
+    live: live === undefined ? null : <LiveTurn key="live" live={live} />,
+    held: turnHooks?.renderHeld?.(),
+  });
+
   return (
     <div className="qcms-assistant__conversation">
       {conversation.dropped > 0 && (
@@ -697,106 +805,44 @@ function ScreenConversation({
         ref={turnsRef}
         onScroll={(event) => {
           const list = event.currentTarget;
-          // A scroll the reveal itself caused lands where the reveal left it; anything else is
-          // the reader taking over, and the card stops being followed as it settles.
-          if (revealedAt.current === null || Math.abs(list.scrollTop - revealedAt.current) > 1) {
-            revealing.current = false;
-          }
-          revealedAt.current = null;
+          // Away from the foot is the reader taking over; back at it, the newest is followed again.
           followsNewest.current =
             list.scrollHeight - list.scrollTop - list.clientHeight <= BOTTOM_SLACK_PX;
+          setAwayFromNewest(!followsNewest.current);
         }}
       >
-        {shown.map((turn, index) =>
-          turn.role === "edits" ? (
-            <li
-              key={`edits-${turn.turnId}`}
-              className="qcms-assistant__turn"
-              data-role="assistant"
-              data-testid="qcms-builder-edits"
-            >
-              {turnHooks?.renderEdits(turn.turnId)}
-            </li>
-          ) : (
-            <SaidTurn key={`${turn.role}-${String(index)}`} turn={turn} />
-          ),
-        )}
-        {live !== undefined && (
-          <li
-            className="qcms-assistant__turn"
-            data-role="assistant"
-            data-testid="qcms-assistant-streaming"
-            aria-busy="true"
-          >
-            <AssistMark size={20} working />
-            <div className="qcms-assistant__segments">
-              <p className="qcms-assistant__speaker">{t("agent.speaker.assistant")}</p>
-              {live.segments.length === 0 ? (
-                <p>
-                  {t("forms.assist.working")}
-                  <span className="qcms-assist-caret" aria-hidden="true" />
-                </p>
-              ) : (
-                live.segments.map((segment, at) => (
-                  <Segment
-                    key={`${segment.kind}:${String(at)}`}
-                    segment={segment}
-                    trailing={
-                      at === live.segments.length - 1 ? (
-                        <span className="qcms-assist-caret" aria-hidden="true" />
-                      ) : undefined
-                    }
-                  />
-                ))
-              )}
-            </div>
-          </li>
-        )}
-        {cards.kept.map((entry) => (
-          <li
-            key={`kept-${entry.proposal.proposalId}`}
-            className="qcms-assistant__turn"
-            data-role="assistant"
-          >
-            <ActionCard
-              id={`${cardId}-kept-${entry.proposal.proposalId}`}
-              proposal={entry.proposal}
-              card={entry.card}
-              names={names}
-              kept
-              remainingMs={0}
-              onConfirm={noop}
-              onCancel={noop}
-              onStop={noop}
-              onDismissReveal={(index) => {
-                dismissKeptReveal(entry.proposal.proposalId, index);
-              }}
-            />
-          </li>
-        ))}
-        {turnHooks?.renderHeld?.()}
-        {proposal !== undefined && card !== undefined && (
-          <li className="qcms-assistant__turn" data-role="assistant" ref={openCardRef}>
-            <ActionCard
-              id={cardId}
-              proposal={proposal}
-              card={card}
-              names={names}
-              {...(opensDialog === proposal.proposalId ? {} : { reason })}
-              openOnArrival={opensDialog === proposal.proposalId}
-              remainingMs={remainingWindowMs(windowRef.current, monotonicNow())}
-              onConfirm={(typedInput) => void confirmCard(proposal, card, typedInput)}
-              onCancel={() => settle(proposal, cancelCard(card, new Date().toISOString()))}
-              onStop={() => {
-                showCardOf(proposal.proposalId, requestStop(card));
-              }}
-              onDismissReveal={dismissOpenReveal}
-            />
-          </li>
-        )}
+        {items}
       </ol>
+      {awayFromNewest ? (
+        <div className="qcms-assistant__jump">
+          <button
+            type="button"
+            aria-label={t("agent.jumpToNewest")}
+            title={t("agent.jumpToNewest")}
+            data-testid="qcms-assistant-jump"
+            onClick={() => {
+              const list = turnsRef.current;
+              if (list === null) return;
+              followsNewest.current = true;
+              list.scrollTop = list.scrollHeight;
+              setAwayFromNewest(false);
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M6 13l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+      ) : null}
       {proposal === undefined ||
       card === undefined ||
+      ownDecisionSeen ||
       !pinsDecision({
         waiting,
         typedConfirmation: typedConfirmation(proposal.steps) !== undefined,
@@ -832,9 +878,12 @@ function ScreenConversation({
         </div>
       )}
       {shown.length === 0 && live === undefined && (
-        <p className="qcms-assistant__empty" data-testid="qcms-assistant-empty">
-          {emptyText ?? t("agent.empty")}
-        </p>
+        <div className="qcms-assistant__welcome">
+          <AssistMark size={24} decorative />
+          <p className="qcms-assistant__empty" data-testid="qcms-assistant-empty">
+            {emptyText ?? t("agent.empty")}
+          </p>
+        </div>
       )}
       {failure !== undefined && (
         <p className="qcms-assistant__error" data-testid="qcms-assistant-error">
@@ -854,6 +903,15 @@ function ScreenConversation({
         </p>
       )}
       {turnHooks?.renderBar?.()}
+      {ranPlan === undefined || live !== undefined || waiting || screen === undefined ? null : (
+        <FollowUps
+          steps={ranPlan.steps}
+          onAsk={(message) => {
+            followsNewest.current = true;
+            void runTurn(message, undefined, []);
+          }}
+        />
+      )}
       <div className="qcms-assistant__composer">
         <label className="qcms-visually-hidden" htmlFor="qcms-assistant-composer">
           {t("agent.composer")}
@@ -861,8 +919,9 @@ function ScreenConversation({
         <textarea
           id="qcms-assistant-composer"
           ref={composerRef}
-          rows={3}
+          rows={2}
           value={value}
+          placeholder={t("agent.composer")}
           data-testid="qcms-assistant-composer"
           onChange={(event) => {
             setValue(event.target.value);
@@ -873,35 +932,70 @@ function ScreenConversation({
             void send();
           }}
         />
-        {live === undefined ? (
-          <span data-testid="qcms-assistant-send">
-            <Button
-              onPress={() => {
-                void send();
-              }}
-              isDisabled={value.trim() === "" || screen === undefined}
-            >
-              {t("agent.send")}
-            </Button>
+        <div className="qcms-assistant__composer-foot">
+          <span className="qcms-assistant__composer-hint" aria-hidden="true">
+            {t("agent.composer.hint")}
           </span>
-        ) : (
-          <span data-testid="qcms-assistant-stop">
-            <Button
-              onPress={() => {
-                stoppedRef.current = true;
-                abortRef.current?.abort();
-              }}
-            >
-              {t("agent.stop")}
-            </Button>
-          </span>
-        )}
+          {live === undefined ? (
+            <span data-testid="qcms-assistant-send">
+              <button
+                type="button"
+                className="qcms-assistant__send"
+                aria-label={t("agent.send")}
+                title={t("agent.send")}
+                disabled={value.trim() === "" || screen === undefined}
+                onClick={() => {
+                  void send();
+                }}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.25"
+                  aria-hidden="true"
+                >
+                  <path d="M12 19V5M6 11l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </span>
+          ) : (
+            <span data-testid="qcms-assistant-stop">
+              <button
+                type="button"
+                className="qcms-assistant__send"
+                data-kind="stop"
+                aria-label={t("agent.stop")}
+                title={t("agent.stop")}
+                onClick={() => {
+                  stoppedRef.current = true;
+                  abortRef.current?.abort();
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />
+                </svg>
+              </button>
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function SaidTurn({ turn }: { readonly turn: Exclude<ShownTurn, { role: "edits" }> }) {
+function SaidTurn({
+  turn,
+}: {
+  readonly turn: Exclude<ShownTurn, { role: "edits" } | { role: "card" }>;
+}) {
+  if (turn.role === "failed") {
+    return (
+      <li className="qcms-assistant__turn" data-role="failed">
+        <p className="qcms-assistant__unanswered">{turn.content}</p>
+      </li>
+    );
+  }
   if (turn.role === "user") {
     return (
       <li className="qcms-assistant__turn" data-role="user">
@@ -927,16 +1021,142 @@ function SaidTurn({ turn }: { readonly turn: Exclude<ShownTurn, { role: "edits" 
   );
 }
 
+/* The conversation's rows in the order they happened. A card not yet placed (its turn is still
+   streaming) follows the live reply; kept cards keep the place they were proposed in. */
+function listItems(input: {
+  readonly shown: readonly ShownTurn[];
+  readonly cards: CardsView;
+  readonly cardItem: (proposalId: string) => ReactNode;
+  readonly edits: (turnId: string) => ReactNode;
+  readonly live: ReactNode;
+  readonly held: ReactNode;
+}): readonly ReactNode[] {
+  const { shown, cards, cardItem } = input;
+  const placed = new Set(shown.flatMap((turn) => (turn.role === "card" ? [turn.proposalId] : [])));
+  const items: ReactNode[] = [];
+  for (const [index, turn] of shown.entries()) {
+    if (turn.role === "card") {
+      items.push(cardItem(turn.proposalId));
+    } else if (turn.role === "edits") {
+      items.push(
+        <li
+          key={`edits-${turn.turnId}`}
+          className="qcms-assistant__turn"
+          data-role="assistant"
+          data-testid="qcms-builder-edits"
+        >
+          {input.edits(turn.turnId)}
+        </li>,
+      );
+    } else {
+      items.push(<SaidTurn key={`${turn.role}-${String(index)}`} turn={turn} />);
+    }
+  }
+  items.push(input.live);
+  for (const entry of cards.kept) {
+    if (!placed.has(entry.proposal.proposalId)) items.push(cardItem(entry.proposal.proposalId));
+  }
+  items.push(<Fragment key="held">{input.held}</Fragment>);
+  const open = cards.open?.proposal.proposalId;
+  if (open !== undefined && !placed.has(open)) items.push(cardItem(open));
+  return items;
+}
+
+function LiveTurn({ live }: { readonly live: { readonly segments: readonly TurnSegment[] } }) {
+  return (
+    <li
+      className="qcms-assistant__turn"
+      data-role="assistant"
+      data-testid="qcms-assistant-streaming"
+      aria-busy="true"
+    >
+      <AssistMark size={20} working />
+      <div className="qcms-assistant__segments">
+        <p className="qcms-assistant__speaker">{t("agent.speaker.assistant")}</p>
+        {live.segments.length === 0 ? (
+          <p>
+            {t("forms.assist.working")}
+            <span className="qcms-assist-caret" aria-hidden="true" />
+          </p>
+        ) : (
+          live.segments.map((segment, at) => (
+            <Segment
+              key={`${segment.kind}:${String(at)}`}
+              segment={segment}
+              pending={at === live.segments.length - 1 && quietTail(live.segments)}
+              trailing={
+                at === live.segments.length - 1 ? (
+                  <span className="qcms-assist-caret" aria-hidden="true" />
+                ) : undefined
+              }
+            />
+          ))
+        )}
+        {quietTail(live.segments) && live.segments.at(-1)?.kind !== "steps" ? (
+          <p className="qcms-assistant__busy" data-testid="qcms-assistant-busy">
+            <span className="qcms-assist-steps__pulse" aria-hidden="true" />
+            {t("agent.stillWorking")}
+          </p>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function FollowUps({
+  steps,
+  onAsk,
+}: {
+  readonly steps: AgentProposal["steps"];
+  readonly onAsk: (message: string) => void;
+}) {
+  const next = followUps(steps);
+  if (next.length === 0) return null;
+  return (
+    <div
+      className="qcms-assistant__followups"
+      role="group"
+      aria-label={t("agent.followUp.label")}
+      data-testid="qcms-assistant-followups"
+    >
+      {next.map((key) => (
+        <button
+          key={key}
+          type="button"
+          className="qcms-assistant__followup"
+          onClick={() => {
+            onAsk(t(key));
+          }}
+        >
+          {t(key)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* Between one finished step and the next thing said, nothing on the turn moves: every step is
+   ticked and no text is streaming. The turn says it is still working rather than look done. */
+function quietTail(segments: readonly TurnSegment[]): boolean {
+  const last = segments.at(-1);
+  if (last === undefined || last.kind === "text") return false;
+  if (last.kind === "thinking") return last.endedAt !== undefined;
+  return last.steps.every((step) => step.state !== "running");
+}
+
 function Segment({
   segment,
   trailing,
+  pending = false,
 }: {
   readonly segment: TurnSegment;
   readonly trailing?: ReactNode;
+  /** Every step here is ticked and the turn is not over: the next one is on its way. */
+  readonly pending?: boolean;
 }) {
   if (segment.kind === "text") return <AssistMarkdown text={segment.text} trailing={trailing} />;
   if (segment.kind === "thinking") return <Thinking segment={segment} />;
-  return <StepTimeline steps={segment.steps} />;
+  return <StepTimeline steps={segment.steps} pending={pending} />;
 }
 
 function Thinking({ segment }: { readonly segment: Extract<TurnSegment, { kind: "thinking" }> }) {
@@ -1006,7 +1226,13 @@ export function collapsedSteps(
   return rows;
 }
 
-function StepTimeline({ steps }: { readonly steps: readonly TurnStep[] }) {
+function StepTimeline({
+  steps,
+  pending = false,
+}: {
+  readonly steps: readonly TurnStep[];
+  readonly pending?: boolean;
+}) {
   return (
     <ol
       className="qcms-assist-steps"
@@ -1033,6 +1259,15 @@ function StepTimeline({ steps }: { readonly steps: readonly TurnStep[] }) {
           </li>
         );
       })}
+      {/* Where the next step will land, so the list does not look finished while the turn runs. */}
+      {pending ? (
+        <li data-state="running" data-testid="qcms-assistant-busy">
+          <span className="qcms-assist-steps__icon" aria-hidden="true">
+            <StepIcon state="running" />
+          </span>
+          <span>{t("agent.stillWorking")}</span>
+        </li>
+      ) : null}
     </ol>
   );
 }
@@ -1040,7 +1275,11 @@ function StepTimeline({ steps }: { readonly steps: readonly TurnStep[] }) {
 type ShownTurn =
   | { readonly role: "user"; readonly content: string }
   | { readonly role: "assistant"; readonly view: AssistantTurnView }
-  | { readonly role: "edits"; readonly turnId: string };
+  | { readonly role: "edits"; readonly turnId: string }
+  /** Why the turn above got no reply. */
+  | { readonly role: "failed"; readonly content: string }
+  /** Where a card sits in the conversation; the card itself lives with the other cards. */
+  | { readonly role: "card"; readonly proposalId: string };
 
 /** Filled while a turn streams; acted on only once it has ended cleanly. */
 interface BuilderTurnEvents {

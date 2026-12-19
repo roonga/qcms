@@ -22,7 +22,10 @@ export function VersionHistory({
   releasedBy = {},
   availableIn = {},
   releasesUnread = false,
+  accountNames = {},
 }: {
+  /** What to call the accounts this screen has already read, by id. */
+  readonly accountNames?: Readonly<Record<string, string>>;
   /** The release history could not be read, so neither release column may claim Nowhere. */
   readonly releasesUnread?: boolean;
   readonly formId: string;
@@ -98,19 +101,13 @@ export function VersionHistory({
               <th scope="col" className="qcms-cell--num">
                 {t("forms.history.column.publishedAt")}
               </th>
-              <th scope="col" className="qcms-cell--drop">
-                {t("forms.history.column.compilerVersion")}
-              </th>
-              <th scope="col" className="qcms-cell--drop">
-                {t("forms.history.column.a2uiSpecVersion")}
-              </th>
-              <th scope="col" className="qcms-cell--drop">
-                {t("forms.history.column.semanticsVersion")}
-              </th>
               <th scope="col">{t("forms.history.column.released")}</th>
               <th scope="col">{t("forms.versions.availableIn")}</th>
               <th scope="col" className="qcms-cell--drop">
                 {t("forms.versions.publishedBy")}
+              </th>
+              <th scope="col" className="qcms-cell--drop">
+                {t("forms.history.column.build")}
               </th>
               <th scope="col">{t("forms.versions.review")}</th>
             </tr>
@@ -130,9 +127,6 @@ export function VersionHistory({
                 <td className="qcms-cell--num">
                   <OperatorDay iso={version.publishedAt} />
                 </td>
-                <td className="qcms-cell--drop">{version.compilerVersion}</td>
-                <td className="qcms-cell--drop">{version.a2uiSpecVersion}</td>
-                <td className="qcms-cell--drop">{version.semanticsVersion}</td>
                 <td data-released={(releasedBy[String(version.version)] ?? []).join(" ")}>
                   {releasedText(releasedBy[String(version.version)] ?? [], releasesUnread)}
                 </td>
@@ -140,7 +134,16 @@ export function VersionHistory({
                   {availableText(availableIn[String(version.version)] ?? [], releasesUnread)}
                 </td>
                 <td className="qcms-cell--drop">
-                  {version.publishedBy ?? t("forms.versions.publisherUnknown")}
+                  {version.publishedBy === null
+                    ? t("forms.versions.publisherUnknown")
+                    : (accountNames[version.publishedBy] ?? version.publishedBy)}
+                </td>
+                <td className="qcms-cell--drop text-xs text-(--color-text-muted)">
+                  {t("forms.history.build", {
+                    compilerVersion: version.compilerVersion,
+                    a2uiSpecVersion: version.a2uiSpecVersion,
+                    semanticsVersion: version.semanticsVersion,
+                  })}
                 </td>
                 <td>
                   <Link
@@ -177,6 +180,7 @@ export function VersionHistory({
           <Button
             variant="ghost"
             size="md"
+            isDisabled={older === "" && newer === ""}
             onPress={() => {
               setOlder("");
               setNewer("");

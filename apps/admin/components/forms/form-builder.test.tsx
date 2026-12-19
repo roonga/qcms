@@ -793,3 +793,120 @@ describe("FormBuilder and the apply-draft card", () => {
     await waitFor(() => expect(screen.getByLabelText(t("forms.builder.formTitle"))).toBeTruthy());
   });
 });
+
+describe("FormBuilder and a draft saved from somewhere else", () => {
+  const EARLIER = "2026-11-02T10:00:00.000Z";
+  const LATER = "2026-11-02T10:05:00.000Z";
+
+  function served(title: string, draftUpdatedAt: string | null, assisted = false): FormDetail {
+    return {
+      ...DETAIL,
+      draft: { ...(DETAIL.draft as NonNullable<FormDetail["draft"]>), title: { en: title } },
+      draftUpdatedAt,
+      draftAgentAssisted: assisted,
+    };
+  }
+
+  function mounted(detail: FormDetail) {
+    const actions = builderActions();
+    const view = render(<FormBuilder detail={detail} {...CHROME} {...actions} />);
+    return {
+      actions,
+      serve: (next: FormDetail) => {
+        view.rerender(<FormBuilder detail={next} {...CHROME} {...actions} />);
+      },
+    };
+  }
+
+  it("takes up a newer draft the refreshed read carries, and saves nothing for it", async () => {
+    vi.useFakeTimers();
+    const { actions, serve } = mounted(served("Vehicle insurance quote", EARLIER));
+
+    serve(served("Saved by a card", LATER));
+
+    expect(titleField().value).toBe("Saved by a card");
+    await elapse(AUTOSAVE_DEBOUNCE_MS * 2);
+    expect(actions.saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("takes up the first stored draft of a form that had none when the screen opened", () => {
+    const { serve } = mounted(served("Vehicle insurance quote", null));
+
+    serve(served("Saved by a card", EARLIER));
+
+    expect(titleField().value).toBe("Saved by a card");
+  });
+
+  it("keeps the draft on screen when the read is no newer than it", () => {
+    const { serve } = mounted(served("Vehicle insurance quote", LATER));
+
+    serve(served("An older read", EARLIER));
+    expect(titleField().value).toBe("Vehicle insurance quote");
+
+    serve(served("The same instant", LATER));
+    expect(titleField().value).toBe("Vehicle insurance quote");
+  });
+
+  it("leaves an edit alone while its own save is under way, then keeps it over an older read", async () => {
+    vi.useFakeTimers();
+    const { actions, serve } = mounted(served("Vehicle insurance quote", EARLIER));
+    actions.saveDraft.mockResolvedValue({
+      status: "saved" as const,
+      issues: [],
+      warnings: [],
+      updatedAt: "2026-11-02T10:09:00.000Z",
+    });
+
+    fireEvent.change(titleField(), { target: { value: "Typed here" } });
+    serve(served("Saved by a card", LATER));
+    expect(titleField().value, "a save of this screen's own is armed").toBe("Typed here");
+
+    await elapse(AUTOSAVE_DEBOUNCE_MS);
+    await elapse(0);
+    expect(actions.saveDraft).toHaveBeenCalledTimes(1);
+    const [stored] = actions.saveDraft.mock.calls[0] as SaveCall;
+    expect(stored.title["en"]).toBe("Typed here");
+    expect(titleField().value).toBe("Typed here");
+  });
+
+  it("takes up a card's save that lands after this screen's own last save", async () => {
+    vi.useFakeTimers();
+    const { actions, serve } = mounted(served("Vehicle insurance quote", null));
+    actions.saveDraft.mockResolvedValue({
+      status: "saved" as const,
+      issues: [],
+      warnings: [],
+      updatedAt: EARLIER,
+    });
+    fireEvent.change(titleField(), { target: { value: "Typed here" } });
+    await elapse(AUTOSAVE_DEBOUNCE_MS);
+    await elapse(0);
+    expect(actions.saveDraft).toHaveBeenCalledTimes(1);
+
+    serve(served("Saved by a card", LATER));
+
+    expect(titleField().value).toBe("Saved by a card");
+  });
+
+  it("shows and drops the assistant mark as the refreshed read says", () => {
+    const { serve } = mounted(served("Vehicle insurance quote", EARLIER));
+    expect(screen.queryByTestId("qcms-agent-provenance")).toBeNull();
+
+    serve(served("Saved by a card", LATER, true));
+    expect(screen.getByTestId("qcms-agent-provenance")).toBeTruthy();
+
+    serve(served("Saved by a card", LATER, false));
+    expect(screen.queryByTestId("qcms-agent-provenance")).toBeNull();
+  });
+
+  it("no longer tells the author a seeded draft is unsaved", () => {
+    render(
+      <FormBuilder
+        detail={{ ...DETAIL, draftSource: "seeded" }}
+        {...CHROME}
+        {...builderActions()}
+      />,
+    );
+    expect(screen.queryByText(/has not been saved yet/u)).toBeNull();
+  });
+});

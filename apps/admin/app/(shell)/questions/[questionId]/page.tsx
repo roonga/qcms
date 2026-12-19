@@ -10,7 +10,6 @@ import {
 } from "@/components/questions/lifecycle-actions";
 import { QuestionEditor } from "@/components/questions/question-editor";
 import { QuestionHeading } from "@/components/questions/question-heading";
-import { QuestionNavigator } from "@/components/questions/question-navigator";
 import { QuestionPreview } from "@/components/questions/question-preview";
 import { QuestionSave } from "@/components/questions/question-save";
 import { t } from "@/lib/i18n/en";
@@ -54,7 +53,7 @@ export default async function QuestionDetailPage({
   const isFrozen = selected.status !== "draft";
 
   const preview = await getPreview(session, questionId, selected.version);
-  const { panels, panel } = questionPanelState(selected.definition, query, appLocale());
+  const { panel } = questionPanelState(selected.definition, query, appLocale());
   const latestVersion =
     detail.data.versions[detail.data.versions.length - 1]?.version ?? selected.version;
 
@@ -99,17 +98,10 @@ export default async function QuestionDetailPage({
         selected={selected.version}
       />
 
-      <div className="qcms-navigated">
-        <QuestionNavigator
-          questionId={detail.data.questionId}
-          versions={detail.data.versions}
-          selected={selected.version}
-          panels={panels}
-          panel={panel}
-        />
+      <>
         {/* The editor keeps the 720 its POC draws while the head and the facts take the outer cap
    (`plan/admin-design-contracts.md`: the drawn inner number rides on the element). */}
-        <div className="qcms-editor-column qcms-card">
+        <div className="qcms-card">
           <Card padding="md" radius="md" border>
             <div className="flex flex-col gap-4">
               {/* Key by version: soft navigation otherwise preserves the previous editor state under the new version's
@@ -143,7 +135,7 @@ export default async function QuestionDetailPage({
             </div>
           </Card>
         </div>
-      </div>
+      </>
     </div>
   );
 }

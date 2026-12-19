@@ -9,6 +9,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type CSSProperties,
 } from "react";
 
 import { AssistIconButton } from "@/components/forms/assist-icon-button";
@@ -361,7 +362,9 @@ function AssistantPanel() {
       aria-modal={mode === "dock" ? undefined : true}
       aria-labelledby={`${PANEL_ID}-name`}
       onKeyDown={onKeyDown}
-      style={mode === "dock" ? { inlineSize: `${String(width)}px` } : undefined}
+      style={
+        mode === "dock" ? ({ "--assistant-w": `${String(width)}px` } as CSSProperties) : undefined
+      }
     >
       {mode === "dock" && (
         <ResizeEdge

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { environmentLabel } from "../environment.ts";
 import type { AgentPlanStep } from "../forms/assist-stream.ts";
+import { t } from "../i18n/en.ts";
 
 import {
   isTypedConfirmed,
@@ -9,6 +10,8 @@ import {
   planTitleSubject,
   stepArguments,
   stepConsequences,
+  stepHelp,
+  stepQuestionName,
   stepTitle,
   subjectIds,
   typedConfirmation,
@@ -349,5 +352,79 @@ describe("what a typed confirmation asks for", () => {
     expect(gate).toEqual({ value: "patient-onboarding", expected: "patient-onboarding" });
     expect(isTypedConfirmed("onboarding", gate)).toBe(false);
     expect(isTypedConfirmed(" patient-onboarding ", gate)).toBe(true);
+  });
+});
+
+describe("where a step says what it does", () => {
+  const saveQuestion = step({
+    kind: "question.saveDraft",
+    screen: "/questions/[questionId]",
+    args: { questionId: "q_patient_full_name" },
+    card: {
+      titleKey: "agent.card.question.create.title",
+      consequenceKeys: [
+        "agent.card.question.saveDraft.consequence",
+        "agent.card.question.publish.consequence",
+      ],
+    },
+  });
+
+  it("puts what cannot reach a respondent behind the step's help, and nothing else", () => {
+    expect(stepHelp(saveQuestion)).toEqual([t("agent.card.question.saveDraft.consequence")]);
+    expect(stepConsequences(saveQuestion)).toEqual([t("agent.card.question.publish.consequence")]);
+  });
+
+  it("says every consequence in exactly one of the two places", () => {
+    const release = step({
+      kind: "form.release",
+      environment: "prod",
+      card: {
+        titleKey: "agent.card.form.release.title",
+        consequenceKeys: [
+          "agent.card.form.release.consequence",
+          "agent.card.environment.production",
+          "agent.card.apply-draft.provenance",
+        ],
+      },
+    });
+    expect(stepConsequences(release)).toEqual([
+      t("agent.card.form.release.consequence", { environment: "Production" }),
+    ]);
+    expect(stepHelp(release)).toEqual([t("agent.card.apply-draft.provenance")]);
+  });
+
+  it("has no help for a step whose every consequence stays in the open", () => {
+    expect(stepHelp(MINT)).toEqual([]);
+  });
+});
+
+describe("what a step calls its question", () => {
+  it("uses the label the screen looked up", () => {
+    const publish = publishQuestion("q_patient_full_name");
+    const { steps, names } = plan([publish], new Map([["q_patient_full_name", "Full name"]]));
+    expect(stepQuestionName(publish, steps, names)).toBe("Full name");
+  });
+
+  it("uses the label of the question an earlier step of the plan creates", () => {
+    const publish = step({
+      kind: "question.publish",
+      screen: "/questions/[questionId]",
+      args: { questionId: { fromStep: 0, field: "questionId" }, version: 1 },
+      card: { titleKey: "agent.card.question.publish.title", consequenceKeys: [] },
+    });
+    const { steps, names } = plan([CREATE_QUESTION, publish]);
+    expect(stepQuestionName(publish, steps, names)).toBe("Phone number");
+  });
+
+  it("tells unnamed questions apart by the tail of each id, never by the whole id", () => {
+    const steps = [
+      publishQuestion("q_patient_full_name"),
+      publishQuestion("q_patient_date_of_birth"),
+    ];
+    const { names } = plan(steps);
+    expect(steps.map((entry) => stepQuestionName(entry, steps, names))).toEqual([
+      "\u2026ull_name",
+      "\u2026of_birth",
+    ]);
   });
 });

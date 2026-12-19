@@ -198,6 +198,7 @@ export const messages = {
 
   "operations.queue.deliveryFailures": "Delivery failures",
   "operations.queue.erasureLog": "Erasure log",
+  "operations.rail.queues": "Queues",
   /** The strip of tabs at the top of one form's operational screens. */
   "operations.form.tabs": "Form sections",
 
@@ -639,6 +640,7 @@ export const messages = {
   "questions.rail.digestNone": "{count} versions, none published",
 
   "questions.rail.panels": "Editor panels",
+  "questions.rail.question": "Question",
   "questions.rail.issuesOne": "1 issue",
   "questions.rail.issues": "{count} issues",
 
@@ -846,7 +848,6 @@ export const messages = {
   "forms.draft.none": "No draft",
   "forms.version.none": "Never published",
   "forms.version.value": "v{version}",
-  "forms.builder.meta": "{slug} · {locale} · {status}",
   "list.separator": " · ",
   "forms.version.valueAt": "v{version} on {date}",
 
@@ -886,6 +887,7 @@ export const messages = {
   "forms.create.title": "New form",
   "forms.create.blank": "Start blank",
   "forms.create.assistant": "Build with the assistant",
+  "forms.create.assistantOpen": "Open the agent builder",
   "forms.create.assistantHint":
     "Describe the form and the assistant drafts it. Nothing is created until you confirm the first step.",
   "forms.create.slug": "Identifier",
@@ -906,8 +908,6 @@ export const messages = {
     "Started from the newest version. Nothing is stored until the first save.",
   "forms.builder.draftSource.none": "Nothing has been drafted or published for this form yet.",
   "forms.builder.formTitle": "Form title",
-  "forms.builder.seeded":
-    "This draft was started from the newest version and has not been saved yet. Your first change stores it.",
   "forms.builder.concurrent":
     "Autosave replaces the stored draft outright: if another author has this form open, whichever of you saves last wins and the other's change is gone. There is no locking at launch, so coordinate before editing the same form.",
   "forms.save.flash": "Saved",
@@ -946,7 +946,7 @@ export const messages = {
     "The draft could not be checked, so this is not a current count of what would block a publish.",
   /** Unchecked is distinct from failed and from an empty successful verdict. */
   "forms.validation.notChecked":
-    "This draft has not been checked yet. The check runs on your first change, and again when you publish.",
+    "Not checked yet. The check runs on your first change, and again when you publish.",
 
   "forms.steps.add": "Add step",
   "forms.steps.newTitle": "New step title",
@@ -1488,7 +1488,6 @@ export const messages = {
 
   /** Lifecycle controls affect new sessions, never already-pinned sessions. Secure-link URLs are revealed only once because the API does not store bearer tokens. */
   "forms.tab.builder": "Form details",
-  "forms.tabs": "Form sections",
 
   "forms.tab.rules": "Rules",
   "forms.tab.preview": "Preview",
@@ -1841,7 +1840,7 @@ export const messages = {
   "forms.workflow.reviewCurrent": "Live now: v{version}",
 
   "forms.preview.heading": "Preview",
-  "forms.preview.banner": "Preview - not published",
+  "forms.preview.banner": "Draft preview",
 
   "forms.preview.frame": "Respondent view",
   "forms.preview.explain":
@@ -1884,9 +1883,9 @@ export const messages = {
   "forms.history.releasedNowhere": "Nowhere",
   "forms.history.column.version": "Version",
   "forms.history.column.publishedAt": "Published",
-  "forms.history.column.compilerVersion": "Compiler",
-  "forms.history.column.a2uiSpecVersion": "A2UI spec",
-  "forms.history.column.semanticsVersion": "Semantics",
+  "forms.history.column.build": "Built with",
+  "forms.history.build":
+    "Compiler {compilerVersion} · A2UI spec {a2uiSpecVersion} · semantics {semanticsVersion}",
   "forms.history.view": "View v{version}",
   "forms.history.versionHeading": "Version {version}",
   "forms.history.stored":
@@ -2022,6 +2021,14 @@ export const messages = {
   "agent.open": "Open the assistant",
   "agent.open.tooltip": "Open the assistant (Alt+Shift+A)",
   "agent.working": "Working",
+  "agent.stillWorking": "Still working",
+  "agent.jumpToNewest": "Go to the newest message",
+  "agent.followUp.label": "Suggested next steps",
+  "agent.followUp.publishQuestions": "Publish the new questions",
+  "agent.followUp.publishAllToTest": "Publish the new questions and the form to test",
+  "agent.followUp.publishToTest": "Publish this form to test",
+  "agent.followUp.testLink": "Create a test link",
+  "agent.followUp.publishToProduction": "Publish this form to production",
   "agent.new": "New conversation",
   "agent.new.announce": "Started a new conversation.",
   "agent.expand": "Expand the assistant",
@@ -2079,6 +2086,7 @@ export const messages = {
   "agent.context.workspace.archive": "Workspace {subject}: archive",
   "agent.empty": "Ask about this screen. The assistant explains what is here and takes you to it.",
   "agent.composer": "Ask the assistant",
+  "agent.composer.hint": "Enter to send, Shift+Enter for a new line",
   "agent.conversationLabel": "Conversation with the assistant",
   "agent.speaker.you": "You",
   "agent.speaker.assistant": "Assistant",
@@ -2121,19 +2129,19 @@ export const messages = {
   "forms.assist.step.edit_appearance": "Changing how the draft looks",
   "forms.assist.step.open_publish_wizard": "Opening the publish screen",
 
-  "forms.assist.diffCount.one": "1 change proposed.",
-  "forms.assist.diffCount.other": "{count} changes proposed.",
   "forms.assist.validationClean": "Validation passes.",
-  "forms.assist.diffAdded": "Added: {label}",
-  "forms.assist.diffChanged": "Changed: {label}",
+  "forms.assist.outline.added": "New",
+  "forms.assist.outline.changed": "Changed",
+  "forms.assist.diffGroup": "{group}: {questions}",
+  "forms.assist.diffStepEmpty": "No questions in this step yet.",
   "forms.assist.diffEmpty": "This proposal makes no changes to the current draft.",
-  "forms.assist.kind.step": "Step",
-  "forms.assist.kind.question": "Question",
   "forms.assist.kind.rule": "Rule",
   "forms.assist.newQuestionPending":
     "{question} is a new question. Accepting adds it to the question library, not published yet. Publish it there before you publish this form.",
+  "forms.assist.beforePublish": "Before you publish:",
+  "forms.assist.newQuestionsGroup":
+    "publish the {count} questions that are not published yet, from the question library.",
   "forms.assist.definition.question": "Question",
-  "forms.assist.definition.questionId": "Id",
   "forms.assist.definition.type": "Type",
   "forms.assist.definition.label": "Label",
   "forms.assist.definition.help": "Help text",
@@ -2144,13 +2152,12 @@ export const messages = {
   "forms.assist.definition.messages": "Validation messages",
   "forms.assist.definition.options": "Options",
   "forms.assist.definition.other": "Other fields",
-  "forms.assist.definition.raw": "Show the whole definition",
   /** A constraint and the message beside it are named for the reader, never by their field. */
-  "forms.assist.definition.field.minLength": "Fewest characters",
-  "forms.assist.definition.field.maxLength": "Most characters",
-  "forms.assist.definition.field.pattern": "Shape it has to match",
-  /** The shape itself is a regular expression, so the card words it and the whole definition carries it. */
-  "forms.assist.definition.patternSet": "A checked format, in the whole definition below",
+  "forms.assist.definition.field.minLength": "Min length",
+  "forms.assist.definition.field.maxLength": "Max length",
+  "forms.assist.definition.field.pattern": "Format",
+  /** The shape itself is a regular expression, which is not a thing to read and confirm, so the card only says one is set. */
+  "forms.assist.definition.patternSet": "Checked against a set format",
   "forms.assist.definition.field.integer": "Whole numbers only",
   "forms.assist.definition.field.decimalPlaces": "Decimal places",
   "forms.assist.definition.field.min": "Lowest number",
@@ -2184,43 +2191,46 @@ export const messages = {
   "agent.card.reasonLabel": "Reason",
 
   "agent.card.question.create.title": "Add the question {question} to the library",
-  "agent.card.question.create.consequence":
-    "Adds the question to the library as version 1, not published yet. No form shows it to anyone until you publish that version and a form uses it.",
+  "agent.card.question.create.consequence": "Added to the library as version 1, not published yet.",
   "agent.card.question.saveDraft.title": "Save version {version} of the question {question}",
   "agent.card.question.saveDraft.consequence":
-    "Replaces what this version says with the wording on this card. It works only while that version is not published yet: a version never changes, so the save is refused instead.",
+    "Replaces this version's wording with the wording on this card.",
   "agent.card.question.publish.title": "Publish version {version} of the question {question}",
+  "agent.card.question.publishMany.title": "Publish {count} questions",
+  "agent.card.exact": "Exactly what this step sends",
+  "forms.assist.definition.questionId": "Id",
+  "agent.card.question.publishMany.version": "{question} (version {version})",
   "agent.card.question.publish.consequence":
-    "Freezes this version's wording for good, so a form can use it. A form that already uses it stops reporting that the question is not published yet.",
+    "Freezes this version's wording for good, so forms can use it.",
   "agent.card.question.deprecate.title": "Deprecate version {version} of the question {question}",
   "agent.card.question.deprecate.consequence":
-    "No form can start using this version. Every form already using it keeps working, untouched.",
+    "No form can start using this version. Forms already using it keep working.",
   "agent.card.question.newVersion.title": "Start a new version of the question {question}",
   "agent.card.question.newVersion.consequence":
-    "Starts a new version, copied from the latest one and not published yet. Nothing published changes, and no form moves to it until a form uses it.",
+    "Starts a new version copied from the latest one, not published yet.",
   "agent.card.form.create.title": "Create the {form} form",
   "agent.card.form.create.consequence":
-    "Creates the form and its first empty draft. Its identifier is fixed when the form is created and cannot be changed afterwards. Nobody can answer the form until you publish it to an environment.",
+    "Creates the form with an empty draft. Its identifier cannot be changed afterwards.",
   "agent.card.form.publish.title": "Publish {form} to {environment}",
   "agent.card.form.publish.consequence":
-    "Freezes the working draft as a version that never changes and makes that version live in {environment}, in one step. Anyone starting from now gets it there.",
+    "Freezes the draft as a new version and makes it live in {environment} for anyone starting from now.",
   "agent.card.form.release.title": "Publish version {version} of {form} to {environment}",
   "agent.card.form.release.consequence":
-    "Anyone starting from now gets this version in {environment}. No new version is made: this one is already published.",
+    "Anyone starting from now gets this version in {environment}.",
   "agent.card.apply-draft.title": "Put the proposed changes into the {form} draft",
   "agent.card.apply-draft.consequence":
-    "Replaces the working draft with the one below. It publishes nothing: nobody answering the form sees a change until you publish it.",
+    "Replaces the working draft with the one below. Nothing is published.",
   "agent.card.apply-draft.provenance":
-    "The draft is marked as carrying assistant-written changes, and keeps that mark until it is published.",
+    "The draft is marked as assistant-written until it is published.",
   "agent.card.form.saveDraft.title": "Save the draft of {form}",
   "agent.card.form.saveDraft.consequence":
-    "Replaces the form's working draft with the one this plan carries, through the same save the builder uses. It publishes nothing: nobody answering the form sees a change until you publish it.",
+    "Replaces the form's working draft. Nothing is published.",
   "agent.card.form.settings.title": "Change the settings of {form}",
   "agent.card.form.settings.consequence":
-    "Abuse controls for this form. They take effect the next time it is published.",
+    "Abuse controls for this form. They take effect at its next publish.",
   "agent.card.form.close.title": "Close {form} to new responses in {environment}",
   "agent.card.form.close.consequence":
-    "Nobody can start answering this form in {environment} after it closes. Every other environment is unaffected: a test run keeps going if one is under way. Responses already in progress here keep going too and finish on the version they started on; their answers are unaffected.",
+    "No new responses can start in {environment}. Responses already in progress carry on.",
   "agent.card.form.reopen.title": "Reopen {form} in {environment}",
   "agent.card.form.reopen.consequence":
     "New responses can start in {environment} again, on the version live there.",
@@ -2228,7 +2238,7 @@ export const messages = {
   "agent.card.webhook.create.consequence":
     "This form's events are delivered to that URL in {environment}, signed with a secret.",
   "agent.card.webhook.create.secret":
-    "The signing secret is shown here once. It cannot be read again, and it never reaches the assistant.",
+    "The signing secret is shown here once and never reaches the assistant.",
   "agent.card.webhook.rotate.title": "Rotate the signing secret of endpoint {webhookId}",
   "agent.card.webhook.rotate.consequence":
     "Every consumer verifying with the old secret starts rejecting the moment the next delivery is signed.",
@@ -2251,7 +2261,7 @@ export const messages = {
   "agent.card.link.mint.title.prod.one": "Create 1 respondent link for {form}",
   "agent.card.link.mint.title.prod.other": "Create {count} respondent links for {form}",
   "agent.card.link.mint.consequence":
-    "Anyone holding a link can open this form and answer it. The web addresses are shown to you once, on this card, and cannot be read again.",
+    "Anyone holding a link can open this form and answer it. The addresses are shown once, on this card.",
   "agent.card.response.erase.title": "Erase the respondent data for {sessionId}",
   "agent.card.response.erase.consequence":
     "The answers and the submission are deleted. There is no undo, no archive and no restore.",
@@ -2267,11 +2277,11 @@ export const messages = {
     "Confirm opens the export dialog with these filters. You press Export, and no part of the file is returned to the assistant.",
   "agent.card.theme.derive.title": "Read a website for a theme",
   "agent.card.theme.derive.consequence":
-    "QCMS reads that one page once, over https, and takes the colours, the heading face and the logo from it. No theme is saved and the form does not change.",
+    "QCMS reads that one page once and takes its colours, heading face and logo. No theme is saved and the form does not change.",
   "agent.card.theme.derive.stored":
-    "Nothing from the page is kept except those values and the logo image. Colours that would be too faint to read are moved, and you are told which.",
+    "Only those values and the logo are kept. Colours too faint to read are adjusted, and you are told which.",
   "agent.card.theme.derive.handOff":
-    "Confirm reads the address above. The assistant is given the colours and the face, and no other part of the page.",
+    "Confirm reads the address above. The assistant gets the colours and the face, nothing else from the page.",
   "agent.card.theme.save.title": "Save this look as the workspace theme {name}",
   "agent.card.theme.save.consequence":
     "The look in the appearance panel is kept under this name. The form itself does not change.",
@@ -2283,10 +2293,10 @@ export const messages = {
   "agent.card.typedInput.echo": "Confirm reads this address:",
   "agent.card.access.groupCreate.title": "Create the access group {name} with the roles {roles}",
   "agent.card.access.groupCreate.consequence":
-    "The group exists but grants nobody anything yet. Being in the group is the grant, so nobody's access changes until somebody is added to it.",
+    "Creates the group with nobody in it, so nobody's access changes yet.",
   "agent.card.access.groupRemove.title": "Remove the access group {group}",
   "agent.card.access.groupRemove.consequence":
-    "Everybody in this group loses the access it carried, at once. One revoke row is written for each of them.",
+    "Everybody in this group loses the access it carried, at once.",
   "agent.card.access.grant.title": "Put {email} in the access group {group}",
   "agent.card.access.grant.consequence":
     "That person gains everything the group's role, environments and forms allow, from now on.",
@@ -2295,7 +2305,7 @@ export const messages = {
     "That person loses the access this group carried. Everybody else in it keeps theirs.",
   "agent.card.member.role.title": "Set {userId} to {role} in this workspace",
   "agent.card.member.role.consequence":
-    "A Workspace administrator looks after this workspace: its access groups, its members and its settings. Removing the last one is refused.",
+    "Workspace administrators manage this workspace's access groups, members and settings.",
   "agent.card.workspace.settings.title": "Change this workspace's settings",
   "agent.card.workspace.settings.consequence":
     "This switch decides whether a publish to production, a production endpoint change and a response self-grant need a second account.",
@@ -2313,8 +2323,6 @@ export const messages = {
   "agent.card.fromStepShort": "step {step}'s {field}",
 
   "agent.card.openCreated": "Open what this created",
-  /** Ids are support detail, not the subject of a sentence; the card names its subject by title. */
-  "agent.card.ids": "Identifiers",
   "agent.card.arg.formId": "Form",
   "agent.card.arg.slug": "Identifier",
   "agent.card.arg.questionId": "Question",
@@ -2405,6 +2413,7 @@ export const messages = {
   "agent.card.stopping": "Stopping after this step",
   "agent.card.openScreen": "Open the screen",
   "agent.card.open": "Review step by step",
+  "agent.card.openOne": "Open larger",
   "agent.card.wizard.progress": "Step {step} of {count}",
   "agent.card.wizard.reviewTitle": "Review all {count} steps",
   "agent.card.wizard.back": "Back",
@@ -2920,6 +2929,8 @@ export const messages = {
     "That erasure reason is not one this build records, so nothing was erased.",
 
   "forms.rail.steps": "Steps",
+  "forms.rail.screens": "Form",
+  "forms.rail.noSteps": "No steps yet",
 
   "forms.rail.stepPosition": "{position}.",
 

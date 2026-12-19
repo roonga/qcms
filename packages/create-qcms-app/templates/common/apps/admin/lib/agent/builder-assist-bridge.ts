@@ -2,7 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import type { DraftForm } from "../forms/types";
+import type { DraftForm, PinnableQuestion } from "../forms/types";
+import type { ReadState } from "../read-state";
 import type { AgentAccept } from "../server/forms";
 
 /** The shell panel and builder are separate client trees; share a snapshot and accept callback while the builder retains draft ownership. */
@@ -12,6 +13,8 @@ export interface BuilderAssistSnapshot {
   readonly canPropose: boolean;
   readonly draft: DraftForm;
   readonly draftUpdatedAt: string | undefined;
+  /** The question library the builder read, so a card names questions as the builder does. */
+  readonly library?: ReadState<readonly PinnableQuestion[]>;
   /* Settles once the accept's own save has succeeded or failed, so a plan's next step never runs ahead of it. */
   readonly accept: (proposedDraft: DraftForm, accept: AgentAccept) => Promise<AcceptOutcome>;
 }

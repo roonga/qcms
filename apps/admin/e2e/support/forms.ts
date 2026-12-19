@@ -5,6 +5,7 @@ import { fillStable } from "./flow.js";
 import { waitForHydration } from "./hydration.js";
 import { t } from "../../lib/i18n/en.js";
 import { chooseDestination, chooseSource, openPublishWizard } from "./publish.js";
+import { revealRail } from "./rail-disclosure.js";
 
 // Autosave pauses on empty drafts, empty steps and rules without targets.
 // A persistable fixture needs a step holding a published question pin.
@@ -35,15 +36,7 @@ export async function openRail(page: Page): Promise<void> {
       "the rail cannot be reached while a dialog is open - close it first (closeRuleEditor)",
     );
   }
-  // All rail-driven interactions inherit this hydration wait, including screens without a disclosure.
-  await waitForHydration(page);
-  const disclosure = page.locator("details.qcms-rail__disclosure");
-  if ((await disclosure.count()) === 0) return;
-  // The server starts the rail open; wait for the viewport decision before trusting its open state.
-  await expect(disclosure).toHaveAttribute("data-ready", "");
-  if ((await disclosure.getAttribute("open")) !== null) return;
-  await page.locator("summary.qcms-rail__summary").click();
-  await expect(disclosure).toHaveAttribute("open", "");
+  await revealRail(page);
 }
 
 // Publishing alone serves no sessions: release a version into the respondent harness's environment too.
@@ -67,33 +60,50 @@ export async function releaseNewestVersion(
   await expect(result.locator(`li[data-environment="${environment}"]`)).toBeVisible();
 }
 
-/** Open one of a form's tabs through the tab strip, so a broken tab fails the journey. */
+/** The rail row of one of a form's authoring screens. */
+export function formRailRow(
+  page: Page,
+  tab: "builder" | "rules" | "preview" | "versions",
+): Locator {
+  return page.locator(`aside.qcms-rail [data-rail-item="section:${tab}"]`);
+}
+
+/** Open one of a form's authoring screens through its rail row, so a broken row fails the journey. */
 export async function openFormTab(
   page: Page,
   tab: "builder" | "rules" | "preview" | "versions",
 ): Promise<void> {
-  const item = page.locator(`[data-tab-item="section:${tab}"]`);
+  // A press made before the row hydrates is silently lost, and below the sidebar breakpoint the rail is shut.
+  await revealRail(page);
+  await formRailRow(page, tab).click();
+  await expect(page).toHaveURL(
+    tab === "builder"
+      ? /\/forms\/[^/?#]+(?:[?#].*)?$/u
+      : new RegExp(`/forms/[^/?#]+/${tab}(?:[?#].*)?$`, "u"),
+  );
   await waitForHydration(page);
-  // The tabs are native links, so every click loads a new document, the selected tab's included.
-  // Its server markup already matches before it hydrates, and a press made then is silently lost.
-  await Promise.all([page.waitForEvent("load"), item.click()]);
-  await waitForHydration(page);
-  await expect(item).toHaveAttribute("aria-selected", "true");
+  await expect(formRailRow(page, tab)).toHaveAttribute("aria-current", "page");
 }
 
-// The step navigator lives on Form details alone, so every step or group helper starts there.
+function isFormDetails(page: Page): boolean {
+  return /^\/forms\/(?!new$)[^/]+$/u.test(new URL(page.url()).pathname);
+}
+
+// The rail lists the steps in place on Form details alone, so every step or group helper starts there.
 async function openStepNavigator(page: Page): Promise<Locator> {
   const navigator = page.getByTestId("qcms-step-navigator");
-  if ((await navigator.count()) === 0) await openFormTab(page, "builder");
-  await waitForHydration(page);
+  if (!isFormDetails(page)) await openFormTab(page, "builder");
+  await revealRail(page);
   await expect(navigator).toBeVisible();
   return navigator;
 }
 
 export async function openFormDetails(page: Page): Promise<void> {
-  const navigator = await openStepNavigator(page);
-  // The row is named after the variable form title; its stable identity is the marker.
-  await navigator.locator('[data-nav-item="form"]').click();
+  await openStepNavigator(page);
+  // The Form details row turns into the in-place selector once the builder owns the rail.
+  await page
+    .locator('aside.qcms-rail [data-rail-item="section:builder"][data-nav-item="form"]')
+    .click();
   await expect(field(page, "Form title")).toBeVisible();
 }
 

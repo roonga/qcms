@@ -141,7 +141,9 @@ test("confirms a save, a publish, a next draft and a deprecation, one card at a 
     "Publish version 1 of the question What the assistant proposed",
     { timeout: 30_000 },
   );
-  await expect(card(page).getByTestId("qcms-acard-ids")).toContainText("q_");
+  // The title names the question, so the card repeats neither the name nor the id behind it.
+  await expect(card(page).getByTestId("qcms-acard-ids")).toHaveCount(0);
+  await expect(card(page).locator("details")).toHaveCount(0);
   await confirm(page, /^Done\./u);
   await expect(versionLink(page, 1)).toContainText("Published", { timeout: 30_000 });
 

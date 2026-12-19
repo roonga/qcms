@@ -154,9 +154,9 @@ function places(routes: readonly string[]): readonly Place[] {
       missing: (route) =>
         !isFormScoped(route) || railed.has(route)
           ? undefined
-          : "add the screen to `screens()` with the tab it marks and the browser tab it " +
-            "names: this list is hand-written too, and a form screen left out of it has its tabs " +
-            "and its title measured by nothing",
+          : "add the screen to `screens()` with the rail row it marks and the browser tab it " +
+            "names: this list is hand-written too, and a form screen left out of it has its rail " +
+            "row and its title measured by nothing",
     },
     {
       file: "apps/admin/e2e/operations-form-rail.pw.ts",

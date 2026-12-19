@@ -270,32 +270,50 @@ the same rail with the same rows; only the current-row mark moves. A row is a li
 of this area: clicking it changes the content column and nothing else. The rail holds no
 title, no actions, no sub-menus and no per-screen content. A row the caller cannot open is
 absent, never disabled. It holds no filters either, except on Forms and Questions, where the
-list filters are the area's own primary controls: those two areas have no rail rows at all,
-and the filters are all their rails hold.
+list filters are the area's own primary controls: the lists of those two areas have no rail
+rows at all, and the filters are all their rails hold. Inside one form or one question the
+rail is the item's instead (C5).
 
 - The rail is one frame (`apps/admin/components/rail-frame.tsx`): `<aside>` holding one
   `<nav>`, every row an anchor, 240px wide, under the top bar, sticky, viewport height,
   scrolling on its own. It is a sibling of the capped content column: a width cap governs the
   content, and the rail is additional to it.
+- Every row leads with an icon.
 - The rail is one element at both widths, a disclosure below `--bp-sidebar` and the open
   column above it, never two copies.
 - A row carries the name its screen carries.
 - No rail row leaves its area, and none is a back row. The breadcrumb is the way back.
 
-**C5. Inside one item, its screens are tabs.** Tabs sit at the top of the content column,
-carry the horizontal selection mark (`.qcms-selrow--h`), and are routes. Where the area has a
-rail, it keeps the row the item was reached from as current; inside one form or question there
-is no rail (C12). Tabs also switch alternative views of one screen
-(Audit: Access, Assistant, Requests). There is never a second rail.
+**C5. Inside one item, its screens are rail rows in Forms and Questions, and tabs elsewhere.**
+There is never a second rail.
 
-- A tab the caller cannot open is absent, and the screen being served is always offered.
+- **A form, in Forms.** The rail is the form's: a group headed "Form" with the rows Form
+  details, Rules, Preview and Versions, each a route, then a group headed "Steps". The same
+  rail stands beside every screen of the form, Publish, Move form and one version included,
+  and the current-row mark is on the screen being served.
+- **A form's steps are positions on Form details, not screens.** On Form details the Steps
+  group is the step navigator: it selects a step in place and carries the issue counts, the
+  step menus and "Add step". While a step is selected the Form details row is marked open
+  rather than current, and choosing it returns to the form's own settings. On the form's
+  other screens the same group lists the steps as links to their fragment on Form details. A
+  step is a fragment, never a route, and Validation is a selection on Form details, not a
+  route.
+- **A question.** The rail is the question's: a group headed "Question" with one row per
+  editor panel, then its versions. Panels and versions are positions on the one screen. The
+  panel rows are derived from `apps/admin/lib/questions/panels.ts`, and New question carries
+  the same panel rows as a jump list.
+- **Tabs** sit at the top of the content column, carry the horizontal selection mark
+  (`.qcms-selrow--h`), and are routes. They are for an item inside an area whose rail is
+  fixed (a form in Operations), where the rail keeps the row the item was reached from as
+  current, and for alternative views of one screen (Audit: Access, Assistant, Requests).
+- A row or tab the caller cannot open is absent, and the screen being served is always
+  offered.
 - Tabs or filter: tabs when the views differ in columns or acts; a control that only narrows
   one list is a filter.
-- A form's steps, and a question's versions and editor panels, are positions on one screen,
-  not screens. They are a navigator at the start of that screen's content, with their issue
-  counts, their menus and "Add step". A step is a fragment on Form details, never a route, and Validation is a selection on Form
-  details, not a route. A question's panel rows are derived from
-  `apps/admin/lib/questions/panels.ts`.
+
+The drawings put a form's screens and a question's panels in different places from one POC to
+the next; the rail rows above are the Code Owner's ruling and the screens deviate from the
+drawings where they differ.
 
 **C6. One page header on every screen.** Breadcrumb row (area, section, item; names, not ids;
 last crumb is not a link), then the one heading with a one-line description, with actions at
@@ -333,15 +351,16 @@ colour alone; exactly one current row per list.
 the top bar toggle (or `Alt+Shift+S`) collapses the rail to a 56px strip over 200ms (none
 under reduced motion), remembered per browser. Below it the rail is a disclosure named "Menu".
 The assistant docks beside the content and may hold the rail collapsed from 1024 to 1279px
-without changing the saved choice. The page body never scrolls sideways.
+without changing the saved choice. The content column grows to its own cap (section 8) and the
+dock takes the width left over: never less than the width the operator chose (320 to 560px,
+400px the default, `apps/admin/lib/agent/panel.ts`) and never more than 720px. The page body
+never scrolls sideways.
 
-**C12. A screen goes without a rail only by a named exception.** There are three. The agent
+**C12. A screen goes without a rail only by a named exception.** There are two. The agent
 builder shows a top bar group with its name, its subject and Exit; its actions are in its
-heading row; Exit returns to where the user entered. New form and New question draw no rail
-because their areas have no rail rows and a creating screen filters nothing. The screens inside
-one form or one question draw no rail: their tabs, their navigator and the breadcrumb are the
-way around them. The last two keep the breadcrumb row, the heading and the actions every other
-screen has.
+heading row; Exit returns to where the user entered. New form draws no rail because the Forms
+list has no rail rows and a creating screen filters nothing; it keeps the breadcrumb row, the
+heading and the actions every other screen has.
 
 ### Areas and their rails
 
@@ -357,13 +376,14 @@ Every screen of an area shows these rows and no others.
 | Account            | avatar menu                                  | My account, My access                                                                                                         |
 | Agent builder      | a form's heading row, or the New form screen | none (C12)                                                                                                                    |
 
-Screens inside one item are tabs (C5):
+Screens inside one item (C5):
 
-| Item                  | Tabs                                     | Rail row kept current             |
-| --------------------- | ---------------------------------------- | --------------------------------- |
-| A form, in Forms      | Form details, Rules, Preview, Versions   | none; no rail inside a form (C12) |
-| A form, in Operations | Responses, Links, Webhooks, Availability | Forms                             |
-| Audit, in Workspace   | Access, Assistant, Requests              | Audit                             |
+| Item                  | Its screens or positions                           | Drawn as                                   | Rail row current           |
+| --------------------- | -------------------------------------------------- | ------------------------------------------ | -------------------------- |
+| A form, in Forms      | Form details, Rules, Preview, Versions; then Steps | rail rows; steps as the navigator or links | the screen being served    |
+| A question            | its editor panels; then its versions               | rail rows                                  | the open panel and version |
+| A form, in Operations | Responses, Links, Webhooks, Availability           | tabs                                       | Forms                      |
+| Audit, in Workspace   | Access, Assistant, Requests                        | tabs                                       | Audit                      |
 
 Where the named sub-actions sit (C7):
 
@@ -371,7 +391,7 @@ Where the named sub-actions sit (C7):
 | --------------------------------------------------- | ------------------------------------------------- |
 | New question, New form                              | the list's heading row                            |
 | New version                                         | the question's heading row                        |
-| Add step                                            | the step navigator on Form details                |
+| Add step                                            | the step navigator in the rail on Form details    |
 | Publish                                             | the form's heading row                            |
 | Move form                                           | "More actions" in the heading row on Form details |
 | Grant, New access group, New workspace, New account | the section's heading row                         |
@@ -383,13 +403,13 @@ Where the named sub-actions sit (C7):
 - In Operations the forms table is the form picker. Inside a form the Forms row is current and
   the tabs and breadcrumb name the form.
 - My account and My access share the Account rail. Their sections are headings in the page.
-- A question has one screen; its versions and editor panels are the navigator of C5.
+- A question has one screen; its editor panels and versions are the rail rows of C5.
 
 ### The agent builder
 
 The agent builder draws no rail and no breadcrumb row (C12). The exception covers the two
-build routes only, `/forms/[formId]/build` and `/forms/new/build`; New form and New question
-draw no rail either, but keep their breadcrumb row. The top bar shows one group: the title "Agent builder", the
+build routes only, `/forms/[formId]/build` and `/forms/new/build`; New form draws no rail
+either, but keeps its breadcrumb row. The top bar shows one group: the title "Agent builder", the
 form name (or "New form") and Exit. There is no breadcrumb row and no environment menu,
 because authoring ignores the environment. The heading row holds Edit by hand, Open preview
 and Publish. Exit returns to where the user entered, the form or the New form screen; Edit by
@@ -422,16 +442,19 @@ the navigation and the page content share one left edge.
 
 - The bar and the column both spend one token, `--admin-section-pad` (1.25rem), which is what
   makes the shared edge.
-- A width cap sets how wide the column may be; `apps/admin/lib/measure.ts` holds the cap per
-  route and names the POC and selector behind each.
+- A width cap sets how wide the column may be, and there are two: 1600px (`wide`) for every
+  screen, and 640px (`prose`) where the screen is one short form. `apps/admin/lib/measure.ts`
+  holds the cap per route. The agent builder alone is uncapped (`full`). Several POCs draw a
+  list, a log or an Operations screen at a width of its own (900px, 1080px, 1180px); the two
+  caps are the Code Owner's ruling and those screens deviate from their drawings.
 - Width has two layers where the drawing has two. A screen whose POC draws an inner element
-  takes the POC's outer number in `measure.ts` and carries the inner one on the element itself
-  (`.qcms-editor-column`, `.qcms-respondent-frame`), so each drawn number renders at its drawn
-  size. Where the POC's outer layer is uncapped, the per-screen cap is the whole answer.
+  takes its cap in `measure.ts` and carries the inner width on the element itself
+  (`.qcms-editor-column`, `.qcms-respondent-frame`), so the inner element renders at its drawn
+  size.
 - The respondent frame is a drawn element, not a width: a bordered inset with a bar above it,
   wrapping the theme island's carrier, with the bar outside `data-qcms-theme-scope` and
   painted in the admin's own tokens.
-- `/webhooks` keeps a cap narrower than its drawing (1820px), because no token is that wide.
+- `/webhooks` takes the 1600px cap, narrower than its drawing (1820px), because no token is that wide.
 
 ## 9. Author-authored text of unbounded length
 

@@ -25,7 +25,15 @@ import {
 import { t, tPlural } from "@/lib/i18n/en";
 
 import { AgentCardDialog } from "./card-dialog";
-import { CardFooter, IrreversibleBand, ReasonBlock, reportedResults, StepItem } from "./card-parts";
+import {
+  CardFooter,
+  IrreversibleBand,
+  ReasonBlock,
+  reportedResults,
+  StepItem,
+  stepRows,
+  StepRun,
+} from "./card-parts";
 
 /* Proposal consequences must come from trusted step data; model prose cannot weaken the screen's own
    confirmation requirements. */
@@ -145,22 +153,35 @@ export function ActionCard(props: ActionCardProps): React.ReactElement {
         <ReasonBlock reason={props.reason} />
 
         <ol className="qcms-acard__steps" aria-label={t("agent.card.stepsLabel")}>
-          {proposal.steps.map((step, index) => (
-            <StepItem
-              key={`${step.kind}-${String(index)}`}
-              step={step}
-              index={index}
-              view={card.steps[index]}
-              reported={reported}
-              chips={chips}
-              numbered={multi}
-              titled={multi}
-              names={names}
-              steps={proposal.steps}
-              idBase={base}
-              onDismissReveal={props.onDismissReveal}
-            />
-          ))}
+          {stepRows(proposal.steps, card.steps).map(({ start, length }) =>
+            length > 1 ? (
+              <StepRun
+                key={`run-${String(start)}`}
+                row={{ start, length }}
+                steps={proposal.steps}
+                state={card.steps[start]?.state ?? "proposed"}
+                chips={chips}
+                names={names}
+                reported={reported}
+              />
+            ) : (
+              <StepItem
+                key={`${proposal.steps[start]?.kind ?? ""}-${String(start)}`}
+                step={proposal.steps[start] as AgentPlanStep}
+                index={start}
+                view={card.steps[start]}
+                reported={reported}
+                chips={chips}
+                numbered={multi}
+                titled={multi}
+                names={names}
+                steps={proposal.steps}
+                earlier={proposal.steps.slice(0, start)}
+                idBase={base}
+                onDismissReveal={props.onDismissReveal}
+              />
+            ),
+          )}
         </ol>
 
         <CardFooter
@@ -191,7 +212,7 @@ export function ActionCard(props: ActionCardProps): React.ReactElement {
                 setOpen(true);
               }}
             >
-              {t("agent.card.open")}
+              {t(multi ? "agent.card.open" : "agent.card.openOne")}
             </button>
           }
         />

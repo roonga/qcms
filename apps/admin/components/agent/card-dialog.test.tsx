@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
 import { initialCard, settleStep, startRun, type AgentCardView } from "@/lib/agent/plan-state";
+import { t } from "@/lib/i18n/en";
 
 import { ActionCard } from "./action-card";
 
@@ -177,5 +178,220 @@ describe("the card's dialog", () => {
     const issues = screen.getAllByTestId("qcms-acard-step-issues")[0] as HTMLElement;
     expect(issues.textContent).toContain("constraints.pattern");
     expect(issues.textContent).toContain("the v flag rejects it");
+  });
+});
+
+/* The panel card is the summary; the dialog is the record of exactly what Confirm sends. */
+describe("the dialog as the full record of a plan", () => {
+  const PATTERN = "^[A-Z]{2}[0-9]{6}$";
+
+  const CREATE_QUESTION = step({
+    kind: "question.create",
+    screen: "/questions",
+    args: {
+      slug: "policy-number",
+      workspaceId: "wsp_claims",
+      definition: {
+        questionId: "q_policy_number",
+        type: "shortText",
+        label: { en: "Policy number" },
+        required: true,
+        constraints: { minLength: 8, maxLength: 8, pattern: PATTERN },
+        messages: {
+          minLength: { en: "A policy number has 8 characters." },
+          maxLength: { en: "A policy number has only 8 characters." },
+          pattern: { en: "Two letters, then six digits." },
+        },
+      },
+    },
+    card: {
+      titleKey: "agent.card.question.create.title",
+      consequenceKeys: ["agent.card.question.create.consequence"],
+      hideEnvironment: true,
+    },
+    resultAllowlist: ["questionId"],
+  });
+
+  const DRAFT_DEFINITION = {
+    defaultLocale: "en",
+    title: { en: "Quote" },
+    steps: [{ stepId: "stp_about", title: { en: "About you" }, items: [] }],
+    rules: [],
+  };
+
+  const SAVE_FULL_DRAFT = step({
+    ...SAVE_DRAFT,
+    args: { formId: "frm_quote", workspaceId: "wsp_claims", definition: DRAFT_DEFINITION },
+  });
+
+  const NEW_QUESTION = { questionId: "q_name", type: "shortText", label: { en: "Full name" } };
+
+  const APPLY_DRAFT = step({
+    kind: "apply-draft",
+    screen: "/forms/[formId]",
+    args: { formId: "frm_quote" },
+    local: true,
+    draft: {
+      definition: DRAFT_DEFINITION,
+      newQuestions: [NEW_QUESTION],
+      issues: [],
+      warnings: [],
+      acceptToken: "acc.tok",
+    },
+    card: {
+      titleKey: "agent.card.apply-draft.title",
+      consequenceKeys: ["agent.card.apply-draft.consequence"],
+      hideEnvironment: true,
+    },
+    resultAllowlist: ["changes"],
+  });
+
+  const NAMES = new Map([["frm_quote", "Vehicle quote"]]);
+
+  function plan(steps: readonly AgentPlanStep[]): AgentProposal {
+    return { ...proposal(steps), workspaces: [{ workspaceId: "wsp_claims", name: "Claims" }] };
+  }
+
+  function panelCard(steps: readonly AgentPlanStep[]): HTMLElement {
+    return render(
+      <ActionCard
+        proposal={plan(steps)}
+        card={initialCard(plan(steps))}
+        names={NAMES}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        onStop={vi.fn()}
+        remainingMs={9 * 60_000}
+      />,
+    ).container;
+  }
+
+  function dialogOf(steps: readonly AgentPlanStep[]): HTMLElement {
+    panelCard(steps);
+    fireEvent.click(screen.getByTestId("qcms-acard-open"));
+    return screen.getByTestId("qcms-acard-dialog");
+  }
+
+  function effects(scope: HTMLElement): readonly string[] {
+    return [...scope.querySelectorAll(".qcms-acard__effects > li")].map(
+      (line) => line.textContent ?? "",
+    );
+  }
+
+  function exact(scope: HTMLElement): unknown {
+    const block = scope.querySelector("[data-testid='qcms-acard-exact']");
+    expect(block?.querySelector("h3")?.textContent).toBe(t("agent.card.exact"));
+    return JSON.parse(block?.querySelector("pre")?.textContent ?? "null");
+  }
+
+  it("keeps the panel card to a summary of a question", () => {
+    const card = panelCard([CREATE_QUESTION, SAVE_FULL_DRAFT]);
+    expect(card.textContent).toContain(t("forms.assist.definition.patternSet"));
+    expect(card.textContent).not.toContain(PATTERN);
+    expect(card.textContent).not.toContain("A policy number has 8 characters.");
+    expect(card.textContent).not.toContain("A policy number has only 8 characters.");
+    expect(card.textContent).toContain("Two letters, then six digits.");
+    expect(card.textContent).not.toContain("q_policy_number");
+    expect(card.textContent).not.toContain("wsp_claims");
+    expect(effects(card)).toEqual([]);
+  });
+
+  it("never prints the exact draft on the panel card, whatever the plan", () => {
+    for (const steps of [[SAVE_FULL_DRAFT], [APPLY_DRAFT], [CREATE_QUESTION, SAVE_FULL_DRAFT]]) {
+      const card = panelCard(steps);
+      expect(card.querySelector("[data-testid='qcms-acard-exact']")).toBeNull();
+      expect(card.querySelector("pre")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("shows a question's format as the regular expression itself on its step page", () => {
+    const page = dialogOf([CREATE_QUESTION, SAVE_FULL_DRAFT]);
+    expect(page.querySelector('[data-page="1"]')).not.toBeNull();
+    const definition = page.querySelector("[data-testid='qcms-acard-definition']");
+    expect(definition?.textContent).toContain(
+      `${t("forms.assist.definition.field.pattern")} ${PATTERN}`,
+    );
+    expect(definition?.textContent).not.toContain(t("forms.assist.definition.patternSet"));
+  });
+
+  it("leaves no validation message out of the step page", () => {
+    const page = dialogOf([CREATE_QUESTION, SAVE_FULL_DRAFT]);
+    for (const message of [
+      "A policy number has 8 characters.",
+      "A policy number has only 8 characters.",
+      "Two letters, then six digits.",
+    ]) {
+      expect(page.textContent, message).toContain(message);
+    }
+  });
+
+  it("shows every id on the step page: the question's own and the workspace's", () => {
+    const page = dialogOf([CREATE_QUESTION, SAVE_FULL_DRAFT]);
+    const ids = [...page.querySelectorAll(".qcms-acard__ids code")].map((code) => code.textContent);
+    expect(ids).toContain("wsp_claims");
+    expect(ids).toContain("policy-number");
+    expect(ids).toContain("q_policy_number");
+    expect(page.querySelector("[data-testid='qcms-acard-definition-ids']")?.textContent).toContain(
+      `${t("forms.assist.definition.questionId")} q_policy_number`,
+    );
+  });
+
+  it("lists a subject the title already names, with its id, on the step page", () => {
+    const page = dialogOf([SAVE_FULL_DRAFT, CREATE_QUESTION]);
+    expect(page.querySelector(".qcms-acard__what")?.textContent).toContain("Vehicle quote");
+    expect(page.querySelector(".qcms-acard__args")?.textContent).toContain(
+      `${t("agent.card.arg.formId")} Vehicle quote`,
+    );
+    const ids = [...page.querySelectorAll("[data-testid='qcms-acard-ids'] code")].map(
+      (code) => code.textContent,
+    );
+    expect(ids).toEqual(["frm_quote", "wsp_claims"]);
+  });
+
+  it("writes what a safe step does as a line on its step page, not only as help", () => {
+    const page = dialogOf([CREATE_QUESTION, SAVE_FULL_DRAFT]);
+    expect(effects(page)).toEqual([t("agent.card.question.create.consequence")]);
+    fireEvent.click(screen.getAllByText("Next")[0] as HTMLElement);
+    expect(effects(page)).toEqual([t("agent.card.form.saveDraft.consequence")]);
+  });
+
+  it("prints the whole definition a draft step sends, as it is sent", () => {
+    const page = dialogOf([SAVE_FULL_DRAFT, CREATE_QUESTION]);
+    expect(exact(page)).toEqual(DRAFT_DEFINITION);
+  });
+
+  it("prints the questions a draft adds beside the definition that uses them", () => {
+    const page = dialogOf([APPLY_DRAFT, CREATE_QUESTION]);
+    expect(exact(page)).toEqual({ definition: DRAFT_DEFINITION, newQuestions: [NEW_QUESTION] });
+  });
+
+  it("prints no second copy of a question, whose every field the page already lists", () => {
+    const page = dialogOf([CREATE_QUESTION, SAVE_FULL_DRAFT]);
+    expect(page.querySelector("[data-testid='qcms-acard-exact']")).toBeNull();
+  });
+
+  it("is the full record on the one page a single-step plan has", () => {
+    const page = dialogOf([SAVE_FULL_DRAFT]);
+    expect(page.querySelector('[data-page="review"]')).not.toBeNull();
+    expect(exact(page)).toEqual(DRAFT_DEFINITION);
+    expect(effects(page)).toEqual([t("agent.card.form.saveDraft.consequence")]);
+    expect(
+      [...page.querySelectorAll("[data-testid='qcms-acard-ids'] code")].map(
+        (code) => code.textContent,
+      ),
+    ).toEqual(["frm_quote", "wsp_claims"]);
+  });
+
+  it("keeps a plan's review page to the summary its step pages have already spelled out", () => {
+    const page = dialogOf([CREATE_QUESTION, SAVE_FULL_DRAFT]);
+    fireEvent.click(screen.getAllByText("Next")[0] as HTMLElement);
+    fireEvent.click(screen.getAllByText("Next")[0] as HTMLElement);
+    const review = page.querySelector('[data-page="review"]') as HTMLElement;
+    expect(review.querySelectorAll(".qcms-acard__step")).toHaveLength(2);
+    expect(review.querySelector("[data-testid='qcms-acard-exact']")).toBeNull();
+    expect(review.textContent).not.toContain(PATTERN);
+    expect(review.textContent).not.toContain("wsp_claims");
+    expect(effects(review)).toEqual([]);
   });
 });

@@ -120,16 +120,16 @@ same rows on every screen of the area, and only the mark on the current row move
 row changes the content beside it and nothing else. The rail holds no actions: New form, New
 question and the rest sit in the heading row of the screen they act on. A list's search and
 filters sit in a row above it, except in Forms and Questions, where they are the area's
-primary controls and the rail holds them instead. Those two areas have no rail rows, so the
-top bar and the breadcrumb are the way to their lists, and New form and New question draw no
-rail at all.
+primary controls and the rail holds them instead. Those two lists have no rail rows, so the
+top bar and the breadcrumb are the way to them, and New form draws no rail at all.
 
-**Inside one form, its screens are tabs** at the top of the content: Form details, Rules,
-Preview and Versions in Forms, and Responses, Links, Webhooks and Availability in Operations.
-There is no rail inside a form or a question: the tabs and the breadcrumb are the way around
-it. A form's steps, with Add step and each step's menu, are a navigator inside Form details, and
-a question's versions and editor panels are a navigator inside its screen. Publish is in the
-form's heading row and Move form is under its More actions.
+**Inside one form in Forms, the rail is the form's own.** It lists Form details, Rules, Preview
+and Versions, then the form's steps. On Form details the steps are a navigator, with Add step
+and each step's menu, and choosing one edits it in place; on the other screens each step is a
+link to its place on Form details. A question's rail lists its editor panels, then its
+versions. In Operations a form's screens are tabs at the top of the content instead: Responses,
+Links, Webhooks and Availability. Publish is in the form's heading row and Move form is under
+its More actions.
 
 **A breadcrumb line heads every screen** with the area, the section and the item, and it is
 the way back to a list. The page heading below it is the screen's only title.
@@ -148,7 +148,7 @@ Exit.
 
 - [Playwright draft-to-test-to-prod journey](../apps/admin/e2e/forms-promotion.pw.ts)
 - [Playwright publishing journey](../apps/admin/e2e/forms-publish.pw.ts)
-- [A form's tabs and step navigator](../apps/admin/e2e/form-tabs.pw.ts)
+- [A form's rail rows and step navigator](../apps/admin/e2e/form-tabs.pw.ts)
 - [Production approval tests](../apps/admin/e2e/two-person-rule.pw.ts)
 - [Shell areas, landing and exits](../apps/admin/e2e/shell-modes.pw.ts)
 - [Leaving Operations](../apps/admin/e2e/operations-leave.pw.ts)

@@ -1,4 +1,5 @@
 import { RailFrame, RailTree } from "@/components/rail-frame";
+import type { RailIconName } from "@/components/rail-icon";
 import { t, type MessageKey } from "@/lib/i18n/en";
 import {
   workspaceAreaLabel,
@@ -9,6 +10,14 @@ import {
   type WorkspaceSection,
 } from "@/lib/membership/sections";
 import type { WorkspaceSubView } from "@/lib/membership/workspace-views";
+
+const SECTION_ICONS: Record<WorkspaceSection, RailIconName> = {
+  members: "users",
+  "access-groups": "shield",
+  settings: "sliders",
+  audit: "scroll",
+  archive: "sliders",
+};
 
 export interface WorkspaceRailRow {
   readonly workspaceId: string;
@@ -56,10 +65,12 @@ export function WorkspacesRail({
         : {
             sections: (
               <RailTree
+                heading={subject}
                 items={WORKSPACE_RAIL_SECTIONS.map((entry) => ({
                   key: `section:${entry}`,
                   href: workspaceSectionHref(workspace.workspaceId, entry),
                   label: t(WORKSPACE_SECTION_LABELS[entry]),
+                  icon: SECTION_ICONS[entry],
                   current: section !== undefined && entry === workspaceRailSection(section),
                 }))}
               />

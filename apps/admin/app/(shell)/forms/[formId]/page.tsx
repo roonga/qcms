@@ -9,6 +9,7 @@ import { FormProductionReview } from "@/components/forms/form-production-review"
 import { FormActions } from "@/components/forms/form-actions";
 import { CONCURRENT_NOTICE_COOKIE, isConcurrentNoticeDismissed } from "@/lib/builder-notice";
 import { FormBuilder } from "@/components/forms/form-builder";
+import { availabilityText } from "@/lib/forms/availability";
 import { mayBuildForm } from "@/lib/forms/build-access";
 import type { FormDetail } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
@@ -119,13 +120,13 @@ export default async function FormBuilderPage({
           (await cookies()).get(CONCURRENT_NOTICE_COOKIE)?.value,
         )}
         formMeta={
-          <p className="text-sm text-(--color-text-muted)">
-            {t("forms.builder.meta", {
-              slug: form.slug,
-              locale: form.defaultLocale,
-              status: t(`forms.status.${form.status}`),
-            })}{" "}
-            <HelpTip>{t(`forms.builder.draftSource.${form.draftSource}`)}</HelpTip>{" "}
+          <p className="qcms-form-meta text-sm text-(--color-text-muted)">
+            <span>{form.slug}</span>
+            <span>{form.defaultLocale}</span>
+            <span>
+              {t("forms.builder.status")}: {availabilityText(form.status, form.releasedVersion)}{" "}
+              <HelpTip>{t(`forms.builder.draftSource.${form.draftSource}`)}</HelpTip>
+            </span>
             <CopyEntityId kind="form" value={form.formId} display={form.formId} />
           </p>
         }
