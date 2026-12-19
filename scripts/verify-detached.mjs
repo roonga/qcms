@@ -39,7 +39,7 @@ export const VERIFY_COMMAND = "pnpm verify";
 export function runnerScript({ command, log, rc }) {
   const quote = (/** @type {string} */ value) => `'${value.replaceAll("'", "'\\''")}'`;
   return (
-    `${command} > ${quote(log)} 2>&1; code=$?; ` +
+    `(${command}) > ${quote(log)} 2>&1; code=$?; ` +
     `printf 'EXIT=%s\\n' "$code" > ${quote(`${rc}.tmp`)} && mv ${quote(`${rc}.tmp`)} ${quote(rc)}`
   );
 }
@@ -135,7 +135,7 @@ export async function waitForVerify({
       return rc.code;
     }
     const pid = readPid(paths.pid);
-    if (pid !== undefined && !isAlive(pid)) {
+    if (pid !== undefined && !isAlive(pid) && readRc(paths.rc) === undefined) {
       withTail("the runner is gone and recorded no rc, so it was killed: not a verdict, re-run.");
       return EXIT_RUNNER_VANISHED;
     }

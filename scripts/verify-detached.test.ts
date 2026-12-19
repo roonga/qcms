@@ -81,7 +81,7 @@ describe("runnerScript", () => {
       log: "/tmp/a b/log",
       rc: "/tmp/it's/rc",
     });
-    expect(script).toContain("pnpm verify > '/tmp/a b/log' 2>&1");
+    expect(script).toContain("(pnpm verify) > '/tmp/a b/log' 2>&1");
     expect(script).toContain("mv '/tmp/it'\\''s/rc.tmp' '/tmp/it'\\''s/rc'");
   });
 
