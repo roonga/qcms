@@ -113,9 +113,13 @@ authority.
 Each step compiles to one A2UI document:
 
 - Root: `Form` → `Flex(direction: "column")`.
-- Headings: form title as `Text(as: "h1", size: "2xl", weight: "bold")` on the first
-  step only; step title as `Text(as: "h2", size: "xl", weight: "semibold")` on every
-  step - the renderer maps these to the page heading outline.
+- Headings: step title as `Text(as: "h2", size: "xl", weight: "semibold")` on every
+  step - the renderer maps these to the page heading outline. **No step carries the
+  form title** (generation `v6`, issue #1571, Code Owner): the respondent page spends
+  its one `h1` on the header, which names the form beside the logo and the form's own
+  brand name, so a title repeated inside the first step gave the page two names for
+  itself. Generations `v1` to `v5` pin the earlier mapping, where the first step opened
+  with `Text(as: "h1", size: "2xl", weight: "bold")`, and are served unchanged (ADR-18).
   **The size and weight are part of the mapping, not a renderer default** (issue #186,
   generation `v3`). The vendored `Text` defaults to `size: "md"`, `weight: "normal"`,
   which is the body treatment, so a document that named only `as` produced headings
@@ -297,14 +301,13 @@ the living record, and the two are kept in step:
   in every step. Retained.
 - **`golden/v3/`** - compiler `0.2.0` (issue #186): every heading carries `size`
   and `weight`, so a form title and a step title no longer render at the `Text`
-  component's body defaults. The current generation the corpus runner recompiles
-  against.
+  component's body defaults. Retained.
 
 - **`golden/v4/`** - compiler `0.3.0` (task 073): the `RepeatGroup` template node.
   The seven forms carried over from `v3/` have no repeating group, so their compiled
   **documents are byte-identical** there and only the `compilerVersion` stamp moves
   (acceptance case 5). Two forms are appended, `repeat-open-group` and
-  `repeat-count-sources`. The current generation the corpus runner recompiles against.
+  `repeat-count-sources`. Retained.
 
   **`a2uiSpecVersion` did not move with it**, and that is the `Honeypot` precedent
   rather than an omission: it is the pinned `@a2ra/core` **package** version, asserted
@@ -318,7 +321,7 @@ the living record, and the two are kept in step:
   only the `compilerVersion` stamp moved, because this task adds no mapping of its own;
   tasks 124 to 127 append one corpus form each. `a2uiSpecVersion` does not move, on the
   precedent above: every new compiled prop travels in a QCMS-owned wrapper prop, so no
-  vendored schema moves. The current generation the corpus runner recompiles against.
+  vendored schema moves. Retained.
 
   Task 127 appends `relative-date-bounds` and adds the `dateBounds` wrapper prop on
   `DatePicker`. It is emitted **only** for a bound relative to today (ADR-45), carrying
@@ -329,7 +332,15 @@ the living record, and the two are kept in step:
   The renderer resolves `dateBounds` against the day the server serves and lets it win
   over the stored literal for the same end.
 
-A future breaking change adds `golden/v6/` and appends here.
+- **`golden/v6/`** - compiler `0.5.0` (issue #1571, Code Owner): the first step stops
+  repeating the form title. The respondent header names the form, so the compiled
+  document leaves the page's one `h1` to it. All fifteen `v5/` forms carry across, each
+  equal to its `v5/` bytes with that one heading node removed, asserted over all fifteen
+  rather than eyeballed; no form is appended and no other prop moves. `a2uiSpecVersion`
+  does not move: `Text` is unchanged, one node fewer is emitted. The current generation
+  the corpus runner recompiles against.
+
+A future breaking change adds `golden/v7/` and appends here.
 
 ## Locale
 

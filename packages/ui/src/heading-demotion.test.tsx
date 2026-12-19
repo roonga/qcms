@@ -7,11 +7,17 @@ import { loadGoldenForms } from "./test-support/golden.ts";
 
 const forms = loadGoldenForms();
 
-/* The first step of every golden form is the one carrying the form-title `h1`. */
+/*
+ * The first step of a form compiled up to generation `v5` opens with the form-title `h1`;
+ * from `v6` no step carries one, the respondent header naming the form instead (#1571).
+ */
+const FORM_TITLE_GENERATIONS = new Set(["v1", "v2", "v3", "v4", "v5"]);
+
 const firstSteps = forms.map(({ version, form, compiled }) => ({
   label: `${version}/${form}`,
   specVersion: compiled.a2uiSpecVersion,
   document: compiled.documents[0],
+  topLevel: FORM_TITLE_GENERATIONS.has(version) ? ("h1" as const) : ("h2" as const),
 }));
 
 const SAMPLE_ROOT = firstSteps[0].document.root;
@@ -58,23 +64,25 @@ describe("withDemotedHeadings", () => {
 
 describe("A2UIStepRenderer heading levels over the golden corpus", () => {
   it.each(firstSteps)(
-    "$label renders exactly one h1 when it is the page (the portal path)",
-    ({ document, specVersion }) => {
+    "$label opens at its generation's top level, and spends at most one h1 (the portal path)",
+    ({ document, specVersion, topLevel }) => {
       const { container } = render(
         <A2UIStepRenderer document={document} specVersion={specVersion} />,
       );
-      expect(container.querySelectorAll("h1")).toHaveLength(1);
+      expect(container.querySelectorAll("h1")).toHaveLength(topLevel === "h1" ? 1 : 0);
+      expect(container.querySelectorAll(topLevel).length).toBeGreaterThan(0);
     },
   );
 
   it.each(firstSteps)(
     "$label renders no h1 at all when embedded, so the host page owns the outline",
-    ({ document, specVersion }) => {
+    ({ document, specVersion, topLevel }) => {
       const { container } = render(
         <A2UIStepRenderer document={document} specVersion={specVersion} headingLevelOffset={1} />,
       );
       expect(container.querySelectorAll("h1")).toHaveLength(0);
-      expect(container.querySelectorAll("h2").length).toBeGreaterThan(0);
+      const demoted = topLevel === "h1" ? "h2" : "h3";
+      expect(container.querySelectorAll(demoted).length).toBeGreaterThan(0);
     },
   );
 

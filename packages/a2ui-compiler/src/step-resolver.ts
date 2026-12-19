@@ -24,7 +24,7 @@ export interface StepResolverContext {
   readonly locale: LocaleCode;
   readonly resolveText: TextResolver;
   readonly resolveQuestion: (ref: QuestionRef) => QuestionDefinition;
-  /** True for the form's first step, the only one carrying the form title. */
+  /** True for the form's first step, for a resolver that opens a form differently. */
   readonly isFirstStep: boolean;
 }
 

@@ -15,7 +15,7 @@ export const getDialogStyles = () => ({
 		"text-(--color-text-muted) hover:bg-(--color-background-muted)",
 		"focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) transition-colors",
 	].join(" "),
-	description: "text-sm text-(--color-text-muted) mb-4",
+	description: "block text-sm text-(--color-text-muted) mb-4",
 	body: "flex flex-col gap-4",
 	trigger: [
 		"rounded px-4 py-2 text-sm font-medium",

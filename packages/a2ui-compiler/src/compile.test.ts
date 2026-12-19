@@ -241,7 +241,7 @@ describe("compileForm (kitchen-sink)", () => {
 
   it("stamps the compiler and A2UI-spec versions (ADR-18)", () => {
     const compiled = compileForm(snapshot, {});
-    expect(compiled.compilerVersion).toBe("0.4.0");
+    expect(compiled.compilerVersion).toBe("0.5.0");
     expect(compiled.a2uiSpecVersion).toBe("1.0.0-preview.7");
   });
 
@@ -344,17 +344,27 @@ describe("compileForm (kitchen-sink)", () => {
     }
   });
 
-  it("emits the form title as h1 only on the first step, step title as h2 on every step", () => {
+  it("emits the step title as h2 on every step and no form title anywhere", () => {
     const [about, health] = compileForm(snapshot, {}).documents;
     const headings = (doc: typeof about) =>
       walk(doc!.root)
         .filter((n) => n.type === "Text")
         .map((n) => ({ as: (n.props as { as?: string }).as, text: n.children }));
-    expect(headings(about)).toEqual([
-      { as: "h1", text: "Kitchen-sink questionnaire" },
-      { as: "h2", text: "About you" },
-    ]);
+    expect(headings(about)).toEqual([{ as: "h2", text: "About you" }]);
     expect(headings(health)).toEqual([{ as: "h2", text: "Health details" }]);
+  });
+
+  it("leaves the respondent page one h1 to spend: the document carries none", () => {
+    const compiled = compileForm(snapshot, {});
+    const levels = compiled.documents
+      .flatMap((doc) => walk(doc.root))
+      .filter((node) => node.type === "Text")
+      .map((node) => (node.props as { as?: string }).as);
+    expect(levels).not.toContain("h1");
+    expect(levels).toContain("h2");
+    expect(
+      JSON.stringify(compiled.documents).includes(snapshot.definition.title["en" as never] ?? ""),
+    ).toBe(false);
   });
 
   it("is deterministic: two runs are deep-equal (exit criterion 2)", () => {
@@ -560,6 +570,6 @@ describe("compileFormWith (step-resolver seam)", () => {
         root: { type: "Text", props: { as: "h2" }, children: "stub:stp_history" },
       },
     ]);
-    expect(compiled.compilerVersion).toBe("0.4.0");
+    expect(compiled.compilerVersion).toBe("0.5.0");
   });
 });
