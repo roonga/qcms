@@ -77,9 +77,9 @@ describe("rendering how long the gate took", () => {
 });
 
 describe("the host snapshot the banner prints", () => {
-  it("reports load, the Testcontainers census and what it cost, or says unknown", async () => {
+  it("reads the snapshot and reports load, the census and what it cost, each possibly unknown", async () => {
     const line = await hostLine();
-    if (line === UNKNOWN_HOST) return;
+    expect(line).not.toBe(UNKNOWN_HOST);
     expect(line.startsWith("host:")).toBe(true);
     expect(line).toMatch(/load (?:\d|unknown)/);
     expect(line).toMatch(/docker (?:\d+ running|unknown)/);
@@ -109,6 +109,21 @@ describe("wrapping a command", () => {
     expect(code).toBe(3);
     expect(out.at(-2)).toContain("exit 3");
   });
+
+  it.skipIf(process.platform === "win32")(
+    "exits 128 plus the signal number when the command dies by a signal, and names it",
+    async () => {
+      const { code, out } = await lines([
+        "probe",
+        "--",
+        process.execPath,
+        "-e",
+        "process.kill(process.pid, 'SIGTERM')",
+      ]);
+      expect(code).toBe(143);
+      expect(out.at(-2)).toContain("killed by SIGTERM");
+    },
+  );
 
   it("prints a host line under each banner", async () => {
     const { out } = await lines(["probe", "--", process.execPath, "-e", ""]);

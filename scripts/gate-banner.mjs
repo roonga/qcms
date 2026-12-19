@@ -7,6 +7,7 @@
  */
 
 import { spawn } from "node:child_process";
+import { constants } from "node:os";
 import { argv, cwd, env, exit, stdout } from "node:process";
 import { pathToFileURL } from "node:url";
 
@@ -131,7 +132,7 @@ export async function main(
   const { code, signal } = await run(parsed);
   const verdict = signal === null ? `exit ${String(code ?? 1)}` : `killed by ${signal}`;
   await banner(parsed.label, "finish", `${elapsed(Date.now() - started)}, ${verdict}`, out);
-  return signal === null ? (code ?? 1) : 1;
+  return signal === null ? (code ?? 1) : 128 + (constants.signals[signal] ?? 0);
 }
 
 if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
