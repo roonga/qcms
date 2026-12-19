@@ -4060,7 +4060,7 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border-radius: 50%;
   background-color: var(--color-surface);
   color: var(--color-text);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  box-shadow: 0 2px 8px hsl(var(--shadow-color) / 0.25);
   cursor: pointer;
 }
 .qcms-assistant__jump svg {
