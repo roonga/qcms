@@ -321,6 +321,18 @@ test("keeps Edit by hand on screen at a phone width, however long the form's nam
     "Edit by hand ends inside the viewport",
   ).toBeLessThanOrEqual(375);
   await axeClean(page, `${buildPath(longId)} at 375px`);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const chip = page.getByTestId("qcms-builder-assistant-subject");
+  const mark = page.locator("#qcms-builder-assistant-heading");
+  await expect(chip).toHaveText(`Editing ${LONG_TITLE}`);
+  const [chipBox, markBox] = await Promise.all([chip.boundingBox(), mark.boundingBox()]);
+  expect(chipBox?.height ?? 99, "the pane's subject keeps to one line").toBeLessThanOrEqual(32);
+  expect(
+    (chipBox?.x ?? 0) - ((markBox?.x ?? 0) + (markBox?.width ?? 0)),
+    "the subject sits beside the mark, as in the docked assistant",
+  ).toBeLessThanOrEqual(16);
+  expect(await chip.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
 });
 
 test("puts the assistant pane and the preview on two tabs below 64rem", async ({ page }) => {
