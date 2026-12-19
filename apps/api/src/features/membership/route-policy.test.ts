@@ -445,6 +445,56 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
     ).toEqual([]);
   });
 
+  it("names further kinds only beside a primary one, never repeating it", () => {
+    for (const row of ROUTE_POLICIES) {
+      if (row.alsoAudit === undefined) continue;
+      const route = `${row.method} ${row.path}`;
+      expect(row.audit, route).toBeDefined();
+      expect(row.alsoAudit.length, route).toBeGreaterThan(0);
+      expect(new Set(row.alsoAudit).size, route).toBe(row.alsoAudit.length);
+      expect(row.alsoAudit, route).not.toContain(row.audit);
+    }
+  });
+
+  it("declares every kind the multi-kind routes write", () => {
+    const declared = (method: string, path: string): readonly string[] => {
+      const row = policyForRequest(method, path);
+      return [row?.audit ?? "", ...(row?.alsoAudit ?? [])];
+    };
+    expect(declared("POST", "/admin/workspaces")).toEqual(["workspace", "grant"]);
+    expect(declared("PUT", "/admin/workspaces/org_x/members/usr_y")).toEqual([
+      "administrator",
+      "account",
+    ]);
+    expect(declared("PUT", "/admin/workspaces/org_x/access-groups/tm_x")).toEqual([
+      "group",
+      "approval",
+      "grant",
+      "account",
+    ]);
+    expect(declared("DELETE", "/admin/workspaces/org_x/access-groups/tm_x")).toEqual([
+      "group",
+      "revoke",
+    ]);
+    expect(declared("POST", "/admin/workspaces/org_x/access-groups/tm_x/holders")).toEqual([
+      "grant",
+      "approval",
+      "account",
+    ]);
+    expect(
+      declared("POST", "/admin/workspaces/org_x/access-groups/tm_x/holders/usr_y/reconfirm"),
+    ).toEqual(["grant", "account"]);
+    expect(declared("PUT", "/admin/workspaces/org_x/settings")).toEqual(["setting", "approval"]);
+    expect(declared("POST", "/admin/forms/frm_x/workspace")).toEqual(["setting", "approval"]);
+    expect(declared("POST", "/admin/workspaces/org_x/approval-requests/req_x/approve")).toEqual([
+      "approval",
+      "setting",
+      "group",
+      "grant",
+      "account",
+    ]);
+  });
+
   it("marks every membership write with its audit kind (criterion 19)", () => {
     const writes = ROUTE_POLICIES.filter(
       (row) => row.resource === "membership" && row.action === "write",

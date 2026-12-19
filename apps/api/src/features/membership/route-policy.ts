@@ -41,6 +41,9 @@ export interface RoutePolicy {
   // so "no path acts without an audit row" is checkable against the route list. A route
   // writing several kinds names the one recording the act; a conditional row still counts.
   readonly audit?: AccessAuditKind | SiteAuditKind;
+  // The other kinds the route may also write, such as a held request's `approval` row or
+  // the site `account` row for an unclaimed subject. Never repeats `audit`.
+  readonly alsoAudit?: readonly (AccessAuditKind | SiteAuditKind)[];
 }
 
 /**
@@ -268,6 +271,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     workspace: "installation",
     installationOnly: true,
     audit: "workspace",
+    alsoAudit: ["grant"],
   },
   {
     // Marking the shared question library changes what every other workspace may pin, so
@@ -343,6 +347,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "write",
     workspace: "path",
     audit: "administrator",
+    alsoAudit: ["account"],
   },
   {
     method: "DELETE",
@@ -374,6 +379,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "write",
     workspace: "path",
     audit: "group",
+    alsoAudit: ["approval", "grant", "account"],
   },
   {
     // The group row; the holders it carried get a revoke row each in the same transaction.
@@ -383,6 +389,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "write",
     workspace: "path",
     audit: "group",
+    alsoAudit: ["revoke"],
   },
   {
     method: "POST",
@@ -391,6 +398,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "write",
     workspace: "path",
     audit: "grant",
+    alsoAudit: ["approval", "account"],
   },
   {
     method: "DELETE",
@@ -408,6 +416,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "write",
     workspace: "path",
     audit: "grant",
+    alsoAudit: ["account"],
   },
   {
     method: "PUT",
@@ -416,6 +425,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "path",
     audit: "setting",
+    alsoAudit: ["approval"],
   },
   {
     method: "GET",
@@ -441,6 +451,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "update",
     workspace: "path",
     audit: "approval",
+    alsoAudit: ["setting", "group", "grant", "account"],
   },
   {
     method: "POST",
@@ -879,6 +890,7 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     action: "write",
     workspace: "form",
     audit: "setting",
+    alsoAudit: ["approval"],
   },
   {
     // The preview of that same act, so the same cell: it names the two workspaces' people.
