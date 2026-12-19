@@ -193,7 +193,7 @@ export interface HeaderNames {
 /**
  * A form's own brand name wins. Where it sets none, the deployment's name stands in as it
  * does on a page with no form, and only where the deployment set one: the catalogue's
- * generic default never sits beside a form name (issue #1571, Code Owner).
+ * generic default never sits beside a form name.
  */
 export function headerNames(
   form: PortalForm,

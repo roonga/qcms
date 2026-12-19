@@ -392,7 +392,7 @@ describe.each([
 /**
  * The one change `v6` carries, applied to a frozen `v5` document: the first step's
  * form-title `h1` and nothing else. The respondent's page spends its h1 on the header's
- * form name instead (issue #1571, Code Owner).
+ * form name instead.
  */
 function withoutFormTitle(compiled: CompiledForm): readonly A2UINode[] {
   return compiled.documents.map((document, index) => {

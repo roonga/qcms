@@ -52,7 +52,7 @@ export function PortalShell({
   readonly rail?: StepRailProps | undefined;
   /**
    * True where the page's own content carries no `h1`, which is every flow step: the
-   * compiled document stopped naming the form, so the header names it (issue #1571).
+   * compiled document names no form, so the header names it.
    */
   readonly formNameIsHeading?: boolean;
   readonly children: ReactNode;

@@ -96,7 +96,7 @@ export interface PortalBrand {
   readonly name: string;
   /**
    * False where the deployment set no name, so `name` is the catalogue's generic default.
-   * The generic word never sits beside a form name (issue #1571, Code Owner).
+   * The generic word never sits beside a form name.
    */
   readonly configured: boolean;
   /** A same-origin path or a `data:` image, or `undefined` for text only. */

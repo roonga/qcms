@@ -1,0 +1,188 @@
+// The colour is replaced from outside the vendored styles, so what can go wrong is a
+// selector that does not fit the rendered markup: these read the real sheet and the real
+// controls. jsdom expands no `border-color` and drops `@layer`, hence the shapes.
+
+import { render } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { Radio, RadioGroup } from "./components/a2ui/radio/index.ts";
+import * as kit from "./kit.ts";
+
+const THEME_CSS = readFileSync(join(import.meta.dirname, "theme.css"), "utf8");
+const COMPONENTS_CSS = readFileSync(join(import.meta.dirname, "theme-components.css"), "utf8");
+
+const SECTION_START = "A brand fill is measured against its own label";
+const SECTION_END = "Steps the existing palette's edges up";
+
+interface Rule {
+  readonly selector: string;
+  readonly body: string;
+}
+
+/** Scanned rather than matched: every pattern for a comment or a block backtracks. */
+function withoutComments(css: string): string {
+  let rest = css;
+  let out = "";
+  for (;;) {
+    const open = rest.indexOf("/*");
+    if (open === -1) return out + rest;
+    const close = rest.indexOf("*/", open + 2);
+    out += rest.slice(0, open);
+    if (close === -1) return out;
+    rest = rest.slice(close + 2);
+  }
+}
+
+function scanRules(css: string): readonly Rule[] {
+  const found: Rule[] = [];
+  let at = 0;
+  for (;;) {
+    const open = css.indexOf("{", at);
+    const close = css.indexOf("}", open + 1);
+    if (open === -1 || close === -1) return found;
+    found.push({
+      selector: css.slice(at, open).trim(),
+      body: css.slice(open + 1, close).trim(),
+    });
+    at = close + 1;
+  }
+}
+
+/** The rules of the one section, as selector and declaration-block pairs. */
+function sectionRules(): readonly Rule[] {
+  const start = COMPONENTS_CSS.indexOf(SECTION_START);
+  const end = COMPONENTS_CSS.indexOf(SECTION_END);
+  expect(start, "the brand-fill section is in theme-components.css").toBeGreaterThan(-1);
+  expect(end, "and the next section still follows it").toBeGreaterThan(start);
+  return scanRules(withoutComments(COMPONENTS_CSS.slice(start, end)));
+}
+
+/** Whether a rule of the section that names the token reaches this element. */
+function ringReaches(element: Element, property: string): boolean {
+  return sectionRules()
+    .filter((rule) => rule.body.includes(`${property}: var(--color-focus-ring)`))
+    .some((rule) => element.matches(rule.selector));
+}
+
+function declared(element: Element, property: string): string {
+  return globalThis.getComputedStyle(element).getPropertyValue(property).trim();
+}
+
+function loadSheets(): void {
+  document.documentElement.setAttribute("data-qcms-theme-scope", "");
+  document.head.innerHTML = [THEME_CSS, COMPONENTS_CSS.replace(/@theme\s*\{[^}]*\}/u, "")]
+    .map((sheet) => `<style>${sheet}</style>`)
+    .join("");
+}
+
+afterEach(() => {
+  document.head.innerHTML = "";
+  document.documentElement.removeAttribute("data-qcms-theme-scope");
+});
+
+describe("nothing but a fill is drawn in the brand colour", () => {
+  it("names the two tokens apart, so the swap is a visible one", () => {
+    loadSheets();
+    const root = globalThis.getComputedStyle(document.documentElement);
+    const ring = root.getPropertyValue("--color-focus-ring").trim();
+    const brand = root.getPropertyValue("--color-primary").trim();
+    expect(ring).not.toBe("");
+    expect(ring).not.toBe(brand);
+    expect(sectionRules().length, "the section still holds its rules").toBeGreaterThan(5);
+  });
+
+  it("edges a ticked checkbox in the ring colour and leaves its fill alone", async () => {
+    loadSheets();
+    const { container } = render(<kit.Checkbox label="Required" name="required" />);
+    await userEvent.click(container.querySelector("label") as HTMLElement);
+
+    const label = container.querySelector("label[data-rac][data-selected]");
+    expect(label, "react-aria marks the ticked box on its label root").not.toBeNull();
+    const indicator = label?.querySelector(":scope > div") as HTMLElement;
+    expect(ringReaches(indicator, "border-color")).toBe(true);
+    // The fill is the vendored utility's, and no rule of the section names it.
+    expect(indicator.className).toContain("bg-(--color-primary)");
+    expect(ringReaches(indicator, "background-color")).toBe(false);
+  });
+
+  it("edges a chosen radio and draws its dot in the ring colour, there being no fill", async () => {
+    loadSheets();
+    const { container } = render(
+      <RadioGroup label="Cover" name="cover">
+        <Radio label="Yes" value="yes" />
+      </RadioGroup>,
+    );
+    await userEvent.click(container.querySelector("label") as HTMLElement);
+
+    const label = container.querySelector("label[data-rac][data-selected]");
+    expect(label, "react-aria marks the chosen radio on its label root").not.toBeNull();
+    const indicator = label?.querySelector(":scope > div") as HTMLElement;
+    const dot = indicator.querySelector("div") as HTMLElement;
+    expect(ringReaches(indicator, "border-color")).toBe(true);
+    expect(ringReaches(dot, "background-color")).toBe(true);
+  });
+
+  it("leaves an unticked box and an invalid one on their own edges", () => {
+    loadSheets();
+    const { container } = render(<kit.Checkbox label="Required" name="required" isInvalid />);
+    const indicator = container.querySelector("label[data-rac] > div") as HTMLElement;
+    expect(ringReaches(indicator, "border-color")).toBe(false);
+  });
+
+  it("draws a breadcrumb link, which is not a fill, in the ring colour", () => {
+    loadSheets();
+    const { container } = render(
+      <kit.Breadcrumb
+        ariaLabel="Breadcrumb"
+        items={[
+          { id: "forms", label: "Forms" },
+          { id: "builder", label: "Builder" },
+        ]}
+      />,
+    );
+    // Without an address react-aria renders the link as a span carrying the link role.
+    const links = [...container.querySelectorAll(':is(a, [role="link"])[data-rac]')];
+    const rest = links.filter((link) => !link.hasAttribute("data-current"));
+    const current = links.filter((link) => link.hasAttribute("data-current"));
+    expect(rest.length, "a trail with one link left to follow").toBeGreaterThan(0);
+    expect(current.length, "and the page it ends on").toBeGreaterThan(0);
+    for (const link of rest) expect(declared(link, "color")).toBe("var(--color-focus-ring)");
+    // The page a trail ends on is not a link to follow and keeps the vendored colour.
+    for (const link of current) expect(declared(link, "color")).not.toBe("var(--color-focus-ring)");
+  });
+
+  it("draws text asked for in the brand colour in the ring colour instead", () => {
+    loadSheets();
+    const { container } = render(<kit.Text color="primary">Read the notes.</kit.Text>);
+    expect(declared(container.firstElementChild as HTMLElement, "color")).toBe(
+      "var(--color-focus-ring)",
+    );
+  });
+
+  it("gives a dialog description a block box, so the margin it carries applies", async () => {
+    loadSheets();
+    render(<kit.Dialog triggerLabel="Open" title="Confirm" description="Are you sure?" />);
+    await userEvent.click(document.querySelector("button") as HTMLElement);
+
+    const description = document.querySelector(
+      ':is([role="dialog"], [role="alertdialog"]) [slot="description"]',
+    ) as HTMLElement;
+    expect(description, "the vendored dialog renders its description in a slot").not.toBeNull();
+    expect(declared(description, "display")).toBe("block");
+    expect(description.className, "the margin it has carried all along").toContain("mb-4");
+  });
+
+  it("reaches a date field only while it holds focus", () => {
+    loadSheets();
+    const { container } = render(<kit.DatePicker label="Earliest" name="min" />);
+    const group = container.querySelector('[role="group"][data-rac]') as HTMLElement;
+    expect(group, "the date field renders its segments in a group").not.toBeNull();
+    group.setAttribute("data-focused", "true");
+    expect(ringReaches(group, "border-color")).toBe(true);
+    group.removeAttribute("data-focused");
+    expect(ringReaches(group, "border-color")).toBe(false);
+  });
+});

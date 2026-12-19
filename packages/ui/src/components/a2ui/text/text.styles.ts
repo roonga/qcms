@@ -17,7 +17,7 @@ const weightMap = {
 const colorMap = {
 	default: "text-(--color-text)",
 	muted: "text-(--color-text-muted)",
-	primary: "text-(--color-focus-ring)",
+	primary: "text-(--color-primary)",
 	danger: "text-(--color-danger)",
 }
 

@@ -9,7 +9,7 @@ const forms = loadGoldenForms();
 
 /*
  * The first step of a form compiled up to generation `v5` opens with the form-title `h1`;
- * from `v6` no step carries one, the respondent header naming the form instead (#1571).
+ * from `v6` no step carries one, the respondent header naming the form instead.
  */
 const FORM_TITLE_GENERATIONS = new Set(["v1", "v2", "v3", "v4", "v5"]);
 

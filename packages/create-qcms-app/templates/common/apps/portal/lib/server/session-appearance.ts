@@ -21,10 +21,9 @@ export const COMPLETION_APPEARANCE_COOKIE = "qcms_done_appearance";
 
 /**
  * The form this request's session is pinned to: its frozen appearance and its own name,
- * or neither off a session page and when the session cannot be read, the page itself
- * reporting that failure. Read through the session status, never a step serve, so the
- * layout evaluates no flow and mints no roster. Cached per request, because the layout
- * and `generateMetadata` both need it.
+ * or neither off a session page and when the session cannot be read. Read through the
+ * session status, never a step serve, so the layout evaluates no flow and mints no
+ * roster, and cached per request, the layout and `generateMetadata` both needing it.
  */
 export const sessionPortalForm = cache(async (): Promise<PortalForm> => {
   const path = (await headers()).get(PATH_HEADER);

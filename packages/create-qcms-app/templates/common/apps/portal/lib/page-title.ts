@@ -40,7 +40,7 @@ export function viewProgress(
 /**
  * The step's own heading: its first `h2`, or its first `h1` when it has no `h2`. A
  * document compiled before generation `v6` opened the first step with the form title as
- * an `h1`; from `v6` the header names the form and no step carries it (issue #1571).
+ * an `h1`; from `v6` the header names the form and no step carries it.
  */
 export function stepHeading(document: A2UIStepDocument | null): string | undefined {
   let firstH1: string | undefined;

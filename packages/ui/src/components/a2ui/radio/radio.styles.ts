@@ -14,14 +14,14 @@ export const getRadioStyles = () => ({
 			return `${indicatorBase} bg-(--color-background-muted) border-(--color-border) opacity-50`
 		}
 		if (isSelected) {
-			return `${indicatorBase} bg-(--color-background) border-(--color-focus-ring)`
+			return `${indicatorBase} bg-(--color-background) border-(--color-primary)`
 		}
 		if (isInvalid) {
 			return `${indicatorBase} bg-(--color-background) border-(--color-danger)`
 		}
 		return `${indicatorBase} bg-(--color-background) border-(--color-border)`
 	},
-	dot: "w-2 h-2 rounded-full bg-(--color-focus-ring)",
+	dot: "w-2 h-2 rounded-full bg-(--color-primary)",
 })
 
 export const getRadioGroupStyles = () => ({

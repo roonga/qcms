@@ -193,6 +193,67 @@
   border-color: var(--color-border-strong);
 }
 
+/* A brand fill is measured against its own label alone, so an edge, a mark or link text
+   drawn in it can fall under 3:1 on a light page. The vendored styles draw all of those in
+   `--color-primary` and are upstream's byte for byte, so the colour is replaced here. */
+
+/* Whichever vendored utility drew the ring, inside the scope it is the ring token. */
+[data-qcms-theme-scope] :is(:focus-visible, [data-focused], [data-focus-visible]) {
+  outline-color: var(--color-focus-ring);
+}
+
+/* The box keeps its fill and gives up its edge; a radio has no fill, so its dot moves too. */
+[data-qcms-theme-scope]
+  label[data-rac]:is([data-selected], [data-indeterminate]):not([data-invalid], [data-disabled])
+  > div {
+  border-color: var(--color-focus-ring);
+}
+
+[data-qcms-theme-scope]
+  label[data-rac]:has(input[type="radio"])[data-selected]:not([data-disabled])
+  > div
+  > div {
+  background-color: var(--color-focus-ring);
+}
+
+/* The date field's own box while it holds focus. */
+[data-qcms-theme-scope] [role="group"][data-rac][data-focused]:not([data-invalid]) {
+  border-color: var(--color-focus-ring);
+}
+
+/* The day a calendar marks as today, unless it is also the chosen day, which is a fill. */
+[data-qcms-theme-scope] [data-today]:not([data-selected]) {
+  color: var(--color-focus-ring);
+}
+
+/* A closed list's trigger under the pointer, and the chosen row of an open one. */
+[data-qcms-theme-scope]
+  button[data-rac][aria-haspopup]:is(:hover, [data-hovered]):not([data-invalid], [data-disabled]) {
+  border-color: var(--color-focus-ring);
+}
+
+[data-qcms-theme-scope]
+  :is([role="option"], [role="menuitem"])[data-rac][data-selected]:not([data-disabled]) {
+  color: var(--color-focus-ring);
+}
+
+/* A link is not a fill either. React-aria renders one without an address as a span. */
+[data-qcms-theme-scope]
+  :is(a, [role="link"])[data-rac]:not([data-current], [data-disabled]) {
+  color: var(--color-focus-ring);
+}
+
+/* Text the renderer draws in the brand colour has no role, state or shape to name, so
+   the utility class is all there is to match: the one such rule in this file. */
+[data-qcms-theme-scope] .text-\(--color-primary\):not([data-current], [data-disabled]) {
+  color: var(--color-focus-ring);
+}
+
+/* The description is rendered in a `span`, so its bottom margin needs a block box. */
+[data-qcms-theme-scope] :is([role="dialog"], [role="alertdialog"]) [slot="description"] {
+  display: block;
+}
+
 /*
  * Steps the existing palette's edges up without changing any colour value, so no text pair moves and no 1.4.12
  * floor is reachable; the focus ring gains a pixel. An invalid control keeps its danger edge, which is meaning

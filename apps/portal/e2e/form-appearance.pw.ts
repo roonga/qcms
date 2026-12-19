@@ -272,8 +272,8 @@ test("a form with an appearance but no logo shows none, and names the form", asy
   const mark = page.getByTestId("brand-mark");
   await expect(mark).toBeVisible();
   await expect(mark.locator("img")).toHaveCount(0);
-  // A form that sets no brand name of its own keeps the deployment's, as before, and the
-  // header names the form after it (issue #1571).
+  // A form that sets no brand name of its own keeps the deployment's, and the header
+  // names the form after it.
   await expect(page.getByTestId("brand-name")).toHaveText(HARNESS_BRAND_NAME);
   await expect(page.getByTestId("form-name")).toHaveText(FORM_HEADING);
 });
@@ -347,7 +347,7 @@ test("the completion page keeps the form's appearance", async ({ page }) => {
   await expectPalette(page, look.palettes["light"] ?? {}, "completion page");
 
   // The receipt page holds no session token, so its copy of the form carries the two
-  // names as well as the look (issue #1571).
+  // names as well as the look.
   await expect(page.getByTestId("brand-name")).toHaveText("Shelbourne Mutual");
   await expect(page.getByTestId("form-name")).toHaveText(FORM_HEADING);
   // The receipt names itself, so the header does not spend the page's only h1.
