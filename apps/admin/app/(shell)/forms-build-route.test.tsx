@@ -90,15 +90,8 @@ function offered(): boolean[] {
 }
 const wizardProps: Record<string, unknown>[] = [];
 
-let appearanceCookie: string | undefined;
 vi.mock("next/headers", () => ({
-  cookies: () =>
-    Promise.resolve({
-      get: (name: string) =>
-        name === "qcms-builder-appearance" && appearanceCookie !== undefined
-          ? { value: appearanceCookie }
-          : undefined,
-    }),
+  cookies: () => Promise.resolve({ get: () => undefined }),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => undefined }),
@@ -177,6 +170,8 @@ vi.mock("./forms/actions", () => ({
   heldCardAction: () => Promise.resolve({ status: "error", code: "", message: "" }),
   previewDraftAction: () => Promise.resolve({ status: "idle" }),
   saveAppearanceAction: () => Promise.resolve({ status: "saved" }),
+  uploadFormLogoAction: () =>
+    Promise.resolve({ status: "error", code: "INVALID_LOGO", message: "" }),
   deriveWorkspaceThemeAction: () =>
     Promise.resolve({ status: "error", code: "THEME_DERIVE_REFUSED", message: "" }),
   themePaletteAction: () =>
@@ -313,20 +308,6 @@ describe("who reaches the builder (X3, U1)", () => {
     const edits = builderProps[0]?.["edits"] as Record<string, unknown> | undefined;
     expect(typeof edits?.["apply"]).toBe("function");
     expect(typeof edits?.["readStored"]).toBe("function");
-    expect(builderProps[0]?.["appearancePane"]).toEqual({ setting: "open", secureCookies: false });
-  });
-
-  it("hands the builder the appearance column the author left closed", async () => {
-    appearanceCookie = "closed";
-    try {
-      await renderFormBuild();
-      expect(builderProps[0]?.["appearancePane"]).toEqual({
-        setting: "closed",
-        secureCookies: false,
-      });
-    } finally {
-      appearanceCookie = undefined;
-    }
   });
 
   it("answers 404 to a View forms holder, so no tool is reached", async () => {

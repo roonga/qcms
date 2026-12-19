@@ -113,7 +113,7 @@ describe("an area's rail", () => {
     );
     const rail = screen.getByTestId("qcms-rail");
     expect(rail.querySelector("form")).toBeNull();
-    expect(rail.querySelector("button")).toBeNull();
+    expect(rail.querySelector("button:not([data-testid='qcms-rail-expand'])")).toBeNull();
     expect(rail.querySelector("a:not([data-rail-item])")).toBeNull();
   });
 

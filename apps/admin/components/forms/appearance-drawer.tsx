@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { FieldHelp } from "@/components/help-tip";
 import { Alert, Dialog, Menu } from "@/components/kit";
 import { menuClasses } from "@/components/menu-slots";
-import { AssistIconButton } from "@/components/forms/assist-icon-button";
 import {
   DEFAULT_CORNERS,
   DEFAULT_DENSITY,
@@ -326,12 +325,35 @@ function ThemePicker({
   );
 }
 
-function CloseGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
-    </svg>
-  );
+function textSizeHelp(capped: number | null): string {
+  const bounds = t("appearance.textSize.bounds", { min: TEXT_SIZE_MIN, max: TEXT_SIZE_MAX });
+  if (capped === null) return bounds;
+  return `${bounds} ${t("appearance.textSize.cap", { scale: capped, cap: TEXT_SIZE_PRODUCT_CAP })}`;
+}
+
+function saveStatus(
+  state: SaveAppearanceState | undefined,
+  busy: boolean,
+): "failed" | "saving" | "saved" | "idle" {
+  if (state?.status === "error") return "failed";
+  if (busy) return "saving";
+  return state?.status === "saved" ? "saved" : "idle";
+}
+
+function withBrandName(base: Appearance, value: string): Appearance {
+  const next = { ...base, brandName: value };
+  if (value.trim() !== "") return next;
+  return Object.fromEntries(
+    Object.entries(next).filter(([key]) => key !== "brandName"),
+  ) as Appearance;
+}
+
+function editBase(
+  appearance: Appearance | null,
+  defaultLook: ThemeOption | undefined,
+): Appearance | null {
+  if (appearance !== null) return appearance;
+  return defaultLook === undefined ? null : appearanceFromTheme(defaultLook, null);
 }
 
 /** The way back to the default, which asks first. */
@@ -370,7 +392,6 @@ export function AppearanceDrawer({
   deriveEnabled,
   dirty,
   autoFocus = true,
-  closeOnSave = true,
   handedOffAddress,
   handedOffThemeName,
   onAddressTaken,
@@ -381,7 +402,6 @@ export function AppearanceDrawer({
   onUploadLogo,
   onCreateTheme,
   onPreview,
-  onRevert,
   onSave,
   onClose,
   previewMode,
@@ -399,8 +419,6 @@ export function AppearanceDrawer({
   readonly dirty: boolean;
   /** Off where the editor is on screen from the first paint, which must not take the focus. */
   readonly autoFocus?: boolean;
-  /** An overlay is finished with by Done; a column beside the preview stays. */
-  readonly closeOnSave?: boolean;
   /** The address a confirmed `theme.derive` card collected, which only the person typed. */
   readonly handedOffAddress: { readonly url: string; readonly nonce: number } | undefined;
   /** The theme name a confirmed `theme.save` card named. */
@@ -420,8 +438,6 @@ export function AppearanceDrawer({
     sourceHost: string | null,
   ) => Promise<CreateThemeState>;
   readonly onPreview: (next: Appearance | null) => void;
-  /** Drops every unsaved change and shows the stored look again. */
-  readonly onRevert: () => void;
   readonly onSave: (next: Appearance | null) => Promise<SaveAppearanceState>;
   readonly onClose: () => void;
   readonly previewMode?: "light" | "dark" | undefined;
@@ -472,8 +488,7 @@ export function AppearanceDrawer({
   };
 
   const edit = (patch: Partial<Appearance>): void => {
-    const base =
-      appearance ?? (defaultLook === undefined ? null : appearanceFromTheme(defaultLook, null));
+    const base = editBase(appearance, defaultLook);
     if (base === null) return;
     if (appearance === null) setEdited(true);
     change({ ...base, ...patch });
@@ -518,14 +533,7 @@ export function AppearanceDrawer({
     };
   }, [appearance, dirty, locked, ready, round]);
 
-  const footStatus =
-    state?.status === "error"
-      ? "failed"
-      : pending || (dirty && ready)
-        ? "saving"
-        : state?.status === "saved"
-          ? "saved"
-          : "idle";
+  const footStatus = saveStatus(state, pending || (dirty && ready));
 
   return (
     <aside
@@ -646,14 +654,10 @@ export function AppearanceDrawer({
               {...(reason === undefined ? {} : { "aria-describedby": reason })}
               value={appearance?.brandName ?? ""}
               onChange={(event) => {
-                const base =
-                  appearance ??
-                  (defaultLook === undefined ? null : appearanceFromTheme(defaultLook, null));
+                const base = editBase(appearance, defaultLook);
                 if (base === null) return;
-                const { brandName: _unset, ...rest } = base;
                 if (appearance === null) setEdited(true);
-                const value = event.target.value;
-                change(value.trim() === "" ? rest : { ...rest, brandName: value });
+                change(withBrandName(base, event.target.value));
               }}
             />
           </div>
@@ -674,106 +678,100 @@ export function AppearanceDrawer({
         </div>
 
         <div className="qcms-adrawer__field">
-          <FieldHelp
-            label={t("appearance.textSize")}
-            help={[
-              t("appearance.textSize.bounds", { min: TEXT_SIZE_MIN, max: TEXT_SIZE_MAX }),
-              capped === null
-                ? ""
-                : t("appearance.textSize.cap", { scale: capped, cap: TEXT_SIZE_PRODUCT_CAP }),
-            ]
-              .join(" ")
-              .trim()}
-          >
+          <FieldHelp label={t("appearance.textSize")} help={textSizeHelp(capped)}>
             <span className="qcms-adrawer__label" id={SIZE_LABEL_ID}>
               {t("appearance.textSize")}
             </span>
           </FieldHelp>
           <div className="qcms-adrawer__sizerow">
-          <div className="qcms-segments" role="group" aria-label={t("appearance.textSize.presets")}>
-            {TEXT_SIZE_PRESETS.map((preset) => (
-              <button
-                key={preset.key}
-                type="button"
-                className="qcms-segment"
-                aria-pressed={!custom && mark === preset.key}
-                disabled={off}
-                {...(reason === undefined ? {} : { "aria-describedby": reason })}
-                onClick={() => {
-                  setCustomSize(false);
-                  applySize(presetSize(preset.key));
-                }}
-              >
-                {t(`appearance.textSize.${preset.key}` as MessageKey)}
-              </button>
-            ))}
-          </div>
-          <div id={SIZE_CUSTOM_ID} className="qcms-adrawer__custom">
-            {(
-              <>
-                <div className="qcms-adrawer__number">
-                  <button
-                    type="button"
-                    className="qcms-adrawer__step"
-                    aria-label={t("appearance.textSize.decrease")}
-                    disabled={off || !canStepTextSize(size, -1)}
-                    {...(reason === undefined ? {} : { "aria-describedby": reason })}
-                    onClick={() => {
-                      applySize(stepTextSize(size, -1));
-                    }}
-                  >
-                    <span aria-hidden="true">&minus;</span>
-                  </button>
-                  <input
-                    ref={sizeField}
-                    type="text"
-                    inputMode="numeric"
-                    className="qcms-adrawer__size"
-                    data-testid="qcms-appearance-text-size"
-                    aria-labelledby={SIZE_LABEL_ID}
-                    aria-invalid={entry.status === "ok" ? undefined : true}
-                    aria-describedby={describedBy(
-                      entry.status === "ok" ? SIZE_HINT_ID : SIZE_ERROR_ID,
-                      reason,
-                    )}
-                    disabled={off}
-                    value={typed ?? String(size)}
-                    onChange={(event) => {
-                      const raw = event.target.value;
-                      setTyped(raw);
-                      const read = readTextSize(raw);
-                      if (read.status === "ok") applySize(read.px);
-                    }}
-                    onBlur={() => {
-                      setTyped(undefined);
-                    }}
-                  />
-                  <span className="qcms-adrawer__unit">{t("appearance.textSize.unit")}</span>
-                  <button
-                    type="button"
-                    className="qcms-adrawer__step"
-                    aria-label={t("appearance.textSize.increase")}
-                    disabled={off || !canStepTextSize(size, 1)}
-                    {...(reason === undefined ? {} : { "aria-describedby": reason })}
-                    onClick={() => {
-                      applySize(stepTextSize(size, 1));
-                    }}
-                  >
-                    <span aria-hidden="true">+</span>
-                  </button>
-                </div>
-                {entry.status === "ok" ? (
-                  <p className="sr-only" id={SIZE_HINT_ID}>
-                    {t("appearance.textSize.bounds", { min: TEXT_SIZE_MIN, max: TEXT_SIZE_MAX })}
-                  </p>
-                ) : (
-                  <p id={SIZE_ERROR_ID} className="qcms-adrawer__error" role="alert">
-                    {t(SIZE_ERRORS[entry.status])}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
+            <div
+              className="qcms-segments"
+              role="group"
+              aria-label={t("appearance.textSize.presets")}
+            >
+              {TEXT_SIZE_PRESETS.map((preset) => (
+                <button
+                  key={preset.key}
+                  type="button"
+                  className="qcms-segment"
+                  aria-pressed={!custom && mark === preset.key}
+                  disabled={off}
+                  {...(reason === undefined ? {} : { "aria-describedby": reason })}
+                  onClick={() => {
+                    setCustomSize(false);
+                    applySize(presetSize(preset.key));
+                  }}
+                >
+                  {t(`appearance.textSize.${preset.key}` as MessageKey)}
+                </button>
+              ))}
+            </div>
+            <div id={SIZE_CUSTOM_ID} className="qcms-adrawer__custom">
+              {
+                <>
+                  <div className="qcms-adrawer__number">
+                    <button
+                      type="button"
+                      className="qcms-adrawer__step"
+                      aria-label={t("appearance.textSize.decrease")}
+                      disabled={off || !canStepTextSize(size, -1)}
+                      {...(reason === undefined ? {} : { "aria-describedby": reason })}
+                      onClick={() => {
+                        applySize(stepTextSize(size, -1));
+                      }}
+                    >
+                      <span aria-hidden="true">&minus;</span>
+                    </button>
+                    <input
+                      ref={sizeField}
+                      type="text"
+                      inputMode="numeric"
+                      className="qcms-adrawer__size"
+                      data-testid="qcms-appearance-text-size"
+                      aria-labelledby={SIZE_LABEL_ID}
+                      aria-invalid={entry.status === "ok" ? undefined : true}
+                      aria-describedby={describedBy(
+                        entry.status === "ok" ? SIZE_HINT_ID : SIZE_ERROR_ID,
+                        reason,
+                      )}
+                      disabled={off}
+                      value={typed ?? String(size)}
+                      onChange={(event) => {
+                        const raw = event.target.value;
+                        setTyped(raw);
+                        const read = readTextSize(raw);
+                        if (read.status === "ok") applySize(read.px);
+                      }}
+                      onBlur={() => {
+                        setTyped(undefined);
+                      }}
+                    />
+                    <span className="qcms-adrawer__unit">{t("appearance.textSize.unit")}</span>
+                    <button
+                      type="button"
+                      className="qcms-adrawer__step"
+                      aria-label={t("appearance.textSize.increase")}
+                      disabled={off || !canStepTextSize(size, 1)}
+                      {...(reason === undefined ? {} : { "aria-describedby": reason })}
+                      onClick={() => {
+                        applySize(stepTextSize(size, 1));
+                      }}
+                    >
+                      <span aria-hidden="true">+</span>
+                    </button>
+                  </div>
+                  {entry.status === "ok" ? (
+                    <p className="sr-only" id={SIZE_HINT_ID}>
+                      {t("appearance.textSize.bounds", { min: TEXT_SIZE_MIN, max: TEXT_SIZE_MAX })}
+                    </p>
+                  ) : (
+                    <p id={SIZE_ERROR_ID} className="qcms-adrawer__error" role="alert">
+                      {t(SIZE_ERRORS[entry.status])}
+                    </p>
+                  )}
+                </>
+              }
+            </div>
           </div>
         </div>
 
@@ -824,10 +822,7 @@ export function AppearanceDrawer({
           onTaken={onAddressTaken}
           onNameTaken={onThemeNameTaken}
           canSave={appearance !== null}
-          current={
-            appearance ??
-            (defaultLook === undefined ? null : appearanceFromTheme(defaultLook, null))
-          }
+          current={editBase(appearance, defaultLook)}
           onDerive={onDerive}
           onPalette={onPalette}
           onUploadLogo={onUploadLogo}

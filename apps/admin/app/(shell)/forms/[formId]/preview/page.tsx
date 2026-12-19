@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -10,11 +9,10 @@ import { builderHrefFor } from "@/lib/server/builder-entry";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
-import { APPEARANCE_PANE_COOKIE, parseAppearancePane } from "@/lib/forms/appearance-pane";
 import { builderFormName, mayBuildForm } from "@/lib/forms/build-access";
 import { themeDeriveEnabled } from "@/lib/server/agent";
 import { faceOptions, shippedThemeOptions } from "@/lib/server/appearance-options";
-import { previewPortalBrand, previewPortalTheme, secureCookies } from "@/lib/server/config";
+import { previewPortalBrand, previewPortalTheme } from "@/lib/server/config";
 import { listWorkspaceThemes, themeOption } from "@/lib/server/themes";
 import { getForm } from "@/lib/server/forms";
 import { requireAdminSession } from "@/lib/server/session";
@@ -29,6 +27,9 @@ import {
 } from "../../actions";
 
 import "../build/preview-fonts.css";
+
+/** Narrower than this the Theme column and a usable preview do not fit side by side (46rem). */
+const EDITOR_PREVIEW_MIN_BOX = 736;
 
 export async function generateMetadata({
   params,
@@ -61,12 +62,6 @@ export default async function FormPreviewPage({
     ...shippedThemeOptions(),
     ...(saved?.ok === true ? saved.data.themes.map(themeOption) : []),
   ];
-  const pane = themed
-    ? {
-        setting: parseAppearancePane((await cookies()).get(APPEARANCE_PANE_COOKIE)?.value),
-        secureCookies: secureCookies(),
-      }
-    : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,15 +71,16 @@ export default async function FormPreviewPage({
         section="preview"
         form={form}
       />
-      {form.draft === null ? (
+      {form.draft === null && (
         <p className="text-sm text-(--color-text-muted)">{t("forms.preview.noSteps")}</p>
-      ) : themed && pane !== undefined ? (
+      )}
+      {form.draft !== null && themed && (
         <div className="qcms-editor-preview" data-testid="qcms-editor-preview">
           <BuilderPreview
             formId={form.formId}
             formName={builderFormName(form)}
+            collapseBelow={EDITOR_PREVIEW_MIN_BOX}
             draft={form.draft}
-            appearancePane={pane}
             source={{
               draft: form.draft,
               preview: previewDraftAction.bind(null, form.formId),
@@ -103,7 +99,8 @@ export default async function FormPreviewPage({
             }}
           />
         </div>
-      ) : (
+      )}
+      {form.draft !== null && !themed && (
         <DraftPreview
           draft={form.draft}
           preview={previewDraftAction.bind(null, form.formId)}

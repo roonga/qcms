@@ -79,12 +79,13 @@ test("dresses it in the drawer, publishes through the wizard and hands back to t
   await expect(surface(page).getByText(TEXT_LABEL)).toBeVisible({ timeout: 30_000 });
 
   await expect(drawer(page), "the editor is open by default at this width").toBeVisible();
-  await drawer(page).getByLabel("Theme", { exact: true }).selectOption({ label: "Plum" });
+  await drawer(page)
+    .getByRole("button", { name: /^Theme: / })
+    .click();
+  await page.getByRole("menuitemradio", { name: "Plum" }).click();
   await drawer(page).getByRole("button", { name: "Large", exact: true }).click();
-  await drawer(page).getByRole("button", { name: "Custom", exact: true }).click();
   await expect(page.getByTestId("qcms-appearance-text-size")).toHaveValue(String(TEXT_BASE_PX));
-  await page.getByTestId("qcms-appearance-done").click();
-  await expect(page.getByText("Appearance saved to the draft.")).toBeVisible();
+  await expect(page.getByTestId("qcms-appearance-status")).toHaveText("Saved to the draft.");
 
   // The builder's own Publish, which is the wizard with a hand-back to this screen.
   await Promise.all([
