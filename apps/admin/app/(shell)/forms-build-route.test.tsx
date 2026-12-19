@@ -90,6 +90,16 @@ function offered(): boolean[] {
 }
 const wizardProps: Record<string, unknown>[] = [];
 
+let appearanceCookie: string | undefined;
+vi.mock("next/headers", () => ({
+  cookies: () =>
+    Promise.resolve({
+      get: (name: string) =>
+        name === "qcms-builder-appearance" && appearanceCookie !== undefined
+          ? { value: appearanceCookie }
+          : undefined,
+    }),
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => undefined }),
   notFound: () => {
@@ -302,6 +312,20 @@ describe("who reaches the builder (X3, U1)", () => {
     const edits = builderProps[0]?.["edits"] as Record<string, unknown> | undefined;
     expect(typeof edits?.["apply"]).toBe("function");
     expect(typeof edits?.["readStored"]).toBe("function");
+    expect(builderProps[0]?.["appearancePane"]).toEqual({ setting: "open", secureCookies: false });
+  });
+
+  it("hands the builder the appearance column the author left closed", async () => {
+    appearanceCookie = "closed";
+    try {
+      await renderFormBuild();
+      expect(builderProps[0]?.["appearancePane"]).toEqual({
+        setting: "closed",
+        secureCookies: false,
+      });
+    } finally {
+      appearanceCookie = undefined;
+    }
   });
 
   it("answers 404 to a View forms holder, so no tool is reached", async () => {
