@@ -53,8 +53,13 @@ function rows(page: Page): Locator {
   return page.getByTestId("qcms-builder-held-row");
 }
 
-function bar(page: Page): Locator {
-  return page.getByTestId("qcms-builder-savebar");
+function heldCard(page: Page): Locator {
+  return page.getByTestId("qcms-builder-held");
+}
+
+/** An action card the conversation put up, which the held proposal's own card is not. */
+function actionCard(page: Page): Locator {
+  return card(page).and(page.locator(":not(.qcms-builder-held)"));
 }
 
 function markers(page: Page): Locator {
@@ -95,7 +100,7 @@ test.beforeAll(async () => {
 });
 
 /* One test, because the hold lives in this tab's storage: a fresh page would start without it. */
-test("holds three questions with no card, asks before leaving, then saves them through one card", async ({
+test("holds three questions on one card, asks before leaving, then saves them", async ({
   page,
   context,
 }) => {
@@ -109,19 +114,20 @@ test("holds three questions with no card, asks before leaving, then saves them t
 
   await say(page, `#qcms-fake:builder-held three questions #qcms-fake-new:${word}`);
   await expect(rows(page)).toHaveCount(3, { timeout: 60_000 });
-  await expect(card(page)).toHaveCount(0);
-  await expect(bar(page)).toContainText(
-    "3 proposed questions are not in the question library yet.",
+  await expect(actionCard(page)).toHaveCount(0);
+  await expect(heldCard(page)).toContainText(t("builder.held.card.note"));
+  await expect(heldCard(page)).toContainText(
+    "Add 3 questions to the question library and place them",
   );
   await expect(markers(page)).toHaveCount(3, { timeout: 30_000 });
   await expect(markers(page).first()).toContainText(t("builder.held.badge"));
   expect(await libraryHas(page, `q_fake_new_${word}_1`), "nothing is in the library").toBe(false);
-  await axeInEveryMode(page, "the proposed list, the save bar and the markers");
+  await axeInEveryMode(page, "the held card and the markers");
 
   // Asking again replaces the hold: the preview follows and still nothing is saved.
   await say(page, "#qcms-fake:builder-held three again, reword the first");
   await expect(rows(page).first()).toContainText("Reworded by the assistant", { timeout: 60_000 });
-  await expect(card(page)).toHaveCount(0);
+  await expect(actionCard(page)).toHaveCount(0);
   expect(await libraryHas(page, `q_fake_new_${word}_1`)).toBe(false);
 
   // The hold lives in this tab: a reload keeps it and a second tab never sees it.
@@ -132,7 +138,7 @@ test("holds three questions with no card, asks before leaving, then saves them t
   await other.goto(build);
   await waitForHydration(other);
   await expect(other.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 60_000 });
-  await expect(other.getByTestId("qcms-builder-savebar")).toHaveCount(0);
+  await expect(other.getByTestId("qcms-builder-held")).toHaveCount(0);
   await other.close();
 
   await page.getByTestId("qcms-builder-publish").click();
@@ -144,13 +150,16 @@ test("holds three questions with no card, asks before leaving, then saves them t
   await expect(heldDialog(page)).toHaveCount(0);
   expect(page.url()).toContain(build);
 
-  await page.getByRole("link", { name: t("shell.mode.builder.exit") }).click();
+  const editByHand = page
+    .getByTestId("qcms-form-mode-switch")
+    .getByRole("link", { name: t("forms.mode.hand") });
+  await editByHand.click();
   await expect(heldDialog(page)).toContainText(t("builder.held.leave.body"));
   await page.keyboard.press("Escape");
   await expect(heldDialog(page)).toHaveCount(0);
   expect(page.url()).toContain(build);
 
-  await page.getByTestId("qcms-builder-edit-by-hand").click();
+  await editByHand.click();
   await expect(heldDialog(page)).toContainText(t("builder.held.leave.body"));
   await axeInEveryMode(page, "the leave question");
   await Promise.all([
@@ -174,28 +183,19 @@ test("holds three questions with no card, asks before leaving, then saves them t
   await waitForHydration(page);
   await expect(rows(page)).toHaveCount(3);
 
-  const save = bar(page).getByRole("button", { name: "Save 3 questions to the library" });
-
-  // Cancel on the card leaves the hold and the preview as they were.
-  await save.click();
+  // Review opens the API's own card for the same steps; confirming there saves all three.
+  await heldCard(page).getByTestId("qcms-builder-held-review").click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Save 3 questions to the question library", {
+  await expect(dialog).toContainText("Add 3 questions to the question library", {
     timeout: 30_000,
   });
   await axeInEveryMode(page, "the save card");
-  await toReview(dialog);
-  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.keyboard.press("Escape");
-  await expect(rows(page)).toHaveCount(3);
   expect(await libraryHas(page, `q_fake_new_${word}_1`)).toBe(false);
-
-  await save.click();
-  await expect(dialog).toContainText("Save 3 questions", { timeout: 30_000 });
   await toReview(dialog);
   await dialog.getByRole("button", { name: /^Confirm/u }).click();
   await expect(dialog).toContainText("Done", { timeout: 60_000 });
   await page.keyboard.press("Escape");
-  await expect(bar(page)).toHaveCount(0, { timeout: 60_000 });
+  await expect(heldCard(page)).toHaveCount(0, { timeout: 60_000 });
   await expect(page.locator("[data-testid='qcms-builder-edit'][data-state='applied']")).toHaveCount(
     3,
     { timeout: 60_000 },
@@ -214,7 +214,10 @@ test("holds three questions with no card, asks before leaving, then saves them t
   await expect(last).toHaveAttribute("data-state", "undone", { timeout: 30_000 });
 });
 
-test("Discard all takes a fresh hold away and leaves nothing behind", async ({ page, context }) => {
+test("Cancel on the held card takes a fresh hold away and leaves nothing behind", async ({
+  page,
+  context,
+}) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -224,11 +227,11 @@ test("Discard all takes a fresh hold away and leaves nothing behind", async ({ p
   const other = `gn${RUN.slice(-5)}`;
   await say(page, `#qcms-fake:builder-held two more #qcms-fake-new:${other}`);
   await expect(rows(page)).toHaveCount(2, { timeout: 60_000 });
-  await bar(page)
-    .getByRole("button", { name: t("builder.held.discardAll") })
+  await heldCard(page)
+    .getByRole("button", { name: t("agent.card.cancel") })
     .click();
   await expect(rows(page)).toHaveCount(0);
-  await expect(bar(page)).toHaveCount(0);
+  await expect(heldCard(page)).toHaveCount(0);
   await expect(markers(page)).toHaveCount(0);
   expect(await libraryHas(page, `q_fake_new_${other}_1`)).toBe(false);
 });
