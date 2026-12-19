@@ -894,6 +894,14 @@ pnpm ci:durations api-e2e --runs 30              # a wider window
 
 Three things to know before reading its output. It measures the **job**, `started_at` to `completed_at`, not the workflow run, which on a single runner includes queue time behind other jobs and answers a different question. The name is matched exactly, so a matrix job needs its suffix (`browser-e2e (shard 1/5)`, not `browser-e2e`) and a rename produces an empty result rather than figures quietly blended across two differently-scoped jobs - which is why an empty result prints the job names it did see. And `--prefix` measures a **set** of jobs as one wait, spanning the earliest start to the latest completion and dropping any run where a member did not succeed: that is the only honest figure for a shard matrix, and it is why `pnpm ci:durations browser-e2e` on its own now reports a few seconds rather than the browser suite - that job is the aggregate that publishes the required context (issue #1192). **Refreshing the number in `CONTRIBUTING.md` means running this and pasting what it prints**, sample count and dates included.
 
+**`pnpm ci:wait <sha>` waits for CI on a commit and exits on the verdict** (issue #1028). It blocks on the four contexts the `protect-main` ruleset requires (`verify`, `api-e2e`, `browser-e2e`, `full-stack-e2e`, named once in `scripts/ci-wait.mjs`), takes the newest run of each so a re-run supersedes the one it replaced, and prints a line as each context changes state. The exit codes follow `pnpm verify:browser:wait`, so one blocking call per slice is the whole wait:
+
+- `0`: every required context passed (`success`, `neutral` or `skipped`, as the ruleset reads them).
+- `1`: a required context concluded anything else. Its line names the conclusion and the run URL.
+- `75`: the slice (`--slice`, default 540 s) ended with a context still running. Call it again.
+- `76`: nothing is running, yet a required context has no run on the commit at all. That is neither a pass nor a fail: read the workflow triggers.
+- `2`: the `gh` call failed, for example on a commit GitHub has not seen.
+
 **`pnpm vendor:cite` reprints every better-auth citation against the installed package** (issue #864). This repository justifies security properties by citing better-auth's compiled source at a `file:line`, and `check:vendor-pin` can only check the version digit beside the package name - not that the line is still the line. This prints each cited line with two lines of context either side, resolved against the package that ships the path (`@better-auth/core` ships about a third of what is cited here, and reading those under `better-auth` is how issue #857 landed a citation a line out):
 
 ```sh

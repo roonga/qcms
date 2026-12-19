@@ -55,6 +55,7 @@
     "png:preview": "node scripts/png-preview.mjs",
     "sql:capture": "node scripts/sql-capture.mjs",
     "ci:durations": "node scripts/ci-job-durations.mjs",
+    "ci:wait": "node scripts/ci-wait.mjs",
     "test": "node scripts/run-test-suites.mjs",
     "test:tooling": "vitest run --project tooling",
     "test:tooling:no-build": "vitest run --project tooling --exclude \"**/node_modules/**\" --exclude \"**/sql-capture.test.ts\" --exclude \"**/check-bff-config-guards.test.ts\" --exclude \"**/builder-facts-schema.test.ts\"",
