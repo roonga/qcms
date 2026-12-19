@@ -126,13 +126,11 @@ function spaced(text: string | undefined): string {
   return (text ?? "").replaceAll(/\s+/g, " ").trim();
 }
 
-/**
- * Whether the card's quote would say the reply over again, word for word. A reply that says more
- * than the quote does, before it or after a cut, is not a repeat.
- */
+/** Whether the reply above the card already says what the quote would, cut or whole. */
 export function quoteRepeatsReply(reply: string, reason: string, max: number): boolean {
   const quoted = spaced(plainQuote(reason, max));
-  return quoted !== "" && quoted === spaced(plainQuote(reply, Number.POSITIVE_INFINITY));
+  const said = quoted.endsWith(ELLIPSIS) ? quoted.slice(0, -ELLIPSIS.length).trim() : quoted;
+  return said !== "" && spaced(plainQuote(reply, Number.POSITIVE_INFINITY)).includes(said);
 }
 
 /** The reason as a card may quote it, or `undefined` when there is nothing to quote. */

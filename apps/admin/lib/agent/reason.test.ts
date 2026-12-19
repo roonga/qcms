@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { plainQuote, REASON_CHARS } from "./reason.ts";
+import { plainQuote, quoteRepeatsReply, REASON_CHARS } from "./reason.ts";
 
 /* The quoted reason is model prose shown as plain text, never as markup (SEC-17 §8d). */
 
@@ -102,5 +102,23 @@ describe("the card's quoted reason", () => {
       "Everyone who opens the form answers version 1 from then on, for real.",
     ].join("\n\n");
     expect(plainQuote(text, REASON_CHARS)).toBe(text.replaceAll("\n\n", "\n"));
+  });
+});
+
+describe("whether the reply already says the reason", () => {
+  const why = "The plan creates all six questions new.";
+
+  it("counts a reply that says more around the reason as saying it", () => {
+    expect(quoteRepeatsReply(`I'm checking the library.\n\n${why}`, why, REASON_CHARS)).toBe(true);
+    expect(quoteRepeatsReply(why, why, REASON_CHARS)).toBe(true);
+  });
+
+  it("counts a cut quote by the words before the cut", () => {
+    const long = `${why} ${"Each one is checked before it is saved. ".repeat(20)}`;
+    expect(quoteRepeatsReply(`Read first.\n\n${long}`, long, 120)).toBe(true);
+  });
+
+  it("does not count a reply that never says it", () => {
+    expect(quoteRepeatsReply("I read the form first.", why, REASON_CHARS)).toBe(false);
   });
 });

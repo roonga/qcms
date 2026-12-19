@@ -84,6 +84,20 @@ function quoted(): string | undefined {
   return document.querySelector(".qcms-acard__reason q")?.textContent ?? undefined;
 }
 
+/** The card's own quote, read from the review dialog: the card itself leaves it to the reply. */
+async function reviewed(): Promise<string | undefined> {
+  const open = screen.getAllByTestId("qcms-acard-open").at(-1);
+  if (open === undefined) throw new Error("no card to review");
+  fireEvent.click(open);
+  const dialog = await screen.findByRole("dialog");
+  const text = dialog.querySelector(".qcms-acard__reason q")?.textContent ?? undefined;
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  await vi.waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  return text;
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -112,19 +126,22 @@ describe("the reason a card quotes", () => {
     );
   }
 
-  it("quotes the sentence the turn that proposed it wrote", async () => {
+  it("leaves the reason to the reply above the card, and quotes it in the review", async () => {
     mount([proposing(WHY, PLAN)]);
     say("give me a link");
     await vi.waitFor(() => {
-      expect(quoted()).toBe(WHY);
+      expect(screen.getAllByRole("button", { name: t("agent.card.confirm") }).length).toBe(1);
     });
+    expect(screen.getByTestId("qcms-assistant-turns").textContent).toContain(WHY);
+    expect(quoted()).toBeUndefined();
+    expect(await reviewed()).toBe(WHY);
   });
 
   it("keeps that sentence when a later turn proposes no card of its own", async () => {
     mount([proposing(WHY, PLAN), frame("text", { delta: LATER })]);
     say("give me a link");
     await vi.waitFor(() => {
-      expect(quoted()).toBe(WHY);
+      expect(screen.getAllByRole("button", { name: t("agent.card.confirm") }).length).toBe(1);
     });
 
     say("did that go through?");
@@ -134,7 +151,7 @@ describe("the reason a card quotes", () => {
 
     // The card is the same card, so it still says why it is there.
     expect(screen.getAllByRole("button", { name: t("agent.card.confirm") }).length).toBe(1);
-    expect(quoted()).toBe(WHY);
+    expect(await reviewed()).toBe(WHY);
   });
 
   it("takes the new turn's sentence when that turn does propose a card", async () => {
@@ -142,12 +159,16 @@ describe("the reason a card quotes", () => {
     mount([proposing(WHY, PLAN), proposing(LATER, second)]);
     say("give me a link");
     await vi.waitFor(() => {
-      expect(quoted()).toBe(WHY);
+      expect(screen.getAllByRole("button", { name: t("agent.card.confirm") }).length).toBe(1);
     });
+    expect(await reviewed()).toBe(WHY);
 
     say("make it two");
     await vi.waitFor(() => {
-      expect(quoted()).toBe(LATER);
+      expect(screen.getByTestId("qcms-assistant-turns").textContent).toContain(LATER);
+    });
+    await vi.waitFor(async () => {
+      expect(await reviewed()).toBe(LATER);
     });
   });
 
