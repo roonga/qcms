@@ -1729,6 +1729,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   justify-content: center;
   min-block-size: var(--admin-control-h);
   padding-inline: var(--admin-control-pad-x);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background-color: var(--color-primary);
   color: var(--color-primary-foreground);
