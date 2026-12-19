@@ -3,12 +3,43 @@ import type { ReactNode } from "react";
 import { AppearanceControls } from "@/components/appearance-controls";
 import { BrandMark } from "@/components/brand-mark";
 import { RailFold, SideRail, type RailNavigation } from "@/components/step-rail";
-import { progressText, type StepProgress } from "@/lib/page-title";
-import type { ApiProgressMode, ApiRailStep } from "@/lib/server/api";
+import { progressText, viewProgress, type StepProgress } from "@/lib/page-title";
+import { rosterMap } from "@/lib/rosters";
+import type { ApiProgressMode, ApiRailStep, StepResponse } from "@/lib/server/api";
 
 export interface StepRailProps extends RailNavigation {
   readonly mode: ApiProgressMode;
   readonly steps: readonly ApiRailStep[];
+}
+
+/** What the shell draws around a flow step: the indicator and the rail. */
+export interface ShellChrome {
+  readonly progress: StepProgress;
+  readonly rail: StepRailProps;
+}
+
+export function stepChrome(
+  step: StepResponse,
+  rosters: Readonly<Record<string, readonly string[]>>,
+  navigation: RailNavigation,
+): ShellChrome {
+  return {
+    progress: viewProgress(step, rosters),
+    rail: { ...navigation, mode: step.progressMode, steps: step.steps },
+  };
+}
+
+/** The chrome for the server's step, which the no-JS page and the first client render share. */
+export function initialChrome(
+  step: StepResponse,
+  sessionId: string,
+  basePath: string,
+): ShellChrome {
+  return stepChrome(step, rosterMap(step.rosters), { stepHref: stepHref(basePath, sessionId) });
+}
+
+export function stepHref(basePath: string, sessionId: string): string {
+  return `${basePath}/s/${encodeURIComponent(sessionId)}`;
 }
 
 export function PortalShell({

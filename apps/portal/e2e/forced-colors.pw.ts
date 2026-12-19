@@ -6,7 +6,7 @@ import { MODE_COOKIE } from "../lib/appearance.js";
 import { readFixtures } from "./support/fixtures.js";
 import { expect, test } from "./support/gates.js";
 import { PORTAL_PORT } from "./support/harness-config.js";
-import { waitForHydration } from "./support/hydration.js";
+import { openAppearance } from "./support/appearance.js";
 import {
   KS,
   answerNumber,
@@ -173,16 +173,6 @@ async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
   });
   expect(results.violations, `axe violations at "${label}": ${summary}`).toEqual([]);
   expect(results.passes.length, `axe ran no rules at "${label}"`).toBeGreaterThan(0);
-}
-
-async function openAppearance(page: Page): Promise<void> {
-  await waitForHydration(page);
-  const disclosure = page.getByTestId("appearance");
-  if (!(await disclosure.evaluate((element) => (element as HTMLDetailsElement).open))) {
-    await page.locator('[data-testid="appearance"] > summary').click();
-  }
-  await expect(disclosure).toHaveJSProperty("open", true);
-  await expect(page.getByTestId("appearance-mode")).toBeVisible();
 }
 
 async function walkToAnsweredStepTwo(page: Page, slug: string): Promise<void> {
