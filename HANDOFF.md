@@ -31,7 +31,7 @@ out of room. Nothing below needs a decision to continue; the open questions at t
   the `qcms-builder-appearance` cookie, read on the build route. Selects sized like the other
   controls, selected segments filled (outlined in high contrast, Highlight in forced colours),
   32px close target, status line and Discard beside Done, address row layout.
-- Preview: short toolbar labels shown while the preview is at least 46rem wide, a dashed (not
+- Preview: short toolbar labels shown while the preview is at least 72rem wide, a dashed (not
   faded) disabled icon, the size readout in the body face, a more-below hint, and no stray
   proposed marker (`undrawn` in `layout-collector.ts` now also filters `outlineOf`).
 - Builder cards carry the environment (`useAssistant().environment`).

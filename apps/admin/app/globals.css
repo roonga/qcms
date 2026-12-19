@@ -888,7 +888,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   gap: var(--space-1-5);
   padding-inline: var(--space-2);
 }
-@container qcms-preview-main (width < 46rem) {
+@container qcms-preview-main (width < 72rem) {
   .qcms-builder-preview__control--icon:has(.qcms-builder-preview__control-text) {
     padding-inline: 0;
   }
