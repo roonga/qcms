@@ -75,14 +75,10 @@ describe.skipIf(process.platform === "win32")("verify:detached and verify:wait",
 });
 
 describe("runnerScript", () => {
-  it("quotes paths and renames the rc into place", () => {
-    const script = runnerScript({
-      command: "pnpm verify",
-      log: "/tmp/a b/log",
-      rc: "/tmp/it's/rc",
-    });
-    expect(script).toContain("(pnpm verify) > '/tmp/a b/log' 2>&1");
-    expect(script).toContain("mv '/tmp/it'\\''s/rc.tmp' '/tmp/it'\\''s/rc'");
+  it("takes the log and rc as positional arguments and renames the rc into place", () => {
+    const script = runnerScript("pnpm verify");
+    expect(script).toContain('(pnpm verify) > "$1" 2>&1');
+    expect(script).toContain('mv "$2.tmp" "$2"');
   });
 
   it("refuses native Windows", () => {

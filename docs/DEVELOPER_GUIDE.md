@@ -910,6 +910,9 @@ Three things to know before reading its output. It measures the **job**, `starte
 - `75`: the slice (`--slice`, default 540 s) ended with a context still running. Call it again.
 - `76`: no check run on the commit is still running, yet a required context has no run at all. A context such as `browser-e2e`, created only when its shards finish, counts as running while they do. That is neither a pass nor a fail: read the workflow triggers.
 - `2`: the `gh` call failed, for example on a commit GitHub has not seen.
+- `64`: a usage error: no commit named, a second commit, a bad `--slice` or `--poll`, an unknown option, or a ref that is not a commit in this checkout.
+
+A cancelled newest run is read as pending while any run on the commit is still in flight, because a body edit or reopen cancels the old `verify` before its replacement starts; with nothing in flight it is a failure and exits `1`.
 
 **`pnpm vendor:cite` reprints every better-auth citation against the installed package** (issue #864). This repository justifies security properties by citing better-auth's compiled source at a `file:line`, and `check:vendor-pin` can only check the version digit beside the package name - not that the line is still the line. This prints each cited line with two lines of context either side, resolved against the package that ships the path (`@better-auth/core` ships about a third of what is cited here, and reading those under `better-auth` is how issue #857 landed a citation a line out):
 
@@ -1355,4 +1358,4 @@ After changing `.claude/skills/` or `.claude/agents/`, restart running sessions.
 
 ## Conventions the agents follow (so you can spot violations)
 
-One task per PR/branch (`feat/NNN-slug`), with small same-area issues and small chores batched · Conventional Commits with the task number · no force-push on any branch · agent lanes on seats 1 to 9, never seat 0 · no UI PR before the browser walkthrough has passed · **no AI attribution trailers in commit messages** · green-or-clean, where green means **`pnpm verify`** (one command, a superset of CI's unit job; `pnpm check:plan` instead for a fast-lane diff; the detached `pnpm verify:browser:detached` adds the Playwright suite for portal/admin/`@roonga/qcms-ui` work) · never merge red · discoveries become issues (`phase-4` for cut-line itches), never scope creep · docs named in a task update in the same change.
+One task per PR/branch (`feat/NNN-slug`), with small same-area issues and small chores batched · Conventional Commits with the task number · no force-push on any branch · agent lanes on seats 1 to 9, never seat 0 · no UI PR before the browser walkthrough has passed · **no AI attribution trailers in commit messages** · green-or-clean, where green means **`pnpm verify`** (one command, a superset of CI's unit job; `pnpm check:plan` instead for a fast-lane diff; `--repeat-each=10` runs of the changed Playwright specs for portal/admin/`@roonga/qcms-ui` work, with CI's browser shards as the full gate) · never merge red · discoveries become issues (`phase-4` for cut-line itches), never scope creep · docs named in a task update in the same change.

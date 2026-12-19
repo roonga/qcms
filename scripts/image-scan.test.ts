@@ -14,6 +14,7 @@ import {
   EXIT_BLOCKED,
   EXIT_OK,
   MAX_CELL_LENGTH,
+  RECORDED_RISK_IDS,
   findings,
   main,
   mergeFindings,
@@ -278,6 +279,12 @@ describe("the two axes are decoupled", () => {
     expect(ACCEPTED_IDS).toContain("CVE-2026-5450");
     expect(isAccepted("CVE-2026-5450")).toBe(true);
     expect(isAccepted("CVE-2099-00001")).toBe(false);
+  });
+
+  it("accepts every recorded-risk id and keeps them out of the base watch's named trigger", () => {
+    expect(RECORDED_RISK_IDS.length).toBeGreaterThan(0);
+    for (const id of RECORDED_RISK_IDS) expect(isAccepted(id)).toBe(true);
+    for (const id of RECORDED_RISK_IDS) expect(ACCEPTED_IDS).not.toContain(id);
   });
 
   it("summarises the image and keeps every finding in the counts", () => {

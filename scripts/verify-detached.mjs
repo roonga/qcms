@@ -31,16 +31,16 @@ export const RUN_FILES = { log: "verify-run.log", pid: "verify-run.pid", rc: "ve
 export const VERIFY_COMMAND = "pnpm verify";
 
 /**
+ * The log and rc paths reach the shell as positional arguments, never inside the script text.
  * The rc is renamed into place, so `readRc` sees either nothing or the whole verdict.
  *
- * @param {{ command: string; log: string; rc: string }} paths
+ * @param {string} command
  * @returns {string}
  */
-export function runnerScript({ command, log, rc }) {
-  const quote = (/** @type {string} */ value) => `'${value.replaceAll("'", "'\\''")}'`;
+export function runnerScript(command) {
   return (
-    `(${command}) > ${quote(log)} 2>&1; code=$?; ` +
-    `printf 'EXIT=%s\\n' "$code" > ${quote(`${rc}.tmp`)} && mv ${quote(`${rc}.tmp`)} ${quote(rc)}`
+    `(${command}) > "$1" 2>&1; code=$?; ` +
+    `printf 'EXIT=%s\\n' "$code" > "$2.tmp" && mv "$2.tmp" "$2"`
   );
 }
 
@@ -77,7 +77,7 @@ export function startVerify({
     pid: scratchPath({ directory, environment, name: RUN_FILES.pid, fresh: true }),
     rc: scratchPath({ directory, environment, name: RUN_FILES.rc, fresh: true }),
   };
-  const child = spawn("sh", ["-c", runnerScript({ command, log: paths.log, rc: paths.rc })], {
+  const child = spawn("sh", ["-c", runnerScript(command), "sh", paths.log, paths.rc], {
     cwd: directory,
     detached: true,
     env: environment,

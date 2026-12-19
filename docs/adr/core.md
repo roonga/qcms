@@ -12,8 +12,6 @@
 
 **Decision.** `FormDefinition` is the source of meaning. A pure compiler projects each published snapshot to A2UI documents. Storage and rendering consume those outputs and never redefine domain behavior.
 
-**Note - the stored format is the `@a2ra/core` node format at the pinned version (Code Owner, 2026-12-19, issue #1411).** Stored compiled documents are nested `{ type, props, children }` trees in the `@a2ra/core` node format, and `a2uiSpecVersion` stamps that package version. No alignment with the A2UI 1.0 wire format (flat component list, versioned message envelopes) is claimed. A later move to another shape is a new golden generation and never a rewrite of stored documents.
-
 **Note.** The compiler also emits one non-domain node per step (the ADR-12 honeypot decoy), and it also runs outside publish for the admin draft preview, whose output is not the ADR-18 audit copy.
 
 **Note - the compiler emits a template the renderer expands (ADR-42, Code Owner, 2026-09-29).** A repeating group's instance count is answer-dependent and `compileFormWith` is answer-blind, so the compiler cannot expand a group. It emits a **`RepeatGroup` template node** carrying the member controls once, and the renderer clones that template per live instance at render time and qualifies each cloned control's `name`. The stored compiled document is unaffected, which keeps ADR-18 exact: the bytes served are the bytes published, and expansion is a render-time transform on the precedent `withNativeSubmit` and `documentForVisible` already set. `RepeatGroup` is a qcms-owned node type rather than an `@a2ra/core` registry component, on the `HONEYPOT_NODE_TYPE` precedent this Note already records. Decided, not built: tasks 071 and 073.
@@ -279,6 +277,8 @@ _Consequence:_ the one golden scenario that pinned the old reading, `repeat-ever
 **Status:** implemented.
 
 **Decision.** The portal serves the compiled A2UI documents stored at publish time. Each form version records compiler, A2UI spec, and rule-semantics versions. Golden documents and renderer compatibility are append-only.
+
+**Note - the stored format is the `@a2ra/core` node format at the pinned version (Code Owner, 2026-12-19, issue #1411).** Stored compiled documents are nested `{ type, props, children }` trees in the `@a2ra/core` node format, and `a2uiSpecVersion` stamps that package version. No alignment with the A2UI 1.0 wire format (flat component list, versioned message envelopes) is claimed. A later move to another shape is a new golden generation and never a rewrite of stored documents.
 
 **Note - the append-only guard covers both corpora.** The clause that stood here said the evaluator corpus was append-only "by prose only", and it is corrected rather than left standing: `GUARDED_PREFIXES` in `scripts/check-golden-append-only.mjs` lists `packages/core/golden/evaluator/` beside `packages/a2ui-compiler/golden/v`, so both are enforced by CI on every `pnpm verify` and in the pipeline. One path is exempt, `packages/core/golden/evaluator/CORPUS.md`, because freezing it would freeze the document an amendment has to be written into, and the one amended scenario is **hash-pinned** in that script rather than unguarded, so the guard permits exactly one content for that file and still refuses a deletion or a rename.
 

@@ -71,9 +71,21 @@ describe("verdict", () => {
   });
 
   it("fails as soon as one context failed, without waiting for the slice", () => {
+    const runs = [...ALL_GREEN.slice(1), run(1, "verify", "completed", "failure")];
+    runs.push(run(50, "api-e2e", "in_progress"));
+    expect(verdict(states(runs), false, true)).toBe(EXIT_FAILED);
+  });
+
+  it("treats a cancelled newest run as pending while another run is in flight", () => {
     const runs = [...ALL_GREEN.slice(1), run(1, "verify", "completed", "cancelled")];
     runs.push(run(50, "api-e2e", "in_progress"));
-    expect(verdict(states(runs), false)).toBe(EXIT_FAILED);
+    expect(verdict(states(runs), false, true)).toBeUndefined();
+    expect(verdict(states(runs), true, true)).toBe(EXIT_STILL_RUNNING);
+  });
+
+  it("fails on a cancelled newest run once nothing is in flight", () => {
+    const runs = [...ALL_GREEN.slice(1), run(1, "verify", "completed", "cancelled")];
+    expect(verdict(states(runs), false, false)).toBe(EXIT_FAILED);
   });
 
   it("keeps waiting inside the slice and exits 75 at its end while anything runs", () => {

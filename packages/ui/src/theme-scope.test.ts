@@ -18,11 +18,6 @@ const COMPONENTS_CSS = readFileSync(
   "utf8",
 ).replace(/@theme\s*\{[^}]*\}/u, "");
 
-/**
- * A host whose `:root` re-declares the same properties later in source order. The
- * values differ from the portal's in both a colour and a geometry token, so an island
- * resolving the host's set instead of the portal's is visibly wrong.
- */
 /** Distinct values, so a computed style that substitutes `var()` shows which token reached the control. */
 const CONTROL_TOKENS_CSS = `
 :root {
@@ -32,6 +27,11 @@ const CONTROL_TOKENS_CSS = `
 }
 `;
 
+/**
+ * A host whose `:root` re-declares the same properties later in source order. The
+ * values differ from the portal's in both a colour and a geometry token, so an island
+ * resolving the host's set instead of the portal's is visibly wrong.
+ */
 const HOST_ROOT_CSS = `
 :root {
   --radius-control: 4px;
