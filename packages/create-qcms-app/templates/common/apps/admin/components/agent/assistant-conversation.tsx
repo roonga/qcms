@@ -283,11 +283,15 @@ function ScreenConversation({
   const turnsRef = useRef<HTMLOListElement>(null);
   const openCardRef = useRef<HTMLLIElement>(null);
   const followsNewest = useRef(true);
+  // Where this component last put the list. A scroll event that finds it still there is the
+  // echo of that move, not the reader's: content that grew in between must not read as leaving.
+  const placedAt = useRef(-1);
   // The newest thing is at the foot, a card's Confirm included, so following means the foot.
   const reveal = useCallback((): void => {
     const list = turnsRef.current;
     if (list === null) return;
     list.scrollTop = list.scrollHeight;
+    placedAt.current = list.scrollTop;
   }, []);
   // One module reads the operator's zone, and the turn context carries what it reports, so a
   // date the model works out is the one their screen writes.
@@ -303,8 +307,8 @@ function ScreenConversation({
   useEffect(() => {
     const list = turnsRef.current;
     if (list === null || !followsNewest.current) return;
-    list.scrollTop = list.scrollHeight;
-  }, [cards, live, shown]);
+    reveal();
+  }, [cards, live, shown, reveal]);
 
   // An arriving card brings its decision into view, and this effect is declared last so it
   // decides where the card leaves the panel. Followed again until the reader scrolls away: a
@@ -805,6 +809,7 @@ function ScreenConversation({
         ref={turnsRef}
         onScroll={(event) => {
           const list = event.currentTarget;
+          if (followsNewest.current && Math.abs(list.scrollTop - placedAt.current) <= 1) return;
           // Away from the foot is the reader taking over; back at it, the newest is followed again.
           followsNewest.current =
             list.scrollHeight - list.scrollTop - list.clientHeight <= BOTTOM_SLACK_PX;
@@ -824,7 +829,7 @@ function ScreenConversation({
               const list = turnsRef.current;
               if (list === null) return;
               followsNewest.current = true;
-              list.scrollTop = list.scrollHeight;
+              reveal();
               setAwayFromNewest(false);
             }}
           >
