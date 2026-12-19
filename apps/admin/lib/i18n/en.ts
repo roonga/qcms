@@ -139,6 +139,8 @@ export const messages = {
     "This question has changes that are not saved. Leaving this page discards them.",
   "unsaved.body.draft":
     "Some changes to this draft are not saved yet. Leaving this page discards them.",
+  "unsaved.body.appearance":
+    "The form's look has changes that are not saved. Leaving this page discards them; Done keeps them.",
   "unsaved.stay": "Stay on this page",
   "unsaved.leave": "Leave without saving",
 
@@ -681,6 +683,9 @@ export const messages = {
 
   /** Copy must teach manual frozen pins, forward-only targets, set equality versus containment, and deployment-dependent challenges; none may imply protection or upgrades the API does not provide. */
   "forms.title": "Forms",
+  "forms.mode.label": "How to edit this form",
+  "forms.mode.hand": "Edit by hand",
+  "forms.mode.builder": "Agent builder",
   "forms.new": "New form",
 
   "builder.newForm": "New form",
@@ -794,6 +799,7 @@ export const messages = {
   "builder.preview.device.rail-edge": "Rail edge",
   "builder.preview.size": "{width} × {height}",
   "builder.preview.rotate": "Rotate device",
+  "builder.preview.rotate.short": "Rotate",
   "builder.preview.zoom": "Zoom",
   "builder.preview.zoom.named": "Zoom: {level}",
   "builder.preview.zoom.fit": "Fit, {percent}%",
@@ -803,6 +809,7 @@ export const messages = {
   "builder.preview.dark": "Dark",
   "builder.preview.highContrast": "High contrast",
   "builder.preview.inspect": "Inspect: select a question in the preview",
+  "builder.preview.inspect.short": "Inspect",
   "builder.preview.inspectHint":
     "Inspect is on: choose a question in the preview, or press Enter inside one, to select it.",
   "builder.preview.stepOf": "Step {index} of {total}",
@@ -3832,10 +3839,11 @@ export const messages = {
   "appearance.saved": "Appearance saved to the draft.",
   "appearance.saving": "Saving",
   "appearance.done": "Done",
-  "appearance.reset": "Use the deployment's look",
   "appearance.theme": "Theme",
   "appearance.theme.deployment": "The deployment's look",
   "appearance.theme.ownColours": "This form's own colours",
+  "appearance.theme.deployment.hint":
+    "Choose a theme to set the face, text size, density, corners and progress.",
   "appearance.pageTint": "Tint the page background with the accent",
   "appearance.face": "Face",
   "appearance.face.system": "System default",
@@ -3869,11 +3877,10 @@ export const messages = {
   "appearance.progress.sideRail": "Side rail",
   "appearance.progress.topIndicator": "Top indicator",
   "appearance.progress.none": "None",
-  "appearance.respondent": "Respondent controls",
-  "appearance.respondent.display": "Display: system, light or dark",
-  "appearance.respondent.contrast": "High contrast",
-  "appearance.respondent.textSize": "Text size, up to 200%",
   "appearance.respondent.note": "Respondents always keep these, because they are access needs.",
+  "appearance.status.unsaved": "Unsaved changes. Done saves them to the draft.",
+  "appearance.status.model": "Changes show at once and are saved to the draft by Done.",
+  "appearance.discard": "Discard changes",
   "appearance.mode.light": "Light mode",
   "appearance.mode.dark": "Dark mode",
   "appearance.mode.lightHighContrast": "Light, high contrast",
@@ -3916,6 +3923,9 @@ export const messages = {
   "appearance.derive.adjust.hint":
     "Nothing is saved until you choose Done at the foot of the drawer.",
   "appearance.image.heading": "Or paste a screenshot of your site",
+  "appearance.image.headingAlone": "From a screenshot of your site",
+  "appearance.image.alone": "Paste or drop a screenshot of your site",
+  "appearance.image.found": "What the screenshot gave",
   "appearance.image.hint":
     "Paste with Ctrl+V or Cmd+V, drop an image here, or choose one: PNG, JPEG or WebP up to {size} MB.",
   "appearance.image.choose": "Choose an image",
@@ -3926,8 +3936,8 @@ export const messages = {
   "appearance.image.tooLarge": "That image is too large. Try one under 8 MB.",
   "appearance.image.unreadable": "That image could not be read. Try another one.",
   "appearance.image.noColour": "That image holds no colour a theme could start from.",
-  "appearance.derive.cancel": "Cancel",
   "appearance.derive.failed": "That did not work: {message}",
+  "appearance.derive.discard": "Discard this look",
   "appearance.derive.notSaved": "Not saved",
   "appearance.derive.notSaved.hint":
     "This look is in the draft only. Save it as a workspace theme to offer it to every form here.",

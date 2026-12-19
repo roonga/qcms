@@ -359,8 +359,8 @@ function placementEdit(
   made: Map<string, string>,
 ): PlacementEdit {
   const pin = { questionId: target.questionId, version: target.version };
-  const at = placement.position === undefined ? {} : { position: placement.position };
   if ("repin" in placement) return { op: "question", input: { action: "repin", ...pin } };
+  const at = placement.position === undefined ? {} : { position: placement.position };
   if ("stepId" in placement) {
     return { op: "question", input: { action: "pin", ...pin, stepId: placement.stepId, ...at } };
   }

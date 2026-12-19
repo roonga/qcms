@@ -188,10 +188,8 @@ export function HeldProvider({
         return;
       }
       const now = currentHeld();
-      const proposal = {
-        ...queued.card.proposal,
-        title: now === undefined ? queued.card.proposal.title : headline(now, draft),
-      };
+      const title = now === undefined ? queued.card.proposal.title : headline(now, draft);
+      const proposal = { ...queued.card.proposal, ...(title === undefined ? {} : { title }) };
       setOpenCard(proposal.proposalId);
       show(proposal, {
         onSettled: afterRun(queued.card),

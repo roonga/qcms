@@ -4,10 +4,11 @@ import type { ResponseListItem } from "../ops/types.ts";
 
 const SESSION = {
   userId: "u_1",
-  email: "admin@example.test",
+  email: "admin@qcms.test",
   name: "Admin",
   role: "admin",
   twoFactorEnabled: true,
+  mustChangePassword: false,
   token: "tok_test",
 };
 

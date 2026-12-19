@@ -2,14 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { ROLE_NAMES, type HeldGrant, type RoleName } from "../membership/policy.js";
 import { policyForRequest, ROUTE_POLICIES } from "../membership/route-policy.js";
-import { ACTION_KIND_NAMES, BUILDER_ACTION_KINDS, actionKind } from "./actions/registry.js";
+import { ACTION_KIND_NAMES, actionKind } from "./actions/registry.js";
 import { BUILDER_SCREEN, DRAFT_EDIT_KINDS, EDIT_OPS, UNDO_KIND } from "./edit-token.js";
 import { offeredActionKinds } from "./grant-filter.js";
 import { SCREEN_IDS, type ScreenId } from "./screens.js";
 import {
   AGENT_BUILDER_TOOL_NAMES,
   AGENT_READ_TOOL_NAMES,
-  BUILDER_READ_TOOLS,
   isClaimTool,
   isFixedTextTool,
   toolCell,
@@ -220,34 +219,39 @@ describe("what each role is offered, for each environment", () => {
 });
 
 describe("the builder's own key sets", () => {
-  it("offers the library writes and the theme acts, and no publish, release, link or webhook kind", () => {
-    const offered = ACTION_KIND_NAMES.filter((name) =>
-      offeredFor({
-        role: "forms.editor",
-        environments: [...ENVIRONMENTS],
-        current: "test",
-        screen: BUILDER_SCREEN,
-      }).includes(name),
-    );
-    expect(offered).toEqual([
-      "question.create",
-      "question.saveDraft",
-      "question.newVersion",
-      "theme.derive",
-      "theme.save",
-    ]);
-    expect(BUILDER_ACTION_KINDS).toEqual(offered);
-  });
+  for (const role of ROLE_NAMES) {
+    it(`offers ${role} on the builder what the form's own screen offers, less the whole-draft save`, () => {
+      const at = (screen: ScreenId): readonly string[] =>
+        offeredFor({ role, environments: [...ENVIRONMENTS], current: "test", screen });
+      const onForm = at("/forms/[formId]").filter((kind) => {
+        const def = actionKind(kind);
+        return def?.local !== true && def?.carriesDraftArgument !== true;
+      });
+      const onBuilder = at(BUILDER_SCREEN);
+      expect(onBuilder.filter((kind) => actionKind(kind)?.screen !== BUILDER_SCREEN)).toEqual(
+        onForm,
+      );
+      expect(onBuilder).not.toContain("form.saveDraft");
+      expect(onBuilder).not.toContain("apply-draft");
+    });
+  }
 
-  it("offers a Publish forms role no kind at all on the builder screen", () => {
-    expect(
+  it("offers a Publish forms role the publish kinds on the builder, as on Form details", () => {
+    const onBuilder = offeredFor({
+      role: "forms.publisher",
+      environments: [...ENVIRONMENTS],
+      current: "prod",
+      screen: BUILDER_SCREEN,
+    });
+    expect(onBuilder).toContain("form.publish");
+    expect(onBuilder).toEqual(
       offeredFor({
         role: "forms.publisher",
         environments: [...ENVIRONMENTS],
         current: "prod",
-        screen: BUILDER_SCREEN,
+        screen: "/forms/[formId]",
       }),
-    ).toEqual([]);
+    );
   });
 
   it("keeps every card-less op out of the action registry, since it carries a token and no card", () => {
@@ -268,17 +272,6 @@ describe("the builder's own key sets", () => {
     }
   });
 
-  it("narrows the builder's reads to the form, its versions and the library", () => {
-    for (const name of BUILDER_READ_TOOLS) expect(AGENT_READ_TOOL_NAMES).toContain(name);
-    for (const name of [
-      "list_responses",
-      "list_links",
-      "list_webhooks",
-      "list_erasures",
-    ] as const) {
-      expect(BUILDER_READ_TOOLS).not.toContain(name);
-    }
-  });
 });
 
 /**

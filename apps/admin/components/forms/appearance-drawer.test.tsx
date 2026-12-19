@@ -102,6 +102,8 @@ function drawer(
   overrides: {
     readonly locked?: boolean;
     readonly deriveEnabled?: boolean;
+    readonly dirty?: boolean;
+    readonly onRevert?: () => void;
     readonly handedOffAddress?: { readonly url: string; readonly nonce: number };
     readonly handedOffThemeName?: { readonly name: string; readonly nonce: number };
     readonly onDerive?: (url: string) => Promise<DeriveThemeState>;
@@ -124,6 +126,8 @@ function drawer(
       faces={FACES}
       locked={overrides.locked ?? false}
       deriveEnabled={overrides.deriveEnabled ?? true}
+      dirty={overrides.dirty ?? false}
+      onRevert={overrides.onRevert ?? (() => undefined)}
       handedOffAddress={overrides.handedOffAddress}
       handedOffThemeName={overrides.handedOffThemeName}
       onAddressTaken={() => undefined}
@@ -190,6 +194,8 @@ function HandOffHost({
           faces={FACES}
           locked={false}
           deriveEnabled
+          dirty={false}
+          onRevert={() => undefined}
           handedOffAddress={
             held === undefined || url === undefined ? undefined : { url, nonce: held.nonce }
           }
@@ -740,6 +746,8 @@ describe("the derive flag decides whether a website row is offered at all", () =
         faces={FACES}
         locked={false}
         deriveEnabled={false}
+        dirty={false}
+        onRevert={() => undefined}
         handedOffAddress={{ url: "https://brand.example/", nonce: 1 }}
         handedOffThemeName={undefined}
         onAddressTaken={onAddressTaken}

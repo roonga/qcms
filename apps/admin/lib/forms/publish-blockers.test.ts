@@ -32,7 +32,7 @@ const LIBRARY: readonly PinnableQuestion[] = [
     questionId: "q_eoi_email",
     slug: "eoi-email",
     label: { en: "Email address" },
-    type: "text",
+    type: "shortText",
     versions: [],
   },
 ];

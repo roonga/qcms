@@ -40,7 +40,11 @@ import { fakeAssistantModel } from "./fake-model.js";
 import { registerAgentProvenance } from "./provenance-mount.js";
 import { PROPOSAL_HEADER, PROPOSAL_STEP_HEADER } from "./provenance.js";
 import { registerAgentChanges, registerFormsAssist } from "./route.js";
-import { AGENT_BUILDER_TOOL_NAMES, BUILDER_READ_TOOLS, toolDataOf } from "./tools/registry.js";
+import {
+  AGENT_BUILDER_TOOL_NAMES,
+  AGENT_READ_TOOL_NAMES,
+  toolDataOf,
+} from "./tools/registry.js";
 import type { AssistEvent } from "./types.js";
 
 /**
@@ -332,7 +336,7 @@ describe("who the builder's tools are offered to (X3)", () => {
   );
 
   it(
-    "offers an Edit forms holder on the builder screen anywhere the builder reads and cards alone",
+    "offers an Edit forms holder on the builder screen anywhere its reads and cards alone",
     async () => {
       await deps.rateLimitStore.reset(`rl:agent-assist:${editor.userId}`);
       const res = await app.request("/admin/assist", {
@@ -351,7 +355,7 @@ describe("who the builder's tools are offered to (X3)", () => {
       expect(offered).toContain("read_form");
       expect(offered).toContain("propose_plan");
       for (const name of offered) {
-        expect([...BUILDER_READ_TOOLS, "propose_plan"]).toContain(name);
+        expect([...AGENT_READ_TOOL_NAMES, "propose_plan"]).toContain(name);
       }
       for (const name of AGENT_BUILDER_TOOL_NAMES) expect(offered).not.toContain(name);
     },
@@ -372,12 +376,12 @@ describe("who the builder's tools are offered to (X3)", () => {
   );
 
   it(
-    "offers the wizard to a Publish forms holder, and no environment read",
+    "offers a Publish forms holder the wizard and the environment reads its grants allow",
     async () => {
       await builderEvents(owner, "anything #qcms-fake:no-proposal");
       const offered = lastOfferedTools();
       expect(offered).toContain("open_publish_wizard");
-      for (const name of ENVIRONMENT_READS) expect(offered).not.toContain(name);
+      for (const name of ENVIRONMENT_READS) expect(offered).toContain(name);
     },
     CONTAINER_BOOT_TIMEOUT_MS,
   );

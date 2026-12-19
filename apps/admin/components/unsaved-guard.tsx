@@ -21,7 +21,7 @@ export function UnsavedGuard({
 }: {
   readonly unload: boolean;
   readonly leave: boolean;
-  readonly subject: "question" | "draft";
+  readonly subject: "question" | "draft" | "appearance";
   /** Query parameters the screen remounts its editor on. */
   readonly watch?: readonly string[];
 }) {
@@ -113,7 +113,7 @@ function LeaveDialog({
   onLeave,
 }: {
   readonly href: string;
-  readonly subject: "question" | "draft";
+  readonly subject: "question" | "draft" | "appearance";
   readonly stayRef: RefObject<HTMLSpanElement | null>;
   readonly onStay: () => void;
   readonly onLeave: () => void;

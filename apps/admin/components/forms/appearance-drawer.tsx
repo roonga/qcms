@@ -50,6 +50,7 @@ import { AppearanceDerive } from "./appearance-derive";
 
 export type { FaceChoice } from "@/lib/forms/appearance-edit";
 
+export const DRAWER_ID = "qcms-appearance-drawer";
 const LOCK_REASON_ID = "qcms-appearance-lock-reason";
 const NO_THEME_REASON_ID = "qcms-appearance-no-theme-reason";
 const UNSAVED_ID = "qcms-appearance-unsaved";
@@ -353,6 +354,7 @@ export function AppearanceDrawer({
 
   return (
     <aside
+      id={DRAWER_ID}
       className="qcms-adrawer"
       aria-labelledby="qcms-appearance-drawer-heading"
       data-testid="qcms-appearance-drawer"

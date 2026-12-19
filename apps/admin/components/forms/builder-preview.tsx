@@ -18,8 +18,12 @@ import {
 } from "react";
 
 import { Alert } from "@/components/kit";
-import { AppearanceDrawer, type FaceChoice } from "@/components/forms/appearance-drawer";
-import { AppearanceLeaveGuard } from "@/components/forms/appearance-leave-guard";
+import { UnsavedGuard } from "@/components/unsaved-guard";
+import {
+  AppearanceDrawer,
+  DRAWER_ID,
+  type FaceChoice,
+} from "@/components/forms/appearance-drawer";
 import { usePreviewLocale } from "@/components/locale-context";
 import { PreviewSurface } from "@/components/preview-theme-island";
 import {
@@ -101,8 +105,6 @@ import {
 } from "./draft-preview";
 
 const FALLBACK_PANE: Size = { width: 1024, height: 768 };
-
-const DRAWER_ID = "qcms-appearance-drawer";
 
 function subscribeDocked(listener: () => void): () => void {
   const query = window.matchMedia(APPEARANCE_PANE_DOCKED_QUERY);
@@ -723,10 +725,7 @@ export function BuilderPreview({
             }
             return saved;
           }}
-          onClose={() => {
-            setDrawerOpen(false);
-            appearanceToggle.current?.focus();
-          }}
+          onClose={closeDrawer}
         />
       )}
       <div className="qcms-builder-preview__main">
@@ -938,12 +937,10 @@ export function BuilderPreview({
           </div>
         </div>
       </div>
-      <AppearanceLeaveGuard
-        builderPath={`/forms/${encodeURIComponent(formId)}/build`}
-        dirty={stored.dirty && !appearanceLocked}
-        onSave={saveLook}
-        onRevert={stored.revert}
-        onRefused={revealDrawer}
+      <UnsavedGuard
+        unload={stored.dirty && !appearanceLocked}
+        leave={stored.dirty && !appearanceLocked}
+        subject="appearance"
       />
     </div>
   );
