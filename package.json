@@ -11,7 +11,8 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "verify": "node scripts/node-engine.mjs \"pnpm verify\" && pnpm check:all && pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm test:golden-drift",
+    "verify": "node scripts/gate-banner.mjs \"pnpm verify\" -- pnpm verify:gates",
+    "verify:gates": "node scripts/node-engine.mjs \"pnpm verify\" && pnpm check:all && pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm test:golden-drift",
     "verify:detached": "node scripts/verify-detached.mjs start",
     "verify:wait": "node scripts/verify-detached.mjs wait",
     "verify:browser": "playwright test",
@@ -59,6 +60,7 @@
     "ci:durations": "node scripts/ci-job-durations.mjs",
     "ci:wait": "node scripts/ci-wait.mjs",
     "test": "node scripts/run-test-suites.mjs",
+    "test:forced": "node scripts/gate-banner.mjs \"turbo run test --force\" -- turbo run test --force",
     "test:tooling": "vitest run --project tooling",
     "test:tooling:no-build": "vitest run --project tooling --exclude \"**/node_modules/**\" --exclude \"**/sql-capture.test.ts\" --exclude \"**/check-bff-config-guards.test.ts\" --exclude \"**/builder-facts-schema.test.ts\"",
     "env-arrival": "node scripts/print-passthrough-env.mjs",
