@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import {
   findPublishablePackages,
+  isExcludedByFilesNegation,
   isExemptPath,
   parseChangesetPackages,
   parseWorkspaceGlobs,
@@ -223,6 +224,24 @@ describe("check-changeset gate", () => {
     expect(result.stderr).toBe("");
   });
 
+  it("passes a change the manifest's files field negates out of the tarball", () => {
+    const root = makeRepo();
+    write(
+      root,
+      "packages/core/package.json",
+      JSON.stringify({ name: "@roonga/qcms-core", files: ["dist", "src", "!src/test-support/**"] }),
+    );
+    commit(root, "declare files");
+    run(root, ["git", "branch", "-q", "-f", "main", "HEAD"]);
+    write(root, "packages/core/src/test-support/render.ts", "export const render = 2;\n");
+    commit(root, "change test support");
+
+    const result = runGate(root);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("no publishable package changed");
+  });
+
   it("fails when a source file is deleted from a publishable package", () => {
     const root = makeRepo();
     rmSync(join(root, "packages/core/src/index.ts"));
@@ -272,4 +291,41 @@ describe("check-changeset helpers", () => {
     expect(isExemptPath("packages/db/src/testing/index.ts")).toBe(false);
     expect(isExemptPath("packages/core/package.json")).toBe(false);
   });
+
+  it("exempts only what a negated files entry excludes", () => {
+    const files = ["dist", "src", "!src/**/*.test.*", "!src/test-support/**"];
+    expect(isExcludedByFilesNegation(files, "src/test-support/render.tsx")).toBe(true);
+    expect(isExcludedByFilesNegation(files, "src/a/b.test.ts")).toBe(true);
+    expect(isExcludedByFilesNegation(files, "src/index.ts")).toBe(false);
+    expect(isExcludedByFilesNegation(files, "tsconfig.build.json")).toBe(false);
+    expect(isExcludedByFilesNegation([...files, "src/test-support/kept.ts"], "src/test-support/kept.ts")).toBe(false);
+    expect(() => isExcludedByFilesNegation(["!src/{a,b}/**"], "src/a/x.ts")).toThrow(
+      /unsupported "files" entry/,
+    );
+  });
+
+  // `pnpm pack --dry-run` is the authority on what ships, so the exemption is checked against it
+  // for every publishable manifest rather than against a reading of `files`.
+  it.each(findPublishablePackages(REPO_ROOT))(
+    "never exempts a file $name ships",
+    ({ dir, files }) => {
+      const packed = spawnSync("pnpm", ["pack", "--dry-run", "--json"], {
+        cwd: join(REPO_ROOT, dir),
+        encoding: "utf8",
+      });
+      expect(packed.status, packed.stderr).toBe(0);
+      const shipped = new Set(
+        (JSON.parse(packed.stdout) as { files: { path: string }[] }).files.map((file) => file.path),
+      );
+      const tracked = spawnSync("git", ["ls-files", "--", "."], {
+        cwd: join(REPO_ROOT, dir),
+        encoding: "utf8",
+      }).stdout.split("\n").filter((line) => line !== "");
+
+      const exempted = tracked.filter((path) => isExcludedByFilesNegation(files, path));
+      expect(exempted.filter((path) => shipped.has(path))).toEqual([]);
+      expect(shipped.size).toBeGreaterThan(0);
+    },
+    60_000,
+  );
 });
