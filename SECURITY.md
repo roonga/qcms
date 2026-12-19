@@ -75,7 +75,7 @@ class here, not a deflection.
 ## Where the security model is written down
 
 - [`docs/SECURITY_DESIGN.md`](docs/SECURITY_DESIGN.md) - threat model, controls
-  and the numbered decisions SEC-1 to SEC-13.
+  and the numbered decisions SEC-1 to SEC-18.
 - [`docs/security-review-2026-08-14.md`](docs/security-review-2026-08-14.md) -
   the pre-launch review: findings, severities, and an explicit list of what could
   not be verified.

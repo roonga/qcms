@@ -182,6 +182,9 @@ jobs:
       - run: pnpm check:comments
         if: env.PLAN_ONLY != 'true'
 
+      - run: pnpm check:decision-ranges
+        if: env.PLAN_ONLY != 'true'
+
       - run: pnpm check:ports
         if: env.PLAN_ONLY != 'true'
 

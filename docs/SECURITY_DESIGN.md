@@ -1434,6 +1434,34 @@ The watch reports that named condition per accepted id, and reports separately t
 On the 2026-12-14 measurement the named condition reads as **met**: `CVE-2026-5450` is absent from `node:26-trixie-slim` and the perl ids were cleared in bookworm, while ten watched ids are unfixed in that base, so the wider reading says the move is no clean win.
 **Opening the base-move lane on the named reading is a decision owed, this change does not take it, and the weekly issue says so in those words** rather than letting the watch read as an authorisation.
 
+**Unfixed, no-fix image findings are accepted as recorded risk (Code Owner, 2026-12-19, issue #977).**
+A finding with no published fix in the base distribution stays reported and does not block, and the blocking floor is unchanged.
+The acceptance is the per-id ledger above plus the table below, and `scripts/image-scan.mjs` reads both (`ACCEPTED_IDS` and `RECORDED_RISK_IDS`), so an id with a row is reported as accepted and one without is reported as `NOT accepted`.
+Each base-image digest bump re-checks them, and the acceptance ends for any finding the bump clears.
+An id that appears in a later scan has no row until one is added here, and the weekly issue lists it as `NOT accepted` until then.
+
+The rows below are the no-fix findings at or above the `high` reporting floor in the latest scan, issue #977 comment 7709257066 (run 49356652662, 2026-12-14), that are not in the per-id ledger above.
+The reason for every row is the ruling above, and the removal condition for every row is a base-image digest bump that clears it.
+
+| Advisory                                                                         | Packages in these images                               | Severity | Scanner's fix state |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------ | -------- | ------------------- |
+| [`CVE-2025-13151`](https://security-tracker.debian.org/tracker/CVE-2025-13151)   | `libtasn1-6`                                           | `high`   | `wont-fix`          |
+| [`CVE-2025-69720`](https://security-tracker.debian.org/tracker/CVE-2025-69720)   | `libtinfo6`, `ncurses-base`, `ncurses-bin`             | `high`   | `wont-fix`          |
+| [`CVE-2026-5435`](https://security-tracker.debian.org/tracker/CVE-2026-5435)     | `libc-bin`, `libc6`                                    | `high`   | `wont-fix`          |
+| [`CVE-2026-5928`](https://security-tracker.debian.org/tracker/CVE-2026-5928)     | `libc-bin`, `libc6`                                    | `high`   | `wont-fix`          |
+| [`CVE-2026-9538`](https://security-tracker.debian.org/tracker/CVE-2026-9538)     | `perl-base`                                            | `high`   | `wont-fix`          |
+| [`CVE-2026-19499`](https://security-tracker.debian.org/tracker/CVE-2026-19499)   | `libc-bin`, `libc6`                                    | `high`   | `wont-fix`          |
+| [`CVE-2026-41992`](https://security-tracker.debian.org/tracker/CVE-2026-41992)   | `gzip`                                                 | `high`   | `wont-fix`          |
+| [`CVE-2026-54369`](https://security-tracker.debian.org/tracker/CVE-2026-54369)   | `libacl1`                                              | `high`   | `wont-fix`          |
+| [`CVE-2026-54370`](https://security-tracker.debian.org/tracker/CVE-2026-54370)   | `libacl1`                                              | `high`   | `wont-fix`          |
+| [`CVE-2026-82560`](https://security-tracker.debian.org/tracker/CVE-2026-82560)   | `perl-base`                                            | `high`   | `wont-fix`          |
+| [`CVE-2026-84243`](https://security-tracker.debian.org/tracker/CVE-2026-84243)   | `libc-bin`, `libc6`                                    | `high`   | `not-fixed`         |
+| [`CVE-2026-95619`](https://security-tracker.debian.org/tracker/CVE-2026-95619)   | `gcc-12-base`, `libatomic1`, `libgcc-s1`, `libstdc++6` | `high`   | `wont-fix`          |
+| [`CVE-2026-102010`](https://security-tracker.debian.org/tracker/CVE-2026-102010) | `gcc-12-base`, `libatomic1`, `libgcc-s1`, `libstdc++6` | `high`   | `wont-fix`          |
+| [`CVE-2026-146837`](https://security-tracker.debian.org/tracker/CVE-2026-146837) | `libc-bin`, `libc6`                                    | `high`   | `not-fixed`         |
+| [`CVE-2026-146838`](https://security-tracker.debian.org/tracker/CVE-2026-146838) | `libc-bin`, `libc6`                                    | `high`   | `not-fixed`         |
+| [`CVE-2026-148636`](https://security-tracker.debian.org/tracker/CVE-2026-148636) | `perl-base`                                            | `high`   | `not-fixed`         |
+
 **GitHub Actions: third-party actions are pinned by full commit SHA, and GitHub's own are not (Code Owner, 2026-09-19, issue #948).**
 The argument is the one the base-image digests above are built on, one layer up: a tag is a mutable pointer the action's owner can move at any time, so a workflow that names one runs whatever it points at on the day it runs, while "pinning an action to a full-length commit SHA is currently the only way to use an action as an immutable release" ([GitHub, secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use), read 2026-09-19).
 `docs/SECURITY_DESIGN.md` said nothing about Actions before this, so tag references were an undocumented gap rather than a recorded deviation.
