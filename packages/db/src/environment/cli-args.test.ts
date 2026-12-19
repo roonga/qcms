@@ -96,7 +96,9 @@ describe("update", () => {
   });
 
   it("refuses an update with no setting, a password, or no name", () => {
-    expect(refusal(["update", "test"])).toMatch(/at least one per-environment settings flag/);
+    expect(refusal(["update", "test"])).toMatch(
+      /at least one per-environment settings flag or --reset/,
+    );
     expect(refusal(["update", "test", "--password", "x", "--outbox-payload-ttl-ms", "0"])).toMatch(
       /update takes no --password/,
     );
@@ -104,6 +106,56 @@ describe("update", () => {
     expect(refusal(["update", "test", "--workspace", "w", "--outbox-payload-ttl-ms", "0"])).toMatch(
       /takes no --workspace/,
     );
+  });
+
+  it("puts named settings back to the installation-wide value with --reset", () => {
+    expect(
+      parsed(["update", "test", "--reset", "challenge-provider,outbox-payload-ttl-ms"]),
+    ).toEqual({
+      action: "update",
+      name: "test",
+      reset: ["challengeProvider", "outboxPayloadTtlMs"],
+    });
+    expect(
+      parsed(["update", "test", "--reset", "challenge-provider", "--outbox-payload-ttl-ms", "0"]),
+    ).toEqual({
+      action: "update",
+      name: "test",
+      reset: ["challengeProvider"],
+      outboxPayloadTtlMs: 0,
+    });
+  });
+
+  it("refuses an unknown --reset name, a setting both set and reset, and --reset off update", () => {
+    expect(refusal(["update", "test", "--reset", "session-ttl"])).toMatch(/--reset names/);
+    expect(
+      refusal([
+        "update",
+        "test",
+        "--reset",
+        "outbox-payload-ttl-ms",
+        "--outbox-payload-ttl-ms",
+        "0",
+      ]),
+    ).toMatch(/cannot both set and --reset outboxPayloadTtlMs/);
+    expect(refusal(["create", "dev", "--reset", "challenge-provider"])).toMatch(
+      /only update takes --reset/,
+    );
+  });
+
+  it("refuses a challenge provider the respondent path does not recognise", () => {
+    expect(parsed(["update", "test", "--challenge-provider", "none"])).toMatchObject({
+      challengeProvider: "none",
+    });
+    expect(refusal(["update", "test", "--challenge-provider", "hcaptcha"])).toMatch(
+      /--challenge-provider is none or turnstile, not "hcaptcha"/,
+    );
+  });
+
+  it("leaves create's parsing of the provider name unchanged", () => {
+    expect(parsed(["create", "dev", "--challenge-provider", "hcaptcha"])).toMatchObject({
+      challengeProvider: "hcaptcha",
+    });
   });
 });
 

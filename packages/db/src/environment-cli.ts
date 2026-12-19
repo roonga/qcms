@@ -4,7 +4,6 @@
 // Node built-ins are allowed here: this is a process boundary, not handler scope (R4).
 import process from "node:process";
 
-import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 
 import {
@@ -17,6 +16,7 @@ import {
 import { environmentDatabaseUrlVariableName } from "./environment/naming.js";
 import { parseArgs, type ParsedArgs } from "./environment/cli-args.js";
 import { describeError } from "./environment/describe-error.js";
+import { schemaLessExecutor } from "./environment/executor.js";
 import { regrantEnvironments, unreappliedNote } from "./environment/regrant.js";
 import { reconcileWorkspaceReporting } from "./environment/reporting.js";
 
@@ -54,6 +54,7 @@ async function runCreate(exec: Exec, parsed: ParsedArgs): Promise<number> {
 
 async function runUpdate(exec: Exec, parsed: ParsedArgs): Promise<number> {
   const settings = {
+    ...Object.fromEntries((parsed.reset ?? []).map((setting) => [setting, null])),
     ...(parsed.challengeProvider === undefined
       ? {}
       : { challengeProvider: parsed.challengeProvider }),
@@ -72,7 +73,7 @@ async function runUpdate(exec: Exec, parsed: ParsedArgs): Promise<number> {
   for (const change of result.changed) {
     process.stdout.write(
       `environment ${parsed.name}: ${change.setting} ${String(change.from ?? "default")} -> ` +
-        `${String(change.to)}\n`,
+        `${String(change.to ?? "default")}\n`,
     );
   }
   process.stdout.write(
@@ -202,9 +203,7 @@ async function main(): Promise<number> {
 
   const pool = new pg.Pool({ connectionString: databaseUrl });
   try {
-    // `drizzle(pool)` with no schema matches `Executor` structurally but not nominally,
-    // and nothing this command calls reads a declared table through it.
-    return await run(drizzle(pool) as unknown as Exec, parsed);
+    return await run(schemaLessExecutor(pool), parsed);
   } catch (error) {
     process.stderr.write(`qcms-db environment failed: ${describeError(error)}\n`);
     return 1;

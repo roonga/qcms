@@ -1800,10 +1800,10 @@ DATABASE_URL=postgres://qcms_migrate:...@host:5432/qcms \
   pnpm qcms:environment update dev --outbox-payload-ttl-ms 3600000
 ```
 
-- It takes the three settings flags `create` takes, parsed the same way, and at least one of them; no `--password`.
-- Each value it changes writes one SEC-15 `setting` row to every active workspace's access audit, with the environment, actor `system` and a detail naming the setting, its old value (`default` for the installation-wide one) and its new one. An unchanged value writes no row.
+- It takes the three settings flags `create` takes, parsed the same way, and no `--password`. The challenge provider must be one the respondent path recognises, `none` or `turnstile`; an unknown name is refused (Code Owner, 2026-12-20).
+- `--reset <setting>[,<setting>...]` puts `challenge-provider`, `delivery-snippet-ttl-ms` or `outbox-payload-ttl-ms` back to the installation-wide value (`NULL`). It needs at least one settings flag or `--reset`, and refuses a setting that is both set and reset.
+- Each value it changes writes one SEC-15 `setting` row to every active workspace's access audit (none to an archived one), with the environment, actor `system` and the detail `setting=environment.<setting> value=<new value>`, where `default` is the installation-wide value. An unchanged value writes no row.
 - There is no admin route for it. No restart is needed: the sweep and the challenge check read the row when they use it.
-- Putting a setting back to the installation-wide value is still an `UPDATE` to `NULL` on `challenge_provider`, `delivery_snippet_ttl_ms` or `outbox_payload_ttl_ms`.
 
 **An erasure acts in one environment only** (ADR-17's Note, Q7), and the response screen
 offers to repeat it where the same subject identifier has sessions elsewhere. Each

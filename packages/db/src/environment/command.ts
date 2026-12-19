@@ -138,6 +138,9 @@ export async function ownsControlSchema(exec: Executor): Promise<{
   return { role: row?.role ?? "unknown", owns: row?.owns ?? false };
 }
 
+/** The provider names the respondent path recognises on an environment row. */
+export const ENVIRONMENT_CHALLENGE_PROVIDERS = ["none", "turnstile"] as const;
+
 /** Each overrides an installation-wide value; `undefined` keeps it. */
 export interface EnvironmentSettings {
   readonly challengeProvider?: string;
@@ -244,21 +247,26 @@ function storedSetting(setting: keyof EnvironmentSettings, stored: SettingValue)
   return setting === "challengeProvider" ? String(stored) : Number(stored);
 }
 
+/** What an update writes: a value, `null` to put the installation-wide one back, `undefined` to keep it. */
+export type EnvironmentSettingsUpdate = {
+  readonly [K in keyof EnvironmentSettings]?: EnvironmentSettings[K] | null;
+};
+
 /** One setting an update changed; `null` is the installation-wide typed value. */
 export interface ChangedSetting {
   readonly setting: keyof EnvironmentSettings;
   readonly from: SettingValue;
-  readonly to: string | number;
+  readonly to: SettingValue;
 }
 
 /**
- * Change an existing environment's settings. Each changed value writes one SEC-15 `setting`
- * row to every active workspace's audit, in the same transaction; an unchanged value writes
- * none.
+ * Change an existing environment's settings, or put one back to the installation-wide value.
+ * Each changed value writes one SEC-15 `setting` row to every active workspace's audit, in the
+ * same transaction; an unchanged value writes none.
  */
 export async function updateEnvironment(
   exec: Executor,
-  input: { readonly name: string; readonly settings: EnvironmentSettings },
+  input: { readonly name: string; readonly settings: EnvironmentSettingsUpdate },
 ): Promise<{ readonly changed: readonly ChangedSetting[]; readonly workspaces: number }> {
   return exec.transaction(async (tx) => {
     const current = await tx.execute<{
@@ -285,12 +293,12 @@ export async function updateEnvironment(
     }
     if (changed.length === 0) return { changed, workspaces: 0 };
 
-    const settings = Object.fromEntries(changed.map((change) => [change.setting, change.to]));
+    const assignments = changed.map(
+      (change) => sql`${sql.identifier(SETTING_COLUMNS[change.setting])} = ${change.to}`,
+    );
     await tx.execute(sql`
       update ${sql.identifier(CONTROL_SCHEMA)}.environments
-         set challenge_provider = coalesce(${settings.challengeProvider ?? null}, challenge_provider),
-             delivery_snippet_ttl_ms = coalesce(${settings.deliverySnippetTtlMs ?? null}::bigint, delivery_snippet_ttl_ms),
-             outbox_payload_ttl_ms = coalesce(${settings.outboxPayloadTtlMs ?? null}::bigint, outbox_payload_ttl_ms)
+         set ${sql.join(assignments, sql`, `)}
        where name = ${input.name}
     `);
 
@@ -302,9 +310,7 @@ export async function updateEnvironment(
           workspaceId: workspace.id,
           environment: input.name,
           kind: "setting",
-          detail:
-            `setting=environment.${change.setting} from=${settingValue(change.from)} ` +
-            `to=${settingValue(change.to)} via=qcms-db-environment`,
+          detail: `setting=environment.${change.setting} value=${settingValue(change.to)}`,
         });
       }
     }

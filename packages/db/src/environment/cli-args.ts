@@ -1,6 +1,6 @@
 // Its own module so it can be tested: importing the entry file runs the command.
 
-import { maxEnvironmentNameLength } from "./command.js";
+import { ENVIRONMENT_CHALLENGE_PROVIDERS, maxEnvironmentNameLength } from "./command.js";
 
 export const USAGE = `Usage:
   qcms-db-environment create <name> [--password <password>]
@@ -10,6 +10,7 @@ export const USAGE = `Usage:
   qcms-db-environment update <name> [--challenge-provider <name>]
                                     [--delivery-snippet-ttl-ms <ms>]
                                     [--outbox-payload-ttl-ms <ms>]
+                                    [--reset <setting>[,<setting>...]]
   qcms-db-environment drop <name>
   qcms-db-environment reporting [--workspace <slug> --environment <name> --password <pw>]
   qcms-db-environment regrant
@@ -25,7 +26,10 @@ export const USAGE = `Usage:
 
   \`update\` changes one or more of those settings on an existing environment and
   writes a \`setting\` row to every active workspace's access audit (SEC-15) for
-  each value it changes. It takes at least one settings flag and no --password.
+  each value it changes. --reset puts the named settings (challenge-provider,
+  delivery-snippet-ttl-ms, outbox-payload-ttl-ms) back to the installation-wide
+  value and is audited the same way. It takes at least one settings flag or
+  --reset, no --password, and a challenge provider of ${ENVIRONMENT_CHALLENGE_PROVIDERS.join(" or ")}.
 
   \`reporting\` reconciles one reporting view set and one read-only role per
   (workspace, environment) pair (Q26, docs/reporting-view.md). Run it after
@@ -48,6 +52,8 @@ export interface ParsedArgs {
   readonly challengeProvider?: string;
   readonly deliverySnippetTtlMs?: number;
   readonly outboxPayloadTtlMs?: number;
+  /** The settings `update` puts back to the installation-wide value. */
+  readonly reset?: readonly ResettableSetting[];
   readonly workspace?: string;
   readonly environment?: string;
 }
@@ -73,8 +79,16 @@ const FLAGS = [
   "--challenge-provider",
   "--delivery-snippet-ttl-ms",
   "--outbox-payload-ttl-ms",
+  "--reset",
 ] as const;
 type Flag = (typeof FLAGS)[number];
+
+const RESETTABLE = {
+  "challenge-provider": "challengeProvider",
+  "delivery-snippet-ttl-ms": "deliverySnippetTtlMs",
+  "outbox-payload-ttl-ms": "outboxPayloadTtlMs",
+} as const;
+export type ResettableSetting = (typeof RESETTABLE)[keyof typeof RESETTABLE];
 
 type FlagValues = Partial<Record<Flag, string>>;
 
@@ -106,6 +120,32 @@ function duration(raw: string): number | undefined {
   return /^\d+$/.test(raw) ? Number(raw) : undefined;
 }
 
+function resetFrom(action: Action, raw: string | undefined): Step<readonly ResettableSetting[]> {
+  if (raw === undefined) return { ok: true, value: [] };
+  if (action !== "update") return bad(`only update takes --reset\n${USAGE}`);
+  const named = raw.split(",");
+  const settings: ResettableSetting[] = [];
+  for (const name of named) {
+    const setting = Object.entries(RESETTABLE).find(([flag]) => flag === name)?.[1];
+    if (setting === undefined) {
+      return bad(
+        `--reset names ${Object.keys(RESETTABLE).join(", ")}, not ${JSON.stringify(name)}`,
+      );
+    }
+    if (!settings.includes(setting)) settings.push(setting);
+  }
+  return { ok: true, value: settings };
+}
+
+function refuseProvider(action: Action, provider: string | undefined): string | undefined {
+  if (action !== "update" || provider === undefined) return undefined;
+  if ((ENVIRONMENT_CHALLENGE_PROVIDERS as readonly string[]).includes(provider)) return undefined;
+  return (
+    `--challenge-provider is ${ENVIRONMENT_CHALLENGE_PROVIDERS.join(" or ")}, ` +
+    `not ${JSON.stringify(provider)}`
+  );
+}
+
 function settingsFrom(action: Action, values: FlagValues): Step<Partial<ParsedArgs>> {
   const challengeProvider = values["--challenge-provider"];
   const snippet = values["--delivery-snippet-ttl-ms"];
@@ -117,10 +157,15 @@ function settingsFrom(action: Action, values: FlagValues): Step<Partial<ParsedAr
         `create and update\n${USAGE}`,
     );
   }
-  if (action === "update" && (challengeProvider ?? snippet ?? payload) === undefined) {
-    return bad(`update needs at least one per-environment settings flag\n${USAGE}`);
+  const reset = resetFrom(action, values["--reset"]);
+  if (!reset.ok) return reset;
+  const given = (challengeProvider ?? snippet ?? payload) !== undefined;
+  if (action === "update" && !given && reset.value.length === 0) {
+    return bad(`update needs at least one per-environment settings flag or --reset\n${USAGE}`);
   }
-  const parsed: Partial<ParsedArgs> = {};
+  const provider = refuseProvider(action, challengeProvider);
+  if (provider !== undefined) return bad(provider);
+  const parsed: Partial<ParsedArgs> = reset.value.length === 0 ? {} : { reset: reset.value };
   if (challengeProvider !== undefined) Object.assign(parsed, { challengeProvider });
   for (const [flag, key, raw] of [
     ["--delivery-snippet-ttl-ms", "deliverySnippetTtlMs", snippet],
@@ -133,6 +178,8 @@ function settingsFrom(action: Action, values: FlagValues): Step<Partial<ParsedAr
     }
     Object.assign(parsed, { [key]: ms });
   }
+  const both = reset.value.find((setting) => parsed[setting] !== undefined);
+  if (both !== undefined) return bad(`update cannot both set and --reset ${both}`);
   return { ok: true, value: parsed };
 }
 

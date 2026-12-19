@@ -873,7 +873,7 @@ The table is `control.access_audit`, created by the migration that carries its g
 | time        | when                                                                                                                                                           |
 | detail      | the scope of a grant or a revoke, `all` or the form list, and a setting's name with its new value; empty on a read, an export and an erasure (Q61)             |
 
-A per-environment setting changed with `qcms-db-environment update` (issue #1095) is installation-wide, so like the release-workflow revision it writes one `setting` row to every active workspace's audit, naming the environment.
+A per-environment setting changed with `qcms-db-environment update` (issue #1095) is installation-wide, so like the release-workflow revision it writes one `setting` row to every active workspace's audit, naming the environment, with actor `system` and the detail `setting=environment.<setting> value=<new value>`. Putting a setting back to the installation-wide value with `--reset` writes the same row with `value=default` (Code Owner, 2026-12-20).
 
 It is readable by that **workspace's owners** and by the **installation administrator**, and by nobody else. That readership is the point: an audit only the operator can see does not answer a department's own question about its own data.
 
