@@ -643,9 +643,13 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   border-block-end: 1px solid var(--color-border);
 }
 .qcms-builder__pane-head > .qcms-builder__pane-heading {
-  display: inline-flex;
-  align-items: center;
+  display: block;
+  flex: 1 1 auto;
+  min-inline-size: 0;
   padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .qcms-builder__pane-tools {
   display: flex;
@@ -871,6 +875,31 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   justify-content: flex-start;
   font-variant-numeric: tabular-nums;
 }
+/* A short name beside each icon while the preview is wide enough to hold the toolbar on one row;
+   narrower, the icon alone, named by its label and title. */
+.qcms-builder-preview__control-text {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.qcms-builder-preview__control--icon:has(.qcms-builder-preview__control-text) {
+  inline-size: auto;
+  min-inline-size: var(--admin-control-h);
+  justify-content: center;
+  gap: var(--space-1-5);
+  padding-inline: var(--space-2);
+}
+@container qcms-preview-main (width < 46rem) {
+  .qcms-builder-preview__control--icon:has(.qcms-builder-preview__control-text) {
+    padding-inline: 0;
+  }
+  .qcms-builder-preview__control-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .qcms-builder-preview__control-label {
   flex: 1 1 auto;
   min-inline-size: 0;
@@ -1037,6 +1066,27 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   font-weight: 600;
   color: var(--color-text);
   overflow-wrap: anywhere;
+}
+/* More of the step is below the frame's edge: a fade and a chevron over the bottom, drawn for
+   sight alone, since a screen reader moves through the step whatever is on show. */
+.qcms-builder-device__more {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  block-size: 2.5rem;
+  padding-block-end: var(--space-1);
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--color-overlay));
+  color: var(--color-text);
+}
+@media (forced-colors: active) {
+  .qcms-builder-device__more {
+    background: none;
+    color: CanvasText;
+  }
 }
 .qcms-builder-device__outline {
   position: absolute;
@@ -5988,12 +6038,25 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   color: var(--color-text-muted);
 }
 .qcms-adrawer__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 32px;
+  min-block-size: 32px;
   border: 0;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--color-text);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
+}
+.qcms-adrawer__close:hover {
+  background-color: var(--color-ghost-hover);
+}
+.qcms-adrawer__close:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
 }
 .qcms-adrawer__body {
   display: flex;
@@ -6389,7 +6452,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   gap: var(--space-2);
   min-inline-size: 0;
 }
-
 
 /* The horizontal selected-row mark: the edge at the block end, inside the row, so selecting it
    shifts nothing. The Audit screen's tabs and one form's Operations tabs both draw it. */

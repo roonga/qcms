@@ -32,7 +32,7 @@ function clippedAway(style: CSSStyleDeclaration): boolean {
  * A box kept for assistive technology or a native form post and drawn for nobody: not displayed,
  * invisible, or clipped down to a pixel. It is no part of what a sighted person sees overflow.
  */
-function undrawn(element: Element): boolean {
+export function undrawn(element: Element): boolean {
   const style = getComputedStyle(element);
   if (style.display === "none" || style.visibility === "hidden") return true;
   const collapsed =

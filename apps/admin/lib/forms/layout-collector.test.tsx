@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { measureStep, QUESTION_ATTRIBUTE } from "./layout-collector.ts";
+import { measureStep, QUESTION_ATTRIBUTE, undrawn } from "./layout-collector.ts";
 
 interface Geometry {
   readonly rect?: readonly [left: number, top: number, width: number, height: number];
@@ -115,5 +115,13 @@ describe("measureStep", () => {
     place(pick(surface, "[data-hidden]"), { rect: [0, 0, 1, 1] });
 
     expect(measureStep(surface, 1).questions).toEqual([]);
+  });
+});
+
+describe("what a preview marker leaves out of a question's box", () => {
+  it("drops the date question's hidden input, which sits at the page's corner, and keeps the field", () => {
+    const surface = dateQuestion();
+    expect(undrawn(pick(surface, "[data-hidden]"))).toBe(true);
+    expect(undrawn(pick(surface, "[data-field]"))).toBe(false);
   });
 });
