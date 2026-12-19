@@ -5909,6 +5909,7 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 @media (forced-colors: active) {
   .qcms-modeswitch__option[aria-current] {
+    forced-color-adjust: none;
     background-color: Highlight;
     color: HighlightText;
   }
@@ -5972,6 +5973,7 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 @media (forced-colors: active) {
   .qcms-segment[aria-pressed="true"] {
+    forced-color-adjust: none;
     border-color: Highlight;
     background-color: Highlight;
     color: HighlightText;

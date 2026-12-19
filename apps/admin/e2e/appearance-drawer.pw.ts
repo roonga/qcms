@@ -147,6 +147,12 @@ test("a theme and a text size render at once and are kept by Done", async ({ pag
     "true",
   );
   await expect(page.getByTestId("qcms-appearance-text-size")).toHaveCount(0);
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(
+    drawer(page).getByRole("button", { name: "Large", exact: true }),
+    "the selected segment draws its own system colours, with no text backplate over them",
+  ).toHaveCSS("forced-color-adjust", "none");
+  await page.emulateMedia({ forcedColors: "none" });
   await drawer(page).getByRole("button", { name: "Spacious", exact: true }).click();
   await expect(surface(page)).toHaveClass(/\bdensity-spacious\b/u);
 
