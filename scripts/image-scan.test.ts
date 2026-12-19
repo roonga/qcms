@@ -606,6 +606,33 @@ describe("end to end, with a stub scanner", () => {
     ).toBe(EXIT_BLOCKED);
   });
 
+  it("blocks a recorded-risk id that gains a published fix at the blocking floor", () => {
+    const root = scratch();
+    const fixable = {
+      ...REPORT,
+      matches: [
+        match(RECORDED_RISK_IDS[0] ?? "", "Critical", "deb", "libtasn1-6", "4.19.0-2", {
+          state: "fixed",
+          versions: ["4.19.0-3"],
+        }),
+      ],
+    };
+    expect(
+      main(
+        [
+          "--attestations",
+          attestations(root),
+          "--report",
+          join(root, "report"),
+          "--scanner",
+          stubScanner(root, fixable),
+          "--quiet",
+        ],
+        {},
+      ),
+    ).toBe(EXIT_BLOCKED);
+  });
+
   it("blocks on an unfixed finding only when --fail-on-unfixed is given", () => {
     const root = scratch();
     const argv = [
