@@ -133,7 +133,7 @@ export function AppearanceImage({
         {t(reading ? "appearance.image.reading" : "appearance.image.choose")}
       </button>
       <p className="qcms-adrawer__hint" id={hintId}>
-        {t("appearance.image.hint", { size: megabytes })}
+        {t("appearance.image.hint", { size: megabytes })} {t("appearance.image.kept")}
       </p>
       {refusal !== undefined && (
         <div data-testid="qcms-appearance-image-error">

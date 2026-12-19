@@ -3928,6 +3928,7 @@ export const messages = {
   "appearance.image.headingAlone": "From a screenshot of your site",
   "appearance.image.alone": "Paste or drop a screenshot of your site",
   "appearance.image.found": "What the screenshot gave",
+  "appearance.image.kept": "Your browser reads the colours. The image is never uploaded or stored.",
   "appearance.image.hint":
     "Paste with Ctrl+V or Cmd+V, drop an image here, or choose one: PNG, JPEG or WebP up to {size} MB.",
   "appearance.image.choose": "Choose an image",
