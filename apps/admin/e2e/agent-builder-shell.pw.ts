@@ -379,6 +379,42 @@ test("keeps the assistant composer at the bottom of the pane, empty and full", a
   }
 });
 
+test("fits every width with the appearance editor open and closed, and never scrolls the page", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  const toggle = page.getByRole("button", { name: "Appearance", exact: true });
+  const editor = page.getByTestId("qcms-appearance-drawer");
+
+  for (const width of [375, 639, 641, 1023, 1025, 1280, 1440, 2000]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/forms/${formId}/build`);
+    await waitForHydration(page);
+    const at = `${String(width)}px`;
+    for (const open of [false, true]) {
+      if (width < 1024) {
+        await page.getByRole("tab", { name: "Preview" }).click();
+      }
+      if ((await editor.isVisible()) !== open) await toggle.click();
+      await expect(editor, `the editor is ${open ? "open" : "closed"} at ${at}`).toBeVisible({
+        visible: open,
+      });
+      const fit = await page.evaluate(() => ({
+        across: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        down: document.documentElement.scrollHeight - window.innerHeight,
+        main: document.querySelector(".qcms-builder-preview__main")?.getBoundingClientRect().width,
+      }));
+      const how = `at ${at} with the editor ${open ? "open" : "closed"}`;
+      expect(fit.across, `no sideways scroll ${how}`).toBeLessThanOrEqual(0);
+      expect(fit.down, `one viewport tall ${how}`).toBeLessThanOrEqual(0);
+      if (width >= 1280) {
+        expect(fit.main ?? 0, `the preview keeps its minimum ${how}`).toBeGreaterThanOrEqual(479);
+      }
+    }
+  }
+});
+
 test("hands the publish wizard back to the builder, and nowhere else", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
