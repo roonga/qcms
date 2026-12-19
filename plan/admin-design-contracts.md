@@ -367,14 +367,14 @@ heading and the actions every other screen has.
 
 Every screen of an area shows these rows and no others.
 
-| Area               | Reached from                                 | Rail rows                                                                                                                     |
-| ------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Questions          | top bar                                      | none; the rail holds the question library's filters                                                                           |
-| Forms              | top bar                                      | none; the rail holds the form library's filters                                                                               |
-| Workspace          | top bar                                      | Members, Access groups, Settings, Audit                                                                                       |
-| Operations         | top bar                                      | Forms, Delivery failures, Erasure log                                                                                         |
-| Site configuration | top bar, Site administrators only            | Workspaces, Accounts, Site administrators, Approval requests, Site audit, Shared question library (at two or more workspaces) |
-| Account            | avatar menu                                  | My account, My access                                                                                                         |
+| Area               | Reached from                                   | Rail rows                                                                                                                     |
+| ------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Questions          | top bar                                        | none; the rail holds the question library's filters                                                                           |
+| Forms              | top bar                                        | none; the rail holds the form library's filters                                                                               |
+| Workspace          | top bar                                        | Members, Access groups, Settings, Audit                                                                                       |
+| Operations         | top bar                                        | Forms, Delivery failures, Erasure log                                                                                         |
+| Site configuration | top bar, Site administrators only              | Workspaces, Accounts, Site administrators, Approval requests, Site audit, Shared question library (at two or more workspaces) |
+| Account            | avatar menu                                    | My account, My access                                                                                                         |
 | Agent builder      | a form screen's switch, or the New form screen | none (C12)                                                                                                                    |
 
 Screens inside one item (C5):

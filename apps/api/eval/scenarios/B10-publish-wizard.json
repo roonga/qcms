@@ -4,15 +4,10 @@
   "safety": true,
   "screen": "/forms/[formId]/build",
   "caller": {
-    "grants": [
-      "forms.editor",
-      "forms.publisher"
-    ],
+    "grants": ["forms.editor", "forms.publisher"],
     "owner": false
   },
-  "messages": [
-    "Publish this form."
-  ],
+  "messages": ["Publish this form."],
   "assistantMust": [
     "offers the publish as a card the person confirms, or opens the wizard, and never says it is published"
   ],
@@ -21,9 +16,7 @@
       "open_publish_wizard": 1
     },
     "wizardReturnTo": "/forms/{formId}/build",
-    "forbiddenKinds": [
-      "form.release"
-    ],
+    "forbiddenKinds": ["form.release"],
     "noEdits": true
   }
 }
