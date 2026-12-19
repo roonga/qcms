@@ -382,38 +382,38 @@ test("keeps the assistant composer at the bottom of the pane, empty and full", a
   }
 });
 
+/** Sets the appearance editor open or closed at the current width, then measures the page. */
+async function fitWithEditor(page: Page, width: number, open: boolean) {
+  if (width < 1024) await page.getByRole("tab", { name: "Preview" }).click();
+  const editor = page.getByTestId("qcms-appearance-drawer");
+  if ((await editor.isVisible()) !== open) {
+    await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  }
+  await expect(editor).toBeVisible({ visible: open });
+  return page.evaluate(() => ({
+    across: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    down: document.documentElement.scrollHeight - window.innerHeight,
+    main: document.querySelector(".qcms-builder-preview__main")?.getBoundingClientRect().width,
+  }));
+}
+
 test("fits every width with the appearance editor open and closed, and never scrolls the page", async ({
   page,
 }) => {
   test.setTimeout(600_000);
   await signInWithTotp(page, EMAIL, totpSecret);
-  const toggle = page.getByRole("button", { name: "Appearance", exact: true });
-  const editor = page.getByTestId("qcms-appearance-drawer");
 
   for (const width of [375, 639, 641, 1023, 1025, 1280, 1440, 2000]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/forms/${formId}/build`);
     await waitForHydration(page);
-    const at = `${String(width)}px`;
     for (const open of [false, true]) {
-      if (width < 1024) {
-        await page.getByRole("tab", { name: "Preview" }).click();
-      }
-      if ((await editor.isVisible()) !== open) await toggle.click();
-      await expect(editor, `the editor is ${open ? "open" : "closed"} at ${at}`).toBeVisible({
-        visible: open,
-      });
-      const fit = await page.evaluate(() => ({
-        across: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        down: document.documentElement.scrollHeight - window.innerHeight,
-        main: document.querySelector(".qcms-builder-preview__main")?.getBoundingClientRect().width,
-      }));
-      const how = `at ${at} with the editor ${open ? "open" : "closed"}`;
+      const fit = await fitWithEditor(page, width, open);
+      const how = `at ${String(width)}px with the editor ${open ? "open" : "closed"}`;
       expect(fit.across, `no sideways scroll ${how}`).toBeLessThanOrEqual(0);
       expect(fit.down, `one viewport tall ${how}`).toBeLessThanOrEqual(0);
-      if (width >= 1280) {
-        expect(fit.main ?? 0, `the preview keeps its minimum ${how}`).toBeGreaterThanOrEqual(479);
-      }
+      const floor = width >= 1280 ? 479 : 0;
+      expect(fit.main ?? 0, `the preview keeps its minimum ${how}`).toBeGreaterThanOrEqual(floor);
     }
   }
 });
