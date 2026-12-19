@@ -715,6 +715,12 @@ describe("core_needed: whether the kernel coverage threshold has anything to mea
     expect(isCoreNeeded(["packages/core/package.json"])).toBe(true);
   });
 
+  it("runs when the lockfile, the root Vitest config or the coverage checker changes", () => {
+    expect(isCoreNeeded(["pnpm-lock.yaml"])).toBe(true);
+    expect(isCoreNeeded(["vitest.config.ts"])).toBe(true);
+    expect(isCoreNeeded(["scripts/check-coverage-measured.mjs"])).toBe(true);
+  });
+
   it("runs when one path of a wider diff is a kernel path", () => {
     expect(isCoreNeeded(["apps/admin/app/page.tsx", "packages/core/src/rules.ts"])).toBe(true);
   });
@@ -722,7 +728,9 @@ describe("core_needed: whether the kernel coverage threshold has anything to mea
   it("skips a diff that reaches no kernel path", () => {
     expect(isCoreNeeded(["apps/api/src/routes/forms.ts"])).toBe(false);
     expect(isCoreNeeded(["packages/db/src/schema.ts"])).toBe(false);
-    expect(isCoreNeeded(["pnpm-lock.yaml"])).toBe(false);
+    expect(isCoreNeeded(["pnpm-workspace.yaml"])).toBe(false);
+    expect(isCoreNeeded(["scripts/ci-plan-only.mjs"])).toBe(false);
+    expect(isCoreNeeded(["apps/admin/vitest.config.ts"])).toBe(false);
     expect(isCoreNeeded(["docs/SECURITY_DESIGN.md"])).toBe(false);
   });
 

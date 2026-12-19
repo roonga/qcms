@@ -158,7 +158,7 @@ jobs:
       # Say so in the required context's own log, so a kernel gate that stops running is visible.
       - name: No path in the diff reaches the kernel
         if: env.PLAN_ONLY == 'true' || env.CORE_NEEDED == 'false'
-        run: echo "The classifier found no path under packages/core/ - the kernel coverage threshold has nothing to measure on this diff."
+        run: echo "The classifier found no path under packages/core/, no lockfile, root vitest.config.ts or coverage checker change - the kernel coverage threshold has nothing to measure on this diff."
 
       - run: pnpm check:golden-append-only
         if: env.PLAN_ONLY != 'true'

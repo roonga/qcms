@@ -262,8 +262,15 @@ export function isApiNeeded(files) {
 /** The kernel tree whose coverage threshold `pnpm --filter @roonga/qcms-core coverage` measures. */
 export const KERNEL_PREFIX = "packages/core/";
 
+/** Files outside the kernel tree that change what its coverage run measures or how it resolves. */
+export const KERNEL_FILES = [
+  "pnpm-lock.yaml",
+  "vitest.config.ts",
+  "scripts/check-coverage-measured.mjs",
+];
+
 /**
- * True unless the diff provably contains no kernel path. Uncertainty resolves to true like every
+ * True unless the diff provably contains no kernel path or kernel-reaching file. Uncertainty resolves to true like every
  * other classification here: running the coverage gate on a diff that did not need it costs a few
  * minutes, and skipping it on one that did is the whole failure it exists to catch.
  *
@@ -273,7 +280,7 @@ export const KERNEL_PREFIX = "packages/core/";
 export function isCoreNeeded(files) {
   const paths = classifiable(files);
   if (paths.length === 0) return true;
-  return paths.some((path) => path.startsWith(KERNEL_PREFIX));
+  return paths.some((path) => path.startsWith(KERNEL_PREFIX) || KERNEL_FILES.includes(path));
 }
 
 /**
