@@ -19,6 +19,7 @@ The user guide for these rules is [`docs/workspace-access-guide.html`](workspace
 | Workspace administrator as a direct membership flag               | Built  |
 | Site administrator as an explicit, non-default role               | Built  |
 | Four starter groups on every new workspace                        | Built  |
+| The same four backfilled into an existing workspace               | Built  |
 | One user-facing Publish step                                      | Built  |
 | Second approval for `prod` publish and endpoint changes           | Built  |
 | Second approval for turning the rule off and for self-grant       | Built  |
@@ -156,7 +157,9 @@ Every new workspace is created with four starter groups. They are ordinary group
 - Starter groups are not protected. Administrators name their own groups and may rename or delete any group, starter groups included.
 - When a role or environment is left with no group, for example after a starter group is deleted, Access groups shows the "no group covers this" notice (section 13).
 - A new workspace's starter groups have no people, except on a one-person site.
-- **One-person site**: the first account is Site administrator, Workspace administrator of the first workspace and a member of all four starter groups. Second approval is off.
+- **One-person site**: the first account is Site administrator, Workspace administrator of the first workspace and a member of all four starter groups. Second approval is off. This applies when a new site is first set up and nowhere else.
+- **An existing workspace gets the four from the command line** (Code Owner, 2026-12-20). `pnpm qcms:starter-groups` gives every active workspace the groups in the table above, over the environments the site has when it runs. It **adds nobody**, so a backfilled group is empty until an administrator grants somebody a place in it. It **skips a group whose name, or whose role and environment set, that workspace already holds**, so a repeated run creates nothing twice, and it leaves an archived workspace alone. Each group it creates writes one `group` row in that workspace's audit with actor `system`, as `qcms-db-environment update` does (section 11).
+- The backfill is an **upgrade step, not a standing job**: a starter group an administrator deleted is neither protected nor remembered, so a later run creates it again. Nothing stores that a group was deleted, and the skip rule reads only the groups a workspace holds.
 - There is no Form creators group and no setting that seeds response access for new editors.
 
 ## 5. Publishing

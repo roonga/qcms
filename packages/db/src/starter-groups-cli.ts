@@ -55,11 +55,13 @@ async function run(exec: Exec): Promise<number> {
       process.stdout.write(`  skipped ${skip.name}: ${because}\n`);
     }
   }
+  const workspaces = `${String(report.workspaces.length)} active workspace(s)`;
   process.stdout.write(
-    `\ncreated ${String(report.created)} access group(s) across ` +
-      `${String(report.workspaces.length)} active workspace(s), with nobody in them. ` +
-      "No restart is needed: every grant is read per request. Add people on the " +
-      "workspace's Members screen; until then these groups grant nothing.\n",
+    report.created === 0
+      ? `\ncreated nothing: each place is already held across ${workspaces}.\n`
+      : `\ncreated ${String(report.created)} access group(s) across ${workspaces}, with ` +
+          "nobody in them. Add people on the workspace's Members screen; until then these " +
+          "groups grant nothing. No restart is needed: every grant is read per request.\n",
   );
   return 0;
 }

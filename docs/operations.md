@@ -1257,6 +1257,29 @@ the migration was not backward compatible. Migrations are not reversed automatic
 which is the other reason step 2 is not optional. Check the release notes: a
 backward-compatible migration lets you roll back images alone.
 
+### Giving existing workspaces their starter groups
+
+An installation that predates the four starter groups of
+[`docs/WORKSPACE_ACCESS.md` section 4](WORKSPACE_ACCESS.md#4-starter-groups) has workspaces
+with none. One command gives every active workspace the Authors, Publishers, Response
+viewers and Response erasers groups, over the environments the site has when it runs:
+
+```bash
+DATABASE_URL=postgres://qcms_migrate:...@host/qcms pnpm qcms:starter-groups
+
+# On the composed stack, through the one service holding the migration credential.
+docker compose run --rm --no-deps migrate qcms-db-starter-groups
+```
+
+It **adds nobody**, so each group is empty until an administrator grants somebody a place
+in it on the workspace's Members screen; response access stays a deliberate grant (SEC-3).
+It **skips a group whose name, or whose role and environment set, the workspace already
+holds**, so running it twice creates nothing twice and a renamed starter group is left as
+the administrator named it. It is an upgrade step rather than a standing job: a starter
+group somebody deleted is created again by a later run, because nothing stores that it was
+deleted. An archived workspace is left alone. Each group it creates writes one `group` row in that workspace's audit with actor
+`system`. No restart is needed: every grant is read per request.
+
 ## Runbooks
 
 ### A respondent reports that the form will not submit

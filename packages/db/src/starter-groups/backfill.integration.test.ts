@@ -6,6 +6,7 @@ import { listAccessAudit } from "../queries/access-audit.js";
 import {
   addAccessGroupHolder,
   createAccessGroup,
+  deleteAccessGroup,
   ensureWorkspaceMember,
   listAccessGroupHolders,
   listAccessGroups,
@@ -168,6 +169,18 @@ describe("the starter-group backfill", { timeout: 60_000 }, () => {
       "Publishers",
       "Response viewers",
     ]);
+  });
+
+  it("creates a deleted starter group again: nothing stores that it was deleted", async () => {
+    const workspaceId = await makeWorkspace("backfill-deleted");
+    await reportFor(workspaceId);
+    const erasers = (await listAccessGroups(testDb.db, workspaceId)).find(
+      (group) => group.name === "Response erasers",
+    );
+    expect(await deleteAccessGroup(testDb.db, erasers?.teamId ?? "")).toBe(true);
+
+    const again = await reportFor(workspaceId);
+    expect(again?.created).toEqual(["Response erasers"]);
   });
 
   it("reads the roles and environments as sets, not as ordered lists", async () => {
