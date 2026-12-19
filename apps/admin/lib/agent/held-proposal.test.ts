@@ -88,6 +88,49 @@ describe("the preview overlay", () => {
     expect(canSave(HELD, DRAFT)).toBe(true);
   });
 
+  it("makes a proposed new step once, at its position, and puts each of its questions on it", () => {
+    const newStep = { stepId: "stp_contact", title: { en: "Contact" }, position: 1 };
+    const held: HeldState = {
+      ...HELD,
+      proposal: {
+        ...HELD.proposal,
+        steps: [
+          { ...HELD.proposal.steps[0]!, placement: { newStep } },
+          { ...HELD.proposal.steps[1]!, placement: { newStep, position: 0 } },
+        ],
+      },
+      targets: HELD.targets.slice(0, 2),
+    };
+    const parsed = parseHeld("frm_a", held.proposal, held.targets);
+    expect(parsed?.proposal.steps.map((step) => step.placement)).toEqual([
+      { newStep },
+      { newStep, position: 0 },
+    ]);
+    const steps = overlayDraft(DRAFT, held).steps;
+    expect(steps.map((step) => step.stepId)).toEqual(["stp_a", "stp_contact", "stp_b"]);
+    expect(steps[1]).toEqual({
+      stepId: "stp_contact",
+      title: { en: "Contact" },
+      items: [
+        { questionId: "q_last", version: 1 },
+        { questionId: "q_first", version: 1 },
+      ],
+    });
+    expect(heldRows(held, DRAFT).every((row) => !row.stepGone)).toBe(true);
+  });
+
+  it("refuses a new step that names no id or carries a title that is not text", () => {
+    const bad = (placement: unknown) =>
+      parseHeld(
+        "frm_a",
+        { ...HELD.proposal, steps: [{ ...HELD.proposal.steps[0]!, placement } as never] },
+        HELD.targets.slice(0, 1),
+      );
+    expect(bad({ newStep: { stepId: "", title: { en: "X" } } })).toBeUndefined();
+    expect(bad({ newStep: { stepId: "stp_x", title: { en: 4 } } })).toBeUndefined();
+    expect(bad({ newStep: { stepId: "stp_x", title: { en: "X" } }, position: -1 })).toBeUndefined();
+  });
+
   it("marks every question a held step writes", () => {
     expect([...proposedIds(HELD)]).toEqual(["q_first", "q_last", "q_email"]);
     expect(proposedIds(undefined).size).toBe(0);

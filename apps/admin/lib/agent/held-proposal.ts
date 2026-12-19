@@ -16,8 +16,17 @@ export const HELD_KINDS = ["question.create", "question.saveDraft", "question.ne
 
 export type HeldKind = (typeof HELD_KINDS)[number];
 
+/** A step the proposal makes for its new questions, created when the first of them is placed. */
+export interface HeldNewStep {
+  readonly stepId: string;
+  readonly title: Readonly<Record<string, string>>;
+  readonly position?: number;
+}
+
 export type HeldPlacement =
-  { readonly stepId: string; readonly position?: number } | { readonly repin: true };
+  | { readonly stepId: string; readonly position?: number }
+  | { readonly newStep: HeldNewStep; readonly position?: number }
+  | { readonly repin: true };
 
 export interface HeldStep {
   readonly n: number;
@@ -60,9 +69,26 @@ function isIndex(raw: unknown): raw is number {
   return typeof raw === "number" && Number.isInteger(raw) && raw >= 0;
 }
 
+function parseNewStep(raw: unknown): HeldNewStep | undefined {
+  if (!isRecord(raw)) return undefined;
+  const { stepId, title, position } = raw;
+  if (typeof stepId !== "string" || stepId === "" || !isRecord(title)) return undefined;
+  if (!Object.values(title).every((text) => typeof text === "string")) return undefined;
+  if (position !== undefined && !isIndex(position)) return undefined;
+  const words = title as Record<string, string>;
+  return position === undefined ? { stepId, title: words } : { stepId, title: words, position };
+}
+
 function parsePlacement(raw: unknown): HeldPlacement | undefined {
   if (!isRecord(raw)) return undefined;
   if (raw["repin"] === true) return { repin: true };
+  if (raw["newStep"] !== undefined) {
+    const newStep = parseNewStep(raw["newStep"]);
+    if (newStep === undefined) return undefined;
+    const at = raw["position"];
+    if (at !== undefined && !isIndex(at)) return undefined;
+    return at === undefined ? { newStep } : { newStep, position: at };
+  }
   const stepId = raw["stepId"];
   if (typeof stepId !== "string" || stepId === "") return undefined;
   const position = raw["position"];
@@ -245,11 +271,20 @@ export function overlayDraft(draft: DraftForm, state: HeldState): DraftForm {
       continue;
     }
     if (onForm(current, target.questionId)) continue;
+    const pin = { questionId: target.questionId, version: target.version };
+    const onto = "newStep" in placement ? placement.newStep.stepId : placement.stepId;
+    if ("newStep" in placement && !steps.some((entry) => entry.stepId === onto)) {
+      const made: DraftStep = { stepId: onto, title: placement.newStep.title, items: [pin] };
+      const next = [...steps];
+      next.splice(Math.min(placement.newStep.position ?? next.length, next.length), 0, made);
+      steps = next;
+      continue;
+    }
     steps = steps.map((entry) => {
-      if (entry.stepId !== placement.stepId) return entry;
+      if (entry.stepId !== onto) return entry;
       const items = [...entry.items];
       const at = Math.min(placement.position ?? items.length, items.length);
-      items.splice(at, 0, { questionId: target.questionId, version: target.version });
+      items.splice(at, 0, pin);
       return { ...entry, items };
     });
   }

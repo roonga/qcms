@@ -21,6 +21,7 @@ import {
   type EditRecordState,
 } from "@/lib/agent/builder-edits";
 import { useConversation } from "@/lib/agent/conversation";
+import { useAssistant } from "@/lib/agent/panel-context";
 import { builderConversationKey } from "@/lib/agent/conversation-state";
 import type { ConversationScreen } from "@/lib/agent/screens";
 import { builderPublishHref } from "@/lib/forms/build-return";
@@ -142,6 +143,7 @@ export function BuilderAssistant({
 }): ReactNode {
   const router = useRouter();
   const conversation = useConversation();
+  const environment = useAssistant()?.environment ?? "";
   const held = useHeldController();
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const [records, setRecords] = useState<readonly EditRecord[]>([]);
@@ -294,7 +296,7 @@ export function BuilderAssistant({
       <AssistantConversation
         key={conversation.id}
         screen={screen}
-        environment=""
+        environment={environment}
         conversation={conversation}
         builder={snapshot}
         composerRef={composerRef}

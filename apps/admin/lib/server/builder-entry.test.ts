@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { builderHrefFor } from "./builder-entry.ts";
 
-const FORM = { formId: "frm_one", canWriteDraft: true, workflow: undefined } as const;
+const FORM = { formId: "frm_one", canWriteDraft: true } as const;
 
 afterEach(() => {
   vi.unstubAllEnvs();

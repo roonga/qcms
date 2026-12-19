@@ -1,14 +1,16 @@
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import { Alert } from "@/components/kit";
 import { BuilderShell } from "@/components/forms/builder-shell";
+import { APPEARANCE_PANE_COOKIE, parseAppearancePane } from "@/lib/forms/appearance-pane";
 import { builderFormName, mayBuildForm } from "@/lib/forms/build-access";
 import { t } from "@/lib/i18n/en";
 import { pageMetadata } from "@/lib/page-title";
 import { agentAuthoringEnabled, themeDeriveEnabled } from "@/lib/server/agent";
 import { faceOptions, shippedThemeOptions } from "@/lib/server/appearance-options";
-import { previewPortalBrand, previewPortalTheme } from "@/lib/server/config";
+import { previewPortalBrand, previewPortalTheme, secureCookies } from "@/lib/server/config";
 import { getForm } from "@/lib/server/forms";
 import { listWorkspaceThemes, themeOption } from "@/lib/server/themes";
 import { requireAdminSession } from "@/lib/server/session";
@@ -79,6 +81,10 @@ export default async function FormBuildPage({
       workspaceId={workspaceId ?? ""}
       canPublish={form.workflow?.canPublish !== false}
       draft={form.draft}
+      appearancePane={{
+        setting: parseAppearancePane((await cookies()).get(APPEARANCE_PANE_COOKIE)?.value),
+        secureCookies: secureCookies(),
+      }}
       edits={{
         apply: applyAgentEditAction.bind(null, form.formId),
         readStored: readStoredDraftAction.bind(null, form.formId),
