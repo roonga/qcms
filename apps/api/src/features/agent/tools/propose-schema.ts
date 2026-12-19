@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 
-import { actionKind } from "../actions/registry.js";
+import { ACTION_KINDS, actionKind } from "../actions/registry.js";
 import type { ActionKindDef } from "../actions/types.js";
 import type { OfferedActionKind } from "../grant-filter.js";
 import { isHeldKind, Placement } from "../held-proposal.js";
@@ -29,8 +29,10 @@ function environmentMember(
   return z.enum([...environments] as [string, ...string[]]);
 }
 
-/** The arguments an earlier step's result can supply, so `references` may stand in for one. */
-const REFERENCEABLE_ARGUMENTS: ReadonlySet<string> = new Set(["formId", "version", "questionId"]);
+/** The arguments an earlier step's result can supply: every field some kind returns. */
+const REFERENCEABLE_ARGUMENTS: ReadonlySet<string> = new Set(
+  Object.values(ACTION_KINDS).flatMap((def) => def.references),
+);
 
 /**
  * One kind's arguments as the model is shown them. A referenceable member is optional here, and

@@ -151,6 +151,15 @@ describe("the propose tool's advertised schema", () => {
     expect(step.description).toMatch(/Required, in args or references: formId, version\./u);
   });
 
+  it("treats every field some kind returns as an argument a reference may supply", async () => {
+    const schema = (await advertisedJsonSchema(
+      proposePlanSchema([{ kind: "webhook.rotate", environments: [] }]),
+    )) as {
+      properties: { steps: { items: { properties: { args: { required?: string[] } } } } };
+    };
+    expect(schema.properties.steps.items.properties.args.required ?? []).not.toContain("webhookId");
+  });
+
   it("writes the references once and points every kind at that one definition", async () => {
     const schema = await advertisedJsonSchema(
       proposePlanSchema([
