@@ -424,10 +424,9 @@ function StepNumber({
 
 const NO_STEPS: readonly AgentPlanStep[] = [];
 
-/* Publishing or creating seven questions is one decision made seven times over, so a run of them
-   reads as one row that names each, and the review dialog keeps every step in full. A run folds
-   only while its steps stand together: once one is running or has failed, each is shown on its
-   own so the odd one out can be seen. */
+/* Publishing or creating seven questions is one decision made seven times over, so a run reads
+   as one row naming each; the review dialog keeps every step. A run folds only while its steps
+   stand together, so once one runs or fails the odd one out can be seen. */
 const FOLDED_TITLES: Readonly<Record<string, MessageKey>> = {
   "question.publish": "agent.card.question.publishMany.title",
   "question.create": "agent.card.question.createMany.title",
