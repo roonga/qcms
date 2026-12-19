@@ -16,6 +16,7 @@ export * from "./reporting-views.js";
 export { SHIPPED_ENVIRONMENTS } from "./environment/baseline.js";
 
 export {
+  type ChangedSetting,
   type CreatedEnvironment,
   type DropRefusal,
   type EnvironmentSettings,
@@ -26,6 +27,7 @@ export {
   maxEnvironmentNameLength,
   ownsControlSchema,
   refuseEnvironmentName,
+  updateEnvironment,
 } from "./environment/command.js";
 
 export * from "./access-groups.js";

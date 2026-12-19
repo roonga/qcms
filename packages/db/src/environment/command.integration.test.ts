@@ -16,6 +16,7 @@ import {
   updateAccessGroup,
 } from "../queries/grants.js";
 
+import { listAccessAudit } from "../queries/access-audit.js";
 import { WORKSPACE_REPORTING_ROLE_PREFIX } from "../schema/schemas.js";
 
 import {
@@ -25,6 +26,7 @@ import {
   maxEnvironmentNameLength,
   ownsControlSchema,
   refuseEnvironmentName,
+  updateEnvironment,
 } from "./command.js";
 import { environmentObjectNames } from "./sql.js";
 
@@ -202,6 +204,72 @@ describe("creating an environment", { timeout: COMMAND_TIMEOUT_MS }, () => {
     expect(role.rows[0]?.rolcanlogin, "the role exists and can log in").toBe(true);
 
     expect(await dropEnvironment(testDb.db, "withrole")).toBeUndefined();
+  });
+});
+
+describe("updating an environment's settings", { timeout: COMMAND_TIMEOUT_MS }, () => {
+  async function settingRows(): Promise<readonly (string | null)[]> {
+    const { rows } = await listAccessAudit(testDb.db, SEED_WORKSPACE_ID, {
+      kind: "setting",
+      actor: "system",
+    });
+    return rows.filter((row) => row.environment === "upd").map((row) => row.detail);
+  }
+
+  it("changes only the settings it is given and audits each change", async () => {
+    await createEnvironment(testDb.db, {
+      name: "upd",
+      settings: { outboxPayloadTtlMs: 86_400_000 },
+    });
+
+    const result = await updateEnvironment(testDb.db, {
+      name: "upd",
+      settings: { deliverySnippetTtlMs: 0, outboxPayloadTtlMs: 3_600_000 },
+    });
+    expect(result.changed).toEqual([
+      { setting: "deliverySnippetTtlMs", from: null, to: 0 },
+      { setting: "outboxPayloadTtlMs", from: 86_400_000, to: 3_600_000 },
+    ]);
+    expect(result.workspaces).toBeGreaterThan(0);
+
+    const row = await testDb.client.query<{
+      challenge_provider: string | null;
+      delivery_snippet_ttl_ms: string | null;
+      outbox_payload_ttl_ms: string | null;
+    }>(
+      `select challenge_provider, delivery_snippet_ttl_ms, outbox_payload_ttl_ms
+         from control.environments where name = 'upd'`,
+    );
+    expect(row.rows[0]?.challenge_provider).toBeNull();
+    expect(Number(row.rows[0]?.delivery_snippet_ttl_ms)).toBe(0);
+    expect(Number(row.rows[0]?.outbox_payload_ttl_ms)).toBe(3_600_000);
+
+    expect(await settingRows()).toEqual([
+      "setting=environment.outboxPayloadTtlMs from=86400000 to=3600000 via=qcms-db-environment",
+      "setting=environment.deliverySnippetTtlMs from=default to=0 via=qcms-db-environment",
+    ]);
+  });
+
+  it("writes no row for a value that does not change", async () => {
+    const before = (await settingRows()).length;
+    const result = await updateEnvironment(testDb.db, {
+      name: "upd",
+      settings: { outboxPayloadTtlMs: 3_600_000 },
+    });
+    expect(result.changed).toEqual([]);
+    expect(await settingRows()).toHaveLength(before);
+
+    await updateEnvironment(testDb.db, { name: "upd", settings: { challengeProvider: "none" } });
+    expect((await settingRows())[0]).toBe(
+      'setting=environment.challengeProvider from=default to="none" via=qcms-db-environment',
+    );
+    expect(await dropEnvironment(testDb.db, "upd")).toBeUndefined();
+  });
+
+  it("refuses an environment that does not exist", async () => {
+    await expect(
+      updateEnvironment(testDb.db, { name: "nosuch", settings: { outboxPayloadTtlMs: 0 } }),
+    ).rejects.toThrow(/environment nosuch does not exist/);
   });
 });
 

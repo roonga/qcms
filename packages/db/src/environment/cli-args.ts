@@ -7,6 +7,9 @@ export const USAGE = `Usage:
                                     [--challenge-provider <name>]
                                     [--delivery-snippet-ttl-ms <ms>]
                                     [--outbox-payload-ttl-ms <ms>]
+  qcms-db-environment update <name> [--challenge-provider <name>]
+                                    [--delivery-snippet-ttl-ms <ms>]
+                                    [--outbox-payload-ttl-ms <ms>]
   qcms-db-environment drop <name>
   qcms-db-environment reporting [--workspace <slug> --environment <name> --password <pw>]
   qcms-db-environment regrant
@@ -19,6 +22,10 @@ export const USAGE = `Usage:
   provider the respondent path uses here, and the two retention windows the sweep
   ages this environment's rows against. Each is optional, and omitting one leaves
   the installation-wide typed value in force.
+
+  \`update\` changes one or more of those settings on an existing environment and
+  writes a \`setting\` row to every active workspace's access audit (SEC-15) for
+  each value it changes. It takes at least one settings flag and no --password.
 
   \`reporting\` reconciles one reporting view set and one read-only role per
   (workspace, environment) pair (Q26, docs/reporting-view.md). Run it after
@@ -33,8 +40,8 @@ export const USAGE = `Usage:
   nothing (issue #1094). It is idempotent.`;
 
 export interface ParsedArgs {
-  readonly action: "create" | "drop" | "reporting" | "regrant";
-  /** The environment name for `create` and `drop`; empty for `reporting` and `regrant`. */
+  readonly action: "create" | "update" | "drop" | "reporting" | "regrant";
+  /** The environment name for `create`, `update` and `drop`; empty for `reporting` and `regrant`. */
   readonly name: string;
   readonly password?: string;
   /** An absent setting is `NULL`, which leaves the installation-wide typed value. */
@@ -56,7 +63,7 @@ function refuse(refusal: string): ArgResult {
   return { ok: false, refusal };
 }
 
-const ACTIONS = ["create", "drop", "reporting", "regrant"] as const;
+const ACTIONS = ["create", "update", "drop", "reporting", "regrant"] as const;
 type Action = (typeof ACTIONS)[number];
 
 const FLAGS = [
@@ -103,11 +110,15 @@ function settingsFrom(action: Action, values: FlagValues): Step<Partial<ParsedAr
   const challengeProvider = values["--challenge-provider"];
   const snippet = values["--delivery-snippet-ttl-ms"];
   const payload = values["--outbox-payload-ttl-ms"];
-  if (action !== "create" && (challengeProvider ?? snippet ?? payload) !== undefined) {
+  const settable = action === "create" || action === "update";
+  if (!settable && (challengeProvider ?? snippet ?? payload) !== undefined) {
     return bad(
-      `${action} takes none of the per-environment settings flags: they are written when ` +
-        `an environment is created\n${USAGE}`,
+      `${action} takes none of the per-environment settings flags: they are written by ` +
+        `create and update\n${USAGE}`,
     );
+  }
+  if (action === "update" && (challengeProvider ?? snippet ?? payload) === undefined) {
+    return bad(`update needs at least one per-environment settings flag\n${USAGE}`);
   }
   const parsed: Partial<ParsedArgs> = {};
   if (challengeProvider !== undefined) Object.assign(parsed, { challengeProvider });
@@ -133,7 +144,9 @@ function refuseFlagCombination(action: Action, values: FlagValues): string | und
   if (action === "regrant" && Object.keys(values).length > 0) {
     return `regrant takes no arguments\n${USAGE}`;
   }
-  if (action === "drop" && password !== undefined) return "drop takes no --password";
+  if ((action === "drop" || action === "update") && password !== undefined) {
+    return `${action} takes no --password`;
+  }
   if (action !== "reporting" && (workspace ?? environment) !== undefined) {
     return `${action} takes no --workspace or --environment\n${USAGE}`;
   }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// DATABASE_URL=... qcms-db-environment create|drop|reporting|regrant [...]
+// DATABASE_URL=... qcms-db-environment create|update|drop|reporting|regrant [...]
 //
 // Node built-ins are allowed here: this is a process boundary, not handler scope (R4).
 import process from "node:process";
@@ -12,6 +12,7 @@ import {
   dropEnvironment,
   ownsControlSchema,
   refuseEnvironmentName,
+  updateEnvironment,
 } from "./environment/command.js";
 import { environmentDatabaseUrlVariableName } from "./environment/naming.js";
 import { parseArgs, type ParsedArgs } from "./environment/cli-args.js";
@@ -47,6 +48,37 @@ async function runCreate(exec: Exec, parsed: ParsedArgs): Promise<number> {
       `${created.name} to QCMS_ENVIRONMENTS, then RESTART the API: a running ` +
       "process validated its environment set at boot and will not pick this one up " +
       "on its own (ADR-24).\n",
+  );
+  return 0;
+}
+
+async function runUpdate(exec: Exec, parsed: ParsedArgs): Promise<number> {
+  const settings = {
+    ...(parsed.challengeProvider === undefined
+      ? {}
+      : { challengeProvider: parsed.challengeProvider }),
+    ...(parsed.deliverySnippetTtlMs === undefined
+      ? {}
+      : { deliverySnippetTtlMs: parsed.deliverySnippetTtlMs }),
+    ...(parsed.outboxPayloadTtlMs === undefined
+      ? {}
+      : { outboxPayloadTtlMs: parsed.outboxPayloadTtlMs }),
+  };
+  const result = await updateEnvironment(exec, { name: parsed.name, settings });
+  if (result.changed.length === 0) {
+    process.stdout.write(`environment ${parsed.name}: nothing changed, no audit row written\n`);
+    return 0;
+  }
+  for (const change of result.changed) {
+    process.stdout.write(
+      `environment ${parsed.name}: ${change.setting} ${String(change.from ?? "default")} -> ` +
+        `${String(change.to)}\n`,
+    );
+  }
+  process.stdout.write(
+    `wrote ${String(result.changed.length * result.workspaces)} setting audit row(s) across ` +
+      `${String(result.workspaces)} workspace(s). No restart is needed: the API reads these ` +
+      "settings when it uses them.\n",
   );
   return 0;
 }
@@ -140,6 +172,7 @@ async function run(exec: Exec, parsed: ParsedArgs): Promise<number> {
     return 1;
   }
   if (parsed.action === "create") return runCreate(exec, parsed);
+  if (parsed.action === "update") return runUpdate(exec, parsed);
   if (parsed.action === "reporting") return runReporting(exec, parsed);
   if (parsed.action === "regrant") return runRegrant(exec);
   return runDrop(exec, parsed.name);

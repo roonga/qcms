@@ -68,13 +68,52 @@ describe("create", () => {
   });
 });
 
+describe("update", () => {
+  it("takes a name and the settings flags create takes, parsed the same way", () => {
+    expect(
+      parsed([
+        "update",
+        "test",
+        "--challenge-provider",
+        "turnstile",
+        "--delivery-snippet-ttl-ms",
+        "0",
+        "--outbox-payload-ttl-ms",
+        "86400000",
+      ]),
+    ).toEqual({
+      action: "update",
+      name: "test",
+      challengeProvider: "turnstile",
+      deliverySnippetTtlMs: 0,
+      outboxPayloadTtlMs: 86_400_000,
+    });
+    for (const bad of ["1.5", "-1", "1e3", "ten"]) {
+      expect(refusal(["update", "test", "--outbox-payload-ttl-ms", bad]), bad).toMatch(
+        /needs a whole number of milliseconds/,
+      );
+    }
+  });
+
+  it("refuses an update with no setting, a password, or no name", () => {
+    expect(refusal(["update", "test"])).toMatch(/at least one per-environment settings flag/);
+    expect(refusal(["update", "test", "--password", "x", "--outbox-payload-ttl-ms", "0"])).toMatch(
+      /update takes no --password/,
+    );
+    expect(refusal(["update"])).toMatch(/Usage/);
+    expect(refusal(["update", "test", "--workspace", "w", "--outbox-payload-ttl-ms", "0"])).toMatch(
+      /takes no --workspace/,
+    );
+  });
+});
+
 describe("drop", () => {
   it("takes a name and nothing else", () => {
     expect(parsed(["drop", "dev"])).toEqual({ action: "drop", name: "dev" });
     expect(refusal(["drop", "dev", "--password", "x"])).toMatch(/drop takes no --password/);
   });
 
-  it("refuses the settings flags, which are written at create", () => {
+  it("refuses the settings flags, which are written at create and update", () => {
     expect(refusal(["drop", "dev", "--outbox-payload-ttl-ms", "0"])).toMatch(
       /takes none of the per-environment settings flags/,
     );

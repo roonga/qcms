@@ -1792,10 +1792,18 @@ DATABASE_URL=postgres://qcms_migrate:...@host:5432/qcms \
     --delivery-snippet-ttl-ms 0 --outbox-payload-ttl-ms 86400000
 ```
 
-Changing them on an environment that already exists is an `UPDATE` on that row under the
-migration credential; there is **no subcommand for it**, which is a decision rather than a
-gap (Q72, Code Owner, 2026-10-22, tracked in issue #1095), and the three columns are
-`challenge_provider`, `delivery_snippet_ttl_ms` and `outbox_payload_ttl_ms`.
+Change them on an environment that already exists with `update`, under the same migration
+credential (Code Owner, 2026-12-19, issue #1095):
+
+```
+DATABASE_URL=postgres://qcms_migrate:...@host:5432/qcms \
+  pnpm qcms:environment update dev --outbox-payload-ttl-ms 3600000
+```
+
+- It takes the three settings flags `create` takes, parsed the same way, and at least one of them; no `--password`.
+- Each value it changes writes one SEC-15 `setting` row to every active workspace's access audit, with the environment, actor `system` and a detail naming the setting, its old value (`default` for the installation-wide one) and its new one. An unchanged value writes no row.
+- There is no admin route for it. No restart is needed: the sweep and the challenge check read the row when they use it.
+- Putting a setting back to the installation-wide value is still an `UPDATE` to `NULL` on `challenge_provider`, `delivery_snippet_ttl_ms` or `outbox_payload_ttl_ms`.
 
 **An erasure acts in one environment only** (ADR-17's Note, Q7), and the response screen
 offers to repeat it where the same subject identifier has sessions elsewhere. Each
