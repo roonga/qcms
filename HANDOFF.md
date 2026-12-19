@@ -7,7 +7,7 @@ out of room. Nothing below needs a decision to continue; the open questions at t
 
 ## State of the gates
 
-- `pnpm verify` in WSL: green (EXIT=0) at 485c1d2ee; rerun at the final head with the report.
+- `pnpm verify` in WSL: green (EXIT=0) at 2cb582c32.
 - `pnpm exec turbo run test --force`: 21 of 21 tasks, 0 cached, API 4075 tests, EXIT=0 at
   06656992a.
 - Playwright on seat 6, admin-chromium, once each (not yet `--repeat-each=10`), green at
