@@ -563,7 +563,9 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   justify-content: flex-end;
   gap: var(--space-2);
 }
-.qcms-builder__actions > .qcms-button-link {
+.qcms-builder__actions > .qcms-button-link,
+.qcms-builder__actions > .qcms-builder__unavailable {
+  gap: var(--space-2);
   white-space: nowrap;
 }
 /* An act that is not open yet keeps its place and focus, and looks unavailable. */
