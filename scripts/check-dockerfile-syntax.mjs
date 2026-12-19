@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * The `# syntax=` directive admits no variable, no build argument and no fallback, so the frontend it
- * names is resolved from Docker Hub on every build of this repository and of every scaffolded adopter.
- * A floating major tag therefore moves the build under both without a commit, which is why the pin is
- * asserted here rather than left to review (SEC-11).
+ * A `# syntax=` directive admits no variable, no build argument and no fallback, so the frontend it
+ * names is resolved from Docker Hub on every build of this repository and of every scaffolded
+ * adopter, and a floating major tag moves both without a commit (SEC-11).
  */
 
 import { execFileSync } from "node:child_process";

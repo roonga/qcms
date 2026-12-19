@@ -11,8 +11,8 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "verify": "node scripts/gate-banner.mjs \"pnpm verify\" -- pnpm verify:gates",
-    "verify:gates": "node scripts/node-engine.mjs \"pnpm verify\" && pnpm check:all && pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm test:golden-drift",
+    "verify": "node scripts/node-engine.mjs \"pnpm verify\" && node scripts/gate-banner.mjs \"pnpm verify\" -- pnpm verify:gates",
+    "verify:gates": "pnpm check:all && pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm test:golden-drift",
     "verify:detached": "node scripts/verify-detached.mjs start",
     "verify:wait": "node scripts/verify-detached.mjs wait",
     "verify:browser": "playwright test",
