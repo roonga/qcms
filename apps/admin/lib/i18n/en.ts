@@ -2242,6 +2242,7 @@ export const messages = {
     "Replaces this version's wording with the wording on this card.",
   "agent.card.question.publish.title": "Publish version {version} of the question {question}",
   "agent.card.question.publishMany.title": "Publish {count} questions",
+  "agent.card.question.createMany.title": "Create {count} questions",
   "agent.card.exact": "Exactly what this step sends",
   "forms.assist.definition.questionId": "Id",
   "agent.card.question.publishMany.version": "{question} (version {version})",
