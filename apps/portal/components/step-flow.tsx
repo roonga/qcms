@@ -707,7 +707,10 @@ export function StepFlow({
     [moments, postAnswer],
   );
 
+  // The summary is what the press answers, so a branch sentence from an earlier answer is
+  // not left above it for the next read of the page.
   const requestSummary = useCallback((): void => {
+    setAnnouncement("");
     setShowSummary(true);
     setSummaryRequest((count) => count + 1);
   }, []);
