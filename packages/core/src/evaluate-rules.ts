@@ -93,24 +93,43 @@ function typeMismatch(rule: VisibilityRule, op: string, questionId: QuestionId):
   };
 }
 
+type Evaluator = (
+  form: FormDefinition,
+  answers: AnswerMap,
+  resolveQuestion: ResolveQuestion,
+  rosters: RosterMap | undefined,
+) => Result<FlowState, EvalError>;
+
+// A semantics correction ships as a new entry here, so every published snapshot keeps
+// evaluating under the version it was stamped with (ADR-16).
+const EVALUATORS: ReadonlyMap<number, Evaluator> = new Map([[1, evaluateV1]]);
+
+/** Every `semanticsVersion` this evaluator implements, ascending; the last is the one stamped. */
+export const SUPPORTED_SEMANTICS_VERSIONS: readonly number[] = [...EVALUATORS.keys()].sort(
+  (left, right) => left - right,
+);
+
 function unwrapDefinition(
   snapshot: FrozenSnapshot | FormDefinition,
-): Result<FormDefinition, EvalError> {
+): Result<{ readonly form: FormDefinition; readonly evaluate: Evaluator }, EvalError> {
   const candidate: unknown = snapshot;
   let raw: unknown = candidate;
+  let version: unknown = SEMANTICS_VERSION;
   if (
     typeof candidate === "object" &&
     candidate !== null &&
     "definition" in candidate &&
     "semanticsVersion" in candidate
   ) {
-    if (candidate.semanticsVersion !== SEMANTICS_VERSION) {
-      return err({
-        code: "UNSUPPORTED_SEMANTICS_VERSION",
-        message: `Snapshot records a semanticsVersion this evaluator does not implement (supported: ${String(SEMANTICS_VERSION)})`,
-      });
-    }
+    version = candidate.semanticsVersion;
     raw = candidate.definition;
+  }
+  const evaluate = typeof version === "number" ? EVALUATORS.get(version) : undefined;
+  if (evaluate === undefined) {
+    return err({
+      code: "UNSUPPORTED_SEMANTICS_VERSION",
+      message: `Snapshot records a semanticsVersion this evaluator does not implement (supported: ${SUPPORTED_SEMANTICS_VERSIONS.join(", ")})`,
+    });
   }
   const parsed = FormDefinition.safeParse(raw);
   if (!parsed.success) {
@@ -120,7 +139,7 @@ function unwrapDefinition(
         "Input is not a parseable FormDefinition (run parseFormDefinition for the detailed report)",
     });
   }
-  return ok(parsed.data);
+  return ok({ form: parsed.data, evaluate });
 }
 
 /* v8 ignore next 3 -- compile-time never-exhaustiveness guard; unreachable */
@@ -146,7 +165,16 @@ export function evaluateRules(
   if (!unwrapped.ok) {
     return unwrapped;
   }
-  const form = unwrapped.value;
+  return unwrapped.value.evaluate(unwrapped.value.form, answers, resolveQuestion, rosters);
+}
+
+/** The DOMAIN_SCHEMA section 3 semantics, frozen as `semanticsVersion` 1. */
+function evaluateV1(
+  form: FormDefinition,
+  answers: AnswerMap,
+  resolveQuestion: ResolveQuestion,
+  rosters: RosterMap | undefined,
+): Result<FlowState, EvalError> {
   const order = documentOrder(form);
 
   const groups = repeatGroups(form.steps);
