@@ -13,6 +13,7 @@ import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import { addStep, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { confirmLifecycle, createDraft, draftLabel } from "./support/questions.js";
+import { t } from "../lib/i18n/en.js";
 
 test.describe.configure({ mode: "serial" });
 
@@ -88,8 +89,10 @@ async function openBuilder(page: Page, email: string, secret: string): Promise<v
   await expect(surface(page).getByText(TEXT_LABEL)).toBeVisible({ timeout: 30_000 });
 }
 
+/** At 1280px and wider the editor is a column, open unless the author closed it. */
 async function openDrawer(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  const toggle = page.getByRole("button", { name: "Appearance", exact: true });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
   await expect(drawer(page)).toBeVisible();
 }
 
@@ -139,12 +142,19 @@ test("a theme and a text size render at once and are kept by Done", async ({ pag
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(plum.light.primary);
 
   await drawer(page).getByRole("button", { name: "Large", exact: true }).click();
-  await expect(page.getByTestId("qcms-appearance-text-size")).toHaveValue("20");
+  await expect(drawer(page).getByRole("button", { name: "Large", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByTestId("qcms-appearance-text-size")).toHaveCount(0);
   await drawer(page).getByRole("button", { name: "Spacious", exact: true }).click();
   await expect(surface(page)).toHaveClass(/\bdensity-spacious\b/u);
 
+  await expect(page.getByTestId("qcms-appearance-status")).toHaveText(
+    t("appearance.status.unsaved"),
+  );
   await page.getByTestId("qcms-appearance-done").click();
-  await expect(drawer(page), "Done saves and then closes the drawer").toHaveCount(0);
+  await expect(drawer(page), "Done saves and leaves the docked column open").toBeVisible();
   await expect(page.getByTestId("qcms-builder-preview-pane")).toContainText(
     "Appearance saved to the draft.",
   );
@@ -153,7 +163,10 @@ test("a theme and a text size render at once and are kept by Done", async ({ pag
   await waitForHydration(page);
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(plum.light.primary);
   await openDrawer(page);
-  await expect(page.getByTestId("qcms-appearance-text-size")).toHaveValue("20");
+  await expect(drawer(page).getByRole("button", { name: "Large", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(
     drawer(page).getByLabel("Theme", { exact: true }),
     "the Theme row still names the preset the save kept",
@@ -177,12 +190,11 @@ test("a locked workspace disables the drawer and attempts no save", async ({ pag
     drawer(page).getByLabel("Theme", { exact: true }),
     drawer(page).getByLabel("Face", { exact: true }),
     drawer(page).getByRole("checkbox", { name: /Tint the page background/u }),
-    page.getByTestId("qcms-appearance-text-size"),
     drawer(page).getByRole("button", { name: "Medium", exact: true }),
+    drawer(page).getByRole("button", { name: "Custom", exact: true }),
     drawer(page).getByRole("button", { name: "Spacious", exact: true }),
     drawer(page).getByRole("button", { name: "Rounded", exact: true }),
     drawer(page).getByRole("button", { name: "None", exact: true }),
-    page.getByTestId("qcms-appearance-reset"),
     page.getByTestId("qcms-appearance-done"),
   ];
   for (const control of locked) {

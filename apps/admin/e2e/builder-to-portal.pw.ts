@@ -78,10 +78,10 @@ test("dresses it in the drawer, publishes through the wizard and hands back to t
   await waitForHydration(page);
   await expect(surface(page).getByText(TEXT_LABEL)).toBeVisible({ timeout: 30_000 });
 
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  await expect(drawer(page)).toBeVisible();
+  await expect(drawer(page), "the editor is open by default at this width").toBeVisible();
   await drawer(page).getByLabel("Theme", { exact: true }).selectOption({ label: "Plum" });
   await drawer(page).getByRole("button", { name: "Large", exact: true }).click();
+  await drawer(page).getByRole("button", { name: "Custom", exact: true }).click();
   await expect(page.getByTestId("qcms-appearance-text-size")).toHaveValue(String(TEXT_BASE_PX));
   await page.getByTestId("qcms-appearance-done").click();
   await expect(page.getByText("Appearance saved to the draft.")).toBeVisible();
