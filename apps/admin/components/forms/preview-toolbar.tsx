@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode, type RefObject } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { MOON_PATH, SUN_RAYS } from "@/components/appearance-glyph";
 import { Menu, type MenuItemEntry } from "@/components/kit";
@@ -88,16 +88,6 @@ function ContrastGlyph() {
     <svg {...GLYPH}>
       <circle cx="12" cy="12" r="8" />
       <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function SlidersGlyph() {
-  return (
-    <svg {...GLYPH}>
-      <path d="M4 7.5h7.5M16.5 7.5H20M4 16.5h3.5M12.5 16.5H20" />
-      <circle cx="14" cy="7.5" r="2.5" />
-      <circle cx="10" cy="16.5" r="2.5" />
     </svg>
   );
 }

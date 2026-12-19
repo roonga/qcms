@@ -48,11 +48,11 @@ const MODE_LABELS: Readonly<Record<string, MessageKey>> = {
 };
 
 const ROLE_LABELS: Readonly<Record<string, MessageKey>> = {
-  "primary": "appearance.derive.role.primary",
-  "secondary": "appearance.derive.role.secondary",
-  "danger": "appearance.derive.role.danger",
-  "background": "appearance.derive.role.background",
-  "text": "appearance.derive.role.text",
+  primary: "appearance.derive.role.primary",
+  secondary: "appearance.derive.role.secondary",
+  danger: "appearance.derive.role.danger",
+  background: "appearance.derive.role.background",
+  text: "appearance.derive.role.text",
   "text-muted": "appearance.derive.role.text-muted",
   "border-strong": "appearance.derive.role.border-strong",
   "focus-ring": "appearance.derive.role.focus-ring",
@@ -117,23 +117,6 @@ function CorrectionSentence({ correction }: { readonly correction: ThemeCorrecti
   });
 }
 
-function Row({
-  label,
-  value,
-  color,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly color?: boolean;
-}): ReactNode {
-  return (
-    <div className="qcms-aderive__value">
-      <dt>{label}</dt>
-      <dd>{color === true ? <ColorValue color={value} /> : value}</dd>
-    </div>
-  );
-}
-
 function faceLabel(faces: readonly FaceChoice[], key: string): string {
   return faces.find((face) => face.key === key)?.label ?? key;
 }
@@ -145,41 +128,6 @@ function faceStyle(
 ): { readonly fontFamily: string } | undefined {
   if (key === SYSTEM_FACE) return undefined;
   return { fontFamily: `"${faceLabel(faces, key)}", sans-serif` };
-}
-
-/** What the site gave, which is everything that is kept of it besides the logo. */
-function FoundValues({
-  derived,
-  faces,
-}: {
-  readonly derived: DerivedTheme;
-  readonly faces: readonly FaceChoice[];
-}): ReactNode {
-  const [accent, page, ink] = themeSwatch(derived.palettes);
-  return (
-    <div className="qcms-aderive__values" data-testid="qcms-appearance-derive-values">
-      <dl className="qcms-aderive__colours">
-        <Row label={t("appearance.derive.row.accent")} value={accent} color />
-        <Row label={t("appearance.derive.row.page")} value={page} color />
-        <Row label={t("appearance.derive.row.ink")} value={ink} color />
-      </dl>
-      <dl className="qcms-aderive__facts">
-        <Row label={t("appearance.derive.row.face")} value={faceLabel(faces, derived.face)} />
-        <Row
-          label={t("appearance.derive.row.tint")}
-          value={t(derived.pageTint ? "appearance.derive.on" : "appearance.derive.off")}
-        />
-        <Row
-          label={t("appearance.derive.row.logo")}
-          value={t(
-            derived.logoKey === null
-              ? "appearance.derive.logo.none"
-              : "appearance.derive.logo.found",
-          )}
-        />
-      </dl>
-    </div>
-  );
 }
 
 function Corrections({
@@ -398,7 +346,10 @@ function mergeModes(light: DerivedTheme, dark: DerivedTheme): DerivedTheme {
       ...light.corrections.filter((moved) => !isDark(moved.palette)),
       ...dark.corrections.filter((moved) => isDark(moved.palette)),
     ],
-    tintDropped: [...light.tintDropped.filter((kind) => !isDark(kind)), ...dark.tintDropped.filter(isDark)],
+    tintDropped: [
+      ...light.tintDropped.filter((kind) => !isDark(kind)),
+      ...dark.tintDropped.filter(isDark),
+    ],
   };
 }
 
@@ -581,6 +532,27 @@ function faceSentence(offered: Offered, face: string, faces: readonly FaceChoice
   return t("appearance.derive.face.nearest", { site: offered.siteFont, face: matched });
 }
 
+function logoKeyFor(choice: LogoChoice, site: string | null, own: string | null): string | null {
+  if (choice === "site") return site;
+  return choice === "own" ? own : null;
+}
+
+function dialogTitleKey(editing: boolean, reviewing: boolean): MessageKey {
+  if (editing) return "appearance.edit.title";
+  return reviewing ? "appearance.import.review" : "appearance.import.title";
+}
+
+function logoStateKey(choice: LogoChoice, editing: boolean): MessageKey {
+  if (choice === "none") return "appearance.import.logo.none";
+  if (choice === "own") return "appearance.import.logo.own";
+  return editing ? "appearance.import.logo.current" : "appearance.import.logo.site";
+}
+
+function logoUploadKey(uploading: boolean, choice: LogoChoice): MessageKey {
+  if (uploading) return "appearance.import.logo.uploading";
+  return choice === "none" ? "appearance.import.logo.upload" : "appearance.import.logo.replace";
+}
+
 /**
  * The drawer's "From your website": an address, or a screenshot the browser reads, the look it
  * gave with the accents and faces it offered, and the choice to keep that look as a workspace
@@ -595,7 +567,6 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
   const [shown, setShown] = useState<DerivedTheme | undefined>(undefined);
   const [offered, setOffered] = useState<Offered | undefined>(undefined);
   const [chosen, setChosen] = useState<Chosen | undefined>(undefined);
-  const [adjusting, setAdjusting] = useState(false);
   const [darkOver, setDarkOver] = useState<DarkOverride>({});
   /* Editing the look the form has, as opposed to reviewing one just imported. */
   const [editing, setEditing] = useState(false);
@@ -609,7 +580,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
   const [logoError, setLogoError] = useState<string | undefined>(undefined);
   const [uploading, startUpload] = useTransition();
   const logoPicker = useRef<HTMLInputElement>(null);
-  const logoKey = logoChoice === "site" ? siteLogo : logoChoice === "own" ? ownLogo : null;
+  const logoKey = logoKeyFor(logoChoice, siteLogo, ownLogo);
   const [saving, setSaving] = useState<CreateThemeState | undefined>(undefined);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
@@ -633,7 +604,6 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
     setOwnLogo(null);
     setLogoChoice("none");
     setLogoError(undefined);
-    setAdjusting(false);
   }, []);
 
   const derive = useCallback(
@@ -695,10 +665,15 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
           setState({ status: "error", code: dark.code, message: dark.message });
           return;
         }
-        const colours = dark === undefined ? light.derived : mergeModes(light.derived, dark.derived);
+        const colours =
+          dark === undefined ? light.derived : mergeModes(light.derived, dark.derived);
         /* A light background on the Dark tab, or a dark one on Light, is left out by the
            kernel without a report, so the field goes back to what the mode shows. */
-        const unused = (kind: "light" | "dark", token: SeedColor, sent: string | undefined): boolean =>
+        const unused = (
+          kind: "light" | "dark",
+          token: SeedColor,
+          sent: string | undefined,
+        ): boolean =>
           sent !== undefined &&
           !(tint.current && token === "background") &&
           colours.palettes[kind][token].toLowerCase() !== sent.toLowerCase() &&
@@ -807,7 +782,8 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
     setOffered(offeredFrom(derived));
     setChosen({ ...chosenFrom(derived), background: page("light").toLowerCase() });
     setDarkOver({
-      primary: dark.primary.toLowerCase() === light.primary.toLowerCase() ? undefined : dark.primary,
+      primary:
+        dark.primary.toLowerCase() === light.primary.toLowerCase() ? undefined : dark.primary,
       background: page("dark"),
       text: dark.text,
     });
@@ -821,7 +797,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
   const applyLogo = (choice: LogoChoice, own: string | null): void => {
     setLogoChoice(choice);
     if (shown === undefined) return;
-    const key = choice === "site" ? siteLogo : choice === "own" ? own : null;
+    const key = logoKeyFor(choice, siteLogo, own);
     const next = { ...shown, logoKey: key };
     setShown(next);
     onRefine(next);
@@ -900,13 +876,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
       {importing && (
         <Dialog
           isOpen
-          title={t(
-            editing
-              ? "appearance.edit.title"
-              : reviewing
-                ? "appearance.import.review"
-                : "appearance.import.title",
-          )}
+          title={t(dialogTitleKey(editing, reviewing))}
           onOpenChange={(open) => {
             if (!open) setImporting(false);
           }}
@@ -945,240 +915,236 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
                 </div>
               </div>
             )}
-      {enabled && !reviewing && (
-        <form
-          className="qcms-aderive__address"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!locked && !pending && ready) derive(typed.trim());
-          }}
-        >
-          <label className="qcms-adrawer__sublabel" htmlFor={URL_FIELD_ID}>
-            {t("appearance.derive.label")}
-          </label>
-          <input
-            id={URL_FIELD_ID}
-            type="url"
-            inputMode="url"
-            className="qcms-adrawer__url"
-            data-testid="qcms-appearance-derive-url"
-            placeholder={t("appearance.derive.placeholder")}
-            aria-describedby={[URL_HINT_ID, describedBy].filter((id) => id !== undefined).join(" ")}
-            disabled={locked}
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.target.value);
-            }}
-          />
-          <button
-            type="submit"
-            className="qcms-adrawer__derive"
-            data-testid="qcms-appearance-derive-get"
-            disabled={locked || pending || !ready}
-            {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
-          >
-            {t(pending ? "appearance.derive.working" : "appearance.derive.get")}
-          </button>
-          <p className="qcms-adrawer__hint qcms-aderive__address-hint" id={URL_HINT_ID}>
-            {t("appearance.derive.hint")}
-          </p>
-        </form>
-      )}
-
-      {enabled && !reviewing && (
-        <p className="qcms-aderive__or" aria-hidden="true">
-          {t("appearance.import.or")}
-        </p>
-      )}
-      {/* Offered whether or not the form has a look yet, and whatever the flag says: the
-          browser reads the colours and nothing is fetched. */}
-      {!reviewing && (
-      <AppearanceImage
-        locked={locked}
-        describedBy={describedBy}
-        busy={pending}
-        alone={!enabled}
-        onPalette={fromImage}
-      />
-      )}
-
-      {state?.status === "error" && (
-        <div data-testid="qcms-appearance-derive-error">
-          <Alert variant="error">{t("appearance.derive.failed", { message: state.message })}</Alert>
-        </div>
-      )}
-
-      {shown !== undefined && offered !== undefined && chosen !== undefined && (
-        <div className="qcms-aderive__result">
-          <span className="qcms-adrawer__sublabel">
-            {t(offered.fromImage ? "appearance.image.found" : "appearance.derive.found")}
-          </span>
-          <AccentChoices
-            name={`${names}-accent`}
-            candidates={offered.candidates}
-            chosen={mode === "dark" ? (darkOver.primary ?? chosen.primary) : chosen.primary}
-            disabled={locked}
-            onPick={(color) => {
-              adjust(chosen, "primary", color);
-            }}
-          />
-          <FaceChoices
-            name={`${names}-face`}
-            faces={faces}
-            candidates={offered.faceCandidates}
-            chosen={chosen.face}
-            disabled={locked}
-            onPick={(face) => {
-              refine({ ...chosen, face }, darkOver);
-            }}
-          />
-          {!editing && (
-            <p className="qcms-adrawer__hint" data-testid="qcms-appearance-derive-face-note">
-              {faceSentence(offered, shown.face, faces)}
-            </p>
-          )}
-          <hr className="qcms-adrawer__rule" />
-          <fieldset
-            className="qcms-aderive__choices qcms-aderive__logo"
-            data-testid="qcms-appearance-derive-logo"
-          >
-            <legend className="qcms-adrawer__label">
-              <FieldHelp
-                help={t("appearance.import.logo.help", {
-                  limit: LOGO_MAX_LABEL,
-                  side: LOGO_MAX_SIDE.toLocaleString("en-AU"),
-                })}
-                label={t("appearance.derive.logo")}
-                helpId={`${names}-logo-help`}
-              >
-                <span>{t("appearance.derive.logo")}</span>
-              </FieldHelp>
-            </legend>
-            {props.onUploadLogo !== undefined && (
-              <input
-                ref={logoPicker}
-                type="file"
-                accept={LOGO_ACCEPT}
-                hidden
-                data-testid="qcms-appearance-derive-logo-file"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file !== undefined) uploadLogo(file);
+            {enabled && !reviewing && (
+              <form
+                className="qcms-aderive__address"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!locked && !pending && ready) derive(typed.trim());
                 }}
-              />
+              >
+                <label className="qcms-adrawer__sublabel" htmlFor={URL_FIELD_ID}>
+                  {t("appearance.derive.label")}
+                </label>
+                <input
+                  id={URL_FIELD_ID}
+                  type="url"
+                  inputMode="url"
+                  className="qcms-adrawer__url"
+                  data-testid="qcms-appearance-derive-url"
+                  placeholder={t("appearance.derive.placeholder")}
+                  aria-describedby={[URL_HINT_ID, describedBy]
+                    .filter((id) => id !== undefined)
+                    .join(" ")}
+                  disabled={locked}
+                  value={typed}
+                  onChange={(event) => {
+                    setTyped(event.target.value);
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="qcms-adrawer__derive"
+                  data-testid="qcms-appearance-derive-get"
+                  disabled={locked || pending || !ready}
+                  {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
+                >
+                  {t(pending ? "appearance.derive.working" : "appearance.derive.get")}
+                </button>
+                <p className="qcms-adrawer__hint qcms-aderive__address-hint" id={URL_HINT_ID}>
+                  {t("appearance.derive.hint")}
+                </p>
+              </form>
             )}
-            <p className="qcms-aderive__logostate" data-testid="qcms-appearance-derive-logo-state">
-              {t(
-                logoChoice === "none"
-                  ? "appearance.import.logo.none"
-                  : logoChoice === "own"
-                    ? "appearance.import.logo.own"
-                    : editing
-                      ? "appearance.import.logo.current"
-                      : "appearance.import.logo.site",
-              )}
-            </p>
-            <div className="qcms-aderive__logoactions">
-              {props.onUploadLogo !== undefined && (
-                <button
-                  type="button"
-                  className="qcms-adrawer__reset"
-                  data-testid="qcms-appearance-derive-logo-upload"
-                  disabled={locked || uploading}
-                  onClick={() => {
-                    logoPicker.current?.click();
-                  }}
-                >
-                  {t(
-                    uploading
-                      ? "appearance.import.logo.uploading"
-                      : logoChoice === "none"
-                        ? "appearance.import.logo.upload"
-                        : "appearance.import.logo.replace",
-                  )}
-                </button>
-              )}
-              {logoChoice !== "none" && (
-                <button
-                  type="button"
-                  className="qcms-adrawer__reset"
-                  data-testid="qcms-appearance-derive-logo-remove"
-                  disabled={locked || uploading}
-                  onClick={() => {
-                    applyLogo("none", ownLogo);
-                  }}
-                >
-                  {t("appearance.import.logo.remove")}
-                </button>
-              )}
-              {logoChoice === "none" && (ownLogo ?? siteLogo) !== null && (
-                <button
-                  type="button"
-                  className="qcms-adrawer__reset"
-                  data-testid="qcms-appearance-derive-logo-restore"
-                  disabled={locked || uploading}
-                  onClick={() => {
-                    applyLogo(ownLogo === null ? "site" : "own", ownLogo);
-                  }}
-                >
-                  {t("appearance.import.logo.restore")}
-                </button>
-              )}
-            </div>
-            {logoError !== undefined && (
-              <p className="qcms-aderive__logoerror" role="alert">
-                {logoError}
+
+            {enabled && !reviewing && (
+              <p className="qcms-aderive__or" aria-hidden="true">
+                {t("appearance.import.or")}
               </p>
             )}
-          </fieldset>
-          <Corrections derived={shown} mode={mode} />
-
-          {(
-            <div
-              className="qcms-aderive__adjust"
-              data-testid="qcms-appearance-derive-adjusting"
-              data-mode={mode}
-            >
-              <ColorField
-                key={`${mode}-accent`}
-                label={t("appearance.derive.row.accent")}
-                value={mode === "dark" ? (darkOver.primary ?? chosen.primary) : chosen.primary}
-                disabled={locked}
-                testId="qcms-appearance-derive-accent"
-                onChange={(color) => {
-                  adjust(chosen, "primary", color);
-                }}
+            {/* Offered whether or not the form has a look yet, and whatever the flag says: the
+          browser reads the colours and nothing is fetched. */}
+            {!reviewing && (
+              <AppearanceImage
+                locked={locked}
+                describedBy={describedBy}
+                busy={pending}
+                alone={!enabled}
+                onPalette={fromImage}
               />
-              <ColorField
-                key={`${mode}-page`}
-                label={t("appearance.derive.row.page")}
-                value={
-                  mode === "dark"
-                    ? (darkOver.background ?? shown.palettes.dark.background)
-                    : chosen.background
+            )}
+
+            {state?.status === "error" && (
+              <div data-testid="qcms-appearance-derive-error">
+                <Alert variant="error">
+                  {t("appearance.derive.failed", { message: state.message })}
+                </Alert>
+              </div>
+            )}
+
+            {shown !== undefined && offered !== undefined && chosen !== undefined && (
+              <div className="qcms-aderive__result">
+                <span className="qcms-adrawer__sublabel">
+                  {t(offered.fromImage ? "appearance.image.found" : "appearance.derive.found")}
+                </span>
+                <AccentChoices
+                  name={`${names}-accent`}
+                  candidates={offered.candidates}
+                  chosen={mode === "dark" ? (darkOver.primary ?? chosen.primary) : chosen.primary}
+                  disabled={locked}
+                  onPick={(color) => {
+                    adjust(chosen, "primary", color);
+                  }}
+                />
+                <FaceChoices
+                  name={`${names}-face`}
+                  faces={faces}
+                  candidates={offered.faceCandidates}
+                  chosen={chosen.face}
+                  disabled={locked}
+                  onPick={(face) => {
+                    refine({ ...chosen, face }, darkOver);
+                  }}
+                />
+                {!editing && (
+                  <p className="qcms-adrawer__hint" data-testid="qcms-appearance-derive-face-note">
+                    {faceSentence(offered, shown.face, faces)}
+                  </p>
+                )}
+                <hr className="qcms-adrawer__rule" />
+                <fieldset
+                  className="qcms-aderive__choices qcms-aderive__logo"
+                  data-testid="qcms-appearance-derive-logo"
+                >
+                  <legend className="qcms-adrawer__label">
+                    <FieldHelp
+                      help={t("appearance.import.logo.help", {
+                        limit: LOGO_MAX_LABEL,
+                        side: LOGO_MAX_SIDE.toLocaleString("en-AU"),
+                      })}
+                      label={t("appearance.derive.logo")}
+                      helpId={`${names}-logo-help`}
+                    >
+                      <span>{t("appearance.derive.logo")}</span>
+                    </FieldHelp>
+                  </legend>
+                  {props.onUploadLogo !== undefined && (
+                    <input
+                      ref={logoPicker}
+                      type="file"
+                      accept={LOGO_ACCEPT}
+                      hidden
+                      data-testid="qcms-appearance-derive-logo-file"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (file !== undefined) uploadLogo(file);
+                      }}
+                    />
+                  )}
+                  <p
+                    className="qcms-aderive__logostate"
+                    data-testid="qcms-appearance-derive-logo-state"
+                  >
+                    {t(logoStateKey(logoChoice, editing))}
+                  </p>
+                  <div className="qcms-aderive__logoactions">
+                    {props.onUploadLogo !== undefined && (
+                      <button
+                        type="button"
+                        className="qcms-adrawer__reset"
+                        data-testid="qcms-appearance-derive-logo-upload"
+                        disabled={locked || uploading}
+                        onClick={() => {
+                          logoPicker.current?.click();
+                        }}
+                      >
+                        {t(logoUploadKey(uploading, logoChoice))}
+                      </button>
+                    )}
+                    {logoChoice !== "none" && (
+                      <button
+                        type="button"
+                        className="qcms-adrawer__reset"
+                        data-testid="qcms-appearance-derive-logo-remove"
+                        disabled={locked || uploading}
+                        onClick={() => {
+                          applyLogo("none", ownLogo);
+                        }}
+                      >
+                        {t("appearance.import.logo.remove")}
+                      </button>
+                    )}
+                    {logoChoice === "none" && (ownLogo ?? siteLogo) !== null && (
+                      <button
+                        type="button"
+                        className="qcms-adrawer__reset"
+                        data-testid="qcms-appearance-derive-logo-restore"
+                        disabled={locked || uploading}
+                        onClick={() => {
+                          applyLogo(ownLogo === null ? "site" : "own", ownLogo);
+                        }}
+                      >
+                        {t("appearance.import.logo.restore")}
+                      </button>
+                    )}
+                  </div>
+                  {logoError !== undefined && (
+                    <p className="qcms-aderive__logoerror" role="alert">
+                      {logoError}
+                    </p>
+                  )}
+                </fieldset>
+                <Corrections derived={shown} mode={mode} />
+
+                {
+                  <div
+                    className="qcms-aderive__adjust"
+                    data-testid="qcms-appearance-derive-adjusting"
+                    data-mode={mode}
+                  >
+                    <ColorField
+                      key={`${mode}-accent`}
+                      label={t("appearance.derive.row.accent")}
+                      value={
+                        mode === "dark" ? (darkOver.primary ?? chosen.primary) : chosen.primary
+                      }
+                      disabled={locked}
+                      testId="qcms-appearance-derive-accent"
+                      onChange={(color) => {
+                        adjust(chosen, "primary", color);
+                      }}
+                    />
+                    <ColorField
+                      key={`${mode}-page`}
+                      label={t("appearance.derive.row.page")}
+                      value={
+                        mode === "dark"
+                          ? (darkOver.background ?? shown.palettes.dark.background)
+                          : chosen.background
+                      }
+                      disabled={locked}
+                      testId="qcms-appearance-derive-page"
+                      onChange={(color) => {
+                        adjust(chosen, "background", color);
+                      }}
+                    />
+                    <ColorField
+                      key={`${mode}-ink`}
+                      label={t("appearance.derive.row.ink")}
+                      value={
+                        mode === "dark" ? (darkOver.text ?? shown.palettes.dark.text) : chosen.text
+                      }
+                      disabled={locked}
+                      testId="qcms-appearance-derive-ink"
+                      onChange={(color) => {
+                        adjust(chosen, "text", color);
+                      }}
+                    />
+                  </div>
                 }
-                disabled={locked}
-                testId="qcms-appearance-derive-page"
-                onChange={(color) => {
-                  adjust(chosen, "background", color);
-                }}
-              />
-              <ColorField
-                key={`${mode}-ink`}
-                label={t("appearance.derive.row.ink")}
-                value={mode === "dark" ? (darkOver.text ?? shown.palettes.dark.text) : chosen.text}
-                disabled={locked}
-                testId="qcms-appearance-derive-ink"
-                onChange={(color) => {
-                  adjust(chosen, "text", color);
-                }}
-              />
-            </div>
-          )}
-
-        </div>
-      )}
+              </div>
+            )}
             {reviewing && (
               <div className="qcms-aderive__actions qcms-aderive__foot">
                 <button

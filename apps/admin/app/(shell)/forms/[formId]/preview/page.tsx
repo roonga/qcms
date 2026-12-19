@@ -76,9 +76,10 @@ export default async function FormPreviewPage({
         section="preview"
         form={form}
       />
-      {form.draft === null ? (
+      {form.draft === null && (
         <p className="text-sm text-(--color-text-muted)">{t("forms.preview.noSteps")}</p>
-      ) : themed && pane !== undefined ? (
+      )}
+      {form.draft !== null && pane !== undefined && (
         <div className="qcms-editor-preview" data-testid="qcms-editor-preview">
           <BuilderPreview
             formId={form.formId}
@@ -103,7 +104,8 @@ export default async function FormPreviewPage({
             }}
           />
         </div>
-      ) : (
+      )}
+      {form.draft !== null && pane === undefined && (
         <DraftPreview
           draft={form.draft}
           preview={previewDraftAction.bind(null, form.formId)}

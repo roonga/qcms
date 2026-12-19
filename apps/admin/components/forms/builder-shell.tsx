@@ -38,11 +38,7 @@ import {
 } from "@/lib/agent/panel";
 import { useAssistant } from "@/lib/agent/panel-context";
 import { APPEARANCE_PANE_WIDTH, type AppearancePaneSetting } from "@/lib/forms/appearance-pane";
-import {
-  BUILDER_ACTIONS_SLOT_ID,
-  builderPublishHref,
-  openPreviewHref,
-} from "@/lib/forms/build-return";
+import { BUILDER_ACTIONS_SLOT_ID, builderPublishHref } from "@/lib/forms/build-return";
 import type { StartDraftState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
 import { useIsHydrated } from "@/lib/hydrated";
@@ -422,25 +418,6 @@ function StartDraft({ start }: { readonly start: () => Promise<StartDraftState> 
   );
 }
 
-function PreviewGlyph() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={16}
-      height={16}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-      <circle cx="12" cy="12" r="2.75" />
-    </svg>
-  );
-}
-
 /**
  * An act that is not open yet stays focusable and says why, on hover and to assistive tech,
  * rather than in a sentence beside it that reads as a status line.
@@ -472,17 +449,7 @@ function Unavailable({
   );
 }
 
-const PREVIEW_REASON_ID = "qcms-builder-preview-reason";
 const PUBLISH_REASON_ID = "qcms-builder-publish-reason";
-
-function OpenPreviewLabel() {
-  return (
-    <>
-      <PreviewGlyph />
-      <span className="qcms-builder__action-label">{t("builder.openPreview")}</span>
-    </>
-  );
-}
 
 function Actions({
   formId,
