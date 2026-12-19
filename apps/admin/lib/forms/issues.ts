@@ -37,6 +37,7 @@ export function groupAnchorId(groupId: string): string {
 }
 
 const ISSUE_MESSAGES: Readonly<Record<string, MessageKey>> = {
+  INVALID_FORM_DEFINITION: "forms.issue.invalidDefinition",
   DANGLING_QUESTION_REF: "forms.issue.danglingQuestion",
   DANGLING_OPTION_REF: "forms.issue.danglingOption",
   DANGLING_STEP_REF: "forms.issue.danglingStep",

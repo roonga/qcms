@@ -225,6 +225,27 @@ test("builds a two-step draft with an appearance", async ({ page }) => {
   await setAppearance(APPEARANCE);
 });
 
+test("a draft with no steps asks for one rather than reporting an engine issue", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  const emptyId = await createForm(page, `e2e-preview-empty-${RUN}`, "Builder preview empty");
+  await page.goto(`/forms/${emptyId}/build`);
+  await waitForHydration(page);
+
+  await expect(page.getByTestId("qcms-builder-preview-no-steps")).toHaveText(
+    "Add a step to preview this form.",
+  );
+  await expect(page.getByTestId("qcms-builder-preview-issues")).toHaveCount(0);
+  await expect(page.getByText("INVALID_FORM_DEFINITION")).toHaveCount(0);
+
+  await page.goto(`/forms/${formId}/build`);
+  await waitForHydration(page);
+  await expect(surface(page).getByText(TEXT_LABEL)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("qcms-builder-preview-no-steps")).toHaveCount(0);
+});
+
 test("device switch and rotate move the container across the portal's breakpoint", async ({
   page,
 }) => {
