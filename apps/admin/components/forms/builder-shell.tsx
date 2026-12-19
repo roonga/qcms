@@ -37,7 +37,7 @@ import {
   panelWidthLimit,
 } from "@/lib/agent/panel";
 import { useAssistant } from "@/lib/agent/panel-context";
-import { APPEARANCE_PANE_WIDTH, type AppearancePaneSetting } from "@/lib/forms/appearance-pane";
+import { APPEARANCE_PANE_WIDTH } from "@/lib/forms/appearance-pane";
 import { BUILDER_ACTIONS_SLOT_ID, builderPublishHref } from "@/lib/forms/build-return";
 import type { StartDraftState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
@@ -75,14 +75,6 @@ interface AssistantSubject {
   readonly draft: DraftForm | null;
   readonly edits: BuilderEditActions | undefined;
 }
-
-/** How the appearance editor opens, which the server read from its cookie for the first paint. */
-export interface AppearancePaneProps {
-  readonly setting: AppearancePaneSetting;
-  readonly secureCookies: boolean;
-}
-
-const DEFAULT_APPEARANCE_PANE: AppearancePaneProps = { setting: "open", secureCookies: false };
 
 function subjectLabel(subject: AssistantSubject): string {
   return subject.formId === null
@@ -176,12 +168,10 @@ function AssistantPaneHead({
 function PreviewPane({
   formId,
   source,
-  appearancePane,
   onAppearanceDocked,
 }: {
   readonly formId: string | null;
   readonly source: BuilderPreviewSource | undefined;
-  readonly appearancePane: AppearancePaneProps;
   readonly onAppearanceDocked: (docked: boolean) => void;
 }) {
   if (formId !== null && source !== undefined && source.draft !== null) {
@@ -194,7 +184,6 @@ function PreviewPane({
           formId={formId}
           draft={source.draft}
           source={source}
-          appearancePane={appearancePane}
           onAppearanceDocked={onAppearanceDocked}
         />
       </div>
@@ -216,11 +205,9 @@ function PreviewPane({
 function Panes({
   subject,
   source,
-  appearancePane,
 }: {
   readonly subject: AssistantSubject;
   readonly source: BuilderPreviewSource | undefined;
-  readonly appearancePane: AppearancePaneProps;
 }) {
   const formId = subject.formId;
   const conversation = useConversation();
@@ -285,12 +272,7 @@ function Panes({
     </p>
   );
   const preview = (
-    <PreviewPane
-      formId={formId}
-      source={source}
-      appearancePane={appearancePane}
-      onAppearanceDocked={setAppearanceDocked}
-    />
+    <PreviewPane formId={formId} source={source} onAppearanceDocked={setAppearanceDocked} />
   );
 
   const held = (body: ReactNode): ReactNode =>
@@ -516,7 +498,6 @@ export function BuilderShell({
   startDraft,
   draft = null,
   edits,
-  appearancePane = DEFAULT_APPEARANCE_PANE,
 }: {
   readonly formId: string | null;
   readonly name: string;
@@ -531,7 +512,6 @@ export function BuilderShell({
   readonly draft?: DraftForm | null;
   /** Present for an existing form: the builder's edits and their Undo save through these. */
   readonly edits?: BuilderEditActions;
-  readonly appearancePane?: AppearancePaneProps;
 }): ReactNode {
   useEffect(() => {
     setBuilderSubjectName(name);
@@ -553,11 +533,7 @@ export function BuilderShell({
           userId={userId}
           storageKey={builderConversationKey(userId, workspaceId, formId)}
         >
-          <Panes
-            subject={{ formId, name, userId, workspaceId, draft, edits }}
-            source={preview}
-            appearancePane={appearancePane}
-          />
+          <Panes subject={{ formId, name, userId, workspaceId, draft, edits }} source={preview} />
         </ConversationProvider>
       ) : (
         <StartDraft start={startDraft} />

@@ -178,6 +178,21 @@ test("a theme and a text size render at once and are kept without a save step", 
   ).toHaveAttribute("data-value", "shipped:plum");
 });
 
+test("a brand name typed in the Theme column shows in the preview header before the form name", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await openBuilder(page, EMAIL, totpSecret);
+  await openDrawer(page);
+  await chooseTheme(page, "Plum");
+  await drawer(page).getByTestId("qcms-appearance-brand-name").fill("Acme Care");
+  const brand = surface(page).getByTestId("qcms-preview-brand");
+  await expect(brand).toContainText("Acme Care");
+  const text = await surface(page).innerText();
+  expect(text.indexOf("Acme Care")).toBeGreaterThanOrEqual(0);
+  expect(text.indexOf("Acme Care")).toBeLessThan(text.indexOf("Appearance intake"));
+});
+
 test("a locked workspace disables the drawer and attempts no save", async ({ page }) => {
   test.setTimeout(300_000);
   await setLock(true);

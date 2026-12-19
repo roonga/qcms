@@ -43,8 +43,8 @@ async function expectBuilderMode(page: Page, subject: string): Promise<void> {
   await expect(page.getByTestId("qcms-assistant-panel")).toHaveCount(0);
   await expect(page.getByTestId("qcms-environment-switcher")).toHaveCount(0);
   await expect(page.getByTestId("qcms-workspace-switcher")).toHaveCount(0);
-  await expect(page.getByTestId("appearance-menu")).toHaveCount(0);
-  await expect(page.getByTestId("account-menu")).toHaveCount(0);
+  await expect(page.getByTestId("appearance-menu")).toHaveCount(1);
+  await expect(page.getByTestId("account-menu")).toHaveCount(1);
 }
 
 function buildPath(id: string): string {
@@ -124,7 +124,7 @@ test.beforeAll(async () => {
   await createTestAdmin(VIEWER, { grants: ["forms.viewer"], owner: false });
 });
 
-test("enters from the New form screen, and Edit by hand returns to it", async ({ page }) => {
+test("enters from the New form screen, and Editor returns to it", async ({ page }) => {
   test.setTimeout(300_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -147,7 +147,7 @@ test("enters from the New form screen, and Edit by hand returns to it", async ({
   await expect(page.getByTestId("account-menu")).toBeVisible();
 });
 
-test("enters from a form's menu, and Edit by hand opens Form details", async ({ page }) => {
+test("enters from a form's menu, and Editor opens Form details", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -181,7 +181,7 @@ test("enters from a form's menu, and Edit by hand opens Form details", async ({ 
   expect(markSize, "the mark names the pane in place of a title word, at 24px").toBe(24);
 
   // The open appearance column holds the preview at 800px, which would cap the pane below 560px.
-  await page.getByRole("button", { name: "Close appearance" }).click();
+  await page.getByTestId("qcms-rail-toggle").click();
   await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
   const paneWidth = () =>
     page
@@ -246,6 +246,8 @@ test("enters from a form's menu, and Edit by hand opens Form details", async ({ 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menuitemradio")).toHaveCount(0);
 
+  // The sidebar setting is the app's, so the column this test closed is the rail the Editor opens on.
+  await page.getByTestId("qcms-appearance-rail-expand").click();
   await Promise.all([page.waitForURL(new RegExp(`/forms/${formId}$`, "u")), exit(page).click()]);
   await expect(page.getByTestId("qcms-step-navigator")).toBeVisible();
   await expect(page.locator('aside.qcms-rail [data-rail-item="section:builder"]')).toHaveAttribute(
@@ -282,9 +284,7 @@ test("switches both ways from Form details, Rules, Preview and Versions", async 
   }
 });
 
-test("keeps Edit by hand on screen at a phone width, however long the form's name", async ({
-  page,
-}) => {
+test("keeps Editor on screen at a phone width, however long the form's name", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -300,12 +300,11 @@ test("keeps Edit by hand on screen at a phone width, however long the form's nam
     "the form name is truncated rather than pushing the switch out",
   ).toBe(true);
   const box = await exit(page).boundingBox();
-  expect(box, "Edit by hand is rendered").not.toBeNull();
-  expect(box?.x ?? -1, "Edit by hand starts inside the viewport").toBeGreaterThanOrEqual(0);
-  expect(
-    (box?.x ?? 0) + (box?.width ?? 0),
-    "Edit by hand ends inside the viewport",
-  ).toBeLessThanOrEqual(375);
+  expect(box, "Editor is rendered").not.toBeNull();
+  expect(box?.x ?? -1, "Editor starts inside the viewport").toBeGreaterThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? 0), "Editor ends inside the viewport").toBeLessThanOrEqual(
+    375,
+  );
   await axeClean(page, `${buildPath(longId)} at 375px`);
 
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -385,7 +384,9 @@ async function fitWithEditor(page: Page, width: number, open: boolean) {
   if (width < 1024) await page.getByRole("tab", { name: "Preview" }).click();
   const editor = page.getByTestId("qcms-appearance-drawer");
   if ((await editor.isVisible()) !== open) {
-    await page.getByRole("button", { name: "Appearance", exact: true }).click();
+    if (width < 1024) await page.getByTestId("qcms-appearance-rail").locator("summary").click();
+    else if (open) await page.getByTestId("qcms-appearance-rail-expand").click();
+    else await page.getByTestId("qcms-rail-toggle").click();
   }
   await expect(editor).toBeVisible({ visible: open });
   return page.evaluate(() => ({
