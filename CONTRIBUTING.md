@@ -139,7 +139,7 @@ Do not assume popularity - check stars/downloads. Below every threshold: stop, s
 
 **A `docker/` base-image bump needs `pnpm qcms:sync-templates` committed in the same PR**, or `check:templates` fails on the stale `.Dockerfile.tmpl` copies.
 
-**`@opentelemetry/*` and `jsdom` majors are ignored** until their blockers clear: OpenTelemetry needs `@opentelemetry/api` 1.10 and splits `drizzle-orm` into two copies (issue #1255), and a jsdom major breaks the parse5 pairing and changes computed styles (issue #1256).
+**`@opentelemetry/*` is ignored** until its blocker clears (issue #1255): the 3.x line needs `@opentelemetry/api` 1.10 across the whole tree, and `@vercel/otel`, which wires telemetry in both Next apps, still declares 2.x SDK peers.
 
 **A group and an exclusion are two halves of one decision.** A group with no `patterns` matches everything, so a package named in a narrower group must also be excluded from the broad one or the broad one claims it by update level. Both `@codemirror/*` entries exist for that reason, and neither is an `ignore`: an exclusion changes which pull request a bump lands in, never whether it arrives.
 

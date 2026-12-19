@@ -23,6 +23,15 @@ const COMPONENTS_CSS = readFileSync(
  * values differ from the portal's in both a colour and a geometry token, so an island
  * resolving the host's set instead of the portal's is visibly wrong.
  */
+/** Distinct values, so a computed style that substitutes `var()` shows which token reached the control. */
+const CONTROL_TOKENS_CSS = `
+:root {
+  --radius-control: 7px;
+  --space-control-h: 41px;
+  --space-control-pad-x: 13px;
+}
+`;
+
 const HOST_ROOT_CSS = `
 :root {
   --radius-control: 4px;
@@ -141,25 +150,25 @@ describe("the treatment layer is contained by the carrier", () => {
   });
 
   it("applies the radius and spacing treatment inside the container only", () => {
-    loadSheets(COMPONENTS_CSS);
+    loadSheets(CONTROL_TOKENS_CSS, COMPONENTS_CSS);
     const { inside, outside } = mountBoth();
 
-    expect(token(inside, "border-radius")).toBe("var(--radius-control)");
-    expect(token(inside, "min-height")).toBe("var(--space-control-h)");
-    expect(token(inside, "padding-inline")).toBe("var(--space-control-pad-x)");
+    expect(token(inside, "border-radius")).toBe("7px");
+    expect(token(inside, "min-height")).toBe("41px");
+    expect(token(inside, "padding-inline")).toBe("13px");
 
-    expect(token(outside, "border-radius")).toBe("");
+    expect(token(outside, "border-radius")).toBe("0px");
     expect(token(outside, "min-height")).toBe("auto");
-    expect(token(outside, "padding-inline")).toBe("");
+    expect(token(outside, "padding-inline")).toBe("0px");
   });
 
   it("still treats the whole document when the carrier is on <html>, as the portal stamps it", () => {
-    loadSheets(COMPONENTS_CSS);
+    loadSheets(CONTROL_TOKENS_CSS, COMPONENTS_CSS);
     document.documentElement.setAttribute("data-qcms-theme-scope", "");
     document.documentElement.className = "hc";
     const { outside } = mountBoth();
 
-    expect(token(outside, "border-radius")).toBe("var(--radius-control)");
+    expect(token(outside, "border-radius")).toBe("7px");
     // box-shadow has the same value before and after treatment; color-scheme distinguishes them.
     expect(token(outside, "color-scheme")).toBe("light");
   });
