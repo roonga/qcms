@@ -2183,7 +2183,9 @@ export const messages = {
   "forms.assist.newQuestionPending":
     "{question} is a new question. Accepting adds it to the question library, not published yet. Publish it there before you publish this form.",
   "forms.assist.beforePublish": "Before you publish:",
-  "forms.assist.newQuestionsGroup":
+  "forms.assist.newQuestionsGroup.one":
+    "publish the question that is not published yet, from the question library.",
+  "forms.assist.newQuestionsGroup.other":
     "publish the {count} questions that are not published yet, from the question library.",
   "forms.assist.definition.type": "Type",
   "forms.assist.definition.label": "Label",

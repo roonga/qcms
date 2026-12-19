@@ -886,6 +886,51 @@ describe("FormBuilder and a draft saved from somewhere else", () => {
     serve(served("Saved by a card", LATER));
 
     expect(titleField().value).toBe("Saved by a card");
+    await elapse(AUTOSAVE_DEBOUNCE_MS * 2);
+    await elapse(0);
+    expect(actions.saveDraft, "the taken-up draft is not stored again").toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an edit whose save was refused over a card's later save", async () => {
+    vi.useFakeTimers();
+    const { actions, serve } = mounted(served("Vehicle insurance quote", EARLIER));
+    actions.saveDraft.mockResolvedValue({
+      status: "error" as const,
+      issues: [],
+      warnings: [],
+      message: "refused",
+    });
+    fireEvent.change(titleField(), { target: { value: "Typed here" } });
+    await elapse(AUTOSAVE_DEBOUNCE_MS);
+    await elapse(0);
+    expect(actions.saveDraft).toHaveBeenCalledTimes(1);
+
+    serve(served("Saved by a card", LATER));
+
+    expect(titleField().value).toBe("Typed here");
+  });
+
+  it("keeps a later edit still waiting on its timer when an earlier save has answered", async () => {
+    vi.useFakeTimers();
+    const { actions, serve } = mounted(served("Vehicle insurance quote", null));
+    actions.saveDraft.mockResolvedValue({
+      status: "saved" as const,
+      issues: [],
+      warnings: [],
+      updatedAt: EARLIER,
+    });
+    fireEvent.change(titleField(), { target: { value: "First" } });
+    await elapse(AUTOSAVE_DEBOUNCE_MS);
+    await elapse(0);
+    fireEvent.change(titleField(), { target: { value: "Second" } });
+
+    serve(served("Saved by a card", LATER));
+
+    expect(titleField().value).toBe("Second");
+    await elapse(AUTOSAVE_DEBOUNCE_MS);
+    await elapse(0);
+    const [stored] = actions.saveDraft.mock.calls.at(-1) as SaveCall;
+    expect(stored.title["en"]).toBe("Second");
   });
 
   it("shows and drops the assistant mark as the refreshed read says", () => {
