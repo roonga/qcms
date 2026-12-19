@@ -5,16 +5,16 @@ is lifted; this branch was resumed, merged with `main` (plain merge), brought to
 and taken most of the way. The executor stopped before the browser work because its session ran
 out of room. Nothing below needs a decision to continue; the open questions at the end want one.
 
-## State of the gates at the last push
+## State of the gates
 
-- `qcms-admin` and `qcms-api` typecheck: green.
-- Admin Vitest: green (3856 tests at the last full run, every later change re-run by file).
-- API Vitest (non-forced): green after the parity, `read_form` and OpenAPI fixes.
-- `pnpm check:all` pieces run by hand: no-em-dash, comments, dead i18n keys, templates, prompts
-  (version 48), changeset, ADR citations, paths: green. Prettier written across the diff.
-- `pnpm verify` in WSL: see the report that accompanies this push; rerun it first.
-- NOT run: `pnpm exec turbo run test --force` (Docker), any Playwright spec, the browser
-  walkthrough, `pnpm agent:converse`.
+- `pnpm verify` in WSL: green (EXIT=0) at 485c1d2ee; rerun at the final head with the report.
+- `pnpm exec turbo run test --force`: 21 of 21 tasks, 0 cached, API 4075 tests, EXIT=0 at
+  06656992a.
+- Playwright on seat 6, admin-chromium, once each (not yet `--repeat-each=10`), green at
+  3c1f190a9: `agent-builder-shell`, `agent-builder-preview`, `appearance-drawer`,
+  `workspace-held-questions`, `forms-publish`, `responses-preview`, `builder-to-portal`,
+  `agent-builder-edits`, `theme-derive`; portal `a11y-keyboard` on mobile-chromium.
+- NOT run: `--repeat-each=10`, the browser walkthrough, `pnpm agent:converse`.
 
 ## Done on this branch since the resume
 
@@ -52,25 +52,24 @@ out of room. Nothing below needs a decision to continue; the open questions at t
   the right, arrow and drag direction), `appearance-drawer.pw.ts` (open column, Custom size,
   no Reset), `builder-to-portal.pw.ts`, `agent-builder-edits.pw.ts`.
 
+## Found by the browser run and fixed
+
+- Toolbar words now show only while the preview is at least 72rem wide (46rem wrapped the
+  toolbar onto two rows at 1440px).
+- The derived values were one `dl` holding `div` groups (axe `definition-list`); now two
+  `dl` elements.
+- The screenshot hint lost "The image is never uploaded or stored" in the parked work; restored.
+- Specs that clicked the Appearance toggle assumed it starts closed; at 1280px and wider the
+  column starts open, so they open it only when it is not.
+
 ## Left to do, in order
 
-1. Rerun `pnpm verify` in WSL and fix what it reports.
-2. `e2e/workspace-held-questions.pw.ts` still drives the removed tray and save bar
-   (`qcms-builder-savebar`, "Save 3 questions to the library", Exit, `qcms-builder-edit-by-hand`).
-   Rewrite it against `HeldProposalCard` (`qcms-builder-held`, Confirm, Cancel, "Keep in this
-   tab") and the switch's Edit by hand link. Check `e2e/membership.pw.ts`,
-   `shell-modes.pw.ts` and `operations-leave.pw.ts`: their `qcms-mode-exit` is Operations' own and
-   should be unaffected.
-3. Add Playwright coverage the issue asks for: no sideways scroll at the six widths with each
-   pane open and closed, the preview minimum, the overlay below 1280px, the one-viewport height,
-   24px targets.
-4. Run the changed specs in WSL on seat 6 with `--repeat-each=10`, one heavy gate at a time.
-5. `pnpm exec turbo run test --force` and confirm the Docker suites ran
-   (`builder.integration.test.ts` now asserts the owner holds the environment reads).
-6. The walkthrough: `QCMS_PORT_SEAT=6 QCMS_ADMIN_2FA=optional pnpm dev:admin`, real model from the
-   root `.env` by name, `pnpm agent:converse` runs, every screen at 375, 639, 641, 1023, 1025,
-   1280, 1440 and 2000px, dark, light and high contrast; screenshots under the lane directory.
-7. Delete this file, write the PR body, report `ready for walkthrough`.
+1. Run the specs above with `--repeat-each=10` on seat 6, one heavy gate at a time.
+2. The walkthrough: `QCMS_PORT_SEAT=6 QCMS_ADMIN_2FA=optional pnpm dev:admin`, real model from
+   the root `.env` by name, `pnpm agent:converse` runs, every screen at 375, 639, 641, 1023,
+   1025, 1280, 1440 and 2000px, dark, light and high contrast; screenshots under the lane
+   directory.
+3. Delete this file, refresh the PR body, report `ready for walkthrough`.
 
 ## Issue items not done
 
