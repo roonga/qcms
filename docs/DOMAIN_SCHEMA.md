@@ -296,7 +296,7 @@ const VisibilityRule = z.object({
 
 _(v1 of this document described evaluation as a "pure fixpoint"; that formulation was unsound under hidden-answer exclusion - visibility could oscillate with no unique fixpoint. ADR-16 records the analysis and decision.)_
 
-**Evaluator (task 006, `@roonga/qcms-core` `evaluate-rules.ts`).** `SEMANTICS_VERSION = 1` is exported and stamped into snapshots by `compileDraft` (008). The implemented signature is:
+**Evaluator (task 006, `@roonga/qcms-core` `evaluate-rules.ts`).** `SEMANTICS_VERSION = 1` is exported and stamped into snapshots by `compileDraft` (008). `evaluateRules` dispatches on a snapshot's `semanticsVersion` to the evaluator for that version; `SUPPORTED_SEMANTICS_VERSIONS` lists them (today `[1]`), and a bare `FormDefinition` evaluates under `SEMANTICS_VERSION` (ADR-16's Note). The implemented signature is:
 
 ```ts
 evaluateRules(

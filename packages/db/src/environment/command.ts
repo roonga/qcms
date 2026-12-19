@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
 
 import { accessGroupFullName } from "../access-groups.js";
+import { writeAccessAuditRow } from "../queries/access-audit.js";
 import type { Executor } from "../queries/executor.js";
 import { listGroupsNamingEnvironment } from "../queries/grants.js";
+import { listActiveWorkspaces } from "../queries/workspaces.js";
 import {
   CONTROL_SCHEMA,
   ENVIRONMENT_NAME_PREFIXES,
@@ -136,6 +138,9 @@ export async function ownsControlSchema(exec: Executor): Promise<{
   return { role: row?.role ?? "unknown", owns: row?.owns ?? false };
 }
 
+/** The provider names the respondent path recognises on an environment row. */
+export const ENVIRONMENT_CHALLENGE_PROVIDERS = ["none", "turnstile"] as const;
+
 /** Each overrides an installation-wide value; `undefined` keeps it. */
 export interface EnvironmentSettings {
   readonly challengeProvider?: string;
@@ -217,6 +222,99 @@ export async function createEnvironment(
       role: environmentRoleName(input.name),
       position: inserted.rows[0]?.position ?? 0,
     };
+  });
+}
+
+/** The audit actor of an act run under the migration credential, which names no account. */
+export const ENVIRONMENT_COMMAND_ACTOR = "system";
+
+const SETTING_COLUMNS = {
+  challengeProvider: "challenge_provider",
+  deliverySnippetTtlMs: "delivery_snippet_ttl_ms",
+  outboxPayloadTtlMs: "outbox_payload_ttl_ms",
+} as const satisfies Record<keyof EnvironmentSettings, string>;
+
+/** A setting's stored value; `null` is the installation-wide typed value. */
+export type SettingValue = string | number | null;
+
+function settingValue(value: SettingValue): string {
+  if (value === null) return "default";
+  return typeof value === "string" ? JSON.stringify(value) : String(value);
+}
+
+function storedSetting(setting: keyof EnvironmentSettings, stored: SettingValue): SettingValue {
+  if (stored === null) return null;
+  return setting === "challengeProvider" ? String(stored) : Number(stored);
+}
+
+/** What an update writes: a value, `null` to put the installation-wide one back, `undefined` to keep it. */
+export type EnvironmentSettingsUpdate = {
+  readonly [K in keyof EnvironmentSettings]?: EnvironmentSettings[K] | null;
+};
+
+/** One setting an update changed; `null` is the installation-wide typed value. */
+export interface ChangedSetting {
+  readonly setting: keyof EnvironmentSettings;
+  readonly from: SettingValue;
+  readonly to: SettingValue;
+}
+
+/**
+ * Change an existing environment's settings, or put one back to the installation-wide value.
+ * Each changed value writes one SEC-15 `setting` row to every active workspace's audit, in the
+ * same transaction; an unchanged value writes none.
+ */
+export async function updateEnvironment(
+  exec: Executor,
+  input: { readonly name: string; readonly settings: EnvironmentSettingsUpdate },
+): Promise<{ readonly changed: readonly ChangedSetting[]; readonly workspaces: number }> {
+  return exec.transaction(async (tx) => {
+    const current = await tx.execute<{
+      challenge_provider: string | null;
+      delivery_snippet_ttl_ms: string | number | null;
+      outbox_payload_ttl_ms: string | number | null;
+    }>(sql`
+      select challenge_provider, delivery_snippet_ttl_ms, outbox_payload_ttl_ms
+        from ${sql.identifier(CONTROL_SCHEMA)}.environments
+       where name = ${input.name}
+         for update
+    `);
+    const row = current.rows[0];
+    if (row === undefined) throw new Error(`environment ${input.name} does not exist`);
+
+    const changed: ChangedSetting[] = [];
+    for (const setting of Object.keys(SETTING_COLUMNS) as (keyof EnvironmentSettings)[]) {
+      const to = input.settings[setting];
+      if (to === undefined) continue;
+      const stored = row[SETTING_COLUMNS[setting]];
+      const from = storedSetting(setting, stored);
+      if (from === to) continue;
+      changed.push({ setting, from, to });
+    }
+    if (changed.length === 0) return { changed, workspaces: 0 };
+
+    const assignments = changed.map(
+      (change) => sql`${sql.identifier(SETTING_COLUMNS[change.setting])} = ${change.to}`,
+    );
+    await tx.execute(sql`
+      update ${sql.identifier(CONTROL_SCHEMA)}.environments
+         set ${sql.join(assignments, sql`, `)}
+       where name = ${input.name}
+    `);
+
+    const workspaces = await listActiveWorkspaces(tx);
+    for (const workspace of workspaces) {
+      for (const change of changed) {
+        await writeAccessAuditRow(tx, {
+          actor: ENVIRONMENT_COMMAND_ACTOR,
+          workspaceId: workspace.id,
+          environment: input.name,
+          kind: "setting",
+          detail: `setting=environment.${change.setting} value=${settingValue(change.to)}`,
+        });
+      }
+    }
+    return { changed, workspaces: workspaces.length };
   });
 }
 

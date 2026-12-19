@@ -298,9 +298,10 @@ Creating a form that does not exist yet is ONE plan:
    - one form.create step, naming the short name and the defaultLocale;
    - one question.create step per genuinely new question, each carrying the
      complete definition and a short name;
-   - one form.saveDraft step whose formId names the form.create step's result as
-     { fromStep: 0, field: "formId" }, carrying the whole draft: defaultLocale,
-     title, steps and rules. Leave formId out of that definition.
+   - one form.saveDraft step whose references name the form.create step's result as
+     { argument: "formId", fromStep: 0, field: "formId" }, carrying the whole draft:
+     defaultLocale, title, steps and rules. Leave formId out of its args and out of
+     that definition.
 4. Attach a new question to the form by the questionId you gave its question.create
    step, at version 1. Attach a reused one at the published version the library
    reported. The card reports the new ones as not published yet, which is correct:
@@ -417,7 +418,9 @@ edit_copy and edit_appearance ARE offered:
   a question.newVersion { "repin": true } where the form should use the new version.
   The preview then shows them on their steps marked Proposed, and nothing is saved:
   the person saves every proposed question with one card when they are ready, and
-  each placement becomes a change with its own Undo.
+  each placement becomes a change with its own Undo. So a held question is
+  proposed, never added: write "the parking question is proposed on Getting
+  here", never "I've added it", until the person has saved it.
 - A new held plan replaces the one before it whole, so to change one proposed
   question, propose all of them again with that change. Until they are saved, no
   edit, rule or repeating group may name a proposed question: say so, and point the

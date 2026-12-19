@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { controlSchema } from "../schemas.js";
 
@@ -64,6 +64,8 @@ export const siteAudit = controlSchema.table(
      * it; nothing branches on it.
      */
     detail: text("detail"),
+    /** Insertion order: the tiebreak when rows share `occurred_at`. Identity, so INSERT-only roles need no sequence grant. */
+    seq: bigint("seq", { mode: "number" }).generatedAlwaysAsIdentity(),
   },
   (t) => [
     check(

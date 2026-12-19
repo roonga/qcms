@@ -300,6 +300,16 @@ describe("buildProposal: the card's own data (criterion 5)", () => {
     });
     expect(outcome.ok).toBe(false);
   });
+
+  it("refuses a required argument given in neither args nor references", async () => {
+    const outcome = await propose({
+      steps: [publish, { kind: "form.release", args: { formId: "frm_a", environment: "test" } }],
+    });
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok) return;
+    expect(outcome.reason).toMatch(/Step 2's arguments are invalid/);
+    expect(outcome.reason).toContain("version");
+  });
 });
 
 describe("buildProposal: a referenced step's other arguments", () => {

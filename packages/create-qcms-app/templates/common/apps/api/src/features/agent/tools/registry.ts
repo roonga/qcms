@@ -40,6 +40,7 @@ import {
   type HeldStep,
   type HeldTarget,
 } from "../held-proposal.js";
+import { NamedStepReferenceSchema } from "./args-schema.js";
 import { proposePlanSchema } from "./propose-schema.js";
 import { ProposedStep, type Proposal } from "./propose.js";
 import { selfContainedToolSchema } from "./tool-schema.js";
@@ -785,7 +786,9 @@ async function propose(
   state: ProposalState,
 ): Promise<Record<string, unknown>> {
   const plan = (input ?? {}) as { title?: unknown; thenAnother?: unknown };
-  const steps = stepsOf(input);
+  const folded = stepsOf(input);
+  if ("reason" in folded) return { proposed: false, reason: folded.reason };
+  const { steps } = folded;
   const holds = ctx.builder?.hold !== undefined && steps.some((step) => isHeldKind(step.kind));
   if (!holds && steps.some((step) => step.placement !== undefined)) {
     return {
@@ -862,14 +865,43 @@ async function hold(
   return { proposed: true, held: true };
 }
 
-const BuilderStep = ProposedStep.extend({ placement: Placement.optional() });
+const BuilderStep = ProposedStep.extend({
+  placement: Placement.optional(),
+  references: z.array(NamedStepReferenceSchema).optional(),
+});
 
-type BuilderStep = z.infer<typeof BuilderStep>;
+type BuilderStep = Omit<z.infer<typeof BuilderStep>, "references">;
 
-function stepsOf(input: unknown): readonly BuilderStep[] {
+/** Each step's `references` folded into its args as the `{ fromStep, field }` the plan carries. */
+function stepsOf(
+  input: unknown,
+): { readonly steps: readonly BuilderStep[] } | { readonly reason: string } {
   const { steps } = (input ?? {}) as { steps?: unknown };
-  if (!Array.isArray(steps)) return [];
-  return steps.map((entry) => BuilderStep.parse(entry));
+  if (!Array.isArray(steps)) return { steps: [] };
+  const folded: BuilderStep[] = [];
+  for (const [index, entry] of steps.entries()) {
+    const { references = [], ...step } = BuilderStep.parse(entry);
+    const args: Record<string, unknown> = { ...step.args };
+    const referenced = new Set<string>();
+    for (const { argument, fromStep, field } of references) {
+      if (referenced.has(argument)) {
+        return {
+          reason: `Step ${String(index + 1)} names "${argument}" in references more than once.`,
+        };
+      }
+      referenced.add(argument);
+      if (argument in args) {
+        return {
+          reason:
+            `Step ${String(index + 1)} gives "${argument}" both a value and a reference. ` +
+            "Leave an argument a reference supplies out of args.",
+        };
+      }
+      args[argument] = { fromStep, field };
+    }
+    folded.push({ ...step, args });
+  }
+  return { steps: folded };
 }
 
 /** A tool reached without its port is a registry that disagrees with a screen's list. */

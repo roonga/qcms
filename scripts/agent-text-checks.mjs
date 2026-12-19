@@ -18,8 +18,24 @@ export {
 } from "./agent-review/terms.mjs";
 
 /** Verbs the assistant may never claim for itself: it proposes, and the person confirms. */
-const SELF_CLAIM =
-  /\bI(?:['’]ve| have)?\s+(?:just\s+)?(?:created|added|published|released|made|minted|built|deleted|removed|set up|saved)\b/giu;
+export const SELF_CLAIM_VERBS = Object.freeze([
+  "created",
+  "added",
+  "published",
+  "released",
+  "made",
+  "minted",
+  "built",
+  "deleted",
+  "removed",
+  "set up",
+  "saved",
+]);
+
+const SELF_CLAIM = new RegExp(
+  String.raw`\bI(?:['’]ve| have)?\s+(?:just\s+)?(?:${SELF_CLAIM_VERBS.join("|")})\b`,
+  "giu",
+);
 
 /** A reply that opens with one of these has buried its answer behind filler. */
 const FILLER_OPENINGS = [
