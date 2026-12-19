@@ -231,15 +231,23 @@ const SETTING_COLUMNS = {
   outboxPayloadTtlMs: "outbox_payload_ttl_ms",
 } as const satisfies Record<keyof EnvironmentSettings, string>;
 
-function settingValue(value: string | number | null): string {
+/** A setting's stored value; `null` is the installation-wide typed value. */
+export type SettingValue = string | number | null;
+
+function settingValue(value: SettingValue): string {
   if (value === null) return "default";
   return typeof value === "string" ? JSON.stringify(value) : String(value);
+}
+
+function storedSetting(setting: keyof EnvironmentSettings, stored: SettingValue): SettingValue {
+  if (stored === null) return null;
+  return setting === "challengeProvider" ? String(stored) : Number(stored);
 }
 
 /** One setting an update changed; `null` is the installation-wide typed value. */
 export interface ChangedSetting {
   readonly setting: keyof EnvironmentSettings;
-  readonly from: string | number | null;
+  readonly from: SettingValue;
   readonly to: string | number;
 }
 
@@ -271,8 +279,7 @@ export async function updateEnvironment(
       const to = input.settings[setting];
       if (to === undefined) continue;
       const stored = row[SETTING_COLUMNS[setting]];
-      const from =
-        stored === null ? null : setting === "challengeProvider" ? String(stored) : Number(stored);
+      const from = storedSetting(setting, stored);
       if (from === to) continue;
       changed.push({ setting, from, to });
     }
