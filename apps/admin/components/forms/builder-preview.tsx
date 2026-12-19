@@ -35,7 +35,6 @@ import { PreviewToolbar } from "@/components/forms/preview-toolbar";
 import { usePreviewValidation } from "@/components/forms/use-preview-validation";
 import type { NewWorkspaceTheme, ThemeOption, ThemeSeed } from "@/lib/forms/appearance-edit";
 import { sameAppearance } from "@/lib/forms/appearance-edit";
-import { type AppearancePaneSetting } from "@/lib/forms/appearance-pane";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
 import { useSidebar } from "@/components/sidebar-toggle";
 import { RAIL_REGION_ID, SIDEBAR_QUERY } from "@/lib/sidebar";
@@ -292,10 +291,11 @@ function useHeldOverlay(
  * The appearance editor's place. Wide enough, it is a column remembered open or closed; narrower,
  * it lies over the preview, opens only when asked and is never remembered.
  */
-function useAppearancePane() {
+function useAppearancePane(boxWide: boolean) {
   const { hidden, setSetting } = useSidebar();
   const [disclosed, setDisclosed] = useState(false);
-  const dockedWidth = useSyncExternalStore(subscribeDocked, isDockedWidth, dockedOnServer);
+  const viewportDocked = useSyncExternalStore(subscribeDocked, isDockedWidth, dockedOnServer);
+  const dockedWidth = viewportDocked && boxWide;
   const drawerShown = dockedWidth ? !hidden : disclosed;
   const drawerDocked = dockedWidth && !hidden;
   const openedByAuthor = useRef(false);
@@ -307,9 +307,9 @@ function useAppearancePane() {
   /** A hand-off shows the editor: the column through the rail's own setting, the disclosure by opening. */
   const revealDrawer = useCallback((): void => {
     openedByAuthor.current = true;
-    if (isDockedWidth()) setSetting("shown");
+    if (dockedWidth) setSetting("shown");
     else setDisclosed(true);
-  }, [setSetting]);
+  }, [dockedWidth, setSetting]);
 
   return {
     dockedWidth,
@@ -320,6 +320,28 @@ function useAppearancePane() {
     setDisclosed,
     revealDrawer,
   };
+}
+
+/** Whether the preview's own box is at least `min` wide, so a narrow box can stack the editor above. */
+function useBoxWide(ref: RefObject<HTMLDivElement | null>, min: number | undefined): boolean {
+  const [wide, setWide] = useState(true);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (node === null || min === undefined) {
+      setWide(true);
+      return;
+    }
+    const read = (): void => {
+      setWide(node.getBoundingClientRect().width >= min);
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
+  }, [ref, min]);
+  return wide;
 }
 
 /** The editor's place: the rail's column from the sidebar breakpoint, its disclosure below it. */
@@ -400,7 +422,7 @@ function AppearanceRail({
         onDisclose(event.currentTarget.open);
       }}
     >
-      <summary className="qcms-rail__summary">
+      <summary className="qcms-rail__summary" aria-expanded={shown}>
         <span className="qcms-rail__summary-text">{t("appearance.drawer.heading")}</span>
         <span className="qcms-rail__chevron" aria-hidden="true">
           {"\u203a"}
@@ -635,19 +657,17 @@ export function BuilderPreview({
   draft,
   source,
   onAppearanceDocked,
+  collapseBelow,
 }: {
   readonly formId: string;
   /** The form's name where no builder page around the preview has published it. */
   readonly formName?: string | undefined;
   readonly draft: DraftForm;
   readonly source: BuilderPreviewSource;
-  /** Whether the author left the appearance editor open, read from its cookie for the first paint. */
-  readonly appearancePane?: {
-    readonly setting: AppearancePaneSetting;
-    readonly secureCookies: boolean;
-  };
   /** Told when the editor takes a column of its own, which the assistant pane gives way to. */
   readonly onAppearanceDocked?: (docked: boolean) => void;
+  /** Below this box width in pixels the editor stacks above the preview, whatever the viewport. */
+  readonly collapseBelow?: number;
 }) {
   const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
   const storedName = useSyncExternalStore(
@@ -673,6 +693,8 @@ export function BuilderPreview({
     latestLook.current = appearance;
   });
   useForgetLogoFailuresOnChange(source.appearance);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const boxWide = useBoxWide(rootRef, collapseBelow);
   const {
     dockedWidth,
     drawerShown,
@@ -681,7 +703,7 @@ export function BuilderPreview({
     closeDrawer,
     setDisclosed,
     revealDrawer,
-  } = useAppearancePane();
+  } = useAppearancePane(boxWide);
   useEffect(() => {
     onAppearanceDocked?.(drawerDocked);
   }, [drawerDocked, onAppearanceDocked]);
@@ -956,6 +978,7 @@ export function BuilderPreview({
 
   return (
     <div
+      ref={rootRef}
       className="qcms-builder-preview"
       data-testid="qcms-builder-preview-pane"
       data-qcms-layout-fact={facts.layout === undefined ? "" : JSON.stringify(facts.layout)}
