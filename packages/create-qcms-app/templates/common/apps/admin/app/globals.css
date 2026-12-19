@@ -53,9 +53,6 @@
 @theme static {
   --container-measure-prose: 40rem;
   --container-measure-narrow: 45rem;
-  --container-measure-ops: 56.25rem;
-  --container-measure-list: 67.5rem;
-  --container-measure-log: 73.75rem;
   --container-measure-wide: 100rem;
 
   --container-editor-column: 45rem;
@@ -2720,7 +2717,13 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background-color: var(--color-background-muted);
-  padding: var(--admin-section-pad);
+  padding: var(--space-3) var(--space-4);
+}
+/* Until there is an id to read, the line is a hint, and is set as one. */
+.qcms-id-callout__value[data-pending="true"] {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--color-text-muted);
 }
 .qcms-id-callout__value {
   display: block;
@@ -3164,8 +3167,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   .qcms-shell-body:has(> .qcms-rail) > .qcms-crumbs {
     grid-row: 1;
   }
+  /* Without the automatic content minimum a wide table scrolls in its own box, not the document. */
   .qcms-shell-body:has(> .qcms-rail) > #main-content {
     grid-row: 2;
+    min-inline-size: 0;
   }
   /* Collapsed, the rail is a strip whose contents leave the tab order and the accessibility tree. */
   :root[data-sidebar="hidden"] .qcms-shell-body:has(> .qcms-rail) {
@@ -3363,23 +3368,11 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   padding-block-start: var(--space-2);
 }
 
-.qcms-navigated {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
 .qcms-navigated__panel {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
   min-inline-size: 0;
-}
-@variant sidebar {
-  .qcms-navigated {
-    display: grid;
-    grid-template-columns: var(--admin-rail-w) minmax(0, 1fr);
-    align-items: start;
-  }
 }
 
 .qcms-navigator__row {
@@ -3452,15 +3445,27 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   text-decoration: underline;
 }
 
-.qcms-rail__filters {
-  padding-inline: 0.5rem;
-  padding-block-start: 0.75rem;
+.qcms-rail__body > .qcms-rail__filters {
+  gap: 0.875rem;
+  padding-inline: 0.875rem;
 }
 .qcms-rail__filters-count {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
   margin: 0;
+}
+.qcms-rail__filters > .qcms-rail__heading {
+  padding-inline: 0;
+  padding-block: 0.5rem 0;
+}
+.qcms-rail__filters-count > .qcms-tag {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.qcms-rail__filters-apply {
+  padding-block-start: 0.25rem;
 }
 .qcms-rail__filters-count > .qcms-tag {
   flex-shrink: 0;
@@ -3535,39 +3540,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-weight: 600;
 }
 
-.qcms-navigator__form {
-  display: flex;
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  border-block: 0;
-  border-inline-end: 0;
-  background-color: transparent;
-  font-family: inherit;
-  text-align: start;
-  cursor: pointer;
-  appearance: none;
-}
-
-/* Ellipsis is permitted for the already-known form name; step titles must wrap because they identify the
-   navigation choices. */
-.qcms-navigator__form > span {
-  /* min-inline-size: 0 lets the flex item shrink so its text clips instead of growing the row. */
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.qcms-navigator__form,
 .qcms-navigator__select {
   padding-inline-end: calc(0.5rem + 1.75rem + 0.125rem);
 }
 
-.qcms-navigator__link--stacked {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.125rem;
-}
 .qcms-navigator__line {
   display: flex;
   align-items: center;
@@ -3594,6 +3570,83 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-navigator__link .qcms-tag {
   flex-shrink: 0;
   margin-inline-start: auto;
+}
+
+.qcms-rail__heading {
+  margin: 0;
+  padding: 1.25rem 0.875rem 0.375rem;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.qcms-item-rail:first-child > .qcms-rail__heading:first-child {
+  padding-block-start: 0.5rem;
+}
+.qcms-rail__empty {
+  margin: 0;
+  padding: 0.25rem 0.875rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+.qcms-rail__icon {
+  flex-shrink: 0;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  color: var(--color-text-muted);
+}
+.qcms-rail__link:hover .qcms-rail__icon,
+.qcms-rail__link[aria-current="page"] .qcms-rail__icon,
+.qcms-rail__link[data-open] .qcms-rail__icon {
+  color: currentColor;
+}
+.qcms-rail__link--button {
+  inline-size: 100%;
+  border-inline-end: 0;
+  background-color: transparent;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  appearance: none;
+}
+.qcms-item-rail :is(.qcms-rail__link, .qcms-navigator__link) {
+  gap: 0.625rem;
+  padding-inline-start: 0.75rem;
+}
+.qcms-item-rail :is(.qcms-rail__link, .qcms-navigator__link):not([aria-current]) {
+  font-weight: 500;
+}
+.qcms-item-rail .qcms-rail__link[data-open] {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.qcms-item-rail .qcms-navigator__position {
+  inline-size: 1.125rem;
+  text-align: center;
+}
+.qcms-item-rail .qcms-navigator__groups {
+  padding-inline-start: 1.75rem;
+}
+.qcms-navigator__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+.qcms-item-rail .qcms-navigator__link:has(.qcms-navigator__sub) {
+  align-items: flex-start;
+}
+.qcms-item-rail .qcms-navigator__link[aria-current="true"] {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.qcms-item-rail .qcms-navigator__group--panels.qcms-navigator__group {
+  margin: 0;
+}
+.qcms-item-rail .qcms-navigator__add {
+  padding-inline-start: 0.625rem;
 }
 
 .qcms-settings-panel[hidden] {
@@ -3948,6 +4001,105 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border-radius: 50%;
   background-color: var(--color-primary);
   animation: qcms-assist-pulse 1.2s ease-in-out infinite;
+}
+.qcms-assistant__send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 32px;
+  block-size: 32px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+  cursor: pointer;
+}
+.qcms-assistant__send svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.qcms-assistant__send[data-kind="stop"] {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+.qcms-assistant__send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.qcms-assistant__send:focus-visible,
+.qcms-assistant__jump button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+/* Takes no room of its own: the button floats over the foot of the conversation above it. */
+.qcms-assistant__jump {
+  position: relative;
+  flex: none;
+  block-size: 0;
+}
+.qcms-assistant__jump button {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline-start: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 32px;
+  block-size: 32px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  translate: -50% 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 2px 8px hsl(var(--shadow-color) / 0.25);
+  cursor: pointer;
+}
+.qcms-assistant__jump svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.qcms-assistant__followups {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+.qcms-assistant__followup {
+  min-block-size: 32px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  padding: 0 var(--space-3);
+  background-color: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.qcms-assistant__followup:hover {
+  background-color: var(--color-background-muted);
+}
+.qcms-assistant__followup:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.qcms-assistant__busy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
 }
 @keyframes qcms-assist-pulse {
   50% {
@@ -4324,6 +4476,29 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   flex-direction: column;
   min-block-size: 0;
 }
+/* The dock asks for its own width, or for the width the content column cannot use once that
+   column is at its cap, up to a cap of its own. Its track gives it no more than the window has. */
+.qcms-shell-body {
+  --main-cap: var(--container-measure-wide);
+  --shell-rail: 0px;
+}
+.qcms-shell-body:has(> #main-content.max-w-measure-prose) {
+  --main-cap: var(--container-measure-prose);
+}
+.qcms-shell-body:has(> #main-content.max-w-5xl) {
+  --main-cap: 64rem;
+}
+.qcms-assistant[data-mode="dock"] {
+  inline-size: var(--assistant-w);
+}
+.qcms-shell-body > .qcms-assistant[data-mode="dock"] {
+  justify-self: end;
+  inline-size: clamp(
+    var(--assistant-w),
+    100vw - var(--shell-rail) - var(--main-cap),
+    max(var(--assistant-w), 45rem)
+  );
+}
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])) {
   display: grid;
   grid-template-columns: minmax(var(--bp-compact), 1fr) minmax(0, auto);
@@ -4345,6 +4520,15 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   grid-row: 1 / span 2;
 }
 @variant sidebar {
+  .qcms-shell-body:has(> .qcms-rail) {
+    --shell-rail: var(--admin-rail-w);
+  }
+  :root[data-sidebar="hidden"] .qcms-shell-body:has(> .qcms-rail) {
+    --shell-rail: var(--admin-rail-collapsed-w);
+  }
+  :root[data-sidebar-hold="hidden"] .qcms-shell-body:has(> .qcms-rail) {
+    --shell-rail: 0px;
+  }
   /* The rail takes what the content column and the dock leave it, down to nothing. The hold that
      takes its track away below the wide layouts is a client effect, so a paint with the dock
      already open would otherwise keep a track there is no room for. */
@@ -4375,7 +4559,7 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden])) > #main-content {
   min-inline-size: 0;
 }
-/* The dock fills the track the content column leaves it, so its own width can never overflow. */
+/* The dock never outgrows the track the content column leaves it, so its width cannot overflow. */
 .qcms-shell-body:has(> .qcms-assistant[data-mode="dock"]:not([hidden]))
   > .qcms-assistant[data-mode="dock"] {
   max-inline-size: 100%;
@@ -4487,6 +4671,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   gap: var(--space-3);
   min-block-size: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-gutter: stable;
+  padding-inline-end: var(--space-2);
 }
 .qcms-assistant__turn {
   display: flex;
@@ -4524,11 +4712,34 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   background-color: var(--color-info-subtle);
   color: var(--color-text);
 }
+.qcms-assistant__turns:empty {
+  display: none;
+}
+.qcms-assistant__welcome > .qcms-assist-mark {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}
+.qcms-assistant__welcome {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-block-size: 0;
+  padding: var(--space-4);
+  text-align: center;
+}
+.qcms-assistant__turns:not(:empty) ~ .qcms-assistant__welcome {
+  flex: none;
+  padding-block: var(--space-2);
+}
 .qcms-assistant__empty {
   margin: 0;
+  max-inline-size: 20rem;
   color: var(--color-text-muted);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 .qcms-assistant__error {
   display: flex;
@@ -4542,6 +4753,15 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   color: var(--color-danger-fg);
   font-size: 13px;
   line-height: 18px;
+}
+.qcms-assistant__unanswered {
+  margin: 0;
+  margin-inline-start: auto;
+  max-inline-size: 85%;
+  color: var(--color-danger-fg);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: end;
 }
 :root.hc .qcms-assistant__error {
   border-width: 2px;
@@ -4595,21 +4815,49 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--space-2);
-  padding-block-start: var(--space-3);
+  gap: var(--space-1);
+  margin-block-start: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  padding: var(--space-2);
+  background-color: var(--color-background);
+}
+/* The box is the field the eye sees, so it carries the ring; an outline survives forced colours. */
+.qcms-assistant__composer:has(textarea:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -1px;
 }
 .qcms-assistant__composer textarea {
   inline-size: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  padding: var(--space-2);
-  background-color: var(--color-surface);
+  max-block-size: 12rem;
+  border: 0;
+  padding: var(--space-1) var(--space-2);
+  background-color: transparent;
   color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+}
+.qcms-assistant__composer textarea::placeholder {
+  color: var(--color-text-muted);
 }
 .qcms-assistant__composer textarea:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-  border-color: var(--color-focus-ring);
+  outline: none;
+}
+.qcms-assistant__composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-2);
+}
+.qcms-assistant__composer-hint {
+  min-inline-size: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .qcms-acard {
@@ -4714,8 +4962,21 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-acard__step[data-s="pending-approval"] .qcms-acard__icon {
   color: var(--color-warning);
 }
+.qcms-acard__num {
+  grid-column: 1;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--color-text-muted);
+}
+.qcms-acard__step > .qcms-acard__num {
+  grid-column: 1;
+}
 .qcms-acard__what {
   grid-column: 2;
+  font-weight: 600;
   line-height: 22px;
 }
 .qcms-acard__step > .qcms-acard__state {
@@ -4731,6 +4992,23 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-size: 13px;
   line-height: 18px;
   color: var(--color-text-muted);
+}
+.qcms-acard__arg {
+  display: grid;
+  grid-template-columns: minmax(7rem, 30%) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: baseline;
+  color: var(--color-text);
+}
+.qcms-acard__arg-label {
+  color: var(--color-text-muted);
+}
+/* A step with no title row of its own has no gutter to keep: its lines start at the card's edge. */
+.qcms-acard__step[data-titled="false"][data-s="proposed"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.qcms-acard__step[data-titled="false"][data-s="proposed"] > * {
+  grid-column: 1 / -1;
 }
 .qcms-acard__args code {
   font-family: var(--font-mono);
@@ -4773,61 +5051,165 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   padding: 0;
   list-style: none;
 }
-.qcms-acard__diff summary {
+.qcms-acard__issues {
   display: flex;
-  align-items: center;
-  min-block-size: 24px;
-  cursor: pointer;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-inline-start: 3px solid var(--color-warning);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-background-muted);
+}
+.qcms-acard__issues[data-clean="true"] {
+  border-inline-start-color: var(--color-border-strong);
+}
+.qcms-acard__issues p {
+  margin: 0;
+}
+.qcms-acard__args:empty {
+  display: none;
+}
+.qcms-acard__effects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-inline-size: 72ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--color-text-muted);
+}
+.qcms-acard__what .qcms-help {
+  vertical-align: middle;
 }
 .qcms-acard__diff > li + li {
   margin-block-start: 6px;
 }
-.qcms-acard__diff summary:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
+.qcms-acard__outline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.qcms-acard__diff pre {
-  margin: var(--space-1) 0 0;
-  white-space: pre-wrap;
+.qcms-acard__outline-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.qcms-acard__outline-body {
+  color: var(--color-text-muted);
   overflow-wrap: anywhere;
+}
+.qcms-acard__exact pre {
+  margin: 0;
+  max-block-size: 20rem;
+  overflow: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-background-muted);
   font-family: var(--font-mono);
   font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.qcms-acard__run {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 }
 .qcms-acard__definition {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin-block-start: var(--space-2);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  background-color: var(--color-background-muted);
   font-size: 13px;
+  line-height: 18px;
 }
 .qcms-acard__ids {
-  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  margin: 0;
+  font-size: 12px;
   line-height: 18px;
   color: var(--color-text-muted);
 }
-.qcms-acard__ids summary {
-  min-block-size: 24px;
-  cursor: pointer;
-}
-.qcms-acard__ids summary:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
+.qcms-acard__ids code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .qcms-acard__deflist {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
+  gap: var(--space-1);
   margin: 0;
 }
-/* One column: the dock is narrower than a page column, and a 9rem label track left the value
-   a sliver. Size containment is not the answer here, because the card is a shrink-to-fit flex
-   item and containment zeroes the intrinsic width it is sized from. */
+.qcms-acard__deflist > .qcms-acard__subhead {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+/* The label track is a share of the row, not a fixed width: the dock is narrower than a page
+   column, and a 9rem track left the value a sliver. */
 .qcms-acard__deflist dd {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(5.5rem, 32%) minmax(0, 1fr);
+  column-gap: var(--space-3);
   align-items: baseline;
   margin: 0;
+}
+.qcms-acard__qhead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.qcms-acard__qhead > p {
+  margin: 0;
+}
+.qcms-acard__qtags,
+.qcms-acard__deflist dd.qcms-acard__qoptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.qcms-acard__qtags {
+  margin-block-start: var(--space-1);
+}
+.qcms-acard__qlabel {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.qcms-acard__qhelp {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.qcms-acard__deflist:empty {
+  display: none;
+}
+.qcms-acard__deflist dt:first-child {
+  margin-block-start: var(--space-1);
+}
+.qcms-acard__deflist dd > :only-child {
+  grid-column: 1 / -1;
+}
+.qcms-acard__deflist dd > .qcms-acard__label {
+  font-weight: 400;
+  color: var(--color-text-muted);
 }
 .qcms-acard__deflist dd > * {
   min-inline-size: 0;
@@ -4839,22 +5221,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-acard__deflist dt:not(:first-child) {
   margin-block-start: var(--space-2);
 }
-.qcms-acard__definition pre {
-  margin: var(--space-1) 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-.qcms-acard__definition summary {
-  min-block-size: 24px;
-  cursor: pointer;
-}
-.qcms-acard__definition summary:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
 .qcms-acard__reason {
   display: flex;
   flex-direction: column;
@@ -4864,6 +5230,9 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-size: 13px;
 }
 .qcms-acard__reason > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -4888,6 +5257,9 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   color: var(--color-text-muted);
 }
 .qcms-acard__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
   border: 0;
   background: none;
   padding: 0;

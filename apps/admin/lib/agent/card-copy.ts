@@ -431,6 +431,19 @@ function titleParams(
   return params;
 }
 
+/** What a step calls its question: its label where the screen can read one. */
+export function stepQuestionName(
+  step: AgentPlanStep,
+  steps: readonly AgentPlanStep[],
+  names: PlanNames,
+  reported: ReportedResults = {},
+): string {
+  return (
+    subjectName(step, steps.indexOf(step), "questionId", names, reported) ??
+    subjectFallback(step, steps, "questionId", "agent.card.subject.question")
+  );
+}
+
 /** Title templates whose subject is counted, so the card reads "1 test link" rather than "1 links". */
 const PLURAL_TITLES: Readonly<Record<string, readonly [MessageKey, MessageKey]>> = {
   "agent.card.link.mint.title": [
@@ -479,10 +492,36 @@ export function planTitleSubject(
 /** The sentence a step registers when confirming it is what respondents start getting. */
 const PRODUCTION_KEY = "agent.card.environment.production";
 
+/* What these say changes nothing anyone answering a form can see, and nothing that cannot be
+   edited again: it is help beside the title rather than a line under every such step. */
+const HELP_ONLY_KEYS: ReadonlySet<string> = new Set([
+  "agent.card.question.create.consequence",
+  "agent.card.question.saveDraft.consequence",
+  "agent.card.question.newVersion.consequence",
+  "agent.card.form.create.consequence",
+  "agent.card.apply-draft.consequence",
+  "agent.card.apply-draft.provenance",
+  "agent.card.form.saveDraft.consequence",
+  "agent.card.theme.save.consequence",
+  "agent.card.theme.save.reuse",
+  "agent.card.access.groupCreate.consequence",
+]);
+
+function consequenceText(step: AgentPlanStep, key: string): string {
+  return t(key as MessageKey, { environment: environmentLabel(step.environment) });
+}
+
 export function stepConsequences(step: AgentPlanStep): readonly string[] {
   return step.card.consequenceKeys
-    .filter((key) => key !== PRODUCTION_KEY)
-    .map((key) => t(key as MessageKey, { environment: environmentLabel(step.environment) }));
+    .filter((key) => key !== PRODUCTION_KEY && !HELP_ONLY_KEYS.has(key))
+    .map((key) => consequenceText(step, key));
+}
+
+/** The consequences that sit behind the step's help rather than under its title. */
+export function stepHelp(step: AgentPlanStep): readonly string[] {
+  return step.card.consequenceKeys
+    .filter((key) => HELP_ONLY_KEYS.has(key))
+    .map((key) => consequenceText(step, key));
 }
 
 export interface TypedGate {

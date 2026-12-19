@@ -36,20 +36,23 @@ describe("the route-to-cap table", () => {
     expect(Object.values(MEASURE_BY_ROUTE)).not.toContain("default");
   });
 
-  it("counts the drawings: thirteen at 1600, nine at 40rem, eight at 1080", () => {
+  it("counts the caps: thirty-one at 1600, nine at 40rem, two uncapped", () => {
     const measures = Object.values(MEASURE_BY_ROUTE);
     const count = (measure: string) => measures.filter((value) => value === measure).length;
 
-    expect(count("wide")).toBe(13);
-
+    expect(count("wide")).toBe(31);
     expect(count("prose")).toBe(9);
-
-    expect(count("list")).toBe(8);
-
-    expect(count("ops")).toBe(2);
-    expect(count("log")).toBe(8);
     expect(count("full")).toBe(2);
     expect(measures).toHaveLength(42);
+  });
+
+  it("offers three caps and the fallback, with no width between prose and wide", () => {
+    expect(Object.keys(MEASURE_CLASS).sort((a, b) => a.localeCompare(b))).toEqual([
+      "default",
+      "full",
+      "prose",
+      "wide",
+    ]);
   });
 
   it("offers no cap that no route can take, which is what issue 668 left behind", () => {
@@ -78,9 +81,45 @@ describe("the route-to-cap table", () => {
     expect(MEASURE_BY_ROUTE["/forms/[formId]/versions/[version]"]).toBe("wide");
   });
 
-  it("keeps the inner cap where the POC's outer layer is `none`", () => {
-    expect(MEASURE_BY_ROUTE["/responses/erasures"]).toBe("log");
-    expect(MEASURE_BY_ROUTE["/workspaces"]).toBe("ops");
+  it("puts every list, log and directory on the wide cap, beside its rail", () => {
+    for (const route of [
+      "/operations",
+      "/responses",
+      "/responses/erasures",
+      "/site/accounts",
+      "/site/accounts/[accountId]",
+      "/site/administrators",
+      "/site/approval-requests",
+      "/site/audit",
+      "/site/workspaces",
+      "/workspaces",
+      "/workspaces/[workspaceId]/members",
+      "/workspaces/[workspaceId]/access-groups",
+      "/workspaces/[workspaceId]/settings",
+      "/workspaces/[workspaceId]/audit",
+      "/workspaces/[workspaceId]/assistant-actions",
+      "/workspaces/[workspaceId]/archive",
+    ] as const) {
+      expect(MEASURE_BY_ROUTE[route], `${route} is wide`).toBe("wide");
+    }
+  });
+
+  it("keeps the prose cap for a screen that is one form or one act", () => {
+    const prose = Object.entries(MEASURE_BY_ROUTE)
+      .filter(([, measure]) => measure === "prose")
+      .map(([route]) => route)
+      .sort((a, b) => a.localeCompare(b));
+    expect(prose).toEqual([
+      "/forms/[formId]/move",
+      "/forms/new",
+      "/me/access",
+      "/operations/forms/[formId]/availability",
+      "/operations/forms/[formId]/erase",
+      "/settings",
+      "/site/accounts/new",
+      "/site/shared-library",
+      "/site/workspaces/new",
+    ]);
   });
 
   it("leaves the one route whose drawing has no token where it was, rather than guessing", () => {
@@ -97,9 +136,9 @@ describe("the route-to-cap table", () => {
     expect(MEASURE_BY_ROUTE["/questions/new"]).toBe(MEASURE_BY_ROUTE["/questions/[questionId]"]);
   });
 
-  it("gives both screens of `library-lists-poc.html` its 1080px `.main`", () => {
-    expect(MEASURE_BY_ROUTE["/forms"]).toBe("list");
-    expect(MEASURE_BY_ROUTE["/questions"]).toBe("list");
+  it("gives the two library lists the same cap as the screens they open", () => {
+    expect(MEASURE_BY_ROUTE["/forms"]).toBe(MEASURE_BY_ROUTE["/forms/[formId]"]);
+    expect(MEASURE_BY_ROUTE["/questions"]).toBe(MEASURE_BY_ROUTE["/questions/[questionId]"]);
   });
 });
 
@@ -123,8 +162,8 @@ describe("resolving a live pathname to a cap", () => {
   it("prefers a literal segment over a dynamic one, the way Next resolves them", () => {
     expect(measureFor("/questions/new")).toBe("wide");
     expect(measureFor("/questions/q_full_name")).toBe("wide");
-    expect(measureFor("/responses/erasures")).toBe("log");
-    expect(measureFor("/responses")).toBe("list");
+    expect(measureFor("/responses/erasures")).toBe("wide");
+    expect(measureFor("/forms/new")).toBe("prose");
   });
 
   it("keeps a trailing slash and a query-free path meaning the same route", () => {
@@ -140,7 +179,7 @@ describe("resolving a live pathname to a cap", () => {
     expect(measureClassFor("/settings")).toBe(MEASURE_CLASS.prose);
     expect(measureClassFor("/webhooks")).toBe(MEASURE_CLASS.wide);
     expect(measureClassFor("/forms/frm_auto_quote/preview")).toBe(MEASURE_CLASS.wide);
-    expect(measureClassFor("/forms")).toBe(MEASURE_CLASS.list);
+    expect(measureClassFor("/forms")).toBe(MEASURE_CLASS.wide);
   });
 
   it("left-anchors every screen, because no POC centres one", () => {

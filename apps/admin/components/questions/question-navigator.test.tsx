@@ -86,11 +86,31 @@ function renderedText(): string {
 }
 
 describe("the question navigator's markup", () => {
-  it("is a nav named for the versions, inside the screen rather than a rail", () => {
+  it("is two headed groups of rail rows, leaving the landmark to the rail that holds it", () => {
     const html = render();
-    expect(html).toContain('<nav class="qcms-navigator" aria-label="Versions"');
-    expect(html).not.toContain("qcms-rail");
+    expect(html).toContain('<div class="qcms-item-rail" data-testid="qcms-question-navigator">');
+    expect(html).toContain('<p class="qcms-rail__heading">Question</p>');
+    expect(html).toContain(
+      '<p class="qcms-rail__heading" id="qcms-question-rail-versions">Versions</p>',
+    );
+    expect(html).toContain('aria-labelledby="qcms-question-rail-versions"');
+    expect(html).not.toContain("<nav");
     expect(html).not.toMatch(/<h[1-6]/u);
+  });
+
+  it("draws no Question heading when the version has no panels to list", () => {
+    const html = renderToStaticMarkup(
+      <QuestionNavigator
+        questionId="q_smoking_status"
+        versions={VERSIONS}
+        selected={3}
+        panels={[]}
+        panel="content"
+      />,
+    );
+    expect(html).not.toContain(">Question</p>");
+    expect(html).not.toContain('data-nav-group="panels"');
+    expect(html).toContain(">Versions</p>");
   });
 
   it("makes every version row an anchor that goes somewhere", () => {
@@ -110,15 +130,22 @@ describe("the question navigator's markup", () => {
     }
   });
 
-  it("puts the panel rows under the selected version and only it", () => {
+  it("lists the selected version's panel rows once, above every version row", () => {
     const html = render(2);
     const rows = [...html.matchAll(/data-nav-panel="([^"]+)"/gu)].map((match) => match[1]);
     expect(rows).toStrictEqual(PANELS.map((panel) => panel.id));
-    const selectedRow = html.indexOf('data-nav-version="2"');
-    const olderRow = html.indexOf('data-nav-version="1"');
     const panels = html.indexOf('data-nav-group="panels"');
-    expect(selectedRow).toBeLessThan(panels);
-    expect(panels).toBeLessThan(olderRow);
+    const versions = html.indexOf('data-nav-group="versions"');
+    expect(panels).toBeGreaterThan(-1);
+    expect(html.lastIndexOf("data-nav-panel=")).toBeLessThan(versions);
+    expect(versions).toBeLessThan(html.indexOf("data-nav-version="));
+  });
+
+  it("gives every panel row an icon that says nothing to a screen reader", () => {
+    const html = render();
+    const rows = html.split('data-nav-item="panel:').slice(1);
+    expect(rows).toHaveLength(PANELS.length);
+    for (const row of rows) expect(row).toMatch(/<svg[^>]*aria-hidden="true"/u);
   });
 
   it("names each panel row and digests what is in it", () => {
@@ -134,10 +161,10 @@ describe("the question navigator's markup", () => {
     expect(html).not.toContain("aria-controls");
   });
 
-  it("marks one version row and one panel row current, and no more", () => {
+  it("marks the open panel as the page and the selected version as current, and no more", () => {
     const html = render(2, VERSIONS, "constraints");
-    expect([...html.matchAll(/aria-current="page"/gu)]).toHaveLength(2);
-    expect(html).toContain('data-nav-version="2" aria-current="page"');
+    expect([...html.matchAll(/aria-current="/gu)]).toHaveLength(2);
+    expect(html).toContain('data-nav-version="2" aria-current="true"');
     expect(html).toContain('aria-current="page" data-nav-panel="constraints"');
   });
 

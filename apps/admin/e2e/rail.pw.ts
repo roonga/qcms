@@ -297,7 +297,7 @@ test("1117 starts the content column where the rail's track ends", async ({ page
   expect(offset.railWidth, "the rail takes its own 240px track").toBeCloseTo(240, 0);
 });
 
-test("559 gives every rail row and form tab a real destination, which is what anchors-not-buttons buys", async ({
+test("559 gives every rail row, a form's screens included, a real destination, which is what anchors-not-buttons buys", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -310,16 +310,18 @@ test("559 gives every rail row and form tab a real destination, which is what an
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
   expect(rows, "My account and My access").toStrictEqual(["/settings", "/me/access"]);
 
-  await page.goto(formDetailsPath());
-  const tabs = await page
-    .locator("[data-tab-item]")
+  // Form details selects in place once its builder owns the rail, so the four anchors are read beside it.
+  await page.goto(`${formDetailsPath()}/rules`);
+  const screens = await page
+    .locator('aside.qcms-rail a[data-rail-item^="section:"]')
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-  expect(tabs, "Form details, Rules, Preview and Versions").toStrictEqual([
+  expect(screens, "Form details, Rules, Preview and Versions").toStrictEqual([
     `/forms/${formId}`,
     `/forms/${formId}/rules`,
     `/forms/${formId}/preview`,
     `/forms/${formId}/versions`,
   ]);
+  await page.goto(formDetailsPath());
   await expect(
     page.getByTestId("qcms-publish-entry"),
     "Publish is the heading row's action, pointing at the wizard's route",

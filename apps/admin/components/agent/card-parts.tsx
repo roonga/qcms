@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AssistMark } from "@/components/forms/assist-mark";
+import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/kit";
 import type { AgentPlanStep } from "@/lib/forms/assist-stream";
 import { copyMintedUrl, downloadMintedLinks, linkExpiryInstant } from "@/lib/forms/links";
@@ -13,6 +14,8 @@ import {
   productionSentence,
   stepArguments,
   stepConsequences,
+  stepHelp,
+  stepQuestionName,
   stepTitle,
   type PlanNames,
   type StepArgumentLine,
@@ -133,17 +136,19 @@ export function reportedResults(card: AgentCardView): ReportedResults {
 function EnvironmentLine({ step }: { readonly step: AgentPlanStep }): React.ReactElement {
   const production = isProductionStep(step);
   return (
-    <span>
-      {t("agent.card.environmentLabel")}{" "}
-      <span className="qcms-envchip" data-kind={production ? "prod" : "nonprod"}>
-        {environmentLabel(step.environment)}
+    <span className="qcms-acard__arg">
+      <span className="qcms-acard__arg-label">{t("agent.card.environmentLabel")}</span>{" "}
+      <span>
+        <span className="qcms-envchip" data-kind={production ? "prod" : "nonprod"}>
+          {environmentLabel(step.environment)}
+        </span>
+        {production ? (
+          <>
+            {t("list.separator")}
+            <span className="qcms-acard__label">{productionSentence(step)}</span>
+          </>
+        ) : null}
       </span>
-      {production ? (
-        <>
-          {t("list.separator")}
-          <span className="qcms-acard__label">{productionSentence(step)}</span>
-        </>
-      ) : null}
     </span>
   );
 }
@@ -331,8 +336,226 @@ export interface StepItemProps {
   readonly steps?: readonly AgentPlanStep[];
   /** A single-step dialog titles itself with the step, so the step does not repeat it. */
   readonly titled?: boolean;
+  /** The steps listed above this one, which have already said what they do; none when it is shown alone. */
+  readonly earlier?: readonly AgentPlanStep[];
   readonly idBase: string;
   readonly onDismissReveal?: ((index: number) => void) | undefined;
+  /** The review dialog's page for this step: every argument as it will be sent, nothing left out. */
+  readonly full?: boolean;
+}
+
+/* What a safe, editable step does is help beside its title, not a line under every such step. */
+function StepHelp({
+  step,
+  title,
+}: {
+  readonly step: AgentPlanStep;
+  readonly title: string;
+}): React.ReactElement | null {
+  const help = stepHelp(step);
+  if (help.length === 0) return null;
+  return (
+    <>
+      {" "}
+      <HelpTip label={title}>{help.join(" ")}</HelpTip>
+    </>
+  );
+}
+
+/* A plan that does one thing to twenty subjects says what that thing does once, on the first. */
+function StepEffects({
+  step,
+  earlier,
+  full = false,
+}: {
+  readonly step: AgentPlanStep;
+  readonly earlier: readonly AgentPlanStep[];
+  readonly full?: boolean;
+}): React.ReactElement | null {
+  const said = new Set(earlier.flatMap((before) => stepConsequences(before)));
+  const consequences = [
+    ...stepConsequences(step).filter((sentence) => !said.has(sentence)),
+    ...(full ? stepHelp(step) : []),
+    ...(step.handOff ? [t("agent.card.handOffHint")] : []),
+  ];
+  if (consequences.length === 0) return null;
+  return (
+    <ul className="qcms-acard__effects">
+      {consequences.map((sentence) => (
+        <li key={sentence}>{sentence}</li>
+      ))}
+    </ul>
+  );
+}
+
+/* A step still waiting has no state to draw, so its number takes the place of the dot. */
+function StepGutter({
+  state,
+  number,
+  titled,
+}: {
+  readonly state: AgentStepState;
+  readonly number: number | undefined;
+  /** A step with no title row and nothing to report yet draws nothing: a lone dot marks nothing. */
+  readonly titled: boolean;
+}): React.ReactElement | null {
+  if (!titled && state === "proposed") return null;
+  if (number === undefined) return stepIcon(state);
+  return (
+    <span className="qcms-acard__num" aria-hidden="true">
+      {number}
+    </span>
+  );
+}
+
+/* Said once: in the gutter for the eye, and here for a screen reader or once a state icon holds the gutter. */
+function StepNumber({
+  number,
+  hidden,
+}: {
+  readonly number: number | undefined;
+  readonly hidden: boolean;
+}): React.ReactElement | null {
+  if (number === undefined) return null;
+  const text = `${String(number)}. `;
+  return hidden ? <span className="qcms-visually-hidden">{text}</span> : <>{text}</>;
+}
+
+const NO_STEPS: readonly AgentPlanStep[] = [];
+
+/* Publishing seven questions is one decision made seven times over, so a run of them reads as one
+   row that names each. A run folds only while its steps stand together: once one is running or has
+   failed, each is shown on its own so the odd one out can be seen. */
+const FOLDED_KIND = "question.publish";
+const FOLD_FROM = 3;
+const FOLDED_STATES: readonly AgentStepState[] = ["proposed", "done"];
+
+export interface StepRow {
+  readonly start: number;
+  readonly length: number;
+}
+
+function folds(view: AgentStepView | undefined, state: AgentStepState): boolean {
+  return (
+    (view?.state ?? "proposed") === state &&
+    view?.message === undefined &&
+    (view?.issues ?? []).length === 0
+  );
+}
+
+export function stepRows(
+  steps: readonly AgentPlanStep[],
+  views: readonly (AgentStepView | undefined)[],
+): readonly StepRow[] {
+  const rows: StepRow[] = [];
+  let index = 0;
+  while (index < steps.length) {
+    const state = views[index]?.state ?? "proposed";
+    let end = index;
+    if (steps[index]?.kind === FOLDED_KIND && FOLDED_STATES.includes(state)) {
+      while (
+        end < steps.length &&
+        steps[end]?.kind === FOLDED_KIND &&
+        steps[end]?.environment === steps[index]?.environment &&
+        folds(views[end], state)
+      ) {
+        end += 1;
+      }
+    }
+    const length = end - index >= FOLD_FROM ? end - index : 1;
+    rows.push({ start: index, length });
+    index += length;
+  }
+  return rows;
+}
+
+export function StepRun({
+  row,
+  steps,
+  state,
+  chips,
+  names,
+  reported,
+}: {
+  readonly row: StepRow;
+  readonly steps: readonly AgentPlanStep[];
+  readonly state: AgentStepState;
+  readonly chips: boolean;
+  readonly names: PlanNames;
+  readonly reported: ReportedResults;
+}): React.ReactElement {
+  const run = steps.slice(row.start, row.start + row.length);
+  const first = run[0] as AgentPlanStep;
+  const range = `${String(row.start + 1)}-${String(row.start + row.length)}`;
+  const word = t(STEP_STATE_WORDS[state]);
+  const title = t("agent.card.question.publishMany.title", { count: row.length });
+  const inGutter = state === "proposed";
+  return (
+    <li className="qcms-acard__step" data-s={state} data-titled="true" data-run="true">
+      <StepGutter state={state} number={inGutter ? row.start + 1 : undefined} titled />
+      <span className="qcms-acard__what">
+        {inGutter ? <span className="qcms-visually-hidden">{`${range}. `}</span> : `${range}. `}
+        {title}
+        <StepHelp step={first} title={title} />
+      </span>
+      {chips ? (
+        <span className="qcms-acard__state" data-s={state}>
+          {word}
+        </span>
+      ) : (
+        <span className="qcms-visually-hidden">{word}</span>
+      )}
+      <ul className="qcms-acard__run">
+        {run.map((step, at) => {
+          const question = stepQuestionName(step, steps, names, reported);
+          const version = step.args["version"];
+          return (
+            <li key={`${String(row.start + at)}:${question}`}>
+              {typeof version === "number" && version !== 1
+                ? t("agent.card.question.publishMany.version", { question, version })
+                : question}
+            </li>
+          );
+        })}
+      </ul>
+      <StepEffects step={first} earlier={steps.slice(0, row.start)} />
+    </li>
+  );
+}
+
+function namedByTitle(line: StepArgumentLine, title: string): boolean {
+  if (line.name === "version") return title.toLowerCase().includes(`version ${line.value}`);
+  return (line.id !== undefined || line.fromStep !== undefined) && title.includes(line.value);
+}
+
+function CreatedLink({ href }: { readonly href: string | undefined }): React.ReactElement | null {
+  if (href === undefined) return null;
+  return (
+    <p className="qcms-acard__note">
+      <a className="qcms-acard__link" href={href}>
+        {t("agent.card.openCreated")}
+      </a>
+    </p>
+  );
+}
+
+function StepIssues({
+  issues,
+}: {
+  readonly issues: AgentStepView["issues"];
+}): React.ReactElement | null {
+  if (issues === undefined || issues.length === 0) return null;
+  return (
+    <ul className="qcms-acard__advisory" data-testid="qcms-acard-step-issues">
+      {issues.map((issue, at) => (
+        <li key={`${issue.code}:${String(at)}`} data-issue-code={issue.code}>
+          {issue.path === undefined || issue.path === ""
+            ? issue.message
+            : `${issue.path}: ${issue.message}`}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function StepItem({
@@ -345,8 +568,10 @@ export function StepItem({
   titled = true,
   names,
   steps,
+  earlier = NO_STEPS,
   idBase,
   onDismissReveal,
+  full = false,
 }: StepItemProps): React.ReactElement {
   const state = view?.state ?? "proposed";
   const word = t(STEP_STATE_WORDS[state]);
@@ -360,14 +585,19 @@ export function StepItem({
     .filter((line) => line.name !== DEFINITION_ARGUMENT || !(readable || step.draft !== undefined));
   // An id nobody can read names nothing: the title above says which subject this is, and the
   // disclosure below keeps the id for support.
-  const body = lines.filter((line) => !line.idOnly);
+  const title = stepTitle(step, reported, steps, names);
+  const inGutter = numbered && titled && state === "proposed";
+  // A subject the title has just named is not named again on the line under it.
+  // A single-step card carries this title in its head, so the subject is named there either way.
+  const body = lines.filter((line) => !line.idOnly && (full || !namedByTitle(line, title)));
   return (
-    <li className="qcms-acard__step" data-s={state}>
-      {stepIcon(state)}
+    <li className="qcms-acard__step" data-s={state} data-titled={String(titled)}>
+      <StepGutter state={state} number={inGutter ? index + 1 : undefined} titled={titled} />
       {titled ? (
         <span className="qcms-acard__what">
-          {numbered ? `${String(index + 1)}. ` : ""}
-          {stepTitle(step, reported, steps, names)}
+          <StepNumber number={numbered ? index + 1 : undefined} hidden={inGutter} />
+          {title}
+          <StepHelp step={step} title={title} />
         </span>
       ) : null}
       {chips ? (
@@ -380,35 +610,19 @@ export function StepItem({
       <p className="qcms-acard__args">
         {step.card.hideEnvironment === true ? null : <EnvironmentLine step={step} />}
         {body.map(argumentLine)}
-        {stepConsequences(step).map((sentence) => (
-          <span key={sentence}>{sentence}</span>
-        ))}
-        {step.handOff ? <span>{t("agent.card.handOffHint")}</span> : null}
       </p>
-      <IdentifierDetail lines={lines} />
-      {readable ? <DefinitionDetail definition={step.args[DEFINITION_ARGUMENT]} /> : null}
+      <StepEffects step={step} earlier={earlier} full={full} />
+      <IdentifierDetail lines={lines} title={title} all={full} />
+      {readable ? (
+        <DefinitionDetail definition={step.args[DEFINITION_ARGUMENT]} full={full} />
+      ) : null}
       {step.draft === undefined ? null : (
         <ApplyDraftDetail draft={step.draft} id={`${idBase}-${String(index)}`} />
       )}
+      {full && !readable ? <ExactDraft step={step} /> : null}
       {view?.message === undefined ? null : <p className="qcms-acard__note">{view.message}</p>}
-      {view?.issues === undefined || view.issues.length === 0 ? null : (
-        <ul className="qcms-acard__advisory" data-testid="qcms-acard-step-issues">
-          {view.issues.map((issue, at) => (
-            <li key={`${issue.code}:${String(at)}`} data-issue-code={issue.code}>
-              {issue.path === undefined || issue.path === ""
-                ? issue.message
-                : `${issue.path}: ${issue.message}`}
-            </li>
-          ))}
-        </ul>
-      )}
-      {href === undefined ? null : (
-        <p className="qcms-acard__note">
-          <a className="qcms-acard__link" href={href}>
-            {t("agent.card.openCreated")}
-          </a>
-        </p>
-      )}
+      <StepIssues issues={view?.issues} />
+      <CreatedLink href={href} />
       {view?.revealed === undefined ? null : (
         <RevealBlock
           reveal={view.revealed}
@@ -436,31 +650,54 @@ function ArgumentValue({ line }: { readonly line: StepArgumentLine }): React.Rea
 
 function argumentLine(line: StepArgumentLine): React.ReactElement {
   return (
-    <span key={line.name}>
-      {line.label} <ArgumentValue line={line} />
+    <span key={line.name} className="qcms-acard__arg">
+      <span className="qcms-acard__arg-label">{line.label}</span> <ArgumentValue line={line} />
     </span>
   );
 }
 
-/* The card names its subject by title; the id behind that title stays reachable for support. */
+/* A draft is read as an outline, which leaves out what the outline has no line for. The review
+   page shows the definition the step sends, whole, so nothing in it goes unseen before Confirm. */
+function ExactDraft({ step }: { readonly step: AgentPlanStep }): React.ReactElement | null {
+  const definition = step.args[DEFINITION_ARGUMENT] ?? step.draft?.definition;
+  if (typeof definition !== "object" || definition === null) return null;
+  const added = step.draft?.newQuestions ?? [];
+  const sent = added.length === 0 ? definition : { definition, newQuestions: added };
+  return (
+    <div className="qcms-acard__exact" data-testid="qcms-acard-exact">
+      <h3 className="qcms-acard__subhead">{t("agent.card.exact")}</h3>
+      <pre tabIndex={0}>{JSON.stringify(sent, null, 2)}</pre>
+    </div>
+  );
+}
+
+/* The card names its subject by title; the id behind that title sits under it, small, for support. */
 function IdentifierDetail({
   lines,
+  title,
+  all,
 }: {
   readonly lines: readonly StepArgumentLine[];
+  readonly title: string;
+  readonly all: boolean;
 }): React.ReactElement | null {
-  const ids = lines.filter((line) => line.id !== undefined);
+  // A workspace is named on the line above, and a subject the title names is already found by
+  // that name: neither id helps anyone decide.
+  const ids = lines.filter(
+    (line) =>
+      line.id !== undefined &&
+      (all ||
+        (line.name !== "workspaceId" && !(line.value !== line.id && title.includes(line.value)))),
+  );
   if (ids.length === 0) return null;
   return (
-    <details className="qcms-acard__ids" data-testid="qcms-acard-ids">
-      <summary>{t("agent.card.ids")}</summary>
-      <p className="qcms-acard__args">
-        {ids.map((line) => (
-          <span key={line.name}>
-            {line.label} <code>{line.id}</code>
-          </span>
-        ))}
-      </p>
-    </details>
+    <p className="qcms-acard__ids" data-testid="qcms-acard-ids">
+      {ids.map((line) => (
+        <span key={line.name}>
+          {line.label} <code>{line.id}</code>
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -487,7 +724,7 @@ export function ReasonBlock({
   return (
     <div className="qcms-acard__reason">
       <span>
-        <AssistMark size={16} />
+        <AssistMark size={16} decorative />
         {t("agent.card.reasonLabel")}
       </span>
       <q>{quoted}</q>

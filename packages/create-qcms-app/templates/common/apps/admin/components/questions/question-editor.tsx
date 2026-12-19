@@ -184,7 +184,7 @@ export function QuestionEditor({
       <form
         id={QUESTION_FORM_ID}
         action={formAction}
-        className="flex flex-col gap-5"
+        className="qcms-editor-column flex flex-col gap-5"
         onSubmit={() => {
           submitted.current = definition;
         }}
@@ -384,7 +384,10 @@ function ContentPanel({
               <p className="text-xs uppercase tracking-wide text-(--color-text-muted)">
                 {t("questions.create.id")} <HelpTip>{t("questions.create.idNote")}</HelpTip>
               </p>
-              <p className="qcms-id-callout__value">
+              <p
+                className="qcms-id-callout__value"
+                data-pending={questionId === "" ? "true" : undefined}
+              >
                 {questionId === "" ? t("questions.create.idPending") : questionId}
               </p>
             </div>

@@ -147,12 +147,53 @@ describe("rule 1: the admin writes the card", () => {
 describe("rule 2: every step and every argument, in run order, in full", () => {
   it("shows a row per step, numbered, in the plan's order", () => {
     const plan = proposal([RELEASE_TO_PROD, step()]);
-    renderCard(plan, initialCard(plan));
-    const rows = screen.getAllByRole("listitem");
+    const { container } = renderCard(plan, initialCard(plan));
+    const rows = container.querySelectorAll(".qcms-acard__steps > .qcms-acard__step");
     expect(rows).toHaveLength(2);
     // The one environment name every installation shares is written as the glossary writes it.
-    expect(rows[0]?.textContent).toContain("1. Publish version 3 of this form to Production");
-    expect(rows[1]?.textContent).toContain("2. Create 20 test links for this form");
+    expect(rows[0]?.querySelector(".qcms-acard__what")?.textContent).toBe(
+      "1. Publish version 3 of this form to Production",
+    );
+    expect(rows[1]?.querySelector(".qcms-acard__what")?.textContent).toBe(
+      "2. Create 20 test links for this form",
+    );
+  });
+
+  it("draws a waiting step's number in the gutter and keeps it in the name for a screen reader", () => {
+    const plan = proposal([RELEASE_TO_PROD, step()]);
+    const { container } = renderCard(plan, initialCard(plan));
+    const rows = container.querySelectorAll(".qcms-acard__steps > .qcms-acard__step");
+    for (const [index, row] of rows.entries()) {
+      const gutter = row.querySelector(":scope > .qcms-acard__num");
+      expect(gutter?.textContent).toBe(String(index + 1));
+      expect(gutter?.getAttribute("aria-hidden")).toBe("true");
+      expect(row.querySelector(".qcms-acard__what > .qcms-visually-hidden")?.textContent).toBe(
+        `${String(index + 1)}. `,
+      );
+    }
+  });
+
+  it("gives the gutter to the state once a step runs, and writes the number beside the title", () => {
+    const plan = proposal([RELEASE_TO_PROD, step()]);
+    const running = startStep(startRun(initialCard(plan)), 0);
+    const { container } = renderCard(plan, running);
+    const first = container.querySelector(".qcms-acard__steps > .qcms-acard__step");
+    expect(first?.querySelector(":scope > .qcms-acard__num")).toBeNull();
+    expect(first?.querySelector(".qcms-acard__what > .qcms-visually-hidden")).toBeNull();
+    expect(first?.querySelector(".qcms-acard__what")?.textContent).toMatch(/^1\. Publish/u);
+  });
+
+  it("says what the same act does once, on the first step that does it", () => {
+    const plan = proposal([step(), step(), RELEASE_TO_PROD]);
+    const { container } = renderCard(plan, initialCard(plan));
+    const effects = [...container.querySelectorAll(".qcms-acard__steps > .qcms-acard__step")].map(
+      (row) => [...row.querySelectorAll(".qcms-acard__effects > li")].map((li) => li.textContent),
+    );
+    expect(effects).toEqual([
+      [t("agent.card.link.mint.consequence")],
+      [],
+      [t("agent.card.form.release.consequence", { environment: "Production" })],
+    ]);
   });
 
   it("shows every argument of a step, with nothing collapsed", () => {
@@ -262,18 +303,39 @@ describe("a card names its subject rather than its ids", () => {
     ).toBeTruthy();
   });
 
-  it("puts the id behind a closed disclosure once a title stands in for it", () => {
+  it("names the form once, in the title, with no line and no id repeating it", () => {
     const plan = proposal([step()]);
     const { container } = renderCard(plan, initialCard(plan), {
       names: new Map([["frm_quote", "Vehicle quote"]]),
     });
+    expect(
+      screen.getByRole("heading", { name: "Create 20 test links for Vehicle quote" }),
+    ).toBeTruthy();
     const args = container.querySelector(".qcms-acard__args")?.textContent ?? "";
-    expect(args).toContain("Vehicle quote");
+    expect(args).not.toContain("Vehicle quote");
     expect(args).not.toContain("frm_quote");
+    expect(container.querySelector("[data-testid='qcms-acard-ids']")).toBeNull();
+  });
 
-    const ids = container.querySelector<HTMLDetailsElement>("[data-testid='qcms-acard-ids']");
-    expect(ids?.open).toBe(false);
-    expect(ids?.textContent).toContain("frm_quote");
+  it("keeps the id of a subject no title names, small, under the step", () => {
+    const plan = proposal([step()]);
+    const { container } = renderCard(plan, initialCard(plan));
+    const ids = container.querySelector("[data-testid='qcms-acard-ids']");
+    expect(ids?.tagName).toBe("P");
+    expect(ids?.querySelector("code")?.textContent).toBe("frm_quote");
+  });
+
+  it("shows no workspace id, because the line above names the workspace", () => {
+    const scoped = step({ args: { formId: "frm_quote", workspaceId: "wsp_claims", count: 2 } });
+    const plan = {
+      ...proposal([scoped]),
+      workspaces: [{ workspaceId: "wsp_claims", name: "Claims" }],
+    };
+    const { container } = renderCard(plan, initialCard(plan));
+    expect(container.querySelector(".qcms-acard__args")?.textContent).toContain("Claims");
+    const ids = container.querySelector("[data-testid='qcms-acard-ids']")?.textContent ?? "";
+    expect(ids).not.toContain("wsp_claims");
+    expect(ids).toContain("frm_quote");
   });
 });
 
@@ -354,8 +416,8 @@ describe("the step states", () => {
     const plan = proposal([step(), step()]);
     const { container } = renderCard(plan, initialCard(plan));
     expect(container.querySelectorAll(".qcms-acard__step .qcms-acard__state")).toHaveLength(0);
-    for (const row of screen.getAllByRole("listitem")) {
-      expect(row.textContent).toContain("Proposed");
+    for (const row of container.querySelectorAll(".qcms-acard__steps > .qcms-acard__step")) {
+      expect(row.querySelector(":scope > .qcms-visually-hidden")?.textContent).toBe("Proposed");
     }
     expect(container.querySelector(".qcms-acard__head .qcms-acard__state")?.textContent).toBe(
       "Proposed",
@@ -381,9 +443,10 @@ describe("the step states", () => {
       { outcome: "failed", message: "That expiry is in the past." },
       PROPOSED_AT,
     );
-    renderCard(plan, failed);
+    const { container } = renderCard(plan, failed);
     expect(screen.getByText("That expiry is in the past.")).toBeTruthy();
-    expect(screen.getAllByRole("listitem")[1]?.textContent).toContain("Not run");
+    const rows = container.querySelectorAll(".qcms-acard__steps > .qcms-acard__step");
+    expect(rows[1]?.querySelector(".qcms-acard__state")?.textContent).toBe("Not run");
   });
 
   it("shows `This card expired - ask again` with Confirm disabled", () => {

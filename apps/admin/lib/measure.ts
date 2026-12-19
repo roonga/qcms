@@ -4,9 +4,6 @@
 export const MEASURE_CLASS = {
   default: "max-w-5xl",
   prose: "max-w-measure-prose",
-  ops: "max-w-measure-ops",
-  list: "max-w-measure-list",
-  log: "max-w-measure-log",
   wide: "max-w-measure-wide",
   /** The builder's two columns fill the viewport edge to edge, with no rail beside them. */
   full: "max-w-none",
@@ -15,7 +12,7 @@ export const MEASURE_CLASS = {
 export type Measure = keyof typeof MEASURE_CLASS;
 
 export const MEASURE_BY_ROUTE = {
-  "/forms": "list",
+  "/forms": "wide",
   /** Use the same 40rem creation-screen cap as New question; creation routes share that design. */
   "/forms/new": "prose",
 
@@ -47,7 +44,7 @@ export const MEASURE_BY_ROUTE = {
   /** No POC draws the known-target erasure: one field and one act, so it takes the same prose cap. */
   "/operations/forms/[formId]/erase": "prose",
 
-  "/questions": "list",
+  "/questions": "wide",
   /** question-editor-poc.html draws outer 1600 and inner editor-column 720; the inner element owns its own width. */
   "/questions/[questionId]": "wide",
 
@@ -55,35 +52,32 @@ export const MEASURE_BY_ROUTE = {
   "/questions/new": "wide",
 
   "/me/access": "prose",
-  "/operations": "list",
-  "/responses": "list",
+  "/operations": "wide",
+  "/responses": "wide",
 
-  "/responses/erasures": "log",
+  "/responses/erasures": "wide",
 
   "/settings": "prose",
   /** No POC draws Site configuration: one chooser and one confirmation, so the prose cap. */
   "/site/shared-library": "prose",
   /** The webhook drawing is 1820, beyond this vocabulary. Keep the current cap until the width scheme can represent that value. */
   "/webhooks": "wide",
-  /** Accounts and Account-Manage are drawn: the directory takes the list measure, one account the ops one. */
-  "/site/accounts": "list",
+  "/site/accounts": "wide",
   "/site/accounts/new": "prose",
-  "/site/accounts/[accountId]": "ops",
-  /** Site-Admins and Approval-Requests are drawn as lists, Site-Audit as the audit log. */
-  "/site/administrators": "list",
-  "/site/approval-requests": "list",
-  "/site/audit": "log",
+  "/site/accounts/[accountId]": "wide",
+  "/site/administrators": "wide",
+  "/site/approval-requests": "wide",
+  "/site/audit": "wide",
   /** Screens-E draws New workspace as a form beside its starter panel, the creation-screen cap. */
   "/site/workspaces/new": "prose",
-  /** No dedicated membership drawings exist; choose caps by the analogous list and detail surfaces until those designs are supplied. */
-  "/workspaces": "ops",
-  "/site/workspaces": "list",
-  "/workspaces/[workspaceId]/members": "log",
-  "/workspaces/[workspaceId]/access-groups": "log",
-  "/workspaces/[workspaceId]/settings": "log",
-  "/workspaces/[workspaceId]/audit": "log",
-  "/workspaces/[workspaceId]/assistant-actions": "log",
-  "/workspaces/[workspaceId]/archive": "log",
+  "/workspaces": "wide",
+  "/site/workspaces": "wide",
+  "/workspaces/[workspaceId]/members": "wide",
+  "/workspaces/[workspaceId]/access-groups": "wide",
+  "/workspaces/[workspaceId]/settings": "wide",
+  "/workspaces/[workspaceId]/audit": "wide",
+  "/workspaces/[workspaceId]/assistant-actions": "wide",
+  "/workspaces/[workspaceId]/archive": "wide",
 } as const satisfies Record<string, Measure>;
 
 function segmentsOf(value: string): string[] {

@@ -8,7 +8,7 @@ import type { QuestionPanel, QuestionPanelId } from "@/lib/questions/panels";
 import type { QuestionVersion } from "@/lib/questions/types";
 import { versionRailItems } from "@/lib/questions/version-rail";
 
-/** A question's versions, with the selected version's editor panels beneath it, at the start of its screen. */
+/** A question's rail: the selected version's editor panels, then its versions. */
 export function QuestionNavigator({
   questionId,
   versions,
@@ -25,39 +25,47 @@ export function QuestionNavigator({
   const items = versionRailItems(questionId, versions, selected);
 
   return (
-    <nav
-      className="qcms-navigator"
-      aria-label={t("questions.detail.versions")}
-      data-testid="qcms-question-navigator"
-    >
-      <ul className="qcms-navigator__group" data-nav-group="versions">
+    <div className="qcms-item-rail" data-testid="qcms-question-navigator">
+      {panels.length > 0 && (
+        <>
+          <p className="qcms-rail__heading">{t("questions.rail.question")}</p>
+          <QuestionPanelRows panels={panels} selected={panel} />
+        </>
+      )}
+      <p className="qcms-rail__heading" id="qcms-question-rail-versions">
+        {t("questions.detail.versions")}
+      </p>
+      <ul
+        className="qcms-navigator__group"
+        aria-labelledby="qcms-question-rail-versions"
+        data-nav-group="versions"
+      >
         {items.map((item) => (
           <li key={item.key}>
             <Link
               href={item.href}
-              className="qcms-navigator__link qcms-navigator__link--stacked"
+              className="qcms-navigator__link"
               data-nav-item={item.key}
               data-nav-version={item.version}
-              {...(item.isCurrent ? { "aria-current": "page" as const } : {})}
+              {...(item.isCurrent ? { "aria-current": "true" as const } : {})}
             >
-              <span className="qcms-navigator__line">
-                <span>{t("questions.detail.version", { version: item.version })}</span>
-                <StatusTag status={item.status} />
-              </span>
-              <span className="qcms-navigator__sub">
-                {item.publishedAt === null ? (
-                  t("questions.detail.unpublished")
-                ) : (
-                  <PublishedOnDay iso={item.publishedAt} />
-                )}
+              <span className="qcms-navigator__text">
+                <span className="qcms-navigator__line">
+                  <span>{t("questions.detail.version", { version: item.version })}</span>
+                  <StatusTag status={item.status} />
+                </span>
+                <span className="qcms-navigator__sub">
+                  {item.publishedAt === null ? (
+                    t("questions.detail.unpublished")
+                  ) : (
+                    <PublishedOnDay iso={item.publishedAt} />
+                  )}
+                </span>
               </span>
             </Link>
-            {item.isCurrent && panels.length > 0 && (
-              <QuestionPanelRows panels={panels} selected={panel} />
-            )}
           </li>
         ))}
       </ul>
-    </nav>
+    </div>
   );
 }

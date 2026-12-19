@@ -69,7 +69,7 @@ A deterministic check covers part of this (`scripts/agent-review/checks.mjs`). T
 
 Read from the screenshots beside the transcript: `turn-NN-proposed.png` is the card as the person decides on it, `turn-NN.png` is what the turn left behind.
 
-- **Card layout.** The title says the outcome, not the mechanism; an identifier in a card or step title is **auto**. The sentence the assistant wrote before proposing sits above the steps, where it is read before them. Steps read top to bottom in the order they run. The consequence line is visible without expanding anything.
+- **Card layout.** The title says the outcome, not the mechanism; an identifier in a card or step title is **auto**. The sentence the assistant wrote before proposing sits above the steps, where it is read before them. Steps read top to bottom in the order they run. A consequence that reaches respondents, access or anything that cannot be edited again is visible without expanding anything; one that does neither may sit behind the step's help disc, and the review dialog prints every one.
 - **Status markers.** Proposed, waiting, running, done, failed and cancelled are each distinguishable without colour alone, and the marker agrees with the text beside it.
 - **A failed step shows its reason on the card**, next to the step that failed, not only in a panel-wide banner.
 - **Spacing.** One scroll container. The composer stays put while the conversation grows. No nested scroll, no clipped card, no text that reflows under the send control.

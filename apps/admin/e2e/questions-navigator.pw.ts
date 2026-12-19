@@ -36,10 +36,10 @@ async function boxes(page: Page): Promise<{
   readonly editorTop: number;
 }> {
   return page.evaluate(() => {
-    const nav = document.querySelector('[data-testid="qcms-question-navigator"]');
-    const editor = nav?.nextElementSibling;
-    if (nav === null || editor === null || editor === undefined) {
-      throw new Error("the navigator and the editor beside it must both exist");
+    const nav = document.querySelector("aside.qcms-rail");
+    const editor = document.querySelector("main#main-content");
+    if (nav === null || editor === null) {
+      throw new Error("the rail and the column beside it must both exist");
     }
     const navBox = nav.getBoundingClientRect();
     const editorBox = editor.getBoundingClientRect();
@@ -57,7 +57,7 @@ test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
 });
 
-test("1479 puts a 240px navigator beside the editor at --bp-sidebar, and above it below", async ({
+test("1479 puts the question's rows in the 240px rail beside the editor at --bp-sidebar, and above it below", async ({
   page,
 }) => {
   test.setTimeout(600_000);
@@ -66,9 +66,16 @@ test("1479 puts a 240px navigator beside the editor at --bp-sidebar, and above i
 
   await page.setViewportSize({ width: SIDEBAR, height: 900 });
   await page.goto(detailPath());
-  await expect(page.getByTestId("qcms-question-navigator")).toBeVisible();
+  await expect(
+    page.locator("aside.qcms-rail").getByTestId("qcms-question-navigator"),
+    "the rows are the rail's",
+  ).toBeVisible();
+  await expect(
+    page.locator("main#main-content").getByTestId("qcms-question-navigator"),
+    "and the content column holds no second navigator",
+  ).toHaveCount(0);
   const at = await boxes(page);
-  expect(at.navWidth, "the navigator is the rail's 240px track").toBe(240);
+  expect(at.navWidth, "the rail is its 240px track").toBe(240);
   expect(at.navRight, "beside the editor, not over it").toBeLessThanOrEqual(at.editorLeft);
 
   await page.setViewportSize({ width: SIDEBAR - 1, height: 900 });
@@ -80,17 +87,20 @@ test("1479 puts a 240px navigator beside the editor at --bp-sidebar, and above i
   ).toBeLessThanOrEqual(below.editorTop);
 });
 
-test("1479 draws no rail inside a question, with the version on the heading", async ({ page }) => {
+test("1479 draws one rail inside a question, with the version on the heading", async ({ page }) => {
   await signInWithTotp(page, EMAIL, totpSecret);
 
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(detailPath(`?v=${String(fixture.publishedVersion)}`));
-    await expect(page.getByTestId("qcms-question-navigator")).toBeVisible();
     await expect(
       page.locator("details.qcms-rail__disclosure"),
-      `no rail at ${String(width)}`,
-    ).toHaveCount(0);
+      `one rail at ${String(width)}`,
+    ).toHaveCount(1);
+    const nav = page.locator("aside.qcms-rail").getByTestId("qcms-question-navigator");
+    await expect(nav, `the rail holds the question's rows at ${String(width)}`).toHaveCount(1);
+    if (width >= SIDEBAR) await expect(nav).toBeVisible();
+    else await expect(nav, "shut inside the disclosure below the breakpoint").toBeHidden();
     await expect(page.getByRole("main").getByTestId("qcms-question-head-meta")).toContainText(
       `Version ${String(fixture.publishedVersion)}`,
     );
@@ -104,16 +114,16 @@ test("650 marks the row the address selects, and the editor beside it shows that
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
-  // Scope current marks to version rows: panel rows and the top bar carry their own current state.
-  const marked = page.locator('[data-nav-version][aria-current="page"]');
+  // A version is a choice within the screen, not a screen: it is marked current, and the open panel is the page.
+  const marked = page.locator('[data-nav-version][aria-current="true"]');
   await expect(marked, "exactly one version row is current").toHaveCount(1);
   await expect(marked).toHaveAttribute("data-nav-version", String(fixture.draftVersion));
 
   await page.locator(`[data-nav-version="${String(fixture.publishedVersion)}"]`).click();
   await page.waitForURL(new RegExp(`\\?v=${String(fixture.publishedVersion)}$`, "u"));
   await expect(
-    page.locator('[data-nav-version][aria-current="page"]'),
-    "the navigator follows the address",
+    page.locator('[data-nav-version][aria-current="true"]'),
+    "the rail follows the address",
   ).toHaveAttribute("data-nav-version", String(fixture.publishedVersion));
 
   await expect(
@@ -196,7 +206,7 @@ test("1116 offers Publish and Deprecate from the screen's heading row, beside Sa
   await expect(head.getByRole("button", { name: "Save draft" })).toHaveCount(0);
 });
 
-test("2026-09-27 nests the editor's panels under the selected version, and switches the column", async ({
+test("2026-09-27 lists the editor's panels as rail rows above the versions, and switches the column", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -207,11 +217,24 @@ test("2026-09-27 nests the editor's panels under the selected version, and switc
   const nav = page.getByTestId("qcms-question-navigator");
 
   await expect(nav.locator("[data-nav-panel]")).toHaveCount(3);
-  const selectedRow = nav.locator(`[data-nav-version="${String(fixture.draftVersion)}"]`);
+  await expect(nav.locator('[data-nav-group="panels"]'), "one group of panels").toHaveCount(1);
   await expect(
-    selectedRow.locator('xpath=following-sibling::ul[@data-nav-group="panels"]'),
-    "the panels are the selected row's own children",
-  ).toHaveCount(1);
+    nav.locator('[data-nav-group="versions"] [data-nav-group="panels"]'),
+    "the panels are the question's rows, not a version's children",
+  ).toHaveCount(0);
+  await expect(nav.getByText(t("questions.rail.question"), { exact: true })).toBeVisible();
+  await expect(nav.getByText(t("questions.detail.versions"), { exact: true })).toBeVisible();
+  const order = await nav.evaluate((element) => {
+    const panels = element.querySelector('[data-nav-group="panels"]');
+    const versions = element.querySelector('[data-nav-group="versions"]');
+    if (panels === null || versions === null) return 0;
+    return panels.compareDocumentPosition(versions) & Node.DOCUMENT_POSITION_FOLLOWING;
+  });
+  expect(order, "the panels come before the versions").toBeGreaterThan(0);
+  await expect(
+    page.locator("main#main-content [data-nav-panel]"),
+    "the content column repeats no panel row",
+  ).toHaveCount(0);
 
   await expect(nav.locator('[data-nav-panel="content"]')).toBeVisible();
   await expect(nav.locator('[data-nav-panel="constraints"]')).toBeVisible();
@@ -241,7 +264,9 @@ test("2026-09-27 nests the editor's panels under the selected version, and switc
   await expect(nav.locator('[data-nav-panel="constraints"]')).toContainText("min 4");
 });
 
-test("1479 switches a panel from the navigator above the editor at 390px", async ({ page }) => {
+test("1479 switches a panel from the rail's disclosure above the editor at 390px", async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   await signInWithTotp(page, EMAIL, totpSecret);
 
@@ -430,17 +455,19 @@ test("2026-09-27 makes the preview the last panel, showing what was last saved",
   await expect(field(page, "Label")).toHaveValue("Edited but not saved");
 });
 
-test("1116 gives the parent of the current row no fill, so one row reads as selected", async ({
-  page,
-}) => {
+test("1116 fills the open panel alone, so one row reads as selected", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
   const nav = page.getByTestId("qcms-question-navigator");
-  const marked = nav.locator('.qcms-navigator__link[aria-current="page"]');
-  await expect(marked, "the selected version and the open panel under it").toHaveCount(2);
+  await expect(
+    nav.locator('.qcms-navigator__link[aria-current="page"]'),
+    "the open panel is the one row marked as the page",
+  ).toHaveCount(1);
+  const marked = nav.locator(".qcms-navigator__link[aria-current]");
+  await expect(marked, "the open panel and the selected version").toHaveCount(2);
 
   const painted = await marked.evaluateAll((nodes: readonly Element[]) =>
     nodes.map((node) => {
@@ -463,9 +490,10 @@ test("1116 gives the parent of the current row no fill, so one row reads as sele
   );
   expect(filled[0]?.weight, "the selected row is at the title weight").toBe("600");
   expect(filled[0]?.edge, "and carries the 3px accent edge").toBe("3px");
-  for (const parent of painted.filter((row) => !row.filled)) {
-    expect(parent.weight, `${parent.item} is a parent, at weight 600`).toBe("600");
-    expect(parent.edge, `${parent.item} keeps the edge transparent`).toBe("3px");
+  for (const version of painted.filter((row) => !row.filled)) {
+    expect(version.item, "the other marked row is the selected version").toMatch(/^v\d+$/u);
+    expect(version.weight, `${version.item} is at weight 600`).toBe("600");
+    expect(version.edge, `${version.item} keeps the edge transparent`).toBe("3px");
   }
 });
 

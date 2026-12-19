@@ -4,6 +4,7 @@ import { t } from "../../lib/i18n/en.js";
 import type { QuestionType } from "../../lib/questions/types.js";
 import { fillStable } from "./flow.js";
 import { waitForHydration } from "./hydration.js";
+import { revealRail } from "./rail-disclosure.js";
 
 export function field(page: Page, name: string): Locator {
   return page.getByRole("textbox", { name, exact: true });
@@ -48,7 +49,7 @@ export type QuestionPanelName =
 
 // Only call on detail screens; creation renders every panel together rather than selecting one.
 export async function openPanel(page: Page, panel: QuestionPanelName): Promise<void> {
-  await waitForHydration(page);
+  await revealRail(page);
   const row = page.locator(`[data-nav-panel="${panel}"]`);
   await expect(row, `the navigator should offer a ${panel} panel`).toHaveCount(1);
   await openPanelRow(row);
@@ -60,6 +61,7 @@ async function ensurePanel(page: Page, panel: QuestionPanelName): Promise<void> 
   const row = page.locator(`[data-nav-panel="${panel}"]`);
   if ((await row.count()) === 0) return;
   if ((await row.getAttribute("aria-current")) === "page") return;
+  await revealRail(page);
   await openPanelRow(row);
 }
 

@@ -24,7 +24,11 @@ let totpSecret = "";
 function screens(): readonly { readonly path: string; readonly testId: string }[] {
   return [
     { path: "/questions", testId: "qcms-questions-rail" },
+    // Inside one question or one form the rail holds that item's own rows.
+    { path: "/questions/new", testId: "qcms-rail" },
     { path: "/forms", testId: "qcms-forms-rail" },
+    { path: `/forms/${FORM_ID}`, testId: "qcms-rail" },
+    { path: `/forms/${FORM_ID}/rules`, testId: "qcms-rail" },
     { path: "/me/access", testId: "qcms-account-rail" },
     { path: "/operations", testId: "qcms-operations-rail" },
     // One operational screen of a form stands for the six its own sweep walks: they carry
@@ -40,9 +44,20 @@ function screens(): readonly { readonly path: string; readonly testId: string }[
   ];
 }
 
-/** The screens inside one form or question, and the creating ones: the breadcrumb and no rail. */
+/** New form is one short task with nothing to move between: the breadcrumb and no rail. */
 function raillessScreens(): readonly string[] {
-  return ["/questions/new", "/forms/new", `/forms/${FORM_ID}`, `/forms/${FORM_ID}/rules`];
+  return ["/forms/new"];
+}
+
+/** Screens that narrow no list, so neither the rail nor the column offers a filter. */
+function unfilteredScreens(): readonly string[] {
+  return [
+    "/questions/new",
+    "/forms/new",
+    `/forms/${FORM_ID}`,
+    `/forms/${FORM_ID}/rules`,
+    "/me/access",
+  ];
 }
 
 /** Each area, and the screens of it whose rails must hold the same rows. */
@@ -67,6 +82,15 @@ function areas(): readonly { readonly area: string; readonly paths: readonly str
         "/webhooks",
         "/responses/erasures",
         `/operations/forms/${FORM_ID}/responses`,
+      ],
+    },
+    {
+      area: "One form",
+      paths: [
+        `/forms/${FORM_ID}`,
+        `/forms/${FORM_ID}/rules`,
+        `/forms/${FORM_ID}/preview`,
+        `/forms/${FORM_ID}/versions`,
       ],
     },
     {
@@ -252,7 +276,7 @@ test("1492 filters Forms and Questions from the rail, and every other list from 
       .toHaveCount(0);
   }
 
-  for (const path of [...raillessScreens(), "/me/access"]) {
+  for (const path of unfilteredScreens()) {
     await page.goto(path);
     await expect
       .soft(page.getByTestId("qcms-list-filters"), `${path} narrows no list, so it filters none`)

@@ -268,9 +268,50 @@ test("holds the newest reply in view as the conversation outgrows the panel", as
     "the conversation should be longer than the panel, or this proves nothing",
   ).toBe(true);
 
+  const jump = page.getByTestId("qcms-assistant-jump");
+  await expect(jump, "at the newest turn there is nowhere to jump to").toHaveCount(0);
+  await turns(page).evaluate((list) => {
+    list.scrollTop = 0;
+  });
+  await expect(jump, "away from it the way back is offered").toBeVisible();
+  await expect(jump).toHaveAccessibleName(t("agent.jumpToNewest"));
+  await jump.click();
+  await expectNewestReplyInView(page, "after jumping to the newest message");
+  await expect(jump, "back at the newest turn the way there is gone").toHaveCount(0);
+
   await turns(page).evaluate((list) => {
     list.scrollTop = 0;
   });
   await ask(page, "and one more");
   await expectNewestReplyInView(page, "after sending from further up the conversation");
+});
+
+test("offers the next step as a chip once a plan has run, and sends it as the person's own message", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.setViewportSize({ width: WIDE, height: 900 });
+  await page.goto(`/forms?q=fake-new-${RUN}f`);
+  await openPanel(page);
+
+  const followUps = page.getByTestId("qcms-assistant-followups");
+  await propose(page, "propose-form-create", `start a form here #qcms-fake-new:${RUN}f`);
+  await expect(followUps, "nothing has run, so nothing follows").toHaveCount(0);
+
+  await confirm(page, /^Done\./u);
+  await expect(followUps).toBeVisible({ timeout: 60_000 });
+  await expect(followUps).toHaveAccessibleName(t("agent.followUp.label"));
+  // A created form has a draft and no new questions, so publishing it to test is what comes next.
+  await expect(followUps.locator(".qcms-assistant__followup")).toHaveText([
+    t("agent.followUp.publishToTest"),
+  ]);
+  await expectPanelAxeClean(page, "with a follow-up offered");
+
+  await followUps.getByRole("button", { name: t("agent.followUp.publishToTest") }).click();
+  await expect(
+    page.locator('.qcms-assistant__turn[data-role="user"]').last(),
+    "the chip is sent as a message of the person's own",
+  ).toContainText(t("agent.followUp.publishToTest"));
+  await expect(followUps, "asking for something else withdraws the offer").toHaveCount(0);
 });

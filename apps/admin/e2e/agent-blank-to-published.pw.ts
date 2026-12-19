@@ -17,6 +17,7 @@ import {
   propose,
 } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
+import { t } from "../lib/i18n/en.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import {
   createForm,
@@ -62,8 +63,15 @@ async function confirmDraftCard(page: Page): Promise<void> {
   await confirmButton(page).click();
 }
 
-async function waitForPublishCard(page: Page, steps: number): Promise<void> {
-  await expect(cardSteps(page)).toHaveCount(steps, { timeout: 120_000 });
+// The card folds the run of question publishes into one row that names each; the form's publish follows it.
+async function waitForPublishCard(page: Page, questions: number): Promise<void> {
+  const run = card(page).locator('.qcms-acard__step[data-run="true"]');
+  await expect(run).toHaveCount(1, { timeout: 120_000 });
+  await expect(run.locator(".qcms-acard__what")).toContainText(
+    t("agent.card.question.publishMany.title", { count: questions }),
+  );
+  await expect(run.locator(".qcms-acard__run > li")).toHaveCount(questions);
+  await expect(cardSteps(page)).toHaveCount(2);
   await expect(cardChip(page)).toHaveText("Proposed");
 }
 
@@ -92,11 +100,19 @@ test("takes a blank form to a published one in test, through two cards", async (
   await confirmDraftCard(page);
   await waitForSaveAfter(page, previousSave);
 
-  await waitForPublishCard(page, QUESTION_COUNT + 1);
+  await waitForPublishCard(page, QUESTION_COUNT);
 
-  for (const suffix of ["given_name", "allergies", "consent_share"]) {
-    await expect(card(page)).toContainText(`q_fake_new_bp${RUN}_${suffix}`);
+  // Each question is named by its label, as the builder names it, and no id or raw definition is shown.
+  const run = card(page).locator(".qcms-acard__run");
+  for (const label of [
+    "Given name",
+    "Your usual GP",
+    "May we share your summary with your usual GP?",
+  ]) {
+    await expect(run).toContainText(label, { timeout: 30_000 });
   }
+  await expect(card(page)).not.toContainText(`q_fake_new_bp${RUN}_given_name`);
+  await expect(card(page).locator("details, pre")).toHaveCount(0);
   await expect(card(page).getByRole("button", { name: /^Confirm all 13/u })).toBeVisible();
   await expectAxeClean(page, "proposed publish plan");
 
@@ -129,7 +145,7 @@ test("cancels the publish card, then publishes what the editor left in the draft
   await describeTheForm(page, word);
   await confirmDraftCard(page);
   await waitForSaveAfter(page, previousSave);
-  await waitForPublishCard(page, QUESTION_COUNT + 1);
+  await waitForPublishCard(page, QUESTION_COUNT);
 
   const beforeCancel = await auditTally();
   await cancel(page);
@@ -146,9 +162,9 @@ test("cancels the publish card, then publishes what the editor left in the draft
   await openPanel(page);
   const before = await auditTally();
   await propose(page, "plan-publish-pins", "publish the questions and then the form");
-  await expect(cardSteps(page)).toHaveCount(QUESTION_COUNT);
-  await expect(card(page)).not.toContainText(`q_fake_new_${word}_gp_name`);
-  await expect(card(page)).toContainText(`q_fake_new_${word}_given_name`);
+  await waitForPublishCard(page, QUESTION_COUNT - 1);
+  await expect(card(page).locator(".qcms-acard__run")).not.toContainText("Your usual GP");
+  await expect(card(page).locator(".qcms-acard__run")).toContainText("Given name");
 
   await confirm(page, new RegExp(`^Done\\. All ${String(QUESTION_COUNT)} steps ran`, "u"));
   await expectServing(page, formId, "v1");
@@ -170,7 +186,7 @@ test("refuses the publish card after the editor changes the saved draft", async 
   await describeTheForm(page, word);
   await confirmDraftCard(page);
   await waitForSaveAfter(page, previousSave);
-  await waitForPublishCard(page, QUESTION_COUNT + 1);
+  await waitForPublishCard(page, QUESTION_COUNT);
 
   const beforeEdit = await savedStamp(page);
   await openStep(page, "Your GP and consent");

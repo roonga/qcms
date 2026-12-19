@@ -12,18 +12,18 @@ running anything.
 
 | Place                                       | What a new route writes there                                                                                                                                                                                   |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/admin/lib/measure.ts`                 | A `MEASURE_BY_ROUTE` row: the width cap this screen's own POC in `plan/admin-shell-poc/` draws, with the POC file and the selector the number was read from.                                                    |
+| `apps/admin/lib/measure.ts`                 | A `MEASURE_BY_ROUTE` row: `wide` for a screen, `prose` where the screen is one short form (`plan/admin-design-contracts.md`, section 8).                                                                        |
 | `apps/admin/lib/save-model.test.ts`         | A `SCREENS` row for the page and one for its `@rail` slot page, each saying how the screen stores what an author does on it.                                                                                    |
 | `apps/admin/lib/page-title.test.ts`         | The route in the restated tree list. The page itself needs a `generateMetadata` built through `pageMetadata`, or its browser tab is the layout's one static title.                                              |
 | `apps/admin/lib/rail-routes.test.ts`        | A slot page at `apps/admin/app/(shell)/@rail/<route>/page.tsx`, returning `NoRailSection` when the screen carries no rail, and the route named in `CURRENT_SECTION`, in `NO_SECTION` or in the `withRail` list. |
 | `apps/admin/e2e/measure.pw.ts`              | The screen in `screens()`, with the cap it takes, in route order.                                                                                                                                               |
-| `apps/admin/e2e/form-tabs.pw.ts`            | **The editor's screens of one form only.** The screen in `screens()`, with the tab it marks and the browser tab it names.                                                                                       |
+| `apps/admin/e2e/form-tabs.pw.ts`            | **The editor's screens of one form only.** The screen in `screens()`, with the rail row it marks and the browser tab it names.                                                                                  |
 | `apps/admin/e2e/operations-form-rail.pw.ts` | **One form's operational screens only**, under `/operations/forms/[formId]`. The same row, in that spec's own `screens()`.                                                                                      |
 
 The last two are **one place**, asked of whichever frame the screen sits in. A screen
-about one form is either authoring or operational: the editor's screens are tabs with no rail,
-and the Operations rail marks the form itself while its own screens are tabs above them, so a
-row in the wrong sweep asserts a frame the screen does not have. A
+about one form is either authoring or operational: the editor's screens are rows of the form's
+own rail, and the Operations rail marks the form itself while its own screens are tabs above
+them, so a row in the wrong sweep asserts a frame the screen does not have. A
 screen about no form is in neither, which is why the place is asked per route rather than
 waived per screen.
 
@@ -58,7 +58,7 @@ was missing from the rail sweep for two cycles while every gate stayed green.
   ADR-27), the page name in the tab title and the rail row's label included. A literal in
   a page is a defect rather than a shortcut.
 - **A section of a form is four things at once**: a `forms.tab.*` name, a breadcrumb crumb,
-  an `<h1>` and a rail row. Adding one also means `FormSection` in
+  an `<h1>`, and a rail row in Forms or a tab in Operations. Adding one also means `FormSection` in
   `apps/admin/lib/page-title.ts`, plus `FORM_TABS` in
   `apps/admin/lib/forms/form-tabs.ts` for an authoring section or
   `FORM_OPERATIONAL_CONTEXTS` in `apps/admin/lib/ops/form-contexts.ts` for an operational

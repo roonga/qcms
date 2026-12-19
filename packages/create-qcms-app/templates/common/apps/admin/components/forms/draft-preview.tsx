@@ -215,16 +215,15 @@ export function DraftPreview({
       className="flex flex-col gap-4"
       data-testid="qcms-draft-preview"
     >
-      <div className="flex flex-col gap-1">
-        <div className="qcms-help-head">
-          <h2 id="qcms-preview-heading" className="text-lg font-semibold text-(--color-text)">
-            {t("forms.preview.heading")}
-          </h2>
-          <HelpTip>{t("forms.preview.explain")}</HelpTip>
-        </div>
+      {/* The page is already titled Preview, so the section is named for a screen reader only. */}
+      <h2 id="qcms-preview-heading" className="qcms-visually-hidden">
+        {t("forms.preview.heading")}
+      </h2>
+      <div className="qcms-help-head">
         <p className="qcms-preview-banner" data-testid="qcms-preview-banner">
           {t("forms.preview.banner")}
         </p>
+        <HelpTip>{t("forms.preview.explain")}</HelpTip>
       </div>
 
       {!hasSteps(draft) && (

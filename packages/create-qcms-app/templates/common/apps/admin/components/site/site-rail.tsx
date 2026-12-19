@@ -1,4 +1,5 @@
 import { RailFrame, RailTree } from "@/components/rail-frame";
+import type { RailIconName } from "@/components/rail-icon";
 import { t, type MessageKey } from "@/lib/i18n/en";
 import { SHARED_LIBRARY_PATH } from "@/lib/membership/site";
 import { ACCOUNTS_PATH } from "@/lib/site/accounts";
@@ -23,27 +24,43 @@ const ROWS: readonly {
   readonly href: string;
   readonly item: string;
   readonly label: MessageKey;
+  readonly icon: RailIconName;
 }[] = [
   {
     row: "workspaces",
     href: WORKSPACES_LIST_PATH,
     item: "workspaces",
     label: "site.workspaces.title",
+    icon: "grid",
   },
-  { row: "accounts", href: ACCOUNTS_PATH, item: "accounts", label: "site.accounts.title" },
+  {
+    row: "accounts",
+    href: ACCOUNTS_PATH,
+    item: "accounts",
+    label: "site.accounts.title",
+    icon: "users",
+  },
   {
     row: "administrators",
     href: SITE_ADMINISTRATORS_PATH,
     item: "administrators",
     label: "site.administrators.title",
+    icon: "shield",
   },
   {
     row: "approvalRequests",
     href: APPROVAL_REQUESTS_PATH,
     item: "approval-requests",
     label: "site.requests.title",
+    icon: "inbox",
   },
-  { row: "siteAudit", href: SITE_AUDIT_PATH, item: "audit", label: "site.audit.title" },
+  {
+    row: "siteAudit",
+    href: SITE_AUDIT_PATH,
+    item: "audit",
+    label: "site.audit.title",
+    icon: "scroll",
+  },
 ];
 
 /**
@@ -78,6 +95,7 @@ export function SiteRail({
           href: SHARED_LIBRARY_PATH,
           item: "shared-library",
           label: "site.library.title" as MessageKey,
+          icon: "book" as const,
         },
       ]
     : ROWS;
@@ -88,10 +106,12 @@ export function SiteRail({
       {...(account === undefined ? {} : { crumbs: { account } })}
       sections={
         <RailTree
+          heading={t("site.title")}
           items={rows.map((entry) => ({
             key: `section:${entry.item}`,
             href: entry.href,
             label: t(entry.label),
+            icon: entry.icon,
             current: entry.row === here,
           }))}
         />

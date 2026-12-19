@@ -51,7 +51,7 @@ export default async function NewFormPage() {
             className="qcms-button-link"
             data-testid="qcms-new-form-build"
           >
-            {t("forms.create.assistant")}
+            {t("forms.create.assistantOpen")}
           </Link>
         </section>
       )}

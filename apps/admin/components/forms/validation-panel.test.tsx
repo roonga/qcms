@@ -31,7 +31,7 @@ const ALL_CLEAR = "Everything here would pass a publish";
 
 const UNCHECKED = "The draft could not be checked";
 
-const NOT_CHECKED = "has not been checked yet";
+const NOT_CHECKED = "Not checked yet";
 
 async function render(
   status: BuilderStatus,

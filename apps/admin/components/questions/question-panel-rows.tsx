@@ -1,5 +1,6 @@
 "use client";
 
+import { RailIcon, type RailIconName } from "@/components/rail-icon";
 import { t, tPlural } from "@/lib/i18n/en";
 import {
   chooseQuestionPanel,
@@ -7,6 +8,15 @@ import {
   useQuestionPanels,
 } from "@/lib/questions/editor-bridge";
 import type { QuestionPanel, QuestionPanelId } from "@/lib/questions/panels";
+
+const PANEL_ICONS: Record<QuestionPanelId, RailIconName> = {
+  content: "lines",
+  options: "list",
+  constraints: "sliders",
+  messages: "message",
+  booleanLabels: "toggle",
+  preview: "eye",
+};
 
 /**
  * The editor's panels as navigator rows. `select` opens one panel in place and keeps focus on the
@@ -38,7 +48,7 @@ export function QuestionPanelRows({
           <li key={panel.id}>
             <a
               href={`#${panel.anchorId}`}
-              className="qcms-navigator__link qcms-navigator__link--stacked"
+              className="qcms-navigator__link"
               data-nav-item={`panel:${panel.id}`}
               // Only the open question panel is mounted, so aria-controls cannot name ids for every panel row.
               aria-current={mode === "select" && panel.id === open ? "page" : undefined}
@@ -51,15 +61,18 @@ export function QuestionPanelRows({
                 chooseQuestionPanel(panel.id);
               }}
             >
-              <span className="qcms-navigator__line">
-                <span>{panel.label}</span>
-                {issueCount > 0 && (
-                  <span className="qcms-tag qcms-tag--draft" data-issues={issueCount}>
-                    {tPlural("questions.rail.issuesOne", "questions.rail.issues", issueCount)}
-                  </span>
-                )}
+              <RailIcon name={PANEL_ICONS[panel.id]} />
+              <span className="qcms-navigator__text">
+                <span className="qcms-navigator__line">
+                  <span>{panel.label}</span>
+                  {issueCount > 0 && (
+                    <span className="qcms-tag qcms-tag--draft" data-issues={issueCount}>
+                      {tPlural("questions.rail.issuesOne", "questions.rail.issues", issueCount)}
+                    </span>
+                  )}
+                </span>
+                <span className="qcms-navigator__sub">{panel.digest}</span>
               </span>
-              <span className="qcms-navigator__sub">{panel.digest}</span>
             </a>
           </li>
         );
@@ -71,12 +84,9 @@ export function QuestionPanelRows({
 /** New question's jump list: every panel is on the page, so a row moves there. */
 export function QuestionPanelJumpList({ panels }: { readonly panels: readonly QuestionPanel[] }) {
   return (
-    <nav
-      className="qcms-navigator"
-      aria-label={t("questions.rail.panels")}
-      data-testid="qcms-question-navigator"
-    >
+    <div className="qcms-item-rail" data-testid="qcms-question-navigator">
+      <p className="qcms-rail__heading">{t("questions.rail.question")}</p>
       <QuestionPanelRows panels={panels} mode="jump" />
-    </nav>
+    </div>
   );
 }

@@ -209,7 +209,10 @@ describe("the addresses a confirmed link creation put on the card", () => {
     await say("now revoke the first one");
 
     const kept = document.querySelector(".qcms-acard[data-held]");
-    expect(kept?.textContent ?? "").toContain(`${t("agent.card.arg.formId")} Quote request`);
+    expect(kept?.querySelector(".qcms-acard__title")?.textContent).toBe(
+      "Create 2 test links for Quote request",
+    );
+    expect(kept?.textContent ?? "").not.toContain("frm_quote");
   });
 
   it("go when the person hides them, and the card they were on keeps its outcome", async () => {

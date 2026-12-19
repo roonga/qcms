@@ -25,8 +25,9 @@ export function RailFilters({
       className="qcms-filters qcms-rail__filters"
       data-testid="qcms-rail-filters"
     >
-      {activeCount > 0 && (
-        <p className="qcms-rail__filters-count">
+      <p className="qcms-rail__heading qcms-rail__filters-count">
+        <span>{t("filters.title")}</span>
+        {activeCount > 0 && (
           <span
             className="qcms-tag qcms-tag--draft"
             data-testid="qcms-rail-filters-count"
@@ -34,8 +35,8 @@ export function RailFilters({
           >
             {activeFilterCount(activeCount)}
           </span>
-        </p>
-      )}
+        )}
+      </p>
       {children}
       <div className="qcms-rail__filters-apply">
         <Button type="submit" variant="secondary" size="md">

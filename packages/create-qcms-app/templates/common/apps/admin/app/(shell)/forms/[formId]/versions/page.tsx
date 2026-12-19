@@ -9,7 +9,11 @@ import { VersionHistory } from "@/components/forms/version-history";
 import { t } from "@/lib/i18n/en";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
-import { currentEnvironmentsByVersion, environmentsByVersion } from "@/lib/forms/releases";
+import {
+  accountNamesOf,
+  currentEnvironmentsByVersion,
+  environmentsByVersion,
+} from "@/lib/forms/releases";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { getForm, getFormVersion } from "@/lib/server/forms";
 import { readState } from "@/lib/read-state";
@@ -97,6 +101,7 @@ export default async function FormVersionsPage({
         releasedBy={environmentsByVersion(releases)}
         availableIn={currentEnvironmentsByVersion(releases)}
         releasesUnread={!history.ok}
+        accountNames={accountNamesOf(releases)}
       />
 
       <div className="flex flex-col gap-3">

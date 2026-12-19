@@ -243,11 +243,15 @@ describe("the version history table", () => {
     expect(historyMarkup()).not.toContain("qcms-history-links");
   });
 
-  it("drops the three engine stamps at compact width and never the version", () => {
+  it("folds the three engine stamps into one column, dropped at compact width, and never the version", () => {
     const markup = historyMarkup();
-    expect(markup).toContain('<th scope="col" class="qcms-cell--drop">Compiler</th>');
-    expect(markup).toContain('<th scope="col" class="qcms-cell--drop">A2UI spec</th>');
-    expect(markup).toContain('<th scope="col" class="qcms-cell--drop">Semantics</th>');
+    expect(markup).toContain('<th scope="col" class="qcms-cell--drop">Built with</th>');
+    for (const stamp of ["Compiler", "A2UI spec", "Semantics"]) {
+      expect(markup).not.toContain(`>${stamp}</th>`);
+    }
+    expect(markup).toMatch(
+      /<td class="qcms-cell--drop[^"]*">Compiler [^<]+ · A2UI spec [^<]+ · semantics [^<]+<\/td>/u,
+    );
     expect(markup).not.toMatch(/qcms-cell--drop[^>]*>Version</);
   });
 });

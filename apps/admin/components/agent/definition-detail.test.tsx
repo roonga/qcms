@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { t } from "@/lib/i18n/en";
@@ -14,22 +14,49 @@ const DEFINITION = {
   options: [{ optionId: "opt_read_privacy_notice", label: { en: "I have read the notice" } }],
 };
 
+function head(): HTMLElement {
+  return screen.getByTestId("qcms-acard-definition-head");
+}
+
+function body(): HTMLElement | null {
+  return screen.getByTestId("qcms-acard-definition").querySelector("dl");
+}
+
 describe("a question definition on a card", () => {
   it("names the question and its answers, and shows no id in the open", () => {
     render(<DefinitionDetail definition={DEFINITION} />);
-    const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");
-    expect(body).not.toBeNull();
-    expect(body?.textContent).toContain("I have read the notice");
-    expect(body?.textContent).not.toContain("opt_read_privacy_notice");
-    expect(body?.textContent).not.toContain("q_privacy_notice");
+    expect(body()).not.toBeNull();
+    expect(body()?.textContent).toContain("I have read the notice");
+    expect(body()?.textContent).not.toContain("opt_read_privacy_notice");
+    expect(body()?.textContent).not.toContain("q_privacy_notice");
+    expect(head().textContent).not.toContain("q_privacy_notice");
   });
 
-  it("keeps the question id and every option id behind Identifiers", () => {
+  it("puts every option id under the question, beside the label it stands for", () => {
     render(<DefinitionDetail definition={DEFINITION} />);
     const ids = screen.getByTestId("qcms-acard-definition-ids");
-    expect(within(ids).getByText(t("agent.card.ids"))).toBeTruthy();
-    expect(ids.textContent).toContain("q_privacy_notice");
-    expect(ids.textContent).toContain("opt_read_privacy_notice");
+    expect(ids.tagName).toBe("P");
+    expect(ids.textContent).toBe("I have read the notice opt_read_privacy_notice");
+    expect(ids.querySelector("code")?.textContent).toBe("opt_read_privacy_notice");
+  });
+
+  it("leaves the question's own id to the step that names it", () => {
+    render(<DefinitionDetail definition={DEFINITION} />);
+    expect(screen.getByTestId("qcms-acard-definition").textContent).not.toContain(
+      "q_privacy_notice",
+    );
+  });
+
+  it("draws no id line for a question with no options", () => {
+    render(<DefinitionDetail definition={{ ...DEFINITION, type: "shortText", options: [] }} />);
+    expect(screen.queryByTestId("qcms-acard-definition-ids")).toBeNull();
+  });
+
+  it("offers no raw definition to open", () => {
+    render(<DefinitionDetail definition={DEFINITION} />);
+    const card = screen.getByTestId("qcms-acard-definition");
+    expect(card.querySelector("details")).toBeNull();
+    expect(card.querySelector("pre")).toBeNull();
   });
 
   it("keeps a constraint's regular expression out of the card and names it instead", () => {
@@ -42,38 +69,74 @@ describe("a question definition on a card", () => {
         }}
       />,
     );
-    const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");
-    expect(body?.textContent).toContain(t("forms.assist.definition.patternSet"));
-    expect(body?.textContent).not.toContain("^[0-9]{4}$");
+    expect(body()?.textContent).toContain(t("forms.assist.definition.patternSet"));
+    expect(screen.getByTestId("qcms-acard-definition").textContent).not.toContain("^[0-9]{4}$");
+  });
+
+  it("shows the sentence a respondent gets for breaking the format, word for word", () => {
+    render(
+      <DefinitionDetail
+        definition={{
+          ...DEFINITION,
+          type: "shortText",
+          constraints: { pattern: "^[0-9]{4}$" },
+          messages: { pattern: { en: "Enter the four digits on your card." } },
+        }}
+      />,
+    );
+    expect(body()?.textContent).toContain("Enter the four digits on your card.");
+    expect(body()?.textContent?.split(t("forms.assist.definition.patternSet"))).toHaveLength(2);
+  });
+
+  it("gives a length limit its number and no line for the message that repeats it", () => {
+    render(
+      <DefinitionDetail
+        definition={{
+          ...DEFINITION,
+          type: "shortText",
+          constraints: { maxLength: 40 },
+          messages: { maxLength: { en: "Keep it under 40 characters." } },
+        }}
+      />,
+    );
+    expect(body()?.textContent).toContain(`${t("forms.assist.definition.field.maxLength")} 40`);
+    expect(body()?.textContent).not.toContain("Keep it under 40 characters.");
+    expect(body()?.textContent).not.toContain(t("forms.assist.definition.messages"));
   });
 
   it("writes one locale's text on its own, with no tag in front of it", () => {
     render(<DefinitionDetail definition={DEFINITION} />);
-    const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");
-    expect(body?.textContent).toContain("Our privacy notice");
-    expect(body?.textContent).not.toContain("en:");
+    expect(head().querySelector(".qcms-acard__qlabel")?.textContent).toBe(
+      `${t("forms.assist.definition.label")} Our privacy notice`,
+    );
+    expect(head().querySelector(".qcms-acard__qhelp")?.textContent).toContain(
+      "Tick to confirm you have read it.",
+    );
+    expect(head().textContent).not.toContain("en:");
   });
 
-  it("names the type and the required line the way the question screens do", () => {
+  it("heads the question with its type and the required line the way the question screens do", () => {
     render(<DefinitionDetail definition={DEFINITION} />);
-    const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");
-    expect(body?.textContent).toContain(t("questions.type.singleChoice"));
-    expect(body?.textContent).not.toContain("singleChoice");
-    expect(body?.textContent).toContain("An answer is required");
-    expect(body?.textContent).not.toContain("true");
+    const tags = [...head().querySelectorAll(".qcms-acard__qtags .qcms-tag")].map(
+      (tag) => tag.textContent,
+    );
+    expect(tags).toEqual([
+      `${t("forms.assist.definition.type")} ${t("questions.type.singleChoice")}`,
+      "An answer is required",
+    ]);
+    expect(head().textContent).not.toContain("singleChoice");
+    expect(head().textContent).not.toContain("true");
   });
 
   it("says an optional answer in words rather than as a flag", () => {
     render(<DefinitionDetail definition={{ ...DEFINITION, required: false }} />);
-    const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");
-    expect(body?.textContent).toContain("An answer is optional");
-    expect(body?.textContent).not.toContain("false");
+    expect(head().textContent).toContain("An answer is optional");
+    expect(head().textContent).not.toContain("false");
   });
 
   it("shows a type the kernel does not name rather than dropping it", () => {
     render(<DefinitionDetail definition={{ ...DEFINITION, type: "somethingNew" }} />);
-    const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");
-    expect(body?.textContent).toContain("somethingNew");
+    expect(head().textContent).toContain("somethingNew");
   });
 
   it("tells two locales apart by the language's name rather than its tag", () => {
@@ -82,8 +145,70 @@ describe("a question definition on a card", () => {
         definition={{ ...DEFINITION, label: { en: "Our privacy notice", fr: "Notre avis" } }}
       />,
     );
-    const body = screen.getByTestId("qcms-acard-definition").querySelector("dl");
-    expect(body?.textContent).toContain("English: Our privacy notice");
-    expect(body?.textContent).toContain("French: Notre avis");
+    expect(head().textContent).toContain("English: Our privacy notice");
+    expect(head().textContent).toContain("French: Notre avis");
+  });
+
+  it("draws no head for a definition that names none of its parts", () => {
+    render(<DefinitionDetail definition={{ constraints: { min: 1 } }} />);
+    expect(screen.queryByTestId("qcms-acard-definition-head")).toBeNull();
+  });
+});
+
+describe("a question definition in the review dialog", () => {
+  const CHECKED = {
+    ...DEFINITION,
+    type: "shortText",
+    options: [],
+    constraints: { minLength: 4, maxLength: 4, pattern: "^[0-9]{4}$" },
+    messages: {
+      minLength: { en: "Too short." },
+      maxLength: { en: "Too long." },
+      pattern: { en: "Enter the four digits on your card." },
+    },
+  };
+
+  it("shows the regular expression itself rather than saying one is set", () => {
+    render(<DefinitionDetail definition={CHECKED} full />);
+    expect(body()?.textContent).toContain(
+      `${t("forms.assist.definition.field.pattern")} ^[0-9]{4}$`,
+    );
+    expect(body()?.textContent).not.toContain(t("forms.assist.definition.patternSet"));
+  });
+
+  it("leaves no validation message out, the length ones included", () => {
+    render(<DefinitionDetail definition={CHECKED} full />);
+    for (const message of ["Too short.", "Too long.", "Enter the four digits on your card."]) {
+      expect(body()?.textContent, message).toContain(message);
+    }
+  });
+
+  it("shows the question's own id, ahead of its options'", () => {
+    render(<DefinitionDetail definition={DEFINITION} full />);
+    const codes = [...screen.getByTestId("qcms-acard-definition-ids").querySelectorAll("code")].map(
+      (code) => code.textContent,
+    );
+    expect(codes).toEqual(["q_privacy_notice", "opt_read_privacy_notice"]);
+    expect(screen.getByTestId("qcms-acard-definition-ids").textContent).toContain(
+      `${t("forms.assist.definition.questionId")} q_privacy_notice`,
+    );
+  });
+
+  it("shows the question's id even when it has no options to list", () => {
+    render(<DefinitionDetail definition={CHECKED} full />);
+    expect(screen.getByTestId("qcms-acard-definition-ids").textContent).toBe(
+      `${t("forms.assist.definition.questionId")} q_privacy_notice`,
+    );
+  });
+
+  it("keeps the same definition short on the card: no regex, no length messages, no question id", () => {
+    render(<DefinitionDetail definition={CHECKED} />);
+    const card = screen.getByTestId("qcms-acard-definition");
+    expect(card.textContent).toContain(t("forms.assist.definition.patternSet"));
+    expect(card.textContent).not.toContain("^[0-9]{4}$");
+    expect(card.textContent).not.toContain("Too short.");
+    expect(card.textContent).not.toContain("Too long.");
+    expect(card.textContent).toContain("Enter the four digits on your card.");
+    expect(screen.queryByTestId("qcms-acard-definition-ids")).toBeNull();
   });
 });

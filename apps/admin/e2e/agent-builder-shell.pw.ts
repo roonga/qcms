@@ -133,7 +133,7 @@ test("enters from the New form screen, and Exit returns to it", async ({ page })
   await expect(page.getByRole("heading", { name: "Start blank" })).toBeVisible();
   await Promise.all([
     page.waitForURL(/\/forms\/new\/build$/u),
-    page.getByRole("link", { name: "Build with the assistant" }).click(),
+    page.getByRole("link", { name: t("forms.create.assistantOpen") }).click(),
   ]);
   await waitForHydration(page);
   await expectBuilderMode(page, "New form");
@@ -260,9 +260,9 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
     page.getByRole("link", { name: "Edit by hand" }).click(),
   ]);
   await expect(page.getByTestId("qcms-step-navigator")).toBeVisible();
-  await expect(page.locator('[data-tab-item="section:builder"]')).toHaveAttribute(
-    "aria-selected",
-    "true",
+  await expect(page.locator('aside.qcms-rail [data-rail-item="section:builder"]')).toHaveAttribute(
+    "aria-current",
+    "page",
   );
 });
 
@@ -403,7 +403,7 @@ test("answers 404 on both build routes to a View forms holder", async ({ browser
     expect(fresh?.status()).toBe(404);
 
     await page.goto("/forms/new");
-    await expect(page.getByRole("link", { name: "Build with the assistant" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: t("forms.create.assistantOpen") })).toHaveCount(0);
     await page.goto(`/forms/${formId}`);
     await expect(page.getByRole("link", { name: ENTRY })).toHaveCount(0);
   } finally {

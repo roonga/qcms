@@ -58,7 +58,6 @@ import { t } from "@/lib/i18n/en";
 import { textOf } from "@/lib/questions/definition";
 import type { ReadState } from "@/lib/read-state";
 
-import { formDisplayName } from "@/lib/forms/form-name";
 import { AgentProvenanceTag } from "./agent-provenance-tag";
 import { FormSettingsPanel } from "./form-settings-panel";
 import { GroupPanel } from "./group-panel";
@@ -68,7 +67,6 @@ import { concurrentNoticeCookie } from "@/lib/builder-notice";
 
 import { usePublishBuilderRail, type BuilderSelection } from "@/lib/forms/builder-bridge";
 import { StepEditor } from "./step-editor";
-import { StepNavigator } from "./step-navigator";
 import { ValidationPanel } from "./validation-panel";
 import type { AgentAccept, AgentAdopt } from "@/lib/server/forms";
 
@@ -383,9 +381,31 @@ export function FormBuilder({
           canPropose: assist.canPropose !== false,
           draft,
           draftUpdatedAt,
+          library,
           accept: acceptAssistProposal,
         },
   );
+
+  /* A card can save this form's draft without this screen. The refreshed read's newer draft is
+     taken up, or the next turn is refused as stale and the next edit stores over the card's save.
+     A save of this screen's own is under way while `writing`, and its token arrives with it. */
+  const servedAt = detail.draftUpdatedAt ?? undefined;
+  const servedDraft = detail.draft;
+  const adoptedAt = useRef(servedAt);
+  const { writing } = autosave;
+  useEffect(() => {
+    if (servedAt === undefined || servedAt === adoptedAt.current || writing) return;
+    adoptedAt.current = servedAt;
+    if (draftUpdatedAt !== undefined && servedAt <= draftUpdatedAt) return;
+    setDraftUpdatedAt(servedAt);
+    if (servedDraft !== null) setDraft(servedDraft);
+  }, [servedAt, servedDraft, draftUpdatedAt, writing]);
+
+  // Publishing from a card ends the draft the tag was about, and only the refreshed read says so.
+  const servedAssisted = detail.draftAgentAssisted;
+  useEffect(() => {
+    setAgentAssisted(servedAssisted);
+  }, [servedAssisted]);
 
   async function reloadStoredDraft(): Promise<void> {
     const read = storedDraftReader.current;
@@ -511,159 +531,146 @@ export function FormBuilder({
           </div>
         )}
 
-        <div className="qcms-navigated">
-          <StepNavigator
-            formName={formDisplayName(textOf(draft.title, draft.defaultLocale), detail.slug)}
-            builder={stepNav}
-          />
-          <div className="qcms-navigated__panel">
-            {selection.kind === "form" && (
-              <>
-                <FormNotices detail={detail} concurrentRead={concurrentNoticeRead} />
-                <TextField
-                  label={t("forms.builder.formTitle")}
-                  value={textOf(draft.title, draft.defaultLocale)}
-                  onChange={(next) => {
-                    mutate({ ...draft, title: { ...draft.title, [draft.defaultLocale]: next } });
+        <div className="qcms-navigated__panel">
+          {selection.kind === "form" && (
+            <>
+              <FormNotices detail={detail} concurrentRead={concurrentNoticeRead} />
+              <TextField
+                label={t("forms.builder.formTitle")}
+                value={textOf(draft.title, draft.defaultLocale)}
+                onChange={(next) => {
+                  mutate({ ...draft, title: { ...draft.title, [draft.defaultLocale]: next } });
+                }}
+              />
+
+              <RulesLens draft={draft} library={library} issues={issues ?? []} />
+
+              <ValidationPanel draft={draft} issues={issues} warnings={warnings} status={status} />
+
+              <FormSettingsPanel
+                settings={settings}
+                challengeEnforceable={detail.challengeEnforceable}
+                saveError={settingsError}
+                onChange={setSettings}
+              />
+            </>
+          )}
+          {selection.kind === "step" && (
+            <div>
+              {selectedStep === undefined ? null : (
+                <StepEditor
+                  draft={draft}
+                  step={selectedStep}
+                  saveFlash={<AutosaveFlash savedAt={lastSavedAt} />}
+                  library={library}
+                  issues={issues}
+                  /* Fold the entire pin batch through one draft mutation; separate calls would reuse the same closed-over
+                 draft and lose earlier inserts. */
+                  onAddPins={(pins, index, groupId) => {
+                    mutate(
+                      pins.reduce(
+                        (next, pin, offset) =>
+                          groupId === undefined
+                            ? addPinAt(
+                                next,
+                                selectedStep.stepId,
+                                pin.questionId,
+                                pin.version,
+                                index + offset,
+                              )
+                            : addPinToGroup(
+                                next,
+                                groupId,
+                                pin.questionId,
+                                pin.version,
+                                index + offset,
+                              ),
+                        draft,
+                      ),
+                    );
+                  }}
+                  onMovePin={(questionId, version) => {
+                    mutate(movePin(draft, questionId, version));
+                  }}
+                  onRemovePin={(questionId) => {
+                    mutate(removePin(draft, questionId));
+                  }}
+                  onReorderPin={(questionId, delta, groupId) => {
+                    mutate(
+                      groupId === undefined
+                        ? movePinWithinStep(draft, selectedStep.stepId, questionId, delta)
+                        : movePinWithinGroup(draft, groupId, questionId, delta),
+                    );
+                  }}
+                  onAddGroup={(label) => {
+                    addGroupToStep(selectedStep.stepId, label);
+                  }}
+                  onOpenGroup={(groupId) => {
+                    setSelection({ kind: "group", stepId: selectedStep.stepId, groupId });
+                  }}
+                  onMoveGroup={(groupId, delta) => {
+                    mutate(moveGroupWithinStep(draft, selectedStep.stepId, groupId, delta));
+                  }}
+                  onRemoveGroup={(groupId) => {
+                    mutate(removeGroup(draft, groupId));
                   }}
                 />
-
-                <RulesLens draft={draft} library={library} issues={issues ?? []} />
-
-                <ValidationPanel
+              )}
+            </div>
+          )}
+          {selection.kind === "group" && (
+            <div>
+              {selectedGroup === undefined || selectedGroupStep === undefined ? null : (
+                <GroupPanel
+                  key={selectedGroup.group.groupId}
                   draft={draft}
+                  step={selectedGroupStep}
+                  group={selectedGroup.group}
+                  library={library}
                   issues={issues}
-                  warnings={warnings}
-                  status={status}
+                  saveFlash={<AutosaveFlash savedAt={lastSavedAt} />}
+                  onRename={(label) => {
+                    mutate(renameGroup(draft, selectedGroup.group.groupId, label));
+                  }}
+                  onInstanceLabel={(template) => {
+                    mutate(setGroupInstanceLabel(draft, selectedGroup.group.groupId, template));
+                  }}
+                  onCount={(count) => {
+                    mutate(setGroupCount(draft, selectedGroup.group.groupId, count));
+                  }}
+                  onPresentation={(presentation) => {
+                    mutate(setGroupPresentation(draft, selectedGroup.group.groupId, presentation));
+                  }}
+                  onAddPins={(pins, index) => {
+                    mutate(
+                      pins.reduce(
+                        (next, pin, offset) =>
+                          addPinToGroup(
+                            next,
+                            selectedGroup.group.groupId,
+                            pin.questionId,
+                            pin.version,
+                            index + offset,
+                          ),
+                        draft,
+                      ),
+                    );
+                  }}
+                  onMovePin={(questionId, version) => {
+                    mutate(movePin(draft, questionId, version));
+                  }}
+                  onRemovePin={(questionId) => {
+                    mutate(removePin(draft, questionId));
+                  }}
+                  onReorderPin={(questionId, delta) => {
+                    mutate(
+                      movePinWithinGroup(draft, selectedGroup.group.groupId, questionId, delta),
+                    );
+                  }}
                 />
-
-                <FormSettingsPanel
-                  settings={settings}
-                  challengeEnforceable={detail.challengeEnforceable}
-                  saveError={settingsError}
-                  onChange={setSettings}
-                />
-              </>
-            )}
-            {selection.kind === "step" && (
-              <div>
-                {selectedStep === undefined ? null : (
-                  <StepEditor
-                    draft={draft}
-                    step={selectedStep}
-                    saveFlash={<AutosaveFlash savedAt={lastSavedAt} />}
-                    library={library}
-                    issues={issues}
-                    /* Fold the entire pin batch through one draft mutation; separate calls would reuse the same closed-over
-                 draft and lose earlier inserts. */
-                    onAddPins={(pins, index, groupId) => {
-                      mutate(
-                        pins.reduce(
-                          (next, pin, offset) =>
-                            groupId === undefined
-                              ? addPinAt(
-                                  next,
-                                  selectedStep.stepId,
-                                  pin.questionId,
-                                  pin.version,
-                                  index + offset,
-                                )
-                              : addPinToGroup(
-                                  next,
-                                  groupId,
-                                  pin.questionId,
-                                  pin.version,
-                                  index + offset,
-                                ),
-                          draft,
-                        ),
-                      );
-                    }}
-                    onMovePin={(questionId, version) => {
-                      mutate(movePin(draft, questionId, version));
-                    }}
-                    onRemovePin={(questionId) => {
-                      mutate(removePin(draft, questionId));
-                    }}
-                    onReorderPin={(questionId, delta, groupId) => {
-                      mutate(
-                        groupId === undefined
-                          ? movePinWithinStep(draft, selectedStep.stepId, questionId, delta)
-                          : movePinWithinGroup(draft, groupId, questionId, delta),
-                      );
-                    }}
-                    onAddGroup={(label) => {
-                      addGroupToStep(selectedStep.stepId, label);
-                    }}
-                    onOpenGroup={(groupId) => {
-                      setSelection({ kind: "group", stepId: selectedStep.stepId, groupId });
-                    }}
-                    onMoveGroup={(groupId, delta) => {
-                      mutate(moveGroupWithinStep(draft, selectedStep.stepId, groupId, delta));
-                    }}
-                    onRemoveGroup={(groupId) => {
-                      mutate(removeGroup(draft, groupId));
-                    }}
-                  />
-                )}
-              </div>
-            )}
-            {selection.kind === "group" && (
-              <div>
-                {selectedGroup === undefined || selectedGroupStep === undefined ? null : (
-                  <GroupPanel
-                    key={selectedGroup.group.groupId}
-                    draft={draft}
-                    step={selectedGroupStep}
-                    group={selectedGroup.group}
-                    library={library}
-                    issues={issues}
-                    saveFlash={<AutosaveFlash savedAt={lastSavedAt} />}
-                    onRename={(label) => {
-                      mutate(renameGroup(draft, selectedGroup.group.groupId, label));
-                    }}
-                    onInstanceLabel={(template) => {
-                      mutate(setGroupInstanceLabel(draft, selectedGroup.group.groupId, template));
-                    }}
-                    onCount={(count) => {
-                      mutate(setGroupCount(draft, selectedGroup.group.groupId, count));
-                    }}
-                    onPresentation={(presentation) => {
-                      mutate(
-                        setGroupPresentation(draft, selectedGroup.group.groupId, presentation),
-                      );
-                    }}
-                    onAddPins={(pins, index) => {
-                      mutate(
-                        pins.reduce(
-                          (next, pin, offset) =>
-                            addPinToGroup(
-                              next,
-                              selectedGroup.group.groupId,
-                              pin.questionId,
-                              pin.version,
-                              index + offset,
-                            ),
-                          draft,
-                        ),
-                      );
-                    }}
-                    onMovePin={(questionId, version) => {
-                      mutate(movePin(draft, questionId, version));
-                    }}
-                    onRemovePin={(questionId) => {
-                      mutate(removePin(draft, questionId));
-                    }}
-                    onReorderPin={(questionId, delta) => {
-                      mutate(
-                        movePinWithinGroup(draft, selectedGroup.group.groupId, questionId, delta),
-                      );
-                    }}
-                  />
-                )}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -710,13 +717,11 @@ function FormNotices({
   readonly concurrentRead: boolean;
 }) {
   const [dismissed, setDismissed] = useState(concurrentRead);
-  const seeded = detail.draftSource === "seeded";
   const closed = detail.status === "closed";
-  if (!seeded && !closed && dismissed) return null;
+  if (!closed && dismissed) return null;
 
   return (
     <div className="flex flex-col gap-2">
-      {seeded && <Alert variant="info">{t("forms.builder.seeded")}</Alert>}
       {closed && <Alert variant="info">{t("forms.builder.closed")}</Alert>}
       {!dismissed && (
         <ConcurrentNotice

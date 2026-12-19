@@ -30,7 +30,7 @@ function seededForm(): string {
   return readFixtures().unpublishedPinFormId;
 }
 
-const NOT_CHECKED = "This draft has not been checked yet.";
+const NOT_CHECKED = "Not checked yet.";
 const ALL_CLEAR = "No issues. Everything here would pass a publish.";
 
 let totpSecret = "";

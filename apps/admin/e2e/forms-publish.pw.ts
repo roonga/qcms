@@ -237,6 +237,25 @@ test("publishes a version to an environment and records it (task 065)", async ({
   await expect(versions.locator('tr[data-form-version="1"] td[data-available-in]')).toContainText(
     environmentLabel("prod"),
   );
+  // Count rather than visibility: the trailing columns drop out of a narrow table.
+  await expect(
+    versions.getByRole("columnheader", {
+      name: t("forms.history.column.build"),
+      includeHidden: true,
+    }),
+    "one column says what built the version",
+  ).toHaveCount(1);
+  await expect(
+    versions.locator("th").filter({ hasText: /^(Compiler|A2UI spec|Semantics)$/u }),
+  ).toHaveCount(0);
+  await expect(
+    versions.locator('tr[data-form-version="1"]'),
+    "the release history names the account that froze it",
+  ).toContainText(EMAIL);
+  await expect(
+    page.getByRole("button", { name: t("forms.history.clearCompare"), exact: true }),
+    "nothing is picked, so there is nothing to clear",
+  ).toBeDisabled();
 
   const filter = page.getByTestId("qcms-history-filter");
   await expect(filter.getByRole("radio", { name: "Every version" })).toBeChecked();
@@ -249,7 +268,7 @@ test("walks the draft's branches in the shared renderer (exit criterion 1)", asy
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto(`/forms/${formId}/preview`);
 
-  await expect(page.getByTestId("qcms-preview-banner")).toHaveText("Preview - not published");
+  await expect(page.getByTestId("qcms-preview-banner")).toHaveText(t("forms.preview.banner"));
   const preview = page.getByTestId("qcms-draft-preview");
   await expect(preview.getByText(AT_FAULT_LABEL)).toBeVisible({ timeout: 30_000 });
 

@@ -14,33 +14,14 @@ import { textOf } from "@/lib/questions/definition";
 import { AddStepAction } from "./add-step-action";
 
 /** The steps of Form details: positions on one screen, selected in place, with their menus and Add step. */
-export function StepNavigator({
-  formName,
-  builder,
-}: {
-  readonly formName: string;
-  readonly builder: BuilderRailSnapshot;
-}) {
+export function StepNavigator({ builder }: { readonly builder: BuilderRailSnapshot }) {
   return (
-    <nav
+    <div
       className="qcms-navigator"
+      role="group"
       aria-label={t("forms.rail.steps")}
       data-testid="qcms-step-navigator"
     >
-      <button
-        type="button"
-        className="qcms-navigator__link qcms-navigator__form"
-        data-nav-item="form"
-        aria-current={builder.selection.kind === "form" ? "page" : undefined}
-        onClick={builder.chooseForm}
-      >
-        <span>{formName}</span>
-        {builder.formIssueCount > 0 && (
-          <span className="qcms-tag qcms-tag--draft" data-issues={builder.formIssueCount}>
-            {issueCountLabel(builder.formIssueCount)}
-          </span>
-        )}
-      </button>
       <ol className="qcms-navigator__group" data-nav-group="steps">
         {builder.draft.steps.map((step, index) => (
           <li key={step.stepId}>
@@ -105,7 +86,7 @@ export function StepNavigator({
       <div className="qcms-navigator__add">
         <AddStepAction onAdd={builder.add} />
       </div>
-    </nav>
+    </div>
   );
 }
 

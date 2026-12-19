@@ -7,13 +7,14 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import { stepButtonName } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
+import { t } from "../lib/i18n/en.js";
 
 test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("formtabs1479");
 
 const FORM_ID = "frm_auto_quote";
-/* The seeded draft's own title, which every form screen names in its tab in place of the id. */
+/* The seeded draft's own title, which every form screen names in its browser tab in place of the id. */
 const FORM_NAME = "Vehicle insurance quote";
 const STEP_ID = "stp_history";
 const STEP_TITLE = "Driving history";
@@ -22,38 +23,40 @@ let totpSecret = "";
 
 interface Screen {
   readonly path: string;
-  /** The tab the screen marks: Publish and Move form are actions of Form details, not tabs. */
-  readonly tab: "builder" | "rules" | "preview" | "versions";
+  /** The rail row the screen marks: Publish and Move form are actions of Form details, not rows. */
+  readonly row: "builder" | "rules" | "preview" | "versions";
   readonly title: string;
 }
 
 function screens(): readonly Screen[] {
   return [
-    { path: `/forms/${FORM_ID}`, tab: "builder", title: `Form details: ${FORM_NAME} - QCMS` },
-    { path: `/forms/${FORM_ID}/rules`, tab: "rules", title: `Rules: ${FORM_NAME} - QCMS` },
-    { path: `/forms/${FORM_ID}/preview`, tab: "preview", title: `Preview: ${FORM_NAME} - QCMS` },
+    { path: `/forms/${FORM_ID}`, row: "builder", title: `Form details: ${FORM_NAME} - QCMS` },
+    { path: `/forms/${FORM_ID}/rules`, row: "rules", title: `Rules: ${FORM_NAME} - QCMS` },
+    { path: `/forms/${FORM_ID}/preview`, row: "preview", title: `Preview: ${FORM_NAME} - QCMS` },
     {
       path: `/forms/${FORM_ID}/versions`,
-      tab: "versions",
+      row: "versions",
       title: `Versions: ${FORM_NAME} - QCMS`,
     },
-    { path: `/forms/${FORM_ID}/publish`, tab: "builder", title: `Publish: ${FORM_NAME} - QCMS` },
+    { path: `/forms/${FORM_ID}/publish`, row: "builder", title: `Publish: ${FORM_NAME} - QCMS` },
     {
       path: `/forms/${FORM_ID}/versions/1`,
-      tab: "versions",
+      row: "versions",
       title: `Version 1: ${FORM_NAME} - QCMS`,
     },
-    { path: `/forms/${FORM_ID}/move`, tab: "builder", title: `Move form: ${FORM_NAME} - QCMS` },
+    { path: `/forms/${FORM_ID}/move`, row: "builder", title: `Move form: ${FORM_NAME} - QCMS` },
   ];
 }
 
-async function tabBoxes(page: Page): Promise<Record<string, string>> {
-  return page.locator("[data-tab-item]").evaluateAll((nodes) =>
+const SCREEN_ROWS = 'aside.qcms-rail [data-rail-item^="section:"]';
+
+async function rowBoxes(page: Page): Promise<Record<string, string>> {
+  return page.locator(SCREEN_ROWS).evaluateAll((nodes) =>
     Object.fromEntries(
       nodes.map((node) => {
         const box = node.getBoundingClientRect();
         return [
-          node.getAttribute("data-tab-item") ?? "",
+          node.getAttribute("data-rail-item") ?? "",
           `left=${String(Math.round(box.left))} top=${String(Math.round(box.top))} width=${String(Math.round(box.width))}`,
         ];
       }),
@@ -71,7 +74,7 @@ test.beforeAll(async ({ browser }) => {
   }
 });
 
-test("1479 draws no rail inside a form, and one strip of tabs marking the screen's own", async ({
+test("1479 draws a form's screens as rail rows, with no tab strip, marking the screen's own", async ({
   page,
 }) => {
   test.setTimeout(600_000);
@@ -86,17 +89,36 @@ test("1479 draws no rail inside a form, and one strip of tabs marking the screen
       await expect(page.locator("main#main-content"), `${at} is the shell`).toHaveCount(1);
       await expect.soft(page, `${at} names its own browser tab`).toHaveTitle(screen.title);
 
-      await expect.soft(page.locator("aside.qcms-rail"), `${at} draws no rail`).toHaveCount(0);
-      await expect.soft(page.getByTestId("qcms-form-tabs"), `${at} has the tabs`).toBeVisible();
+      await expect.soft(page.locator("aside.qcms-rail"), `${at} draws one rail`).toHaveCount(1);
       await expect
-        .soft(page.locator("[data-tab-item]"), `${at} offers the four tabs`)
-        .toHaveCount(4);
+        .soft(page.getByTestId("qcms-form-tabs"), `${at} has no tab strip`)
+        .toHaveCount(0);
       await expect
-        .soft(page.locator('[data-tab-item][aria-selected="true"]'), `${at} marks one tab`)
+        .soft(page.locator("main#main-content [role='tablist']"), `${at} has no tabs in its body`)
+        .toHaveCount(0);
+      const rows = await page
+        .locator(SCREEN_ROWS)
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-rail-item") ?? ""));
+      expect
+        .soft(rows, `${at} offers the four screens, in order`)
+        .toStrictEqual(["section:builder", "section:rules", "section:preview", "section:versions"]);
+      await expect
+        .soft(page.locator(`${SCREEN_ROWS}[aria-current="page"]`), `${at} marks one row`)
         .toHaveCount(1);
       await expect
-        .soft(page.locator(`[data-tab-item="section:${screen.tab}"]`), `${at} marks ${screen.tab}`)
-        .toHaveAttribute("aria-selected", "true");
+        .soft(
+          page.locator(`aside.qcms-rail [data-rail-item="section:${screen.row}"]`),
+          `${at} marks ${screen.row}`,
+        )
+        .toHaveAttribute("aria-current", "page");
+      if (width >= 1024) {
+        await expect
+          .soft(
+            page.locator(`aside.qcms-rail [data-rail-item="section:${screen.row}"]`),
+            `${at} shows the rows without opening anything`,
+          )
+          .toBeVisible();
+      }
 
       await expect
         .soft(
@@ -116,7 +138,9 @@ test("1479 draws no rail inside a form, and one strip of tabs marking the screen
   }
 });
 
-test("1479 moves along the tabs with the arrow keys and opens one with Enter", async ({ page }) => {
+test("1479 opens a screen from its rail row with the keyboard, and the mark follows", async ({
+  page,
+}) => {
   test.setTimeout(180_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -124,43 +148,73 @@ test("1479 moves along the tabs with the arrow keys and opens one with Enter", a
   await page.goto(`/forms/${FORM_ID}`);
   await waitForHydration(page);
 
-  const tab = (name: string) => page.locator(`[data-tab-item="section:${name}"]`);
-  await tab("builder").focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(tab("rules")).toBeFocused();
-  await expect(tab("builder"), "an arrow moves focus without opening").toHaveAttribute(
-    "aria-selected",
-    "true",
+  const row = (name: string) => page.locator(`aside.qcms-rail [data-rail-item="section:${name}"]`);
+  await expect(row("builder")).toHaveAttribute("aria-current", "page");
+  await row("rules").focus();
+  await expect(row("rules")).toBeFocused();
+  await expect(row("builder"), "focus moves without opening").toHaveAttribute(
+    "aria-current",
+    "page",
   );
-  await page.keyboard.press("ArrowLeft");
-  await expect(tab("builder")).toBeFocused();
-  await page.keyboard.press("End");
-  await expect(tab("versions")).toBeFocused();
 
   await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/forms/${FORM_ID}/rules$`, "u"));
+  await expect(row("rules")).toHaveAttribute("aria-current", "page");
+  await expect(row("builder")).not.toHaveAttribute("aria-current", "page");
+
+  await row("versions").focus();
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/forms/${FORM_ID}/versions$`, "u"));
-  await expect(tab("versions")).toHaveAttribute("aria-selected", "true");
+  await expect(row("versions")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(`${SCREEN_ROWS}[aria-current="page"]`)).toHaveCount(1);
 });
 
-test("1479 keeps the step navigator on Form details alone, selecting a step in place", async ({
+test("1479 lists the form's steps in the rail on every screen, selecting one in place on Form details", async ({
   page,
 }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
 
+  const rail = page.locator("aside.qcms-rail");
   for (const screen of screens()) {
+    const onDetails = screen.path === `/forms/${FORM_ID}`;
     await setScreenEnvironment(page, screen.path);
     await page.goto(screen.path);
+    await waitForHydration(page);
     await expect
-      .soft(page.getByTestId("qcms-step-navigator"), `${screen.path} and its step navigator`)
-      .toHaveCount(screen.path === `/forms/${FORM_ID}` ? 1 : 0);
+      .soft(
+        rail.getByText(t("forms.rail.steps"), { exact: true }),
+        `${screen.path} heads the steps`,
+      )
+      .toBeVisible();
+    await expect
+      .soft(rail.locator('[data-nav-group="steps"]'), `${screen.path} lists the steps once`)
+      .toHaveCount(1);
+    await expect
+      .soft(rail.getByTestId("qcms-step-navigator"), `${screen.path} and the in-place navigator`)
+      .toHaveCount(onDetails ? 1 : 0);
+    await expect
+      .soft(page.locator("main#main-content").getByTestId("qcms-step-navigator"))
+      .toHaveCount(0);
+    if (onDetails) continue;
+    await expect
+      .soft(
+        rail.locator(`[data-step-link="${STEP_TITLE}"]`),
+        `${screen.path} links the step to its place on Form details`,
+      )
+      .toHaveAttribute("href", `/forms/${FORM_ID}#step-${STEP_ID}`);
   }
 
-  await setScreenEnvironment(page, `/forms/${FORM_ID}`);
+  await setScreenEnvironment(page, `/forms/${FORM_ID}/rules`);
+  await page.goto(`/forms/${FORM_ID}/rules`);
+  await waitForHydration(page);
+  await rail.locator(`[data-step-link="${STEP_TITLE}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/forms/${FORM_ID}#step-${STEP_ID}$`, "u"));
+
   await page.goto(`/forms/${FORM_ID}`);
   await waitForHydration(page);
-  const navigator = page.getByTestId("qcms-step-navigator");
+  const navigator = rail.getByTestId("qcms-step-navigator");
   await navigator.getByRole("button", { name: stepButtonName(STEP_TITLE) }).click();
   await expect(page).toHaveURL(new RegExp(`/forms/${FORM_ID}(?:#.*)?$`, "u"));
   await expect(page.getByRole("heading", { name: `Step: ${STEP_TITLE}` })).toBeVisible();
@@ -168,8 +222,19 @@ test("1479 keeps the step navigator on Form details alone, selecting a step in p
     "aria-current",
     "page",
   );
+  await expect(
+    rail.locator('[data-rail-item="section:builder"]'),
+    "the step holds the mark while it is open",
+  ).not.toHaveAttribute("aria-current", "page");
   await expect(page.locator(`#step-${STEP_ID}`), "the step's focus anchor").toHaveCount(1);
   await expect(navigator.getByRole("button", { name: "Add step", exact: true })).toBeVisible();
+
+  await rail.locator('[data-rail-item="section:builder"]').click();
+  await expect(page.getByRole("textbox", { name: t("forms.builder.formTitle") })).toBeVisible();
+  await expect(rail.locator('[data-rail-item="section:builder"]')).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
 test("1479 keeps the two respondent-facing renders at a respondent's width in the full column", async ({
@@ -189,10 +254,12 @@ test("1479 keeps the two respondent-facing renders at a respondent's width in th
     const column = await page.locator("main#main-content").evaluate((element) => ({
       cap: Number.parseFloat(getComputedStyle(element).maxWidth),
       width: element.getBoundingClientRect().width,
-      available: document.documentElement.clientWidth,
+      available:
+        document.documentElement.clientWidth -
+        (document.querySelector("aside.qcms-rail")?.getBoundingClientRect().width ?? 0),
     }));
-    expect.soft(column.cap, `${path} caps its column at the POC's outer number`).toBe(1600);
-    expect.soft(column.width, `${path} fills the width no rail takes`).toBe(column.available);
+    expect.soft(column.cap, `${path} caps its column at the wide measure`).toBe(1600);
+    expect.soft(column.width, `${path} fills the width the rail leaves`).toBe(column.available);
   }
 });
 
@@ -228,7 +295,7 @@ test("1447 keeps the Versions screen inside the page on both sides of the sideba
   }
 });
 
-test("1479 puts every tab in the same box on every form screen", async ({ page }) => {
+test("1479 puts every screen's rail row in the same box on every form screen", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -237,9 +304,10 @@ test("1479 puts every tab in the same box on every form screen", async ({ page }
   for (const screen of screens()) {
     await setScreenEnvironment(page, screen.path);
     await page.goto(screen.path);
-    await expect(page.getByTestId("qcms-form-tabs")).toBeVisible();
-    seen[screen.path] = await tabBoxes(page);
+    await waitForHydration(page);
+    await expect(page.locator(SCREEN_ROWS)).toHaveCount(4);
+    seen[screen.path] = await rowBoxes(page);
   }
   const shapes = new Set(Object.values(seen).map((boxes) => JSON.stringify(boxes)));
-  expect([...shapes], `the strip does not move: ${JSON.stringify(seen)}`).toHaveLength(1);
+  expect([...shapes], `the rows do not move: ${JSON.stringify(seen)}`).toHaveLength(1);
 });

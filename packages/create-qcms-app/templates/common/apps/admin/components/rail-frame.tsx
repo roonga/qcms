@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PinnedDisclosure } from "@/components/pinned-disclosure";
+import { RailIcon, type RailIconName } from "@/components/rail-icon";
 import { ShellBreadcrumb } from "@/components/shell/shell-breadcrumb";
 import { t } from "@/lib/i18n/en";
 import type { CrumbNames } from "@/lib/shell/breadcrumbs";
@@ -67,6 +68,7 @@ export interface RailTreeItem {
   readonly key: string;
   readonly href: string;
   readonly label: ReactNode;
+  readonly icon?: RailIconName;
   readonly current?: boolean;
   /** Present on an item that can expand; drawn beneath it only while it does. */
   readonly children?: ReactNode;
@@ -74,23 +76,34 @@ export interface RailTreeItem {
 }
 
 /** An area rail's tree: its top-level items always shown and the current one's sub-items beneath it. */
-export function RailTree({ items }: { readonly items: readonly RailTreeItem[] }) {
+export function RailTree({
+  heading,
+  items,
+}: {
+  /** The group's visible name, drawn above its rows. */
+  readonly heading?: string;
+  readonly items: readonly RailTreeItem[];
+}) {
   return (
-    <ul className="qcms-rail__group" data-rail-group="sections">
-      {items.map((item) => (
-        <li key={item.key}>
-          <Link
-            href={item.href}
-            className="qcms-rail__link"
-            data-rail-item={item.key}
-            {...(item.current === true ? { "aria-current": "page" as const } : {})}
-            {...(item.children === undefined ? {} : { "aria-expanded": item.expanded === true })}
-          >
-            {item.label}
-          </Link>
-          {item.expanded === true && item.children}
-        </li>
-      ))}
-    </ul>
+    <div className="qcms-item-rail">
+      {heading !== undefined && <p className="qcms-rail__heading">{heading}</p>}
+      <ul className="qcms-rail__group" data-rail-group="sections">
+        {items.map((item) => (
+          <li key={item.key}>
+            <Link
+              href={item.href}
+              className="qcms-rail__link"
+              data-rail-item={item.key}
+              {...(item.current === true ? { "aria-current": "page" as const } : {})}
+              {...(item.children === undefined ? {} : { "aria-expanded": item.expanded === true })}
+            >
+              {item.icon !== undefined && <RailIcon name={item.icon} />}
+              <span>{item.label}</span>
+            </Link>
+            {item.expanded === true && item.children}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

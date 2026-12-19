@@ -22,12 +22,6 @@ const COUNT_ID = "q_accident_count";
 const CAP_PX = {
   prose: 640,
 
-  ops: 900,
-
-  list: 1080,
-
-  log: 1180,
-
   wide: 1600,
 
   full: Number.POSITIVE_INFINITY,
@@ -40,7 +34,7 @@ type Screen = { readonly path: string; readonly cap: Cap; readonly marker?: stri
 
 function screens(sessionId: string, accountId: string): readonly Screen[] {
   return [
-    { path: "/forms", cap: "list" },
+    { path: "/forms", cap: "wide" },
     { path: "/forms/new", cap: "prose" },
     { path: "/forms/new/build", cap: "full" },
     { path: `/forms/${FORM_ID}`, cap: "wide" },
@@ -53,42 +47,40 @@ function screens(sessionId: string, accountId: string): readonly Screen[] {
 
     { path: `/forms/${FORM_ID}/publish`, cap: "wide" },
     { path: `/forms/${FORM_ID}/move`, cap: "prose" },
-    { path: "/questions", cap: "list" },
+    { path: "/questions", cap: "wide" },
     { path: `/questions/${QUESTION_ID}`, cap: "wide" },
     { path: "/questions/new", cap: "wide" },
 
     { path: "/me/access", cap: "prose" },
-    { path: "/operations", cap: "list" },
+    { path: "/operations", cap: "wide" },
     { path: `/operations/forms/${FORM_ID}/erase`, cap: "prose" },
     { path: `/operations/forms/${FORM_ID}/availability`, cap: "prose" },
     { path: `/operations/forms/${FORM_ID}/links`, cap: "wide" },
     { path: `/operations/forms/${FORM_ID}/responses`, cap: "wide" },
     { path: `/operations/forms/${FORM_ID}/responses/${sessionId}`, cap: "wide" },
     { path: `/operations/forms/${FORM_ID}/webhooks`, cap: "wide" },
-    { path: "/responses", cap: "list" },
-    { path: "/responses/erasures", cap: "log" },
+    { path: "/responses", cap: "wide" },
+    { path: "/responses/erasures", cap: "wide" },
     { path: "/settings", cap: "prose" },
-    { path: "/site/accounts", cap: "list", marker: '[data-testid="qcms-accounts-table"]' },
+    { path: "/site/accounts", cap: "wide", marker: '[data-testid="qcms-accounts-table"]' },
     { path: "/site/accounts/new", cap: "prose", marker: 'form input[name="email"]' },
     {
       path: `/site/accounts/${accountId}`,
-      cap: "ops",
+      cap: "wide",
       marker: '[data-testid="qcms-account-details"]',
     },
     {
       path: "/site/administrators",
-      cap: "list",
+      cap: "wide",
       marker: '[data-testid="qcms-site-administrators-table"]',
     },
     {
       path: "/site/approval-requests",
-      cap: "list",
+      cap: "wide",
       marker: '[data-testid="qcms-approval-requests-screen"]',
     },
-    { path: "/site/audit", cap: "log", marker: '[data-testid="qcms-site-audit-screen"]' },
-    /* The list is drawn for a caller who may add a workspace, whatever its length, so it reads its
-       own cap rather than a landing's. */
-    { path: "/site/workspaces", cap: "list" },
+    { path: "/site/audit", cap: "wide", marker: '[data-testid="qcms-site-audit-screen"]' },
+    { path: "/site/workspaces", cap: "wide" },
     {
       path: "/site/workspaces/new",
       cap: "prose",
@@ -97,15 +89,13 @@ function screens(sessionId: string, accountId: string): readonly Screen[] {
     { path: "/site/shared-library", cap: "prose" },
     { path: "/webhooks", cap: "wide" },
 
-    /* This route redirects to the current workspace, so the cap read here is that landing's and
-       not the `ops` one it declares for an installation with a choice. */
-    { path: "/workspaces", cap: "log" },
-    { path: `/workspaces/${WORKSPACE_ID}/members`, cap: "log" },
-    { path: `/workspaces/${WORKSPACE_ID}/access-groups`, cap: "log" },
-    { path: `/workspaces/${WORKSPACE_ID}/settings`, cap: "log" },
-    { path: `/workspaces/${WORKSPACE_ID}/audit`, cap: "log" },
-    { path: `/workspaces/${WORKSPACE_ID}/assistant-actions`, cap: "log" },
-    { path: `/workspaces/${WORKSPACE_ID}/archive`, cap: "log" },
+    { path: "/workspaces", cap: "wide" },
+    { path: `/workspaces/${WORKSPACE_ID}/members`, cap: "wide" },
+    { path: `/workspaces/${WORKSPACE_ID}/access-groups`, cap: "wide" },
+    { path: `/workspaces/${WORKSPACE_ID}/settings`, cap: "wide" },
+    { path: `/workspaces/${WORKSPACE_ID}/audit`, cap: "wide" },
+    { path: `/workspaces/${WORKSPACE_ID}/assistant-actions`, cap: "wide" },
+    { path: `/workspaces/${WORKSPACE_ID}/archive`, cap: "wide" },
   ];
 }
 
@@ -161,7 +151,7 @@ test.beforeAll(async () => {
   accountId = await accountIdOf(EMAIL);
 });
 
-test("657 caps each screen at the width its own POC draws, at 1280", async ({ page }) => {
+test("657 caps each screen at the measure its route declares, at 1280", async ({ page }) => {
   test.setTimeout(300_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
 
