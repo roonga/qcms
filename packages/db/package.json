@@ -30,7 +30,8 @@
   },
   "bin": {
     "qcms-db-migrate": "./dist/migrate.js",
-    "qcms-db-environment": "./dist/environment-cli.js"
+    "qcms-db-environment": "./dist/environment-cli.js",
+    "qcms-db-starter-groups": "./dist/starter-groups-cli.js"
   },
   "files": [
     "dist",
