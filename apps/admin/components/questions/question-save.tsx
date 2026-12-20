@@ -22,6 +22,7 @@ export function QuestionSave({ mode }: { readonly mode: "create" | "edit" }) {
   const [publishing, setPublishing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   if (save === undefined) return null;
+  const publishTitle = t("questions.create.publishTitle");
   const keys =
     mode === "create"
       ? (["questions.create.submit", "questions.create.submitting"] as const)
@@ -72,7 +73,7 @@ export function QuestionSave({ mode }: { readonly mode: "create" | "edit" }) {
         <Dialog
           isOpen
           role="alertdialog"
-          title={t("questions.create.publishTitle")}
+          title={publishTitle}
           description={t("questions.create.publishBody")}
           onOpenChange={(isOpen) => {
             if (!isOpen) setConfirming(false);

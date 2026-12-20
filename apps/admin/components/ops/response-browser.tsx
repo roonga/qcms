@@ -256,36 +256,45 @@ export function ResponseBrowser({
           </span>
         </Alert>
       )}
-      {bulkErase !== undefined && selected.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" data-testid="qcms-bulk-erase-bar">
-          <span className="text-sm" role="status">
-            {tPlural("ops.bulkErase.selected.one", "ops.bulkErase.selected.other", selected.length)}
-          </span>
-          <Button
-            variant="danger"
-            size="md"
-            onPress={() => {
-              setEraseError(undefined);
-              setErasing(true);
-            }}
-          >
-            {t("ops.bulkErase.open")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="md"
-            onPress={() => {
-              select([]);
-            }}
-          >
-            {t("ops.bulkErase.clear")}
-          </Button>
-        </div>
-      )}
       {data !== undefined && data.responses.length > 0 && (
-        <p className="text-sm text-(--color-text-muted)" data-testid="qcms-responses-scope">
-          {t("ops.responses.environmentScope", { environment: environmentLabel(environmentName) })}
-        </p>
+        <div className={bulkErase === undefined ? undefined : "qcms-bulk-slot"}>
+          {bulkErase !== undefined && selected.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2" data-testid="qcms-bulk-erase-bar">
+              <span className="text-sm" role="status">
+                {tPlural(
+                  "ops.bulkErase.selected.one",
+                  "ops.bulkErase.selected.other",
+                  selected.length,
+                )}
+              </span>
+              <Button
+                variant="danger"
+                size="md"
+                onPress={() => {
+                  setEraseError(undefined);
+                  setErasing(true);
+                }}
+              >
+                {t("ops.bulkErase.open")}
+              </Button>
+              <Button
+                variant="ghost"
+                size="md"
+                onPress={() => {
+                  select([]);
+                }}
+              >
+                {t("ops.bulkErase.clear")}
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-(--color-text-muted)" data-testid="qcms-responses-scope">
+              {t("ops.responses.environmentScope", {
+                environment: environmentLabel(environmentName),
+              })}
+            </p>
+          )}
+        </div>
       )}
       {data !== undefined &&
         (data.responses.length === 0 ? (

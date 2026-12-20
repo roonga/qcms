@@ -304,7 +304,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     const dialog = page.getByTestId("qcms-bulk-erase-dialog");
     const confirm = dialog.getByRole("button", { name: /^Erase 2 responses permanently/u });
     await expect(confirm).toBeDisabled();
-    const typed = dialog.getByRole("textbox", { name: /Type the form's name/u });
+    const typed = dialog.getByRole("textbox", { name: /Type the form's identifier/u });
     await typed.fill("not the name");
     await expect(confirm).toBeDisabled();
     await typed.fill(SLUG);

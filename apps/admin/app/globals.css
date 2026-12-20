@@ -786,23 +786,35 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 /* The Editor's Preview tab: the same preview and Theme column, in a frame the page scrolls past. */
 .qcms-editor-preview {
   display: flex;
-  block-size: calc(100dvh - 15rem);
-  min-block-size: 34rem;
+  min-block-size: max(34rem, calc(100dvh - 15rem));
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background-color: var(--color-background);
 }
+/* Holds the selection bar's height whether or not anything is selected, so ticking a row
+   never moves the table under the pointer. */
+.qcms-bulk-slot {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.5rem;
+}
+@media (width < 40rem) {
+  .qcms-bulk-slot {
+    min-block-size: 5.5rem;
+  }
+}
+
 /* Below the side rail the toolbar, the instance rows and the appearance disclosure stack above the
    stage, so the box grows and the page scrolls rather than the device frame shrinking under them. */
 @variant max-sidebar {
-  .qcms-editor-preview {
-    block-size: auto;
-  }
   .qcms-editor-preview .qcms-builder-preview__stage {
     flex: none;
     block-size: 28rem;
   }
+}
+.qcms-editor-preview .qcms-builder-preview__stage {
+  min-block-size: 28rem;
 }
 .qcms-builder-preview {
   position: relative;
