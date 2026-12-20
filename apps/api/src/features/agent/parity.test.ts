@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import { ROLE_NAMES, type HeldGrant, type RoleName } from "../membership/policy.js";
@@ -343,4 +346,135 @@ describe("every read tool is offered where its own route admits the caller", () 
       });
     });
   }
+});
+
+const ADMIN_OPENAPI = fileURLToPath(
+  new URL("../../../../../docs/openapi/admin.json", import.meta.url),
+);
+
+/** The admin reads the API serves, derived from the shipped document rather than listed here. */
+function servedAdminReads(): readonly string[] {
+  const document = JSON.parse(readFileSync(ADMIN_OPENAPI, "utf8")) as {
+    paths: Record<string, Record<string, unknown>>;
+  };
+  const served: string[] = [];
+  for (const [path, operations] of Object.entries(document.paths)) {
+    if (path.startsWith("/admin/") && Object.hasOwn(operations, "get")) served.push(`GET ${path}`);
+  }
+  return served.sort();
+}
+
+/** Routes a read tool reaches through another route's row, because one port makes both reads. */
+const ALSO_READ_BY: Readonly<Record<string, AgentToolName>> = {
+  "GET /admin/workspaces/{id}/members": "read_workspace",
+  "GET /admin/workspaces/{id}/access-groups": "read_workspace",
+};
+
+/**
+ * Why the assistant reaches no tool for a route. A route the document gains fails the case
+ * below until it has a tool or a reason here, which is a decision somebody reviews.
+ */
+const NO_READ_TOOL: Readonly<Record<string, string>> = {
+  "GET /admin/accounts":
+    "The account directory is the Site administrator's and no role reaches it; no kind acts on an account either, so a tool would be the assistant's only way in.",
+  "GET /admin/accounts/{id}":
+    "One account's header, on the same Site administrator surface as the directory.",
+  "GET /admin/accounts/{id}/holdings":
+    "What one account holds everywhere, read for the disable confirmation a Site administrator makes.",
+  "GET /admin/approval-requests":
+    "The second approver's own queue: the judgement the two-person rule asks a person for.",
+  "GET /admin/approval-requests/{id}": "One request from that same queue.",
+  "GET /admin/site-audit": "The installation-wide audit, Site administrators only.",
+  "GET /admin/workspaces/{id}/approval-requests":
+    "One workspace's held grants and moves, awaiting the approver who is not the requester.",
+  "GET /admin/forms/{id}/publish-requests":
+    "A publish held for a second holder of Publish forms, decided on the form by that person.",
+  "GET /admin/forms/{id}/webhooks/proposals":
+    "Endpoint changes waiting for a second approver; `list_webhooks` gives a turn the configured endpoints.",
+  "GET /admin/forms/{id}/responses/{sessionId}":
+    "One response's locked answers and its ledger, which the principle keeps out of every turn.",
+  "GET /admin/forms/{id}/export":
+    "The answers themselves. `response.export` is a hand-off card that ends at this route in the person's own browser, so no answer passes through the turn.",
+  "GET /admin/forms/{id}/responses/{sessionId}/erasure-scope":
+    "Where else one subject has something, which is respondent data about a person; the erase card names its own environment.",
+  "GET /admin/me/access":
+    "The caller's own grants, which are what the turn's tool set and offered kinds are built from.",
+  "GET /admin/environments":
+    "The live environment set, which the turn already carries beside the screen it is on.",
+  "GET /admin/forms/{id}/draft/agent-changes":
+    "The assistant's own cumulative change, shown to the human publishing it; a turn reading its own record adds nothing.",
+  "GET /admin/workspaces/{id}/agent-actions":
+    "The audit of confirmed assistant steps, kept for the people who review them.",
+  "GET /admin/workspaces/{id}/audit":
+    "The access audit, a record for the workspace's owners; no kind takes an audit row as an argument.",
+  "GET /admin/workspaces/{id}/themes":
+    "Both theme acts hand off to the appearance drawer, which holds the look and the stored themes; neither card names one.",
+  "GET /admin/workspaces/{id}/themes/{themeId}": "One stored theme, the drawer's as above.",
+  "GET /admin/forms/{id}/logos/{key}":
+    "Stored image bytes, where every tool output is a strict object of enumerated fields.",
+  "GET /admin/questions/{id}/versions/{v}/preview":
+    "A compiled preview document; `read_question` gives a turn the definition it reasons about.",
+  "GET /admin/forms/{id}/workspace/preview":
+    "Who gains and loses access when a form moves. No kind moves a form between workspaces (work order 095), so no card ends here.",
+  "GET /admin/operations/forms":
+    "The forms of one environment, which `search_forms` lists and the operational screens' own facts describe.",
+  "GET /admin/release-workflow":
+    "The rule a confirmation applies, enforced by the publish and release routes themselves.",
+  "GET /admin/forms/{id}/release-batches/{key}":
+    "A recorded confirmation result, keyed to the account that sent it: a replay door for a client that lost its answer.",
+};
+
+describe("every admin read the assistant should reach has a tool (V3)", () => {
+  const served = servedAdminReads();
+  const withTool = new Set<string>([
+    ...AGENT_READ_TOOL_NAMES.flatMap((name) => {
+      const route = TOOL_ROUTES[name];
+      return route === undefined || route[0] !== "GET" ? [] : [`GET ${route[1]}`];
+    }),
+    ...Object.keys(ALSO_READ_BY),
+  ]);
+
+  it("read a document that looks like the real one (the fixture is real)", () => {
+    expect(served.length).toBeGreaterThan(30);
+    expect(served).toContain("GET /admin/forms");
+    expect(served).toContain("GET /admin/questions/{id}");
+    expect(withTool.size).toBeGreaterThan(10);
+  });
+
+  it("gives every served read a tool or a reason it must not have one", () => {
+    const undecided = served.filter(
+      (route) => !withTool.has(route) && (NO_READ_TOOL[route] ?? "").trim() === "",
+    );
+    expect(
+      undecided,
+      "an admin GET route has no read tool and no recorded reason. Give it a tool in " +
+        "tools/registry.ts with its row in TOOL_ROUTES, or state in NO_READ_TOOL why the " +
+        "assistant must not reach it",
+    ).toEqual([]);
+  });
+
+  it("names no route the document does not serve, and none a tool already reaches", () => {
+    const listed = [...Object.keys(NO_READ_TOOL), ...Object.keys(ALSO_READ_BY)];
+    expect(listed.filter((route) => !served.includes(route))).toEqual([]);
+    expect(Object.keys(NO_READ_TOOL).filter((route) => withTool.has(route))).toEqual([]);
+  });
+
+  it("reaches a route through another row only with a read tool of its own", () => {
+    for (const [route, name] of Object.entries(ALSO_READ_BY)) {
+      expect(AGENT_READ_TOOL_NAMES, route).toContain(name);
+      expect(toolCell(name), route).toBeDefined();
+    }
+  });
+
+  it("gives the response, erasure-scope and export routes no read tool (the principle's point 4)", () => {
+    for (const route of [
+      "GET /admin/forms/{id}/responses/{sessionId}",
+      "GET /admin/forms/{id}/responses/{sessionId}/erasure-scope",
+      "GET /admin/forms/{id}/export",
+    ]) {
+      expect(served, route).toContain(route);
+      expect(withTool.has(route), route).toBe(false);
+      expect(NO_READ_TOOL[route], route).toBeDefined();
+    }
+  });
 });
