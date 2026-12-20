@@ -1,4 +1,5 @@
 import type { A2UIAnswerValue } from "@roonga/qcms-ui";
+import type { ComparisonFailure } from "@roonga/qcms-ui/step-errors";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -76,6 +77,11 @@ export interface StepContext {
    * said so the no-JS re-render can show it. Optional for the reason above.
    */
   readonly missingRequired?: readonly string[];
+  /**
+   * The comparisons the sweep refused (ADR-47), by id, because the message lives on the
+   * compiled step document that only the re-render has. Optional for the reason above.
+   */
+  readonly comparisons?: readonly ComparisonFailure[];
   readonly notice?: string;
   /** The group a count notice is about: an id the view resolves against its own step, never text. */
   readonly noticeGroup?: string;
@@ -148,6 +154,11 @@ function lenientRecord<T>(value: z.ZodType<T>) {
 
 const stepValuesSchema = z.record(z.string(), answerValueSchema.optional().catch(undefined));
 
+const comparisonFailureSchema = z.object({
+  comparisonId: z.string().min(1).max(128),
+  instanceId: z.string().min(1).max(128).optional(),
+});
+
 const stepContextSchema = z.object({
   values: stepValuesSchema.optional(),
   errors: lenientRecord(z.string()).optional(),
@@ -158,6 +169,18 @@ const stepContextSchema = z.object({
   missingRequired: z
     .array(z.unknown())
     .transform((raw) => raw.filter((q) => typeof q === "string"))
+    .optional(),
+  // Forgeable like the rest, and the worst it buys is a sentence beside a question the
+  // forger's own render already shows the comparison on: the re-render resolves an id
+  // against the step document and drops one it does not find.
+  comparisons: z
+    .array(z.unknown())
+    .transform((raw) =>
+      raw
+        .map((entry) => comparisonFailureSchema.safeParse(entry))
+        .filter((parsed) => parsed.success)
+        .map((parsed) => parsed.data),
+    )
     .optional(),
   // A catalogue key, so the worst a forged one buys is one of the portal's own sentences
   // on the forger's own render: the view renders nothing for a key it does not know.
@@ -188,6 +211,10 @@ export async function readStepContext(): Promise<StepContext | undefined> {
     errors: parsed.data.errors ?? {},
     constraints: parsed.data.constraints ?? {},
     missingRequired: parsed.data.missingRequired ?? [],
+    comparisons: (parsed.data.comparisons ?? []).map((entry) => ({
+      comparisonId: entry.comparisonId,
+      ...(entry.instanceId === undefined ? {} : { instanceId: entry.instanceId }),
+    })),
     // Spread rather than always present, so a caller testing for the key cannot tell "no
     // notice" from "a notice this build does not know".
     ...(parsed.data.notice === undefined ? {} : { notice: parsed.data.notice }),
