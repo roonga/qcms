@@ -40,9 +40,9 @@ export function comparisonScopeName(scope: ComparisonScope): string {
 }
 
 /**
- * The question types each operator admits (ADR-47, Code Owner, 2026-11-17): all
- * four ordered operators on `number` and `date`, and `equals` on `shortText` as
- * well. Every other type admits none, so publish refuses a comparison over it.
+ * The question types each operator admits (ADR-47): all four ordered operators on
+ * `number` and `date`, and `equals` on `shortText` as well. Every other type admits
+ * none, so publish refuses a comparison over it.
  */
 export const COMPARISON_OPERATOR_TYPES: Readonly<
   Record<ComparisonOperator, readonly QuestionType[]>

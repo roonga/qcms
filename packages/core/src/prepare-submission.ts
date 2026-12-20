@@ -295,12 +295,9 @@ function holdsRelativeDateBound(snapshot: FrozenSnapshot): boolean {
 }
 
 /**
- * The comparison pass (ADR-47), after the per-question one: each comparison is
- * checked only where both sides were accepted above, and skipped otherwise -
- * absence is `required`'s concern and an invalid answer has been reported once
- * already. Inside a group it runs once per live instance, within that instance,
- * so no pairing ever crosses two instances. Publish fixes both sides in one
- * scope, so the left side's group is the comparison's.
+ * The comparison pass (ADR-47), after the per-question one: checked only where both
+ * sides were accepted above, and inside a group once per live instance, within that
+ * instance. Publish fixes both sides in one scope, so the left side names it.
  */
 function checkComparisons(
   snapshot: FrozenSnapshot,

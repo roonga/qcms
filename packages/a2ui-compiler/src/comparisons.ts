@@ -20,10 +20,9 @@ export const COMPARISONS_PROP = "comparisons";
 
 /**
  * One compiled check. `role` says which side the carrying control is, so a default
- * message can read the operator from that control's end: `q_end gte q_start` and
- * `q_start lte q_end` describe one requirement and must read alike. `otherLabel`
- * carries the other question's label (Code Owner, 2026-11-30), so a default message
- * names it without the renderer reaching outside the control.
+ * message reads the operator from that control's end: `q_end gte q_start` and
+ * `q_start lte q_end` are one requirement and must read alike. `otherLabel` names
+ * the other question without the renderer reaching outside the control.
  */
 export interface CompiledComparison {
   readonly comparisonId: string;
