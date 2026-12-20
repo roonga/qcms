@@ -193,18 +193,10 @@ export function summarizeImage({ image, document, report }, floors) {
 }
 
 /**
- * The advisory ids accepted per id, with a row in the acceptance ledger in
- * `docs/SECURITY_DESIGN.md` section 9.
+ * The advisory ids accepted per id and still open, each with an "Accepted and open" row in the
+ * acceptance ledger in `docs/SECURITY_DESIGN.md` section 9.
  */
-export const ACCEPTED_IDS = [
-  "CVE-2026-8376",
-  "CVE-2026-12087",
-  "CVE-2026-13221",
-  "CVE-2026-42496",
-  "CVE-2026-57433",
-  "CVE-2026-151128",
-  "CVE-2026-151129",
-];
+export const ACCEPTED_IDS = ["CVE-2026-151128", "CVE-2026-151129"];
 
 /**
  * The no-fix findings at or above the reporting floor accepted as recorded risk, each with a row

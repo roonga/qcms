@@ -296,8 +296,11 @@ describe("the two axes are decoupled", () => {
           /^\| \[`(CVE-[\d-]+)`\]\(https:\/\/security-tracker\.debian\.org\/tracker\/\1\)/gm,
         ),
       ].map((match) => match[1]);
-    const ledger = rowIds(section);
-    for (const id of [...ACCEPTED_IDS, ...RECORDED_RISK_IDS]) expect(ledger).toContain(id);
+    const open = section
+      .split("\n")
+      .filter((line) => line.includes("Accepted and open"))
+      .flatMap(rowIds);
+    expect([...open].sort()).toEqual([...ACCEPTED_IDS].sort());
     const recorded = section.slice(section.indexOf("accepted as recorded risk (Code Owner"));
     expect([...rowIds(recorded)].sort()).toEqual([...RECORDED_RISK_IDS].sort());
   });

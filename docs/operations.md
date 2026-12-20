@@ -36,9 +36,10 @@ Debian had fixed five criticals against it and no published base digest carried 
 fixed package (issue #1047). A later published digest installed
 `5.36.0-7+deb12u4`, which was that layer's own removal condition, so the layer is gone
 and two builds of one commit on different days install the same packages again (issue
-#969). The base moved from bookworm to trixie on 2026-12-21 (issue #977). Every image carries `org.opencontainers.image.title`, `.version`
-and `.source`; `pnpm qcms:build-images` stamps a real version (the workspace version
-plus the short commit, marked when the tree was dirty) and attaches an SBOM and SLSA
+#969). The base moved from bookworm to trixie on 2026-12-21 (issue #977). Every
+image carries `org.opencontainers.image.title`, `.version` and `.source`;
+`pnpm qcms:build-images` stamps a real version (the workspace version plus the short
+commit, marked when the tree was dirty) and attaches an SBOM and SLSA
 provenance attestation, which is what the `Images` workflow runs before it publishes
 `ghcr.io/<owner>/qcms-<app>` under the full commit SHA and `latest` from `main`.
 
