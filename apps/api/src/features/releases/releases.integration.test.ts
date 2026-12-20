@@ -240,6 +240,18 @@ async function seedForm(label: string, versions = 1): Promise<{ formId: FormId; 
   return { formId, slug };
 }
 
+/** Resolves once some backend waits on a row lock, so a race test cannot pass by being early. */
+async function waitUntilBlockedOnALock(): Promise<void> {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    const res = await testDb.client.query<{ n: string }>(
+      "select count(*) as n from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()",
+    );
+    if (Number(res.rows[0]?.n ?? "0") > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error("no backend ever waited on the form lock");
+}
+
 async function releasedEvents(environment: string, formId: FormId): Promise<number> {
   const res = await testDb.client.query<{ n: string }>(
     `select count(*) as n from data_${environment}.outbox
@@ -537,7 +549,7 @@ describe("promotion provenance, rollback and the named releaser (issue #1085)", 
       version: 1,
       fromEnvironment: "test",
     });
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await waitUntilBlockedOnALock();
     finish();
     await writer;
 

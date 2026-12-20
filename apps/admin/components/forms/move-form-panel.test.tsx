@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { t } from "@/lib/i18n/en";
 import type { MovePreview } from "@/lib/forms/move";
 
-import { MoveFormPanel } from "./move-form-panel";
+import { MOVE_PEOPLE_SHOWN, MoveFormPanel } from "./move-form-panel";
 
 const DESTINATIONS = [
   { workspaceId: "org_finance", name: "Finance" },
@@ -162,5 +162,54 @@ describe("what the confirmation says about the form's appearance (criterion 123)
     );
 
     expect(screen.queryByTestId("qcms-move-appearance")).toBeNull();
+  });
+
+  it("caps a long list at the first few names and shows the rest on Show all", async () => {
+    const many = Array.from({ length: 16 }, (_, index) => ({
+      name: `Person ${String(index + 1)}`,
+      acts: [{ act: "form.write", environments: [] }],
+    }));
+    render(
+      <MoveFormPanel
+        formId="frm_intake"
+        source="Clinical"
+        destinations={DESTINATIONS}
+        chosen={CHOSEN}
+        preview={preview({ gains: many })}
+        move={vi.fn()}
+      />,
+    );
+
+    const gains = screen.getByTestId("qcms-move-gains");
+    expect(gains.querySelectorAll("li")).toHaveLength(MOVE_PEOPLE_SHOWN);
+    expect(gains.textContent).toContain("and 12 more");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show all 16 people who gain access" }),
+    );
+    expect(gains.querySelectorAll("li")).toHaveLength(16);
+    expect(document.activeElement?.textContent).toContain(
+      `Person ${String(MOVE_PEOPLE_SHOWN + 1)}`,
+    );
+    expect(gains.textContent).not.toContain("more");
+    expect(screen.getByTestId("qcms-move-losses").querySelectorAll("li")).toHaveLength(1);
+  });
+
+  it("shows one name over the cap rather than an and 1 more", () => {
+    const five = Array.from({ length: MOVE_PEOPLE_SHOWN + 1 }, (_, index) => ({
+      name: `Person ${String(index + 1)}`,
+      acts: [{ act: "form.write", environments: [] }],
+    }));
+    render(
+      <MoveFormPanel
+        formId="frm_intake"
+        source="Clinical"
+        destinations={DESTINATIONS}
+        chosen={CHOSEN}
+        preview={preview({ losses: five })}
+        move={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("qcms-move-losses").querySelectorAll("li")).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
   });
 });

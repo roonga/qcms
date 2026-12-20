@@ -103,7 +103,7 @@ export default defineConfig({
   // Projects inherit this, which is what keeps a shard whole across all four of them.
   testIgnore: SHARD?.ignore,
   outputDir: "./apps/portal/.playwright/output",
-  // In order: the admin warm-up signs in against the API the portal's setup boots.
+  // In order: the admin warm-up loads and hydrates sign-in once the portal's setup has booted the API.
   globalSetup: ["./apps/portal/e2e/global-setup.ts", "./apps/admin/e2e/global-setup.ts"],
   globalTeardown: "./apps/portal/e2e/global-teardown.ts",
   fullyParallel: false,

@@ -15,6 +15,7 @@ import {
   listRecentDeliveries,
   listResponseMetadata,
   listSecureLinks,
+  findTombstone,
   listTombstones,
   listWebhooks,
   listWorkspaceMembers,
@@ -23,7 +24,7 @@ import {
   writeAccessAuditRow,
   type Executor,
 } from "@roonga/qcms-db";
-import type { FormId } from "@roonga/qcms-core";
+import { SessionId, type FormId } from "@roonga/qcms-core";
 
 import { ApiError } from "../../../errors.js";
 import { previewConditionFlow, projectDraftFlow, validateDraft } from "../../forms/handler.js";
@@ -53,6 +54,7 @@ import type {
   QuestionVersionDiff,
   ReadFormPort,
   ReadQuestionPort,
+  ReadTombstonePort,
   ReadWorkspacePort,
   ResponseFilterInput,
   SearchFormsPort,
@@ -779,6 +781,31 @@ function countDeadLettersPort(input: ScreenBuildInput): CountDeadLettersPort {
   };
 }
 
+/**
+ * A tombstone carries no answers, and the response read cell admits it, as the tombstone
+ * route does. Like that route it writes no audit row, since it reads no response.
+ */
+function readTombstonePort(input: ScreenBuildInput): ReadTombstonePort {
+  return async (asked) => {
+    const { formId, workspaceId } = await resolveForm(input, asked.formId);
+    await requireCell(input, { workspaceId, resource: "response", action: "read", formId });
+    const request = input.deps.databases.forRequest(input.environment);
+    const parsed = SessionId.safeParse(asked.sessionId);
+    const tombstone = parsed.success
+      ? await findTombstone(request.exec, formId, parsed.data)
+      : undefined;
+    return {
+      environment: request.environment,
+      formId,
+      sessionId: asked.sessionId,
+      erased: tombstone !== undefined,
+      formVersion: tombstone?.formVersion ?? null,
+      erasedAt: tombstone === undefined ? null : iso(tombstone.erasedAt),
+      reason: tombstone?.reason ?? null,
+    };
+  };
+}
+
 /** The erasure log carries no answers, which is why the principle admits it (point 4). */
 function listErasuresPort(input: ScreenBuildInput): ListErasuresPort {
   return async (asked) => {
@@ -1036,6 +1063,7 @@ export function readPorts(input: ScreenBuildInput): Partial<AgentContext> {
     listWebhooks: listWebhooksPort(input),
     countDeadLetters: countDeadLettersPort(input),
     listErasures: listErasuresPort(input),
+    readTombstone: readTombstonePort(input),
     diffQuestionVersions: diffQuestionVersionsPort(input),
     readQuestion: readQuestionPort(input),
     listQuestions: listQuestionsPort(input),

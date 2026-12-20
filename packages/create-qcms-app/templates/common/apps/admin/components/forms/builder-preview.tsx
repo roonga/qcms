@@ -676,6 +676,7 @@ export function BuilderPreview({
   onAppearanceDocked,
   collapseBelow,
   editorChrome = false,
+  appearanceHidden = false,
 }: {
   readonly formId: string;
   /** The form's name where no builder page around the preview has published it. */
@@ -688,6 +689,8 @@ export function BuilderPreview({
   readonly collapseBelow?: number;
   /** The Editor's Preview tab: the draft banner, instance counts, status panel, step line, notes and stamps. */
   readonly editorChrome?: boolean;
+  /** No draft is open, so there is nothing to save a theme into. */
+  readonly appearanceHidden?: boolean;
 }) {
   const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
   const storedName = useSyncExternalStore(
@@ -723,8 +726,8 @@ export function BuilderPreview({
     revealDrawer,
   } = useAppearancePane(boxWide);
   useEffect(() => {
-    onAppearanceDocked?.(drawerDocked);
-  }, [drawerDocked, onAppearanceDocked]);
+    onAppearanceDocked?.(drawerDocked && !appearanceHidden);
+  }, [appearanceHidden, drawerDocked, onAppearanceDocked]);
   const [frame, setFrame] = useState<FrameState>(INITIAL_FRAME);
   const [look, setLook] = useState<PreviewLook>(INITIAL_LOOK);
   useFollowAppPolarity(setLook);
@@ -1003,53 +1006,57 @@ export function BuilderPreview({
       data-appearance={drawerShown ? "open" : "closed"}
     >
       {editorChrome && <h2 className="qcms-visually-hidden">{t("forms.preview.heading")}</h2>}
-      <AppearanceRail
-        wide={dockedWidth}
-        shown={drawerShown}
-        onDisclose={setDisclosed}
-        onExpand={revealDrawer}
-      >
-        <AppearanceDrawer
-          appearance={appearance}
-          defaultLook={themes.find((theme) => theme.key === `shipped:${defaultTheme}`)}
-          themes={themes}
-          faces={faces}
-          locked={appearanceLocked}
-          deriveEnabled={source.deriveEnabled}
-          dirty={stored.dirty}
-          autoFocus={openedByAuthor.current}
-          handedOffAddress={handedOffAddress}
-          handedOffThemeName={handedOffThemeName}
-          onAddressTaken={deriveTaken}
-          onThemeNameTaken={saveTaken}
-          onDeriveDropped={() => {
-            publishDerivedTheme(undefined);
-          }}
-          onDerive={deriveTheme}
-          onPalette={source.themePalette}
-          onUploadLogo={source.uploadLogo}
-          onCreateTheme={async (name, look, sourceHost) => {
-            const kept = await createTheme({
-              name,
-              palettes: look.palettes,
-              face: look.face,
-              corners: look.corners,
-              pageTint: look.pageTint,
-              logoKey: look.logo,
-              sourceHost,
-            });
-            if (kept.status === "created") forgetLogoFailures();
-            return kept;
-          }}
-          onPreview={stored.preview}
-          onSave={(next) => keepAppearance(saveAppearance, next, latestLook.current, stored.settle)}
-          onClose={closeDrawer}
-          previewMode={look.polarity}
-          onPreviewMode={(polarity) => {
-            setLook((current) => ({ ...current, polarity }));
-          }}
-        />
-      </AppearanceRail>
+      {!appearanceHidden && (
+        <AppearanceRail
+          wide={dockedWidth}
+          shown={drawerShown}
+          onDisclose={setDisclosed}
+          onExpand={revealDrawer}
+        >
+          <AppearanceDrawer
+            appearance={appearance}
+            defaultLook={themes.find((theme) => theme.key === `shipped:${defaultTheme}`)}
+            themes={themes}
+            faces={faces}
+            locked={appearanceLocked}
+            deriveEnabled={source.deriveEnabled}
+            dirty={stored.dirty}
+            autoFocus={openedByAuthor.current}
+            handedOffAddress={handedOffAddress}
+            handedOffThemeName={handedOffThemeName}
+            onAddressTaken={deriveTaken}
+            onThemeNameTaken={saveTaken}
+            onDeriveDropped={() => {
+              publishDerivedTheme(undefined);
+            }}
+            onDerive={deriveTheme}
+            onPalette={source.themePalette}
+            onUploadLogo={source.uploadLogo}
+            onCreateTheme={async (name, look, sourceHost) => {
+              const kept = await createTheme({
+                name,
+                palettes: look.palettes,
+                face: look.face,
+                corners: look.corners,
+                pageTint: look.pageTint,
+                logoKey: look.logo,
+                sourceHost,
+              });
+              if (kept.status === "created") forgetLogoFailures();
+              return kept;
+            }}
+            onPreview={stored.preview}
+            onSave={(next) =>
+              keepAppearance(saveAppearance, next, latestLook.current, stored.settle)
+            }
+            onClose={closeDrawer}
+            previewMode={look.polarity}
+            onPreviewMode={(polarity) => {
+              setLook((current) => ({ ...current, polarity }));
+            }}
+          />
+        </AppearanceRail>
+      )}
       <div className="qcms-builder-preview__main">
         {editorChrome && <PreviewDraftBanner />}
         <PreviewToolbar

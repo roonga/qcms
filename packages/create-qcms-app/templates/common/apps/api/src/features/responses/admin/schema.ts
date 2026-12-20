@@ -97,9 +97,30 @@ export const ListErasuresQuery = z.object({
     .openapi({ param: { name: "pageSize", in: "query" }, example: "50" }),
 });
 
+/** The reasons the admin offers. The single erase still accepts free text, up to the cap. */
+export const ERASURE_REASONS = ["subject_request", "retention_policy", "operator_error"] as const;
+
+export const ERASE_REASON_MAX = 200;
+
 export const EraseBody = z
-  .strictObject({ reason: z.string().min(1).openapi({ example: "subject_request" }) })
+  .strictObject({
+    reason: z.string().min(1).max(ERASE_REASON_MAX).openapi({ example: "subject_request" }),
+  })
   .openapi("EraseBody");
+
+/** One act over a page's selection, at most a page of it; the API dedupes the list. */
+export const ERASE_BATCH_MAX = 100;
+
+export const EraseBatchBody = z
+  .strictObject({
+    sessionIds: z
+      .array(z.string().min(1))
+      .min(1)
+      .max(ERASE_BATCH_MAX)
+      .openapi({ example: ["ses_abc123", "ses_def456"] }),
+    reason: z.enum(ERASURE_REASONS).openapi({ example: "subject_request" }),
+  })
+  .openapi("EraseBatchBody");
 
 const AccessMode = z.enum(["anonymous", "secure_link"]);
 
@@ -179,6 +200,10 @@ export const EraseResponse = z
     alreadyErased: z.boolean().openapi({ example: false }),
   })
   .openapi("EraseResponse");
+
+export const EraseBatchResponse = z
+  .object({ erased: z.array(EraseResponse) })
+  .openapi("EraseBatchResponse");
 
 /**
  * Names only environments this caller may erase in, and for each of them existence alone: no

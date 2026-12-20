@@ -80,6 +80,7 @@ import {
 import {
   focusAfterAdd,
   focusAfterRemoval,
+  groupLabel,
   instanceLabelTemplates,
   resolvedInstanceLabel,
   viewNarrowing,
@@ -233,11 +234,14 @@ function rosterAnnouncement(input: {
 function ActionNotices({
   failure,
   countRefused,
+  countGroup,
   countRef,
   onRetry,
 }: {
   readonly failure: { readonly seq: number } | undefined;
   readonly countRefused: boolean;
+  /** The refused group's label, or `undefined` when the step does not hold it. */
+  readonly countGroup: string | undefined;
   readonly countRef: RefObject<HTMLDivElement | null>;
   readonly onRetry: () => void;
 }) {
@@ -275,7 +279,11 @@ function ActionNotices({
           data-testid="count-refusal"
           className="rounded-(--radius-card) border border-(--color-danger) bg-(--color-danger-subtle) p-4 outline-none"
         >
-          <p className="text-sm text-(--color-danger-fg)">{t("repeat.countOutOfRange")}</p>
+          <p className="text-sm text-(--color-danger-fg)">
+            {countGroup === undefined
+              ? t("repeat.countOutOfRange")
+              : t("repeat.countOutOfRangeNamed", { group: countGroup })}
+          </p>
         </div>
       ) : null}
     </>
@@ -395,6 +403,7 @@ export function StepFlow({
   // button that caused it off a phone's screen, so the pair is what gets scrolled to.
   const actionsRef = useRef<HTMLDivElement>(null);
   const [countRefused, setCountRefused] = useState(false);
+  const [countGroupId, setCountGroupId] = useState<string | undefined>(undefined);
   const countRefusedRef = useRef(false);
   /**
    * The sweep's own missing set, which outranks the rendered step's flow state for one
@@ -778,6 +787,7 @@ export function StepFlow({
         // After the move, never before it: a navigation reports its own success, and
         // that retires a count refusal as stale (ADR-42).
         updateCountRefused(() => refusal.countRefused);
+        setCountGroupId(refusal.countGroupId);
         setSubmitMissing(refusal.missing);
         forgetMissing(refusal.missing);
         showRefusedFields(refusal);
@@ -1256,6 +1266,10 @@ export function StepFlow({
           <ActionNotices
             failure={failure}
             countRefused={countRefused}
+            countGroup={groupLabel(
+              snapshot.step as unknown as A2UIStepDocument | null,
+              countGroupId,
+            )}
             countRef={countNoticeRef}
             onRetry={retryFailure}
           />

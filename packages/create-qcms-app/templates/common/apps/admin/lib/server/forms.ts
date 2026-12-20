@@ -172,6 +172,7 @@ export async function saveDraft(
   accept?: AgentAccept,
   proposal?: AgentProposalRef,
   adopt?: AgentAdopt,
+  ifNoDraft?: true,
 ): Promise<
   ApiResult<{
     readonly issues: readonly FormIssue[];
@@ -203,7 +204,7 @@ export async function saveDraft(
             ...proposalHeaders(proposal),
             ...(adopt === undefined ? {} : { [AGENT_ADOPT_HEADER]: adopt.token }),
           },
-          body: { definition },
+          body: ifNoDraft === undefined ? { definition } : { definition, ifNoDraft },
         }),
   );
   if (!result.ok) return result;
@@ -777,6 +778,8 @@ function parseVersions(raw: unknown): readonly FormVersionSummary[] {
       semanticsVersion: asString(entry["semanticsVersion"], ""),
       /** Null preserves unknown author identity; empty text would claim nobody authored it. */
       publishedBy: typeof entry["publishedBy"] === "string" ? entry["publishedBy"] : null,
+      publishedByEmail:
+        typeof entry["publishedByEmail"] === "string" ? entry["publishedByEmail"] : null,
     }));
 }
 

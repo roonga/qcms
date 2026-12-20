@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { DraftBody, FormEnvironmentBody, UpdateFormSettingsBody } from "../../forms/schema.js";
+import { FormEnvironmentBody, PutDraftBody, UpdateFormSettingsBody } from "../../forms/schema.js";
 import { ACTION_DESCRIPTIONS } from "../prompts/prompts.generated.js";
 import { bodyMember, routeArgs, type StepArgs } from "./derive.js";
 import type { ActionKindDef } from "./types.js";
@@ -52,21 +52,21 @@ export function draftWithoutFormId(definition: unknown): unknown {
 }
 
 const saveDraft = routeArgs(
-  DraftBody,
+  PutDraftBody,
   {
     formId: FormIdArg.describe(
       "The form whose draft this replaces. Name an earlier step's result where that step " +
         "creates the form.",
     ),
-    definition: DraftBody.shape.definition.describe(
+    definition: PutDraftBody.shape.definition.describe(
       "The complete draft: defaultLocale, title, steps and rules. Leave formId out of it; " +
         "the step's own formId argument is the form, and the server fills it in.",
     ),
-  } satisfies StepArgs<typeof DraftBody.shape, "appearance", "formId">,
+  } satisfies StepArgs<typeof PutDraftBody.shape, "appearance" | "ifNoDraft", "formId">,
   // An omitted `appearance` keeps the one the form already has, which is what a save the
   // assistant proposes always means.
   {
-    unnamed: ["appearance"],
+    unnamed: ["appearance", "ifNoDraft"],
     params: { formId: "id" },
     readers: { definition: (facts) => draftWithoutFormId(bodyMember(facts, "definition")) },
   },

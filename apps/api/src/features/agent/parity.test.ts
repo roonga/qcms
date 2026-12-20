@@ -303,6 +303,7 @@ const TOOL_ROUTES: Readonly<Record<AgentToolName, readonly [string, string] | un
   list_webhooks: ["GET", "/admin/forms/{id}/webhooks"],
   count_dead_letters: ["GET", "/admin/outbox/dead-letters"],
   list_erasures: ["GET", "/admin/erasures"],
+  read_tombstone: ["GET", "/admin/forms/{id}/responses/{sessionId}/tombstone"],
   list_workspaces: ["GET", "/admin/workspaces"],
   // It returns requireSecondApprover, which the settings route guards more tightly than members.
   read_workspace: ["GET", "/admin/workspaces/{id}/settings"],

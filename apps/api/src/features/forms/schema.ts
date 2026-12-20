@@ -107,6 +107,19 @@ export const DraftBody = z
   })
   .openapi("DraftBody");
 
+export const PutDraftBody = z
+  .strictObject({
+    definition: OpaqueDefinition,
+    appearance: OpaqueAppearance.optional(),
+    /**
+     * A start, not an edit: the draft is inserted only where none is open. A draft already open,
+     * or committed by any other save while this one runs, is kept unchanged and returned, so a
+     * start never overwrites one. Refused alongside an assistant proposal, edit or adopt token.
+     */
+    ifNoDraft: z.boolean().optional(),
+  })
+  .openapi("PutDraftBody");
+
 /**
  * The caller mints the instance ids rather than the API because the same request carries
  * answers keyed by them; nothing here is stored and no id is a session's.
@@ -308,6 +321,8 @@ export const FormVersionSummary = z
      * say "you published this one" before the operator acts rather than after a refusal.
      */
     publishedBy: z.string().nullable().openapi({ example: "usr_alice" }),
+    /** The freezer's address, shown as releasers and approvers are; null when the account is gone. */
+    publishedByEmail: z.string().nullable().openapi({ example: "author@example.com" }),
   })
   .openapi("FormVersionSummary");
 

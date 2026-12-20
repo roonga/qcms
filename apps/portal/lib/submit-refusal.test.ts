@@ -68,7 +68,21 @@ describe("readSubmitRefusal", () => {
       invalid: [],
       missing: [],
       stepId: "stp_pax",
+      countGroupId: "grp_pax",
     });
+  });
+
+  it("keeps the first count refusal's group, and none when the API names none", () => {
+    const named = readSubmitRefusal(
+      detail([
+        { code: "REPEAT_COUNT_OUT_OF_RANGE", groupId: "grp_pax", stepId: "stp_pax" },
+        { code: "REPEAT_COUNT_OUT_OF_RANGE", groupId: "grp_bags", stepId: "stp_bags" },
+      ]),
+    );
+    expect(named.countGroupId).toBe("grp_pax");
+    const unnamed = readSubmitRefusal(detail([{ code: "REPEAT_COUNT_OUT_OF_RANGE" }]));
+    expect(unnamed.countRefused).toBe(true);
+    expect(unnamed).not.toHaveProperty("countGroupId");
   });
 
   it("routes nothing for the two codes that name nothing routable", () => {

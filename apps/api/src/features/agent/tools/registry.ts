@@ -76,6 +76,7 @@ export const AGENT_TOOL_NAMES = [
   "list_webhooks",
   "count_dead_letters",
   "list_erasures",
+  "read_tombstone",
   "list_workspaces",
   "read_workspace",
   "propose_plan",
@@ -312,6 +313,11 @@ const RESPONSE_FILTERS = {
 const ResponseFiltersInput = z.object({ ...FORM_SUBJECT, ...RESPONSE_FILTERS });
 
 const ListResponsesInput = ResponseFiltersInput.extend({ limit: Limit });
+
+const ReadTombstoneInput = z.object({
+  ...FORM_SUBJECT,
+  sessionId: z.string().max(200).describe("The session whose erasure to look up."),
+});
 
 const DeliveryStatusInput = z.object({
   ...FORM_SUBJECT,
@@ -637,6 +643,15 @@ const Outputs = {
         reason: z.string(),
       }),
     ),
+  }),
+  read_tombstone: z.strictObject({
+    environment: z.string(),
+    formId: z.string(),
+    sessionId: z.string(),
+    erased: z.boolean(),
+    formVersion: z.number().int().nullable(),
+    erasedAt: Instant,
+    reason: z.string().nullable(),
   }),
   list_workspaces: z.strictObject({
     workspaces: z.array(
@@ -1359,6 +1374,14 @@ export const TOOLS: Readonly<Record<AgentToolName, AgentToolDef>> = Object.freez
     outputSchema: Outputs.list_erasures,
     claim: true,
     execute: (input, ctx) => port(ctx.listErasures, "list_erasures")(LimitOnlyInput.parse(input)),
+  },
+  read_tombstone: {
+    description: TOOL_DESCRIPTIONS.read_tombstone,
+    inputSchema: ReadTombstoneInput,
+    outputSchema: Outputs.read_tombstone,
+    cell: RESPONSE_READ,
+    execute: (input, ctx) =>
+      port(ctx.readTombstone, "read_tombstone")(ReadTombstoneInput.parse(input)),
   },
   diff_question_versions: {
     description: TOOL_DESCRIPTIONS.diff_question_versions,

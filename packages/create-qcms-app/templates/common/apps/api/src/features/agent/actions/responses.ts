@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { EraseBody, ExportQuery } from "../../responses/admin/schema.js";
+import { ERASURE_REASONS, EraseBody, ExportQuery } from "../../responses/admin/schema.js";
 import { ACTION_DESCRIPTIONS } from "../prompts/prompts.generated.js";
 import { routeArgs, stated, type StepArgs } from "./derive.js";
 import type { ActionKindDef } from "./types.js";
@@ -10,8 +10,6 @@ import type { ActionKindDef } from "./types.js";
  * the screen's own dialog asks for, and the reason stays the dialog's closed vocabulary
  * rather than anything a model wrote.
  */
-
-const ERASURE_REASONS = ["subject_request", "retention_policy", "operator_error"] as const;
 
 const FormIdArg = z.string().min(1).max(200);
 const SessionIdArg = z.string().min(1).max(200);

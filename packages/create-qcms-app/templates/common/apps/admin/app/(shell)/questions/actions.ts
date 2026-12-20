@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import type { MutationState, QuestionCardState } from "@/lib/questions/editor-state";
+import {
+  PUBLISH_ON_CREATE,
+  type MutationState,
+  type QuestionCardState,
+} from "@/lib/questions/editor-state";
 import type { AgentProposalRef } from "@/lib/server/agent-proposal";
 import { messageForCode } from "@/lib/questions/errors";
 import type { QuestionDefinitionView } from "@/lib/questions/types";
@@ -74,9 +78,14 @@ export async function createQuestionAction(
       submitted: { slug, definition },
     };
   }
+  const at = `/questions/${encodeURIComponent(result.data.questionId)}?v=1`;
+  const published =
+    readText(formData, PUBLISH_ON_CREATE) === "1"
+      ? (await publishVersion(session, result.data.questionId, 1)).ok
+      : true;
   revalidatePath("/questions");
   // redirect throws; keep it outside catches that would swallow navigation.
-  redirect(`/questions/${encodeURIComponent(result.data.questionId)}?v=1`);
+  redirect(published ? at : `${at}&publish=refused`);
 }
 
 export async function createQuestionForCardAction(

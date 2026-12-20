@@ -31,6 +31,16 @@ export function publishChangesFor(
   };
 }
 
+/** Whether a read draft matches the last publish exactly, so freezing it would repeat that version. */
+export function draftMatchesLastPublish(read: PublishChangesRead | undefined): boolean {
+  return (
+    read?.status === "read" &&
+    read.base !== null &&
+    read.draft !== null &&
+    changesSincePublish(read.base, read.draft).length === 0
+  );
+}
+
 const CHANGE_LABELS: Readonly<Record<PublishChange["change"], MessageKey>> = {
   added: "forms.publish.changes.added",
   changed: "forms.publish.changes.changed",

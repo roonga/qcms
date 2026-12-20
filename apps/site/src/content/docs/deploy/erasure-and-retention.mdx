@@ -29,15 +29,19 @@ It is idempotent: erasing an already-erased session is a no-op that returns the 
 
 ## Making a request
 
-Erasure has two doors in the app and both open the same confirmation. The first is on the response
-detail, the screen showing the answers that are about to go, so nobody erases from a list of ids.
-The second is the form's Erase screen in Operations.
+Erasure of one response has two doors in the app and both open the same confirmation. The first
+is on the response detail, the screen showing the answers that are about to go. The second is the
+form's Erase screen in Operations. A third act erases a selection: tick responses on one page of a
+form's Responses list, choose Erase responses, and type the form's identifier to confirm. That act
+erases up to 100 responses in one environment in one transaction, so every one is erased or none
+is, and writes one audit row and one tombstone for each.
 
 The confirmation is type-to-confirm: the destructive button stays disabled until the operator
 retypes the last 8 characters of the session id, which the dialog highlights, so there is no
 single-click path to it. The dialog names the environment the erasure acts in.
 
-The reason is chosen from a closed set rather than typed. The reason lands on a tombstone that
+The reason is chosen from a closed set rather than typed. The admin and the batch route take only
+that set; the single erase route still accepts any reason of up to 200 characters. The reason lands on a tombstone that
 outlives the data it describes, so a free-text box would invite a data subject's name into an audit
 record.
 
@@ -115,8 +119,9 @@ erasure moment has expired.
 **Crypto-shredding.** Launch uses plain hard delete.
 
 :::note
-There is no bulk erasure and no erasure by email or other identifier. One session per act, one
-environment per act, and the session id is the only subject key.
+There is no erasure by email or other identifier: the session id is the only subject key, and
+every act is in one environment. Bulk erasure is limited to a selection on one page of one form's
+Responses list, at most 100 responses, each still erased and recorded on its own.
 :::
 
 ## Source

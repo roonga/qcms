@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { useAppLocale } from "@/components/locale-context";
 import { stepHref } from "@/components/portal-shell";
 import { rosterOperation } from "@/app/s/[sessionId]/roster-action";
-import { viewNarrowing, NO_ROSTER_ACTION, SESSION_FIELD } from "@/lib/repeat";
+import { groupLabel, viewNarrowing, NO_ROSTER_ACTION, SESSION_FIELD } from "@/lib/repeat";
 import { missingOnStep, requiredFieldErrors, stepSummaryEntries } from "@/lib/error-summary";
 import { t } from "@/lib/i18n/en";
 import { withoutLegacyFormTitle } from "@/lib/legacy-form-title";
@@ -41,9 +41,13 @@ function authoredErrors(
  * The context carries a catalogue key and never a sentence, so a cookie from an earlier
  * build cannot put arbitrary text on the page; an unrecognised key renders nothing.
  */
-function noticeFor(key: string | undefined): string | undefined {
+function noticeFor(key: string | undefined, group: string | undefined): string | undefined {
   if (key === "step.notSaved") return t("step.notSaved");
-  if (key === "step.countOutOfRange") return t("step.countOutOfRange");
+  if (key === "step.countOutOfRange") {
+    return group === undefined
+      ? t("step.countOutOfRange")
+      : t("step.countOutOfRangeNamed", { group });
+  }
   return undefined;
 }
 
@@ -137,7 +141,7 @@ export function NativeStep({
     initial.flowState.visibleQuestions,
   );
 
-  const notice = noticeFor(context?.notice);
+  const notice = noticeFor(context?.notice, groupLabel(stepDocument, context?.noticeGroup));
 
   // The shell is `ProgressiveStep`'s, so the header outlives the swap to `StepFlow`.
   return (

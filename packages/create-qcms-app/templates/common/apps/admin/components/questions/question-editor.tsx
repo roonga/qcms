@@ -23,7 +23,7 @@ import {
   usePublishQuestionPanels,
   usePublishQuestionSave,
 } from "@/lib/questions/editor-bridge";
-import { IDLE_MUTATION, type MutationState } from "@/lib/questions/editor-state";
+import { IDLE_MUTATION, PUBLISH_ON_CREATE, type MutationState } from "@/lib/questions/editor-state";
 import {
   fieldErrorProps,
   issuesByField,
@@ -207,6 +207,7 @@ export function QuestionEditor({
         <input type="hidden" name="questionId" value={questionId} />
         <input type="hidden" name="version" value={String(version)} />
         {!isCreate && <input type="hidden" name="slug" value={slug} />}
+        {isCreate && <input type="hidden" name={PUBLISH_ON_CREATE} defaultValue="" />}
 
         {state.status === "error" && (
           // Use a focusable wrapper for refusals no panel can place; tabIndex -1 makes it a destination without

@@ -286,6 +286,12 @@ export function makeReleaseVersionHandler(
   };
 }
 
+async function freezerAddress(deps: Deps, userId: string | null): Promise<string | null> {
+  if (userId === null) return null;
+  const [account] = await findUsersByIds(deps.databases.control, [userId]);
+  return account?.email ?? null;
+}
+
 export function makeReleaseHistoryHandler(
   deps: Deps,
 ): RouteHandler<typeof releaseHistoryRoute, ApiEnv> {
@@ -394,6 +400,7 @@ export function makeReleaseReviewHandler(
                 kind: "version" as const,
                 version: source.version,
                 publishedBy: candidate?.publishedBy ?? null,
+                publishedByEmail: await freezerAddress(deps, candidate?.publishedBy ?? null),
               } as const),
         workflowRevision: workflow.revision,
         workflowSource: workflow.source,

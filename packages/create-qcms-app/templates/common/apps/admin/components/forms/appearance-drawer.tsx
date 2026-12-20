@@ -46,6 +46,7 @@ import {
   textSizeMark,
   type TextSizeEntry,
 } from "@/lib/forms/text-size";
+import { useUntilHydrated } from "@/lib/hydrated";
 import { t, type MessageKey } from "@/lib/i18n/en";
 
 import { AppearanceDerive } from "./appearance-derive";
@@ -364,12 +365,14 @@ function DrawerFoot({
   readonly canReset: boolean;
   readonly onReset: () => void;
 }) {
+  const untilHydrated = useUntilHydrated();
   return (
     <div className="qcms-adrawer__foot">
       <button
         type="button"
         className="qcms-adrawer__reset"
         data-testid="qcms-appearance-reset"
+        {...untilHydrated}
         disabled={!canReset}
         onClick={onReset}
       >
