@@ -117,7 +117,7 @@
     "@changesets/cli": "^3.0.3",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.0",
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "5.1.0",
     "chrome-launcher": "^1.2.3",
     "eslint": "^10.14.0",
