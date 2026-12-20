@@ -93,8 +93,8 @@ test.describe("side rail, scripted", () => {
     await expect(ahead.locator("> span").first()).not.toHaveCSS("border-top-color", ring);
     await expect(current).toHaveCSS("font-weight", "600");
     await expect(ahead).not.toHaveCSS("font-weight", "600");
-    await expect(current).toHaveCSS("border-top-style", "solid");
-    await expect(ahead).toHaveCSS("border-top-style", "none");
+    await expect(current).toHaveCSS("border-top-width", "1px");
+    await expect(ahead).toHaveCSS("border-top-width", "0px");
     await expect(rail(page).locator("a[data-rail-state]")).toHaveCount(0);
     await expectNoAxeViolations(page, "side rail, first step");
 
