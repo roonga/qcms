@@ -28,16 +28,59 @@ function rowFor(text: string): HTMLElement {
 }
 
 describe("assistantMarks", () => {
-  it("marks every element a step touched and lists every step that names none", () => {
+  const ROWS = [{ kind: "step", id: "stp_vehicle" }] as const;
+
+  it("marks a step whose ids match a row shown and does not list it", () => {
+    const { marked, unmarked } = assistantMarks(
+      [{ kind: "draft.step", revision: 1, touched: [{ kind: "step", id: "stp_vehicle" }] }],
+      ROWS,
+    );
+    expect([...marked]).toEqual(["step:stp_vehicle"]);
+    expect(unmarked).toEqual([]);
+  });
+
+  it("lists an edit and its Undo whose element nets to no row", () => {
+    const edit = {
+      kind: "draft.copy",
+      revision: 1,
+      touched: [{ kind: "step", id: "stp_about" }],
+    } as const;
+    const undo = {
+      kind: "draft.undo",
+      revision: 2,
+      touched: [{ kind: "step", id: "stp_about" }],
+    } as const;
+    const { marked, unmarked } = assistantMarks([edit, undo], ROWS);
+    expect(marked.size).toBe(0);
+    expect(unmarked).toEqual([edit, undo]);
+  });
+
+  it("marks the matching steps and lists the rest, ids or none", () => {
     const appearance = { kind: "draft.appearance", revision: 2, touched: [] };
     const legacy = { kind: "draft.copy", revision: 3, touched: null };
-    const { marked, unmarked } = assistantMarks([
-      { kind: "draft.step", revision: 1, touched: [{ kind: "step", id: "stp_vehicle" }] },
-      appearance,
-      legacy,
-    ]);
+    const undone = {
+      kind: "draft.undo",
+      revision: 4,
+      touched: [{ kind: "rule", id: "rul_gone" }],
+    } as const;
+    const { marked, unmarked } = assistantMarks(
+      [
+        {
+          kind: "draft.step",
+          revision: 1,
+          touched: [
+            { kind: "step", id: "stp_vehicle" },
+            { kind: "rule", id: "rul_gone" },
+          ],
+        },
+        appearance,
+        legacy,
+        undone,
+      ],
+      ROWS,
+    );
     expect([...marked]).toEqual(["step:stp_vehicle"]);
-    expect(unmarked).toEqual([appearance, legacy]);
+    expect(unmarked).toEqual([appearance, legacy, undone]);
   });
 });
 
@@ -90,6 +133,27 @@ describe("PublishChanges", () => {
         revision: "2",
       }),
     );
+  });
+
+  it("lists an edit and its Undo when the draft is back where it was published", () => {
+    render(
+      <PublishChanges
+        read={{
+          status: "read",
+          base: BASE,
+          draft: BASE,
+          steps: [
+            { kind: "draft.copy", revision: 1, touched: [{ kind: "step", id: "stp_about" }] },
+            { kind: "draft.undo", revision: 2, touched: [{ kind: "step", id: "stp_about" }] },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText(t("forms.publish.changes.none"))).toBeTruthy();
+    const steps = within(screen.getByTestId("qcms-publish-assistant-steps")).getAllByRole(
+      "listitem",
+    );
+    expect(steps.map((step) => step.dataset["kind"])).toEqual(["draft.copy", "draft.undo"]);
   });
 
   it("reads the mark apart from the row's label", () => {

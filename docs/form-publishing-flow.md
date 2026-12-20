@@ -72,8 +72,8 @@ audit.
 - The agent's draft edits take no card each. Entered from the builder, or for a draft the
   assistant has changed, the wizard shows every change since the last publish, by anyone,
   and marks **Assistant** each row whose element the assistant changed, from the element ids
-  its audit rows record. A step that names no such element, an appearance edit or one recorded
-  before migration 0021, is listed beside the comparison instead.
+  its audit rows record. A step that marks no row shown, an appearance edit, an undone edit or
+  one recorded before migration 0021, is listed beside the comparison instead.
 
 After a release, the Operations table is where a released form is operated, and it is the
 only place those screens live. Its environment is the Operations group's own environment menu, and

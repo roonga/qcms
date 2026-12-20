@@ -76,17 +76,20 @@ function changeKey(change: Pick<PublishChange, "kind" | "id">): string {
   return `${change.kind}:${change.id}`;
 }
 
-/** The comparison rows to mark, and the steps that name no element a row could carry. */
-export function assistantMarks(steps: readonly PublishStep[]): {
+/** The comparison rows to mark, and the steps that mark none of the rows shown. */
+export function assistantMarks(
+  steps: readonly PublishStep[],
+  rows: readonly Pick<PublishChange, "kind" | "id">[],
+): {
   readonly marked: ReadonlySet<string>;
   readonly unmarked: readonly PublishStep[];
 } {
-  const marked = new Set(
-    steps.flatMap((step) => (step.touched ?? []).map((element) => changeKey(element))),
-  );
+  const shown = new Set(rows.map((row) => changeKey(row)));
+  const keysOf = (step: PublishStep) =>
+    (step.touched ?? []).map((element) => changeKey(element)).filter((key) => shown.has(key));
   return {
-    marked,
-    unmarked: steps.filter((step) => step.touched === null || step.touched.length === 0),
+    marked: new Set(steps.flatMap(keysOf)),
+    unmarked: steps.filter((step) => keysOf(step).length === 0),
   };
 }
 
@@ -103,8 +106,8 @@ export function PublishChanges({ read }: { readonly read: PublishChangesRead }) 
     );
   }
   const changes = read.draft === null ? [] : changesSincePublish(read.base, read.draft);
-  const { marked, unmarked } = assistantMarks(read.steps);
-  const anyMarked = changes.some((change) => marked.has(changeKey(change)));
+  const { marked, unmarked } = assistantMarks(read.steps, changes);
+  const anyMarked = marked.size > 0;
   return (
     <section
       className="flex flex-col gap-2"
