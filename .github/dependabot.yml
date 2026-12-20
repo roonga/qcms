@@ -34,8 +34,8 @@ updates:
           - "@better-auth/*"
           - "@codemirror/*"
     ignore:
-      # Keep type declarations aligned with the supported runtime floor.
-      # Re-enable major updates when that floor moves.
+      # Keep type declarations on the supported runtime floor (Node 26, engines.node >=26).
+      # Move the range by hand with the floor; a newer major would type APIs the floor lacks.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       # All versions ignored: the 3.x line needs @opentelemetry/api 1.10 and @vercel/otel 2.3 still peers on the 2.x SDK; issue #1255.
