@@ -72,9 +72,8 @@ export function agentStepSite(c: Context<ApiEnv>): AgentStepSite | undefined {
 /**
  * Appends one step row, or nothing for a request with no verified proposal. `detail` is
  * the step's non-content detail: a version number, an environment name, a count or a role
- * name. It is the record a later step's reference is checked against, so it must be the
- * value that step would resolve. Never an answer value, a secret or `LocalizedText`.
- * `touched` is the element ids a draft-changing step changed, never their content.
+ * name, and the value a later step's reference resolves. `touched` is the element ids a
+ * draft-changing step changed. Neither ever carries an answer, a secret or `LocalizedText`.
  */
 export async function writeAgentStep(
   exec: Executor,
