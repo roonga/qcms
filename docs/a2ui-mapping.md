@@ -122,6 +122,11 @@ Each step compiles to one A2UI document:
   brand name, so a title repeated inside the first step gave the page two names for
   itself. Generations `v1` to `v5` pin the earlier mapping, where the first step opened
   with `Text(as: "h1", size: "2xl", weight: "bold")`, and are served unchanged (ADR-18).
+  The API still serves them as stored; the portal omits that leading form-title heading
+  of a pre-`v6` version when it renders (`apps/portal/lib/legacy-form-title.ts`, ADR note
+  for #1571 in `docs/adr/portal.md`), and the admin's stored version view lowers headings
+  by one only when the document still contains an `h1`
+  (`apps/admin/components/forms/version-view.tsx`).
   **The size and weight are part of the mapping, not a renderer default** (issue #186,
   generation `v3`). The vendored `Text` defaults to `size: "md"`, `weight: "normal"`,
   which is the body treatment, so a document that named only `as` produced headings
