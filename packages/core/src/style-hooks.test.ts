@@ -188,9 +188,9 @@ describe("the hook registry", () => {
       return [type.min, type.max];
     };
     expect(range("label-size")[0]).toBe(1);
-    expect(range("hint-size")[0]).toBe(0.875);
-    expect(range("step-title-letter-spacing")[0]).toBe(0.12);
-    expect(range("header-brand-letter-spacing")[0]).toBe(0.12);
+    expect(range("hint-size")).toEqual([0.875, 1.25]);
+    expect(range("step-title-letter-spacing")).toEqual([0.12, 0.3]);
+    expect(range("header-brand-letter-spacing")).toEqual([0.12, 0.3]);
     expect(range("control-height")[0]).toBe(24);
     expect(range("focus-ring-width")[0]).toBe(2);
     expect(range("motion-duration")[1]).toBe(300);

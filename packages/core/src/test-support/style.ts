@@ -53,7 +53,7 @@ export function shippedAppearances(): {
   );
 }
 
-const DECLARATION = /^\s*(--[a-zA-Z0-9-]+)\s*:\s*([^;]*);\s*$/u;
+const DECLARATION = /^(--[\w-]+):([^;]*);$/u;
 
 function sectionOpening(media: string | null, selector: string): StyleSection | undefined {
   return STYLE_SECTIONS.find((section) => {
@@ -85,12 +85,12 @@ export function readTemplate(text: string): StyleDeclaration[] {
       section = undefined;
       return;
     }
-    const match = DECLARATION.exec(line);
+    const match = DECLARATION.exec(trimmed);
     if (match === null || section === undefined) return;
     declarations.push({
       section,
       property: match[1] ?? "",
-      value: match[2] ?? "",
+      value: (match[2] ?? "").trim(),
       line: index + 1,
       column: line.indexOf("--") + 1,
     });

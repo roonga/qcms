@@ -4,6 +4,7 @@ import {
   CORNER_RADII,
   isLiveStyleHook,
   STYLE_HOOK_GROUPS,
+  STYLE_HOOK_PREFIX,
   STYLE_HOOKS,
   type StyleHook,
   type StyleSection,
@@ -24,6 +25,14 @@ function code(text: string): string {
   return `\`${text}\``;
 }
 
+function amount(value: number, unit: string): string {
+  return code(String(value) + unit);
+}
+
+function hookCode(name: string): string {
+  return code(STYLE_HOOK_PREFIX + name);
+}
+
 function typeText(entry: StyleHook): string {
   const type = entry.type;
   switch (type.kind) {
@@ -31,7 +40,7 @@ function typeText(entry: StyleHook): string {
       return "colour, 6-digit hex";
     case "length":
     case "time":
-      return `${type.kind}, ${code(`${String(type.min)}${type.unit}`)} to ${code(`${String(type.max)}${type.unit}`)}`;
+      return `${type.kind}, ${amount(type.min, type.unit)} to ${amount(type.max, type.unit)}`;
     case "number":
       return `${type.integer ? "whole number" : "number"}, ${code(String(type.min))} to ${code(String(type.max))}`;
     case "keyword":
@@ -60,7 +69,7 @@ function defaultText(entry: StyleHook): string {
         ? `Theme ${code(fallback.token)}`
         : `Theme ${code(fallback.token)} beside a brand name, ${code(fallback.alone)} alone`;
     case "hook":
-      return `as ${code(`--qcms-${fallback.hook}`)}`;
+      return `as ${hookCode(fallback.hook)}`;
     case "density": {
       const wide =
         fallback.wide === undefined ? "" : `; from 40rem ${fallback.wide.map(code).join(", ")}`;
@@ -110,7 +119,7 @@ export function renderStyleHookReference(): string {
   return STYLE_HOOK_GROUPS.map((group) => {
     const rows = STYLE_HOOKS.filter((entry) => entry.group === group && isLiveStyleHook(entry)).map(
       (entry) =>
-        `| ${code(`--qcms-${entry.name}`)} | ${entry.description} | ${typeText(entry)} | ${sectionsText(entry)} | ${defaultText(entry)} | ${checkText(entry)} |`,
+        `| ${hookCode(entry.name)} | ${entry.description} | ${typeText(entry)} | ${sectionsText(entry)} | ${defaultText(entry)} | ${checkText(entry)} |`,
     );
     return [
       `## ${group}`,

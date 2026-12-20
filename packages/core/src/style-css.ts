@@ -142,7 +142,11 @@ export function generateStyleCss(data: StyleData, target: StyleTarget): string {
   return blocks.map(renderBlock).join("\n");
 }
 
-const OUTPUT_VALUE = /^(?:#[0-9a-f]{6}|\d+(?:\.\d+)?(?:px|rem|em|ms)?|[a-z]+(?:-[a-z]+)*)$/u;
+const OUTPUT_VALUES = [
+  /^#[0-9a-f]{6}$/u,
+  /^\d+(?:\.\d+)?(?:px|rem|em|ms)?$/u,
+  /^[a-z]+(?:-[a-z]+)*$/u,
+];
 const KEYWORD_OUTPUTS = new Set(
   STYLE_HOOKS.flatMap((entry) =>
     entry.type.kind === "keyword" ? Object.values(entry.type.output ?? {}) : [],
@@ -156,7 +160,10 @@ function declarationMatches(line: string): boolean {
   const output = match?.[2];
   if (name === undefined || output === undefined) return false;
   const entry = styleHookByName(name);
-  return entry !== undefined && (OUTPUT_VALUE.test(output) || KEYWORD_OUTPUTS.has(output));
+  return (
+    entry !== undefined &&
+    (OUTPUT_VALUES.some((pattern) => pattern.test(output)) || KEYWORD_OUTPUTS.has(output))
+  );
 }
 
 /**
