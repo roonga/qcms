@@ -2701,6 +2701,25 @@ exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/boolea
 ]
 `;
 
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_amounts and matches its accessibility tree 1`] = `[]`;
+
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_contact and matches its accessibility tree 1`] = `[]`;
+
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_dates and matches its accessibility tree 1`] = `[]`;
+
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_trips and matches its accessibility tree 1`] = `
+[
+  {
+    "name": "Trips",
+    "role": "heading2",
+  },
+  {
+    "name": "Trips",
+    "role": "heading3",
+  },
+]
+`;
+
 exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/consent/stp_agreements and matches its accessibility tree 1`] = `
 [
   {
