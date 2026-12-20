@@ -51,8 +51,10 @@ import {
   createForm,
   environmentStatesByForm,
   deleteDraft,
+  findUsersByIds,
   getAppearanceLogo,
   getDraft,
+  insertDraftIfAbsent,
   getForm,
   getFormVersion,
   getLatestPublishedVersion,
@@ -64,6 +66,7 @@ import {
   listFormVersions,
   listFormReleases,
   listQuestionVersions,
+  lockForm,
   getFormEnvironmentState,
   type FormEnvironmentState,
   type QuestionStatus,
@@ -251,6 +254,13 @@ const fail = {
       "This workspace's appearance is locked, so a save may not change a form's " +
         "appearance. A Workspace administrator or a Site administrator can clear the lock.",
     ),
+  startNotAgentAct: (): ApiError =>
+    new ApiError(
+      "DRAFT_START_NOT_AGENT_ACT",
+      422,
+      "A draft start (ifNoDraft) may not carry an assistant proposal, edit or adopt token. " +
+        "Start the draft without one, then make the change.",
+    ),
   /**
    * SEC-17: the proposal digest binds the form id and the definition only, so an
    * appearance on a tokened save was never on the card the person confirmed.
@@ -318,6 +328,18 @@ export async function storeDraftDefinition(
 
   const settled = appearance === undefined ? await currentAppearance(exec, formId) : appearance;
   return upsertDraft(exec, { formId, definition, agentAssisted, appearance: settled });
+}
+
+/** A start: opens the draft only where none is open, and otherwise keeps the open one untouched. */
+async function startDraftDefinition(
+  exec: Executor,
+  formId: FormId,
+  definition: FormDefinition,
+  appearance: Appearance | null | undefined,
+): Promise<{ readonly row: FormDraftRow; readonly kept: boolean }> {
+  if (definition.formId !== formId) throw fail.idMismatch();
+  const settled = appearance === undefined ? await currentAppearance(exec, formId) : appearance;
+  return insertDraftIfAbsent(exec, { formId, definition, appearance: settled });
 }
 
 /**
@@ -778,6 +800,10 @@ export function makeGetFormHandler(deps: Deps): RouteHandler<typeof getFormRoute
     const versions = await listFormVersions(deps.databases.control, formId);
     const openDraft = await getDraft(deps.databases.control, formId);
     const workspace = await getWorkspace(deps.databases.control, form.workspaceId);
+    const freezers = await findUsersByIds(deps.databases.control, [
+      ...new Set(versions.flatMap((v) => (v.publishedBy === null ? [] : [v.publishedBy]))),
+    ]);
+    const freezerAddresses = new Map(freezers.map((account) => [account.userId, account.email]));
     const environmentState = await getFormEnvironmentState(
       deps.databases.control,
       formId,
@@ -863,6 +889,8 @@ export function makeGetFormHandler(deps: Deps): RouteHandler<typeof getFormRoute
           a2uiSpecVersion: v.a2uiSpecVersion,
           semanticsVersion: v.semanticsVersion,
           publishedBy: v.publishedBy,
+          publishedByEmail:
+            v.publishedBy === null ? null : (freezerAddresses.get(v.publishedBy) ?? null),
         })),
         settings: {
           challengeRequired: form.challengeRequired,
@@ -921,6 +949,14 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
     const site = agentStepSite(c);
 
     if (site !== undefined && body.appearance !== undefined) throw fail.appearanceNotProposed();
+    if (
+      body.ifNoDraft === true &&
+      (site !== undefined ||
+        c.get("agentEdit") !== undefined ||
+        (c.req.header(ADOPT_HEADER) ?? "") !== "")
+    ) {
+      throw fail.startNotAgentAct();
+    }
 
     const form = await getForm(deps.databases.control, formId);
     if (form === undefined) throw fail.formNotFound();
@@ -954,6 +990,10 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
           throw fail.appearanceLocked();
         }
       }
+      if (body.ifNoDraft === true) {
+        const started = await startDraftDefinition(tx, formId, definition, appearance);
+        return { row: started.row, undoToken: undefined, kept: started.kept };
+      }
       if (adopt !== undefined) await admitAgentAdopt(tx, adopt);
       const row = await storeDraftDefinition(
         tx,
@@ -972,13 +1012,14 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
               now: deps.clock.now(),
               undoTtlMs: deps.config.adminSession.maxAgeMs,
             }).catch(logged);
-      return { row, undoToken };
+      return { row, undoToken, kept: false };
     });
-    const { issues, warnings } = await validateDraft(deps, definition);
+    const stored = saved.kept ? requireDefinition(saved.row.definition) : definition;
+    const { issues, warnings } = await validateDraft(deps, stored);
 
     return c.json(
       {
-        draft: definition,
+        draft: stored,
         issues,
         warnings: [...warnings],
         agentAssisted: saved.row.agentAssisted,
@@ -1840,6 +1881,7 @@ export function makePublishAndReleaseFormHandler(
     const frozen = await freezeDraft(deps, formId);
 
     const result = await deps.databases.control.transaction(async (tx) => {
+      await lockForm(tx, formId);
       const version = await writeVersion(tx, formId, frozen, now, principal.userId);
       const release = await recordRelease(tx, {
         formId,

@@ -31,6 +31,8 @@ export interface SubmitRefusal {
   readonly viewOffset?: number;
   /** An instance count is the one refusal with no field to report against (ADR-42). */
   readonly countRefused: boolean;
+  /** The group the first count refusal names, when the API sent one. */
+  readonly countGroupId?: string;
 }
 
 const NOTHING: SubmitRefusal = Object.freeze({
@@ -93,6 +95,7 @@ export function readSubmitRefusal(details: unknown): SubmitRefusal {
   const missing: string[] = [];
   let place: { stepId: string; viewOffset?: number } | undefined;
   let countRefused = false;
+  let countGroupId: string | undefined;
 
   for (const entry of entries) {
     // The first routable refusal wins, which is the earliest in document order,
@@ -101,6 +104,7 @@ export function readSubmitRefusal(details: unknown): SubmitRefusal {
     const field = fieldKeyOf(entry);
     if (entry.code === "REPEAT_COUNT_OUT_OF_RANGE") {
       countRefused = true;
+      if (typeof entry.groupId === "string" && entry.groupId !== "") countGroupId ??= entry.groupId;
     } else if (field !== undefined && entry.code === "INVALID_ANSWER") {
       invalid.push({ field, ...firstNested(entry) });
     } else if (field !== undefined && entry.code === "MISSING_REQUIRED") {
@@ -110,7 +114,14 @@ export function readSubmitRefusal(details: unknown): SubmitRefusal {
     // adds - is refused with nothing this build knows how to show.
   }
 
-  return { refused: true, invalid, missing, ...place, countRefused };
+  return {
+    refused: true,
+    invalid,
+    missing,
+    ...place,
+    countRefused,
+    ...(countGroupId === undefined ? {} : { countGroupId }),
+  };
 }
 
 /**

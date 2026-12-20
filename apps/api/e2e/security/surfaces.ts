@@ -840,6 +840,15 @@ export const SURFACES: readonly Surface[] = [
     anonymousReachable: false,
   },
   {
+    name: "POST /admin/forms/{id}/responses/erase-batch",
+    row: "erasure",
+    group: "admin",
+    method: "POST",
+    path: (ctx) => `/admin/forms/${ctx.formId}/responses/erase-batch`,
+    body: { sessionIds: ["ses_000000000000000000000000000a"], reason: "probe" },
+    anonymousReachable: false,
+  },
+  {
     name: "GET /admin/forms/{id}/responses/{sessionId}/erasure-scope",
     row: "erasure",
     group: "admin",
@@ -847,6 +856,14 @@ export const SURFACES: readonly Surface[] = [
     path: (ctx) => `/admin/forms/${ctx.formId}/responses/${ctx.sessionId}/erasure-scope`,
     anonymousReachable: false,
     readControl: true,
+  },
+  {
+    name: "GET /admin/forms/{id}/responses/{sessionId}/tombstone",
+    row: "responses-read",
+    group: "admin",
+    method: "GET",
+    path: (ctx) => `/admin/forms/${ctx.formId}/responses/${ctx.sessionId}/tombstone`,
+    anonymousReachable: false,
   },
   {
     name: "GET /admin/erasures",

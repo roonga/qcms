@@ -24,6 +24,7 @@ import {
   CreateFormBody,
   CreatedFormResponse,
   DraftBody,
+  PutDraftBody,
   FormDetailResponse,
   FormIdParam,
   FormSettingsResponse,
@@ -129,7 +130,7 @@ export const putDraftRoute = createRoute({
   request: {
     params: FormIdParam,
     headers: DraftAgentHeaders,
-    body: jsonBody(DraftBody),
+    body: jsonBody(PutDraftBody),
   },
   responses: {
     200: {

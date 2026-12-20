@@ -28,6 +28,10 @@ export const messages = {
   // The one word for a step a rule hides, everywhere it appears.
   "rail.notNeeded": "Not needed",
   "rail.toggle": "All steps",
+  "rail.hide": "Hide steps",
+  "rail.show": "Show steps",
+  // The collapsed rail's count, beside the full "Step N of M" read to assistive technology.
+  "rail.compact": "{current}/{total}",
 
   "home.body": "Open your questionnaire from the link you were sent.",
 
@@ -69,6 +73,8 @@ export const messages = {
   // refused and why.
   "repeat.countOutOfRange":
     "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
+  "repeat.countOutOfRangeNamed":
+    "Not enough entries in {group} to submit. Add the entries it needs and try again.",
   "repeat.added": "{label} added.",
   // A group that paginates its step puts the new entry on a page of its own, which the
   // press cannot show without moving the respondent, so it says where it is instead.
@@ -93,6 +99,8 @@ export const messages = {
   // at a step that still holds everything they typed and has no other way to tell.
   "step.countOutOfRange":
     "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
+  "step.countOutOfRangeNamed":
+    "Not enough entries in {group} to submit. Add the entries it needs and try again.",
   "step.notSaved":
     "We could not save your answers just now. Nothing was saved, and everything you typed is still here. Please press Continue again.",
   "flow.submitReady": "You have answered everything. Submit your responses when you are ready.",

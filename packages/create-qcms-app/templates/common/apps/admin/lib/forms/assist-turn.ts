@@ -51,6 +51,7 @@ export const TOOL_STEP_LABELS: Readonly<Record<string, MessageKey>> = {
   list_links: "forms.assist.step.list_links",
   list_webhooks: "forms.assist.step.list_webhooks",
   list_erasures: "forms.assist.step.list_erasures",
+  read_tombstone: "forms.assist.step.read_tombstone",
   list_workspaces: "forms.assist.step.list_workspaces",
   read_workspace: "forms.assist.step.read_workspace",
   question_recipes: "forms.assist.step.question_recipes",

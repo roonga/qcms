@@ -6,6 +6,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { waitForHydration } from "./support/hydration.js";
 import {
   addOption,
   boundDateGroup,
@@ -98,6 +99,26 @@ test("the whole lifecycle works for the boolean and choice types", async ({ page
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await walkLifecycle(page, TYPES.slice(4));
+});
+
+test("Create and publish freezes version 1 in one act, after a confirmation (issue #1405)", async ({
+  page,
+}) => {
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.goto("/questions/new");
+  await fillStable(field(page, t("questions.create.slug")), slugFor("publish-on-create"));
+  await chooseType(page, "shortText");
+  await fillStable(field(page, t("questions.editor.label")), draftLabel("shortText"));
+  await waitForHydration(page);
+  await page.getByRole("button", { name: t("questions.create.publish") }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(t("questions.create.publishTitle"));
+  await Promise.all([
+    page.waitForURL(/\/questions\/q_/),
+    dialog.getByRole("button", { name: t("questions.create.publishConfirm"), exact: true }).click(),
+  ]);
+  await expect(page.getByRole("link", { name: /Version 1/ })).toContainText("Published");
+  await expect(page.getByText(t("questions.create.publishRefused"))).toHaveCount(0);
 });
 
 test("option ids survive a relabel and a reorder (exit criterion 2)", async ({ page }) => {

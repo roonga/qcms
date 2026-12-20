@@ -11,6 +11,7 @@ type ActionDouble = (...args: readonly unknown[]) => Promise<unknown>;
 
 const reviewReleaseAction = vi.fn<ActionDouble>();
 const confirmPublishAction = vi.fn<ActionDouble>();
+const createFormForCardAction = vi.fn<ActionDouble>();
 const accept = vi.fn<(...args: readonly unknown[]) => void>();
 
 type AcceptSettled = { saved: true } | { saved: false; message: string };
@@ -21,7 +22,8 @@ vi.mock("@/app/(shell)/forms/actions", () => ({
     confirmPublishAction(...args),
   reviewReleaseAction: (...args: readonly unknown[]): Promise<unknown> =>
     reviewReleaseAction(...args),
-  createFormForCardAction: vi.fn(),
+  createFormForCardAction: (...args: readonly unknown[]): Promise<unknown> =>
+    createFormForCardAction(...args),
   mintLinksAction: vi.fn(),
   revokeLinkAction: vi.fn(),
   setFormStatusAction: vi.fn(),
@@ -311,5 +313,41 @@ describe("a form.release step", () => {
 
     expect(card.steps[0]?.state).toBe("failed");
     expect(confirmPublishAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("a form.create step", () => {
+  const CREATE: AgentPlanStep = {
+    kind: "form.create",
+    screen: "/forms",
+    args: { slug: "depot-check", defaultLocale: "en", title: "Depot check" },
+    environment: "test",
+    handOff: false,
+    local: false,
+    card: { titleKey: "agent.card.form.create.title", consequenceKeys: [] },
+    resultAllowlist: ["formId", "slug"],
+  };
+
+  it("creates the form under the title the card named (issue #1320)", async () => {
+    createFormForCardAction.mockResolvedValue({
+      status: "created",
+      formId: "frm_depot_check",
+      slug: "depot-check",
+    });
+    const plan: AgentProposal = { ...PLAN, proposalId: "prp_create", steps: [CREATE] };
+
+    const card = await runPlan({
+      proposal: plan,
+      card: startRun(initialCard(plan)),
+      runStep: runStepAction,
+      now: () => NOW,
+      windowLeftMs: () => WINDOW_LEFT,
+    });
+
+    expect(card.state).toBe("done");
+    expect(createFormForCardAction).toHaveBeenCalledWith(
+      { slug: "depot-check", defaultLocale: "en", title: "Depot check" },
+      { agentProposal: "tok", step: 0 },
+    );
   });
 });

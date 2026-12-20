@@ -117,12 +117,15 @@ vi.mock("@/lib/server/step-form", async () => await import("./step-form"));
 vi.mock("@/lib/server/appearance-form", async () => await import("./appearance-form"));
 vi.mock("@/lib/server/theme", async () => await import("./theme"));
 vi.mock("@/lib/appearance", async () => await import("../appearance"));
+vi.mock("@/lib/rail", async () => await import("../rail"));
+vi.mock("@/lib/server/preference-post", async () => await import("./preference-post"));
 vi.mock("@/lib/i18n/en", async () => await import("../i18n/en"));
 vi.mock("@/lib/repeat", async () => await import("../repeat"));
 vi.mock("@/lib/validation-message", async () => await import("../validation-message"));
 
 const { isSameOriginPost } = await import("./route-helpers");
 const appearanceRoute = await import("../../app/appearance/route");
+const railRoute = await import("../../app/appearance/rail/route");
 const startRoute = await import("../../app/f/[formSlug]/start/route");
 const startAgainRoute = await import("../../app/l/[token]/start-again/route");
 const answersRoute = await import("../../app/s/[sessionId]/answers/route");
@@ -236,6 +239,22 @@ const ROUTES: readonly GuardedRoute[] = [
       expect(response.headers.getSetCookie()).toEqual([]);
     },
     logged: { beltRoute: "/appearance", beltOutcome: "redirect-to-root" },
+  },
+  {
+    path: "app/appearance/rail/route.ts",
+    post: (headers) => {
+      const form = new FormData();
+      form.set("rail", "hidden");
+      form.set("returnTo", "/s/ses_1");
+      return railRoute.POST(formPost(`${PORTAL_BASE}/appearance/rail`, headers, form));
+    },
+    acted: (response) => response.headers.getSetCookie().length > 0,
+    assertRefusal: (response) => {
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/`);
+      expect(response.headers.getSetCookie()).toEqual([]);
+    },
+    logged: { beltRoute: "/appearance/rail", beltOutcome: "redirect-to-root" },
   },
   {
     path: "app/f/[formSlug]/start/route.ts",
@@ -381,6 +400,38 @@ describe("app/appearance/route.ts does not emit a Location off this origin", () 
     for (const candidate of ["/s/ses_1", "/..//evil.example", "", "//evil.example@x"]) {
       const location = (await apply(candidate)).headers.get("location") ?? "";
       expect(new URL(location).origin, candidate).toBe(PORTAL_BASE);
+    }
+  });
+});
+
+describe("app/appearance/rail/route.ts", () => {
+  const ADMITTED = { "sec-fetch-site": "same-origin" };
+
+  function choose(rail: string, returnTo: string): Promise<Response> {
+    const form = new FormData();
+    form.set("rail", rail);
+    form.set("returnTo", returnTo);
+    return railRoute.POST(formPost(`${PORTAL_BASE}/appearance/rail`, ADMITTED, form));
+  }
+
+  it("writes the choice and returns to the page it came from", async () => {
+    const response = await choose("hidden", "/env/test/s/ses_1?step=3");
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/env/test/s/ses_1?step=3`);
+    const [cookie] = response.headers.getSetCookie();
+    expect(cookie).toMatch(/^qcms-rail=hidden; Path=\/; Max-Age=\d+; SameSite=Lax/);
+  });
+
+  it("writes nothing for a value that is not one of the two", async () => {
+    const response = await choose("sideways", "/s/ses_1");
+    expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/s/ses_1`);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("never returns to a post-only route", async () => {
+    for (const target of ["/appearance/rail", "/appearance"]) {
+      const response = await choose("shown", target);
+      expect(response.headers.get("location"), target).toBe(`${PORTAL_BASE}/`);
     }
   });
 });

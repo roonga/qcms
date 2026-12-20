@@ -10,8 +10,14 @@
 @source "../lib";
 @source "../node_modules/@roonga/qcms-ui/src";
 
+/* The side rail's collapse, stamped on `<html>` by the layout from the `qcms-rail` cookie. */
+@custom-variant rail-hidden (&:where([data-rail="hidden"] *));
+
 html {
   color-scheme: light dark;
+  /* Capped by the viewport, so the step keeps most of the width at the largest text size. */
+  --qcms-rail-w: min(18rem, 32vw);
+  --qcms-rail-strip-w: 4rem;
 }
 :root.light {
   color-scheme: light;

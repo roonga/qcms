@@ -28,6 +28,7 @@ import {
   schema,
   setMemberRole,
   setRequireSecondApprover,
+  findUsersByIds,
 } from "@roonga/qcms-db";
 import type { Executor } from "@roonga/qcms-db";
 import {
@@ -2220,5 +2221,41 @@ describe("idempotency and result lookup", () => {
     expect(
       (await call(testAuthor.token, "GET", `/forms/${formId}/release-batches/${key}`)).status,
     ).toBe(404);
+  });
+});
+
+describe("the freezer is named by address, as releasers are", () => {
+  it("names the account that froze a version on the form read and on the review", async () => {
+    const freezer = await persona("bFreezer", [{ roles: ["forms.editor"], environments: [] }]);
+    const formId = await seedForm(1, { publishedBy: freezer.userId });
+    const [account] = await findUsersByIds(control, [freezer.userId]);
+
+    const detail = await call(prodAuthor.token, "GET", `/forms/${formId}`);
+    expect(detail.status).toBe(200);
+    const versions = detail.body.versions as { publishedBy: string; publishedByEmail: string }[];
+    expect(versions[0]).toMatchObject({
+      publishedBy: freezer.userId,
+      publishedByEmail: account?.email,
+    });
+
+    const review = await call(prodAuthor.token, "POST", `/forms/${formId}/release-review`, {
+      source: { kind: "version", version: 1 },
+    });
+    expect(review.status).toBe(200);
+    expect(review.body.source).toMatchObject({ publishedByEmail: account?.email });
+  });
+
+  it("gives a caller who cannot read the form no address", async () => {
+    const formId = await seedForm(1, { publishedBy: testAuthor.userId });
+    const [account] = await findUsersByIds(control, [testAuthor.userId]);
+
+    for (const [method, path, body] of [
+      ["GET", `/forms/${formId}`, undefined],
+      ["POST", `/forms/${formId}/release-review`, { source: { kind: "version", version: 1 } }],
+    ] as const) {
+      const refused = await call(otherWorkspaceEditor.token, method, path, body);
+      expect(refused.status, `${method} ${path}`).toBeGreaterThanOrEqual(400);
+      expect(JSON.stringify(refused.body)).not.toContain(account?.email ?? "@");
+    }
   });
 });

@@ -421,6 +421,7 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
       if (
         row.path.endsWith("/unflag") ||
         row.path.endsWith("/erasure-scope") ||
+        row.path.endsWith("/tombstone") ||
         row.path === "/admin/erasures"
       ) {
         expect(row.audit, `${row.method} ${row.path}`).toBeUndefined();

@@ -86,6 +86,7 @@ describe("the agent tool registry", () => {
       "question_recipes",
       "read_form",
       "read_question",
+      "read_tombstone",
       "read_workspace",
       "search_forms",
       "search_question_library",

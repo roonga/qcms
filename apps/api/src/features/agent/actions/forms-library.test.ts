@@ -41,12 +41,20 @@ describe("form.create", () => {
       (createForm.args as unknown as { shape: Record<string, unknown> }).shape,
     );
     expect(members).not.toContain("formId");
-    expect(members).not.toContain("title");
+  });
+
+  it("takes the title the person named, and none at all (issue #1320)", () => {
+    expect(createForm.args.safeParse({ slug: "x", defaultLocale: "en", title: "X" }).success).toBe(
+      true,
+    );
+    expect(createForm.args.safeParse({ slug: "x", defaultLocale: "en", title: "" }).success).toBe(
+      false,
+    );
   });
 
   it("refuses an argument set with an unknown member or a missing locale", () => {
     expect(createForm.args.safeParse({ slug: "x" }).success).toBe(false);
-    expect(createForm.args.safeParse({ slug: "x", defaultLocale: "en", title: "X" }).success).toBe(
+    expect(createForm.args.safeParse({ slug: "x", defaultLocale: "en", name: "X" }).success).toBe(
       false,
     );
     expect(createForm.args.safeParse({ slug: "x", defaultLocale: "en" }).success).toBe(true);

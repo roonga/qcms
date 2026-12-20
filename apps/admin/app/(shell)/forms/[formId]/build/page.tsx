@@ -103,7 +103,10 @@ export default async function FormBuildPage({
       }}
       {...(form.draftSource === "open"
         ? {}
-        : { startDraft: startBuildDraftAction.bind(null, form.formId) })}
+        : {
+            startDraft: startBuildDraftAction.bind(null, form.formId),
+            shownVersion: form.draftSource === "seeded" ? form.versions[0]?.version : undefined,
+          })}
     />
   );
 }

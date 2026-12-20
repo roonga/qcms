@@ -14,7 +14,7 @@
 
 ### ADR-28 - Explicit portal navigation
 
-**Status:** implemented; amended 2026-08-31 (issue #725) and 2026-09-29 (the cursor indexes step views, built by task 076); amended 2026-10-21 (browser history, issue #1081); amended 2026-11-08 (the step rail, decided, not built).
+**Status:** implemented; amended 2026-08-31 (issue #725) and 2026-09-29 (the cursor indexes step views, built by task 076); amended 2026-10-21 (browser history, issue #1081); amended 2026-11-08 (the step rail, decided, not built); amended 2026-12-20 (the rail's own scroll and its collapse, issue #1586).
 
 **Decision.** Continue advances only after current-step validation, Back returns to the previous visible step and is hidden on the first step, and Submit appears only on the last visible step. Answering never changes the rendered step by itself.
 
@@ -56,6 +56,15 @@ Nothing else in this decision moves. Continue advances one **view**, Back return
 - A browser move the flow refuses (the gate refuses, a save is owed, or the read fails) is undone (Code Owner, 2026-12-19, PR #1566 review): a refused Forward goes back to the entry it left and a refused Back goes forward to it. The stack keeps one entry per view reached, no press is dead, and the same press works once the step is fixed. The undo lands on the entry naming the view on screen, so it runs no check and no request. This replaces the issue's relabelling (`replaceState`) of a refused entry.
 - On load, an address whose `?step` names a view other than the one served is replaced with the served view's, so the address never names a view that is not shown.
 - The no-JS path is unchanged: each step is already its own document.
+
+**Amendment - the rail scrolls in its own box and collapses (Code Owner, 2026-12-20, issue #1586). Built.** A form with many steps ran the side rail far past the screen, and the rail always took its full width beside the step.
+
+- At the wide layout the rail is a column on the page's start edge. It stays in view once the header has scrolled away (the header itself is not pinned) and scrolls in its own box under a head holding its name, the step count and the collapse control. The current step is brought into view inside that box on load and on every step change, and the page does not move. The rail adds no height of its own to the page, so a step that fits the screen leaves nothing to scroll and the list alone reaches its last row. The server render makes a list with no link in it a tab stop (`tabindex="0"`), so the long list stays reachable without scripting; once scripted, the list keeps that stop only while it overflows with no link in it. It draws a thin scrollbar in the theme's border colour.
+- Collapsed, the rail is a narrow strip holding the expand control and a compact count; everything else in it leaves the tab order and the accessibility tree. The step stays centred in the space left.
+- The choice is a presentation cookie, `qcms-rail`, holding only `shown` or `hidden` and written with the appearance cookies' attributes. The layout reads it onto `<html>`, so the server render already matches. Scripted, the toggle sets the attribute and the cookie at once; without scripting it is a form post to `/appearance/rail` that returns to the page through `returnTo`, with the environment prefix, and the origin belt covers it like every state-changing route (SEC-9).
+- Below the breakpoint the fold stays a native disclosure, and its list is capped and scrolls in its own box without carrying a swipe on into the page.
+- The form builder's preview copies the expanded rail and the fold, without the collapse or the column that stays in view.
+- Nothing about navigation moves: completed steps link, nothing else does, the rail names no question, a hidden step stays listed as "Not needed", and the API refuses a forward jump.
 
 ### ADR-30 - Portal theming
 

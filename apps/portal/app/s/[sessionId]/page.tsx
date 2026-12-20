@@ -31,7 +31,7 @@ type StepRead =
 const LOST: Message = { tone: "error", title: "session.lost.title", body: "session.lost.body" };
 const RECOVERY: Message = { tone: "neutral", title: "recovery.title", body: "recovery.body" };
 
-/** A rail link's cursor (ADR-28); anything that is not one serves the first incomplete step. */
+/** A view's cursor (ADR-28); anything that is not one serves the first incomplete step. */
 function cursorOf(raw: string | string[] | undefined): number | undefined {
   if (typeof raw !== "string" || !/^\d{1,6}$/.test(raw)) return undefined;
   return Number(raw);

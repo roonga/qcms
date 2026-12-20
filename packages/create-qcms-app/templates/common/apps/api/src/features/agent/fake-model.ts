@@ -87,6 +87,7 @@ export const FAKE_SCRIPTS = [
   "plan-workspace",
 
   "propose-form-create",
+  "propose-form-create-titled",
   "propose-link-mint",
   "propose-link-mint-batch",
   "propose-link-revoke",
@@ -643,6 +644,7 @@ const READ_ALL_INPUTS: Readonly<
   list_workspaces: () => ({}),
   read_workspace: () => ({}),
   list_erasures: () => ({ limit: 5 }),
+  read_tombstone: () => ({ sessionId: "ses_000000000000000000000000000a" }),
   question_recipes: () => ({ types: ["date-of-birth", "consent-and-acknowledgement"] }),
 };
 
@@ -1140,6 +1142,10 @@ const SINGLE_ACTIONS: Readonly<
   Record<string, (prompt: readonly PromptMessage[]) => Record<string, unknown>>
 > = {
   "propose-form-create": (prompt) => createFormStep(prompt),
+  "propose-form-create-titled": (prompt) => ({
+    kind: "form.create",
+    args: { slug: newSlug(prompt), defaultLocale: "en", title: "Depot check" },
+  }),
   "propose-question-create": (prompt) => createQuestionStep(prompt),
   "propose-link-mint": (prompt) => mintStep(factFormId(prompt), 2),
   "propose-link-mint-batch": (prompt) => mintStep(factFormId(prompt), MAX_MINT_BATCH),

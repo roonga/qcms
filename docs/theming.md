@@ -639,19 +639,19 @@ The parser, the store, the routes, the readers in the portal and the preview, an
 - **Contrast:** the file's colours are laid over the form's Theme palette, mode by mode.
   The kernel's 23 `CONTRAST_PAIRS` run on the result, unchanged, so no stored appearance changes verdict.
   `STYLE_CONTRAST_PAIRS` adds the pairs of the part hooks (header text on the header, labels and hints on the card and a group's card, a field's text on its background, the buttons' labels on their fills, edges and marks at 3:1) beside the kernel's list, never in it.
+  A pair is measured in a mode only where the file moves one of its two colours away from the Theme's value there (both compared in lowercase, so a palette stored in capitals does not count as moved), so "download the current look and upload it unchanged" always passes and a colour the author changes is always held to its pairs.
+  Text is held to 4.5:1 and 7:1 in both high-contrast sections; edges and marks to 3:1. A pair within 0.3 of its minimum is a warning.
+  Not paired, by design: the brand fill of a ticked box, whose state its focus-ring edge carries; disabled parts; the field edge and decorative edges (ruled 2026-12-20); and the tones of notices, which sit on their own fills.
+  `color-focus-ring` as text (links, the select's Clear button, the chosen option and today's date) is held to 3:1 only (Code Owner, 2026-12-21, issue #1588): the shipped dark themes give it 3:1 on the card, as does plum in dark high contrast.
+  The focus ring on the error summary's links is not paired: it lands on `color-danger-subtle`, where the shipped dark themes give 2.71:1 to 2.98:1 and plum in dark high contrast 2.71:1, under 3:1. That gap in the shipped themes is with the Code Owner on issue #1588.
   Parts that read the palette directly, or that sit on a background they take no hook for, are held where they sit:
-  - `color-text` and `color-text-muted` on both cards, the header, the receipt, a table's head row, a field's background (the vendored select, date field and number field draw their text, chevron and steppers in them) and `color-ghost-hover` (a step-list row and its "Done" label under the pointer);
+  - `color-text` and `color-text-muted` on both cards, the header, the receipt, a table's head row, a field's background (the vendored select, date field and number field draw their text, chevron and steppers in them) and `color-ghost-hover` (a finished step's row, and the step list's collapse control, under the pointer);
   - `color-danger` as text on both cards and a table's head row (a vendored field's error message and required mark, a table's required mark), and at 3:1 on a field's background (the tick of an invalid ticked box);
   - `color-danger-fg` on the card (the roster refusal, drawn with no fill of its own);
   - `label-color`, `hint-color` and `required-mark-color` on a table's head row (column heads are labels);
   - `button-secondary-text`, and its edge at 3:1, on `error-summary-background` and `color-danger-subtle` (Retry in the flow-failure box);
   - `progress-text-color` on `color-surface`, and `rail-marker-upcoming-color` at 3:1 on the header (the phone's step-list fold);
   - `color-focus-ring` at 3:1 on both cards and the header, and `focus-ring-color` at 3:1 on `color-surface` (Back and Continue's offset band, the appearance chips, calendar days).
-    Not paired, by design: the brand fill of a ticked box, whose state its focus-ring edge carries; disabled parts; the field edge and decorative edges (ruled 2026-12-20); and the tones of notices, which sit on their own fills.
-    `color-focus-ring` as text (links, the select's Clear button, the chosen option and today's date) is held to 3:1 only (Code Owner, 2026-12-21, issue #1588): the shipped dark themes give it 3:1 on the card, as does plum in dark high contrast.
-    The focus ring on the error summary's links is not paired: it lands on `color-danger-subtle`, where the shipped dark themes give 2.71:1 to 2.98:1 and plum in dark high contrast 2.71:1, under 3:1. That gap in the shipped themes is with the Code Owner on issue #1588.
-    A pair is measured in a mode only where the file moves one of its two colours away from the Theme's value there (both compared in lowercase, so a palette stored in capitals does not count as moved), so "download the current look and upload it unchanged" always passes and a colour the author changes is always held to its pairs.
-    Text is held to 4.5:1 and 7:1 in both high-contrast sections; edges and marks to 3:1. A pair within 0.3 of its minimum is a warning.
 - **Left unmeasured, as the kernel has it:** a field's thin edge (`border`) and decorative edges (Code Owner, 2026-12-20).
 - **Floors are ranges:** label 1rem, hint 0.875rem, letter spacing 0.12em (kept as a floor, Code Owner, 2026-12-20), control height 24px, focus ring 2px, motion at most 300ms, column at most 72rem.
 
@@ -1094,7 +1094,7 @@ The route carries SEC-9's CSRF belt like every other state-changing portal entry
 the small population of browsers that send **neither** `Sec-Fetch-Site` **nor** a matching
 `Origin` cannot use this form either (narrower than it was before 2026-10-01: a
 Fetch-Metadata-less browser posting from a portal page now sends a real origin and is
-admitted; issue #1024 re-measures what is left); a refused request is sent to the site root with nothing written, and the refusal
+admitted; what is left is about 0.18% of global traffic, derived for issue #1024 rather than measured); a refused request is sent to the site root with nothing written, and the refusal
 is visible only in the `origin.belt.refused` line (`beltOutcome: "redirect-to-root"`,
 `docs/operations.md`).
 

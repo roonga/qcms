@@ -34,7 +34,12 @@ export interface ReviewTarget {
 
 export type ReviewSource =
   | { readonly kind: "draft"; readonly draftRevision: number }
-  | { readonly kind: "version"; readonly version: number; readonly publishedBy: string | null };
+  | {
+      readonly kind: "version";
+      readonly version: number;
+      readonly publishedBy: string | null;
+      readonly publishedByEmail: string | null;
+    };
 
 export interface ReleaseReview {
   readonly source: ReviewSource;
@@ -99,6 +104,7 @@ function readSource(value: unknown): ReviewSource | undefined {
     draftRevision?: unknown;
     version?: unknown;
     publishedBy?: unknown;
+    publishedByEmail?: unknown;
   };
   if (row.kind === "draft" && typeof row.draftRevision === "number") {
     return { kind: "draft", draftRevision: row.draftRevision };
@@ -108,6 +114,7 @@ function readSource(value: unknown): ReviewSource | undefined {
       kind: "version",
       version: row.version,
       publishedBy: typeof row.publishedBy === "string" ? row.publishedBy : null,
+      publishedByEmail: typeof row.publishedByEmail === "string" ? row.publishedByEmail : null,
     };
   }
   return undefined;

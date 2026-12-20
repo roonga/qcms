@@ -1,10 +1,10 @@
 "use client";
 
 import { fontClass } from "@roonga/qcms-ui/fonts";
-import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { useAppearance, type FontChoice } from "@/components/appearance-context";
+import { useReturnTo } from "@/components/use-return-to";
 import {
   APPEARANCE_MODES,
   APPEARANCE_ROUTE,
@@ -112,15 +112,7 @@ function fontGroups(fonts: readonly FontChoice[]): readonly [string, readonly Fo
 
 export function AppearanceControls() {
   const state = useAppearance();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const search = searchParams.toString();
-  const basePath = state?.basePath ?? "";
-  const prefixed =
-    basePath === "" || pathname === basePath || pathname.startsWith(`${basePath}/`)
-      ? pathname
-      : `${basePath}${pathname}`;
-  const returnTo = search === "" ? prefixed : `${prefixed}?${search}`;
+  const returnTo = useReturnTo();
   const [mode, setMode] = useState<AppearanceMode>(state?.mode ?? "light");
   const [font, setFont] = useState<string>(state?.font ?? "");
   const [textScale, setTextScale] = useState<TextScale>(state?.textScale ?? "100");

@@ -28,6 +28,7 @@ describe("query helper import surface", () => {
     "listForms",
     "createForm",
     "upsertDraft",
+    "insertDraftIfAbsent",
     "getDraft",
     "getDraftForUpdate",
     "deleteDraft",

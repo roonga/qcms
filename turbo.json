@@ -73,6 +73,19 @@
         "$TURBO_ROOT$/apps/site/src/content/docs/reference/style-template.mdx"
       ]
     },
+    // The builder preview's mirror test reads the portal's shell, rail, styles and catalogue.
+    "qcms-admin#test": {
+      "dependsOn": ["build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/portal/components/portal-shell.tsx",
+        "$TURBO_ROOT$/apps/portal/components/step-rail.tsx",
+        "$TURBO_ROOT$/apps/portal/components/step-flow.tsx",
+        "$TURBO_ROOT$/apps/portal/lib/ui.ts",
+        "$TURBO_ROOT$/apps/portal/app/globals.css",
+        "$TURBO_ROOT$/apps/portal/lib/i18n/en.ts"
+      ]
+    },
     // This test scans its importers, which dependency edges cannot reach.
     // Hash the scanned source trees as well as the package defaults to prevent stale green results.
     "@roonga/qcms-observability#test": {

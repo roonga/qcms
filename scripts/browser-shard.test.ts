@@ -167,7 +167,7 @@ describe("what the Playwright config reads", () => {
 
   it("says which shard it is and how long it should take", () => {
     expect(browserShard({ QCMS_BROWSER_SHARD: "2/5" })?.summary).toMatch(
-      /^browser shard 2\/5 \(scope all\): \d+ of \d+ spec files, about \d+\.\d minutes$/,
+      /^browser shard 2\/5 \(scope all\): \d+ of \d+ spec files, about \d+\.\d minutes(, \d+ unmeasured)?$/,
     );
   });
 });

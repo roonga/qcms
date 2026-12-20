@@ -251,6 +251,13 @@ on the rule is the verdict on the last saved rule until Save. The dialog's own f
 
 ## 7. Navigation concepts
 
+**7.00 One function per screen, navigation through the left rail, no nested screens.** A
+screen does one function; moving between screens is the rail, the tabs, the top bar and the
+breadcrumb; and no screen is drawn inside another. Tabs are allowed for alternative views of
+one function (Audit: Access, Assistant, Requests). A create or edit flow is a screen of its
+own, entered from its parent's content and keeping the parent's rail row or tab current
+(C7), not a screen within a screen.
+
 **C2. The top bar is the app.** One bar, identical in every area, no layout shift: rail
 toggle, wordmark, workspace switcher, the areas the caller's grants reach, assistant, avatar.
 Personal things (My account, My access, Appearance, Sign out) live in the avatar menu.

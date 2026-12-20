@@ -59,6 +59,38 @@ export function instanceLabelTemplates(
 }
 
 /**
+ * A repeating group's own label, from the stored document; `undefined` for a group the
+ * step does not hold, so an id that came back from a cookie names nothing it is not.
+ */
+export function groupLabel(
+  document: A2UIStepDocument | null,
+  groupId: string | undefined,
+): string | undefined {
+  if (document === null || groupId === undefined) return undefined;
+  let found: string | undefined;
+  const walk = (node: unknown): void => {
+    if (found !== undefined) return;
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child);
+      return;
+    }
+    if (typeof node !== "object" || node === null) return;
+    const record = node as Record<string, unknown>;
+    const props = record["props"];
+    if (record["type"] === "RepeatGroup" && typeof props === "object" && props !== null) {
+      const p = props as Record<string, unknown>;
+      if (p["groupId"] === groupId && typeof p["label"] === "string" && p["label"] !== "") {
+        found = p["label"];
+        return;
+      }
+    }
+    for (const value of Object.values(record)) walk(value);
+  };
+  walk(document.root);
+  return found;
+}
+
+/**
  * `undefined` when the group or the instance is not in that roster, which a caller turns
  * into a sentence naming no instance rather than one naming the `ins_` id, which is
  * never something a respondent reads (ADR-42).

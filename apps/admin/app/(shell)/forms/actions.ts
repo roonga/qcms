@@ -143,7 +143,12 @@ export async function createFormAction(
 }
 
 export async function createFormForCardAction(
-  input: { readonly slug: string; readonly defaultLocale: string; readonly workspaceId?: string },
+  input: {
+    readonly slug: string;
+    readonly defaultLocale: string;
+    readonly title?: string;
+    readonly workspaceId?: string;
+  },
   proposal?: AgentProposalRef,
 ): Promise<CreateFormCardState> {
   const session = await requireAdminSession();
@@ -153,6 +158,7 @@ export async function createFormForCardAction(
     {
       slug,
       defaultLocale: input.defaultLocale.trim(),
+      ...(input.title === undefined || input.title.trim() === "" ? {} : { title: input.title }),
       ...(input.workspaceId === undefined ? {} : { workspaceId: input.workspaceId }),
     },
     proposal,
@@ -451,7 +457,7 @@ export async function startBuildDraftAction(formId: string): Promise<StartDraftS
   const form = detail.data;
   if (form.draftSource === "open") return { status: "started" };
   const draft = form.draft ?? blankDraft(form.formId, form.defaultLocale);
-  const saved = await saveDraft(session, form.formId, draft);
+  const saved = await saveDraft(session, form.formId, draft, undefined, undefined, undefined, true);
   if (!saved.ok) return { status: "error", message: saved.message };
   revalidatePath(`/forms/${formId}`, "layout");
   return { status: "started" };

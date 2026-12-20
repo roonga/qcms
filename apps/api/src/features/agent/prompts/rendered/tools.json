@@ -2922,6 +2922,30 @@
     }
   },
   {
+    "name": "read_tombstone",
+    "description": "Look up whether one session of a form was erased in the current environment and, if it was, when, from which version and why. A tombstone holds no answers. Defaults to the form the current screen is about.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "formId": {
+          "description": "The form to read. Defaults to the form the current screen is about.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "The session whose erasure to look up."
+        }
+      },
+      "required": [
+        "sessionId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "list_workspaces",
     "description": "List the workspaces this caller administers, with whether each is the shared library and whether it has Second approval on for a publish to production.",
     "inputSchema": {
@@ -2976,6 +3000,12 @@
                         "maxLength": 200,
                         "description": "The slug the form is addressed by. The form id is derived from it once and never changes, so a mistyped slug is permanent."
                       },
+                      "title": {
+                        "description": "The form's title, as the person named it. Omit it when they named none.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
                       "defaultLocale": {
                         "type": "string",
                         "minLength": 2,
@@ -3008,7 +3038,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. The form's title is authored in the builder afterwards; creating it changes nothing a respondent can reach."
+                "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. Pass the title when the person named one; it names the first draft. Creating it changes nothing a respondent can reach."
               },
               {
                 "type": "object",
@@ -3129,7 +3159,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Publish the form's working draft to one environment: freeze it as the next version and make that version live there, in one act. Needs Edit forms and Publish forms for that environment. Where a non-production environment exists a draft is never published straight to production. The workflow and second approval apply exactly as they do on the screen. Required, in args or references: formId."
+                "description": "Publish the form's working draft to one environment: freeze it as the next version and make that version live there, in one act. Needs Edit forms and Publish forms for that environment. Where a non-production environment exists a draft is never published straight to production. The workflow and second approval apply exactly as they do on the screen. Never for a draft with no change since the last publish: that freezes an identical copy, so publish the existing version instead. Required, in args or references: formId."
               },
               {
                 "type": "object",

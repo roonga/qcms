@@ -741,6 +741,20 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   padding-inline: var(--admin-section-pad);
   background-color: var(--color-surface);
 }
+.qcms-builder__nodraft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+}
+.qcms-builder__nodraft-text {
+  margin: 0;
+  font-size: var(--text-sm);
+}
 .qcms-builder__start {
   display: flex;
   align-self: start;
@@ -772,12 +786,35 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 /* The Editor's Preview tab: the same preview and Theme column, in a frame the page scrolls past. */
 .qcms-editor-preview {
   display: flex;
-  block-size: calc(100dvh - 15rem);
-  min-block-size: 34rem;
+  min-block-size: max(34rem, calc(100dvh - 15rem));
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background-color: var(--color-background);
+}
+/* Holds the selection bar's height whether or not anything is selected, so ticking a row
+   never moves the table under the pointer. */
+.qcms-bulk-slot {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.5rem;
+}
+@media (width < 40rem) {
+  .qcms-bulk-slot {
+    min-block-size: 5.5rem;
+  }
+}
+
+/* Below the side rail the toolbar, the instance rows and the appearance disclosure stack above the
+   stage, so the box grows and the page scrolls rather than the device frame shrinking under them. */
+@variant max-sidebar {
+  .qcms-editor-preview .qcms-builder-preview__stage {
+    flex: none;
+    block-size: 28rem;
+  }
+}
+.qcms-editor-preview .qcms-builder-preview__stage {
+  min-block-size: 28rem;
 }
 .qcms-builder-preview {
   position: relative;
@@ -1305,6 +1342,10 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 .qcms-builder-device [data-qcms-theme-scope].density-spacious {
   --space-section-pad: 1.75rem;
 }
+/* The portal's rail width, read off the frame rather than the viewport. */
+.qcms-builder-device [data-qcms-theme-scope] {
+  --qcms-rail-w: min(18rem, 32cqw);
+}
 
 /* The portal's `sm:` and `lg:` utilities, read off the frame's container instead of the viewport. */
 @container qcms-respondent (min-width: 40rem) {
@@ -1332,6 +1373,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 
   .qcms-cq-lg-hidden {
     display: none;
+  }
+
+  .qcms-cq-lg-block {
+    display: block;
+  }
+
+  .qcms-cq-lg-rail-inset {
+    padding-inline-start: var(--qcms-rail-w);
   }
 }
 
@@ -1664,6 +1713,11 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   color: var(--color-text);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A React-only trigger before its own hydration: it says it is not ready yet. */
+:root:not([data-qcms-hydrated]) button[aria-disabled="true"] {
+  cursor: progress;
 }
 
 /* Hide the no-script message in the head stylesheet before first paint; noscript rules are ignored when
@@ -3331,6 +3385,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-preview-surface[data-qcms-theme-scope] p:last-child {
   margin-block-end: 0;
+}
+/* The portal spaces paragraphs in its content column only, so the rail's head keeps none. */
+.qcms-preview-surface[data-qcms-theme-scope] nav p {
+  margin-block: 0;
 }
 
 /* Set color-scheme inside the preview so native control internals follow its polarity, independently of

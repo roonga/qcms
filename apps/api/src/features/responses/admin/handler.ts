@@ -60,7 +60,9 @@ import {
 } from "./csv.js";
 import type {
   eraseRoute,
+  eraseBatchRoute,
   erasureScopeRoute,
+  tombstoneRoute,
   exportRoute,
   getResponseRoute,
   listErasuresRoute,
@@ -625,6 +627,57 @@ export function makeEraseHandler(deps: Deps): RouteHandler<typeof eraseRoute, Ap
 }
 
 /**
+ * The single erase over a selection, in one transaction so a refused id leaves every other
+ * session as it was. Each erased response gets its own audit row.
+ */
+export function makeEraseBatchHandler(deps: Deps): RouteHandler<typeof eraseBatchRoute, ApiEnv> {
+  return async (c) => {
+    const formId = requireFormId(c.req.valid("param").id);
+    const body = c.req.valid("json");
+    const sessionIds = [...new Set(body.sessionIds)].map((raw) => requireSessionId(raw));
+    // Locked in one order whatever order the caller sent, so two overlapping batches cannot deadlock.
+    const lockOrder = [...sessionIds].sort();
+    const request = deps.databases.forRequest(c.get("requestEnvironment"));
+    try {
+      const outcomes = await request.exec.transaction(async (tx) => {
+        const erased = new Map<string, Awaited<ReturnType<typeof eraseSession>>>();
+        for (const sessionId of lockOrder) {
+          await recordResponseAccess(tx, {
+            grant: c.get("grantContext"),
+            actorId: c.get("adminPrincipal")?.userId,
+            environment: request.environment,
+            formId,
+            kind: "erasure",
+            at: deps.clock.now(),
+          });
+          erased.set(sessionId, await eraseSession(tx, formId, sessionId, body.reason));
+        }
+        return sessionIds.flatMap((sessionId) => {
+          const outcome = erased.get(sessionId);
+          return outcome === undefined ? [] : [outcome];
+        });
+      });
+      return c.json(
+        {
+          erased: outcomes.map((outcome) => ({
+            sessionId: outcome.sessionId,
+            formId: outcome.formId,
+            formVersion: outcome.formVersion,
+            erasedAt: outcome.erasedAt.toISOString(),
+            reason: outcome.reason,
+            alreadyErased: outcome.alreadyErased,
+          })),
+        },
+        200,
+      );
+    } catch (err: unknown) {
+      if (err instanceof SessionNotFoundError) throw fail.sessionNotFound();
+      throw err;
+    }
+  };
+}
+
+/**
  * It offers and never performs: a `GET` that writes nothing, so each repetition stays a separate erase with
  * its own confirmation. It writes no audit row because it reads no response, only whether a session id
  * exists in a form in an environment and, once erased in the selected one, the content-free tombstone the
@@ -698,6 +751,28 @@ export function makeErasureScopeHandler(
                 reason: tombstone.reason,
               },
             }),
+      },
+      200,
+    );
+  };
+}
+
+/** Existence-only, like the scope read: it writes no audit row because it reads no response. */
+export function makeTombstoneHandler(deps: Deps): RouteHandler<typeof tombstoneRoute, ApiEnv> {
+  return async (c) => {
+    const { id, sessionId: rawSession } = c.req.valid("param");
+    const formId = requireFormId(id);
+    const sessionId = requireSessionId(rawSession);
+    const request = deps.databases.forRequest(c.get("requestEnvironment"));
+    const tombstone = await findTombstone(request.exec, formId, sessionId);
+    if (tombstone === undefined) throw fail.sessionNotFound();
+    return c.json(
+      {
+        sessionId: tombstone.sessionId,
+        formId: tombstone.formId,
+        formVersion: tombstone.formVersion,
+        erasedAt: tombstone.erasedAt.toISOString(),
+        reason: tombstone.reason,
       },
       200,
     );

@@ -119,6 +119,7 @@ export const ReleaseReviewResponse = z
         kind: z.literal("version"),
         version: z.number().int().positive(),
         publishedBy: z.string().nullable(),
+        publishedByEmail: z.string().nullable(),
       }),
     ]),
     // Null while no workflow revision is configured, which reports `workflowSource:

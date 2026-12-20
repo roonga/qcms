@@ -444,6 +444,7 @@ const RUNNERS: Readonly<Record<string, StepRunner>> = {
       {
         slug: text(args["slug"]),
         defaultLocale: text(args["defaultLocale"]),
+        ...(typeof args["title"] === "string" ? { title: args["title"] } : {}),
         ...(typeof args["workspaceId"] === "string" ? { workspaceId: args["workspaceId"] } : {}),
       },
       proposalRef(agentProposal, tokenStep),
