@@ -10,8 +10,11 @@ Sources:
 Fallback for any miss: Fontsource on jsdelivr (the same OFL/Apache fonts, redistributed).
 Each font records the source actually used so the embedded-source notice is honest.
 Any font that cannot be fetched is reported (never faked).
+
+A variable font answers one file for every weight it declares, so weights are keyed by
+content digest and each distinct file is stored once (see dedupe below).
 """
-import os, re, json, base64, subprocess, sys
+import os, re, json, base64, hashlib, subprocess, sys
 from fonts_config import FONTS
 
 OUT = os.path.dirname(os.path.abspath(__file__))
@@ -96,24 +99,41 @@ def fetch_one(f):
                 source = (source or "") + (" +Fontsource" if source else "jsdelivr @fontsource (redistribution)")
     return got, source
 
+def dedupe(got):
+    """Content-address the fetched bytes: ({weight: digest}, {digest: bytes}).
+
+    css2 points every weight block of a variable font at the same file, so without this
+    the same bytes are written twice under two names. One file with a @font-face rule per
+    weight over one src is what Google's own css2 output does.
+    """
+    by_weight = {}; files = {}
+    for w in sorted(got):
+        digest = hashlib.sha256(got[w]).hexdigest()[:16]
+        files.setdefault(digest, got[w])
+        by_weight[str(w)] = digest
+    return by_weight, files
+
 def main():
     faces = {}; failed = []
     for f in FONTS:
         got, source = fetch_one(f)
         if all(w in got for w in f["weights"]):
+            by_weight, files = dedupe(got)
             entry = {"family": f["family"], "group": f["group"], "license": f["license"],
-                     "note": f.get("note", ""), "source": source, "weights": {}}
-            for w in f["weights"]:
-                entry["weights"][str(w)] = base64.b64encode(got[w]).decode()
+                     "note": f.get("note", ""), "source": source,
+                     "weights": by_weight,
+                     "files": {d: base64.b64encode(b).decode() for d, b in files.items()}}
             faces[f["key"]] = entry
-            kb = sum(len(got[w]) for w in got) // 1024
-            print("OK   %-14s [%-22s] %2dw %3dKB  %s" % (f["key"], f["group"], len(f["weights"]), kb, source))
+            kb = sum(len(b) for b in files.values()) // 1024
+            shared = "" if len(files) == len(by_weight) else " (1 file, shared: variable)"
+            print("OK   %-14s [%-22s] %2dw %3dKB  %s%s"
+                  % (f["key"], f["group"], len(f["weights"]), kb, source, shared))
         else:
             failed.append(f["key"])
             print("FAIL %-14s [%-22s] could not fetch weights %s" % (f["key"], f["group"], f["weights"]))
     with open(os.path.join(OUT, "_fonts_b64.json"), "w") as fh:
         json.dump(faces, fh)
-    total = sum(len(e["weights"][w]) * 3 // 4 for e in faces.values() for w in e["weights"]) // 1024
+    total = sum(len(b64) * 3 // 4 for e in faces.values() for b64 in e["files"].values()) // 1024
     print("---")
     print("embedded %d/%d fonts, ~%dKB raw woff2 (%dKB base64 in html)"
           % (len(faces), len(FONTS), total, total * 4 // 3))

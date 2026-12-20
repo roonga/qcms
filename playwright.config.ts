@@ -24,6 +24,7 @@ import {
   PREFLIGHT_DONE_VAR,
   seatPreflight,
 } from "./apps/portal/e2e/support/port-seat.js";
+import { browserShard } from "./scripts/browser-shard.mjs";
 import { ensureBrowsers } from "./scripts/playwright-browsers.mjs";
 import { clearDevBuilds } from "./scripts/verify-browser-detached.mjs";
 
@@ -80,6 +81,11 @@ if (FIRST_LOAD && !PRODUCTION_SERVERS) {
   });
 }
 
+// Undefined for an unsharded run, which is every local one.
+const SHARD = browserShard();
+
+if (FIRST_LOAD && SHARD) process.stdout.write(`[playwright] ${SHARD.summary}\n`);
+
 const MULTI_VIEWPORT_SPECS = [
   "**/kitchen-sink-flow.pw.ts",
   "**/a11y-axe.pw.ts",
@@ -94,6 +100,8 @@ export default defineConfig({
   testDir: "./apps/portal/e2e",
   // `.pw.ts` so Vitest, which globs `*.{test,spec}.ts`, never collects these (ADR-23).
   testMatch: "**/*.pw.ts",
+  // Projects inherit this, which is what keeps a shard whole across all four of them.
+  testIgnore: SHARD?.ignore,
   outputDir: "./apps/portal/.playwright/output",
   // In order: the admin warm-up loads and hydrates sign-in once the portal's setup has booted the API.
   globalSetup: ["./apps/portal/e2e/global-setup.ts", "./apps/admin/e2e/global-setup.ts"],

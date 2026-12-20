@@ -431,7 +431,10 @@ describe("the per-row Remove rides task 073's mechanism unchanged", () => {
   });
 });
 
-describe("axe on a filled table (the jsdom half of case 45)", () => {
+// An axe.run cut off mid-flight leaves axe running and fails the next case too, so each case
+// gets the generous timeout below. Both bodies measure under 0.5s unloaded; host load inflates
+// them severalfold.
+describe("axe on a filled table (the jsdom half of case 45)", { timeout: 30_000 }, () => {
   it("reports no WCAG A or AA violation", async () => {
     const roster = instances(3);
     const { container } = renderTable(3, {

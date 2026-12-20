@@ -311,7 +311,7 @@ jobs:
       - uses: ./.github/actions/assert-no-docker-hub-pulls
         if: ${{ !cancelled() && env.SKIP_SUITE != 'true' }}
 
-  # The aggregate below owns the required context. Shards divide test groups without splitting serial suites.
+  # The aggregate below owns the required context. Shards divide whole spec files by measured duration.
   browser-e2e-shard:
     name: browser-e2e (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
@@ -326,8 +326,9 @@ jobs:
     env:
       SKIP_SUITE: ${{ needs.changes.outputs.plan_only == 'true' || needs.changes.outputs.ui_needed == 'false' }}
       ADMIN_ONLY: ${{ needs.changes.outputs.admin_only }}
-      SHARD: ${{ matrix.shard }}
-      SHARD_TOTAL: ${{ strategy.job-total }}
+      # Read by playwright.config.ts, not Playwright: its own --shard balances test count, and this
+      # suite's per-test cost is not uniform. scripts/browser-shard.mjs splits by measured duration.
+      QCMS_BROWSER_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v7
 
@@ -393,12 +394,15 @@ jobs:
         if: env.SKIP_SUITE != 'true'
 
       - name: Portal and admin browser suites (all Playwright projects)
-        run: pnpm exec playwright test --shard="$SHARD/$SHARD_TOTAL"
+        run: pnpm exec playwright test
         if: env.SKIP_SUITE != 'true' && env.ADMIN_ONLY != 'true'
 
-      # Unknown admin-only classification must fall back to all projects. Filter projects before sharding.
+      # Unknown admin-only classification must fall back to all projects. Scoping the split to the
+      # admin specs divides those alone rather than leaving four shards holding portal files only.
       - name: Admin browser suite only (diff cannot reach a portal surface)
-        run: pnpm exec playwright test --project admin-chromium --shard="$SHARD/$SHARD_TOTAL"
+        run: pnpm exec playwright test --project admin-chromium
+        env:
+          QCMS_BROWSER_SHARD_SCOPE: admin
         if: env.SKIP_SUITE != 'true' && env.ADMIN_ONLY == 'true'
 
       - uses: ./.github/actions/assert-no-docker-hub-pulls
