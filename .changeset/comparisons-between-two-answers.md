@@ -2,6 +2,7 @@
 "@roonga/qcms-a2ui-compiler": minor
 "@roonga/qcms-core": minor
 "@roonga/qcms-ui": minor
+"create-qcms-app": minor
 ---
 
 Comparisons between two answers (ADR-47, task 128).
