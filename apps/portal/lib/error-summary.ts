@@ -1,6 +1,12 @@
 import type { A2UIErrors, A2UIStepDocument } from "@roonga/qcms-ui";
-import type { ErrorSummaryEntry, ErrorSummaryText } from "@roonga/qcms-ui/step-errors";
+import type {
+  ComparisonFailure,
+  ComparisonOperator,
+  ErrorSummaryEntry,
+  ErrorSummaryText,
+} from "@roonga/qcms-ui/step-errors";
 import {
+  comparisonFieldErrors as sharedComparisonFieldErrors,
   errorSummaryEntries as sharedErrorSummaryEntries,
   missingOnStep,
   missingRequiredEntries as sharedMissingRequiredEntries,
@@ -38,6 +44,24 @@ export function errorSummaryEntries(
   visibleQuestions: readonly string[],
 ): readonly ErrorSummaryEntry[] {
   return sharedErrorSummaryEntries(TEXT, document, errors, visibleQuestions);
+}
+
+const COMPARISON_KEYS: Readonly<Record<ComparisonOperator, Parameters<typeof t>[0]>> = {
+  equals: "comparison.equals",
+  lt: "comparison.lt",
+  lte: "comparison.lte",
+  gt: "comparison.gt",
+  gte: "comparison.gte",
+};
+
+/** The default sentence for a refused comparison, named by the operator and the label. */
+export function comparisonFieldErrors(
+  document: A2UIStepDocument | null,
+  failures: readonly ComparisonFailure[],
+): Readonly<Record<string, string>> {
+  return sharedComparisonFieldErrors(document, failures, (operator, other) =>
+    t(COMPARISON_KEYS[operator], { other }),
+  );
 }
 
 export function requiredFieldErrors(

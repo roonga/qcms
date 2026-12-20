@@ -279,6 +279,51 @@ export const EXCLUSIVE_OPTION_COMPILED_PATH =
 export const EXCLUSIVE_OPTION_GOLDEN = readFixture(EXCLUSIVE_OPTION_COMPILED_PATH) as CompiledForm;
 
 /**
+ * Three steps, so a refused comparison has somewhere to send the respondent back to
+ * (ADR-47): the dates straddle steps one and two, and Submit is pressed on step three.
+ * `cmp_cc_end_after_start` carries an authored message and
+ * `cmp_cc_spend_within_budget` carries none, so the portal's own sentence is on the
+ * page too, naming the other question by the label the compiler carried.
+ */
+export const COMPARISONS_DEF = readFixture("apps/api/e2e/support/fixtures/comparisons-form.json");
+
+export const COMPARISONS_QUESTIONS: readonly {
+  readonly questionId: string;
+  readonly slug: string;
+  readonly definition: unknown;
+}[] = [
+  {
+    questionId: "q_cc_start",
+    slug: "cc-start",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cc-start.json"),
+  },
+  {
+    questionId: "q_cc_end",
+    slug: "cc-end",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cc-end.json"),
+  },
+  {
+    questionId: "q_cc_budget",
+    slug: "cc-budget",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cc-budget.json"),
+  },
+  {
+    questionId: "q_cc_spend",
+    slug: "cc-spend",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cc-spend.json"),
+  },
+  {
+    questionId: "q_cc_notes",
+    slug: "cc-notes",
+    definition: readFixture("apps/api/e2e/support/fixtures/q-cc-notes.json"),
+  },
+];
+
+export const COMPARISONS_COMPILED_PATH = "apps/api/e2e/support/fixtures/comparisons.a2ui.json";
+
+export const COMPARISONS_GOLDEN = readFixture(COMPARISONS_COMPILED_PATH) as CompiledForm;
+
+/**
  * `q_rf_plate` is required, which is what makes the Add button's `formnovalidate`
  * load-bearing: a respondent who has not filled vehicle 1 must still be able to add
  * vehicle 2.
@@ -510,6 +555,13 @@ export const COMPILED_FIXTURES: readonly CompiledFixture[] = [
     regenerable: true,
     form: EXCLUSIVE_OPTION_DEF,
     questions: EXCLUSIVE_OPTION_QUESTIONS.map((question) => question.definition),
+  },
+  {
+    name: "comparisons",
+    path: COMPARISONS_COMPILED_PATH,
+    regenerable: true,
+    form: COMPARISONS_DEF,
+    questions: COMPARISONS_QUESTIONS.map((question) => question.definition),
   },
   {
     name: "repeat-fleet",

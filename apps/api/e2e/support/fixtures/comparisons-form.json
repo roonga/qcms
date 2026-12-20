@@ -1,0 +1,42 @@
+{
+  "formId": "frm_comparisons",
+  "defaultLocale": "en",
+  "title": { "en": "Your cover dates" },
+  "steps": [
+    {
+      "stepId": "stp_cc_start",
+      "title": { "en": "When cover starts" },
+      "items": [{ "questionId": "q_cc_start", "version": 1 }]
+    },
+    {
+      "stepId": "stp_cc_end",
+      "title": { "en": "When cover ends" },
+      "items": [
+        { "questionId": "q_cc_end", "version": 1 },
+        { "questionId": "q_cc_budget", "version": 1 },
+        { "questionId": "q_cc_spend", "version": 1 }
+      ]
+    },
+    {
+      "stepId": "stp_cc_notes",
+      "title": { "en": "Anything else" },
+      "items": [{ "questionId": "q_cc_notes", "version": 1 }]
+    }
+  ],
+  "rules": [],
+  "comparisons": [
+    {
+      "comparisonId": "cmp_cc_end_after_start",
+      "left": "q_cc_end",
+      "operator": "gte",
+      "right": "q_cc_start",
+      "message": { "en": "The end date must be on or after the start date." }
+    },
+    {
+      "comparisonId": "cmp_cc_spend_within_budget",
+      "left": "q_cc_spend",
+      "operator": "lte",
+      "right": "q_cc_budget"
+    }
+  ]
+}

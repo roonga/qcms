@@ -1254,6 +1254,54 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "comparisons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "comparisonId": {
+                    "type": "string",
+                    "pattern": "^cmp_[a-z0-9_]+$"
+                  },
+                  "left": {
+                    "type": "string",
+                    "pattern": "^q_[a-z0-9_]+$"
+                  },
+                  "operator": {
+                    "type": "string",
+                    "enum": [
+                      "equals",
+                      "lt",
+                      "lte",
+                      "gt",
+                      "gte"
+                    ]
+                  },
+                  "right": {
+                    "type": "string",
+                    "pattern": "^q_[a-z0-9_]+$"
+                  },
+                  "message": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "comparisonId",
+                  "left",
+                  "operator",
+                  "right"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [

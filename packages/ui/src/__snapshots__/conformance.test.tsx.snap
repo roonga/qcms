@@ -2701,11 +2701,84 @@ exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/boolea
 ]
 `;
 
-exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_amounts and matches its accessibility tree 1`] = `[]`;
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_amounts and matches its accessibility tree 1`] = `
+[
+  {
+    "name": "Amounts",
+    "role": "heading2",
+  },
+  {
+    "name": "Budget",
+    "role": "textbox",
+  },
+  {
+    "name": "Committed spend",
+    "role": "textbox",
+  },
+  {
+    "name": "Planned spend",
+    "role": "textbox",
+  },
+]
+`;
 
-exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_contact and matches its accessibility tree 1`] = `[]`;
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_contact and matches its accessibility tree 1`] = `
+[
+  {
+    "name": "Contact details",
+    "role": "heading2",
+  },
+  {
+    "name": "Email address",
+    "role": "textbox",
+  },
+  {
+    "name": "Confirm email address",
+    "role": "textbox",
+  },
+]
+`;
 
-exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_dates and matches its accessibility tree 1`] = `[]`;
+exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_dates and matches its accessibility tree 1`] = `
+[
+  {
+    "name": "Policy dates",
+    "role": "heading2",
+  },
+  {
+    "name": "Start date",
+    "role": "group",
+  },
+  {
+    "name": "End date",
+    "role": "group",
+  },
+  {
+    "name": "month, Start date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "day, Start date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "year, Start date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "month, End date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "day, End date",
+    "role": "spinbutton",
+  },
+  {
+    "name": "year, End date",
+    "role": "spinbutton",
+  },
+]
+`;
 
 exports[`A2UIStepRenderer conformance over the golden corpus > renders v6/comparisons/stp_cmp_trips and matches its accessibility tree 1`] = `
 [

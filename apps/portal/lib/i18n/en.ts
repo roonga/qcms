@@ -57,6 +57,16 @@ export const messages = {
   // (ADR-32) and is never modified.
   "errorSummary.namedCustom": "{label}: {message}",
   "answer.invalid": "That answer is not valid.",
+  // One per operator, read from the control the comparison was compiled onto: the other
+  // side's label is the author's text, so the sentence has to carry it rather than name
+  // a direction the respondent cannot see (ADR-47). Worded for numbers and dates alike,
+  // because the compiled check carries no question type; an author who wants the
+  // domain's own words writes the comparison's own message.
+  "comparison.equals": "This must be the same as {other}.",
+  "comparison.lt": "This must be less than {other}.",
+  "comparison.lte": "This must be no more than {other}.",
+  "comparison.gt": "This must be more than {other}.",
+  "comparison.gte": "This must be no less than {other}.",
   // The Add and Remove labels are not here: they are compiled into the stored document
   // from the compiler's lexicon, so a published form keeps the wording it was published
   // with (ADR-36's precedent).

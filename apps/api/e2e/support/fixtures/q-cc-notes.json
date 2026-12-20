@@ -1,0 +1,6 @@
+{
+  "type": "shortText",
+  "questionId": "q_cc_notes",
+  "label": { "en": "Anything else about your cover?" },
+  "constraints": { "maxLength": 200 }
+}

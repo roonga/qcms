@@ -42,6 +42,7 @@ import {
   resolveRelativeDateBound,
 } from "./date-bounds.ts";
 import type { RelativeDateBound } from "./date-bounds.ts";
+import { COMPARISONS_PROP, ComparisonsSchema } from "./comparisons.ts";
 import {
   applyExclusiveSelection,
   exclusiveOptionOf,
@@ -712,6 +713,7 @@ function SelectField(props: Readonly<SelectProps>) {
  * Never `defaultRegistry` (ADR-22), so the surface stays small and auditable. The
  * question controls are wrapped in `withAuthorMessages` because the vendored props
  * objects are `.strict()`; the choice leaves and structural nodes never carry messages.
+ * The three types a comparison can read also admit `comparisons` (ADR-47).
  */
 function buildV1Registry(): ComponentRegistry {
   return createRegistry(
@@ -719,14 +721,27 @@ function buildV1Registry(): ComponentRegistry {
       Form: { component: FormField, schema: FormSchema },
       Flex: { component: Flex, schema: FlexSchema },
       Text: { component: Text, schema: TextSchema },
-      TextField: { component: TextFieldField, schema: withAuthorMessages(TextFieldSchema) },
+      TextField: {
+        component: TextFieldField,
+        schema: withQcmsProps(TextFieldSchema, {
+          [AUTHOR_MESSAGES_PROP]: AuthorMessagesSchema,
+          [COMPARISONS_PROP]: ComparisonsSchema,
+        }),
+      },
       TextArea: { component: TextAreaField, schema: withAuthorMessages(TextAreaSchema) },
-      NumberField: { component: NumberFieldField, schema: withAuthorMessages(NumberFieldSchema) },
+      NumberField: {
+        component: NumberFieldField,
+        schema: withQcmsProps(NumberFieldSchema, {
+          [AUTHOR_MESSAGES_PROP]: AuthorMessagesSchema,
+          [COMPARISONS_PROP]: ComparisonsSchema,
+        }),
+      },
       DatePicker: {
         component: DatePickerField,
         schema: withQcmsProps(DatePickerSchema, {
           [AUTHOR_MESSAGES_PROP]: AuthorMessagesSchema,
           [DATE_BOUNDS_PROP]: DateBoundsSchema,
+          [COMPARISONS_PROP]: ComparisonsSchema,
         }),
       },
       RadioGroup: { component: RadioGroupField, schema: withAuthorMessages(RadioGroupSchema) },

@@ -1,0 +1,7 @@
+{
+  "type": "number",
+  "questionId": "q_cc_budget",
+  "label": { "en": "Budget" },
+  "required": true,
+  "constraints": { "min": 0 }
+}
