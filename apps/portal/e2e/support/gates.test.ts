@@ -518,7 +518,9 @@ describe("the style CSP guard (issue 1575)", () => {
     it("still finds the bundle where the allowance expects it, so an upgrade that moves it fails here", () => {
       const nextPackage = createRequire(import.meta.url).resolve("next/package.json");
 
-      expect(existsSync(join(dirname(nextPackage), "dist/compiled/next-devtools/index.js"))).toBe(true);
+      expect(existsSync(join(dirname(nextPackage), "dist/compiled/next-devtools/index.js"))).toBe(
+        true,
+      );
     });
   });
 

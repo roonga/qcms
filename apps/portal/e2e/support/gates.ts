@@ -2,7 +2,14 @@ import { readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
 
 import { test as base, expect } from "@playwright/test";
-import type { Browser, BrowserContext, ConsoleMessage, Page, Request, TestInfo } from "@playwright/test";
+import type {
+  Browser,
+  BrowserContext,
+  ConsoleMessage,
+  Page,
+  Request,
+  TestInfo,
+} from "@playwright/test";
 
 import { SERVER_LOG_FILES } from "./harness-config.js";
 
@@ -229,7 +236,11 @@ function describeExpectation(expected: ExpectedRequestFailure): string {
   return `status ${expected.status} on a request matching ${String(expected.url)}`;
 }
 
-const STYLE_DIRECTIVES: ReadonlySet<string> = new Set(["style-src", "style-src-elem", "style-src-attr"]);
+const STYLE_DIRECTIVES: ReadonlySet<string> = new Set([
+  "style-src",
+  "style-src-elem",
+  "style-src-attr",
+]);
 
 /** What a page reports through `securitypolicyviolation`, enforced or report-only. */
 export interface CspViolation {
@@ -249,7 +260,7 @@ export interface CspViolation {
 
 /**
  * Next.js's compiled dev tools as `next dev` serves them, which insert `<style>` elements no app code can
- * nonce (Code Owner ruling on issue 1575, 2026-12-21). A renamed bundle or shadow host stops matching, so
+ * nonce (SEC-9). A renamed bundle or shadow host stops matching, so
  * its styles fail the test rather than pass unseen.
  */
 const NEXT_DEVTOOLS_CHUNK =
@@ -273,7 +284,10 @@ export function isNextDevtoolsStyle(violation: CspViolation, productionBuild: bo
  * A style violation fails the test whatever its disposition: the style policy is report-only until it is
  * enforced (SEC-9), so a report is the only sign of a `<style>` the enforced policy would block.
  */
-export function styleViolationFault(violation: CspViolation, productionBuild: boolean): string | null {
+export function styleViolationFault(
+  violation: CspViolation,
+  productionBuild: boolean,
+): string | null {
   if (!STYLE_DIRECTIVES.has(violation.effectiveDirective)) return null;
   if (isNextDevtoolsStyle(violation, productionBuild)) return null;
   const where =
@@ -329,6 +343,9 @@ async function watchStylePolicy(
       "securitypolicyviolation",
       (event) => {
         const report = (window as unknown as Record<string, (violation: unknown) => void>)[binding];
+        let target = "";
+        if (event.target instanceof Element) target = event.target.localName;
+        else if (event.target instanceof Document) target = "#document";
         report?.({
           effectiveDirective: event.effectiveDirective,
           disposition: event.disposition,
@@ -337,12 +354,7 @@ async function watchStylePolicy(
           sourceFile: event.sourceFile,
           lineNumber: event.lineNumber,
           sample: event.sample,
-          target:
-            event.target instanceof Element
-              ? event.target.localName
-              : event.target instanceof Document
-                ? "#document"
-                : "",
+          target,
         });
       },
       true,
