@@ -2,7 +2,6 @@
 "create-qcms-app": patch
 ---
 
-The scaffolded assistant builder stays on screen for a form with no open draft: it shows
-the newest version, can publish it from the conversation, and starts a draft on its own
-`form.startDraft` card before any edit. The scaffolded API refuses an agent edit or apply
-while no draft is open.
+The scaffolded Assistant page starts a draft from the newest version when it opens on a form
+with none, after mount and never on the GET. A draft published from the page while it stays
+open is followed by a new one only when a change is asked for, started by that edit's own save.

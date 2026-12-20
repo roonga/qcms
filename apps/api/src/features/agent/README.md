@@ -109,7 +109,7 @@ every workspace they hold a grant in, whatever screen the turn is on. The screen
 contributes the facts and the **default subject ids** a tool call takes when it
 names none, and a turn may name any other subject the user can reach.
 
-**Two screen dependencies survive.** `apply-draft` is a `local`
+**One screen dependency survives, and only one.** `apply-draft` is a `local`
 kind: the form builder runs it through its own client-side save, so no other
 screen can. The grant filter therefore withholds a local kind away from its own
 screen, and the two tools whose only consumer that card is
@@ -117,13 +117,12 @@ screen, and the two tools whose only consumer that card is
 the same work is a plan of `question.create` steps and one `form.saveDraft`, and
 both the refusal and the system prompt say so.
 
-`form.startDraft` is the second (issue #1579). On the assistant builder of a
-form with no open draft the conversation stays and the preview shows the newest
-version. The edit tools are not offered there, and the edit and accept routes
-refuse an agent write with `AGENT_EDIT_NO_DRAFT` or `AGENT_ACCEPT_NO_DRAFT`. The
-first change asked for gets a card that starts a draft from that version, through
-the save the builder's own Start a new draft makes. It is offered only while
-`hasDraft` is false and is refused in a plan with any other step.
+With no draft open (issue #1579), the admin's Assistant page starts one from
+the newest version after it mounts, never on the GET. A draft published from the
+page while it stays open is not followed by another: the builder's edit tools are
+still offered, an edit is minted against the newest version at revision 0, and
+its save creates the draft and records the edit in one transaction, so a refused
+edit leaves none. The page says the draft was started from version N.
 
 **A kind can also be turned off by the deployment.** `theme.derive` names
 `QCMS_FLAG_THEME_DERIVE` on its own definition, a flag that is on unless the
