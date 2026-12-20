@@ -129,6 +129,47 @@ describe("nothing but a fill is drawn in the brand colour", () => {
     expect(sectionRules().length, "the section still holds its rules").toBeGreaterThan(5);
   });
 
+  it("rings a focused text field, text area and number field in the ring colour", async () => {
+    loadSheets();
+    const { container } = render(
+      <>
+        <kit.TextField label="Name" name="name" />
+        <kit.TextArea label="Notes" name="notes" />
+        <kit.NumberField label="Count" name="count" />
+      </>,
+    );
+    const text = container.querySelector("input:not([inputmode])") as HTMLElement;
+    const area = container.querySelector("textarea") as HTMLElement;
+    const group = container.querySelector('[role="group"][data-rac]') as HTMLElement;
+    const number = group.querySelector("input") as HTMLElement;
+
+    // What the vendored controls paint with: a ring in the brand colour, and no outline.
+    for (const control of [text, area]) {
+      expect(control.className).toContain("focus:ring-(--color-primary)");
+      expect(control.className).toContain("focus:outline-none");
+    }
+    expect(group.className).toContain("focus-within:ring-(--color-primary)");
+
+    for (const [what, control, ringed] of [
+      ["text field", text, text],
+      ["text area", area, area],
+      ["number field", number, group],
+    ] as const) {
+      expect(ringReaches(ringed, "--tw-ring-color"), `${what} at rest`).toBe(false);
+      await userEvent.click(control);
+      expect(ringReaches(ringed, "--tw-ring-color"), `${what} while focused`).toBe(true);
+    }
+  });
+
+  it("leaves an invalid text field on its danger ring", async () => {
+    loadSheets();
+    const { container } = render(<kit.TextField label="Name" name="name" isInvalid />);
+    const input = container.querySelector("input") as HTMLElement;
+    await userEvent.click(input);
+    expect(input.className).toContain("aria-[invalid]:focus:ring-(--color-danger)");
+    expect(ringReaches(input, "--tw-ring-color")).toBe(false);
+  });
+
   it("edges a ticked checkbox in the ring colour and leaves its fill alone", async () => {
     loadSheets();
     const { container } = render(<kit.Checkbox label="Required" name="required" />);

@@ -3,8 +3,8 @@
 import { useAppearance } from "@/components/appearance-context";
 
 /**
- * The logo, the brand name where there is one, and the form name. No compiled step
- * carries the form title, so on a flow page this is the page heading.
+ * The logo, the brand name where there is one, and the form name. On a flow page this
+ * is the page heading: no step draws the form title (`withoutLegacyFormTitle`).
  */
 export function BrandMark({ formNameIsHeading = false }: { readonly formNameIsHeading?: boolean }) {
   const state = useAppearance();

@@ -53,6 +53,7 @@ import {
   type RefusalOutcome,
 } from "@/lib/flow-outcome";
 import { t } from "@/lib/i18n/en";
+import { withoutLegacyFormTitle } from "@/lib/legacy-form-title";
 import { documentTitle, stepHeading, stepTitle, type StepProgress } from "@/lib/page-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { buttonClass } from "@/lib/ui";
@@ -366,13 +367,16 @@ export function StepFlow({
   // Expanded here rather than left to the renderer because the commit moments and the
   // error summary have to key on the same post-expansion field names.
   const expandedStep = useMemo<A2UIStepDocument | null>(() => {
-    const step = snapshot.step as unknown as A2UIStepDocument | null;
-    if (step === null) return null;
+    if (snapshot.step === null) return null;
+    const step = withoutLegacyFormTitle(
+      snapshot.step,
+      snapshot.compilerVersion,
+    ) as unknown as A2UIStepDocument;
     return {
       stepId: step.stepId,
       root: expandRepeatGroups(step.root, { rosters, ...(view !== undefined ? { view } : {}) }),
     };
-  }, [snapshot.step, rosters, view]);
+  }, [snapshot.step, snapshot.compilerVersion, rosters, view]);
   const moments = useMemo(
     () =>
       expandedStep === null

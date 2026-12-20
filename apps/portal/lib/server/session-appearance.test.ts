@@ -152,4 +152,34 @@ describe("rememberCompletionForm", () => {
     expect(jar.has(COMPLETION_APPEARANCE_COOKIE)).toBe(false);
     expect(deleted).toEqual([COMPLETION_APPEARANCE_COOKIE, COMPLETION_APPEARANCE_COOKIE]);
   });
+
+  it("replaces an earlier form's copy when this form's title is too long for a cookie", async () => {
+    const { rememberCompletionForm, sessionPortalForm, COMPLETION_APPEARANCE_COOKIE, PATH_HEADER } =
+      await load();
+    await rememberCompletionForm("ses_1", "token");
+    const earlier = jar.get(COMPLETION_APPEARANCE_COOKIE);
+
+    const long = "自動車保険🚗".repeat(200);
+    statusBody = () =>
+      Response.json({
+        sessionId: "ses_2",
+        status: "submitted",
+        appearance: { ...APPEARANCE, face: "atkinson" },
+        formTitle: long,
+      });
+    await rememberCompletionForm("ses_2", "token");
+    const written = jar.get(COMPLETION_APPEARANCE_COOKIE);
+    expect(written).not.toBe(earlier);
+    expect(`${COMPLETION_APPEARANCE_COOKIE}=${written ?? ""}`.length).toBeLessThan(4096);
+    requestHeaders.set(PATH_HEADER, "/done");
+    expect(await sessionPortalForm()).toMatchObject({
+      appearance: { face: "atkinson" },
+      name: undefined,
+    });
+
+    statusBody = () =>
+      Response.json({ sessionId: "ses_3", status: "submitted", appearance: null, formTitle: long });
+    await rememberCompletionForm("ses_3", "token");
+    expect(jar.has(COMPLETION_APPEARANCE_COOKIE)).toBe(false);
+  });
 });

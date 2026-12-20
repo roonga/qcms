@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { act, type ReactNode } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -43,6 +46,7 @@ const INITIAL: StepResponse = {
   today: "2026-12-15",
   values: {},
   a2uiSpecVersion: "1.0.0-preview.7",
+  compilerVersion: "0.5.0",
   flowState: {
     currentStep: "stp_name",
     visibleQuestions: ["q_name"],
@@ -56,11 +60,11 @@ const INITIAL: StepResponse = {
   progressMode: "top-indicator",
 };
 
-function page(): ReactNode {
+function page(initial: StepResponse = INITIAL): ReactNode {
   return (
     <LocaleProvider locale={DEFAULT_LOCALE}>
       <AppearanceProvider value={APPEARANCE}>
-        <ProgressiveStep sessionId="ses_01HZX" initial={INITIAL} opToken="opt_test" basePath="" />
+        <ProgressiveStep sessionId="ses_01HZX" initial={initial} opToken="opt_test" basePath="" />
       </AppearanceProvider>
     </LocaleProvider>
   );
@@ -72,13 +76,16 @@ function page(): ReactNode {
 let root: Root | undefined;
 
 /** Serves the page, lets `gesture` act on the unhydrated markup, then hydrates it. */
-function hydrateAfter(gesture: (served: HTMLElement) => void): HTMLElement {
+function hydrateAfter(
+  gesture: (served: HTMLElement) => void,
+  initial: StepResponse = INITIAL,
+): HTMLElement {
   const container = document.createElement("div");
-  container.innerHTML = renderToString(page());
+  container.innerHTML = renderToString(page(initial));
   document.body.append(container);
   gesture(container);
   act(() => {
-    root = hydrateRoot(container, page());
+    root = hydrateRoot(container, page(initial));
   });
   return container;
 }
@@ -150,5 +157,66 @@ describe("the flow page's swap to the scripted step", () => {
     const container = hydrateAfter(() => {});
     const form = container.querySelector("form.qcms-appearance__panel");
     expect(form?.getAttribute("autocomplete")).toBe("off");
+  });
+});
+
+interface Compiled {
+  readonly documents: readonly { readonly stepId: string; readonly root: unknown }[];
+  readonly compilerVersion: string;
+}
+
+/** The insurance golden is the form the header above names, so its title is the duplicate. */
+function insuranceStepOne(generation: "v5" | "v6"): StepResponse {
+  const file = join(
+    import.meta.dirname,
+    `../../../packages/a2ui-compiler/golden/${generation}/insurance.a2ui.json`,
+  );
+  const compiled = JSON.parse(readFileSync(file, "utf8")) as Compiled;
+  const first = compiled.documents[0]!;
+  return {
+    ...INITIAL,
+    step: first,
+    compilerVersion: compiled.compilerVersion,
+    flowState: { ...INITIAL.flowState, currentStep: first.stepId, visibleQuestions: [] },
+  };
+}
+
+function occurrences(text: string, of: string): number {
+  return text.split(of).length - 1;
+}
+
+describe("the header is the only h1 on a step, whatever generation compiled it", () => {
+  for (const generation of ["v5", "v6"] as const) {
+    it(`names the form once on step 1 of a ${generation} document, served and hydrated`, () => {
+      const initial = insuranceStepOne(generation);
+      const name = APPEARANCE.formName!;
+      const check = (scope: HTMLElement, when: string): void => {
+        const h1 = [...scope.querySelectorAll("h1")];
+        expect(
+          h1.map((heading) => heading.textContent),
+          when,
+        ).toEqual([name]);
+        expect(h1[0]?.closest('[data-testid="brand-mark"]'), when).not.toBeNull();
+        expect(occurrences(scope.textContent ?? "", name), when).toBe(1);
+        expect(scope.querySelector("h2")?.textContent, when).toBe("Driving history");
+      };
+
+      let served: HTMLElement | undefined;
+      const container = hydrateAfter((markup) => {
+        served = markup.cloneNode(true) as HTMLElement;
+      }, initial);
+      // The native view posts the step itself; the scripted one it swaps to does not.
+      expect(served!.querySelector('form[action*="/step"]')).not.toBeNull();
+      check(served!, "without script");
+      expect(container.querySelector('form[action*="/step"]')).toBeNull();
+      check(container, "after hydration");
+    });
+  }
+
+  it("draws the stored step, title and all, for no one but the respondent page", () => {
+    const initial = insuranceStepOne("v5");
+    const before = JSON.stringify(initial.step);
+    hydrateAfter(() => {}, initial);
+    expect(JSON.stringify(initial.step)).toBe(before);
   });
 });

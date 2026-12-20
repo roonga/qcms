@@ -153,6 +153,16 @@ export const PinnedAppearance = z.unknown().openapi({
     "The appearance frozen with the version this session is pinned to, or null. It never changes mid-session: a respondent keeps the version they started (ADR-07).",
 });
 
+/**
+ * The pinned version's compiler stamp, which names the golden generation its documents
+ * were compiled under. A renderer reads it to tell an older generation's shape apart.
+ */
+export const CompilerVersion = z.string().openapi({
+  description:
+    "The compiler version the pinned snapshot's documents were compiled under, which names their golden generation (ADR-18).",
+  example: "0.5.0",
+});
+
 export const StepResponse = z
   .object({
     step: StepDocument.nullable(),
@@ -164,6 +174,7 @@ export const StepResponse = z
         "The pinned snapshot's A2UI spec version, so the renderer selects the right handling (ADR-18).",
       example: "1.0.0-preview.7",
     }),
+    compilerVersion: CompilerVersion,
     flowState: FlowStateProjection,
     rosters: RosterProjection,
     view: StepViewProjection,
@@ -228,6 +239,7 @@ export const BatchAnswerResponse = z
     values: HeldValues,
     appearance: PinnedAppearance,
     a2uiSpecVersion: z.string(),
+    compilerVersion: CompilerVersion,
     flowState: FlowStateProjection,
     rosters: RosterProjection,
     view: StepViewProjection,
@@ -271,6 +283,7 @@ export const RosterOpResponse = z
     values: HeldValues,
     appearance: PinnedAppearance,
     a2uiSpecVersion: z.string(),
+    compilerVersion: CompilerVersion,
     flowState: FlowStateProjection,
     rosters: RosterProjection,
     view: StepViewProjection,

@@ -144,11 +144,27 @@ function packedAppearance(appearance: FormAppearance): readonly string[] | undef
   ];
 }
 
-/** `undefined` where there is nothing to carry: no name and no packable appearance. */
+/**
+ * Under the 4096 bytes a browser keeps for a cookie's name and value together. The packed
+ * value is ASCII, so its length is its size in bytes.
+ */
+export const PACKED_MAX_BYTES = 4000;
+
+/**
+ * `undefined` where there is nothing to carry: no name and no packable appearance. A form
+ * title is unbounded, so one too long to fit is dropped rather than cut, and the page falls
+ * back to its own heading; where even the look does not fit there is nothing to carry.
+ */
 export function packPortalForm(form: PortalForm): string | undefined {
   const appearance = form.appearance === null ? undefined : packedAppearance(form.appearance);
-  if (form.name === undefined && appearance === undefined) return undefined;
-  return [PACKED_VERSION, encodedText(form.name), ...(appearance ?? [])].join(PACKED_SEPARATOR);
+  for (const name of [form.name, undefined]) {
+    if (name === undefined && appearance === undefined) return undefined;
+    const packed = [PACKED_VERSION, encodedText(name), ...(appearance ?? [])].join(
+      PACKED_SEPARATOR,
+    );
+    if (packed.length <= PACKED_MAX_BYTES) return packed;
+  }
+  return undefined;
 }
 
 /** The inverse of {@link packPortalForm}, validated as strictly as the API's own copy. */

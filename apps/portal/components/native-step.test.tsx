@@ -91,6 +91,7 @@ function stepResponse(
     today: "2026-12-15",
     values,
     a2uiSpecVersion: "1.0.0-preview.7",
+    compilerVersion: "0.5.0",
     flowState: {
       currentStep: step.stepId,
       visibleQuestions: [...visible],

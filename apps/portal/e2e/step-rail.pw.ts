@@ -43,6 +43,18 @@ async function expectStates(scope: Locator, expected: Record<string, string>): P
   }
 }
 
+/** Resolved against a probe, so a token and a painted edge are read in the same units. */
+async function token(page: Page, name: string): Promise<string> {
+  return page.evaluate((property) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${property})`;
+    document.documentElement.append(probe);
+    const painted = globalThis.getComputedStyle(probe).color;
+    probe.remove();
+    return painted;
+  }, name);
+}
+
 async function walkToCoverHydrated(page: Page, slug: string): Promise<void> {
   await startKitchenSink(page, slug);
   await fillText(page, KS.fullName, "Ada Lovelace");
@@ -71,6 +83,18 @@ test.describe("side rail, scripted", () => {
     });
     await expect(railItem(rail(page), "About you")).toHaveAttribute("aria-current", "step");
     await expect(railItem(rail(page), "Your cover")).toContainText("Not needed");
+
+    // An edge, so the current marker is drawn in the ring token and not the brand fill.
+    // The row's own border and weight set it apart from the step ahead as well.
+    const current = railItem(rail(page), "About you");
+    const ahead = railItem(rail(page), "Driving history");
+    const ring = await token(page, "--color-focus-ring");
+    await expect(current.locator("> span").first()).toHaveCSS("border-top-color", ring);
+    await expect(ahead.locator("> span").first()).not.toHaveCSS("border-top-color", ring);
+    await expect(current).toHaveCSS("font-weight", "600");
+    await expect(ahead).not.toHaveCSS("font-weight", "600");
+    await expect(current).toHaveCSS("border-top-style", "solid");
+    await expect(ahead).toHaveCSS("border-top-style", "none");
     await expect(rail(page).locator("a[data-rail-state]")).toHaveCount(0);
     await expectNoAxeViolations(page, "side rail, first step");
 
