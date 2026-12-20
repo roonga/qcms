@@ -133,6 +133,21 @@ const READS: readonly {
     result: { total: 12 },
   },
   {
+    tool: "read_tombstone",
+    screen: "/operations/forms/[formId]/responses/[sessionId]",
+    port: "readTombstone",
+    input: { sessionId: "ses_a" },
+    result: {
+      environment: "test",
+      formId: "frm_quote",
+      sessionId: "ses_a",
+      erased: true,
+      formVersion: 3,
+      erasedAt: "2026-07-20T00:00:00.000Z",
+      reason: "subject_request",
+    },
+  },
+  {
     tool: "delivery_status",
     screen: "/operations/forms/[formId]/webhooks",
     port: "deliveryStatus",

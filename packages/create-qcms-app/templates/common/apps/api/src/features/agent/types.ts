@@ -514,6 +514,22 @@ export interface ErasureListing {
 
 export type ListErasuresPort = (input: { readonly limit: number }) => Promise<ErasureListing>;
 
+/** One session's tombstone in one form, for a caller who may read that form's responses. */
+export interface TombstoneReport {
+  readonly environment: string;
+  readonly formId: string;
+  readonly sessionId: string;
+  readonly erased: boolean;
+  readonly formVersion: number | null;
+  readonly erasedAt: string | null;
+  readonly reason: string | null;
+}
+
+export type ReadTombstonePort = (input: {
+  readonly formId?: string | undefined;
+  readonly sessionId: string;
+}) => Promise<TombstoneReport>;
+
 export interface FormSearchResult {
   readonly environment: string;
   readonly matched: number;
@@ -600,6 +616,7 @@ export interface AgentContext {
   readonly listWorkspaces?: ListWorkspacesPort;
   readonly readWorkspace?: ReadWorkspacePort;
   readonly listErasures?: ListErasuresPort;
+  readonly readTombstone?: ReadTombstonePort;
   /** Absent for a caller who holds no action kind at all, which leaves the propose tool unoffered. */
   readonly propose?: ProposePort;
   /** The builder's edit and wizard ports; absent on every other screen. */

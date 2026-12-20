@@ -69,7 +69,7 @@ One typed read tool per admin GET route (D1): the question library
 `list_form_versions`, `diff_form_versions`, `list_releases`), one environment's
 operational state (`count_links`, `list_links`, `list_webhooks`,
 `delivery_status`, `list_responses`, `count_responses`, `count_dead_letters`,
-`list_erasures`), administration (`list_workspaces`, `read_workspace`), the
+`list_erasures`, `read_tombstone`), administration (`list_workspaces`, `read_workspace`), the
 preview verbs (`project_draft`, `test_rule`) and the draft verbs
 (`propose_questions`, `propose_draft`, `validate_draft`). Beside them sits
 `propose_plan`, which executes nothing. There is no generic GET passthrough.

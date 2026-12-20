@@ -2922,6 +2922,30 @@
     }
   },
   {
+    "name": "read_tombstone",
+    "description": "Look up whether one session of a form was erased in the current environment and, if it was, when, from which version and why. A tombstone holds no answers. Defaults to the form the current screen is about.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "formId": {
+          "description": "The form to read. Defaults to the form the current screen is about.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "The session whose erasure to look up."
+        }
+      },
+      "required": [
+        "sessionId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "list_workspaces",
     "description": "List the workspaces this caller administers, with whether each is the shared library and whether it has Second approval on for a publish to production.",
     "inputSchema": {

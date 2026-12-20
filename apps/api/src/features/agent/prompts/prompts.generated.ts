@@ -118,6 +118,8 @@ export const TOOL_DESCRIPTIONS = {
     "Read one form: its slug and title, whether it has a draft, its latest published version, which version is live in the current environment, its steps with their question counts, its rule ids, the question versions its draft pins unpublished, whether its workspace holds an appearance lock (`appearanceLocked`), and the COMPLETE working draft under `definition`. Start any form.saveDraft from that definition: a draft save replaces the draft wholesale, so anything you leave out is dropped.",
   read_question:
     "Read one question: its versions with their statuses, and the complete definition of the version you name (label, help, type, required, constraints, messages and options). Authoring content only.",
+  read_tombstone:
+    "Look up whether one session of a form was erased in the current environment and, if it was, when, from which version and why. A tombstone holds no answers. Defaults to the form the current screen is about.",
   read_workspace:
     "Read one workspace's members with their roles, and its access groups with the role, environments and forms each group grants.",
   search_forms:

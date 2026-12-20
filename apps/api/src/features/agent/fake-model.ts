@@ -644,6 +644,7 @@ const READ_ALL_INPUTS: Readonly<
   list_workspaces: () => ({}),
   read_workspace: () => ({}),
   list_erasures: () => ({ limit: 5 }),
+  read_tombstone: () => ({ sessionId: "ses_000000000000000000000000000a" }),
   question_recipes: () => ({ types: ["date-of-birth", "consent-and-acknowledgement"] }),
 };
 
