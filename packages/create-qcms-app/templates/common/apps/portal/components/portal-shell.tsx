@@ -61,7 +61,10 @@ export function PortalShell({
   const sideRail = mode === "side-rail" && rail !== undefined && rail.steps.length > 0;
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-(--color-border) bg-(--color-surface)">
+      {/* With the side rail, the header row centres over the step rather than the page. */}
+      <header
+        className={`border-b border-(--color-border) bg-(--color-surface) ${sideRail ? SHIFTED_HEADER : ""}`}
+      >
         {/* `relative` anchors the appearance panel below this row rather than inside
             it: a panel that expanded the header would push the first question down the
             page every time it opened. */}
@@ -90,9 +93,9 @@ export function PortalShell({
               summary={progressText(progress)}
             />
           ) : null}
-          <div className="mx-auto flex w-full max-w-6xl flex-1 gap-8 px-4 py-6 sm:py-10">
-            <SideRail steps={rail.steps} navigation={rail} />
-            <main id="portal-main" className="min-w-0 flex-1">
+          <div className="flex flex-1">
+            <SideRail steps={rail.steps} navigation={rail} progress={progress} />
+            <main id="portal-main" className="min-w-0 flex-1 px-4 py-6 sm:py-10">
               <StepCard>{children}</StepCard>
             </main>
           </div>
@@ -105,6 +108,9 @@ export function PortalShell({
     </div>
   );
 }
+
+const SHIFTED_HEADER =
+  "motion-safe:transition-[padding-inline-start] motion-safe:duration-200 motion-safe:ease-out lg:ps-(--qcms-rail-w) lg:rail-hidden:ps-(--qcms-rail-strip-w)";
 
 function StepCard({ children }: { readonly children: ReactNode }) {
   return (

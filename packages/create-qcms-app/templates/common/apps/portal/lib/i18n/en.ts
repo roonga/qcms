@@ -28,6 +28,10 @@ export const messages = {
   // The one word for a step a rule hides, everywhere it appears.
   "rail.notNeeded": "Not needed",
   "rail.toggle": "All steps",
+  "rail.hide": "Hide steps",
+  "rail.show": "Show steps",
+  // The collapsed rail's count, beside the full "Step N of M" read to assistive technology.
+  "rail.compact": "{current}/{total}",
 
   "home.body": "Open your questionnaire from the link you were sent.",
 

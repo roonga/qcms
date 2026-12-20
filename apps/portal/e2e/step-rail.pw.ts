@@ -460,8 +460,8 @@ test.describe("side rail collapse without scripting", () => {
     await page.goto(`/f/${longRailSlug}`);
     await page.getByRole("button", { name: "Start" }).click();
     await page.waitForURL(/\/s\/ses_/);
-    await submitStep(page);
-    await expect(page.getByTestId("rail-count")).toHaveText(`Step 2 of ${String(LONG_STEPS)}`);
+    // A cursor in the address, so coming back to the same page means the query came too.
+    await page.goto(`${new URL(page.url()).pathname}?step=0`);
     const at = page.url();
 
     let posted = railPost(page);
@@ -470,7 +470,7 @@ test.describe("side rail collapse without scripting", () => {
     await expect(page).toHaveURL(at);
     await expect(page.locator("html")).toHaveAttribute("data-rail", "hidden");
     await expect(page.getByTestId("step-rail-list")).toBeHidden();
-    await expect(page.getByTestId("rail-compact")).toContainText(`2/${String(LONG_STEPS)}`);
+    await expect(page.getByTestId("rail-compact")).toContainText(`1/${String(LONG_STEPS)}`);
 
     posted = railPost(page);
     await page.getByRole("button", { name: "Show steps" }).click();
