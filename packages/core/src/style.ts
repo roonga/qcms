@@ -471,7 +471,7 @@ const CARD_EDGES = [
   "error-summary-edge-color",
 ];
 const CARD_BACKGROUNDS = ["card-background", "group-card-background"];
-/** Vendored option text and the Appearance control read the palette and take no hook. */
+/** Vendored option text and the Appearance control read these directly and take no hook. */
 const PALETTE_TEXT = ["color-text", "color-text-muted"];
 
 /**
@@ -485,7 +485,8 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
     ["header-background"],
   ),
   ...pairs("text", ["rail-marker-done-text"], ["rail-marker-done-background"]),
-  ...pairs("text", [...CARD_TEXT, ...PALETTE_TEXT], CARD_BACKGROUNDS),
+  // A vendored field's error message and required mark read color-danger directly.
+  ...pairs("text", [...CARD_TEXT, ...PALETTE_TEXT, "color-danger"], CARD_BACKGROUNDS),
   ...pairs("text", PALETTE_TEXT, ["header-background"]),
   ...pairs("text", ["control-text", "control-placeholder"], ["control-background"]),
   ...pairs("text", ["color-primary-foreground"], ["choice-selected-fill"]),
@@ -504,8 +505,8 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
     ["button-secondary-background", "button-secondary-hover-background"],
   ),
   ...pairs("text", ["error-summary-text"], ["error-summary-background"]),
-  ...pairs("text", ["color-text"], ["group-table-head-background", "receipt-background"]),
-  ...pairs("text", ["color-text-muted"], ["receipt-background"]),
+  ...pairs("text", PALETTE_TEXT, ["group-table-head-background", "receipt-background"]),
+  ...pairs("text", ["color-text"], ["color-ghost-hover"]),
   ...pairs("non-text", ["rail-marker-current-color"], ["color-surface"]),
   ...pairs("non-text", ["rail-marker-upcoming-color"], ["color-background", "color-surface"]),
   ...pairs(
@@ -514,6 +515,7 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
     ["color-background", "header-background", "control-background"],
   ),
   ...pairs("non-text", CARD_EDGES, CARD_BACKGROUNDS),
+  ...pairs("non-text", ["color-focus-ring"], [...CARD_BACKGROUNDS, "header-background"]),
   ...pairs("non-text", ["choice-selected-mark"], ["control-background"]),
 ];
 

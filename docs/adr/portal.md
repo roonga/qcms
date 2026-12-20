@@ -94,7 +94,7 @@ Nothing else in this decision moves. Continue advances one **view**, Back return
 - **The hook contract (decision 31).**
   The registry, `TEMPLATE_VERSION` and the value validators live in `@roonga/qcms-core`.
   Adding a hook is free; a rename keeps the old name as an alias; narrowing a range or removing a hook needs a new template version after a deprecating release.
-  A snapshot of the registry is pinned, and a test compares the registry with that snapshot at the merge base with the default branch, failing a removal, a retyping, a narrowing or a lost section within one template version; where no such history exists, the reviewed diff of the snapshot is the control.
+  A snapshot of the registry is pinned, and a test compares the registry with that snapshot at the merge base with the default branch, failing a removal, a retyping, a narrowing or a lost section within one template version, and across a version bump unless the baseline deprecated the hook in an earlier version and its row is kept; where no such history exists, the reviewed diff of the snapshot is the control.
   Version 1 is the 115 hooks of the table approved on 2026-12-20; shadows are four presets, the 0.12em letter-spacing floor is kept, and 13 palette tokens no respondent page paints have no hook.
 - **The static checks block (decision 21, static half; decision 22).**
   Values are held to their ranges, which carry the WCAG floors.

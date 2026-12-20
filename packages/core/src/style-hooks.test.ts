@@ -54,7 +54,7 @@ function contractOf(hooks: readonly StyleHook[]): Contract {
 
 function git(args: readonly string[]): string | undefined {
   try {
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- a test reading history, as the repository's own guards do; no input reaches the command
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git has no fixed path across Linux, macOS and Windows hosts, and every argument is a constant of this file
     return execFileSync("git", args, {
       cwd: import.meta.dirname,
       encoding: "utf8",
@@ -85,28 +85,79 @@ function baselineContract(): { readonly contract: Contract; readonly from: strin
     : undefined;
 }
 
-const BASELINE = baselineContract()?.contract;
+const RESOLVED = baselineContract();
+const BASELINE = RESOLVED?.contract;
 
-/**
- * Why a change to one hook, within the baseline's template version, breaks a file written against
- * it, or null when it does not. Deprecation only announces a break: the break itself waits for a
- * new template version (decision 31). A renamed hook is held through the hook it now names.
- */
-function breakingChange(before: ContractRow, after: StyleHook | undefined): string | null {
-  if (after === undefined) return "removed from the registry; keep the row and set removedIn";
-  if (after.removedIn !== undefined && after.deprecatedIn === undefined) {
-    return "removed without deprecatedIn";
-  }
-  if (after.removedIn !== undefined && after.removedIn <= TEMPLATE_VERSION) {
-    return "removed within the template version";
-  }
-  const honoured = after.replacedBy === undefined ? after : styleHookByName(after.replacedBy);
+type Lookup = (name: string) => StyleHook | undefined;
+
+/** How a hook's shape moved away from a file written against the baseline, or null. */
+function shapeChange(before: ContractRow, after: StyleHook, lookup: Lookup): string | null {
+  const honoured = after.replacedBy === undefined ? after : lookup(after.replacedBy);
   if (honoured === undefined) return "replacedBy names no hook";
   if (honoured.type.kind !== before.type.kind) return "type changed";
   if (!before.sections.every((section) => honoured.sections.includes(section as never))) {
     return "a section was taken away";
   }
   return narrowed(before.type, honoured.type) ? "range narrowed" : null;
+}
+
+/**
+ * Why a change to one hook, within the baseline's template version, breaks a file written against
+ * it, or null when it does not. Deprecation only announces a break: the break itself waits for a
+ * new template version (decision 31). A renamed hook is held through the hook it now names.
+ */
+function breakingChange(
+  before: ContractRow,
+  after: StyleHook | undefined,
+  version: number = TEMPLATE_VERSION,
+  lookup: Lookup = styleHookByName,
+): string | null {
+  if (after === undefined) return "removed from the registry; keep the row and set removedIn";
+  if (after.removedIn !== undefined && after.deprecatedIn === undefined) {
+    return "removed without deprecatedIn";
+  }
+  if (after.removedIn !== undefined && after.removedIn <= version) {
+    return "removed within the template version";
+  }
+  return shapeChange(before, after, lookup);
+}
+
+/**
+ * Across a template version bump, a hook may break only if the baseline already deprecated it in
+ * an earlier version, and a removed hook keeps its row with removedIn.
+ */
+function bumpedChange(
+  before: ContractRow,
+  after: StyleHook | undefined,
+  version: number,
+  lookup: Lookup,
+): string | null {
+  if (after === undefined) return "deleted; keep the row and set removedIn";
+  const change =
+    after.removedIn !== undefined && after.removedIn <= version
+      ? "removed"
+      : shapeChange(before, after, lookup);
+  if (change === null) return null;
+  const announced = before.deprecatedIn !== undefined && before.deprecatedIn < version;
+  return announced ? null : `${change} without deprecatedIn in an earlier version`;
+}
+
+/** Every baseline hook the registry breaks at `version`, as `name: reason`. */
+function contractBreaks(
+  baseline: Contract,
+  hooks: readonly StyleHook[],
+  version: number,
+): string[] {
+  const lookup: Lookup = (name) => hooks.find((entry) => entry.name === name);
+  if (version < baseline.templateVersion) return ["the template version went backwards"];
+  return baseline.hooks.flatMap((before) => {
+    const after = lookup(before.name);
+    const reason =
+      version === baseline.templateVersion
+        ? breakingChange(before, after, version, lookup)
+        : bumpedChange(before, after, version, lookup);
+    return reason === null ? [] : [`${before.name}: ${reason}`];
+  });
 }
 
 function narrowed(before: StyleHookType, after: StyleHookType): boolean {
@@ -285,12 +336,7 @@ describe("the hook registry", () => {
   it("breaks no file the snapshot accepts: a removed or narrowed hook needs its deprecation fields", () => {
     expect(BASELINE, "the registry snapshot is missing").toBeDefined();
     if (BASELINE === undefined) return;
-    expect(TEMPLATE_VERSION).toBeGreaterThanOrEqual(BASELINE.templateVersion);
-    const sameVersion = TEMPLATE_VERSION === BASELINE.templateVersion;
-    for (const before of BASELINE.hooks) {
-      const reason = breakingChange(before, styleHookByName(before.name));
-      expect(sameVersion ? reason : null, before.name).toBeNull();
-    }
+    expect(contractBreaks(BASELINE, STYLE_HOOKS, TEMPLATE_VERSION)).toEqual([]);
     for (const entry of STYLE_HOOKS) {
       if (entry.replacedBy !== undefined) {
         expect(styleHookByName(entry.replacedBy), entry.name).toBeDefined();
@@ -300,6 +346,57 @@ describe("the hook registry", () => {
         expect(entry.removedIn).toBeGreaterThan(entry.deprecatedIn ?? Number.POSITIVE_INFINITY);
       }
     }
+  });
+
+  it.runIf(process.env["CI"] !== undefined && RESOLVED?.from === "worktree")(
+    "reads its baseline from history in CI once the default branch holds the snapshot",
+    () => {
+      const branch = process.env["DEFAULT_BRANCH"] ?? "main";
+      const relative = git(["ls-files", "--full-name", "--", SNAPSHOT_PATH])?.trim() ?? "";
+      expect(
+        git(["show", `origin/${branch}:${relative}`]),
+        "CI fell back to the working tree's snapshot: fetch the default branch's history",
+      ).toBeUndefined();
+    },
+  );
+
+  it("holds a version bump to the deprecations the baseline announced", () => {
+    const named = (name: string, overrides: Partial<StyleHook> = {}): StyleHook => {
+      const base = styleHookByName(name);
+      if (base === undefined) throw new Error(`${name} is missing`);
+      return { ...base, ...overrides };
+    };
+    const radius = named("card-radius");
+    const narrowRadius = named("card-radius", {
+      type: { kind: "length", unit: "px", min: 0, max: 16 },
+    });
+    const plain = contractOf([radius, named("card-shadow")]);
+    const announced = contractOf([
+      named("card-radius", { deprecatedIn: 1 }),
+      named("card-shadow", { deprecatedIn: 1 }),
+    ]);
+    const removed = named("card-shadow", { deprecatedIn: 1, removedIn: 2 });
+    expect(contractBreaks(plain, [radius], 2)).toEqual([
+      "card-shadow: deleted; keep the row and set removedIn",
+    ]);
+    expect(contractBreaks(announced, [radius], 2)).toEqual([
+      "card-shadow: deleted; keep the row and set removedIn",
+    ]);
+    expect(contractBreaks(plain, [radius, removed], 2)).toEqual([
+      "card-shadow: removed without deprecatedIn in an earlier version",
+    ]);
+    expect(contractBreaks(announced, [radius, removed], 2)).toEqual([]);
+    expect(contractBreaks(plain, [narrowRadius, named("card-shadow")], 2)).toEqual([
+      "card-radius: range narrowed without deprecatedIn in an earlier version",
+    ]);
+    expect(contractBreaks(announced, [narrowRadius, named("card-shadow")], 2)).toEqual([]);
+    expect(contractBreaks(plain, [radius, named("card-shadow")], 2)).toEqual([]);
+    expect(contractBreaks(plain, [radius], 1)).toEqual([
+      "card-shadow: removed from the registry; keep the row and set removedIn",
+    ]);
+    expect(contractBreaks({ ...plain, templateVersion: 2 }, [radius], 1)).toEqual([
+      "the template version went backwards",
+    ]);
   });
 
   it("the breaking-change guard catches each way a hook can break", () => {

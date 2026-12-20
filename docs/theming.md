@@ -620,6 +620,8 @@ The parser, the store, the routes, the readers in the portal and the preview, an
   `packages/core/src/__snapshots__/style-hooks.json` pins every name, type, range and section.
   A core test reads the snapshot as it stands at the merge base with the default branch, and fails when a hook is removed, retyped, narrowed (a range, a keyword list, or a number made whole) or loses a section within the same template version.
   Deprecation does not excuse the break: it announces one that waits for a new template version, and a renamed hook is held through the hook it now names.
+  Across a version bump, a hook may be removed, retyped, narrowed or lose a section only if the baseline already deprecated it in an earlier version, and a removed hook keeps its row with `removedIn`.
+  In CI the test fails if it fell back to the working tree while the default branch already holds the snapshot.
   The baseline comes from git history, so a branch that rewrites the snapshot is still held to the contract it started from; CI checks out full history.
   Without that history (no git, or a clone that lacks the default branch) the test falls back to the working tree's snapshot, which catches a break only while `-u` rewrites it; there the reviewed diff of `style-hooks.json` is the control.
 - **Shadows** are four presets, `none`, `small`, `medium` and `large`, not a free shadow, because a free shadow carries a colour no pair measures (Code Owner, 2026-12-20).
@@ -636,7 +638,9 @@ The parser, the store, the routes, the readers in the portal and the preview, an
 - **Contrast:** the file's colours are laid over the form's Theme palette, mode by mode.
   The kernel's 23 `CONTRAST_PAIRS` run on the result, unchanged, so no stored appearance changes verdict.
   `STYLE_CONTRAST_PAIRS` adds the pairs of the part hooks (header text on the header, labels and hints on the card and a group's card, a field's text on its background, the buttons' labels on their fills, edges and marks at 3:1) beside the kernel's list, never in it.
-  The palette's own text, `color-text` and `color-text-muted`, is also held to both cards and the header, because vendored option text and the Appearance control read the palette there and take no hook.
+  Parts that read the palette directly and take no hook are held where they sit: `color-text` and `color-text-muted` on both cards, the header, the receipt and a table's head row; `color-danger` (a vendored field's error message and required mark) on both cards; `color-focus-ring` at 3:1 on both cards and the header; and `color-text` on `color-ghost-hover` (a step-list row under the pointer).
+  Not paired, by design: the brand fill of a ticked box, whose state its focus-ring edge carries; disabled parts; the field edge and decorative edges (ruled 2026-12-20); and the tones of notices, which sit on their own fills.
+  `color-focus-ring` as link text is held to 3:1 only: the shipped dark themes give it 3:1 on the card, so a 4.5:1 text pair would refuse them (an open question for the Code Owner).
   A pair is measured in a mode only where the file moves one of its two colours away from the Theme's value there (both compared in lowercase, so a palette stored in capitals does not count as moved), so "download the current look and upload it unchanged" always passes and a colour the author changes is always held to its pairs.
   Text is held to 4.5:1 and 7:1 in both high-contrast sections; edges and marks to 3:1. A pair within 0.3 of its minimum is a warning.
 - **Left unmeasured, as the kernel has it:** a field's thin edge (`border`) and decorative edges (Code Owner, 2026-12-20).

@@ -320,10 +320,23 @@ describe("the style contrast check", () => {
     const keys = new Set(
       STYLE_CONTRAST_PAIRS.map((pair) => `${pair.foreground} ${pair.background}`),
     );
-    for (const background of ["card-background", "group-card-background", "header-background"]) {
+    for (const background of [
+      "card-background",
+      "group-card-background",
+      "header-background",
+      "receipt-background",
+      "group-table-head-background",
+    ]) {
       expect(keys, background).toContain(`color-text ${background}`);
       expect(keys, background).toContain(`color-text-muted ${background}`);
     }
+    for (const background of ["card-background", "group-card-background"]) {
+      expect(keys).toContain(`color-danger ${background}`);
+    }
+    for (const background of ["card-background", "group-card-background", "header-background"]) {
+      expect(keys).toContain(`color-focus-ring ${background}`);
+    }
+    expect(keys).toContain("color-text color-ghost-hover");
     for (const edge of [
       "focus-ring-color",
       "button-secondary-edge-color",
@@ -362,6 +375,34 @@ describe("the style contrast check", () => {
     expect(failing).toContain("color-text on card-background");
     expect(failing).toContain("color-text-muted on card-background");
     expect(failing).toContain("color-text on group-card-background");
+  });
+
+  it("refuses mid-grey cards under a field's error colour even when every hooked colour is set", () => {
+    const result = checkStyleDeclarations(
+      [
+        declare("light", "card-background", "#808080"),
+        declare("light", "group-card-background", "#808080"),
+        ...[
+          "step-title-color",
+          "label-color",
+          "hint-color",
+          "required-mark-color",
+          "field-error-color",
+          "focus-ring-color",
+          "button-secondary-edge-color",
+          "choice-selected-mark",
+          "error-summary-edge-color",
+          "button-secondary-text",
+        ].map((name) => declare("light", name, "#000000")),
+      ],
+      SLATE,
+    );
+    expect(result.data).toBeNull();
+    const failing = result.findings
+      .filter((finding) => finding.code === "CONTRAST_TOO_LOW")
+      .map((finding) => `${finding.hook} on ${finding.against}`);
+    expect(failing).toContain("color-danger on card-background");
+    expect(failing).toContain("color-danger on group-card-background");
   });
 
   it("refuses a dark header under the palette's text", () => {
