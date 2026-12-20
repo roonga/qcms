@@ -19,6 +19,9 @@ export interface MutationState {
 
 export const IDLE_MUTATION: MutationState = { status: "idle" };
 
+/** The create form's field that asks for version 1 to be published once it exists (issue #1405). */
+export const PUBLISH_ON_CREATE = "publishOnCreate";
+
 export interface QuestionCardState {
   readonly status: "done" | "error";
   readonly questionId?: string;

@@ -382,6 +382,14 @@ export const messages = {
     "Locked once the question exists. A different type is a different answer shape, so changing it means creating a new question rather than editing this one (R6).",
   "questions.create.submit": "Create draft",
   "questions.create.submitting": "Creating the draft...",
+  "questions.create.publish": "Create and publish",
+  "questions.create.publishing": "Creating and publishing...",
+  "questions.create.publishTitle": "Create and publish version 1?",
+  "questions.create.publishBody":
+    "Publishing freezes this version's content for good, so a form can use it straight away. To change anything afterwards you create version 2, which leaves every form already using version 1 untouched.",
+  "questions.create.publishConfirm": "Create and publish",
+  "questions.create.publishRefused":
+    "The question was created as a draft but was not published. Publish version 1 from here when it is ready.",
 
   "questions.create.manualModel":
     "This editor does not save automatically. Leaving this page discards what you have written.",

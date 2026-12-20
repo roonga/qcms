@@ -59,6 +59,9 @@ export default async function QuestionDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
+      {query["publish"] === "refused" && selected.status === "draft" && (
+        <Alert variant="warning">{t("questions.create.publishRefused")}</Alert>
+      )}
       {/* QuestionSave reads client pending state through the editor bridge and submits the editor's form by id. */}
       <div className="qcms-question-head">
         <div className="qcms-question-head__id">

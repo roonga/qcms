@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
+  startTransition,
   useEffect,
   useMemo,
   useRef,
@@ -76,6 +77,15 @@ function wrapTab(event: ReactKeyboardEvent<HTMLDivElement>): void {
   (event.shiftKey ? last : first).focus();
 }
 
+/** The widest the dock may be beside the rail and the content column's minimum, once the shell is laid out. */
+function dockLimit(held: boolean): number | undefined {
+  const body = document.querySelector<HTMLElement>(".qcms-shell-body");
+  if (body === null) return undefined;
+  const rail = document.querySelector<HTMLElement>(".qcms-rail");
+  const reserve = (rail?.getBoundingClientRect().width ?? 0) + PANEL_CONTENT_MIN_WIDTH;
+  return panelWidthLimit(body.clientWidth, reserve, held ? PANEL_DEFAULT_WIDTH : PANEL_MAX_WIDTH);
+}
+
 function sheetWidth(): boolean {
   return window.matchMedia("(max-width: 1023.9px)").matches;
 }
@@ -112,13 +122,15 @@ export function AssistantProvider({
   const inBuilder = isBuilderPath(pathname);
 
   /* Read only while open: a context change before a streamed Suspense boundary hydrates makes
-     React render that boundary again on the client, beside its still-hidden server copy. */
+     React render that boundary again on the client, beside its still-hidden server copy. Each
+     first read on mount is a transition, which React may hold until such a boundary has
+     hydrated, rather than an urgent update that renders it again (issue #1531). */
   useEffect(() => {
     if (!open) return undefined;
     const read = (): void => {
       setSheet(sheetWidth());
     };
-    read();
+    startTransition(read);
     window.addEventListener("resize", read);
     return () => {
       window.removeEventListener("resize", read);
@@ -131,7 +143,7 @@ export function AssistantProvider({
       setHeld(inRange);
       hold(open && inRange && !inBuilder);
     };
-    apply();
+    startTransition(apply);
     window.addEventListener("resize", apply);
     return () => {
       window.removeEventListener("resize", apply);
@@ -148,14 +160,13 @@ export function AssistantProvider({
     }
     if (!open || body === null) return undefined;
     const measure = (): void => {
-      const rail = document.querySelector<HTMLElement>(".qcms-rail");
-      const reserve = (rail?.getBoundingClientRect().width ?? 0) + PANEL_CONTENT_MIN_WIDTH;
-      setLimit(
-        panelWidthLimit(body.clientWidth, reserve, held ? PANEL_DEFAULT_WIDTH : PANEL_MAX_WIDTH),
-      );
+      const next = dockLimit(held);
+      if (next !== undefined) setLimit(next);
     };
-    measure();
-    const watch = new ResizeObserver(measure);
+    startTransition(measure);
+    const watch = new ResizeObserver(() => {
+      startTransition(measure);
+    });
     watch.observe(body);
     const rail = document.querySelector<HTMLElement>(".qcms-rail");
     if (rail !== null) watch.observe(rail);
@@ -199,6 +210,8 @@ export function AssistantProvider({
       composerRef,
       show: () => {
         setSheet(sheetWidth());
+        const next = inBuilder ? undefined : dockLimit(held);
+        if (next !== undefined) setLimit(next);
         setOpen(true);
         remember({ open: true, width });
       },
@@ -224,6 +237,8 @@ export function AssistantProvider({
       announcement,
       environment,
       expanded,
+      held,
+      inBuilder,
       limit,
       open,
       pathname,
