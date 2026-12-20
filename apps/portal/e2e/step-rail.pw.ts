@@ -94,7 +94,7 @@ test.describe("side rail, scripted", () => {
     await expect(ahead.locator("[data-rail-marker]")).not.toHaveCSS("border-top-color", ring);
     await expect(current).toHaveCSS("font-weight", "600");
     await expect(ahead).not.toHaveCSS("font-weight", "600");
-    const fill = await token(page, "--color-ghost-hover");
+    const fill = await token(page, "--color-ghost-active");
     await expect(current).toHaveCSS("background-color", fill);
     await expect(ahead).not.toHaveCSS("background-color", fill);
     await expect(rail(page).locator("a[data-rail-state]")).toHaveCount(0);

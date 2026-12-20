@@ -182,7 +182,7 @@ function RailItem({
         aria-current="step"
         data-rail-state="current"
         // The edge is a border rather than a fill, so forced colours keep it.
-        className={`${ROW} bg-(--color-ghost-hover) font-semibold text-(--color-text) before:absolute before:inset-y-2 before:start-0 before:border-s-[3px] before:border-(--color-focus-ring)`}
+        className={`${ROW} bg-(--color-ghost-active) font-semibold text-(--color-text) before:absolute before:inset-y-2 before:start-0 before:border-s-[3px] before:border-(--color-focus-ring)`}
       >
         {track}
         <span className={LABEL}>{step.label}</span>
