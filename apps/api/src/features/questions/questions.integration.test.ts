@@ -613,6 +613,75 @@ function flatten(node: PreviewNode): PreviewNode[] {
   return [node, ...childrenOf(node).flatMap(flatten)];
 }
 
+describe("GET /admin/questions - pages", () => {
+  // Seven questions of this block's own, odd ones labelled "Pgq lark" and even ones "Pgq wren".
+  beforeAll(async () => {
+    for (let n = 1; n <= 7; n += 1) {
+      const id = String(n).padStart(2, "0");
+      const created = await post("/questions", {
+        slug: `pgq-${id}`,
+        workspaceId: SEED_WORKSPACE_ID,
+        definition: shortText(`q_pgq_${id}`, n % 2 === 1 ? "Pgq lark" : "Pgq wren"),
+      });
+      expect(created.status).toBe(201);
+    }
+    expect((await post("/questions/q_pgq_06/versions/1/publish")).status).toBe(200);
+  });
+
+  interface Listed {
+    questions: { questionId: string; versions?: unknown[] }[];
+    page: number;
+    pageSize: number;
+    total: number;
+  }
+
+  async function listed(query: string): Promise<Listed> {
+    const res = await get(`/questions?${query}`);
+    expect(res.status).toBe(200);
+    return (await res.json()) as Listed;
+  }
+
+  const ids = (page: Listed): string[] => page.questions.map((q) => q.questionId);
+
+  it("answers the first page of fifty when the request names none", async () => {
+    const first = await listed("search=q_pgq_");
+    expect([first.page, first.pageSize, first.total]).toEqual([1, 50, 7]);
+  });
+
+  it("cuts the page after the count, in id order, and reads empty past the end", async () => {
+    expect(ids(await listed("search=q_pgq_&page=3&pageSize=3"))).toEqual(["q_pgq_07"]);
+    const past = await listed("search=q_pgq_&page=5&pageSize=2");
+    expect(past).toEqual({ questions: [], page: 5, pageSize: 2, total: 7 });
+  });
+
+  it("keeps the order across pages, so the pages together are the whole list", async () => {
+    const pages = [];
+    for (let page = 1; page <= 3; page += 1) {
+      pages.push(...ids(await listed(`search=q_pgq_&page=${page}&pageSize=3`)));
+    }
+    expect(pages).toEqual(ids(await listed("search=q_pgq_")));
+  });
+
+  it("filters and searches before the page is cut", async () => {
+    const wren = await listed("search=pgq wren&page=2&pageSize=2");
+    expect(wren.total).toBe(3);
+    expect(ids(wren)).toEqual(["q_pgq_06"]);
+    const published = await listed("search=q_pgq_&status=published&pageSize=1");
+    expect([published.total, ...ids(published)]).toEqual([1, "q_pgq_06"]);
+  });
+
+  it("carries every version of the page's rows only", async () => {
+    const page = await listed("search=q_pgq_&versions=all&pageSize=2");
+    expect(page.questions.map((q) => q.versions?.length)).toEqual([1, 1]);
+  });
+
+  it("400s a page that is not a positive integer", async () => {
+    const res = await get("/questions?page=-1");
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as ErrBody).error.code).toBe("INVALID_QUERY");
+  });
+});
+
 describe("GET /admin/questions/:id/versions/:v/preview (032)", () => {
   beforeAll(async () => {
     await post("/questions", {
