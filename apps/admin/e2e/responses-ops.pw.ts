@@ -317,7 +317,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
   });
 
   test("a response viewer who reopens an erased response sees its tombstone", async ({ page }) => {
-    viewerSecret = await enrollNewAdmin(page, VIEWER);
+    viewerSecret = await enrollNewAdmin(page, VIEWER, /\/operations$/u);
     await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
     await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
     await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
@@ -325,7 +325,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
   });
 
   test("a response viewer is offered no selection to erase", async ({ page }) => {
-    await signInWithTotp(page, VIEWER, viewerSecret);
+    await signInWithTotp(page, VIEWER, viewerSecret, /\/operations$/u);
     await openResponses(page, FORM_ID);
     await expect(page.getByTestId("qcms-responses-table")).toBeVisible();
     await expect(page.getByRole("checkbox", { name: /^Select / })).toHaveCount(0);
