@@ -83,6 +83,7 @@ import {
   admitAgentEdit,
   agentEditSite,
   agentStepSite,
+  definitionBefore,
   recordAgentAdopt,
   recordAgentEdit,
   verifyAgentAdopt,
@@ -90,6 +91,7 @@ import {
 } from "../agent/audit.js";
 import type { AgentAdoptSite } from "../agent/audit.js";
 import { logIfEditRefusal } from "../agent/edit-provenance.js";
+import { touchedElements } from "../agent/touched.js";
 import {
   holdRefusal,
   requireHeldProposal,
@@ -995,6 +997,10 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
         return { row: started.row, undoToken: undefined, kept: started.kept };
       }
       if (adopt !== undefined) await admitAgentAdopt(tx, adopt);
+      const touched =
+        site === undefined && edit === undefined && adopt === undefined
+          ? []
+          : touchedElements(await definitionBefore(tx, formId), definition);
       const row = await storeDraftDefinition(
         tx,
         formId,
@@ -1002,8 +1008,8 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
         site !== undefined || edit !== undefined,
         appearance,
       );
-      await writeAgentStep(tx, site, formId, deps.clock.now());
-      if (adopt !== undefined) await recordAgentAdopt(tx, adopt, row, deps.clock.now());
+      await writeAgentStep(tx, site, formId, deps.clock.now(), touched);
+      if (adopt !== undefined) await recordAgentAdopt(tx, adopt, row, deps.clock.now(), touched);
       const undoToken =
         edit === undefined
           ? undefined
@@ -1011,6 +1017,7 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
               appKey: deps.config.keys.app,
               now: deps.clock.now(),
               undoTtlMs: deps.config.adminSession.maxAgeMs,
+              touched,
             }).catch(logged);
       return { row, undoToken, kept: false };
     });

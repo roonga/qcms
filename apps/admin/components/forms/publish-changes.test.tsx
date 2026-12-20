@@ -1,0 +1,91 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { assistantMarks, PublishChanges } from "./publish-changes.tsx";
+import type { DraftForm } from "../../lib/forms/types.ts";
+import { t } from "../../lib/i18n/en.ts";
+
+const BASE: DraftForm = {
+  formId: "frm_intake",
+  defaultLocale: "en",
+  title: { en: "Intake" },
+  steps: [{ stepId: "stp_about", title: { en: "About you" }, items: [] }],
+  rules: [],
+};
+
+const DRAFT: DraftForm = {
+  ...BASE,
+  steps: [
+    { stepId: "stp_about", title: { en: "About you, again" }, items: [] },
+    { stepId: "stp_vehicle", title: { en: "Your vehicle" }, items: [] },
+  ],
+};
+
+function rowFor(text: string): HTMLElement {
+  const row = screen.getByText(text, { exact: false }).closest("li");
+  if (row === null) throw new Error(`no row for ${text}`);
+  return row;
+}
+
+describe("assistantMarks", () => {
+  it("marks every element a step touched and lists the steps that recorded none", () => {
+    const legacy = { kind: "draft.copy", revision: 3, touched: null };
+    const { marked, unmarked } = assistantMarks([
+      { kind: "draft.step", revision: 1, touched: [{ kind: "step", id: "stp_vehicle" }] },
+      { kind: "draft.appearance", revision: 2, touched: [] },
+      legacy,
+    ]);
+    expect([...marked]).toEqual(["step:stp_vehicle"]);
+    expect(unmarked).toEqual([legacy]);
+  });
+});
+
+describe("PublishChanges", () => {
+  it("marks the rows the assistant touched and no others, with no separate step list", () => {
+    render(
+      <PublishChanges
+        read={{
+          status: "read",
+          base: BASE,
+          draft: DRAFT,
+          steps: [
+            { kind: "draft.step", revision: 1, touched: [{ kind: "step", id: "stp_vehicle" }] },
+          ],
+        }}
+      />,
+    );
+    const added = rowFor("Your vehicle");
+    expect(added.dataset["assistant"]).toBe("true");
+    expect(within(added).getByText(t("forms.publish.changes.mark"))).toBeTruthy();
+    const edited = rowFor("About you, again");
+    expect(edited.dataset["assistant"]).toBeUndefined();
+    expect(screen.getAllByTestId("qcms-publish-assistant-mark")).toHaveLength(1);
+    expect(screen.getByText(t("forms.publish.changes.markNote"))).toBeTruthy();
+    expect(screen.queryByTestId("qcms-publish-assistant-steps")).toBeNull();
+  });
+
+  it("lists a step recorded before marks, since no row can be marked for it", () => {
+    render(
+      <PublishChanges
+        read={{
+          status: "read",
+          base: BASE,
+          draft: DRAFT,
+          steps: [{ kind: "draft.copy", revision: 4, touched: null }],
+        }}
+      />,
+    );
+    expect(screen.queryByTestId("qcms-publish-assistant-mark")).toBeNull();
+    expect(screen.queryByText(t("forms.publish.changes.markNote"))).toBeNull();
+    const steps = within(screen.getByTestId("qcms-publish-assistant-steps")).getAllByRole(
+      "listitem",
+    );
+    expect(steps).toHaveLength(1);
+    expect(steps[0]?.textContent).toBe(
+      t("forms.publish.changes.atRevision", {
+        kind: t("forms.publish.changes.step.draft.copy"),
+        revision: "4",
+      }),
+    );
+  });
+});

@@ -1598,9 +1598,12 @@ export const messages = {
   "forms.publish.changes.kind.step": "Step",
   "forms.publish.changes.kind.question": "Question",
   "forms.publish.changes.kind.rule": "Rule",
-  "forms.publish.changes.assistant": "Steps the assistant made",
+  "forms.publish.changes.mark": "Assistant",
+  "forms.publish.changes.markNote":
+    "The comparison covers every change, by anyone. Assistant marks the ones the assistant made.",
+  "forms.publish.changes.assistant": "Earlier steps the assistant made",
   "forms.publish.changes.assistantNote":
-    "The comparison covers every change, by anyone. These are the assistant's steps among them.",
+    "These steps were recorded without the elements they changed, so they cannot be marked above.",
   "forms.publish.changes.atRevision": "{kind}, draft revision {revision}",
   "forms.publish.changes.unread": "The changes since the last publish could not be read.",
   "forms.publish.changes.step.draft.question": "Changed a question",

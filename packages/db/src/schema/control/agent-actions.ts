@@ -40,6 +40,11 @@ export const agentActions = controlSchema.table(
      */
     detail: text("detail"),
     /**
+     * The draft elements a draft-changing step touched, as `title`, `step:<id>`, `question:<id>`
+     * or `rule:<id>`: identifiers only, never what the step wrote. Null where none was recorded.
+     */
+    touchedElements: text("touched_elements").array(),
+    /**
      * Insertion order, so rows confirmed in the same instant still read back in one order.
      * `GENERATED ALWAYS AS IDENTITY` rather than a sequence default: its sequence is internal,
      * so the `INSERT`-only environment roles need no privilege on it.

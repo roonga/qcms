@@ -1,7 +1,9 @@
 import { changesSincePublish, type PublishChange } from "@/lib/forms/assist-diff";
 import type { DraftForm } from "@/lib/forms/types";
 import { t, type MessageKey } from "@/lib/i18n/en";
-import type { AgentChanges } from "@/lib/server/forms";
+import type { AgentChange, AgentChanges } from "@/lib/server/forms";
+
+type PublishStep = Pick<AgentChange, "kind" | "revision" | "touched">;
 
 /** The wizard's read of the draft since the last publish, or why it could not be read. */
 export type PublishChangesRead =
@@ -9,7 +11,7 @@ export type PublishChangesRead =
       readonly status: "read";
       readonly base: DraftForm | null;
       readonly draft: DraftForm | null;
-      readonly steps: readonly { readonly kind: string; readonly revision: number | null }[];
+      readonly steps: readonly PublishStep[];
     }
   | { readonly status: "unread" };
 
@@ -70,9 +72,24 @@ function stepLabel(kind: string): string {
   return t(STEP_LABELS[kind] ?? "forms.publish.changes.step.other");
 }
 
+function changeKey(change: Pick<PublishChange, "kind" | "id">): string {
+  return `${change.kind}:${change.id}`;
+}
+
+/** The comparison rows to mark, and the steps recorded without the elements they touched. */
+export function assistantMarks(steps: readonly PublishStep[]): {
+  readonly marked: ReadonlySet<string>;
+  readonly unmarked: readonly PublishStep[];
+} {
+  const marked = new Set(
+    steps.flatMap((step) => (step.touched ?? []).map((element) => changeKey(element))),
+  );
+  return { marked, unmarked: steps.filter((step) => step.touched === null) };
+}
+
 /**
- * Every change since the last publish, by anyone, with the assistant's own steps listed
- * beside it: the audit rows say what the assistant did, never what it wrote.
+ * Every change since the last publish, by anyone, with the rows the assistant touched marked:
+ * the audit rows say what the assistant did and which elements it touched, never what it wrote.
  */
 export function PublishChanges({ read }: { readonly read: PublishChangesRead }) {
   if (read.status === "unread") {
@@ -83,6 +100,8 @@ export function PublishChanges({ read }: { readonly read: PublishChangesRead }) 
     );
   }
   const changes = read.draft === null ? [] : changesSincePublish(read.base, read.draft);
+  const { marked, unmarked } = assistantMarks(read.steps);
+  const anyMarked = changes.some((change) => marked.has(changeKey(change)));
   return (
     <section
       className="flex flex-col gap-2"
@@ -95,22 +114,47 @@ export function PublishChanges({ read }: { readonly read: PublishChangesRead }) 
       {changes.length === 0 ? (
         <p className="text-sm">{t("forms.publish.changes.none")}</p>
       ) : (
-        <ul className="flex flex-col gap-1 text-sm" data-testid="qcms-publish-change-list">
-          {changes.map((change) => (
-            <li key={`${change.kind}:${change.change}:${change.id}`} data-change={change.change}>
-              {`${t(CHANGE_LABELS[change.change])}: ${t(KIND_LABELS[change.kind])} ${change.label}`}
-            </li>
-          ))}
-        </ul>
+        <>
+          {anyMarked && (
+            <p className="text-sm text-(--color-text-muted)">
+              {t("forms.publish.changes.markNote")}
+            </p>
+          )}
+          <ul className="flex flex-col gap-1 text-sm" data-testid="qcms-publish-change-list">
+            {changes.map((change) => {
+              const assistant = marked.has(changeKey(change));
+              return (
+                <li
+                  key={`${change.kind}:${change.change}:${change.id}`}
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                  data-change={change.change}
+                  data-assistant={assistant ? "true" : undefined}
+                >
+                  <span>
+                    {`${t(CHANGE_LABELS[change.change])}: ${t(KIND_LABELS[change.kind])} ${change.label}`}
+                  </span>
+                  {assistant && (
+                    <span
+                      className="qcms-tag qcms-tag--agent-assisted"
+                      data-testid="qcms-publish-assistant-mark"
+                    >
+                      {t("forms.publish.changes.mark")}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
-      {read.steps.length > 0 && (
+      {unmarked.length > 0 && (
         <>
           <h3 className="text-sm font-semibold">{t("forms.publish.changes.assistant")}</h3>
           <p className="text-sm text-(--color-text-muted)">
             {t("forms.publish.changes.assistantNote")}
           </p>
           <ol className="flex flex-col gap-1 text-sm" data-testid="qcms-publish-assistant-steps">
-            {read.steps.map((step, index) => (
+            {unmarked.map((step, index) => (
               <li key={`${step.kind}:${String(index)}`} data-kind={step.kind}>
                 {step.revision === null
                   ? stepLabel(step.kind)

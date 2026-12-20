@@ -899,6 +899,16 @@ describe("accepting a proposal with new questions", () => {
 
       const draft = await getDraft(testDb.db, "frm_new_q" as never);
       expect(draft?.agentAssisted).toBe(true);
+
+      const touched = await testDb.client.query<{ touched: string[] | null }>(
+        `select touched_elements as touched from control.agent_actions where form_id = $1`,
+        ["frm_new_q"],
+      );
+      expect(touched.rows).toEqual([
+        {
+          touched: ["title", "step:stp_start", "question:q_first_name", "question:q_last_name"],
+        },
+      ]);
     },
     BOOT_TIMEOUT,
   );

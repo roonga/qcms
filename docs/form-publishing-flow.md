@@ -71,7 +71,9 @@ audit.
 - The wizard names what blocks a publish on its first step, before the environment choice.
 - The agent's draft edits take no card each. Entered from the builder, or for a draft the
   assistant has changed, the wizard shows every change since the last publish, by anyone,
-  and lists the steps the assistant made beside it, from the audit rows alone.
+  and marks **Assistant** each change the assistant made, from the element ids its audit rows
+  record. A step recorded without them, before migration 0021, is listed beside the
+  comparison instead.
 
 After a release, the Operations table is where a released form is operated, and it is the
 only place those screens live. Its environment is the Operations group's own environment menu, and

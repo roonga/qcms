@@ -24,12 +24,19 @@ describe("publishChangesFor", () => {
       data: {
         ...READ.data,
         agentAssisted: true,
-        changes: [{ kind: "apply-draft", revision: 2, confirmedAt: "2026-11-18T00:00:00.000Z" }],
+        changes: [
+          {
+            kind: "apply-draft",
+            revision: 2,
+            confirmedAt: "2026-11-18T00:00:00.000Z",
+            touched: [{ kind: "question" as const, id: "q_name" }],
+          },
+        ],
       },
     };
     expect(publishChangesFor(assisted, false)).toMatchObject({
       status: "read",
-      steps: [{ kind: "apply-draft", revision: 2 }],
+      steps: [{ kind: "apply-draft", revision: 2, touched: [{ kind: "question", id: "q_name" }] }],
     });
   });
 });

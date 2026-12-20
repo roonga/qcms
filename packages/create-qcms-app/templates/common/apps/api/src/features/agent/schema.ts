@@ -429,6 +429,15 @@ const AgentChange = z.object({
   /** The draft revision the change left, for a card-less edit or Undo; null for a card step. */
   revision: z.number().int().nullable(),
   confirmedAt: z.string().openapi({ example: "2026-08-01T09:00:00.000Z" }),
+  /** The draft elements the change touched, ids alone; null for a row that recorded none. */
+  touched: z
+    .array(
+      z.object({
+        kind: z.enum(["title", "step", "question", "rule"]),
+        id: z.string().openapi({ example: "q_full_name" }),
+      }),
+    )
+    .nullable(),
 });
 
 export const AgentChangesResponse = z
