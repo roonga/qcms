@@ -23,13 +23,13 @@
   },
   {
     "name": "list_questions",
-    "description": "List the question library with each question's latest version and its status, draft and deprecated versions included. Definitions only, never response data.",
+    "description": "List the question library with each question's latest version and its status, draft and deprecated versions included, `limit` at a time. `matched` counts every match; ask for the next `page` to read past the first. Definitions only, never response data.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
         "query": {
-          "description": "Case-insensitive substring matched against the question slug and id.",
+          "description": "Case-insensitive substring matched against the question slug, id and label.",
           "type": "string",
           "maxLength": 200
         },
@@ -38,6 +38,13 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 50
+        },
+        "page": {
+          "default": 1,
+          "description": "Which run of `limit` matches to read, from 1; `matched` counts them all.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
         }
       },
       "additionalProperties": false
@@ -2633,13 +2640,13 @@
   },
   {
     "name": "search_forms",
-    "description": "Search the forms this caller may read, by slug or id, and report each one's latest version and the one live in the current environment.",
+    "description": "Search the forms this caller may read, by slug, id or title, and report each one's latest version and the one live in the current environment, `limit` at a time. `matched` counts every match; ask for the next `page` to read past the first.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
         "query": {
-          "description": "Case-insensitive substring matched against the form slug and id.",
+          "description": "Case-insensitive substring matched against the form slug, id and title.",
           "type": "string",
           "maxLength": 200
         },
@@ -2648,6 +2655,13 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 50
+        },
+        "page": {
+          "default": 1,
+          "description": "Which run of `limit` matches to read, from 1; `matched` counts them all.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
         }
       },
       "additionalProperties": false

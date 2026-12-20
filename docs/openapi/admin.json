@@ -201,10 +201,30 @@
             "items": {
               "$ref": "#/components/schemas/QuestionListItem"
             }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "example": 50
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 3
           }
         },
         "required": [
-          "questions"
+          "questions",
+          "page",
+          "pageSize",
+          "total"
         ]
       },
       "QuestionListItem": {
@@ -436,10 +456,30 @@
             "items": {
               "$ref": "#/components/schemas/FormListItem"
             }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "example": 50
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 3
           }
         },
         "required": [
-          "forms"
+          "forms",
+          "page",
+          "pageSize",
+          "total"
         ]
       },
       "FormListItem": {
@@ -7007,6 +7047,24 @@
             "required": false,
             "name": "shared",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "1"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "50"
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
           }
         ],
         "responses": {
@@ -7674,6 +7732,24 @@
             },
             "required": false,
             "name": "workspaceId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "1"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "50"
+            },
+            "required": false,
+            "name": "pageSize",
             "in": "query"
           }
         ],
