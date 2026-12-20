@@ -50,21 +50,23 @@ export function QuestionSave({ mode }: { readonly mode: "create" | "edit" }) {
         {label}
       </Button>
       {mode === "create" && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="md"
-          isDisabled={save.isPending}
-          onPress={() => {
-            setConfirming(true);
-          }}
-        >
-          {t(
-            save.isPending && publishing
-              ? "questions.create.publishing"
-              : "questions.create.publish",
-          )}
-        </Button>
+        <div className="qcms-question-head__lifecycle">
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            isDisabled={save.isPending}
+            onPress={() => {
+              setConfirming(true);
+            }}
+          >
+            {t(
+              save.isPending && publishing
+                ? "questions.create.publishing"
+                : "questions.create.publish",
+            )}
+          </Button>
+        </div>
       )}
       {confirming && (
         <Dialog
