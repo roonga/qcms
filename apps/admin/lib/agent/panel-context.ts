@@ -2,6 +2,8 @@
 
 import { createContext, useContext, type RefObject } from "react";
 
+import type { ValueStore } from "@/lib/value-store";
+
 import type { ResolvedScreen } from "./screens";
 
 /** Keep shared context outside the panel module to avoid its import cycle with the sidebar toggle. */
@@ -10,10 +12,11 @@ export type AssistantMode = "dock" | "expanded" | "sheet";
 
 export interface AssistantControl {
   readonly open: boolean;
-  readonly mode: AssistantMode;
+  readonly expanded: boolean;
+  /** The width the operator chose; the panel shows it clamped to the limit. */
   readonly width: number;
   /** The widest the panel may be beside the content this viewport leaves it. */
-  readonly limit: number;
+  readonly limit: ValueStore<number>;
   readonly working: boolean;
   readonly announcement: string;
   readonly screen: ResolvedScreen | undefined;

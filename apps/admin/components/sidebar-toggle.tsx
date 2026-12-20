@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
@@ -14,6 +15,7 @@ import { usePathname } from "next/navigation";
 import { useAssistant } from "@/lib/agent/panel-context";
 import { announce } from "@/lib/announce";
 import { t } from "@/lib/i18n/en";
+import { valueStore, type ValueStore } from "@/lib/value-store";
 import {
   isRailShortcut,
   RAIL_REGION_ID,
@@ -34,14 +36,29 @@ export interface SidebarControl {
   readonly hold: (held: boolean) => void;
 }
 
-const INERT: SidebarControl = {
+/* The hold is a store, not context state: the assistant sets it on mount, above the screen's
+   streamed boundaries (issue #1531). */
+interface SidebarContextValue {
+  readonly setting: SidebarSetting;
+  readonly held: ValueStore<boolean>;
+  readonly setSetting: (next: SidebarSetting) => void;
+  readonly hold: (held: boolean) => void;
+}
+
+const NEVER_HELD = valueStore(false);
+
+const INERT: SidebarContextValue = {
   setting: "shown",
-  hidden: false,
+  held: NEVER_HELD,
   setSetting: () => undefined,
   hold: () => undefined,
 };
 
-const SidebarContext = createContext<SidebarControl>(INERT);
+const SidebarContext = createContext<SidebarContextValue>(INERT);
+
+function notHeld(): boolean {
+  return false;
+}
 
 function typingOutsideRail(): boolean {
   const active = document.activeElement;
@@ -63,7 +80,7 @@ export function SidebarProvider({
   readonly children: ReactNode;
 }) {
   const [chosen, setChosen] = useState(setting);
-  const [held, setHeld] = useState(false);
+  const held = useMemo(() => valueStore(false), []);
 
   const setSetting = useCallback(
     (next: SidebarSetting) => {
@@ -87,14 +104,17 @@ export function SidebarProvider({
 
   // Keep hold's identity stable: changing it would rerun the assistant effect, whose setHeld would schedule
   // another render.
-  const hold = useCallback((next: boolean) => {
-    setHeld(next);
-    if (next) document.documentElement.setAttribute(SIDEBAR_HOLD_ATTRIBUTE, "hidden");
-    else document.documentElement.removeAttribute(SIDEBAR_HOLD_ATTRIBUTE);
-  }, []);
+  const hold = useCallback(
+    (next: boolean) => {
+      held.set(next);
+      if (next) document.documentElement.setAttribute(SIDEBAR_HOLD_ATTRIBUTE, "hidden");
+      else document.documentElement.removeAttribute(SIDEBAR_HOLD_ATTRIBUTE);
+    },
+    [held],
+  );
 
-  const control = useMemo<SidebarControl>(
-    () => ({ setting: chosen, hidden: sidebarHidden(chosen, held), setSetting, hold }),
+  const control = useMemo<SidebarContextValue>(
+    () => ({ setting: chosen, held, setSetting, hold }),
     [chosen, held, hold, setSetting],
   );
 
@@ -102,7 +122,12 @@ export function SidebarProvider({
 }
 
 export function useSidebar(): SidebarControl {
-  return useContext(SidebarContext);
+  const { setting, held, setSetting, hold } = useContext(SidebarContext);
+  const holding = useSyncExternalStore(held.subscribe, held.get, notHeld);
+  return useMemo(
+    () => ({ setting, hidden: sidebarHidden(setting, holding), setSetting, hold }),
+    [setting, holding, setSetting, hold],
+  );
 }
 
 /** The collapsed rail's own way back: the whole strip, drawn only while it is collapsed. */

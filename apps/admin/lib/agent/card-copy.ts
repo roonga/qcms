@@ -28,6 +28,7 @@ const ARGUMENT_ORDER: readonly string[] = [
   "formId",
   "questionId",
   "slug",
+  "title",
   "definition",
   "defaultLocale",
   "workspaceId",

@@ -143,7 +143,12 @@ export async function createFormAction(
 }
 
 export async function createFormForCardAction(
-  input: { readonly slug: string; readonly defaultLocale: string; readonly workspaceId?: string },
+  input: {
+    readonly slug: string;
+    readonly defaultLocale: string;
+    readonly title?: string;
+    readonly workspaceId?: string;
+  },
   proposal?: AgentProposalRef,
 ): Promise<CreateFormCardState> {
   const session = await requireAdminSession();
@@ -153,6 +158,9 @@ export async function createFormForCardAction(
     {
       slug,
       defaultLocale: input.defaultLocale.trim(),
+      ...(input.title === undefined || input.title.trim() === ""
+        ? {}
+        : { title: input.title.trim() }),
       ...(input.workspaceId === undefined ? {} : { workspaceId: input.workspaceId }),
     },
     proposal,

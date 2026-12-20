@@ -2388,6 +2388,7 @@ export const messages = {
   "agent.card.openCreated": "Open what this created",
   "agent.card.arg.formId": "Form",
   "agent.card.arg.slug": "Identifier",
+  "agent.card.arg.title": "Title",
   "agent.card.arg.questionId": "Question",
   "agent.card.arg.definition": "Definition",
   "agent.card.arg.defaultLocale": "Language you write in",

@@ -204,13 +204,18 @@ test("the streamed table hydrates in place with the assistant panel open on load
   await waitForHydration(page);
   await countTablesFromLoad(page);
 
-  await page.goto("/operations");
-  await waitForHydration(page);
-  await expect(page.getByTestId("qcms-operations-table")).toBeVisible();
-  await expect(page.locator("#" + PANEL_ID)).toBeVisible();
-  expect(
-    await page.evaluate(() => (window as unknown as { __qcmsTables: unknown }).__qcmsTables),
-  ).toEqual({ most: 1, nodes: 1 });
+  // A dock beside the rail, a dock that holds the rail collapsed, and a sheet.
+  for (const width of [1280, 1100, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/operations");
+    await waitForHydration(page);
+    await expect(page.getByTestId("qcms-operations-table")).toBeVisible();
+    await expect(page.locator("#" + PANEL_ID)).toBeVisible();
+    expect(
+      await page.evaluate(() => (window as unknown as { __qcmsTables: unknown }).__qcmsTables),
+      `at ${String(width)} px`,
+    ).toEqual({ most: 1, nodes: 1 });
+  }
   await page.context().clearCookies({ name: PANEL_COOKIE });
 });
 
