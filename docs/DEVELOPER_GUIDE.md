@@ -1004,6 +1004,8 @@ A signalled run records, at the instant the signal arrived, these fields, and `w
 
 `--shard 1/2` and `--project <name>` are passed through to Playwright, which is how the #808 lane finished under a cap before this existed (the portal projects plus two admin shards, 111 + 94 + 88 = 293). Anything after `--` is handed to Playwright verbatim. The `--project` value is forwarded in the `--project=<name>` form because Playwright's own flag is variadic and the space form swallows the next argument as a second project name. **A spec run directly rather than through the runner has to spell it that way itself**, and `CONTRIBUTING.md` carries the copy-pastable pair (issue #890).
 
+**CI's shards are not these shards.** `--shard` here is Playwright's own, which balances the number of tests; the `browser-e2e` matrix splits whole spec files by measured duration instead (issue #1515), through `QCMS_BROWSER_SHARD=<i>/<total>` and the per-file seconds in `tooling/browser-shard-weights.json`, plus `QCMS_BROWSER_SHARD_SCOPE=admin` on the admin-only lane. `node scripts/browser-shard.mjs <i>/<total> [admin]` prints the projected split without running anything. **Refresh the weights from one green run's five shard logs**: `gh run view --repo roonga/qcms --log --job <id>` for each leg, concatenated into `node scripts/browser-shard.mjs --weigh`, which writes the committed shape to stdout. A spec nobody has measured is assigned the median of those that are, so the split degrades slowly instead of breaking the moment a spec lands.
+
 ### Serving a production build instead of `next dev`
 
 **`QCMS_HARNESS_BUILD=1` makes both harness wrappers build their app and serve it with `next start`.** The default is still `next dev`, and nothing about CI changes.
