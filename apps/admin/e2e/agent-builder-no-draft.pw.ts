@@ -116,9 +116,9 @@ test("opening the page starts one draft from the newest version, and opening aga
 
 test("a caller who may not change the form starts no draft", async ({ page }) => {
   test.setTimeout(120_000);
-  await enrollNewAdmin(page, VIEWER, /\/forms$/u);
-  const response = await page.goto(`/forms/${fetchedId}/build`);
-  expect(response?.status()).toBe(404);
+  await enrollNewAdmin(page, VIEWER);
+  const response = await page.request.get(`/forms/${fetchedId}/build`);
+  expect(response.status()).toBe(404);
   expect(await draftRow(fetchedId)).toBeUndefined();
 });
 
