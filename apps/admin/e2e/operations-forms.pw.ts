@@ -1,4 +1,8 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "../../portal/e2e/support/gates.js";
+
+import { PANEL_COOKIE, PANEL_DEFAULT_WIDTH, PANEL_ID } from "../lib/agent/panel.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { chooseEnvironment } from "./support/environment.js";
@@ -42,8 +46,6 @@ test("lists the forms this caller operates, separating unreleased from closed", 
   await filters.getByRole("button", { name: "Apply" }).click();
 
   const table = page.getByTestId("qcms-operations-table");
-  // The screen streams its list, so a second copy stands hidden beside it until the swap lands.
-  await expect(table).toHaveCount(1);
   await expect(table).toBeVisible();
   await expect(table.getByRole("row").filter({ hasText: ALPHA })).toHaveCount(1);
   await expect(table.getByRole("row").filter({ hasText: BETA })).toHaveCount(1);
@@ -169,6 +171,47 @@ test("the legacy responses picker redirects to the Operations table", async ({ p
 
   await expect(page).toHaveURL(/\/operations$/u);
   await expect(page.getByTestId("qcms-operations-table")).toBeVisible();
+});
+
+async function countTablesFromLoad(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const seen = new Set<Element>();
+    const record = { most: 0, nodes: 0 };
+    Object.assign(window, { __qcmsTables: record });
+    new MutationObserver(() => {
+      const tables = document.querySelectorAll('[data-testid="qcms-operations-table"]');
+      record.most = Math.max(record.most, tables.length);
+      for (const table of tables) seen.add(table);
+      record.nodes = seen.size;
+    }).observe(document, { subtree: true, childList: true });
+  });
+}
+
+test("the streamed table hydrates in place with the assistant panel open on load (issue #1531)", async ({
+  page,
+}) => {
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await page.context().addCookies([
+    {
+      name: PANEL_COOKIE,
+      value: `open:${String(PANEL_DEFAULT_WIDTH)}`,
+      domain: "localhost",
+      path: "/",
+      sameSite: "Lax" as const,
+    },
+  ]);
+  await page.goto("/operations");
+  await waitForHydration(page);
+  await countTablesFromLoad(page);
+
+  await page.goto("/operations");
+  await waitForHydration(page);
+  await expect(page.getByTestId("qcms-operations-table")).toBeVisible();
+  await expect(page.locator("#" + PANEL_ID)).toBeVisible();
+  expect(
+    await page.evaluate(() => (window as unknown as { __qcmsTables: unknown }).__qcmsTables),
+  ).toEqual({ most: 1, nodes: 1 });
+  await page.context().clearCookies({ name: PANEL_COOKIE });
 });
 
 test("the streamed table hydrates in place rather than rendering a second copy", async ({
