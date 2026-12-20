@@ -121,6 +121,7 @@ two joined in task 048, so they have no `v1/` document):
 | `consent.a2ui.json`              | `../fixtures/corpus/forms/consent.json`              | The `Consent` node for a `boolean` carrying `requiredTrue`, beside an ordinary one (ADR-36). Appended, `v5/` onwards.   |
 | `exclusive-option.a2ui.json`     | `../fixtures/corpus/forms/exclusive-option.json`     | The group's `exclusive` wrapper prop naming the standalone option (ADR-46). Appended, so `v5/` onwards.                 |
 | `relative-date-bounds.a2ui.json` | `../fixtures/corpus/forms/relative-date-bounds.json` | Date bounds relative to today (ADR-45), stored unresolved in the `dateBounds` wrapper prop. Appended, so `v5/` onwards. |
+| `comparisons.a2ui.json`          | `../fixtures/corpus/forms/comparisons.json`          | The `comparisons` wrapper prop on the later side of each form-level check (ADR-47). Appended, so `v6/` onwards.         |
 
 **`kitchen-sink` here is the HEALTH-domain form** (`q_preexisting_conditions`,
 `q_medical_history`), and it is the one the `@roonga/qcms-core`, `@roonga/qcms-a2ui-compiler`

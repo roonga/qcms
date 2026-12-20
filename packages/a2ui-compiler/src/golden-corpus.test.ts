@@ -116,6 +116,9 @@ const CORPUS: readonly {
   // Appended for the same reason: the group's `exclusive` prop reaches only a question
   // carrying a standalone option, which no earlier corpus form has.
   { fixture: "exclusive-option.json", golden: "exclusive-option.a2ui.json", local: true },
+  // Appended for the same reason: the `comparisons` prop reaches only the later side
+  // of a form-level comparison, and no earlier corpus form declares one.
+  { fixture: "comparisons.json", golden: "comparisons.a2ui.json", local: true },
 ];
 
 function readJson(...segments: string[]): unknown {

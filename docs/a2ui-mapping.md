@@ -110,6 +110,23 @@ authority.
   proves. Without scripting nothing clears, and the server's refusal is the whole of the
   rule.
 
+- **Comparisons between two answers (ADR-47, task 128):** a comparison is form-level, sits
+  beside `steps` and `rules`, and the submission sweep is the only place it is enforced; the
+  compiled document carries it so the respondent reads the requirement at the control rather
+  than only at Submit. Every vendored control props object is `.strict()` and an authored
+  comparison message is keyed by `comparisonId`, which the fixed `messages` key set cannot
+  admit, so the check travels in a QCMS-owned wrapper prop, `comparisons`, **beside**
+  `messages`. It lands on the control of whichever side is **later in document order** -
+  one control owns the check, so the respondent is told once, at the field they have just
+  filled in, and never twice. Each entry carries `comparisonId`, `role` (`"left"` or
+  `"right"`, which side the carrying control is), `operator`, `otherLabel` (the other
+  question's label resolved for the locale, so a default message can name it without the
+  renderer reaching outside the control) and the authored `message` when there is one. A
+  control that is the later side of two comparisons carries both, in definition order. The
+  compiler reads no answers, so the prop says what to check and never whether it holds; the
+  server stays authoritative. A form declaring no comparison emits no prop and compiles
+  byte-identically, which the golden corpus proves.
+
 ## Step document structure (accessibility groundwork, 028 contract)
 
 Each step compiles to one A2UI document:
@@ -346,6 +363,11 @@ the living record, and the two are kept in step:
   rather than eyeballed; no form is appended and no other prop moves. `a2uiSpecVersion`
   does not move: `Text` is unchanged, one node fewer is emitted. The current generation
   the corpus runner recompiles against.
+
+  Task 128 appends `comparisons` and adds the `comparisons` wrapper prop described under
+  "Documented choices" above. It is emitted **only** for a question that is the later side
+  of a form-level comparison (ADR-47), which no earlier corpus form declares, so every form
+  carried across from `v5/` stayed byte-identical and no version constant moved with it.
 
 A future breaking change adds `golden/v7/` and appends here.
 

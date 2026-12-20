@@ -5,6 +5,13 @@
  */
 export { compileForm, compileFormWith } from "./compile.js";
 
+export {
+  COMPARISONS_PROP,
+  compiledComparisons,
+  type CompiledComparison,
+  type CompiledComparisons,
+} from "./comparisons.js";
+
 export { HONEYPOT_FIELD_NAME, HONEYPOT_NODE_TYPE, honeypotNode } from "./honeypot.js";
 
 export {

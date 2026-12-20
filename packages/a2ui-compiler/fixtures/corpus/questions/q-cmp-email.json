@@ -1,0 +1,6 @@
+{
+  "type": "shortText",
+  "questionId": "q_cmp_email",
+  "label": { "en": "Email address" },
+  "constraints": { "maxLength": 200 }
+}

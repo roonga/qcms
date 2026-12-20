@@ -7,6 +7,7 @@ import {
   type Step,
 } from "@roonga/qcms-core";
 
+import { compiledComparisons } from "./comparisons.js";
 import { honeypotNode } from "./honeypot.js";
 import { questionToNode, type TextResolver } from "./mapping.js";
 import { repeatGroupNode } from "./repeat-group.js";
@@ -52,18 +53,33 @@ function heading(as: "h1" | "h2", text: string): A2UINode {
 /** The launch resolver: a pure, deterministic projection. */
 export const staticStepResolver: StepResolver = {
   resolveStep(step, context) {
+    // Derived from the snapshot the context already carries, so a form-level list
+    // reaches a control without widening the seam (ADR-14, ADR-47).
+    const comparisons = compiledComparisons(context.snapshot, context.resolveText);
     const children: A2UINode[] = [];
     children.push(heading("h2", context.resolveText(step.title)));
     for (const item of step.items) {
       // The compiler is answer-blind, so it cannot expand a group itself.
       if (isRepeatGroup(item)) {
         children.push(
-          repeatGroupNode(item, context.resolveQuestion, context.resolveText, context.locale),
+          repeatGroupNode(
+            item,
+            context.resolveQuestion,
+            context.resolveText,
+            context.locale,
+            comparisons,
+          ),
         );
         continue;
       }
+      const question = context.resolveQuestion(item);
       children.push(
-        questionToNode(context.resolveQuestion(item), context.resolveText, context.locale),
+        questionToNode(
+          question,
+          context.resolveText,
+          context.locale,
+          comparisons.get(question.questionId),
+        ),
       );
     }
     // Last child of the step, out of the field order a respondent follows.

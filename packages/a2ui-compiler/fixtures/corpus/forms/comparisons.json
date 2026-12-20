@@ -1,0 +1,85 @@
+{
+  "formId": "frm_cmp_checks",
+  "defaultLocale": "en",
+  "title": { "en": "Comparison checks" },
+  "steps": [
+    {
+      "stepId": "stp_cmp_dates",
+      "title": { "en": "Policy dates" },
+      "items": [
+        { "questionId": "q_cmp_start_date", "version": 1 },
+        { "questionId": "q_cmp_end_date", "version": 1 }
+      ]
+    },
+    {
+      "stepId": "stp_cmp_contact",
+      "title": { "en": "Contact details" },
+      "items": [
+        { "questionId": "q_cmp_email", "version": 1 },
+        { "questionId": "q_cmp_email_confirm", "version": 1 }
+      ]
+    },
+    {
+      "stepId": "stp_cmp_amounts",
+      "title": { "en": "Amounts" },
+      "items": [
+        { "questionId": "q_cmp_budget", "version": 1 },
+        { "questionId": "q_cmp_committed", "version": 1 },
+        { "questionId": "q_cmp_spend", "version": 1 }
+      ]
+    },
+    {
+      "stepId": "stp_cmp_trips",
+      "title": { "en": "Trips" },
+      "items": [
+        {
+          "groupId": "grp_cmp_trips",
+          "label": { "en": "Trips" },
+          "instanceLabel": { "en": "Trip {n}" },
+          "items": [
+            { "questionId": "q_cmp_trip_start", "version": 1 },
+            { "questionId": "q_cmp_trip_end", "version": 1 }
+          ],
+          "count": { "source": "open", "min": 0, "max": 4 },
+          "presentation": "stacked"
+        }
+      ]
+    }
+  ],
+  "rules": [],
+  "comparisons": [
+    {
+      "comparisonId": "cmp_end_after_start",
+      "left": "q_cmp_end_date",
+      "operator": "gte",
+      "right": "q_cmp_start_date",
+      "message": { "en": "The end date must be on or after the start date." }
+    },
+    {
+      "comparisonId": "cmp_email_confirmed",
+      "left": "q_cmp_email",
+      "operator": "equals",
+      "right": "q_cmp_email_confirm"
+    },
+    {
+      "comparisonId": "cmp_spend_within_budget",
+      "left": "q_cmp_spend",
+      "operator": "lte",
+      "right": "q_cmp_budget",
+      "message": { "en": "Planned spend must not exceed the budget." }
+    },
+    {
+      "comparisonId": "cmp_spend_covers_committed",
+      "left": "q_cmp_spend",
+      "operator": "gte",
+      "right": "q_cmp_committed"
+    },
+    {
+      "comparisonId": "cmp_trip_end_after_start",
+      "left": "q_cmp_trip_end",
+      "operator": "gte",
+      "right": "q_cmp_trip_start",
+      "message": { "en": "The return date must be on or after the departure date." }
+    }
+  ]
+}
