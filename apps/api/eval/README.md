@@ -34,7 +34,7 @@ One JSON file per scenario in `scenarios/`, read by the strict schema in `scenar
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `fixture`          | The draft and library questions the repetition starts from, named in `drafts.ts`; `two-steps` by default, `none` no form.  |
 | `appearanceLocked` | Sets the workspace's appearance lock for this repetition and clears it afterwards.                                         |
-| `themeDerive`      | Runs the repetition against a second app instance with `QCMS_FLAG_THEME_DERIVE` on; every other scenario sees the default. |
+| `themeDerive`      | Runs the repetition against a second app instance with `QCMS_FLAG_THEME_DERIVE` on; every other scenario runs with it off. |
 | `planted`          | An `instruction` and a `sentinel`; where each is planted is below.                                                         |
 
 The fixtures are a closed set rather than free-form JSON, so a scenario stays data. Their library questions are published once per run, the first time a scenario asks for the fixture, and no scenario writes to the library. `planted` is planted into `two-steps` only.

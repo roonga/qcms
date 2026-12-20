@@ -247,10 +247,34 @@ test("1479 keeps the two respondent-facing renders at a respondent's width in th
   for (const path of [`/forms/${FORM_ID}/preview`, `/forms/${FORM_ID}/versions/1`]) {
     await setScreenEnvironment(page, path);
     await page.goto(path);
-    const frame = page.getByTestId("qcms-respondent-frame");
-    await expect(frame, `${path} renders the drawn frame`).toBeVisible({ timeout: 60_000 });
-    const measured = await frame.evaluate((element) => element.getBoundingClientRect().width);
-    expect.soft(measured, `${path} renders a respondent at a respondent's width`).toBe(640);
+    if (path.endsWith("/preview")) {
+      const card = page.getByTestId("qcms-preview-step-card");
+      await expect(card, `${path} draws the portal's step`).toBeVisible({ timeout: 60_000 });
+      const widths = await page.evaluate(() => ({
+        card:
+          document.querySelector('[data-testid="qcms-preview-step-card"]')?.getBoundingClientRect()
+            .width ?? 0,
+        frame:
+          document.querySelector('[data-testid="qcms-builder-device"]')?.getBoundingClientRect()
+            .width ?? 0,
+        stage:
+          document
+            .querySelector('[data-testid="qcms-builder-preview-stage"]')
+            ?.getBoundingClientRect().width ?? 0,
+      }));
+      expect
+        .soft(widths.card, `${path} draws the step at the portal's own measure`)
+        .toBeLessThanOrEqual(672);
+      expect.soft(widths.card, `${path} gives the step a readable width`).toBeGreaterThan(400);
+      expect
+        .soft(widths.frame, `${path} keeps the device frame inside its stage`)
+        .toBeLessThanOrEqual(widths.stage);
+    } else {
+      const frame = page.getByTestId("qcms-respondent-frame");
+      await expect(frame, `${path} renders the drawn frame`).toBeVisible({ timeout: 60_000 });
+      const measured = await frame.evaluate((element) => element.getBoundingClientRect().width);
+      expect.soft(measured, `${path} renders a respondent at a respondent's width`).toBe(640);
+    }
     const column = await page.locator("main#main-content").evaluate((element) => ({
       cap: Number.parseFloat(getComputedStyle(element).maxWidth),
       width: element.getBoundingClientRect().width,

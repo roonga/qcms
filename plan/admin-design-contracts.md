@@ -357,8 +357,9 @@ dock takes the width left over: never less than the width the operator chose (32
 never scrolls sideways.
 
 **C12. A screen goes without a rail only by a named exception.** There are two. The agent
-builder shows a top bar group with its name, its subject and Exit; its actions are in its
-heading row; Exit returns to where the user entered. New form draws no rail because the Forms
+builder's top bar is one row: the two-way switch (Editor, Assistant), its subject, and
+its actions; Editor returns to the form screen the user entered
+from. New form draws no rail because the Forms
 list has no rail rows and a creating screen filters nothing; it keeps the breadcrumb row, the
 heading and the actions every other screen has.
 
@@ -366,15 +367,15 @@ heading and the actions every other screen has.
 
 Every screen of an area shows these rows and no others.
 
-| Area               | Reached from                                 | Rail rows                                                                                                                     |
-| ------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Questions          | top bar                                      | none; the rail holds the question library's filters                                                                           |
-| Forms              | top bar                                      | none; the rail holds the form library's filters                                                                               |
-| Workspace          | top bar                                      | Members, Access groups, Settings, Audit                                                                                       |
-| Operations         | top bar                                      | Forms, Delivery failures, Erasure log                                                                                         |
-| Site configuration | top bar, Site administrators only            | Workspaces, Accounts, Site administrators, Approval requests, Site audit, Shared question library (at two or more workspaces) |
-| Account            | avatar menu                                  | My account, My access                                                                                                         |
-| Agent builder      | a form's heading row, or the New form screen | none (C12)                                                                                                                    |
+| Area               | Reached from                                   | Rail rows                                                                                                                     |
+| ------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Questions          | top bar                                        | none; the rail holds the question library's filters                                                                           |
+| Forms              | top bar                                        | none; the rail holds the form library's filters                                                                               |
+| Workspace          | top bar                                        | Members, Access groups, Settings, Audit                                                                                       |
+| Operations         | top bar                                        | Forms, Delivery failures, Erasure log                                                                                         |
+| Site configuration | top bar, Site administrators only              | Workspaces, Accounts, Site administrators, Approval requests, Site audit, Shared question library (at two or more workspaces) |
+| Account            | avatar menu                                    | My account, My access                                                                                                         |
+| Agent builder      | a form screen's switch, or the New form screen | none (C12)                                                                                                                    |
 
 Screens inside one item (C5):
 
@@ -409,15 +410,23 @@ Where the named sub-actions sit (C7):
 
 The agent builder draws no rail and no breadcrumb row (C12). The exception covers the two
 build routes only, `/forms/[formId]/build` and `/forms/new/build`; New form draws no rail
-either, but keeps its breadcrumb row. The top bar shows one group: the title "Agent builder", the
-form name (or "New form") and Exit. There is no breadcrumb row and no environment menu,
-because authoring ignores the environment. The heading row holds Edit by hand, Open preview
-and Publish. Exit returns to where the user entered, the form or the New form screen; Edit by
-hand goes to `/forms/<id>`. Below 64rem the assistant pane and the preview are two tabs. The
-docked assistant does not render here: the builder's assistant pane is one of its two columns,
-takes the panel's range of 320 to 560px with 400px the default and the same resize edge
-(`apps/admin/lib/agent/panel.ts`), leaves the preview `BUILDER_PREVIEW_MIN_WIDTH` (480px), and
-does not remember its width across a reload.
+either, but keeps its breadcrumb row. The top bar shows one group: the title "Assistant:" with the
+form name (or "New form"), and the screen's actions. There is no heading row, no breadcrumb row
+and no environment menu. The top bar is one row at every width: the switch is a pair of links
+drawn as one segmented control, the side shown filled, each side its icon alone below 40rem.
+Form details, Rules, Preview and Versions carry the same switch at the end of their heading row.
+Editor returns to the form screen the tab entered from when that is one of those four,
+else Form details; for a new form, the New form screen. Below 64rem the assistant pane and the
+preview are two tabs. The screen is one viewport tall: only the panes scroll. The preview is the
+left column and keeps `BUILDER_PREVIEW_MIN_WIDTH` (480px); the assistant pane is the right column
+and gives way first, with the dock's range of 320 to 560px, its 400px default, its resize edge on
+the pane's inline start and its remembered width (`apps/admin/lib/agent/panel.ts`). The docked
+assistant does not render here. At 1280px and wider the appearance editor is a 320px full-height
+column on the preview's leading edge, open by default and remembered open or closed in the
+`qcms-builder-appearance` cookie, and the preview's minimum then holds both (800px); narrower, it
+lies over the preview while asked for and is not remembered. Its toggle is the first control of
+the preview toolbar, on the edge it opens from. A selected segment is filled with the primary
+colour, outlined in high contrast and drawn as Highlight in forced colours.
 
 ## 8. Spacing and typography
 

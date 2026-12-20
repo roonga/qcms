@@ -6,9 +6,11 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 
 import { AdminNav } from "@/components/admin-nav";
 import { LeaveOperationsGuard } from "@/components/shell/leave-operations-guard";
+import { FormModeSwitch } from "@/components/forms/form-mode-switch";
 import {
+  BUILDER_ACTIONS_SLOT_ID,
   BUILDER_RETURN_KEY,
-  builderExitHref,
+  editByHandHref,
   rememberedBuilderReturn,
 } from "@/lib/forms/build-return";
 import { t } from "@/lib/i18n/en";
@@ -48,6 +50,7 @@ export function ShellChrome({
   environment,
   environmentName,
   trailing,
+  builderTrailing,
   workspace,
 }: {
   readonly capabilities: ShellCapabilities;
@@ -57,6 +60,8 @@ export function ShellChrome({
   /** The selected environment's name, empty when it is unknown. */
   readonly environmentName: string;
   readonly trailing: ReactNode;
+  /** What stays beside the builder's own actions: the theme toggle and the account menu. */
+  readonly builderTrailing?: ReactNode;
   readonly workspace?: ReactNode;
 }) {
   const pathname = usePathname();
@@ -122,7 +127,14 @@ export function ShellChrome({
           />
         )}
       </div>
-      {!inBuilder && <div className="qcms-topbar__tools">{trailing}</div>}
+      {inBuilder ? (
+        <div className="qcms-topbar__tools">
+          <div className="contents" id={BUILDER_ACTIONS_SLOT_ID} />
+          {builderTrailing}
+        </div>
+      ) : (
+        <div className="qcms-topbar__tools">{trailing}</div>
+      )}
       {inOperations && <LeaveOperationsGuard environment={environmentName} />}
       <span className="qcms-visually-hidden" role="status" data-testid="qcms-shell-mode-status">
         {focused === undefined ? "" : t(`shell.mode.${focused}.announce`)}
@@ -147,25 +159,20 @@ function BuilderGroup({
   const name = formId === null ? t("builder.newForm") : named;
   return (
     <div
-      className="qcms-opsbar qcms-builderbar"
+      className="qcms-builderbar"
       role="group"
       aria-label={t("shell.mode.builder.name")}
       data-testid="qcms-mode-header"
       data-mode="builder"
     >
-      <span className="qcms-opsbar__title">{t("shell.mode.builder.name")}</span>
-      <span className="qcms-builderbar__subject" data-testid="qcms-builder-subject">
+      <FormModeSwitch
+        current="builder"
+        handHref={editByHandHref(formId, cameFrom)}
+        builderHref={pathname}
+      />
+      <span className="qcms-builderbar__subject" data-testid="qcms-builder-subject" title={name}>
         {name}
       </span>
-      <span className="qcms-opsbar__divider" aria-hidden="true" />
-      <Link
-        href={builderExitHref(formId, cameFrom)}
-        className="qcms-opsbar__exit"
-        aria-label={t("shell.mode.builder.exit")}
-        data-testid="qcms-mode-exit"
-      >
-        {t("shell.mode.builder.exitText")}
-      </Link>
     </div>
   );
 }
@@ -193,7 +200,7 @@ function readReturn(key: string): string | null {
   }
 }
 
-/** Records each address outside the builder, and inside it reads back the last one for Exit. */
+/** Records each address outside the builder, and inside it reads back the last one for the way back. */
 function useBuilderReturn(pathname: string, search: string, inBuilder: boolean): string | null {
   const [cameFrom, setCameFrom] = useState<string | null>(null);
   useEffect(() => {
@@ -206,7 +213,7 @@ function useBuilderReturn(pathname: string, search: string, inBuilder: boolean):
     try {
       window.sessionStorage.setItem(BUILDER_RETURN_KEY, here);
     } catch {
-      // Without storage Exit falls back to the form page.
+      // Without storage Edit by hand falls back to Form details.
     }
   }, [pathname, search, inBuilder]);
   return cameFrom;

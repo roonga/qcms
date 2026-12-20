@@ -176,3 +176,42 @@ describe("what a held draft may carry", () => {
     expect([...referencedQuestionIds(draft())]).toEqual(["q_email", "q_note"]);
   });
 });
+
+describe("what a held draft rewrite changes", () => {
+  const stored =
+    (extra: Record<string, unknown>): LibraryLookup =>
+    () =>
+      Promise.resolve([
+        {
+          version: 1,
+          status: "draft",
+          definition: { ...definition("q_dob", "Date of birth"), required: true, ...extra },
+        },
+      ]);
+  const rewrite = (changes: Record<string, unknown>): HeldStep => ({
+    n: 0,
+    kind: "question.saveDraft",
+    args: {
+      questionId: "q_dob",
+      version: 1,
+      definition: { ...definition("q_dob", "Date of birth"), required: true, ...changes },
+    },
+  });
+
+  it("reads a required question made optional as optional, and the reverse as required", async () => {
+    const optional = await resolveHeldSteps([rewrite({ required: false })], stored({}));
+    expect(optional.ok && optional.targets[0]?.change).toBe("optional");
+    const required = await resolveHeldSteps([rewrite({})], stored({ required: false }));
+    expect(required.ok && required.targets[0]?.change).toBe("required");
+  });
+
+  it("reads a label or help change as wording, and a mixed change as neither", async () => {
+    const wording = await resolveHeldSteps([rewrite({ label: { en: "Birth date" } })], stored({}));
+    expect(wording.ok && wording.targets[0]?.change).toBe("wording");
+    const mixed = await resolveHeldSteps(
+      [rewrite({ label: { en: "Birth date" }, required: false })],
+      stored({}),
+    );
+    expect(mixed.ok && mixed.targets[0]).not.toHaveProperty("change");
+  });
+});

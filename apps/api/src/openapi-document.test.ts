@@ -287,6 +287,13 @@ const OPEN_REQUEST_BODY_SCHEMAS: Record<string, string> = {
   "HeldCardRequest.proposed.steps[].args":
     "The same held step arguments, verified against the hold token before the card's own " +
     "propose-time checks run on them.",
+  "PreviewDraftBody.proposed.steps[].placement.newStep.title":
+    "A proposed new step's title, keyed by locale as every localized text is. Its keys are " +
+    "locale tags, so the map cannot be closed, and the hold token binds it byte for byte.",
+  "AssistRequest.proposed.steps[].placement.newStep.title":
+    "The same new step title, verified against the hold token before the model sees it.",
+  "HeldCardRequest.proposed.steps[].placement.newStep.title":
+    "The same new step title, verified against the hold token before the card's checks run.",
   "AcceptProposalBody.definition":
     "The proposed form definition, opaque exactly as FormDefinitionInput is; unnamed in the " +
     "document because the assist routes are flag-gated and must register no component into a " +
@@ -380,8 +387,8 @@ const allSurfaces = createApp(
 
 const WALKED: ReadonlyArray<readonly [string, OpenApiDocument, number]> = [
   ["respondent", readCommitted("respondent"), 6],
-  ["admin", committedAdmin, 39],
-  ["all surfaces with every flag on", allSurfaces, 49],
+  ["admin", committedAdmin, 40],
+  ["all surfaces with every flag on", allSurfaces, 50],
 ];
 
 describe("every request body rejects unknown keys (issue #893)", () => {

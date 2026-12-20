@@ -18,6 +18,9 @@ const HANDLERS: Readonly<Record<string, readonly string[]>> = {
   ],
   "forms/release-panel.tsx": ["release (forms/release-panel-rejects.test.tsx)"],
   "forms/held-publish-panel.tsx": ["approve and reject (forms/held-publish-panel.test.tsx)"],
+  "forms/publish-blockers.tsx": [
+    "publish the questions a draft is blocked on (forms/publish-wizard-blockers.test.tsx)",
+  ],
   "forms/publish-wizard.tsx": [
     "read the review (forms/publish-wizard-rejects.test.tsx)",
     "confirm, whose lost answer is uncertain (forms/publish-wizard-rejects.test.tsx)",
@@ -81,13 +84,13 @@ describe("the rejection handlers of the admin's forms and ops components", () =>
     expect(found).toStrictEqual(declared);
   });
 
-  it("number twenty-two, of which nineteen are action rejections (nine at issue #352)", () => {
+  it("number twenty-three, of which twenty are action rejections (nine at issue #352)", () => {
     const entries = Object.values(HANDLERS).flat();
-    expect(entries).toHaveLength(22);
+    expect(entries).toHaveLength(23);
 
     const clipboard = entries.filter((entry) => entry.startsWith("copy"));
     expect(clipboard).toHaveLength(3);
 
-    expect(entries.length - clipboard.length).toBe(19);
+    expect(entries.length - clipboard.length).toBe(20);
   });
 });

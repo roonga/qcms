@@ -187,6 +187,11 @@ async function chooseEnvironment(context, run) {
 async function openAssistant(page, run) {
   await page.goto(`${run.baseUrl}${run.screen}`, { waitUntil: "domcontentloaded" });
   await hydrated(page, run.timeoutMs);
+  const builder = page.getByTestId("qcms-builder-assistant");
+  if ((await builder.count()) > 0) {
+    await builder.waitFor({ state: "visible", timeout: run.timeoutMs });
+    return;
+  }
   const panel = page.getByTestId("qcms-assistant-panel");
   if (!(await panel.isVisible())) await page.getByTestId("qcms-assistant-button").click();
   await panel.waitFor({ state: "visible", timeout: run.timeoutMs });

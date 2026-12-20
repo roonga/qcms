@@ -212,3 +212,46 @@ describe("a question definition in the review dialog", () => {
     expect(screen.queryByTestId("qcms-acard-definition-ids")).toBeNull();
   });
 });
+
+describe("a date question's limits on a card", () => {
+  const DATED = {
+    questionId: "q_date_of_birth",
+    type: "date",
+    label: { en: "Date of birth" },
+    required: true,
+    constraints: {
+      min: "1900-01-01",
+      max: { relativeTo: "today", offset: { unit: "years", amount: -18 } },
+    },
+  };
+
+  it.each([false, true])("reads a limit counted from today as its interval (full %s)", (full) => {
+    render(<DefinitionDetail definition={DATED} full={full} />);
+    const text = body()?.textContent ?? "";
+    expect(text).toContain(
+      `${t("forms.assist.definition.field.dateMax")} ${t("questions.panel.constraintBoundBefore", {
+        interval: "18 years",
+      })}`,
+    );
+    expect(text).toContain(`${t("forms.assist.definition.field.dateMin")} 1900-01-01`);
+  });
+
+  it("reads today with no offset as today", () => {
+    render(
+      <DefinitionDetail
+        definition={{ ...DATED, constraints: { max: { relativeTo: "today" } } }}
+        full
+      />,
+    );
+    expect(body()?.textContent).toContain(
+      `${t("forms.assist.definition.field.dateMax")} ${t("questions.panel.constraintBoundToday")}`,
+    );
+  });
+
+  it("shows a field it has no group for whole, its nested numbers included", () => {
+    render(
+      <DefinitionDetail definition={{ ...DATED, constraints: {}, extra: { a: "x", b: 2 } }} full />,
+    );
+    expect(body()?.textContent).toContain(JSON.stringify({ a: "x", b: 2 }));
+  });
+});

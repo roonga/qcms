@@ -52,7 +52,6 @@ import {
   AGENT_PROPOSE_TOOL_NAMES,
   AGENT_READ_TOOL_NAMES,
   BUILDER_EDIT_TOOLS,
-  BUILDER_READ_TOOLS,
   OPEN_WIZARD_TOOL,
   isClaimTool,
   isFixedTextTool,
@@ -303,9 +302,8 @@ function builderTools(builder: BuilderPort | undefined): readonly AgentToolName[
 }
 
 /**
- * The read tools this caller holds a cell for. The screen decides two things: a tool that
- * stages for the apply-draft card exists where that card does, since the builder is what runs
- * it, and the builder keeps to its own read set.
+ * The read tools this caller holds a cell for. The screen decides one thing: a tool that
+ * stages for the apply-draft card exists where that card does, since that screen runs it.
  */
 function grantedReadTools(
   build: ScreenBuildInput,
@@ -314,9 +312,6 @@ function grantedReadTools(
 ): readonly AgentToolName[] {
   return AGENT_READ_TOOL_NAMES.filter((name) => {
     if (stagesForApplyDraft(name) && screen !== APPLY_DRAFT_SCREEN) return false;
-    // The builder reaches the form, its versions and the library: no response, link,
-    // webhook or erasure read, and no release change.
-    if (screen === BUILDER_SCREEN && !BUILDER_READ_TOOLS.includes(name)) return false;
     if (isFixedTextTool(name)) return true;
     if (isClaimTool(name)) return build.principal.claim;
     const cell = toolCell(name);
@@ -377,6 +372,9 @@ function actionPorts(args: {
           offered,
           enabledFlags,
           savedDraft: (formId) => savedDraftsFor(args.deps, formId),
+          // The builder's edits carry no card, so a publish proposed there is held to the
+          // draft as it stood when the card was put up.
+          bindPublishToDraft: args.screen === BUILDER_SCREEN,
           subjectAllows: (request) => subjectAllows(args.build, request),
           questionIdTaken: (questionId) => questionIdTaken(args.deps, questionId),
           questionWorkspace: (request) => questionWorkspace(args.deps, request),
@@ -1229,7 +1227,7 @@ export function makeHeldCardHandler(deps: Deps): RouteHandler<typeof heldCardRou
       startRevision: draftRow.revision,
       edits: await Promise.all(
         placed.edits.map(async (edit) => ({
-          op: "question" as const,
+          op: edit.op,
           post: await draftStateDigest({ definition: edit.definition, appearance }),
         })),
       ),
@@ -1246,13 +1244,16 @@ export function makeHeldCardHandler(deps: Deps): RouteHandler<typeof heldCardRou
           const target = resolved.targets.find((entry) => entry.n === edit.n);
           return {
             index,
-            op: "question" as const,
+            op: edit.op,
             token: minted.tokens[index] ?? "",
             definition: edit.definition,
             step: edit.n,
             added: steps.some(
               (step) =>
-                step.n === edit.n && step.placement !== undefined && "stepId" in step.placement,
+                step.n === edit.n &&
+                edit.op === "question" &&
+                step.placement !== undefined &&
+                !("repin" in step.placement),
             ),
             questionId: target?.questionId ?? "",
             version: target?.version ?? 0,

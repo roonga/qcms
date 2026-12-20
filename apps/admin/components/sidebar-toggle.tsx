@@ -105,6 +105,57 @@ export function useSidebar(): SidebarControl {
   return useContext(SidebarContext);
 }
 
+/** The collapsed rail's own way back: the whole strip, drawn only while it is collapsed. */
+export function RailExpand() {
+  const { setSetting } = useSidebar();
+  const assistant = useAssistant();
+  return (
+    <button
+      type="button"
+      className="qcms-rail__expand"
+      data-testid="qcms-rail-expand"
+      aria-label={t("rail.expand")}
+      title={t("rail.expand")}
+      onClick={() => {
+        setSetting("shown");
+        if (assistant?.open === true) {
+          assistant.close();
+          announce(t("agent.sidebar.shown"));
+        }
+        // The strip leaves with the collapse, so focus goes to the control that stays.
+        document.getElementById(RAIL_TOGGLE_ID)?.focus();
+      }}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width={20}
+        height={20}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <path d="M5 7h14M5 12h14M5 17h14" />
+      </svg>
+      <svg
+        className="qcms-rail__expand-arrow"
+        viewBox="0 0 24 24"
+        width={16}
+        height={16}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </button>
+  );
+}
+
 /** The top bar's one rail control, also pressed by Alt+Shift+S. */
 export function RailToggle() {
   const { hidden, setSetting } = useSidebar();

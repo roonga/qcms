@@ -22,6 +22,8 @@ const APPEARANCE: AppearanceState = {
   textScale: "100",
   fonts: [{ key: "system", label: "System", group: "System" }],
   brandName: "Northfield Clinic",
+  formName: "Vehicle insurance quote",
+  titleBrand: "Northfield Clinic - Vehicle insurance quote",
   brandLogoSrc: undefined,
   secureCookies: false,
   basePath: "",

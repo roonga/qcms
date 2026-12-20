@@ -16,10 +16,45 @@ function emptyBox(): Box {
   return { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
 }
 
+const HIDDEN_EDGE = 1;
+
+function pixels(value: string): number {
+  return value.endsWith("px") ? Number.parseFloat(value) : Number.NaN;
+}
+
+function clippedAway(style: CSSStyleDeclaration): boolean {
+  const clip = style.getPropertyValue("clip").replaceAll(/\s+/gu, "");
+  if (/^rect\(0(?:px)?,?0(?:px)?,?0(?:px)?,?0(?:px)?\)$/u.test(clip)) return true;
+  return style.clipPath.replaceAll(/\s+/gu, "") === "inset(50%)";
+}
+
+/**
+ * A box kept for assistive technology or a native form post and drawn for nobody: not displayed,
+ * invisible, or clipped down to a pixel. It is no part of what a sighted person sees overflow.
+ */
+export function undrawn(element: Element): boolean {
+  const style = getComputedStyle(element);
+  if (style.display === "none" || style.visibility === "hidden") return true;
+  const collapsed =
+    pixels(style.width) <= HIDDEN_EDGE &&
+    pixels(style.height) <= HIDDEN_EDGE &&
+    (style.overflow === "hidden" || style.overflow === "clip");
+  const outOfFlow = style.position === "absolute" || style.position === "fixed";
+  return collapsed || (outOfFlow && clippedAway(style));
+}
+
+function drawnWithin(wrapper: Element, element: Element): boolean {
+  for (let node: Element | null = element; node !== null && node !== wrapper;) {
+    if (undrawn(node)) return false;
+    node = node.parentElement;
+  }
+  return true;
+}
+
 /** The wrapper draws no box of its own (`display: contents`), so its box is its children's. */
-function unionBox(wrapper: Element, origin: DOMRect, scale: number): Box | undefined {
+function unionBox(blocks: readonly Element[], origin: DOMRect, scale: number): Box | undefined {
   let box = emptyBox();
-  for (const child of Array.from(wrapper.children)) {
+  for (const child of blocks) {
     const rect = child.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) continue;
     box = {
@@ -51,11 +86,12 @@ export function measureStep(
   const questions: MeasuredQuestion[] = [];
   for (const wrapper of Array.from(surface.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`))) {
     const questionId = wrapper.getAttribute(QUESTION_ATTRIBUTE) ?? "";
-    const box = unionBox(wrapper, origin, scale);
+    const blocks = Array.from(wrapper.children).filter((child) => !undrawn(child));
+    const box = unionBox(blocks, origin, scale);
     if (questionId === "" || box === undefined) continue;
-    const blocks = Array.from(wrapper.children);
-    const labels = Array.from(wrapper.querySelectorAll("label, legend"));
-    const targets = Array.from(wrapper.querySelectorAll(TARGETS));
+    const drawn = (element: Element): boolean => drawnWithin(wrapper, element);
+    const labels = Array.from(wrapper.querySelectorAll("label, legend")).filter(drawn);
+    const targets = Array.from(wrapper.querySelectorAll(TARGETS)).filter(drawn);
     questions.push({
       questionId,
       box,

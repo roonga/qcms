@@ -166,7 +166,7 @@ test("publish, preview, history and secure links have zero violations", async ({
   await chooseEnvironment(page, "test");
   await page.goto(`/forms/${formId}/preview`);
   await expect(
-    page.getByTestId("qcms-draft-preview").getByText(draftLabel("singleChoice")),
+    page.getByTestId("qcms-preview-surface").getByText(draftLabel("singleChoice")),
   ).toBeVisible({
     timeout: 60_000,
   });
@@ -176,8 +176,10 @@ test("publish, preview, history and secure links have zero violations", async ({
   await expect(previewStatus).toHaveAttribute("aria-live", "polite");
   await expectNoViolations(page, "draft preview, first step");
 
-  await page.getByTestId("qcms-draft-preview").getByText("Yes, always", { exact: true }).click();
-  await expect(page.getByTestId("qcms-draft-preview").getByText(draftLabel("number"))).toBeVisible({
+  await page.getByTestId("qcms-preview-surface").getByText("Yes, always", { exact: true }).click();
+  await expect(
+    page.getByTestId("qcms-preview-surface").getByText(draftLabel("number")),
+  ).toBeVisible({
     timeout: 30_000,
   });
   await expectNoViolations(page, "draft preview with a branch revealed");

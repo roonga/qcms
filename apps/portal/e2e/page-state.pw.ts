@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { readFixtures } from "./support/fixtures.js";
-import { chooseAccident, startAnonymousFlow } from "./support/flow.js";
+import { FORM_HEADING, chooseAccident, startAnonymousFlow } from "./support/flow.js";
 import { expect, test } from "./support/gates.js";
 import { HARNESS_BRAND_NAME } from "./support/harness-config.js";
 import { waitForHydration } from "./support/hydration.js";
@@ -15,6 +15,8 @@ import {
 } from "./support/kitchen-sink.js";
 
 const BRAND = HARNESS_BRAND_NAME;
+/** What the header names after the brand, and so what the title's trailing segment is. */
+const KITCHEN_SINK = `${HARNESS_BRAND_NAME} - Kitchen sink`;
 
 async function walkToDrivingHistory(page: Page, slug: string): Promise<void> {
   await startKitchenSink(page, slug);
@@ -56,21 +58,23 @@ test("the title names the step and moves with it, and the completion screen has 
 }) => {
   const { kitchenSinkSlug, slug } = readFixtures();
   await startKitchenSink(page, kitchenSinkSlug);
-  await expect(page).toHaveTitle(`About you - Step 1 of 3 - ${BRAND}`);
+  await expect(page).toHaveTitle(`About you - Step 1 of 3 - ${KITCHEN_SINK}`);
 
   await fillText(page, KS.fullName, "Ada Lovelace");
   await enterDate(page, "05171990");
   await continueStep(page);
-  await expect(page).toHaveTitle(`Driving history - Step 2 of 3 - ${BRAND}`);
+  await expect(page).toHaveTitle(`Driving history - Step 2 of 3 - ${KITCHEN_SINK}`);
 
   await page.reload();
-  await expect(page).toHaveTitle(`Driving history - Step 2 of 3 - ${BRAND}`);
+  await expect(page).toHaveTitle(`Driving history - Step 2 of 3 - ${KITCHEN_SINK}`);
 
   await startAnonymousFlow(page, slug);
   await chooseAccident(page, "No");
   await page.getByTestId("primary-action").click();
   await page.waitForURL(/\/done/);
-  await expect(page).toHaveTitle(`Thank you, your responses were received - ${BRAND}`);
+  await expect(page).toHaveTitle(
+    `Thank you, your responses were received - ${BRAND} - ${FORM_HEADING}`,
+  );
 });
 
 test("the entry page keeps the brand's title, and a closed form's screen names itself", async ({

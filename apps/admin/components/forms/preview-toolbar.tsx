@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode, type RefObject } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { MOON_PATH, SUN_RAYS } from "@/components/appearance-glyph";
 import { Menu, type MenuItemEntry } from "@/components/kit";
@@ -92,16 +92,6 @@ function ContrastGlyph() {
   );
 }
 
-function SlidersGlyph() {
-  return (
-    <svg {...GLYPH}>
-      <path d="M4 7.5h7.5M16.5 7.5H20M4 16.5h3.5M12.5 16.5H20" />
-      <circle cx="14" cy="7.5" r="2.5" />
-      <circle cx="10" cy="16.5" r="2.5" />
-    </svg>
-  );
-}
-
 function InspectGlyph() {
   return (
     <svg {...GLYPH}>
@@ -136,14 +126,17 @@ function Chevron() {
   );
 }
 
+/** An icon that also writes its short name where the toolbar has the room for one. */
 function IconControl({
   label,
+  text,
   pressed,
   isDisabled = false,
   onPress,
   children,
 }: {
   readonly label: string;
+  readonly text?: string;
   readonly pressed?: boolean;
   readonly isDisabled?: boolean;
   readonly onPress: () => void;
@@ -160,6 +153,7 @@ function IconControl({
       onClick={onPress}
     >
       {children}
+      {text !== undefined && <span className="qcms-builder-preview__control-text">{text}</span>}
     </button>
   );
 }
@@ -238,9 +232,6 @@ export function PreviewToolbar({
   pane,
   look,
   onLook,
-  appearanceOpen,
-  appearanceRef,
-  onAppearance,
   inspecting,
   onInspect,
   stepIndex,
@@ -256,9 +247,6 @@ export function PreviewToolbar({
   readonly pane: Size;
   readonly look: PreviewLook;
   readonly onLook: (next: PreviewLook) => void;
-  readonly appearanceOpen: boolean;
-  readonly appearanceRef: RefObject<HTMLButtonElement | null>;
-  readonly onAppearance: () => void;
   readonly inspecting: boolean;
   readonly onInspect: () => void;
   readonly stepIndex: number;
@@ -307,6 +295,7 @@ export function PreviewToolbar({
         </p>
         <IconControl
           label={t("builder.preview.rotate")}
+          text={t("builder.preview.rotate.short")}
           isDisabled={!canRotate(frame)}
           onPress={() => {
             onFrame({ ...frame, rotated: !frame.rotated });
@@ -372,18 +361,12 @@ export function PreviewToolbar({
       </div>
 
       <div className="qcms-builder-preview__group qcms-builder-preview__group--divided">
-        <button
-          type="button"
-          ref={appearanceRef}
-          className={ICON_ONLY}
-          aria-label={t("appearance.drawer.open")}
-          title={t("appearance.drawer.open")}
-          aria-pressed={appearanceOpen}
-          onClick={onAppearance}
+        <IconControl
+          label={t("builder.preview.inspect")}
+          text={t("builder.preview.inspect.short")}
+          pressed={inspecting}
+          onPress={onInspect}
         >
-          <SlidersGlyph />
-        </button>
-        <IconControl label={t("builder.preview.inspect")} pressed={inspecting} onPress={onInspect}>
           <InspectGlyph />
         </IconControl>
       </div>
@@ -410,7 +393,11 @@ export function PreviewToolbar({
         >
           <StepGlyph direction="next" />
         </IconControl>
-        <IconControl label={t("builder.preview.reset")} onPress={onReset}>
+        <IconControl
+          label={t("builder.preview.reset")}
+          text={t("builder.preview.reset")}
+          onPress={onReset}
+        >
           <ResetGlyph />
         </IconControl>
       </div>

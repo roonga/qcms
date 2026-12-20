@@ -18,15 +18,21 @@ import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
 import { portalEnvironments, secureCookies } from "@/lib/server/config";
-import { getAgentChanges, getForm } from "@/lib/server/forms";
+import {
+  publishBlockers,
+  unpublishedPins,
+  type PublishBlockers,
+} from "@/lib/forms/publish-blockers";
+import { getAgentChanges, getForm, loadPinnableQuestions, validateDraft } from "@/lib/server/forms";
 import { listHeldPublishes } from "@/lib/server/releases";
-import { requireAdminSession } from "@/lib/server/session";
+import { requireAdminSession, type AdminSession } from "@/lib/server/session";
 import { builderPath } from "@/lib/shell/modes";
 
 import {
   confirmPublishAction,
   decideHeldPublishAction,
   lookupPublishResultAction,
+  publishBlockingQuestionsAction,
   reviewReleaseAction,
 } from "../../actions";
 
@@ -54,6 +60,23 @@ function draftSubject(form: FormDetail, base: DraftForm | null | undefined): str
       { version: latest },
     ),
   });
+}
+
+/* A failed validation read names no blocker: the kernel still refuses at confirmation. */
+async function draftBlockers(
+  session: AdminSession,
+  form: FormDetail,
+): Promise<PublishBlockers | undefined> {
+  if (form.draftSource !== "open" || form.draft === null || !canFreezeDraft(form.workflow)) {
+    return undefined;
+  }
+  const validated = await validateDraft(session, form.formId, form.draft);
+  const issues = validated.ok ? validated.data.issues : validated.issues;
+  if (issues.length === 0) return undefined;
+  const pins = unpublishedPins(issues, form.draft);
+  const library =
+    pins.length === 0 ? undefined : await loadPinnableQuestions(session, form.workspaceId);
+  return publishBlockers(issues, form.draft, library?.ok === true ? library.data : []);
 }
 
 export async function generateMetadata({
@@ -89,9 +112,10 @@ export default async function FormPublishPage({
     : undefined;
   const toBuilder = back !== undefined && back === builderPath(form.formId);
   // The audit rows, never the draft's own mark, say whether the assistant changed it.
-  const [read, held] = await Promise.all([
+  const [read, held, blockers] = await Promise.all([
     getAgentChanges(session, form.formId),
     listHeldPublishes(session, form.formId),
+    draftBlockers(session, form),
   ]);
   const changes = publishChangesFor(read, toBuilder);
   const views = held.ok
@@ -141,6 +165,8 @@ export default async function FormPublishPage({
         workingEnvironment={form.workflow?.environment}
         {...(back === undefined ? {} : { returnTo: { href: back, toBuilder } })}
         {...(changes === undefined ? {} : { changes })}
+        blockers={blockers}
+        publishQuestions={publishBlockingQuestionsAction.bind(null, form.formId)}
       />
     </div>
   );

@@ -188,6 +188,12 @@
           "appearance": {
             "nullable": true,
             "description": "The appearance frozen with the pinned version, or null; its logo is null once that logo is taken down. Read without serving a step."
+          },
+          "formTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "The form's own name as the pinned version froze it, resolved in that version's default locale, or null where the version cannot be read. The respondent page names the form in its header, and no compiled step carries the title.",
+            "example": "Vehicle insurance quote"
           }
         },
         "required": [
@@ -196,7 +202,8 @@
           "formVersion",
           "expiresAt",
           "formOpen",
-          "position"
+          "position",
+          "formTitle"
         ]
       },
       "StepResponse": {
@@ -247,6 +254,11 @@
             "description": "The pinned snapshot's A2UI spec version, so the renderer selects the right handling (ADR-18).",
             "example": "1.0.0-preview.7"
           },
+          "compilerVersion": {
+            "type": "string",
+            "description": "The compiler version the pinned snapshot's documents were compiled under, which names their golden generation (ADR-18).",
+            "example": "0.5.0"
+          },
           "flowState": {
             "$ref": "#/components/schemas/FlowStateProjection"
           },
@@ -281,6 +293,7 @@
           "today",
           "values",
           "a2uiSpecVersion",
+          "compilerVersion",
           "flowState",
           "rosters",
           "view",
@@ -513,6 +526,11 @@
           "a2uiSpecVersion": {
             "type": "string"
           },
+          "compilerVersion": {
+            "type": "string",
+            "description": "The compiler version the pinned snapshot's documents were compiled under, which names their golden generation (ADR-18).",
+            "example": "0.5.0"
+          },
           "flowState": {
             "$ref": "#/components/schemas/FlowStateProjection"
           },
@@ -553,6 +571,7 @@
           "today",
           "values",
           "a2uiSpecVersion",
+          "compilerVersion",
           "flowState",
           "rosters",
           "view",
@@ -648,6 +667,11 @@
           "a2uiSpecVersion": {
             "type": "string"
           },
+          "compilerVersion": {
+            "type": "string",
+            "description": "The compiler version the pinned snapshot's documents were compiled under, which names their golden generation (ADR-18).",
+            "example": "0.5.0"
+          },
           "flowState": {
             "$ref": "#/components/schemas/FlowStateProjection"
           },
@@ -691,6 +715,7 @@
           "today",
           "values",
           "a2uiSpecVersion",
+          "compilerVersion",
           "flowState",
           "rosters",
           "view",

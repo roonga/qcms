@@ -736,6 +736,16 @@ export const SURFACES: readonly Surface[] = [
     anonymousReachable: false,
   },
   {
+    // The same store with no theme to point at the result, for a form's own look.
+    name: "POST /admin/workspaces/{id}/themes/logo",
+    row: "authoring",
+    group: "admin",
+    method: "POST",
+    path: (ctx) => `/admin/workspaces/${ctx.workspaceId}/themes/logo`,
+    body: { bytesBase64: "aGVsbG8=" },
+    anonymousReachable: false,
+  },
+  {
     // Colours alone, no address: mounted whatever the SEC-18 flag says, because it makes
     // no fetch and stores nothing.
     name: "POST /admin/workspaces/{id}/themes/palette",

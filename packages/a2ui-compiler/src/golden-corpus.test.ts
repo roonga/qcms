@@ -28,7 +28,7 @@ const CORE_FIXTURES = fileURLToPath(new URL("../../core/fixtures/", import.meta.
 // For entries whose questions cannot live in the kernel fixture set, which is
 // asserted to cover each question type exactly once.
 const LOCAL_FIXTURES = fileURLToPath(new URL("../fixtures/corpus/", import.meta.url));
-const GOLDEN_DIR = fileURLToPath(new URL("../golden/v5/", import.meta.url));
+const GOLDEN_DIR = fileURLToPath(new URL("../golden/v6/", import.meta.url));
 
 // Each generation pins, from the older side, the property that made its
 // successor a new generation, so "retained" cannot collapse into "present".
@@ -38,6 +38,7 @@ const RETAINED_GENERATIONS: readonly {
   readonly hasHoneypot: boolean;
   readonly hasHeadingTypography: boolean;
   readonly hasRepeatGroup: boolean;
+  readonly hasFormTitleHeading: boolean;
 }[] = [
   {
     dir: "v1",
@@ -45,6 +46,7 @@ const RETAINED_GENERATIONS: readonly {
     hasHoneypot: false,
     hasHeadingTypography: false,
     hasRepeatGroup: false,
+    hasFormTitleHeading: true,
   },
   {
     dir: "v2",
@@ -52,6 +54,7 @@ const RETAINED_GENERATIONS: readonly {
     hasHoneypot: true,
     hasHeadingTypography: false,
     hasRepeatGroup: false,
+    hasFormTitleHeading: true,
   },
   {
     dir: "v3",
@@ -59,6 +62,7 @@ const RETAINED_GENERATIONS: readonly {
     hasHoneypot: true,
     hasHeadingTypography: true,
     hasRepeatGroup: false,
+    hasFormTitleHeading: true,
   },
   {
     dir: "v4",
@@ -66,6 +70,15 @@ const RETAINED_GENERATIONS: readonly {
     hasHoneypot: true,
     hasHeadingTypography: true,
     hasRepeatGroup: true,
+    hasFormTitleHeading: true,
+  },
+  {
+    dir: "v5",
+    compiler: "0.4.0",
+    hasHoneypot: true,
+    hasHeadingTypography: true,
+    hasRepeatGroup: true,
+    hasFormTitleHeading: true,
   },
 ];
 
@@ -205,7 +218,7 @@ function headingLevel(node: A2UINode): string | undefined {
   return typeof as === "string" && /^h[1-6]$/u.test(as) ? as : undefined;
 }
 
-describe("A2UI golden corpus (v5 - current generation)", () => {
+describe("A2UI golden corpus (v6 - current generation)", () => {
   for (const { fixture, golden, local } of CORPUS) {
     describe(golden, () => {
       const compiled = compileForm(buildSnapshot(fixture, local === true), {});
@@ -255,6 +268,15 @@ describe("A2UI golden corpus (v5 - current generation)", () => {
         }
       });
 
+      it("carries no form-title heading: the respondent page spends its h1 (issue #1571)", () => {
+        const levels = compiled.documents
+          .flatMap((doc) => walk(doc.root))
+          .map((node) => headingLevel(node))
+          .filter((level) => level !== undefined);
+        expect(levels).not.toContain("h1");
+        expect(levels).toContain("h2");
+      });
+
       it("gives every heading a size and weight above the body's (issue #186)", () => {
         // The vendored component's own defaults: a future flip of them must not
         // make a heading read as body copy, so the document states the intent.
@@ -291,7 +313,7 @@ describe("A2UI golden corpus (v5 - current generation)", () => {
 // quietly regenerated under a later compiler.
 describe.each(RETAINED_GENERATIONS)(
   "A2UI golden corpus ($dir - retained, compiler $compiler)",
-  ({ dir, hasHoneypot, hasHeadingTypography, hasRepeatGroup }) => {
+  ({ dir, hasHoneypot, hasHeadingTypography, hasRepeatGroup, hasFormTitleHeading }) => {
     const generationDir = fileURLToPath(new URL(`../golden/${dir}/`, import.meta.url));
 
     // From disk, not the corpus table: an entry appended after this generation
@@ -320,6 +342,7 @@ describe.each(RETAINED_GENERATIONS)(
         const headings = nodes.filter((node) => headingLevel(node) !== undefined);
         expect(headings.length).toBeGreaterThan(0);
         expect(headings.some((node) => node.props?.size !== undefined)).toBe(hasHeadingTypography);
+        expect(headings.some((node) => headingLevel(node) === "h1")).toBe(hasFormTitleHeading);
       });
     }
 
@@ -362,6 +385,48 @@ describe.each([
       );
       expect({ ...after, compilerVersion: before.compilerVersion }).toEqual(before);
       expect(after.compilerVersion).not.toBe(before.compilerVersion);
+    });
+  }
+});
+
+/**
+ * The one change `v6` carries, applied to a frozen `v5` document: the first step's
+ * form-title `h1` and nothing else. The respondent's page spends its h1 on the header's
+ * form name instead.
+ */
+function withoutFormTitle(compiled: CompiledForm): readonly A2UINode[] {
+  return compiled.documents.map((document, index) => {
+    if (index > 0) return document as unknown as A2UINode;
+    const [flex, ...siblings] = childNodes(document.root);
+    const [head, ...rest] = childNodes(flex!);
+    if (headingLevel(head!) !== "h1") throw new Error("the first step carries no form-title h1");
+    return {
+      ...document,
+      root: { ...document.root, children: [{ ...flex!, children: rest }, ...siblings] },
+    } as unknown as A2UINode;
+  });
+}
+
+// A breaking generation, so the proof is not byte equality: every document equals its
+// `v5` bytes with the form title taken out, and nothing else moved.
+describe("v6 carries the v5 corpus across with the form title dropped", () => {
+  const fromDir = fileURLToPath(new URL("../golden/v5/", import.meta.url));
+  const toDir = fileURLToPath(new URL("../golden/v6/", import.meta.url));
+  const carriedOver = readdirSync(fromDir)
+    .filter((file) => file.endsWith(".a2ui.json"))
+    .sort();
+
+  it("carries all 15", () => {
+    expect(carriedOver).toHaveLength(15);
+  });
+
+  for (const golden of carriedOver) {
+    it(`${golden} equals its v5 document without the form title`, () => {
+      const before = JSON.parse(readFileSync(path.join(fromDir, golden), "utf8")) as CompiledForm;
+      const after = JSON.parse(readFileSync(path.join(toDir, golden), "utf8")) as CompiledForm;
+      expect(after.documents as unknown as readonly A2UINode[]).toEqual(withoutFormTitle(before));
+      expect(after.compilerVersion).not.toBe(before.compilerVersion);
+      expect(after.a2uiSpecVersion).toBe(before.a2uiSpecVersion);
     });
   }
 });

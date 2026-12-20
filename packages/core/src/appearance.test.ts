@@ -75,8 +75,33 @@ describe("WCAG contrast", () => {
   it("measures the text pairs against the page background, so a tint is in the check", () => {
     const onPage = CONTRAST_PAIRS.filter((pair) => pair.background === "background");
     expect(onPage.map((pair) => pair.foreground)).toEqual(
-      expect.arrayContaining(["text", "text-muted", "border-strong", "focus-ring", "primary"]),
+      expect.arrayContaining(["text", "text-muted", "border-strong", "focus-ring"]),
     );
+  });
+
+  it("leaves a brand fill unmeasured against the page and a card, and measures its text", () => {
+    expect(
+      CONTRAST_PAIRS.filter(
+        (pair) =>
+          pair.foreground === "primary" &&
+          (pair.background === "background" || pair.background === "surface"),
+      ),
+    ).toStrictEqual([]);
+    expect(CONTRAST_PAIRS).toContainEqual({
+      foreground: "primary-foreground",
+      background: "primary",
+      kind: "text",
+    });
+  });
+
+  it("passes a brand fill an eye could not find on the page, its own text being readable", () => {
+    const light = {
+      ...deriveAppearance({ primary: "#2c6e63" }).palettes.light,
+      primary: "#fffffe",
+      "primary-foreground": "#000000",
+    };
+    const failures = checkPalette(light, "light");
+    expect(failures.filter((failure) => failure.foreground === "primary")).toStrictEqual([]);
   });
 });
 
@@ -105,15 +130,18 @@ describe("derivation", () => {
     expect(derived.report.tintDropped).toStrictEqual([]);
   });
 
-  it("corrects light yellow on white and reports what moved", () => {
+  it("keeps light yellow as the brand fill on white and reads its label against it", () => {
     const derived = deriveAppearance({ primary: "#FFF59D", background: "#ffffff" });
     expect(failuresOf(derived.palettes)).toStrictEqual([]);
-    const primary = derived.report.corrections.find(
-      (entry) => entry.palette === "light" && entry.token === "primary",
-    );
-    expect(primary?.from).toBe("#fff59d");
-    expect(primary?.to).toBe(derived.palettes.light.primary);
-    expect(contrastRatio(derived.palettes.light.primary, "#ffffff")).toBeGreaterThanOrEqual(3);
+    expect(derived.palettes.light.primary).toBe("#fff59d");
+    expect(
+      derived.report.corrections.find(
+        (entry) => entry.palette === "light" && entry.token === "primary",
+      ),
+    ).toBeUndefined();
+    expect(
+      contrastRatio(derived.palettes.light["primary-foreground"], derived.palettes.light.primary),
+    ).toBeGreaterThanOrEqual(4.5);
     expect(derived.palettes.light.background).toBe("#ffffff");
   });
 
@@ -133,7 +161,7 @@ describe("derivation", () => {
     });
     expect(failuresOf(derived.palettes)).toStrictEqual([]);
     const moved = derived.report.corrections.map((entry) => `${entry.palette}:${entry.token}`);
-    expect(moved).toEqual(expect.arrayContaining(["light:primary", "light:background"]));
+    expect(moved).toEqual(expect.arrayContaining(["light:background", "light:text"]));
     for (const entry of derived.report.corrections) {
       expect(entry.to).not.toBe(entry.from);
       expect(derived.palettes[entry.palette][entry.token]).toBe(entry.to);
@@ -297,6 +325,26 @@ describe("the Appearance schema", () => {
   it("accepts a complete appearance and a logo key", () => {
     expect(parseAppearance(validAppearance()).ok).toBe(true);
     expect(parseAppearance({ ...validAppearance(), logo: "a".repeat(64) }).ok).toBe(true);
+  });
+
+  it("takes a brand name of 1 to 60 characters, or none at all", () => {
+    expect(parseAppearance({ ...validAppearance(), brandName: "Northfield Clinic" }).ok).toBe(true);
+    expect(parseAppearance({ ...validAppearance(), brandName: "a" }).ok).toBe(true);
+    expect(parseAppearance({ ...validAppearance(), brandName: "a".repeat(60) }).ok).toBe(true);
+    expect(parseAppearance({ ...validAppearance(), brandName: undefined }).ok).toBe(true);
+    const absent = parseAppearance(validAppearance());
+    expect(absent.ok && "brandName" in absent.value).toBe(false);
+  });
+
+  it("refuses an empty, over-long or non-string brand name, and a null one", () => {
+    for (const brandName of ["", "a".repeat(61), 7, null]) {
+      expect(parseAppearance({ ...validAppearance(), brandName }).ok).toBe(false);
+    }
+  });
+
+  it("carries a brand name through a parse unchanged, spaces included", () => {
+    const parsed = parseAppearance({ ...validAppearance(), brandName: " Northfield  Clinic " });
+    expect(parsed.ok && parsed.value.brandName).toBe(" Northfield  Clinic ");
   });
 
   it("refuses unknown keys at every level", () => {

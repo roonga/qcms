@@ -13,27 +13,75 @@ export type MarkdownInline =
       readonly children: readonly MarkdownInline[];
     };
 
+export interface MarkdownList {
+  readonly kind: "list";
+  readonly ordered: boolean;
+
+  readonly start: number;
+  readonly items: readonly MarkdownListItem[];
+}
+
+export interface MarkdownListItem {
+  readonly content: readonly MarkdownInline[];
+  /** The lists indented under this item. */
+  readonly lists: readonly MarkdownList[];
+}
+
 export type MarkdownBlock =
   | {
       readonly kind: "paragraph";
 
       readonly lines: readonly (readonly MarkdownInline[])[];
     }
-  | {
-      readonly kind: "list";
-      readonly ordered: boolean;
-
-      readonly start: number;
-      readonly items: readonly (readonly MarkdownInline[])[];
-    }
+  | MarkdownList
   | { readonly kind: "code"; readonly text: string };
 
 const ESCAPABLE = new Set("\\`*_{}[]()#+-.!>~|".split(""));
+
+/* Deeper indents join the innermost level, so hostile nesting cannot grow the tree without bound. */
+const LIST_DEPTH_CAP = 4;
+
+const TAB_WIDTH = 4;
 
 interface ListLine {
   readonly ordered: boolean;
   readonly start: number;
   readonly text: string;
+  readonly indent: number;
+}
+
+interface OpenItem {
+  text: string;
+  readonly lists: OpenList[];
+}
+
+interface OpenList {
+  readonly ordered: boolean;
+  readonly start: number;
+  readonly indent: number;
+  readonly items: OpenItem[];
+}
+
+function indentOf(line: string): number {
+  let width = 0;
+  for (const char of line) {
+    if (char === " ") width += 1;
+    else if (char === "\t") width += TAB_WIDTH;
+    else break;
+  }
+  return width;
+}
+
+function closedList(list: OpenList): MarkdownList {
+  return {
+    kind: "list",
+    ordered: list.ordered,
+    start: list.start,
+    items: list.items.map((item) => ({
+      content: parseInline(item.text),
+      lists: item.lists.map(closedList),
+    })),
+  };
 }
 
 function fenceMarker(line: string): string | undefined {
@@ -47,13 +95,17 @@ function fenceMarker(line: string): string | undefined {
 
 function listLine(line: string): ListLine | undefined {
   const trimmed = line.trimStart();
-  if (/^[-*+]\s/u.test(trimmed)) return { ordered: false, start: 1, text: trimmed.slice(2).trim() };
+  const indent = indentOf(line);
+  if (/^[-*+]\s/u.test(trimmed)) {
+    return { ordered: false, start: 1, text: trimmed.slice(2).trim(), indent };
+  }
   const ordered = /^(\d{1,9})[.)]\s/u.exec(trimmed);
   if (ordered === null) return undefined;
   return {
     ordered: true,
     start: Number(ordered[1]),
     text: trimmed.slice(ordered[0].length).trim(),
+    indent,
   };
 }
 
@@ -73,7 +125,8 @@ function headingText(line: string): string | undefined {
 class BlockBuilder {
   readonly blocks: MarkdownBlock[] = [];
   private paragraph: string[] = [];
-  private list: { ordered: boolean; start: number; items: string[] } | undefined;
+  /* The open list and, after it, each list nested under the last item of the one before. */
+  private open: OpenList[] = [];
 
   flush(): void {
     this.flushParagraph();
@@ -87,15 +140,45 @@ class BlockBuilder {
 
   addListItem(item: ListLine): void {
     this.flushParagraph();
-    if (this.list !== undefined && this.list.ordered !== item.ordered) this.flushList();
-    this.list ??= { ordered: item.ordered, start: item.start, items: [] };
-    this.list.items.push(item.text);
+    while (this.open.length > 1 && (this.open.at(-1)?.indent ?? 0) > item.indent) this.open.pop();
+    const level = this.open.at(-1);
+    const parent = level?.items.at(-1);
+    const entry: OpenItem = { text: item.text, lists: [] };
+    const fresh = (): OpenList => ({
+      ordered: item.ordered,
+      start: item.start,
+      indent: item.indent,
+      items: [entry],
+    });
+    if (level === undefined) {
+      this.open = [fresh()];
+    } else if (
+      item.indent > level.indent &&
+      parent !== undefined &&
+      this.open.length < LIST_DEPTH_CAP
+    ) {
+      const nested = fresh();
+      parent.lists.push(nested);
+      this.open.push(nested);
+    } else if (level.ordered === item.ordered) {
+      level.items.push(entry);
+    } else {
+      const above = this.open.at(-2)?.items.at(-1);
+      if (above === undefined) {
+        this.flushList();
+        this.open = [fresh()];
+        return;
+      }
+      const sibling = fresh();
+      above.lists.push(sibling);
+      this.open[this.open.length - 1] = sibling;
+    }
   }
 
   continueListItem(line: string): boolean {
-    if (this.list === undefined || !/^\s/u.test(line)) return false;
-    const last = this.list.items.length - 1;
-    this.list.items[last] = `${this.list.items[last] ?? ""} ${line.trim()}`;
+    const last = this.open.at(-1)?.items.at(-1);
+    if (last === undefined || !/^\s/u.test(line)) return false;
+    last.text = `${last.text} ${line.trim()}`;
     return true;
   }
 
@@ -119,10 +202,10 @@ class BlockBuilder {
   }
 
   private flushList(): void {
-    if (this.list === undefined) return;
-    const { ordered, start, items } = this.list;
-    this.blocks.push({ kind: "list", ordered, start, items: items.map(parseInline) });
-    this.list = undefined;
+    const root = this.open[0];
+    if (root === undefined) return;
+    this.blocks.push(closedList(root));
+    this.open = [];
   }
 }
 

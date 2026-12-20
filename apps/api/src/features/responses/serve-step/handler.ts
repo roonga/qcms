@@ -113,6 +113,7 @@ interface LoadedSnapshot {
   readonly frozen: FrozenSnapshot;
   readonly compiled: CompiledFormView;
   readonly a2uiSpecVersion: string;
+  readonly compilerVersion: string;
   /** Frozen with the version, so it cannot change under a session already running. */
   readonly appearance: Appearance | null;
   readonly resolveQuestion: ResolveQuestion;
@@ -163,6 +164,7 @@ async function loadSnapshot(
     },
     compiled,
     a2uiSpecVersion: version.a2uiSpecVersion,
+    compilerVersion: version.compilerVersion,
     appearance: version.appearance,
     resolveQuestion: (questionId) => questionById.get(questionId),
     questionById,
@@ -382,6 +384,7 @@ function project(
     values: rendered.values,
     appearance: snapshot.appearance,
     a2uiSpecVersion: snapshot.a2uiSpecVersion,
+    compilerVersion: snapshot.compilerVersion,
     flowState: {
       currentStep: flow.currentStep,
       visibleQuestions: rendered.visibleQuestions,

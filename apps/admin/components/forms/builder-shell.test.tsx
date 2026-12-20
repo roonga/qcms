@@ -6,6 +6,8 @@ import {
   CONVERSATION_STORAGE_KEY,
   builderConversationKey,
 } from "../../lib/agent/conversation-state.ts";
+import { BUILDER_ACTIONS_SLOT_ID } from "../../lib/forms/build-return.ts";
+import { t } from "../../lib/i18n/en.ts";
 import { builderSubjectName } from "../../lib/shell/builder-subject.ts";
 
 import { BuilderShell } from "./builder-shell.tsx";
@@ -63,30 +65,42 @@ function shell(props: Partial<Parameters<typeof BuilderShell>[0]> = {}) {
 }
 
 describe("the builder's heading row", () => {
-  it("holds Edit by hand, Open preview and Publish, each named by what it shows", () => {
+  it("holds Publish, named by what it shows", () => {
     render(shell());
-    expect(screen.getByRole("link", { name: "Edit by hand" }).getAttribute("href")).toBe(
-      "/forms/frm_a",
-    );
-    expect(screen.getByRole("link", { name: "Open preview" }).getAttribute("href")).toBe(
-      "/forms/frm_a/preview",
-    );
-    expect(screen.getByRole("link", { name: "Publish" }).getAttribute("href")).toBe(
-      "/forms/frm_a/publish?returnTo=%2Fforms%2Ffrm_a%2Fbuild",
-    );
+    expect(
+      screen.getByRole("link", { name: t("forms.versions.publishEntry") }).getAttribute("href"),
+    ).toBe("/forms/frm_a/publish?returnTo=%2Fforms%2Ffrm_a%2Fbuild");
   });
 
   it("offers Publish to a Publish forms holder only", () => {
     render(shell({ canPublish: false }));
-    expect(screen.queryByRole("link", { name: "Publish" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Publish" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("link", { name: t("forms.versions.publishEntry") })).toBeNull();
+    const publish = screen.getByRole("button", { name: t("forms.versions.publishEntry") });
+    expect(publish.getAttribute("aria-disabled")).toBe("true");
+    expect(publish.getAttribute("aria-describedby")).toBe(
+      screen.getByTestId("qcms-builder-publish-reason").id,
+    );
   });
 
   it("keeps every action off until a new form exists", () => {
     render(shell({ formId: null, name: "New form", canPublish: false }));
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-    for (const name of ["Edit by hand", "Open preview", "Publish"]) {
-      expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
+    for (const name of [t("forms.versions.publishEntry")]) {
+      const action = screen.getByRole("button", { name });
+      expect(action.getAttribute("aria-disabled")).toBe("true");
+      expect(action.getAttribute("title")).toBe(t("builder.notYetCreated"));
+    }
+  });
+
+  it("draws its actions in the top bar's slot when the shell leaves one", () => {
+    const slot = document.createElement("div");
+    slot.id = BUILDER_ACTIONS_SLOT_ID;
+    document.body.append(slot);
+    try {
+      render(shell());
+      expect(slot.querySelector('[data-testid="qcms-builder-publish"]')).not.toBeNull();
+    } finally {
+      slot.remove();
     }
   });
 

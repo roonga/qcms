@@ -86,6 +86,15 @@ body {
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
+/* The form's name after a brand name: ruled off from it and a step quieter. */
+.qcms-brand__form {
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--color-border-strong);
+  font-size: var(--type-body);
+  font-weight: 400;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
 
 /*
  * Not `relative`: the panel is positioned against the header row, and making this the
@@ -169,7 +178,7 @@ body {
   align-self: flex-start;
   min-height: var(--space-control-h);
   padding-inline: var(--space-control-pad-x);
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--color-focus-ring);
   border-radius: var(--radius-control);
   background-color: var(--color-primary);
   color: var(--color-primary-foreground);
@@ -234,7 +243,7 @@ body {
    not colour-only in High contrast. */
 .qcms-seg__chip[data-selected="true"] {
   border-width: 2px;
-  border-color: var(--color-primary);
+  border-color: var(--color-focus-ring);
   background-color: var(--color-primary);
   color: var(--color-primary-foreground);
   font-weight: 600;

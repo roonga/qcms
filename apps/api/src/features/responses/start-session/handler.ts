@@ -4,8 +4,15 @@
  */
 
 import type { RouteHandler } from "@hono/zod-openapi";
-import { importCompactTokenKey, verifySecureLink } from "@roonga/qcms-core";
-import type { FormId, LinkId, SessionId } from "@roonga/qcms-core";
+import { importCompactTokenKey, resolveText, verifySecureLink } from "@roonga/qcms-core";
+import type {
+  FormDefinition,
+  FormId,
+  LinkId,
+  LocaleCode,
+  LocalizedText,
+  SessionId,
+} from "@roonga/qcms-core";
 import {
   consumeSecureLink,
   createSession,
@@ -399,6 +406,19 @@ async function pinnedAppearance(
   return version?.appearance ?? null;
 }
 
+/**
+ * The form's own name as the compiler would have resolved it: the frozen definition's own
+ * default locale, there being one locale before Phase 4 (R7). `null` where the version
+ * cannot be read, which is the same answer its appearance gives.
+ */
+function pinnedFormTitle(definition: FormDefinition | undefined): string | null {
+  const title: LocalizedText | undefined = definition?.title;
+  const locale: LocaleCode | undefined = definition?.defaultLocale;
+  if (title === undefined || locale === undefined) return null;
+  const resolved = resolveText(title, locale, locale);
+  return resolved.ok ? resolved.value : null;
+}
+
 /** A version keeps the key it froze, so a logo taken down since is dropped here rather than served as a broken image. */
 async function servedAppearance(
   request: RequestDatabase,
@@ -445,6 +465,8 @@ export function makeGetSessionHandler(deps: Deps): RouteHandler<typeof getSessio
     const session = await getSession(request.exec, authedSessionId);
     if (session === undefined) throw new ApiError("SESSION_NOT_FOUND", 404, "No such session");
     const state = await getFormEnvironmentState(request.exec, session.formId, request.environment);
+    // One read for both: the name and the appearance are frozen with the same version.
+    const version = await getFormVersion(request.exec, session.formId, session.formVersion);
 
     return c.json(
       {
@@ -454,10 +476,8 @@ export function makeGetSessionHandler(deps: Deps): RouteHandler<typeof getSessio
         expiresAt: session.expiresAt.toISOString(),
         formOpen: state !== undefined && !state.closed,
         position: null,
-        appearance: await servedAppearance(
-          request,
-          await pinnedAppearance(request, session.formId, session.formVersion),
-        ),
+        appearance: await servedAppearance(request, version?.appearance ?? null),
+        formTitle: pinnedFormTitle(version?.definition),
       },
       200,
     );

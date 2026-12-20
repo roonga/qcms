@@ -449,7 +449,7 @@ describe("FormBuilder and the apply-draft card", () => {
     expect(kept.steps[0]?.title["en"]).toBe("Proposed");
   });
 
-  it("reloads the stored draft when a lost accept response makes the retry a replay", async () => {
+  it("reloads the stored draft, and saves it no second time, when a lost accept response makes the retry a replay", async () => {
     const actions = builderActions();
     const accepted = {
       ...renamedDraft("Accepted on the server"),
@@ -496,14 +496,13 @@ describe("FormBuilder and the apply-draft card", () => {
     });
 
     await waitFor(() => expect(readStoredDraft).toHaveBeenCalled(), { timeout: 3000 });
-    await waitFor(() => expect(actions.saveDraft).toHaveBeenCalledTimes(3), { timeout: 3000 });
-    const [reloaded, accept] = actions.saveDraft.mock.calls[2] as [
-      { title: Record<string, string>; steps: readonly { title: Record<string, string> }[] },
-      unknown,
-    ];
-    expect(accept).toBeUndefined();
-    expect(reloaded.title["en"]).toBe("Accepted on the server");
-    expect(reloaded.steps[0]?.title["en"]).toBe("Accepted on the server");
+    await waitFor(() => {
+      expect(screen.getByLabelText<HTMLInputElement>(t("forms.builder.formTitle")).value).toBe(
+        "Accepted on the server",
+      );
+    });
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(actions.saveDraft).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the draft on screen when the reload after a replay cannot be read", async () => {
@@ -886,6 +885,51 @@ describe("FormBuilder and a draft saved from somewhere else", () => {
     serve(served("Saved by a card", LATER));
 
     expect(titleField().value).toBe("Saved by a card");
+    await elapse(AUTOSAVE_DEBOUNCE_MS * 2);
+    await elapse(0);
+    expect(actions.saveDraft, "the taken-up draft is not stored again").toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an edit whose save was refused over a card's later save", async () => {
+    vi.useFakeTimers();
+    const { actions, serve } = mounted(served("Vehicle insurance quote", EARLIER));
+    actions.saveDraft.mockResolvedValue({
+      status: "error" as const,
+      issues: [],
+      warnings: [],
+      message: "refused",
+    });
+    fireEvent.change(titleField(), { target: { value: "Typed here" } });
+    await elapse(AUTOSAVE_DEBOUNCE_MS);
+    await elapse(0);
+    expect(actions.saveDraft).toHaveBeenCalledTimes(1);
+
+    serve(served("Saved by a card", LATER));
+
+    expect(titleField().value).toBe("Typed here");
+  });
+
+  it("keeps a later edit still waiting on its timer when an earlier save has answered", async () => {
+    vi.useFakeTimers();
+    const { actions, serve } = mounted(served("Vehicle insurance quote", null));
+    actions.saveDraft.mockResolvedValue({
+      status: "saved" as const,
+      issues: [],
+      warnings: [],
+      updatedAt: EARLIER,
+    });
+    fireEvent.change(titleField(), { target: { value: "First" } });
+    await elapse(AUTOSAVE_DEBOUNCE_MS);
+    await elapse(0);
+    fireEvent.change(titleField(), { target: { value: "Second" } });
+
+    serve(served("Saved by a card", LATER));
+
+    expect(titleField().value).toBe("Second");
+    await elapse(AUTOSAVE_DEBOUNCE_MS);
+    await elapse(0);
+    const [stored] = actions.saveDraft.mock.calls.at(-1) as SaveCall;
+    expect(stored.title["en"]).toBe("Second");
   });
 
   it("shows and drops the assistant mark as the refreshed read says", () => {

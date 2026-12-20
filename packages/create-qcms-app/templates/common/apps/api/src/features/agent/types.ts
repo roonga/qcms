@@ -355,6 +355,8 @@ export interface FormReport {
   readonly hasDraft: boolean;
   readonly latestPublishedVersion: number | null;
   readonly releasedVersion: number | null;
+  /** Where respondents open the form in production, once a version is live there. */
+  readonly publicAddress: string | null;
   readonly closed: boolean;
   readonly challengeRequired: boolean;
   readonly stepCount: number;

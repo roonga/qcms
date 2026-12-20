@@ -8,6 +8,7 @@ import { rosterOperation } from "@/app/s/[sessionId]/roster-action";
 import { groupLabel, viewNarrowing, NO_ROSTER_ACTION, SESSION_FIELD } from "@/lib/repeat";
 import { missingOnStep, requiredFieldErrors, stepSummaryEntries } from "@/lib/error-summary";
 import { t } from "@/lib/i18n/en";
+import { withoutLegacyFormTitle } from "@/lib/legacy-form-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { mergeStepValues } from "@/lib/step-values";
 import { buttonClass } from "@/lib/ui";
@@ -90,7 +91,10 @@ export function NativeStep({
   const [rosterState, rosterFormAction] = useActionState(rosterOperation, NO_ROSTER_ACTION);
   const locale = useAppLocale();
 
-  const stepDocument = initial.step as unknown as A2UIStepDocument | null;
+  const stepDocument = withoutLegacyFormTitle(
+    initial.step,
+    initial.compilerVersion,
+  ) as unknown as A2UIStepDocument | null;
   const repeating = stepDocument !== null && hasRepeatGroup(stepDocument.root);
   // The route carries the constraint rather than the final string, because only this
   // render holds the compiled document the author's messages ride on (ADR-32).

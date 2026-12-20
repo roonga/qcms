@@ -84,6 +84,24 @@ test("keyboard-only flow: insertion keeps focus + announces, removal announces, 
   await expect(page.getByText("Thank you, your responses were received")).toBeVisible();
 });
 
+test("a refused Submit clears the branch sentence above its error summary", async ({ page }) => {
+  const { slug } = readFixtures();
+
+  await page.goto(`/f/${slug}`);
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.waitForURL(/\/s\/ses_/);
+  await expect(page.getByText(ACCIDENT_LABEL)).toBeVisible();
+  await waitForHydration(page);
+
+  const announcer = page.getByTestId("flow-announcer");
+  await keyboardChoose(page, "Yes");
+  await expect(announcer).toHaveText("1 question was added below.");
+
+  await page.getByTestId("primary-action").press("Enter");
+  await expect(page.getByTestId("error-summary")).toBeVisible();
+  await expect(announcer).toHaveText("");
+});
+
 test("keyboard: kitchen-sink Continue gate is keyboard-operable", async ({ page }) => {
   const { kitchenSinkSlug } = readFixtures();
   await startKitchenSink(page, kitchenSinkSlug);

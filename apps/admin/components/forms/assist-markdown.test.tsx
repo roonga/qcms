@@ -40,6 +40,51 @@ describe("AssistMarkdown, the safe subset", () => {
     expect(ordered?.querySelectorAll("li")).toHaveLength(2);
   });
 
+  it("nests an indented list under the item above it", () => {
+    const root = renderMd(
+      [
+        "- **New:** five questions",
+        "- **Date limits:**",
+        "  - The latest birth date is today.",
+        "  - The earliest expiry date is today,",
+        "    and the latest is in three years.",
+        "- **Email:** checked for an at sign",
+      ].join("\n"),
+    );
+    const top = root.querySelectorAll(".qcms-assist-md > ul > li");
+    expect(top).toHaveLength(3);
+    const nested = top[1]?.querySelectorAll(":scope > ul > li");
+    expect(nested).toHaveLength(2);
+    expect(nested?.[1]?.textContent).toBe(
+      "The earliest expiry date is today, and the latest is in three years.",
+    );
+    expect(top[2]?.querySelector("ul")).toBeNull();
+  });
+
+  it("nests a bulleted list under a numbered item and returns to the numbered list after it", () => {
+    const root = renderMd("1. one\n   - a\n   - b\n2. two");
+    const ordered = root.querySelectorAll(".qcms-assist-md > ol");
+    expect(ordered).toHaveLength(1);
+    expect(ordered[0]?.querySelectorAll(":scope > li")).toHaveLength(2);
+    expect(ordered[0]?.querySelectorAll(":scope > li:first-child > ul > li")).toHaveLength(2);
+  });
+
+  it("stops nesting at four levels, however far the indent goes", () => {
+    const lines = Array.from({ length: 12 }, (_, depth) => `${"  ".repeat(depth)}- level`);
+    const root = renderMd(lines.join("\n"));
+    expect(root.querySelectorAll("li")).toHaveLength(12);
+    expect(root.querySelector("ul ul ul ul")).not.toBeNull();
+    expect(root.querySelector("ul ul ul ul ul")).toBeNull();
+  });
+
+  it("puts trailing content after the innermost last item", () => {
+    const { container } = render(
+      <AssistMarkdown text={"- a\n  - b"} trailing={<span data-testid="caret" />} />,
+    );
+    expect(container.querySelector("ul ul > li:last-child > [data-testid='caret']")).not.toBeNull();
+    expect(container.querySelectorAll("[data-testid='caret']")).toHaveLength(1);
+  });
+
   it("renders a fenced block as monospace text", () => {
     const root = renderMd('```json\n{ "a": 1 }\n```');
     expect(root.querySelector("pre code")?.textContent).toBe('{ "a": 1 }');

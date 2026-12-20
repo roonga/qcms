@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 
 import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
+import { builderHrefFor } from "@/lib/server/builder-entry";
 import { EnvironmentSummary, ReleaseHistory } from "@/components/forms/release-tables";
 import { VersionHistory } from "@/components/forms/version-history";
 import { t } from "@/lib/i18n/en";
@@ -63,6 +64,7 @@ export default async function FormVersionsPage({
   return (
     <div className="flex flex-col gap-6">
       <FormPageHeader
+        builderHref={builderHrefFor(form)}
         formId={form.formId}
         section="versions"
         form={form}

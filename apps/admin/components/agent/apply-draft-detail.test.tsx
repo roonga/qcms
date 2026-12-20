@@ -103,6 +103,14 @@ function proposed(overrides: Partial<AgentDraftProposal> = {}): AgentDraftPropos
   };
 }
 
+function pin(question: string) {
+  return {
+    code: "UNPUBLISHED_QUESTION_PIN",
+    message: "Publish the question first.",
+    path: { step: "stp_new", question },
+  };
+}
+
 describe("the apply-draft step's detail", () => {
   it("outlines each new or changed step with the questions it asks, by label", () => {
     render(<WithBuilder draft={proposed()} current={CURRENT} library={LIBRARY} />);
@@ -253,11 +261,6 @@ describe("the apply-draft step's detail", () => {
   });
 
   it("says once what to publish first when several questions are not published yet", () => {
-    const pin = (question: string) => ({
-      code: "UNPUBLISHED_QUESTION_PIN",
-      message: "Publish the question first.",
-      path: { step: "stp_new", question },
-    });
     render(
       <WithBuilder
         draft={proposed({
@@ -289,7 +292,49 @@ describe("the apply-draft step's detail", () => {
     );
     const note = screen.getByTestId("qcms-acard-new-questions");
     expect(note.textContent).toBe(
-      `${t("forms.assist.beforePublish")} ${t("forms.assist.newQuestionsGroup", { count: 2 })} Any accidents`,
+      `${t("forms.assist.beforePublish")} ${t("forms.assist.newQuestionsGroup.other", { count: 2 })} Any accidents`,
+    );
+    const issues = screen.getByTestId("qcms-acard-issues");
+    expect(issues.getAttribute("data-clean")).toBe("false");
+    expect(issues.querySelectorAll(".qcms-acard__advisory > li")).toHaveLength(1);
+    expect(issues.textContent).toContain(
+      tPlural("forms.validation.countOne", "forms.validation.count", 1),
+    );
+  });
+
+  it("names one question in the singular when two issues are about it", () => {
+    render(
+      <WithBuilder
+        draft={proposed({
+          definition: {
+            ...PROPOSED,
+            steps: [
+              {
+                stepId: "stp_new",
+                title: { en: "About you" },
+                items: [
+                  { questionId: "q_preferred_name", version: 1 },
+                  { questionId: "q_accident", version: 1 },
+                ],
+              },
+            ],
+          },
+          newQuestions: [
+            { questionId: "q_preferred_name", type: "shortText", label: { en: "Preferred name" } },
+          ],
+          issues: [
+            pin("q_accident"),
+            { ...pin("q_accident"), message: "Publish it before the form." },
+            { code: "DANGLING_STEP_REF", message: "No such step." },
+          ],
+        })}
+        current={CURRENT}
+        library={LIBRARY}
+      />,
+    );
+    const note = screen.getByTestId("qcms-acard-new-questions");
+    expect(note.textContent).toBe(
+      `${t("forms.assist.beforePublish")} ${t("forms.assist.newQuestionsGroup.one")} Any accidents`,
     );
     const issues = screen.getByTestId("qcms-acard-issues");
     expect(issues.getAttribute("data-clean")).toBe("false");

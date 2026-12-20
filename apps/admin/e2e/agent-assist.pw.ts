@@ -189,7 +189,7 @@ test("walks the proposed branch in the preview pane (exit criterion 3)", async (
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto(`/forms/${formId}/preview`);
 
-  const preview = page.getByTestId("qcms-draft-preview");
+  const preview = page.getByTestId("qcms-preview-surface");
   await expect(preview.getByText(FIRST_LABEL)).toBeVisible({ timeout: 60_000 });
 
   await expect(preview.getByText(SECOND_LABEL)).toHaveCount(0);

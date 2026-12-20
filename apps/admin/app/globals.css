@@ -511,31 +511,47 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   color: inherit;
 }
 
-/* The builder names its form beside the mode's title, and carries no rail to toggle. */
+/* The builder's top bar is one row at every width: the mark, the way back to the form's own
+   screens with the form's name, and the build screen's actions. There is no rail to toggle. */
+.qcms-topbar__inner:has([data-mode="builder"]) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "brand nav tools";
+}
+@variant sidebar {
+  .qcms-topbar__inner:has([data-mode="builder"]) {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "toggle brand nav tools";
+  }
+}
 .qcms-builderbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
   max-inline-size: 100%;
 }
 .qcms-builderbar__subject {
   min-inline-size: 0;
   max-inline-size: 24rem;
+  color: var(--color-text);
   padding-inline: var(--space-1);
   overflow: hidden;
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.qcms-topbar__inner:has([data-mode="builder"]) .qcms-topbar__toggle {
-  display: none;
-}
 
-/* The builder is a mode screen under the top bar alone, and it takes that height so its panes
-   scroll inside themselves and the assistant composer stays on screen. Grid rows, rather than flex
-   items sized from their content, are what make that height definite for the panes inside it. */
+/* The builder is a mode screen under the top bar alone, one viewport tall: its panes scroll
+   inside themselves, the page never does, and the assistant composer stays on screen. */
 .qcms-builder {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   block-size: calc(100dvh - var(--admin-topbar-layout-h, var(--admin-topbar-h)));
   overflow: clip;
+}
+.qcms-builder > :is(.qcms-builder__panes, .qcms-builder__tabs, .qcms-builder__start) {
+  flex: 1 1 auto;
+  min-block-size: 0;
 }
 .qcms-builder__heading {
   display: flex;
@@ -546,12 +562,38 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 }
 .qcms-builder__actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
 }
-/* Narrow first: before hydration picks the tabs, a narrow screen shows the assistant pane alone. */
+.qcms-builder__actions > .qcms-button-link,
+.qcms-builder__actions > .qcms-builder__unavailable {
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+/* An act that is not open yet keeps its place and focus, and looks unavailable. */
+.qcms-builder__unavailable[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+/* Below the compact width Open preview is its icon alone, named by its label. */
+@media (width < 40rem) {
+  .qcms-builder__action-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .qcms-builder__actions > :has(.qcms-builder__action-label) {
+    padding-inline: 0;
+    inline-size: var(--admin-control-h);
+    justify-content: center;
+  }
+}
+/* Narrow first: before hydration picks the tabs, a narrow screen shows the assistant pane alone.
+   Wide, the preview leads and keeps its minimum, and the assistant pane on the right gives way. */
 .qcms-builder__panes {
   --qcms-builder-preview-min: 480px;
 
@@ -565,12 +607,30 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 }
 @variant sidebar {
   .qcms-builder__panes {
+    --qcms-builder-rail: var(--admin-rail-w);
+
     grid-template-columns:
-      minmax(0, var(--qcms-builder-pane-w))
-      minmax(var(--qcms-builder-preview-min), 1fr);
+      minmax(var(--qcms-builder-preview-min), 1fr)
+      minmax(
+        0,
+        clamp(
+          var(--qcms-builder-pane-w),
+          100vw - var(--qcms-builder-rail) - var(--container-measure-wide),
+          max(var(--qcms-builder-pane-w), 45rem)
+        )
+      );
+  }
+  :root[data-sidebar="hidden"] .qcms-builder__panes {
+    --qcms-builder-rail: var(--admin-rail-collapsed-w);
   }
   .qcms-builder__panes > .qcms-builder__pane--preview {
     display: flex;
+  }
+}
+/* A docked appearance editor is part of the preview's column, so the minimum holds both. */
+@variant sidebar {
+  .qcms-builder__panes:has(.qcms-builder-preview[data-appearance="open"]) {
+    --qcms-builder-preview-min: clamp(704px, 100vw - 480px, 800px);
   }
 }
 .qcms-builder__pane {
@@ -581,7 +641,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 }
 .qcms-builder__pane--assistant {
   position: relative;
-  border-inline-end: 1px solid var(--color-border-strong);
+  border-inline-start: 1px solid var(--color-border-strong);
   background-color: var(--color-surface);
 }
 .qcms-builder__pane-heading {
@@ -600,9 +660,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   border-block-end: 1px solid var(--color-border);
 }
 .qcms-builder__pane-head > .qcms-builder__pane-heading {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  flex: none;
   padding: 0;
+}
+.qcms-builder__pane-head > .qcms-builder__subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .qcms-builder__pane-tools {
   display: flex;
@@ -615,7 +680,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   position: absolute;
   z-index: 1;
   inset-block: 0;
-  inset-inline-end: 0;
+  inset-inline-start: 0;
   inline-size: 8px;
 }
 /* The pane body fills its pane so the assistant composer stays at the bottom of a short conversation. */
@@ -667,9 +732,10 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 .qcms-builder__tabpanel--preview {
   grid-template-rows: minmax(0, 1fr);
 }
-/* The preview is taller than a short pane allows, so it scrolls in its own box. */
+/* The preview's own stage scrolls; the pane holding it and the editor beside it never does. */
 .qcms-builder__pane-body--preview {
-  overflow: auto;
+  padding: 0;
+  overflow: hidden;
 }
 .qcms-builder__tablist {
   padding-inline: var(--admin-section-pad);
@@ -703,12 +769,32 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   color: var(--color-text-muted);
 }
 
+/* The Editor's Preview tab: the same preview and Theme column, in a frame the page scrolls past. */
+.qcms-editor-preview {
+  display: flex;
+  block-size: calc(100dvh - 15rem);
+  min-block-size: 34rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-background);
+}
 .qcms-builder-preview {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+.qcms-builder-preview__main {
+  container: qcms-preview-main / inline-size;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-block-size: 0;
+  min-inline-size: 0;
+  padding: var(--space-3) var(--space-4);
 }
 /* It wraps rather than clips, so a narrow pane keeps every control reachable. */
 .qcms-builder-preview__toolbar {
@@ -747,7 +833,6 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   margin-inline-start: auto;
 }
 .qcms-builder-preview__size {
-  font-family: var(--font-mono);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -801,6 +886,13 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   cursor: not-allowed;
   opacity: 0.5;
 }
+/* An icon alone has no border to keep it in view, so a disabled one keeps its colour and is
+   drawn dashed instead of faded out. */
+.qcms-builder-preview__control--icon:disabled {
+  border-color: var(--color-border);
+  border-style: dashed;
+  opacity: 1;
+}
 /* The menu buttons hold a fixed width, so changing a device or zoom never moves what follows them. */
 .qcms-builder-preview__control--device {
   inline-size: 11rem;
@@ -810,6 +902,31 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   inline-size: 9rem;
   justify-content: flex-start;
   font-variant-numeric: tabular-nums;
+}
+/* A short name beside each icon while the preview is wide enough to hold the toolbar on one row;
+   narrower, the icon alone, named by its label and title. */
+.qcms-builder-preview__control-text {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.qcms-builder-preview__control--icon:has(.qcms-builder-preview__control-text) {
+  inline-size: auto;
+  min-inline-size: var(--admin-control-h);
+  justify-content: center;
+  gap: var(--space-1-5);
+  padding-inline: var(--space-2);
+}
+@container qcms-preview-main (width < 72rem) {
+  .qcms-builder-preview__control--icon:has(.qcms-builder-preview__control-text) {
+    padding-inline: 0;
+  }
+  .qcms-builder-preview__control-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .qcms-builder-preview__control-label {
   flex: 1 1 auto;
@@ -899,14 +1016,20 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   list-style: disc;
 }
 .qcms-builder-preview__status {
-  min-block-size: 22px;
   font-size: 13px;
   color: var(--color-text-muted);
+}
+.qcms-builder-preview__status:not(:has(> p:not(.sr-only))) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .qcms-builder-preview__stage {
   display: grid;
   flex: 1 1 auto;
-  min-block-size: 24rem;
+  min-block-size: 0;
   overflow: auto;
 }
 
@@ -930,9 +1053,15 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   position: relative;
   container: qcms-respondent / inline-size;
   overflow: hidden;
-  /* An outline, not a border: a border would take two pixels off the container the breakpoints read. */
-  outline: 1px solid var(--color-border-strong);
   transform-origin: 0 0;
+}
+.qcms-builder-device::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid var(--color-border-strong);
+  pointer-events: none;
+  content: "";
 }
 .qcms-builder-device > .qcms-preview-surface {
   block-size: 100%;
@@ -978,6 +1107,35 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
+/* The form's name after a brand name: ruled off from it and a step quieter. */
+.qcms-brand__form {
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--color-border-strong);
+  font-size: var(--type-body);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+/* More of the step is below the frame's edge: a fade and a chevron over the bottom, drawn for
+   sight alone, since a screen reader moves through the step whatever is on show. */
+.qcms-builder-device__more {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  block-size: 2.5rem;
+  padding-block-end: var(--space-1);
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--color-overlay));
+  color: var(--color-text);
+}
+@media (forced-colors: active) {
+  .qcms-builder-device__more {
+    background: none;
+    color: CanvasText;
+  }
+}
 .qcms-builder-device__outline {
   position: absolute;
   pointer-events: none;
@@ -1001,14 +1159,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   background-color: var(--color-info-subtle);
 }
 .qcms-builder-held {
+  inline-size: 100%;
+}
+.qcms-builder-held__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  inline-size: 100%;
-}
-.qcms-builder-held__heading {
-  font-size: 0.875rem;
-  font-weight: 600;
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
 }
 .qcms-builder-held__list {
   display: flex;
@@ -1016,7 +1174,6 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 }
 .qcms-builder-held__row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding-block: var(--space-2);
@@ -1024,40 +1181,110 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 .qcms-builder-held__row + .qcms-builder-held__row {
   border-block-start: 1px solid var(--color-border);
 }
-.qcms-builder-held__label {
-  flex: 1 1 12rem;
+.qcms-builder-held__what {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
   min-inline-size: 0;
+}
+.qcms-builder-held__label {
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
+}
+.qcms-builder-held__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 .qcms-builder-held__type {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
 }
-.qcms-builder-savebar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-card);
-  background-color: var(--color-info-subtle);
-  color: var(--color-text);
-}
-.qcms-builder-savebar__text {
-  font-size: 0.875rem;
-}
-.qcms-builder-savebar__note {
+.qcms-builder-held__note {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
 }
-.qcms-builder-savebar__error {
+.qcms-builder-held__error {
   font-size: 0.8125rem;
   color: var(--color-danger-fg);
 }
-.qcms-builder-savebar__actions {
+/* The outline scrolls inside the preview pane, which is one viewport tall with the builder. */
+.qcms-builder-outline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-block-size: 0;
+  max-block-size: 100%;
+  max-inline-size: 40rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.qcms-builder-outline__note {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+.qcms-builder-outline__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.qcms-builder-outline__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.qcms-builder-outline__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface);
+}
+.qcms-builder-outline__step-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.qcms-builder-outline__questions {
+  display: flex;
+  flex-direction: column;
+}
+.qcms-builder-outline__question,
+.qcms-builder-outline__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--space-2);
+}
+.qcms-builder-outline__questions > li + li {
+  border-block-start: 1px solid var(--color-border);
+}
+.qcms-builder-outline__group > .qcms-builder-outline__questions {
+  padding-inline-start: var(--space-4);
+}
+.qcms-builder-outline__label {
+  font-size: 0.875rem;
+}
+.qcms-builder-outline__id {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+.qcms-builder-outline__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+.qcms-builder-outline__empty {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
 }
 
 /* The viewport's own min-width rule reaches the island at any admin width, so the frame restates the
@@ -1547,6 +1774,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   justify-content: center;
   min-block-size: var(--admin-control-h);
   padding-inline: var(--admin-control-pad-x);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background-color: var(--color-primary);
   color: var(--color-primary-foreground);
@@ -2306,6 +2534,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 
 /* The vendored dialog's title row never shrinks its heading, so an unbreakable URL in a title would widen the
    dialog past a phone's width. */
+/* The description is an inline element, so its own bottom margin never applied. */
+:is([role="dialog"], [role="alertdialog"]) > span {
+  display: block;
+  margin-block-end: var(--space-5);
+}
+:is([role="dialog"], [role="alertdialog"]) > div:first-child {
+  align-items: center;
+}
 :is([role="dialog"], [role="alertdialog"]) > div:first-child > :is(h1, h2, h3) {
   min-inline-size: 0;
   overflow-wrap: anywhere;
@@ -3176,8 +3412,30 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   :root[data-sidebar="hidden"] .qcms-shell-body:has(> .qcms-rail) {
     grid-template-columns: var(--admin-rail-collapsed-w) 1fr;
   }
-  :root[data-sidebar="hidden"] .qcms-rail > * {
+  :root[data-sidebar="hidden"] .qcms-rail > :not(.qcms-rail__expand) {
     visibility: hidden;
+  }
+  :root[data-sidebar="hidden"] .qcms-rail > .qcms-rail__expand {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    padding-block: var(--space-3);
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+  :root[data-sidebar="hidden"] .qcms-rail > .qcms-rail__expand:hover {
+    background-color: var(--color-ghost-hover);
+    color: var(--color-text);
+  }
+  :root[data-sidebar="hidden"] .qcms-rail > .qcms-rail__expand:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
   }
   /* With its contents hidden the strip must not scroll either: a scrollable region holding
      nothing focusable offers the keyboard no way to reach its own scrollbar (axe
@@ -3292,6 +3550,9 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 :root.hc .qcms-rail {
   border-color: var(--color-border-strong);
 }
+.qcms-rail__expand {
+  display: none;
+}
 
 .qcms-rail__summary {
   display: flex;
@@ -3323,7 +3584,8 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   display: inline-block;
   color: var(--color-text-muted);
 }
-.qcms-rail__disclosure[open] > .qcms-rail__summary .qcms-rail__chevron {
+.qcms-rail__disclosure[open] > .qcms-rail__summary .qcms-rail__chevron,
+.qcms-arail--disclosure[open] > .qcms-rail__summary .qcms-rail__chevron {
   transform: rotate(90deg);
 }
 @variant sidebar {
@@ -3336,11 +3598,34 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   .qcms-rail__chevron {
     display: none;
   }
+  .qcms-arail--disclosure .qcms-rail__chevron {
+    display: inline-block;
+  }
 }
 
+.qcms-rail {
+  --admin-control-h: 2.5rem;
+  --admin-rail-row-gap: 0.25rem;
+}
 .qcms-rail__body {
-  padding-inline: 0;
-  padding-block-end: 1rem;
+  padding-inline: 0.5rem 0;
+  padding-block: 0.5rem 1rem;
+}
+.qcms-adrawer__themerow .qcms-adrawer__chip {
+  flex-shrink: 0;
+  border-color: color-mix(in srgb, var(--color-text) 45%, transparent);
+  inline-size: 4.5rem;
+  block-size: 1.25rem;
+}
+.qcms-arail button.qcms-adrawer__theme {
+  padding-inline-end: 2.5rem;
+}
+/* The option's swatch sits under the trigger's, which stops short of the caret. */
+.qcms-menu--match .qcms-menu__item {
+  padding-inline-end: 2.125rem;
+}
+.qcms-menu--match {
+  min-inline-size: var(--trigger-width, 180px);
 }
 .qcms-rail__body > :not(nav) {
   padding-inline: 0.5rem;
@@ -3446,7 +3731,7 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 
 .qcms-rail__body > .qcms-rail__filters {
-  gap: 0.875rem;
+  gap: 1.25rem;
   padding-inline: 0.875rem;
 }
 .qcms-rail__filters-count {
@@ -5685,14 +5970,91 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border: 2px solid var(--color-border-strong);
 }
 
+/* The two ways to edit a form, as a pair of links drawn as one segmented control. The side shown
+   is filled; below the compact width each side is its icon alone, named by its hidden label. */
+.qcms-modeswitch {
+  display: inline-flex;
+  flex: none;
+  align-items: stretch;
+  padding: var(--space-0-5);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--color-background-muted);
+}
+.qcms-modeswitch__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-block-size: calc(var(--admin-control-h) - 2 * var(--space-0-5) - 2px);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.qcms-modeswitch__option:hover:not([aria-current]) {
+  background-color: var(--color-ghost-hover);
+  color: var(--color-text);
+}
+.qcms-modeswitch__option[aria-current] {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+/* On the selected segment the mark's own primary bubble would vanish into the fill, so it inverts. */
+.qcms-modeswitch__option[aria-current] .qcms-assist-mark__bubble,
+.qcms-modeswitch__option[aria-current] .qcms-assist-mark__light {
+  fill: currentColor;
+}
+.qcms-modeswitch__option[aria-current] .qcms-assist-mark__visor {
+  fill: var(--color-primary);
+}
+@media (forced-colors: active) {
+  .qcms-modeswitch__option[aria-current] .qcms-assist-mark__visor {
+    fill: Highlight;
+  }
+}
+.qcms-modeswitch__option:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+:root.hc .qcms-modeswitch__option[aria-current] {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  .qcms-modeswitch__option[aria-current] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+@media (width < 40rem) {
+  .qcms-modeswitch__option {
+    min-inline-size: 2.25rem;
+    justify-content: center;
+    padding-inline: var(--space-1);
+  }
+  .qcms-modeswitch__label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* A segmented single choice drawn as toggle buttons, so a disabled one can carry its reason. */
 .qcms-segments {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   padding: var(--space-0-5);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
-  background-color: var(--color-background-muted);
+  background-color: var(--color-surface);
 }
 .qcms-segment {
   flex: 1 1 auto;
@@ -5713,10 +6075,26 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   color: var(--color-text);
 }
 .qcms-segment[aria-pressed="true"] {
-  background-color: var(--color-surface);
-  border-color: var(--color-border-strong);
-  color: var(--color-text);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-foreground);
   font-weight: 600;
+}
+.qcms-segment[aria-pressed="true"]:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+:root.hc .qcms-segment[aria-pressed="true"] {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  .qcms-segment[aria-pressed="true"] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
 }
 .qcms-segment:disabled {
   cursor: not-allowed;
@@ -5739,21 +6117,123 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   }
 }
 
-.qcms-builder-preview__canvas {
-  display: flex;
-  flex: 1 1 auto;
-  gap: var(--space-3);
-  min-block-size: 0;
-}
+/* The appearance editor is a full-height column on the preview's leading edge, beside its
+   toggle. Wide, it docks and stays as the author left it. Narrower, a column remembered open
+   stays out of the way, and the editor lies over the preview only while asked for. */
 .qcms-adrawer {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  inline-size: 21rem;
-  max-block-size: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  inline-size: 20rem;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  border-inline-end: 1px solid var(--color-border-strong);
   background-color: var(--color-surface);
+}
+/* The editor sits where the rail does: a column the top bar's toggle collapses to the rail's
+   strip, and below the sidebar breakpoint a disclosure above the preview. */
+.qcms-arail {
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  background-color: var(--color-surface);
+  border-block-end: 1px solid var(--color-border);
+}
+.qcms-arail > .qcms-adrawer {
+  inline-size: 100%;
+  border-inline-end: 0;
+}
+.qcms-arail--disclosure > .qcms-adrawer {
+  max-block-size: 55dvh;
+}
+.qcms-arail--disclosure .qcms-adrawer__head {
+  display: none;
+}
+@media (width < 64rem) {
+  .qcms-builder-preview {
+    flex-direction: column;
+  }
+}
+.qcms-builder-preview:has(> .qcms-arail--disclosure) {
+  flex-direction: column;
+}
+@variant sidebar {
+  .qcms-arail:not(.qcms-arail--disclosure) {
+    display: flex;
+    flex-direction: column;
+    inline-size: 20rem;
+    min-block-size: 0;
+    border-block-end: none;
+    border-inline-end: 1px solid var(--color-border);
+  }
+  .qcms-arail:not(.qcms-arail--disclosure) > .qcms-adrawer {
+    flex: 1 1 auto;
+  }
+  .qcms-arail[data-state="hidden"] {
+    inline-size: var(--admin-rail-collapsed-w);
+  }
+}
+:root.hc .qcms-arail {
+  border-color: var(--color-border-strong);
+}
+.qcms-arail .qcms-adrawer__head,
+.qcms-arail .qcms-adrawer__body,
+.qcms-arail .qcms-adrawer__foot {
+  padding: var(--space-4);
+}
+.qcms-arail .qcms-adrawer__body {
+  gap: var(--space-5);
+}
+.qcms-arail .qcms-adrawer__field {
+  gap: var(--space-2);
+}
+.qcms-arail .qcms-adrawer__rule {
+  margin: 0;
+}
+.qcms-arail .qcms-segment,
+.qcms-arail .qcms-adrawer__step,
+.qcms-arail .qcms-adrawer__size {
+  min-block-size: 36px;
+}
+.qcms-arail .qcms-adrawer__select,
+.qcms-arail .qcms-adrawer__derive,
+.qcms-arail .qcms-adrawer__reset,
+.qcms-arail .qcms-adrawer__done {
+  min-block-size: 40px;
+}
+.qcms-arail .qcms-adrawer__select {
+  padding-inline-start: var(--space-3);
+}
+.qcms-arail .qcms-aderive__keep {
+  gap: var(--space-2);
+}
+/* The arrow sits at the strip's middle whatever leads it. */
+.qcms-rail__expand-arrow {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+}
+.qcms-arail__expand {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  padding-block: var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.qcms-arail__expand:hover {
+  background-color: var(--color-ghost-hover);
+  color: var(--color-text);
+}
+.qcms-arail__expand:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
 }
 .qcms-adrawer__head {
   display: flex;
@@ -5773,12 +6253,25 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   color: var(--color-text-muted);
 }
 .qcms-adrawer__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 32px;
+  min-block-size: 32px;
   border: 0;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--color-text);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
+}
+.qcms-adrawer__close:hover {
+  background-color: var(--color-ghost-hover);
+}
+.qcms-adrawer__close:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
 }
 .qcms-adrawer__body {
   display: flex;
@@ -5787,6 +6280,8 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   gap: var(--space-3);
   padding: var(--space-3);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 .qcms-adrawer__field {
   display: flex;
@@ -5798,13 +6293,223 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-weight: 600;
 }
 .qcms-adrawer__select {
-  min-block-size: 32px;
+  min-block-size: var(--admin-control-h);
   padding: var(--space-1) var(--space-2);
+  padding-inline-end: calc(var(--space-3) + 1rem);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238b93a7' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  background-size: 1rem;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
   background-color: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+}
+.qcms-adrawer__theme {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  text-align: start;
+  cursor: pointer;
+}
+.qcms-aderive__or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.qcms-aderive__or::before,
+.qcms-aderive__or::after {
+  flex: 1 1 0;
+  border-block-start: 1px solid var(--color-border-strong);
+  content: "";
+}
+.qcms-aderive__step {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.qcms-aderive__mode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.qcms-aderive__mode > .qcms-segments {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+}
+.qcms-aderive__mode .qcms-segment {
+  min-block-size: 36px;
+  padding-inline: var(--space-4);
+}
+.qcms-aderive__logo .qcms-aderive__choice {
+  font-family: inherit;
+}
+/* The step's two actions stay in view however tall the review grows. */
+.qcms-aderive--dialog .qcms-aderive__foot {
+  position: sticky;
+  inset-block-end: 0;
+  margin-block-end: calc(-1 * var(--space-6));
+  padding-block-end: var(--space-6);
+  background-color: var(--color-background);
+}
+/* Full width, so the help control sits at the row's end as it does beside Text size. */
+.qcms-aderive--dialog .qcms-adrawer__rule {
+  margin: 0;
+}
+.qcms-aderive__logo > legend {
+  inline-size: 100%;
+  padding: 0;
+}
+.qcms-aderive__logostate {
+  flex: 1 0 100%;
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+.qcms-aderive__logoactions {
+  display: flex;
+  flex: 1 0 100%;
+  gap: var(--space-2);
+}
+.qcms-aderive__logoactions > button {
+  flex: 1 1 0;
+  min-block-size: 40px;
+}
+.qcms-aderive__logoerror {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--color-danger-fg);
+  font-size: var(--text-sm);
+}
+.qcms-aderive__foot {
+  justify-content: space-between;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+.qcms-aderive--dialog .qcms-aderive__result {
+  gap: var(--space-4);
+  padding: 0;
+  border: 0;
+}
+.qcms-aderive--dialog .qcms-aderive__values {
+  gap: var(--space-2) var(--space-5);
+}
+.qcms-aderive--dialog .qcms-aderive__choices {
+  flex-flow: row wrap;
+  gap: var(--space-2) var(--space-5);
+}
+.qcms-aderive--dialog .qcms-aderive__choices > legend {
+  margin-block-end: var(--space-2);
+}
+.qcms-aderive--dialog .qcms-aderive__choice {
+  gap: var(--space-2);
+  min-block-size: 28px;
+}
+.qcms-aderive__corrections summary {
+  cursor: pointer;
+}
+.qcms-aderive__corrections details > ul {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+.qcms-aderive--dialog .qcms-aderive__corrections ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+}
+.qcms-aderive--dialog .qcms-aderive__result > .qcms-adrawer__sublabel {
+  order: -2;
+}
+.qcms-aderive--dialog .qcms-aderive__adjust {
+  order: -1;
+  gap: var(--space-2);
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+/* The review step stands to one side with nothing dimmed, so the preview shows each change. */
+@media (width >= 64rem) {
+  div:has(> div > [role="dialog"] .qcms-aderive--dialog[data-step="review"]) {
+    justify-content: flex-end;
+    padding-inline-end: var(--space-6);
+    background-color: transparent;
+    backdrop-filter: none;
+  }
+}
+.qcms-aderive__pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.qcms-aderive--dialog .qcms-aderive__address {
+  gap: var(--space-2);
+}
+.qcms-aderive--dialog .qcms-adrawer__sublabel {
+  font-size: 14px;
+}
+.qcms-aderive--dialog
+  :is(.qcms-adrawer__url, .qcms-adrawer__derive, .qcms-adrawer__done, .qcms-adrawer__reset) {
+  min-block-size: 40px;
+}
+.qcms-aderive--dialog .qcms-adrawer__url {
+  padding-inline: var(--space-3);
+}
+.qcms-aderive--dialog .qcms-aderive__paste {
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.qcms-aderive--dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.qcms-adrawer__themerow {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-inline-size: 11rem;
+}
+.qcms-adrawer__theme .qcms-adrawer__themerow {
+  min-inline-size: 0;
+}
+.qcms-adrawer__import {
+  align-self: stretch;
+  inline-size: 100%;
+}
+.qcms-adrawer__status[data-state="failed"] {
+  color: var(--color-danger-fg);
+  font-weight: 600;
+}
+.qcms-adrawer__head > .qcms-adrawer__status {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  text-align: end;
+}
+.qcms-arail .qcms-adrawer__foot > button:only-child,
+.qcms-arail .qcms-aderive__actions > button:only-child {
+  flex: 1 1 100%;
+  align-self: stretch;
+  inline-size: 100%;
 }
 .qcms-adrawer__select:disabled {
   cursor: not-allowed;
@@ -5815,6 +6520,13 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   align-items: center;
   gap: var(--space-2);
   font-size: 13px;
+}
+.qcms-adrawer__check > input {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  margin: 0;
+  accent-color: var(--color-primary);
 }
 .qcms-adrawer__check > input:disabled,
 .qcms-adrawer__check > input:disabled + label {
@@ -5838,6 +6550,32 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border-radius: var(--radius-sm);
   background-color: var(--color-background-muted);
   font-size: 13px;
+}
+.qcms-adrawer__sizerow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.qcms-adrawer__sizerow > .qcms-segments {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+}
+.qcms-adrawer__sizerow .qcms-adrawer__size {
+  inline-size: 2rem;
+}
+.qcms-adrawer__sizerow .qcms-adrawer__step {
+  min-inline-size: 26px;
+}
+.qcms-adrawer__sizerow .qcms-segment {
+  padding-inline: var(--space-1);
+}
+.qcms-adrawer__sizerow > .qcms-adrawer__custom,
+.qcms-adrawer__sizerow .qcms-adrawer__number {
+  display: flex;
+  align-self: stretch;
+}
+.qcms-adrawer__sizerow .qcms-adrawer__unit {
+  display: none;
 }
 .qcms-adrawer__number {
   display: inline-flex;
@@ -5884,7 +6622,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-adrawer__chip > span {
   flex: 1 1 auto;
 }
-.qcms-adrawer__respondent,
 .qcms-adrawer__failures {
   margin: 0;
   padding-inline-start: var(--space-4);
@@ -5892,11 +6629,44 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-adrawer__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-3);
   border-block-start: 1px solid var(--color-border);
+}
+.qcms-adrawer__status {
+  flex: 1 1 10rem;
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.qcms-adrawer__status[data-dirty] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.qcms-adrawer__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.qcms-adrawer__sublabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+.qcms-aderive__address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.qcms-aderive__address > .qcms-adrawer__sublabel,
+.qcms-aderive__address > .qcms-adrawer__hint {
+  flex: 1 0 100%;
+}
+.qcms-aderive__address > .qcms-adrawer__url {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
 }
 .qcms-adrawer__reset,
 .qcms-adrawer__done,
@@ -5979,6 +6749,9 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   gap: var(--space-1) var(--space-2);
   margin: 0;
   font-size: 13px;
+}
+.qcms-aderive__values > dl {
+  margin: 0;
 }
 .qcms-aderive__values > dt {
   color: var(--color-text-muted);
@@ -6071,6 +6844,24 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   cursor: pointer;
   forced-color-adjust: none;
 }
+.qcms-aderive__picker {
+  overflow: hidden;
+  appearance: none;
+}
+input.qcms-aderive__picker[type="color"] {
+  padding: 0;
+}
+.qcms-aderive__picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.qcms-aderive__picker::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+.qcms-aderive__picker::-moz-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
 .qcms-aderive__picker:disabled,
 .qcms-aderive__hex:disabled {
   cursor: not-allowed;
@@ -6141,15 +6932,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   align-items: center;
   gap: var(--space-2);
   min-inline-size: 0;
-}
-
-@media (width < 64rem) {
-  .qcms-builder-preview__canvas {
-    flex-direction: column;
-  }
-  .qcms-adrawer {
-    inline-size: 100%;
-  }
 }
 
 /* The horizontal selected-row mark: the edge at the block end, inside the row, so selecting it
@@ -6444,4 +7226,14 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+.qcms-builder-preview__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.qcms-builder-preview__notes > p {
+  margin: 0;
 }

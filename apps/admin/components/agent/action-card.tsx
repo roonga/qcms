@@ -43,6 +43,11 @@ export interface ActionCardProps {
   readonly proposal: AgentProposal;
   readonly card: AgentCardView;
   readonly reason?: string;
+  /**
+   * The reply directly above the card already says the reason, so the card does not say it a
+   * second time. The review dialog covers that reply, and still quotes it.
+   */
+  readonly reasonIsReply?: boolean;
   /** The value the person typed on the card, where the plan asked for one. */
   readonly onConfirm: (typedInput?: string) => void;
   readonly onCancel: () => void;
@@ -61,6 +66,10 @@ export interface ActionCardProps {
   readonly names?: ReadonlyMap<string, string> | undefined;
   /** Opens straight in the dialog: a card the person asked for rather than one a turn put up. */
   readonly openOnArrival?: boolean;
+}
+
+function shownReason(props: ActionCardProps): string | undefined {
+  return props.reasonIsReply === true ? undefined : props.reason;
 }
 
 export function ActionCard(props: ActionCardProps): React.ReactElement {
@@ -150,7 +159,7 @@ export function ActionCard(props: ActionCardProps): React.ReactElement {
 
         <IrreversibleBand steps={proposal.steps} />
 
-        <ReasonBlock reason={props.reason} />
+        <ReasonBlock reason={shownReason(props)} />
 
         <ol className="qcms-acard__steps" aria-label={t("agent.card.stepsLabel")}>
           {stepRows(proposal.steps, card.steps).map(({ start, length }) =>

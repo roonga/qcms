@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { SaveDraftState, ValidateDraftState } from "./builder-state.ts";
 import { unsaveableReason, type UnsaveableReason } from "./draft.ts";
@@ -38,6 +38,10 @@ export interface DraftAutosave {
      being replaced, and the render that would cancel it comes a timer tick too late, so the save
      would otherwise go out under whatever the caller registered in the meantime. */
   readonly cancelArmed: () => void;
+  /** An edit is on screen that no save has stored yet: waiting, in flight, refused, paused or held. */
+  readonly hasUnstoredEdit: () => boolean;
+  /** Takes `next` as already stored, so it is not saved again when it becomes the draft. */
+  readonly markStored: (next: DraftForm) => void;
 }
 
 export function useDraftAutosave({
@@ -73,12 +77,27 @@ export function useDraftAutosave({
   const isDirty = useRef(false);
   const [edited, setEdited] = useState(false);
 
+  // The first draft may never have been stored, so nothing counts as stored until a save says so.
+  const stored = useRef<DraftForm | undefined>(undefined);
+  const adopted = useRef<DraftForm | undefined>(undefined);
+  const latest = useRef<DraftForm>(draft);
+  latest.current = draft;
+
   // Retain the latest debounced edit so unmount cleanup can flush it before the timer runs.
   const pending = useRef<DraftForm | undefined>(undefined);
 
   // Keep action callbacks out of debounce dependencies: revalidation changes their identity and would trigger a perpetual save loop.
   const actions = useRef({ saveDraft, validateDraft, onSaved });
   actions.current = { saveDraft, validateDraft, onSaved };
+
+  const hasUnstoredEdit = useCallback(
+    () => isDirty.current && latest.current !== stored.current,
+    [],
+  );
+  const markStored = useCallback((next: DraftForm) => {
+    stored.current = next;
+    adopted.current = next;
+  }, []);
 
   const paused = unsaveableReason(draft);
 
@@ -98,6 +117,10 @@ export function useDraftAutosave({
   };
 
   useEffect(() => {
+    if (draft === adopted.current) {
+      pending.current = undefined;
+      return undefined;
+    }
     if (!isDirty.current || paused !== undefined || hold === true) return undefined;
     setStatus("saving");
     pending.current = draft;
@@ -113,6 +136,7 @@ export function useDraftAutosave({
           setStatus("error");
           return;
         }
+        stored.current = draft;
         actions.current.onSaved?.(saved);
         setIssues(saved.issues);
         setWarnings(saved.warnings);
@@ -167,5 +191,7 @@ export function useDraftAutosave({
       cancelArmed();
     },
     cancelArmed,
+    hasUnstoredEdit,
+    markStored,
   };
 }

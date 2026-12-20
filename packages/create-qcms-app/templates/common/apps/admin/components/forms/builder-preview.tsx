@@ -10,13 +10,17 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   type PointerEvent,
+  type RefObject,
 } from "react";
 
 import { Alert } from "@/components/kit";
+import { UnsavedGuard } from "@/components/unsaved-guard";
 import { AppearanceDrawer, type FaceChoice } from "@/components/forms/appearance-drawer";
 import { usePreviewLocale } from "@/components/locale-context";
 import { PreviewSurface } from "@/components/preview-theme-island";
@@ -27,17 +31,23 @@ import {
   type PreviewStepNav,
 } from "@/components/forms/preview-portal-chrome";
 import { PreviewErrorSummary } from "@/components/forms/preview-error-summary";
+import { PreviewDraftBanner, PreviewRejectedPanel } from "@/components/forms/preview-draft-chrome";
+import { PreviewInstanceCounts } from "@/components/forms/preview-instance-counts";
 import { PreviewToolbar } from "@/components/forms/preview-toolbar";
 import { usePreviewValidation } from "@/components/forms/use-preview-validation";
 import type { NewWorkspaceTheme, ThemeOption, ThemeSeed } from "@/lib/forms/appearance-edit";
+import { sameAppearance } from "@/lib/forms/appearance-edit";
 import { useSeededAppearance } from "@/lib/forms/appearance-seed";
+import { useSidebar } from "@/components/sidebar-toggle";
+import { RAIL_REGION_ID, SIDEBAR_QUERY } from "@/lib/sidebar";
 import type {
   CreateThemeState,
   DeriveThemeState,
   ThemePaletteState,
+  UploadLogoState,
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
-import { useHeldHandOff } from "@/lib/agent/waiting";
+import { useHeldHandOff, type HeldHandOff } from "@/lib/agent/waiting";
 import { proposedMarkers, type ProposedMarker } from "@/lib/agent/held-markers";
 import { overlayDraft, proposedIds, type HeldState } from "@/lib/agent/held-proposal";
 import { publishHeld, useHeldSnapshot } from "@/lib/agent/held-store";
@@ -53,7 +63,7 @@ import {
   publishSelection,
   useBuilderFacts,
 } from "@/lib/agent/builder-facts-store";
-import { QUESTION_ATTRIBUTE, measureStep } from "@/lib/forms/layout-collector";
+import { QUESTION_ATTRIBUTE, measureStep, undrawn } from "@/lib/forms/layout-collector";
 import {
   INITIAL_LOOK,
   surfaceClasses,
@@ -71,6 +81,11 @@ import {
 } from "@/lib/forms/preview-devices";
 import { messageForIssue } from "@/lib/forms/issues";
 import { formLogoSrc } from "@/lib/forms/logo";
+import {
+  builderSubjectName,
+  serverBuilderSubjectName,
+  subscribeBuilderSubject,
+} from "@/lib/shell/builder-subject";
 import { forgetLogoFailures } from "@/lib/forms/logo-failures";
 import { questionLabelInStep } from "@/lib/forms/preview-labels";
 import { previewRail } from "@/lib/forms/preview-rail";
@@ -81,7 +96,7 @@ import {
 } from "@/lib/forms/preview-views";
 import type { DraftForm } from "@/lib/forms/types";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
-import { t } from "@/lib/i18n/en";
+import { t, tPlural } from "@/lib/i18n/en";
 import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
@@ -95,6 +110,31 @@ import {
 
 const FALLBACK_PANE: Size = { width: 1024, height: 768 };
 
+/** The app's own polarity: its explicit class, else the system's, as the app's Auto resolves it. */
+function appPolarity(): PreviewLook["polarity"] {
+  const root = document.documentElement.classList;
+  if (root.contains("dark")) return "dark";
+  if (root.contains("light")) return "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function subscribeDocked(listener: () => void): () => void {
+  const query = window.matchMedia(SIDEBAR_QUERY);
+  query.addEventListener("change", listener);
+  return () => {
+    query.removeEventListener("change", listener);
+  };
+}
+
+function isDockedWidth(): boolean {
+  return window.matchMedia(SIDEBAR_QUERY).matches;
+}
+
+/** The server cannot know the width; the sheet draws the first paint and this follows on hydration. */
+function dockedOnServer(): boolean {
+  return true;
+}
+
 interface Outline {
   readonly left: number;
   readonly top: number;
@@ -102,9 +142,13 @@ interface Outline {
   readonly height: number;
 }
 
+/** How far from the bottom the step may end and still read as all on show, in frame pixels. */
+const MORE_BELOW_SLACK = 4;
+
 function outlineOf(wrapper: Element, frame: HTMLElement, scale: number): Outline | undefined {
   const origin = frame.getBoundingClientRect();
   const rects = Array.from(wrapper.children)
+    .filter((child) => !undrawn(child))
     .map((child) => child.getBoundingClientRect())
     .filter((rect) => rect.width > 0 || rect.height > 0);
   if (rects.length === 0) return undefined;
@@ -194,6 +238,8 @@ export interface BuilderPreviewSource {
   readonly deriveTheme: (url: string) => Promise<DeriveThemeState>;
   /** Palettes for colours the person chose. No address and no fetch, so the flag does not gate it. */
   readonly themePalette: (seed: ThemeSeed) => Promise<ThemePaletteState>;
+  /** Stores an image the person picked as this form's logo. */
+  readonly uploadLogo?: ((bytesBase64: string) => Promise<UploadLogoState>) | undefined;
   readonly createTheme: (theme: NewWorkspaceTheme) => Promise<CreateThemeState>;
 }
 
@@ -243,38 +289,445 @@ function useHeldOverlay(
 }
 
 /** The builder's preview: the draft as a respondent sees it, in a device frame the toolbar drives. */
+/**
+ * The appearance editor's place. Wide enough, it is a column remembered open or closed; narrower,
+ * it lies over the preview, opens only when asked and is never remembered.
+ */
+function useAppearancePane(boxWide: boolean) {
+  const { hidden, setSetting } = useSidebar();
+  const [disclosed, setDisclosed] = useState(false);
+  const viewportDocked = useSyncExternalStore(subscribeDocked, isDockedWidth, dockedOnServer);
+  const dockedWidth = viewportDocked && boxWide;
+  const drawerShown = dockedWidth ? !hidden : disclosed;
+  const drawerDocked = dockedWidth && !hidden;
+  const openedByAuthor = useRef(false);
+
+  const closeDrawer = useCallback((): void => {
+    setDisclosed(false);
+  }, []);
+
+  /** A hand-off shows the editor: the column through the rail's own setting, the disclosure by opening. */
+  const revealDrawer = useCallback((): void => {
+    openedByAuthor.current = true;
+    if (dockedWidth) setSetting("shown");
+    else setDisclosed(true);
+  }, [dockedWidth, setSetting]);
+
+  return {
+    dockedWidth,
+    drawerShown,
+    drawerDocked,
+    openedByAuthor,
+    closeDrawer,
+    setDisclosed,
+    revealDrawer,
+  };
+}
+
+/** Whether the preview's own box is at least `min` wide, so a narrow box can stack the editor above. */
+function useBoxWide(ref: RefObject<HTMLDivElement | null>, min: number | undefined): boolean {
+  const [wide, setWide] = useState(true);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (node === null || min === undefined) {
+      setWide(true);
+      return;
+    }
+    const read = (): void => {
+      setWide(node.getBoundingClientRect().width >= min);
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
+  }, [ref, min]);
+  return wide;
+}
+
+/** The editor's place: the rail's column from the sidebar breakpoint, its disclosure below it. */
+function AppearanceRail({
+  wide,
+  shown,
+  onDisclose,
+  onExpand,
+  children,
+}: {
+  readonly wide: boolean;
+  readonly shown: boolean;
+  readonly onDisclose: (open: boolean) => void;
+  /** Collapsed, the whole strip is the way back. */
+  readonly onExpand: () => void;
+  readonly children: ReactNode;
+}) {
+  if (wide) {
+    return (
+      <div
+        id={RAIL_REGION_ID}
+        className="qcms-arail"
+        data-testid="qcms-appearance-rail"
+        data-state={shown ? "shown" : "hidden"}
+      >
+        {shown ? (
+          children
+        ) : (
+          <button
+            type="button"
+            className="qcms-arail__expand"
+            aria-label={t("appearance.rail.expand")}
+            title={t("appearance.rail.expand")}
+            data-testid="qcms-appearance-rail-expand"
+            onClick={onExpand}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width={20}
+              height={20}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
+              <circle cx="15" cy="7" r="2" />
+              <circle cx="9" cy="12" r="2" />
+              <circle cx="17" cy="17" r="2" />
+            </svg>
+            <svg
+              className="qcms-rail__expand-arrow"
+              viewBox="0 0 24 24"
+              width={16}
+              height={16}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <details
+      id={RAIL_REGION_ID}
+      className="qcms-arail qcms-arail--disclosure"
+      data-testid="qcms-appearance-rail"
+      open={shown}
+      onToggle={(event) => {
+        onDisclose(event.currentTarget.open);
+      }}
+    >
+      <summary className="qcms-rail__summary" aria-expanded={shown}>
+        <span className="qcms-rail__summary-text">{t("appearance.drawer.heading")}</span>
+        <span className="qcms-rail__chevron" aria-hidden="true">
+          {"\u203a"}
+        </span>
+      </summary>
+      {shown && children}
+    </details>
+  );
+}
+
+function keepsUnsavedLook(dirty: boolean, locked: boolean): boolean {
+  return dirty && !locked;
+}
+
+function useRevealOn(handOff: unknown, reveal: () => void): void {
+  useEffect(() => {
+    if (handOff !== undefined) reveal();
+  }, [handOff, reveal]);
+}
+
+/** Whether the step runs on below the frame's bottom edge, re-read after every render. */
+function useMoreBelow(surfaceRef: RefObject<HTMLDivElement | null>): boolean {
+  const [moreBelow, setMoreBelow] = useState(false);
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current;
+    setMoreBelow(
+      surface !== null &&
+        surface.scrollHeight - surface.clientHeight - surface.scrollTop > MORE_BELOW_SLACK,
+    );
+  });
+  return moreBelow;
+}
+
+function useForgetLogoFailuresOnChange(stored: Appearance | null): void {
+  const seen = useRef(stored);
+  useEffect(() => {
+    if (seen.current === stored) return;
+    seen.current = stored;
+    forgetLogoFailures();
+  }, [stored]);
+}
+
+type SetLook = (update: (current: PreviewLook) => PreviewLook) => void;
+
+/** The preview opens as the app looks and follows the app's toggle; the toolbar's own choice
+ * holds until the app's mode next changes. */
+function useFollowAppPolarity(setLook: SetLook): void {
+  useEffect(() => {
+    let shown = appPolarity();
+    setLook((current) => ({ ...current, polarity: shown }));
+    const follow = (): void => {
+      const next = appPolarity();
+      if (next === shown) return;
+      shown = next;
+      setLook((current) => ({ ...current, polarity: next }));
+    };
+    const observer = new MutationObserver(follow);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    system.addEventListener("change", follow);
+    return () => {
+      observer.disconnect();
+      system.removeEventListener("change", follow);
+    };
+  }, [setLook]);
+}
+
+function publishIfDerived(
+  formId: string,
+  state: Awaited<ReturnType<BuilderPreviewSource["deriveTheme"]>>,
+): void {
+  if (state.status !== "derived") return;
+  publishDerivedTheme(
+    derivedThemeFact({
+      formId,
+      palettes: state.derived.palettes,
+      face: state.derived.face,
+      pageTint: state.derived.pageTint,
+      logoKey: state.derived.logoKey,
+      corrections: state.derived.corrections,
+      tintDropped: state.derived.tintDropped,
+    }),
+  );
+}
+
+async function keepAppearance(
+  save: BuilderPreviewSource["saveAppearance"],
+  next: Appearance | null,
+  latest: Appearance | null,
+  settle: () => void,
+): ReturnType<BuilderPreviewSource["saveAppearance"]> {
+  const saved = await save(next);
+  if (saved.status === "saved") {
+    if (sameAppearance(next, latest)) settle();
+    forgetLogoFailures();
+  }
+  return saved;
+}
+
+function useAppearanceHandOffs(revealDrawer: () => void) {
+  const [deriveHandOff, deriveTaken] = useHeldHandOff("appearance.derive");
+  const [saveHandOff, saveTaken] = useHeldHandOff("appearance.themeSave");
+
+  const handedOffAddress = useMemo(() => {
+    const found = handedOff(deriveHandOff, "url");
+    return found && { url: found.value, nonce: found.nonce };
+  }, [deriveHandOff]);
+
+  const handedOffThemeName = useMemo(() => {
+    const found = handedOff(saveHandOff, "name");
+    return found && { name: found.value, nonce: found.nonce };
+  }, [saveHandOff]);
+
+  /* The API withholds the derive kind while its flag is off, so no hand-off can arrive without
+     a website row. If one does, the drawer still opens and the row takes the address without
+     fetching, rather than the step starting and the screen saying nothing. */
+  useRevealOn(deriveHandOff, revealDrawer);
+  useRevealOn(saveHandOff, revealDrawer);
+  return { handedOffAddress, handedOffThemeName, deriveTaken, saveTaken };
+}
+
+function PreviewStatus({
+  inspecting,
+  submitted,
+  announcement,
+  shown,
+  state,
+  heldProblem,
+  badges,
+  editorChrome,
+}: {
+  readonly editorChrome: boolean;
+  readonly inspecting: boolean;
+  readonly submitted: boolean;
+  readonly announcement: { readonly text: string; readonly count: number };
+  readonly shown: DraftForm;
+  readonly state: ReturnType<typeof useDraftPreview>["state"];
+  readonly heldProblem: string | undefined;
+  readonly badges: readonly ProposedMarker[];
+}) {
+  return (
+    <div
+      aria-live="polite"
+      className="qcms-builder-preview__status"
+      data-testid={editorChrome ? "qcms-preview-status" : undefined}
+    >
+      {inspecting && <p>{t("builder.preview.inspectHint")}</p>}
+      {submitted && (
+        <p data-testid="qcms-builder-preview-submitted">{t("builder.preview.notStored")}</p>
+      )}
+      {announcement.text !== "" && (
+        <p key={announcement.count} className="sr-only">
+          {announcement.text}
+        </p>
+      )}
+      {!hasSteps(shown) && (
+        <p data-testid="qcms-builder-preview-no-steps">{t("builder.preview.noSteps")}</p>
+      )}
+      {state.status === "loading" && <p>{t("builder.preview.loading")}</p>}
+      {heldProblem !== undefined && (
+        <p data-testid="qcms-builder-held-preview-failed">
+          {t("builder.held.previewFailed", { message: heldProblem })}
+        </p>
+      )}
+      {badges.length > 0 && (
+        <p className="sr-only">
+          {t("builder.held.onStep", {
+            labels: formatList(
+              badges.map((badge) => badge.label),
+              DEFAULT_LOCALE,
+            ),
+          })}
+        </p>
+      )}
+      {state.status === "rejected" && editorChrome && (
+        <p className="sr-only">
+          {tPlural(
+            "forms.preview.unavailableAnnounce.one",
+            "forms.preview.unavailableAnnounce.other",
+            (state.issues ?? []).length,
+          )}
+        </p>
+      )}
+      {state.status === "rejected" && !editorChrome && (
+        <>
+          <p>{t("builder.preview.unavailable")}</p>
+          <ul className="qcms-builder-preview__issues" data-testid="qcms-builder-preview-issues">
+            {(state.issues ?? []).map((issue, at) => (
+              <li key={`${issue.code}:${String(at)}`}>{messageForIssue(issue, shown)}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {state.status === "error" && (
+        <Alert variant="error">
+          {t("builder.preview.failed", { message: state.message ?? "" })}
+        </Alert>
+      )}
+    </div>
+  );
+}
+
+function selectedOutlineIn(
+  frameNode: HTMLElement | null,
+  selected: ReturnType<typeof useBuilderFacts>["selection"],
+  scale: number,
+): Outline | undefined {
+  if (frameNode === null || selected === undefined) return undefined;
+  const wrapper = Array.from(frameNode.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`)).find(
+    (candidate) =>
+      candidate.getAttribute(QUESTION_ATTRIBUTE) === selected.questionId &&
+      instanceIdOfField(candidate.getAttribute("data-qcms-field") ?? "") === selected.instanceId,
+  );
+  return wrapper === undefined ? undefined : outlineOf(wrapper, frameNode, scale);
+}
+
+function deviceStyles(
+  fills: boolean,
+  size: { readonly width: number; readonly height: number },
+  scale: number,
+): { readonly frameStyle: CSSProperties; readonly boxStyle: CSSProperties } {
+  if (fills) return { frameStyle: {}, boxStyle: {} };
+  return {
+    frameStyle: {
+      inlineSize: `${String(size.width)}px`,
+      blockSize: `${String(size.height)}px`,
+      transform: scale === 1 ? undefined : `scale(${String(scale)})`,
+    },
+    boxStyle: {
+      inlineSize: `${String(Math.floor(size.width * scale))}px`,
+      blockSize: `${String(Math.floor(size.height * scale))}px`,
+    },
+  };
+}
+
+function handedOff(
+  held: HeldHandOff | undefined,
+  field: string,
+): { readonly value: string; readonly nonce: number } | undefined {
+  const value = held?.fields[field];
+  return held === undefined || value === undefined ? undefined : { value, nonce: held.nonce };
+}
+
 export function BuilderPreview({
   formId,
+  formName: givenName,
   draft,
   source,
+  onAppearanceDocked,
+  collapseBelow,
+  editorChrome = false,
 }: {
   readonly formId: string;
+  /** The form's name where no builder page around the preview has published it. */
+  readonly formName?: string | undefined;
   readonly draft: DraftForm;
   readonly source: BuilderPreviewSource;
+  /** Told when the editor takes a column of its own, which the assistant pane gives way to. */
+  readonly onAppearanceDocked?: (docked: boolean) => void;
+  /** Below this box width in pixels the editor stacks above the preview, whatever the viewport. */
+  readonly collapseBelow?: number;
+  /** The Editor's Preview tab: the draft banner, instance counts, status panel, step line, notes and stamps. */
+  readonly editorChrome?: boolean;
 }) {
   const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
+  const storedName = useSyncExternalStore(
+    subscribeBuilderSubject,
+    builderSubjectName,
+    serverBuilderSubjectName,
+  );
+  const formName = givenName ?? storedName;
   const { createTheme } = source;
   const previewLocale = usePreviewLocale();
   const held = useHeldSnapshot();
   const { shown, previewAction, heldProblem, proposed } = useHeldOverlay(draft, held, preview);
-  const { answers, state, handleChange, clearAnswers, validate } = useDraftPreview(
-    shown,
-    previewAction,
-  );
+  const { answers, state, counts, setCounts, groups, handleChange, clearAnswers, validate } =
+    useDraftPreview(shown, previewAction);
   /* The drawer's changes render here before they are saved, which is what makes the preview
      live, and the stored draft re-seeds it when a turn's own edit or its Undo changes it. */
   const stored = useSeededAppearance(source.appearance);
   const appearance = stored.appearance;
-  const seenAppearance = useRef(source.appearance);
+  const latestLook = useRef(appearance);
   useEffect(() => {
-    if (seenAppearance.current === source.appearance) return;
-    seenAppearance.current = source.appearance;
-    forgetLogoFailures();
-  }, [source.appearance]);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const appearanceToggle = useRef<HTMLButtonElement>(null);
+    latestLook.current = appearance;
+  });
+  useForgetLogoFailuresOnChange(source.appearance);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const boxWide = useBoxWide(rootRef, collapseBelow);
+  const {
+    dockedWidth,
+    drawerShown,
+    drawerDocked,
+    openedByAuthor,
+    closeDrawer,
+    setDisclosed,
+    revealDrawer,
+  } = useAppearancePane(boxWide);
+  useEffect(() => {
+    onAppearanceDocked?.(drawerDocked);
+  }, [drawerDocked, onAppearanceDocked]);
   const [frame, setFrame] = useState<FrameState>(INITIAL_FRAME);
   const [look, setLook] = useState<PreviewLook>(INITIAL_LOOK);
+  useFollowAppPolarity(setLook);
   const [inspecting, setInspecting] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [submitted, setSubmitted] = useState(false);
@@ -297,48 +750,14 @@ export function BuilderPreview({
   const deriveTheme = useCallback(
     async (url: string) => {
       const state = await source.deriveTheme(url);
-      if (state.status !== "derived") return state;
-      publishDerivedTheme(
-        derivedThemeFact({
-          formId,
-          palettes: state.derived.palettes,
-          face: state.derived.face,
-          pageTint: state.derived.pageTint,
-          logoKey: state.derived.logoKey,
-          corrections: state.derived.corrections,
-          tintDropped: state.derived.tintDropped,
-        }),
-      );
+      publishIfDerived(formId, state);
       return state;
     },
     [formId, source],
   );
 
-  const [deriveHandOff, deriveTaken] = useHeldHandOff("appearance.derive");
-  const [saveHandOff, saveTaken] = useHeldHandOff("appearance.themeSave");
-
-  const handedOffAddress = useMemo(() => {
-    const url = deriveHandOff?.fields["url"];
-    if (deriveHandOff === undefined || url === undefined) return undefined;
-    return { url, nonce: deriveHandOff.nonce };
-  }, [deriveHandOff]);
-
-  const handedOffThemeName = useMemo(() => {
-    const name = saveHandOff?.fields["name"];
-    if (saveHandOff === undefined || name === undefined) return undefined;
-    return { name, nonce: saveHandOff.nonce };
-  }, [saveHandOff]);
-
-  /* The API withholds the derive kind while its flag is off, so no hand-off can arrive without
-     a website row. If one does, the drawer still opens and the row takes the address without
-     fetching, rather than the step starting and the screen saying nothing. */
-  useEffect(() => {
-    if (deriveHandOff !== undefined) setDrawerOpen(true);
-  }, [deriveHandOff]);
-
-  useEffect(() => {
-    if (saveHandOff !== undefined) setDrawerOpen(true);
-  }, [saveHandOff]);
+  const { handedOffAddress, handedOffThemeName, deriveTaken, saveTaken } =
+    useAppearanceHandOffs(revealDrawer);
 
   const size = frameSize(frame, stage.size);
   const percent = zoomPercent(frame, size, stage.size);
@@ -378,20 +797,13 @@ export function BuilderPreview({
     };
   }, []);
 
+  const moreBelow = useMoreBelow(surfaceRef);
+  const unsavedLook = keepsUnsavedLook(stored.dirty, appearanceLocked);
+
   const selected = facts.selection;
 
   useLayoutEffect(() => {
-    const frameNode = frameRef.current;
-    if (frameNode === null || selected === undefined) {
-      setSelectedOutline(undefined);
-      return;
-    }
-    const wrapper = Array.from(frameNode.querySelectorAll(`[${QUESTION_ATTRIBUTE}]`)).find(
-      (candidate) =>
-        candidate.getAttribute(QUESTION_ATTRIBUTE) === selected.questionId &&
-        instanceIdOfField(candidate.getAttribute("data-qcms-field") ?? "") === selected.instanceId,
-    );
-    setSelectedOutline(wrapper === undefined ? undefined : outlineOf(wrapper, frameNode, scale));
+    setSelectedOutline(selectedOutlineIn(frameRef.current, selected, scale));
   }, [selected, scale, size.width, size.height, state.preview, index, look, scrolled]);
 
   /* Drawn over the field's own wrapper rather than into the compiled document, so the preview
@@ -580,98 +992,109 @@ export function BuilderPreview({
      measured size: a size read off the stage's client box adds a scrollbar, the scrollbar
      shrinks the next measurement, and the frame chases it every animation frame. */
   const fills = frame.device === RESPONSIVE_DEVICE && percent === 100;
-  const frameStyle: CSSProperties = fills
-    ? {}
-    : {
-        inlineSize: `${String(size.width)}px`,
-        blockSize: `${String(size.height)}px`,
-        transform: scale === 1 ? undefined : `scale(${String(scale)})`,
-      };
-  const boxStyle: CSSProperties = fills
-    ? {}
-    : {
-        inlineSize: `${String(Math.floor(size.width * scale))}px`,
-        blockSize: `${String(Math.floor(size.height * scale))}px`,
-      };
+  const { frameStyle, boxStyle } = deviceStyles(fills, size, scale);
 
   return (
     <div
+      ref={rootRef}
       className="qcms-builder-preview"
       data-testid="qcms-builder-preview-pane"
       data-qcms-layout-fact={facts.layout === undefined ? "" : JSON.stringify(facts.layout)}
+      data-appearance={drawerShown ? "open" : "closed"}
     >
-      <PreviewToolbar
-        frame={frame}
-        onFrame={setFrame}
-        size={size}
-        pane={stage.size}
-        look={look}
-        onLook={setLook}
-        appearanceOpen={drawerOpen}
-        appearanceRef={appearanceToggle}
-        onAppearance={() => {
-          setDrawerOpen((current) => !current);
-        }}
-        inspecting={inspecting}
-        onInspect={() => {
-          if (inspecting) stopInspecting();
-          else setInspecting(true);
-        }}
-        stepIndex={index + 1}
-        stepTotal={Math.max(1, views.length)}
-        onStep={(delta) => {
-          showStep(index + delta);
-        }}
-        onReset={reset}
-      />
+      {editorChrome && <h2 className="qcms-visually-hidden">{t("forms.preview.heading")}</h2>}
+      <AppearanceRail
+        wide={dockedWidth}
+        shown={drawerShown}
+        onDisclose={setDisclosed}
+        onExpand={revealDrawer}
+      >
+        <AppearanceDrawer
+          appearance={appearance}
+          defaultLook={themes.find((theme) => theme.key === `shipped:${defaultTheme}`)}
+          themes={themes}
+          faces={faces}
+          locked={appearanceLocked}
+          deriveEnabled={source.deriveEnabled}
+          dirty={stored.dirty}
+          autoFocus={openedByAuthor.current}
+          handedOffAddress={handedOffAddress}
+          handedOffThemeName={handedOffThemeName}
+          onAddressTaken={deriveTaken}
+          onThemeNameTaken={saveTaken}
+          onDeriveDropped={() => {
+            publishDerivedTheme(undefined);
+          }}
+          onDerive={deriveTheme}
+          onPalette={source.themePalette}
+          onUploadLogo={source.uploadLogo}
+          onCreateTheme={async (name, look, sourceHost) => {
+            const kept = await createTheme({
+              name,
+              palettes: look.palettes,
+              face: look.face,
+              corners: look.corners,
+              pageTint: look.pageTint,
+              logoKey: look.logo,
+              sourceHost,
+            });
+            if (kept.status === "created") forgetLogoFailures();
+            return kept;
+          }}
+          onPreview={stored.preview}
+          onSave={(next) => keepAppearance(saveAppearance, next, latestLook.current, stored.settle)}
+          onClose={closeDrawer}
+          previewMode={look.polarity}
+          onPreviewMode={(polarity) => {
+            setLook((current) => ({ ...current, polarity }));
+          }}
+        />
+      </AppearanceRail>
+      <div className="qcms-builder-preview__main">
+        {editorChrome && <PreviewDraftBanner />}
+        <PreviewToolbar
+          frame={frame}
+          onFrame={setFrame}
+          size={size}
+          pane={stage.size}
+          look={look}
+          onLook={setLook}
+          inspecting={inspecting}
+          onInspect={() => {
+            if (inspecting) stopInspecting();
+            else setInspecting(true);
+          }}
+          stepIndex={index + 1}
+          stepTotal={Math.max(1, views.length)}
+          onStep={(delta) => {
+            showStep(index + delta);
+          }}
+          onReset={reset}
+        />
 
-      <div aria-live="polite" className="qcms-builder-preview__status">
-        {inspecting && <p>{t("builder.preview.inspectHint")}</p>}
-        {submitted && (
-          <p data-testid="qcms-builder-preview-submitted">{t("builder.preview.notStored")}</p>
+        {editorChrome && (
+          <PreviewInstanceCounts
+            groups={groups}
+            draft={shown}
+            counts={counts}
+            setCounts={setCounts}
+          />
         )}
-        {announcement.text !== "" && (
-          <p key={announcement.count} className="sr-only">
-            {announcement.text}
-          </p>
-        )}
-        {!hasSteps(shown) && (
-          <p data-testid="qcms-builder-preview-no-steps">{t("builder.preview.noSteps")}</p>
-        )}
-        {state.status === "loading" && <p>{t("builder.preview.loading")}</p>}
-        {heldProblem !== undefined && (
-          <p data-testid="qcms-builder-held-preview-failed">
-            {t("builder.held.previewFailed", { message: heldProblem })}
-          </p>
-        )}
-        {badges.length > 0 && (
-          <p className="sr-only">
-            {t("builder.held.onStep", {
-              labels: formatList(
-                badges.map((badge) => badge.label),
-                DEFAULT_LOCALE,
-              ),
-            })}
-          </p>
-        )}
-        {state.status === "rejected" && (
-          <>
-            <p>{t("builder.preview.unavailable")}</p>
-            <ul className="qcms-builder-preview__issues" data-testid="qcms-builder-preview-issues">
-              {(state.issues ?? []).map((issue, at) => (
-                <li key={`${issue.code}:${String(at)}`}>{messageForIssue(issue, shown)}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {state.status === "error" && (
-          <Alert variant="error">
-            {t("builder.preview.failed", { message: state.message ?? "" })}
-          </Alert>
-        )}
-      </div>
 
-      <div className="qcms-builder-preview__canvas">
+        <PreviewStatus
+          inspecting={inspecting}
+          submitted={submitted}
+          announcement={announcement}
+          shown={shown}
+          state={state}
+          heldProblem={heldProblem}
+          badges={badges}
+          editorChrome={editorChrome}
+        />
+        {editorChrome && state.status === "rejected" && (
+          <PreviewRejectedPanel issues={state.issues ?? []} draft={shown} />
+        )}
+
         <div
           className="qcms-builder-preview__stage"
           ref={stage.ref}
@@ -710,8 +1133,12 @@ export function BuilderPreview({
                 <PreviewPortalChrome
                   brand={
                     appearance === null
-                      ? brand
-                      : { name: brand.name, logoSrc: formLogoSrc(formId, appearance.logo) }
+                      ? { ...brand, formName }
+                      : {
+                          name: appearance.brandName,
+                          logoSrc: formLogoSrc(formId, appearance.logo),
+                          formName,
+                        }
                   }
                   mode={mode}
                   progress={progress}
@@ -793,6 +1220,26 @@ export function BuilderPreview({
                   </span>
                 </div>
               ))}
+              {moreBelow && (
+                <div
+                  aria-hidden="true"
+                  className="qcms-builder-device__more"
+                  data-testid="qcms-builder-preview-more"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width={16}
+                    height={16}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </div>
+              )}
               {selectedOutline !== undefined && (
                 <div
                   aria-hidden="true"
@@ -809,52 +1256,21 @@ export function BuilderPreview({
             </div>
           </div>
         </div>
-        {drawerOpen && (
-          <AppearanceDrawer
-            appearance={appearance}
-            themes={themes}
-            faces={faces}
-            locked={appearanceLocked}
-            deriveEnabled={source.deriveEnabled}
-            handedOffAddress={handedOffAddress}
-            handedOffThemeName={handedOffThemeName}
-            onAddressTaken={deriveTaken}
-            onThemeNameTaken={saveTaken}
-            onDeriveDropped={() => {
-              publishDerivedTheme(undefined);
-            }}
-            onDerive={deriveTheme}
-            onPalette={source.themePalette}
-            onCreateTheme={async (name, look, sourceHost) => {
-              const kept = await createTheme({
-                name,
-                palettes: look.palettes,
-                face: look.face,
-                corners: look.corners,
-                pageTint: look.pageTint,
-                logoKey: look.logo,
-                sourceHost,
-              });
-              if (kept.status === "created") forgetLogoFailures();
-              return kept;
-            }}
-            onPreview={stored.preview}
-            onSave={async (next) => {
-              const saved = await saveAppearance(next);
-              if (saved.status === "saved") {
-                stored.settle();
-                forgetLogoFailures();
-                setAnnouncement(t("appearance.saved"));
-              }
-              return saved;
-            }}
-            onClose={() => {
-              setDrawerOpen(false);
-              appearanceToggle.current?.focus();
-            }}
-          />
+        {editorChrome && state.preview !== undefined && (
+          <div className="qcms-builder-preview__notes">
+            {state.preview.flow.complete && (
+              <p data-testid="qcms-preview-complete">{t("forms.preview.complete")}</p>
+            )}
+            <p data-testid="qcms-preview-stamps">
+              {t("forms.preview.stamps", {
+                compilerVersion: state.preview.compilerVersion,
+                a2uiSpecVersion: state.preview.a2uiSpecVersion,
+              })}
+            </p>
+          </div>
         )}
       </div>
+      <UnsavedGuard unload={unsavedLook} leave={unsavedLook} subject="appearance" />
     </div>
   );
 }

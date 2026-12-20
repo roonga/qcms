@@ -47,6 +47,7 @@ import type {
   setAppearanceLockRoute,
   updateWorkspaceThemeRoute,
   uploadThemeLogoRoute,
+  uploadWorkspaceLogoRoute,
 } from "./route.js";
 
 const fail = {
@@ -380,6 +381,41 @@ export function makeUploadThemeLogoHandler(
     } catch (err: unknown) {
       if (isLogoTakenDown(err)) throw fail.takenDown();
       if (isThemeLogoKeyViolation(err)) throw fail.takenDown();
+      throw err;
+    }
+
+    return c.json({ logoKey: key, contentType, bytes: logo.bytes.byteLength }, 201);
+  };
+}
+
+/** The theme upload's checks and store, with no theme to point at the result. */
+export function makeUploadWorkspaceLogoHandler(
+  deps: Deps,
+): RouteHandler<typeof uploadWorkspaceLogoRoute, ApiEnv> {
+  return async (c) => {
+    const { id } = c.req.valid("param");
+    const principal = c.get("adminPrincipal");
+    if (principal === undefined) throw fail.noPrincipal();
+    await requireOpenWorkspace(deps.databases.control, id);
+
+    const bytes = decodeBase64(c.req.valid("json").bytesBase64);
+    if (bytes.byteLength === 0 || bytes.byteLength > LOGO_MAX_BYTES) throw fail.logoTooLarge();
+    const logo = await reencoded(deps, bytes);
+    const { contentType } = logo;
+
+    const key = await sha256Hex(logo.bytes);
+    try {
+      await deps.databases.control.transaction(async (tx) => {
+        await requireOpenWorkspaceForShare(tx, id);
+        await insertAppearanceLogo(tx, {
+          key,
+          contentType,
+          bytes: logo.bytes,
+          actor: principal.userId,
+        });
+      });
+    } catch (err: unknown) {
+      if (isLogoTakenDown(err)) throw fail.takenDown();
       throw err;
     }
 

@@ -74,8 +74,8 @@ Both API instances still serve `/health` and `/ready`: those are registered unco
  └───────────────────────────────────────┘       one database
 
  egress: api-internal ──[B5]──▶ webhook consumers (outbound only, signed)
-                           ──[B5]──▶ one website an author typed (only with
-                                     QCMS_FLAG_THEME_DERIVE=on; SEC-18)
+                           ──[B5]──▶ one website an author typed (unless
+                                     QCMS_FLAG_THEME_DERIVE=off; SEC-18)
 ```
 
 Boundary labels are `docs/SECURITY_DESIGN.md` §1's. What this diagram commits you to:
@@ -86,7 +86,7 @@ Boundary labels are `docs/SECURITY_DESIGN.md` §1's. What this diagram commits y
 - **Both API instances reach one Postgres.** That shared database is what makes the split work at all: a link minted on `api-internal` is redeemed on `api-public`, and the response written by `api-public` is exported from `api-internal`. Nothing is replicated between the instances.
 - **The BFFs are the only API clients.** Browsers never talk to the API (R2). The SEC-4 internal token authenticates the channel, never the user: end-user authorization is always the forwarded admin session or respondent session token.
 - **Webhook delivery is outbound from `api-internal`.** Egress filtering belongs on that zone. `QCMS_WEBHOOK_ALLOW_PRIVATE` is the switch that decides whether internal targets are even accepted (SEC-6); leave it `false` unless the deployment genuinely posts to on-prem systems.
-- **The theme derive is the third outbound destination, after webhook delivery and the SEC-1 breach check above, and it is off by default.** `QCMS_FLAG_THEME_DERIVE=on` mounts the route that reads a website an author typed, to start a theme from it (SEC-18); it inherits nothing from the webhook switch and is refused for every private address whatever the allowlist says. Leave the flag unset for a deployment that wants no author-triggered egress. Where it is wanted, `QCMS_THEME_DERIVE_ALLOWED_HOSTS` names the host names the zone permits and `QCMS_THEME_DERIVE_PROXY` routes the fetch through this zone's own CONNECT proxy; write the same narrowing into the firewall rule, because a defect that bypassed the application guard would still meet it. The admin BFF needs the flag too, for the drawer to offer the row at all; it makes no such request itself.
+- **The theme derive is the third outbound destination, after webhook delivery and the SEC-1 breach check above, and it is on by default.** Unless `QCMS_FLAG_THEME_DERIVE=off`, `api-internal` mounts the route that reads a website an author typed, to start a theme from it (SEC-18); it inherits nothing from the webhook switch and is refused for every private address whatever the allowlist says. **A zone that wants no author-triggered egress must set `QCMS_FLAG_THEME_DERIVE=off` on `api-internal` and on the admin BFF. Leaving the flag unset does not turn it off.** `api-public` mounts no admin route, so the derive is not reachable there whatever the flag says; set it `off` there as well, so the public instance stays without the route if its mount is ever widened. Where the derive is wanted, `QCMS_THEME_DERIVE_ALLOWED_HOSTS` names the host names the zone permits and `QCMS_THEME_DERIVE_PROXY` routes the fetch through this zone's own CONNECT proxy; write the same narrowing into the firewall rule, because a defect that bypassed the application guard would still meet it. The admin BFF reads the flag only to decide whether the drawer offers the row; it makes no such request itself.
 
 The images listen on 3000 inside the container and Compose never republishes that. Host ports for any human-facing publish come from the allocation in `docs/PORTS.md` (R8); nothing in this recipe invents one.
 
@@ -117,7 +117,7 @@ Legend: **req** required (boot fails without it) · opt optional · cond require
 | `QCMS_ADMIN_SIGNIN_THROTTLE`                                                                                 | `-`     | `-`     | `-`                  | opt                        | `-`                |
 | `QCMS_FLAG_CHALLENGE_PROVIDER`                                                                               | opt     | `-`     | opt                  | leave unset                | `-`                |
 | `QCMS_FLAG_AGENT_AUTHORING`                                                                                  | `-`     | opt     | leave unset          | opt                        | `-`                |
-| `QCMS_FLAG_THEME_DERIVE`                                                                                     | `-`     | opt     | leave unset          | opt                        | `-`                |
+| `QCMS_FLAG_THEME_DERIVE`                                                                                     | `-`     | opt     | `off`                | opt                        | `-`                |
 | `QCMS_THEME_DERIVE_ALLOWED_HOSTS` / `_PROXY`                                                                 | `-`     | `-`     | leave unset          | opt                        | `-`                |
 | `QCMS_TURNSTILE_SITE_KEY`                                                                                    | cond    | `-`     | cond                 | `-`                        | `-`                |
 | `TURNSTILE_SECRET_KEY`                                                                                       | `-`     | `-`     | cond                 | `-`                        | `-`                |

@@ -357,10 +357,10 @@ export const FLAG_REGISTRY: readonly FlagDef[] = [
     key: "themeDerive",
     env: "QCMS_FLAG_THEME_DERIVE",
     schema: z.enum(["off", "on"]),
-    fallback: "off",
+    fallback: "on",
     description:
-      "Theme derive from a website (110, SEC-18). `off` leaves the derive route unmounted, " +
-      "whatever QCMS_FLAG_AGENT_AUTHORING says.",
+      "Theme derive from a website (110, SEC-18), on unless set to `off`. `off` leaves the " +
+      "derive route unmounted, whatever QCMS_FLAG_AGENT_AUTHORING says.",
   },
 ] as const;
 

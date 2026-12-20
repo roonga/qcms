@@ -151,13 +151,11 @@ describe("the preview's portal chrome against the portal shell", () => {
 
   it("words the chrome as the portal does", () => {
     const pairs: Readonly<Record<string, string>> = {
-      "brand.defaultName": "builder.preview.portal.brand",
       "progress.step": "builder.preview.portal.step",
       "progress.stepNamed": "builder.preview.portal.stepNamed",
       "rail.label": "builder.preview.portal.rail",
       "rail.done": "builder.preview.portal.done",
       "rail.notNeeded": "builder.preview.portal.notNeeded",
-      "rail.hint": "builder.preview.portal.hint",
       "rail.toggle": "builder.preview.portal.toggle",
       "action.back": "builder.preview.portal.back",
       "action.continue": "builder.preview.portal.continue",

@@ -45,10 +45,16 @@ export function stepHref(basePath: string, sessionId: string): string {
 export function PortalShell({
   progress,
   rail,
+  formNameIsHeading = false,
   children,
 }: {
   readonly progress?: StepProgress | undefined;
   readonly rail?: StepRailProps | undefined;
+  /**
+   * True where the page's own content carries no `h1`, which is every flow step: the
+   * compiled document names no form, so the header names it.
+   */
+  readonly formNameIsHeading?: boolean;
   readonly children: ReactNode;
 }) {
   const mode = rail?.mode ?? "top-indicator";
@@ -60,7 +66,7 @@ export function PortalShell({
             it: a panel that expanded the header would push the first question down the
             page every time it opened. */}
         <div className="relative mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <BrandMark />
+          <BrandMark formNameIsHeading={formNameIsHeading} />
           {progress && mode === "top-indicator" ? (
             // Not a live region: the flow's announcer is the one voice for a step change.
             <p className="text-sm text-(--color-text-muted)" data-testid="progress">

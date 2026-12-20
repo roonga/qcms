@@ -81,6 +81,7 @@ built when a real per-snapshot dispatch need arrives. Current generations on dis
 | `v3/`      | `0.2.0`  | Issue #186: `size` and `weight` on every heading, so a form title and a step title stop rendering at the body default.    |
 | `v4/`      | `0.3.0`  | Task 073 (ADR-42, ADR-43): the `RepeatGroup` template node, cloned per live instance by the renderer.                     |
 | `v5/`      | `0.4.0`  | Task 123 (ADR-18's phase-4 batch Note): the one generation of the five-decision engine batch, opened before its features. |
+| `v6/`      | `0.5.0`  | Issue #1571 (Code Owner): no step carries the form title, which the respondent header now names.                          |
 
 New goldens are always a **fresh file add** - never a rename/move into a `vN/`
 directory (the append-only guard reads a rename as a deletion of the old path and
@@ -96,7 +97,8 @@ golden/
   v2/         the same forms as compiler 0.1.0 emitted them
   v3/         the same forms as compiler 0.2.0 emitted them
   v4/         the same forms as compiler 0.3.0 emitted them
-  v5/         the current generation
+  v5/         the same forms as compiler 0.4.0 emitted them
+  v6/         the current generation
 ```
 
 Each corpus form has one `<form>.a2ui.json` per generation it existed for (the last
@@ -104,7 +106,7 @@ two joined in task 048, so they have no `v1/` document):
 
 | Golden                           | Fixture                                              | What it pins                                                                                                            |
 | -------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `kitchen-sink.a2ui.json`         | `forms/valid/kitchen-sink.json`                      | Every question type across 3 steps; h1 on step 1, h2 on each; required/help/constraint props.                           |
+| `kitchen-sink.a2ui.json`         | `forms/valid/kitchen-sink.json`                      | Every question type across 3 steps; h2 on each, and from `v6/` no h1 at all; required/help/constraint props.            |
 | `insurance.a2ui.json`            | `forms/valid/insurance.json`                         | The DOMAIN_SCHEMA §6 flow: boolean + number in one step.                                                                |
 | `minimal.a2ui.json`              | `forms/valid/minimal.json`                           | Smallest form: one step, one control.                                                                                   |
 | `constraints-heavy.a2ui.json`    | `forms/valid/constraints-heavy.json`                 | Every constraint-bearing control in a single dense step.                                                                |

@@ -73,7 +73,11 @@ export function ApplyDraftDetail({
             {grouped.length === 0 ? null : (
               <p data-testid="qcms-acard-new-questions">
                 <span className="qcms-acard__label">{t("forms.assist.beforePublish")}</span>{" "}
-                {t("forms.assist.newQuestionsGroup", { count: unpublished.size })}
+                {tPlural(
+                  "forms.assist.newQuestionsGroup.one",
+                  "forms.assist.newQuestionsGroup.other",
+                  unpublished.size,
+                )}
                 {alreadyHeld.length === 0 ? null : (
                   <span className="qcms-acard__outline-body">
                     {" "}

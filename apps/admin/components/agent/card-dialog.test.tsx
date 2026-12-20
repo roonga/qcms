@@ -2,7 +2,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
-import { initialCard, settleStep, startRun, type AgentCardView } from "@/lib/agent/plan-state";
+import {
+  cancelCard,
+  initialCard,
+  settleStep,
+  startRun,
+  type AgentCardView,
+} from "@/lib/agent/plan-state";
 import { t } from "@/lib/i18n/en";
 
 import { ActionCard } from "./action-card";
@@ -252,11 +258,14 @@ describe("the dialog as the full record of a plan", () => {
     return { ...proposal(steps), workspaces: [{ workspaceId: "wsp_claims", name: "Claims" }] };
   }
 
-  function panelCard(steps: readonly AgentPlanStep[]): HTMLElement {
+  function panelCard(
+    steps: readonly AgentPlanStep[],
+    settle: (card: AgentCardView) => AgentCardView = (card) => card,
+  ): HTMLElement {
     return render(
       <ActionCard
         proposal={plan(steps)}
-        card={initialCard(plan(steps))}
+        card={settle(initialCard(plan(steps)))}
         names={NAMES}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
@@ -266,8 +275,11 @@ describe("the dialog as the full record of a plan", () => {
     ).container;
   }
 
-  function dialogOf(steps: readonly AgentPlanStep[]): HTMLElement {
-    panelCard(steps);
+  function dialogOf(
+    steps: readonly AgentPlanStep[],
+    settle?: (card: AgentCardView) => AgentCardView,
+  ): HTMLElement {
+    panelCard(steps, settle);
     fireEvent.click(screen.getByTestId("qcms-acard-open"));
     return screen.getByTestId("qcms-acard-dialog");
   }
@@ -366,9 +378,21 @@ describe("the dialog as the full record of a plan", () => {
     expect(exact(page)).toEqual({ definition: DRAFT_DEFINITION, newQuestions: [NEW_QUESTION] });
   });
 
-  it("prints no second copy of a question, whose every field the page already lists", () => {
+  it("prints the definition a question step sends, as it is sent, on its step page", () => {
     const page = dialogOf([CREATE_QUESTION, SAVE_FULL_DRAFT]);
-    expect(page.querySelector("[data-testid='qcms-acard-exact']")).toBeNull();
+    expect(page.querySelector('[data-page="1"]')).not.toBeNull();
+    expect(exact(page)).toEqual(CREATE_QUESTION.args["definition"]);
+  });
+
+  it("shows every step in full on the review page once the plan has settled", () => {
+    const page = dialogOf([CREATE_QUESTION, SAVE_FULL_DRAFT], (card) =>
+      cancelCard(card, "2026-07-20T00:05:00.000Z"),
+    );
+    const review = page.querySelector('[data-page="review"]') as HTMLElement;
+    expect(review.querySelectorAll("[data-testid='qcms-acard-exact']")).toHaveLength(2);
+    expect(review.textContent).toContain(PATTERN);
+    expect(review.textContent).toContain("wsp_claims");
+    expect(review.textContent).toContain("A policy number has 8 characters.");
   });
 
   it("is the full record on the one page a single-step plan has", () => {

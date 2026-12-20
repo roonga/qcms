@@ -3,12 +3,13 @@
 import Link from "next/link";
 
 import { HeadingMarker } from "@/components/agent/heading-marker";
+import { FormModeSwitch } from "@/components/forms/form-mode-switch";
 import { Button } from "@/components/kit";
 import { MoreActions } from "@/components/more-actions";
 import type { FormPublishingWorkflow } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 
-/** Form details' heading-row actions: the agent builder, Publish, and Move form under More actions. */
+/** Form details' heading-row actions: the way to the agent builder, Publish, and Move form under More actions. */
 export function FormActions({
   formId,
   workflow,
@@ -29,13 +30,7 @@ export function FormActions({
     <div className="flex flex-col items-end gap-2" data-testid="qcms-form-actions">
       <div className="flex flex-wrap items-center gap-2">
         {buildHref !== undefined && (
-          <Link
-            className="qcms-button-link qcms-button-link--secondary"
-            data-testid="qcms-agent-builder-entry"
-            href={buildHref}
-          >
-            {t("forms.menu.agentBuilder")}
-          </Link>
+          <FormModeSwitch current="hand" handHref={base} builderHref={buildHref} />
         )}
         {canPublish ? (
           <HeadingMarker control="builder.publish">
