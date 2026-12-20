@@ -22,7 +22,9 @@ function UntilHydrated({ children }: { readonly children: ReactNode }) {
   return <ButtonContext.Provider value={value}>{children}</ButtonContext.Provider>;
 }
 
+/** A submit or reset button acts natively, so only a React-only trigger is held. */
 export function Button(props: ComponentProps<typeof StackButton>) {
+  if (props.type === "submit" || props.type === "reset") return <StackButton {...props} />;
   return (
     <UntilHydrated>
       <StackButton {...props} />
