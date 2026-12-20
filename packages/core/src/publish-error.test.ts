@@ -279,12 +279,74 @@ const samples: { raw: unknown; location: string }[] = [
     },
     location: 'column "q_terms_agreed" of group "grp_holdings" in step "stp_holdings"',
   },
+  {
+    raw: {
+      code: "DUPLICATE_COMPARISON_ID",
+      message: "Two comparisons share one id",
+      path: { comparison: "cmp_cover_end_after_start" },
+    },
+    location: 'comparison "cmp_cover_end_after_start"',
+  },
+  {
+    raw: {
+      code: "COMPARISON_QUESTION_NOT_PINNED",
+      message: "A comparison reads a question the form does not pin",
+      path: { comparison: "cmp_cover_end_after_start", question: "q_cover_start" },
+    },
+    location: 'question "q_cover_start" in comparison "cmp_cover_end_after_start"',
+  },
+  {
+    raw: {
+      code: "COMPARISON_TYPE_MISMATCH",
+      message: "A comparison reads two questions of different types",
+      path: {
+        comparison: "cmp_cover_end_after_start",
+        left: "q_cover_end",
+        right: "q_accident_count",
+        leftType: "date",
+        rightType: "number",
+      },
+    },
+    location:
+      'questions "q_cover_end" and "q_accident_count" in comparison "cmp_cover_end_after_start"',
+  },
+  {
+    raw: {
+      code: "COMPARISON_SELF_REFERENCE",
+      message: "A comparison compares a question with itself",
+      path: { comparison: "cmp_cover_end_after_start", question: "q_cover_end" },
+    },
+    location: 'question "q_cover_end" in comparison "cmp_cover_end_after_start"',
+  },
+  {
+    raw: {
+      code: "COMPARISON_OPERATOR_NOT_ALLOWED",
+      message: "A boolean question admits no comparison operator",
+      path: { comparison: "cmp_agreement_matches", operator: "gte", type: "boolean" },
+    },
+    location: 'operator "gte" on boolean in comparison "cmp_agreement_matches"',
+  },
+  {
+    raw: {
+      code: "COMPARISON_SPANS_SCOPES",
+      message: "A comparison spans a repeating group and the form",
+      path: {
+        comparison: "cmp_trip_end_after_start",
+        left: "q_trip_end",
+        right: "q_cover_start",
+        leftScope: "grp_trips",
+        rightScope: "form",
+      },
+    },
+    location:
+      'comparison "cmp_trip_end_after_start" across group "grp_trips" and no repeating group',
+  },
 ];
 
 describe("PublishError", () => {
   it("codes and union variants stay in lockstep (compile-time)", () => {
     expect(codesInLockstep).toBe(true);
-    expect(PublishErrorCode.options).toHaveLength(29);
+    expect(PublishErrorCode.options).toHaveLength(35);
   });
 
   it.each(

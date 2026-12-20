@@ -1,8 +1,9 @@
 import { z } from "zod";
 
+import { ComparisonOperator, ComparisonScope, comparisonScopeName } from "./comparison.js";
 import type { Result } from "./errors.js";
 import type { FormDefinition } from "./form-definition.js";
-import { GroupId, OptionId, QuestionId, RuleId, StepId } from "./ids.js";
+import { ComparisonId, GroupId, OptionId, QuestionId, RuleId, StepId } from "./ids.js";
 import { LocaleCode } from "./localized-text.js";
 import type { PublishWarning } from "./publish-warning.js";
 import type { QuestionVersionRecord } from "./question-definition.js";
@@ -43,6 +44,12 @@ export const PublishErrorCode = z.enum([
   "TABLE_COLUMN_TYPE_NOT_ALLOWED",
   "CONSENT_LABEL_MISSING",
   "CONSENT_COLUMN_NOT_ALLOWED",
+  "DUPLICATE_COMPARISON_ID",
+  "COMPARISON_QUESTION_NOT_PINNED",
+  "COMPARISON_TYPE_MISMATCH",
+  "COMPARISON_SELF_REFERENCE",
+  "COMPARISON_OPERATOR_NOT_ALLOWED",
+  "COMPARISON_SPANS_SCOPES",
 ]);
 export type PublishErrorCode = z.infer<typeof PublishErrorCode>;
 
@@ -223,6 +230,56 @@ export const PublishError = z.discriminatedUnion("code", [
     message,
     path: z.object({ group: GroupId, question: QuestionId, step: StepId }),
   }),
+  z.object({
+    code: z.literal("DUPLICATE_COMPARISON_ID"),
+    message,
+    path: z.object({ comparison: ComparisonId }),
+  }),
+  z.object({
+    code: z.literal("COMPARISON_QUESTION_NOT_PINNED"),
+    message,
+    path: z.object({ comparison: ComparisonId, question: QuestionId }),
+  }),
+  // Both types travel on the path, as a refused table column's does, so the
+  // builder names them without re-resolving either pin.
+  z.object({
+    code: z.literal("COMPARISON_TYPE_MISMATCH"),
+    message,
+    path: z.object({
+      comparison: ComparisonId,
+      left: QuestionId,
+      right: QuestionId,
+      leftType: z.string().min(1),
+      rightType: z.string().min(1),
+    }),
+  }),
+  z.object({
+    code: z.literal("COMPARISON_SELF_REFERENCE"),
+    message,
+    path: z.object({ comparison: ComparisonId, question: QuestionId }),
+  }),
+  z.object({
+    code: z.literal("COMPARISON_OPERATOR_NOT_ALLOWED"),
+    message,
+    path: z.object({
+      comparison: ComparisonId,
+      operator: ComparisonOperator,
+      type: z.string().min(1),
+    }),
+  }),
+  // One scope each rather than a set: which side sits where is what the author
+  // has to change, and the pair is ordered.
+  z.object({
+    code: z.literal("COMPARISON_SPANS_SCOPES"),
+    message,
+    path: z.object({
+      comparison: ComparisonId,
+      left: QuestionId,
+      right: QuestionId,
+      leftScope: ComparisonScope,
+      rightScope: ComparisonScope,
+    }),
+  }),
 ]);
 export type PublishError = z.infer<typeof PublishError>;
 
@@ -328,6 +385,17 @@ export function publishErrorLocation(error: PublishError): string {
       );
       return `rule "${error.path.rule}" across ${named.join(" and ")}`;
     }
+    case "DUPLICATE_COMPARISON_ID":
+      return `comparison "${error.path.comparison}"`;
+    case "COMPARISON_QUESTION_NOT_PINNED":
+    case "COMPARISON_SELF_REFERENCE":
+      return `question "${error.path.question}" in comparison "${error.path.comparison}"`;
+    case "COMPARISON_TYPE_MISMATCH":
+      return `questions "${error.path.left}" and "${error.path.right}" in comparison "${error.path.comparison}"`;
+    case "COMPARISON_OPERATOR_NOT_ALLOWED":
+      return `operator "${error.path.operator}" on ${error.path.type} in comparison "${error.path.comparison}"`;
+    case "COMPARISON_SPANS_SCOPES":
+      return `comparison "${error.path.comparison}" across ${comparisonScopeName(error.path.leftScope)} and ${comparisonScopeName(error.path.rightScope)}`;
     case "REPEAT_EVALUATION_BUDGET_EXCEEDED":
       return `rule "${error.path.rule}" from group "${error.path.targetGroup}" over group "${error.path.readGroup}"`;
     case "DANGLING_GROUP_REF":

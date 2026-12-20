@@ -1,0 +1,37 @@
+{
+  "description": "Two comparisons share comparisonId cmp_dates_agree; the later occurrence is flagged (DUPLICATE_COMPARISON_ID). Parse checks the id alone - that the two sides are of different types is a publish refusal (COMPARISON_TYPE_MISMATCH) and is deliberately not what this fixture pins.",
+  "expected": {
+    "code": "DUPLICATE_COMPARISON_ID",
+    "path": ["comparisons", 1, "comparisonId"]
+  },
+  "definition": {
+    "formId": "frm_auto_quote",
+    "defaultLocale": "en",
+    "title": { "en": "Vehicle insurance quote" },
+    "steps": [
+      {
+        "stepId": "stp_driver",
+        "title": { "en": "About you" },
+        "items": [
+          { "questionId": "q_full_name", "version": 1 },
+          { "questionId": "q_dob", "version": 1 }
+        ]
+      }
+    ],
+    "rules": [],
+    "comparisons": [
+      {
+        "comparisonId": "cmp_dates_agree",
+        "left": "q_dob",
+        "operator": "equals",
+        "right": "q_full_name"
+      },
+      {
+        "comparisonId": "cmp_dates_agree",
+        "left": "q_full_name",
+        "operator": "equals",
+        "right": "q_dob"
+      }
+    ]
+  }
+}

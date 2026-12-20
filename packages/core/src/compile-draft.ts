@@ -1,8 +1,20 @@
+import {
+  comparisonScopeName,
+  isComparisonOperatorAllowed,
+  type ComparisonScope,
+} from "./comparison.js";
 import { isRelativeDateBound } from "./date-bound.js";
 import { err, ok } from "./errors.js";
 import { SEMANTICS_VERSION } from "./evaluate-rules.js";
 import type { FormDefinition } from "./form-definition.js";
-import { isStepId, type GroupId, type OptionId, type QuestionId, type StepId } from "./ids.js";
+import {
+  isStepId,
+  type ComparisonId,
+  type GroupId,
+  type OptionId,
+  type QuestionId,
+  type StepId,
+} from "./ids.js";
 import { isCompleteFor, type LocaleCode, type LocalizedText } from "./localized-text.js";
 import type { FrozenSnapshot, PublishError, PublishResult } from "./publish-error.js";
 import type { PublishWarning } from "./publish-warning.js";
@@ -25,6 +37,7 @@ import {
   isRepeatGroup,
   isTableColumnType,
   labelPlaceholders,
+  questionGroups,
   repeatGroups,
   TABLE_COLUMN_TYPES,
   type RepeatGroup,
@@ -288,6 +301,84 @@ function checkConsentColumns(
   return errors;
 }
 
+/**
+ * What publish refuses about a comparison (ADR-47): a pair it could never judge.
+ * Five shapes, each with its own code, plus the duplicate id the parser also
+ * refuses. Reported per comparison and per side, a publish report being complete.
+ */
+function checkComparisons(
+  definition: FormDefinition,
+  resolved: ReadonlyMap<QuestionId, QuestionVersionRecord>,
+): PublishError[] {
+  const { comparisons } = definition;
+  if (comparisons === undefined) return [];
+  const errors: PublishError[] = [];
+  const pinned = new Set<QuestionId>(documentOrder(definition).map((entry) => entry.questionId));
+  const groups = questionGroups(definition.steps);
+  const scopeOf = (questionId: QuestionId): ComparisonScope => groups.get(questionId) ?? "form";
+  const seen = new Set<ComparisonId>();
+
+  for (const comparison of comparisons) {
+    const { comparisonId, left, right, operator } = comparison;
+    if (seen.has(comparisonId)) {
+      errors.push({
+        code: "DUPLICATE_COMPARISON_ID",
+        message: `Comparison "${comparisonId}" appears more than once in the form`,
+        path: { comparison: comparisonId },
+      });
+    } else {
+      seen.add(comparisonId);
+    }
+    for (const side of left === right ? [left] : [left, right]) {
+      if (!pinned.has(side)) {
+        errors.push({
+          code: "COMPARISON_QUESTION_NOT_PINNED",
+          message: `Comparison "${comparisonId}" reads question "${side}", which the form does not pin; a comparison compares two of this form's own answers`,
+          path: { comparison: comparisonId, question: side },
+        });
+      }
+    }
+    // The remaining four are vacuous against one question: same scope, same type.
+    if (left === right) {
+      errors.push({
+        code: "COMPARISON_SELF_REFERENCE",
+        message: `Comparison "${comparisonId}" compares question "${left}" with itself, which holds or fails for every answer alike and can tell a respondent nothing`,
+        path: { comparison: comparisonId, question: left },
+      });
+      continue;
+    }
+    const leftScope = scopeOf(left);
+    const rightScope = scopeOf(right);
+    if (leftScope !== rightScope) {
+      errors.push({
+        code: "COMPARISON_SPANS_SCOPES",
+        message: `Comparison "${comparisonId}" reads question "${left}" in ${comparisonScopeName(leftScope)} and question "${right}" in ${comparisonScopeName(rightScope)}; a comparison is checked either outside every repeating group or once per instance inside one group, and a pair spanning two scopes has no instance to be checked within`,
+        path: { comparison: comparisonId, left, right, leftScope, rightScope },
+      });
+    }
+    const leftType = resolved.get(left)?.definition.type;
+    const rightType = resolved.get(right)?.definition.type;
+    // An unpinned or unresolved side is reported above and by `resolvePins`.
+    if (leftType === undefined || rightType === undefined) continue;
+    if (leftType !== rightType) {
+      errors.push({
+        code: "COMPARISON_TYPE_MISMATCH",
+        message: `Comparison "${comparisonId}" compares question "${left}" (${leftType}) with question "${right}" (${rightType}); a comparison reads two questions of one type`,
+        path: { comparison: comparisonId, left, right, leftType, rightType },
+      });
+      continue;
+    }
+    if (!isComparisonOperatorAllowed(operator, leftType)) {
+      errors.push({
+        code: "COMPARISON_OPERATOR_NOT_ALLOWED",
+        message: `Comparison "${comparisonId}" applies "${operator}" to ${leftType} questions, which that type does not admit; the ordered operators read number and date, and "equals" reads shortText, number and date`,
+        path: { comparison: comparisonId, operator, type: leftType },
+      });
+    }
+  }
+  return errors;
+}
+
 // A mismatched record counts as unresolvable, so a misbehaving lookup cannot
 // smuggle wrong content into an immutable snapshot (R1).
 function resolvePins(
@@ -460,6 +551,15 @@ function textSites(
         text: item.instanceLabel,
         subject: `Group "${item.groupId}" instance label`,
         path: { step: step.stepId, group: item.groupId },
+      });
+    }
+  }
+  for (const comparison of definition.comparisons ?? []) {
+    if (comparison.message !== undefined) {
+      sites.push({
+        text: comparison.message,
+        subject: `Comparison "${comparison.comparisonId}" message`,
+        path: { question: comparison.left },
       });
     }
   }
@@ -693,6 +793,7 @@ export function compileDraft(draft: DraftInput): PublishResult {
     ...checkTableColumnTypes(definition, resolved),
     ...checkConsentColumns(definition, resolved),
     ...checkConsentLabels(resolved),
+    ...checkComparisons(definition, resolved),
   ];
   const sites = textSites(definition, resolved);
   errors.push(...checkLocaleCompleteness(definition, sites));

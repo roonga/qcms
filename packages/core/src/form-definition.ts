@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { Comparison } from "./comparison.js";
 import { QcmsError, err, ok, type Result } from "./errors.js";
 import { FormId } from "./ids.js";
 import { addCodedIssue as addSharedCodedIssue, toCodedErrors } from "./internal/coded-issues.js";
@@ -17,6 +18,7 @@ export const FormDefinitionErrorCode = z.enum([
   "DUPLICATE_STEP_ID",
   "DUPLICATE_QUESTION_IN_FORM",
   "DUPLICATE_GROUP_ID",
+  "DUPLICATE_COMPARISON_ID",
   "RULE_DEPTH_EXCEEDED",
 ]);
 export type FormDefinitionErrorCode = z.infer<typeof FormDefinitionErrorCode>;
@@ -49,11 +51,17 @@ export const FormDefinition = z
     title: LocalizedText,
     steps: z.array(Step).min(1),
     rules: z.array(VisibilityRule),
+    /**
+     * Comparisons between two answers (ADR-47). Optional and absent rather than
+     * defaulted to `[]`, so a stored definition parses to what it parses today.
+     */
+    comparisons: z.array(Comparison).optional(),
   })
   .superRefine((form, ctx) => {
     const seenSteps = new Set<string>();
     const seenQuestions = new Set<string>();
     const seenGroups = new Set<string>();
+    const seenComparisons = new Set<string>();
 
     // Reaches inside groups, so a question is either repeated or not in a given
     // form and answer keying stays unambiguous.
@@ -102,6 +110,21 @@ export const FormDefinition = z
           pin(member.questionId, `${where}.items[${memberIndex}]`, [...at, "items", memberIndex]);
         });
       });
+    });
+
+    // A duplicate id makes the authored message and the compiled check ambiguous,
+    // exactly as a duplicate step or group id is (ADR-47).
+    form.comparisons?.forEach((comparison, index) => {
+      if (seenComparisons.has(comparison.comparisonId)) {
+        addCodedIssue(
+          ctx,
+          "DUPLICATE_COMPARISON_ID",
+          `Duplicate comparisonId "${comparison.comparisonId}" at comparisons[${index}]`,
+          ["comparisons", index, "comparisonId"],
+        );
+      } else {
+        seenComparisons.add(comparison.comparisonId);
+      }
     });
   });
 export type FormDefinition = z.infer<typeof FormDefinition>;

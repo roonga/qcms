@@ -23,6 +23,10 @@ export type OptionId = z.infer<typeof OptionId>;
 export const RuleId = z.string().regex(idPattern("rul")).brand<"RuleId">();
 export type RuleId = z.infer<typeof RuleId>;
 
+/** Form-scoped, and the key an authored comparison message is written against. */
+export const ComparisonId = z.string().regex(idPattern("cmp")).brand<"ComparisonId">();
+export type ComparisonId = z.infer<typeof ComparisonId>;
+
 export const SessionId = z.string().regex(idPattern("ses")).brand<"SessionId">();
 export type SessionId = z.infer<typeof SessionId>;
 
@@ -130,6 +134,13 @@ export function parseRuleId(value: unknown): Result<RuleId> {
 }
 export function isRuleId(value: unknown): value is RuleId {
   return RuleId.safeParse(value).success;
+}
+
+export function parseComparisonId(value: unknown): Result<ComparisonId> {
+  return parseWithCode(ComparisonId, "INVALID_COMPARISON_ID", "ComparisonId", value);
+}
+export function isComparisonId(value: unknown): value is ComparisonId {
+  return ComparisonId.safeParse(value).success;
 }
 
 export function parseSessionId(value: unknown): Result<SessionId> {
