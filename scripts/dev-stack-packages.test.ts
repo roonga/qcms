@@ -15,7 +15,7 @@ const SOURCE = readFileSync(LAUNCHER, "utf8");
 function referenced(receiver: string): string[] {
   const names = new Set<string>();
   const pattern = new RegExp(`\\b${receiver}\\.([A-Za-z_$][\\w$]*)`, "gu");
-  for (const match of SOURCE.matchAll(pattern)) names.add(match[1]);
+  for (const [, name] of SOURCE.matchAll(pattern)) if (name !== undefined) names.add(name);
   return [...names].sort((left, right) => left.localeCompare(right));
 }
 

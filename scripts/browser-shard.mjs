@@ -64,7 +64,7 @@ export function readWeights(root = REPO_ROOT) {
  */
 export function defaultSeconds(weights) {
   const values = Object.values(weights).sort((left, right) => left - right);
-  return values.length === 0 ? 1 : values[Math.floor(values.length / 2)];
+  return values[Math.floor(values.length / 2)] ?? 1;
 }
 
 /**
@@ -87,8 +87,7 @@ export function partitionSpecs({ specs, weights, total }) {
   /** @type {ShardBin[]} */
   const bins = Array.from({ length: total }, () => ({ specs: [], seconds: 0 }));
   for (const spec of ordered) {
-    let lightest = bins[0];
-    for (const bin of bins) if (bin.seconds < lightest.seconds) lightest = bin;
+    const lightest = bins.reduce((best, bin) => (bin.seconds < best.seconds ? bin : best));
     lightest.specs.push(spec);
     lightest.seconds += weights[spec] ?? fallback;
   }
@@ -156,7 +155,7 @@ export function browserShard(environment = env, root = REPO_ROOT) {
   const all = listSpecs(root);
   const specs = scopedSpecs(all, scope);
   const mine = partitionSpecs({ specs, weights, total })[index - 1];
-  if (mine.specs.length === 0) {
+  if (mine === undefined || mine.specs.length === 0) {
     throw new Error(`browser shard ${raw} (scope ${scope}) holds no spec file`);
   }
   const keep = new Set(mine.specs);
@@ -188,9 +187,10 @@ export function weighLog(log, into = {}) {
   for (const line of log.split(/\r?\n/u)) {
     const match = REPORTED_TEST.exec(line);
     if (match === null) continue;
-    const value = Number(match[2]);
-    const scaled = match[3] === "ms" ? value / 1000 : match[3] === "m" ? value * 60 : value;
-    seconds[match[1]] = (seconds[match[1]] ?? 0) + scaled;
+    const [, spec = "", amount = "0", unit = "s"] = match;
+    const value = Number(amount);
+    const scaled = unit === "ms" ? value / 1000 : unit === "m" ? value * 60 : value;
+    seconds[spec] = (seconds[spec] ?? 0) + scaled;
   }
   return seconds;
 }

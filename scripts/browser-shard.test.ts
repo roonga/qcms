@@ -148,13 +148,14 @@ describe("what the Playwright config reads", () => {
 
   it("ignores every spec file outside this shard, and none inside it", () => {
     const specs = listSpecs();
-    const mine = partitionSpecs({ specs, weights: readWeights(), total: 5 })[2];
+    const mine = partitionSpecs({ specs, weights: readWeights(), total: 5 })[2]?.specs ?? [];
     const shard = browserShard({ QCMS_BROWSER_SHARD: "3/5" });
     expect(shard).toBeDefined();
     const ignored = specs.filter((spec) =>
       shard?.ignore.some((pattern) => pattern.test(`${CHECKOUT}/${spec}`)),
     );
-    expect(ignored).toEqual(specs.filter((spec) => !mine.specs.includes(spec)));
+    expect(mine.length).toBeGreaterThan(0);
+    expect(ignored).toEqual(specs.filter((spec) => !mine.includes(spec)));
   });
 
   it("ignores the portal trees too when the scope is the admin specs", () => {
