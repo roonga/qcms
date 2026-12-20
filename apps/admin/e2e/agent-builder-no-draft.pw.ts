@@ -114,6 +114,17 @@ test("opening the page starts one draft from the newest version, and opening aga
   expect(await auditTally()).toEqual(before);
 });
 
+test("Publish starts from the newest version while the draft matches it", async ({ page }) => {
+  await signInWithTotp(page, EMAIL, totpSecret);
+  await openBuilder(page, openedId);
+  await page.getByRole("link", { name: t("forms.versions.publishEntry") }).click();
+  const source = page.getByTestId("qcms-publish-source");
+  await expect(
+    source.getByRole("radio", { name: new RegExp(t("forms.publish.source.version"), "u") }),
+  ).toBeChecked();
+  await expect(page.getByText(t("forms.publish.changes.none"))).toBeVisible();
+});
+
 test("a caller who may not change the form starts no draft", async ({ page }) => {
   test.setTimeout(120_000);
   await enrollNewAdmin(page, VIEWER);

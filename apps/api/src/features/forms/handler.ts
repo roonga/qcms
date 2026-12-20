@@ -54,6 +54,7 @@ import {
   findUsersByIds,
   getAppearanceLogo,
   getDraft,
+  getDraftForUpdate,
   getForm,
   getFormVersion,
   getLatestPublishedVersion,
@@ -945,6 +946,10 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
       throw error;
     };
     const saved = await deps.databases.control.transaction(async (tx) => {
+      if (body.ifNoDraft === true) {
+        const open = await getDraftForUpdate(tx, formId);
+        if (open !== undefined) return { row: open, undoToken: undefined, kept: true };
+      }
       const pre =
         edit === undefined
           ? undefined
@@ -980,13 +985,14 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
               now: deps.clock.now(),
               undoTtlMs: deps.config.adminSession.maxAgeMs,
             }).catch(logged);
-      return { row, undoToken };
+      return { row, undoToken, kept: false };
     });
-    const { issues, warnings } = await validateDraft(deps, definition);
+    const stored = saved.kept ? requireDefinition(saved.row.definition) : definition;
+    const { issues, warnings } = await validateDraft(deps, stored);
 
     return c.json(
       {
-        draft: definition,
+        draft: stored,
         issues,
         warnings: [...warnings],
         agentAssisted: saved.row.agentAssisted,

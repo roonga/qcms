@@ -459,7 +459,7 @@ export async function startBuildDraftAction(formId: string): Promise<StartDraftS
   const form = detail.data;
   if (form.draftSource === "open") return { status: "started" };
   const draft = form.draft ?? blankDraft(form.formId, form.defaultLocale);
-  const saved = await saveDraft(session, form.formId, draft);
+  const saved = await saveDraft(session, form.formId, draft, undefined, undefined, undefined, true);
   if (!saved.ok) return { status: "error", message: saved.message };
   revalidatePath(`/forms/${formId}`, "layout");
   return { status: "started" };

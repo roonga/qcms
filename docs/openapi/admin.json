@@ -786,20 +786,21 @@
           "updatedAt"
         ]
       },
-      "DraftBody": {
-        "type": "object",
-        "properties": {
-          "definition": {
-            "$ref": "#/components/schemas/FormDefinitionInput"
+      "PutDraftBody": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DraftBody"
           },
-          "appearance": {
-            "$ref": "#/components/schemas/AppearanceInput"
+          {
+            "type": "object",
+            "properties": {
+              "ifNoDraft": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "definition"
-        ],
-        "additionalProperties": false
+        ]
       },
       "FormDefinitionInput": {
         "type": "object",
@@ -815,6 +816,21 @@
           "nullable": true
         },
         "description": "A form's appearance: the four palettes, logo key, face, corners, density, text size, progress mode and page tint. Validated against the shared appearance schema and the WCAG contrast check. Null clears it."
+      },
+      "DraftBody": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/FormDefinitionInput"
+          },
+          "appearance": {
+            "$ref": "#/components/schemas/AppearanceInput"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "additionalProperties": false
       },
       "ValidateDraftResponse": {
         "type": "object",
@@ -7808,7 +7824,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DraftBody"
+                "$ref": "#/components/schemas/PutDraftBody"
               }
             }
           }

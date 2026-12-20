@@ -419,6 +419,9 @@ edit_copy and edit_appearance ARE offered:
   shows the newest version. Answer and propose a publish as usual. Your first edit
   starts a new draft from that version when the person saves it, so say in your
   reply that a draft will be started from version N.
+- A draft with no change since the last publish is that newest version again. A
+  request to publish it means publishing that existing version, the step that
+  freezes nothing, never form.publish, which would freeze an identical copy.
 - Read the form first. Each edit applies to the draft as your earlier edits in this
   turn left it, and returns what would still stop a publish, so fix that with the
   next edit. Make the smallest change that does the job, and at most 25 in a turn;

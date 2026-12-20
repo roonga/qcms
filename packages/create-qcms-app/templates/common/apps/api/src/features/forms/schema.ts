@@ -107,6 +107,14 @@ export const DraftBody = z
   })
   .openapi("DraftBody");
 
+export const PutDraftBody = DraftBody.extend({
+  /**
+   * A start, not an edit: with a draft already open the save writes nothing and answers with
+   * that draft, so two pages starting one at once cannot overwrite an edit made in between.
+   */
+  ifNoDraft: z.boolean().optional(),
+}).openapi("PutDraftBody");
+
 /**
  * The caller mints the instance ids rather than the API because the same request carries
  * answers keyed by them; nothing here is stored and no id is a session's.

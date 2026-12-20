@@ -15,7 +15,11 @@ import {
 } from "@/components/kit";
 import { AgentProvenanceTag } from "@/components/forms/agent-provenance-tag";
 import { PublishBlockersPanel } from "@/components/forms/publish-blockers";
-import { PublishChanges, type PublishChangesRead } from "@/components/forms/publish-changes";
+import {
+  PublishChanges,
+  draftMatchesLastPublish,
+  type PublishChangesRead,
+} from "@/components/forms/publish-changes";
 import { HelpTip } from "@/components/help-tip";
 import { environmentCookie, environmentLabel, isUnservedByPortal } from "@/lib/environment";
 import type { PublishBatchState } from "@/lib/forms/builder-state";
@@ -126,6 +130,26 @@ function transition(target: ReviewTarget, review: ReleaseReview): string {
     current: target.currentVersion,
     version: review.source.kind === "version" ? review.source.version : 0,
   });
+}
+
+/** The draft unless a prefill names a version, or the draft only repeats the newest version. */
+function defaultSource(state: {
+  readonly prefilled: boolean;
+  readonly hasDraft: boolean;
+  readonly canPublishDraft: boolean;
+  readonly unchanged: boolean;
+}): "draft" | "version" {
+  return !state.prefilled && state.hasDraft && state.canPublishDraft && !state.unchanged
+    ? "draft"
+    : "version";
+}
+
+function showsChanges(
+  sourceKind: "draft" | "version",
+  unchanged: boolean,
+  changes: PublishChangesRead | undefined,
+): changes is PublishChangesRead {
+  return changes !== undefined && (sourceKind === "draft" || unchanged);
 }
 
 function sourceOf(
@@ -409,8 +433,9 @@ export function PublishWizard({
   readonly changes?: PublishChangesRead | undefined;
 }) {
   const [step, setStep] = useState<Step>("source");
-  const [sourceKind, setSourceKind] = useState<"draft" | "version">(
-    prefill === undefined && hasDraft && canPublishDraft ? "draft" : "version",
+  const unchanged = draftMatchesLastPublish(changes) && versions.length > 0;
+  const [sourceKind, setSourceKind] = useState<"draft" | "version">(() =>
+    defaultSource({ prefilled: prefill !== undefined, hasDraft, canPublishDraft, unchanged }),
   );
   const [version, setVersion] = useState<number | undefined>(prefill?.version ?? versions[0]);
   const [chosen, setChosen] = useState<readonly string[]>([]);
@@ -671,7 +696,7 @@ export function PublishWizard({
               }))}
             />
           )}
-          {sourceKind === "draft" && changes !== undefined && <PublishChanges read={changes} />}
+          {showsChanges(sourceKind, unchanged, changes) && <PublishChanges read={changes} />}
           {draftBlocked && (
             <PublishBlockersPanel
               formId={formId}

@@ -235,6 +235,37 @@ describe("full authoring loop (exit criterion 1)", () => {
   });
 });
 
+describe("a start that finds a draft open writes nothing (issue #1579)", () => {
+  it("creates the draft when none is open, then keeps the open one on a second start", async () => {
+    await seedPublishedQuestion("q_start_once", "Name");
+    const created = await post("/forms", {
+      formId: "frm_start_once",
+      slug: "start-once",
+      defaultLocale: "en",
+    });
+    expect(created.status).toBe(201);
+    await deleteDraft(testDb.db, FormId.parse("frm_start_once"));
+
+    const first = formDefinition("frm_start_once", [["stp_one", ["q_start_once"]]]);
+    const started = await put("/forms/frm_start_once/draft", {
+      definition: first,
+      ifNoDraft: true,
+    });
+    expect(started.status).toBe(200);
+    const edited = { ...first, title: { en: "Edited" } };
+    expect((await put("/forms/frm_start_once/draft", { definition: edited })).status).toBe(200);
+
+    const again = await put("/forms/frm_start_once/draft", { definition: first, ifNoDraft: true });
+    expect(again.status).toBe(200);
+    expect(((await again.json()) as { draft: FormDefinition }).draft.title).toEqual({
+      en: "Edited",
+    });
+    const row = await getDraft(testDb.db, FormId.parse("frm_start_once"));
+    expect(row?.revision).toBe(2);
+    expect((row?.definition as FormDefinition | undefined)?.title).toEqual({ en: "Edited" });
+  });
+});
+
 describe("publish copies the draft's appearance and freezes it (D1)", () => {
   function appearanceFor(primary: string): Appearance {
     const derived = deriveAppearance({ primary });
