@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { FieldHelp } from "@/components/help-tip";
 import { HeadingMarker } from "@/components/agent/heading-marker";
+import { ListPager } from "@/components/list-pager";
 import { EmptyState } from "@/components/empty-state";
 import { EntityId } from "@/components/entity-id";
 import { Alert, Button, DatePicker, Dialog, Select } from "@/components/kit";
@@ -158,9 +158,6 @@ export function ResponseBrowser({
   }, [erased]);
   const [eraseIsPending, startErase] = useTransition();
   const whole = pageSelection(selected, pageIds);
-
-  const pages =
-    data === undefined ? 1 : Math.max(1, Math.ceil(data.total / Math.max(1, data.pageSize)));
 
   /* Page with applied filters, not current control text, so an unsubmitted edit cannot silently change the
      result set. */
@@ -404,26 +401,15 @@ export function ResponseBrowser({
           </div>
         ))}
 
-      {data !== undefined && pages > 1 && (
-        <nav
-          aria-label={t("ops.responses.heading")}
-          className="flex flex-wrap items-center gap-3"
-          data-testid="qcms-responses-paging"
-        >
-          {data.page > 1 && (
-            <Link className="qcms-text-link" href={pageQuery(data.page - 1)}>
-              {t("ops.responses.previous")}
-            </Link>
-          )}
-          <span className="text-sm text-(--color-text-muted)">
-            {t("ops.responses.pageOf", { page: data.page, pages })}
-          </span>
-          {data.page < pages && (
-            <Link className="qcms-text-link" href={pageQuery(data.page + 1)}>
-              {t("ops.responses.next")}
-            </Link>
-          )}
-        </nav>
+      {data !== undefined && (
+        <ListPager
+          page={data.page}
+          pageSize={data.pageSize}
+          total={data.total}
+          label={t("ops.responses.heading")}
+          href={pageQuery}
+          testId="qcms-responses-paging"
+        />
       )}
 
       {erasing && bulkErase !== undefined && (

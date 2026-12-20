@@ -1,5 +1,6 @@
 import { endOfDayIn, isTimeZone, startOfDayIn } from "../time-zone.ts";
 import type { AppliedFilters } from "./browse.ts";
+import { listPageNumber } from "./paging.ts";
 
 /** Use one validated result for API filters, controls and empty states. Name ignored malformed values so the table cannot silently claim a requested range. Shared links carry their zone; absent or unknown means UTC. */
 
@@ -68,7 +69,7 @@ export function parseResponseQuery(query: SearchParams): ResponseQuery {
     ignored: RESPONSE_FILTER_FIELDS.filter(
       (field) => raw[field] !== "" && parsed[field] === undefined,
     ),
-    page: pageNumber(one(query["page"])),
+    page: listPageNumber(one(query["page"])),
   };
 }
 
@@ -101,11 +102,6 @@ export function dayEnd(value: string, timeZone = "UTC"): string {
 
 function flaggedFilter(value: string): "true" | "false" | undefined {
   return value === "true" || value === "false" ? value : undefined;
-}
-
-/** Page is a result position, not a filter; unreadable values fall back to one. */
-function pageNumber(value: string): number {
-  return Math.max(1, Number.parseInt(value === "" ? "1" : value, 10) || 1);
 }
 
 /** For repeated parameters use the first value; joining would invent an invalid filter. */

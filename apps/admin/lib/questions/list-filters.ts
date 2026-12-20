@@ -1,3 +1,4 @@
+import { listPageNumber } from "../ops/paging.ts";
 import { QUESTION_TYPES, type QuestionStatus, type QuestionType } from "./types.ts";
 
 // The page and parallel rail resolve one address through this reader; the API owns filtering.
@@ -14,6 +15,8 @@ export interface QuestionListFilters {
   readonly isFiltered: boolean;
 
   readonly activeCount: number;
+
+  readonly page: number;
 }
 
 function firstValue(raw: SearchParam): string | undefined {
@@ -39,5 +42,22 @@ export function readQuestionListFilters(
   const search = firstValue(params["q"]) ?? "";
   const activeCount =
     (status === undefined ? 0 : 1) + (type === undefined ? 0 : 1) + (search.trim() === "" ? 0 : 1);
-  return { status, type, search, isFiltered: activeCount > 0, activeCount };
+  return {
+    status,
+    type,
+    search,
+    isFiltered: activeCount > 0,
+    activeCount,
+    page: listPageNumber(firstValue(params["page"])),
+  };
+}
+
+/** The list's address at another page, under the filters it was read with. */
+export function questionsPageHref(filters: QuestionListFilters, target: number): string {
+  const query = new URLSearchParams();
+  if (filters.search.trim() !== "") query.set("q", filters.search);
+  if (filters.status !== undefined) query.set("status", filters.status);
+  if (filters.type !== undefined) query.set("type", filters.type);
+  query.set("page", String(target));
+  return `/questions?${query.toString()}`;
 }

@@ -344,6 +344,9 @@ export const messages = {
   "questions.filter.clear": "Clear filters",
 
   "questions.table.label": "Question library",
+  "questions.paging": "Question library pages",
+  "questions.total.one": "1 question",
+  "questions.total.other": "{count} questions",
   "questions.open": "Open question {questionId}",
   "questions.column.id": "Question ID",
   "questions.column.label": "Label",
@@ -870,6 +873,9 @@ export const messages = {
   "builder.newDraft.failed": "The draft was not started. {message}",
 
   "forms.table.label": "Form library",
+  "forms.paging": "Form library pages",
+  "forms.total.one": "1 form",
+  "forms.total.other": "{count} forms",
   /** Built from the painted name so speech input can activate the text the operator sees. */
   "forms.open": "Open form {name}",
   /** Name the row's own form: a column of triggers is otherwise a column of identical names. */
@@ -2570,6 +2576,9 @@ export const messages = {
   "ops.area.webhooks.filter.formAll": "Any form",
 
   "ops.responses.heading": "Responses",
+  "paging.pageOf": "Page {page} of {pages}",
+  "paging.previous": "Previous page",
+  "paging.next": "Next page",
   "ops.responses.filters": "Filters",
   "ops.responses.filter.version": "Version",
   "ops.responses.filter.anyVersion": "Any version",
@@ -2617,9 +2626,6 @@ export const messages = {
   "ops.responses.filteredEmpty": "No response matches these filters.",
   "ops.responses.total.one": "1 response",
   "ops.responses.total.other": "{count} responses",
-  "ops.responses.pageOf": "Page {page} of {pages}",
-  "ops.responses.previous": "Previous page",
-  "ops.responses.next": "Next page",
   /** The accessible name must include the painted abbreviation for speech input and the complete ID for unambiguous identification. */
   "ops.responses.open": "{shownId}, open response {sessionId}",
   "ops.responses.listFailed": "The responses could not be loaded. {message}",

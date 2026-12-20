@@ -157,6 +157,13 @@ export interface FormListItem {
   readonly title: LocalizedText | null;
 }
 
+export interface FormListPage {
+  readonly forms: readonly FormListItem[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly total: number;
+}
+
 export interface FormVersionSummary {
   readonly version: number;
   readonly publishedAt: string;
