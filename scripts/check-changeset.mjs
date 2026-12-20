@@ -175,16 +175,12 @@ export function parseChangesetPackages(text) {
 }
 
 /**
- * A rename line lists both the old and the new path, and both matter.
- *
- * @param {string} raw
- * @returns {{ status: string, paths: string[] }[]}
- */
-/**
  * @typedef {{ status: string, paths: string[] }} Change
  */
 
 /**
+ * A rename line lists both the old and the new path, and both matter.
+ *
  * @param {string} raw
  * @returns {Change[]}
  */

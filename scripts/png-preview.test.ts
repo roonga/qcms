@@ -87,7 +87,9 @@ function encodePng(spec: PngSpec): Buffer {
   const { width, height, colourType, samples } = spec;
   const bitDepth = spec.bitDepth ?? 8;
   const filter = spec.filter ?? 0;
-  const channels = CHANNELS_FOR[colourType] ?? 1;
+  const channels = CHANNELS_FOR[colourType];
+  if (channels === undefined)
+    throw new Error(`no channel count for colour type ${String(colourType)}`);
   const stride = width * channels;
 
   const header = Buffer.alloc(13);
