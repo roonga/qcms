@@ -422,6 +422,7 @@ export type ReadQuestionPort = (input: {
 
 export interface QuestionLibraryListing {
   readonly matched: number;
+  readonly page: number;
   readonly questions: readonly {
     readonly questionId: string;
     readonly slug: string;
@@ -434,6 +435,7 @@ export interface QuestionLibraryListing {
 export type ListQuestionsPort = (input: {
   readonly query?: string | undefined;
   readonly limit: number;
+  readonly page: number;
 }) => Promise<QuestionLibraryListing>;
 
 /** Where a form stands in each of the deployment's environments, and how it got there. */
@@ -533,6 +535,7 @@ export type ReadTombstonePort = (input: {
 export interface FormSearchResult {
   readonly environment: string;
   readonly matched: number;
+  readonly page: number;
   readonly forms: readonly {
     readonly formId: string;
     readonly slug: string;
@@ -546,6 +549,7 @@ export interface FormSearchResult {
 export type SearchFormsPort = (input: {
   readonly query?: string | undefined;
   readonly limit: number;
+  readonly page: number;
 }) => Promise<FormSearchResult>;
 
 /** The permission cell a read tool declares, checked for the calling principal by the door. */

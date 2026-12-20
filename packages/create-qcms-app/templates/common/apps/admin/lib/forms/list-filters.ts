@@ -1,3 +1,4 @@
+import { listPageNumber } from "../ops/paging.ts";
 import {
   DEFAULT_FORM_SORT,
   FORM_AVAILABILITIES,
@@ -20,6 +21,8 @@ export interface FormListFilters {
   readonly isFiltered: boolean;
 
   readonly activeCount: number;
+
+  readonly page: number;
 }
 
 function firstValue(raw: SearchParam): string | undefined {
@@ -48,5 +51,16 @@ export function readFormListFilters(
     search,
     isFiltered: activeCount > 0,
     activeCount,
+    page: listPageNumber(firstValue(params["page"])),
   };
+}
+
+/** The list's address at another page, under the filters it was read with. */
+export function formsPageHref(filters: FormListFilters, target: number): string {
+  const query = new URLSearchParams();
+  if (filters.search.trim() !== "") query.set("q", filters.search);
+  if (filters.status !== undefined) query.set("status", filters.status);
+  if (filters.sort !== DEFAULT_FORM_SORT) query.set("sort", filters.sort);
+  query.set("page", String(target));
+  return `/forms?${query.toString()}`;
 }

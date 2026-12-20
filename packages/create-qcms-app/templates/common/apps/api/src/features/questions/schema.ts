@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { LIBRARY_SEARCH_MAX_LENGTH } from "../../openapi.js";
+import { PageEnvelope, PageQueryParams } from "../../paging.js";
 
 export const QuestionIdParam = z.object({
   id: z.string().openapi({ param: { name: "id", in: "path" }, example: "q_favourite_colour" }),
@@ -47,7 +48,7 @@ export const ListQuestionsQuery = z.object({
     param: { name: "type", in: "query" },
     example: "number",
   }),
-  /** A search term is matched per row in the handler, so an unbounded term is unbounded work. */
+  /** Matched against the slug, the id and any locale of the label, before the page is cut. */
   search: z
     .string()
     .max(LIBRARY_SEARCH_MAX_LENGTH)
@@ -78,6 +79,7 @@ export const ListQuestionsQuery = z.object({
     .enum(["include"])
     .optional()
     .openapi({ param: { name: "shared", in: "query" }, example: "include" }),
+  ...PageQueryParams,
 });
 
 /**
@@ -149,7 +151,7 @@ export const QuestionListItem = z
 export type QuestionListItem = z.infer<typeof QuestionListItem>;
 
 export const ListQuestionsResponse = z
-  .object({ questions: z.array(QuestionListItem) })
+  .object({ questions: z.array(QuestionListItem), ...PageEnvelope })
   .openapi("ListQuestionsResponse");
 
 /** The server's own day (ADR-45), which makes every response carrying it `no-store`. */

@@ -258,6 +258,37 @@ async function read(access, path, environment) {
   return /** @type {Record<string, unknown>} */ (await response.json());
 }
 
+/** The API's largest page, so a whole-list read costs as few requests as it can. */
+const EVERY_PAGE_SIZE = 200;
+
+/**
+ * Every row of a paged admin list, read a page at a time until its `total` is reached.
+ *
+ * @param {{ baseUrl: string; internalToken: string; session: string }} access
+ * @param {string} path the list route, with any query of its own
+ * @param {string} key the member the rows arrive under
+ * @param {string} environment
+ * @returns {Promise<Record<string, unknown[]>>}
+ */
+async function readEveryPage(access, path, key, environment) {
+  /** @type {unknown[]} */
+  const rows = [];
+  const joiner = path.includes("?") ? "&" : "?";
+  for (let page = 1; ; page += 1) {
+    const body = await read(
+      access,
+      `${path}${joiner}page=${String(page)}&pageSize=${String(EVERY_PAGE_SIZE)}`,
+      environment,
+    );
+    const pageRows = Array.isArray(body[key]) ? body[key] : [];
+    rows.push(...pageRows);
+    const total = body["total"];
+    if (pageRows.length === 0 || typeof total !== "number" || rows.length >= total) {
+      return { [key]: rows };
+    }
+  }
+}
+
 /**
  * Every environment an installation has, which is what a scenario may assert about. A links
  * read answers for the environment its header names alone, so a snapshot read in one of them
@@ -300,7 +331,7 @@ async function readOperational(access, id, environments) {
 export async function readSnapshot(access, environments, now = new Date()) {
   const asked = typeof environments === "string" ? [environments] : [...environments];
   const [primary = "test"] = asked;
-  const listed = await read(access, "/forms", primary);
+  const listed = await readEveryPage(access, "/forms", "forms", primary);
   const forms = Array.isArray(listed["forms"]) ? listed["forms"] : [];
   /** @type {{ detail: Record<string, unknown>; links: Record<string, unknown>;
    *   releases: Record<string, unknown> }[]} */
@@ -314,7 +345,7 @@ export async function readSnapshot(access, environments, now = new Date()) {
     });
   }
   return buildSnapshot(payloads, {
-    library: await read(access, "/questions?versions=all", primary),
+    library: await readEveryPage(access, "/questions?versions=all", "questions", primary),
     readAt: (now.toISOString().split("T")[0] ?? "").trim(),
   });
 }

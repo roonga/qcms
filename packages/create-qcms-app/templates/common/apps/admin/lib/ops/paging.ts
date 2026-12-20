@@ -15,3 +15,8 @@ export function clampedPage(
   const last = pageCount(total, pageSize);
   return requested > last ? last : undefined;
 }
+
+/** A page is a result position, not a filter: an unreadable one is page one. */
+export function listPageNumber(value: string | undefined): number {
+  return Math.max(1, Number.parseInt(value === undefined || value === "" ? "1" : value, 10) || 1);
+}

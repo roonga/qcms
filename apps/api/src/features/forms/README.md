@@ -14,7 +14,7 @@ the _only_ caller of `compileForm`.
 | Method & path                                   | Scope (SEC-5) | Notes                                                                                                                                                                                        |
 | ----------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/forms`                             | `forms:write` | Create a form identity + an empty draft. Body: `{ formId, slug, defaultLocale }`.                                                                                                            |
-| `GET /admin/forms`                              | `forms:read`  | List forms with draft/published state. `status` is the **request environment's** (Q18), derived from the release state in one query for the whole list.                                      |
+| `GET /admin/forms`                              | `forms:read`  | Paged list of forms with draft/published state. `status` is the **request environment's** (Q18), derived from the release state in the same query.                                           |
 | `GET /admin/forms/:id`                          | `forms:read`  | Detail: identity, the current draft (open, else **seeded** from the latest published version), version summary.                                                                              |
 | `PUT /admin/forms/:id/draft`                    | `forms:write` | Replace the draft definition (kernel-parsed, 004; parse errors → 422). Returns `{ draft, issues }` - advisory validation for the editor. Issues never block saving; they block publishing.   |
 | `POST /admin/forms/:id/draft/validate`          | `forms:write` | Dry-run publish validation (no save) for editor debounce. Includes `analyzeRuleGraph`'s backward-target and cycle findings, because `compileDraft` runs it.                                  |
@@ -216,15 +216,13 @@ all (ADR-09), so these paths 404, never 403.
 
 ## Notes / follow-ups
 
-- Each row's `title` comes from those same two reads: the draft's, else the latest
-  published version's, else `null`. The search already read it, so naming a form in a list
-  costs no extra query.
-- `GET /admin/forms` reads each row's draft + latest version (one read per row).
-  Fine at launch admin scale; a denormalized status column is a Phase-4
-  optimization (R7), not a launch need. The **status** is not one of those per-row
-  reads: `environmentStatesByForm` reads the request environment's newest release row
-  per form in one query, because the list is the one screen that asks that question N
-  times.
+- `GET /admin/forms` is paged: `?page=` (default 1) and `?pageSize=` (default 50, at most
+  200), answering `page`, `pageSize` and `total`. `listFormsPage` reads the page and the
+  count in two queries that join each form's draft, latest version and newest release row
+  in the request environment, so the status filter, the search (slug, id, any locale of the
+  title) and the sort apply before the page is cut. Every sort ends on the unique slug, so
+  the order is stable across pages.
+- Each row's `title` is the draft's, else the latest published version's, else `null`.
 - `@roonga/qcms-db`'s enum-bearing (and branded-id) row types resolve to a TS _error_
   type through the emitted `.d.ts` (issue #5). Reads are laundered through narrow
   local views with a single cast on an unannotated const - the sanctioned

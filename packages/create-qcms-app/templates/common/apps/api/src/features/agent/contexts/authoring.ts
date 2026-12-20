@@ -1,17 +1,15 @@
 import { z } from "zod";
 
 import {
-  environmentStatesByForm,
   getDraft,
   getFormEnvironmentState,
   getLatestPublishedVersion,
   getWorkspace,
-  latestVersionsByForm,
-  listForms,
+  listFormsPage,
   listFormReleases,
   listFormVersions,
   listQuestionVersions,
-  listQuestions,
+  listQuestionsPage,
   listSecureLinks,
   publishedTitlesByForm,
   listActiveWorkspaces,
@@ -64,24 +62,27 @@ export const formsListFacts = z.strictObject({
 async function buildFormsList(input: ScreenBuildInput): Promise<z.infer<typeof formsListFacts>> {
   const workspaceIds = await workspacesHolding(input, { resource: "form", action: "read" });
   const exec = input.deps.databases.control;
-  const all = await listForms(exec, { workspaceIds });
-  const shown = all.slice(0, FACT_ROW_LIMIT);
-  const ids = shown.map((form) => form.formId);
-  const [titles, latest, states] = await Promise.all([
-    publishedTitlesByForm(exec, ids),
-    latestVersionsByForm(exec, ids),
-    environmentStatesByForm(exec, input.environment, ids),
-  ]);
+  const listed = await listFormsPage(exec, {
+    workspaceIds,
+    environment: input.environment,
+    sort: "slug-asc",
+    limit: FACT_ROW_LIMIT,
+    offset: 0,
+  });
+  const titles = await publishedTitlesByForm(
+    exec,
+    listed.rows.map((form) => form.formId),
+  );
   return {
     environment: input.environment,
-    formCount: all.length,
-    forms: shown.map((form) => ({
+    formCount: listed.total,
+    forms: listed.rows.map((form) => ({
       formId: form.formId,
       slug: form.slug,
       title: titleText(titles.get(form.formId), form.defaultLocale),
-      latestVersion: latest.get(form.formId) ?? null,
-      releasedVersion: states.get(form.formId)?.version ?? null,
-      closed: states.get(form.formId)?.closed ?? false,
+      latestVersion: form.latestVersion,
+      releasedVersion: form.releasedVersion,
+      closed: form.availability === "closed",
     })),
   };
 }
@@ -401,10 +402,14 @@ export const questionsFacts = z.strictObject({
 
 async function buildQuestions(input: ScreenBuildInput): Promise<z.infer<typeof questionsFacts>> {
   const workspaceIds = await workspacesHolding(input, { resource: "question", action: "read" });
-  const all = await listQuestions(input.deps.databases.control, { workspaceIds });
+  const listed = await listQuestionsPage(input.deps.databases.control, {
+    workspaceIds,
+    limit: FACT_ROW_LIMIT,
+    offset: 0,
+  });
   return {
-    questionCount: all.length,
-    questions: all.slice(0, FACT_ROW_LIMIT).map((question) => ({
+    questionCount: listed.total,
+    questions: listed.rows.map((question) => ({
       questionId: question.questionId,
       slug: question.slug,
       latestVersion: question.latestVersion,
