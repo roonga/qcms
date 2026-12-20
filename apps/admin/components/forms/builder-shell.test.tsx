@@ -164,6 +164,17 @@ describe("a form with no open draft", () => {
     });
   });
 
+  it("keeps the conversation where a version can be shown (issue #1579)", () => {
+    render(
+      shell({
+        startDraft: () => Promise.resolve({ status: "started" as const }),
+        shownVersion: 3,
+      }),
+    );
+    expect(screen.getByRole("region", { name: "Assistant" })).toBeTruthy();
+    expect(screen.queryByTestId("qcms-builder-start-draft")).toBeNull();
+  });
+
   it("says why when the draft was not started", async () => {
     const user = userEvent.setup();
     render(

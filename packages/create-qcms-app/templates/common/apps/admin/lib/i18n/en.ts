@@ -858,6 +858,10 @@ export const messages = {
   "builder.selection.heading": "Selected in preview",
   "builder.selection.clear": "Clear the selection",
   "builder.selection.announce": "Selected {label}.",
+  "builder.noDraft.banner": "No open draft. Showing version {version}.",
+  "builder.noDraft.alreadyOpen": "This form already has an open draft.",
+  "builder.noDraft.versionMoved":
+    "The newest version is now version {version}. Ask the assistant again.",
   "builder.newDraft.heading": "This form has no open draft",
   "builder.newDraft.body":
     "The assistant edits an open draft only. Start a new draft from the newest version to continue.",
@@ -2089,6 +2093,7 @@ export const messages = {
   "agent.followUp.publishAllToTest": "Publish the new questions and the form to test",
   "agent.followUp.publishToTest": "Publish this form to test",
   "agent.followUp.testLink": "Create a test link",
+  "agent.followUp.makeChange": "Make the change I asked for",
   "agent.followUp.publishToProduction": "Publish this form to production",
   "agent.new": "New conversation",
   "agent.new.announce": "Started a new conversation.",
@@ -2280,6 +2285,9 @@ export const messages = {
   "agent.card.form.release.title": "Publish version {version} of {form} to {environment}",
   "agent.card.form.release.consequence":
     "Anyone starting from now gets this version in {environment}.",
+  "agent.card.form.startDraft.title": "Start a draft from version {version}",
+  "agent.card.form.startDraft.consequence":
+    "The changes you asked for are made in the new draft. Every live version stays as it is.",
   "agent.card.apply-draft.title": "Put the proposed changes into the {form} draft",
   "agent.card.apply-draft.consequence":
     "Replaces the working draft with the one below. Nothing is published.",

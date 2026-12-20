@@ -43,6 +43,7 @@ import type { StartDraftState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
 import { useIsHydrated } from "@/lib/hydrated";
 import { t } from "@/lib/i18n/en";
+import { BUILDER_DRAFT_STARTED } from "@/lib/forms/build-return";
 import { setBuilderSubjectName } from "@/lib/shell/builder-subject";
 import { NEW_FORM_BUILD_PATH, builderPath } from "@/lib/shell/modes";
 
@@ -165,13 +166,32 @@ function AssistantPaneHead({
   );
 }
 
+/** The newest version the preview shows while no draft is open, and how to start one from it. */
+interface NoDraft {
+  readonly version: number;
+  readonly start: () => Promise<StartDraftState>;
+}
+
+function NoDraftBanner({ noDraft }: { readonly noDraft: NoDraft }) {
+  return (
+    <div className="qcms-builder__nodraft" data-testid="qcms-builder-nodraft">
+      <p className="qcms-builder__nodraft-text">
+        {t("builder.noDraft.banner", { version: noDraft.version })}
+      </p>
+      <StartDraftButton start={noDraft.start} />
+    </div>
+  );
+}
+
 function PreviewPane({
   formId,
   source,
+  noDraft,
   onAppearanceDocked,
 }: {
   readonly formId: string | null;
   readonly source: BuilderPreviewSource | undefined;
+  readonly noDraft: NoDraft | undefined;
   readonly onAppearanceDocked: (docked: boolean) => void;
 }) {
   if (formId !== null && source !== undefined && source.draft !== null) {
@@ -180,11 +200,13 @@ function PreviewPane({
         className="qcms-builder__pane-body qcms-builder__pane-body--preview"
         data-testid="qcms-builder-preview"
       >
+        {noDraft !== undefined && <NoDraftBanner noDraft={noDraft} />}
         <BuilderPreview
           formId={formId}
           draft={source.draft}
           source={source}
           onAppearanceDocked={onAppearanceDocked}
+          appearanceHidden={noDraft !== undefined}
         />
       </div>
     );
@@ -205,9 +227,11 @@ function PreviewPane({
 function Panes({
   subject,
   source,
+  noDraft,
 }: {
   readonly subject: AssistantSubject;
   readonly source: BuilderPreviewSource | undefined;
+  readonly noDraft: NoDraft | undefined;
 }) {
   const formId = subject.formId;
   const conversation = useConversation();
@@ -272,7 +296,12 @@ function Panes({
     </p>
   );
   const preview = (
-    <PreviewPane formId={formId} source={source} onAppearanceDocked={setAppearanceDocked} />
+    <PreviewPane
+      formId={formId}
+      source={source}
+      noDraft={noDraft}
+      onAppearanceDocked={setAppearanceDocked}
+    />
   );
 
   const held = (body: ReactNode): ReactNode =>
@@ -355,10 +384,6 @@ function Panes({
 }
 
 function StartDraft({ start }: { readonly start: () => Promise<StartDraftState> }) {
-  const router = useRouter();
-  const hydrated = useIsHydrated();
-  const [isPending, startTransition] = useTransition();
-  const [failed, setFailed] = useState<string>();
   return (
     <section
       className="qcms-builder__start"
@@ -369,6 +394,18 @@ function StartDraft({ start }: { readonly start: () => Promise<StartDraftState> 
         {t("builder.newDraft.heading")}
       </h2>
       <p>{t("builder.newDraft.body")}</p>
+      <StartDraftButton start={start} />
+    </section>
+  );
+}
+
+function StartDraftButton({ start }: { readonly start: () => Promise<StartDraftState> }) {
+  const router = useRouter();
+  const hydrated = useIsHydrated();
+  const [isPending, startTransition] = useTransition();
+  const [failed, setFailed] = useState<string>();
+  return (
+    <>
       {failed !== undefined && (
         <Alert variant="error">{t("builder.newDraft.failed", { message: failed })}</Alert>
       )}
@@ -396,7 +433,7 @@ function StartDraft({ start }: { readonly start: () => Promise<StartDraftState> 
           {isPending ? t("builder.newDraft.starting") : t("builder.newDraft.start")}
         </Button>
       </div>
-    </section>
+    </>
   );
 }
 
@@ -496,6 +533,7 @@ export function BuilderShell({
   canPublish,
   preview,
   startDraft,
+  shownVersion,
   draft = null,
   edits,
 }: {
@@ -508,6 +546,8 @@ export function BuilderShell({
   readonly preview?: BuilderPreviewSource;
   /** Present when the form has no open draft, which has to be started before the builder edits it. */
   readonly startDraft?: () => Promise<StartDraftState>;
+  /** With `startDraft`, the newest version: the builder shows it and the conversation stays. */
+  readonly shownVersion?: number | undefined;
   /** The open draft, which names the form on a card. */
   readonly draft?: DraftForm | null;
   /** Present for an existing form: the builder's edits and their Undo save through these. */
@@ -521,19 +561,39 @@ export function BuilderShell({
     };
   }, [name]);
 
+  const router = useRouter();
+  useEffect(() => {
+    const refresh = (): void => {
+      router.refresh();
+    };
+    window.addEventListener(BUILDER_DRAFT_STARTED, refresh);
+    return () => {
+      window.removeEventListener(BUILDER_DRAFT_STARTED, refresh);
+    };
+  }, [router]);
+
+  const noDraft =
+    startDraft === undefined || shownVersion === undefined
+      ? undefined
+      : { version: shownVersion, start: startDraft };
+
   return (
     <div className="qcms-builder" data-testid="qcms-builder" data-form-id={formId ?? ""}>
       <h1 className="sr-only">{t("builder.heading", { name })}</h1>
       <TopBarActions>
         <Actions formId={formId} canPublish={canPublish} />
       </TopBarActions>
-      {startDraft === undefined ? (
+      {startDraft === undefined || noDraft !== undefined ? (
         <ConversationProvider
           pathname={formId === null ? NEW_FORM_BUILD_PATH : builderPath(formId)}
           userId={userId}
           storageKey={builderConversationKey(userId, workspaceId, formId)}
         >
-          <Panes subject={{ formId, name, userId, workspaceId, draft, edits }} source={preview} />
+          <Panes
+            subject={{ formId, name, userId, workspaceId, draft, edits }}
+            source={preview}
+            noDraft={noDraft}
+          />
         </ConversationProvider>
       ) : (
         <StartDraft start={startDraft} />
