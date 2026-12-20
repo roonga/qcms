@@ -319,6 +319,25 @@ describe("a required question left blank is reported, not silently reloaded (iss
     expect(api.submitSession).not.toHaveBeenCalled();
   });
 
+  it("does not submit a Submit press the API does not report ready", async () => {
+    api.batchAnswers.mockResolvedValue(
+      projection({ visibleQuestions: ["q_full_name"], readyToSubmit: false }),
+    );
+
+    const response = await postStep(
+      [
+        ["__qintent", "submit"],
+        ["__qk__q_full_name", "string"],
+        ["q_full_name", "Ada Lovelace"],
+      ],
+      "?step=2",
+    );
+
+    expect(api.submitSession).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).not.toContain("/done");
+    expect(writtenContext().values).toEqual({ q_full_name: "Ada Lovelace" });
+  });
+
   it("submits the session untouched when the API reports no gap", async () => {
     api.batchAnswers.mockResolvedValue(
       projection({ readyToSubmit: true, visibleQuestions: ["q_dob"] }),

@@ -65,8 +65,7 @@ test("the walk completes through all three views with one button and no Back", a
     const rows = (await db.instanceAnswerRows(sessionId)).filter(
       (row) => row.questionId === "q_pi_plate",
     );
-    // The Submit press posts the last view again, so its plate is appended twice.
-    expect(rows.map((row) => row.value)).toEqual(["AAA111", "BBB222", "CCC333", "CCC333"]);
+    expect(rows.map((row) => row.value)).toEqual(["AAA111", "BBB222", "CCC333"]);
     expect(new Set(rows.map((row) => row.instanceId)).size).toBe(3);
     const locked = (await db.lockedAnswers(sessionId)).filter(
       (answer) => answer.questionId === "q_pi_plate",

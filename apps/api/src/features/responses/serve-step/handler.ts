@@ -35,6 +35,7 @@ import {
   type StepId,
   validateAnswer,
   stepQuestionRefs,
+  valuesEqual,
 } from "@roonga/qcms-core";
 import {
   appendAnswer,
@@ -709,6 +710,9 @@ async function applyOneAnswer(
     });
   }
   const value: AnswerValue = validated.value;
+  // A whole-view post repeats every field on it, so an unchanged value is not a new answer.
+  const held = before.get(target.key);
+  if (held !== undefined && valuesEqual(held, value)) return undefined;
   await appendAnswer(tx, {
     sessionId,
     questionId: target.questionId,

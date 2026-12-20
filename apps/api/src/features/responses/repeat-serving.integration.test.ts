@@ -558,6 +558,24 @@ describe("the batch answer endpoint (Q20, acceptance case 36)", () => {
     expect(ledger[0]?.questionId).toBe(QuestionId.parse("q_rep_odometer"));
   });
 
+  it("appends nothing for a value equal to the one already held", async () => {
+    const session = await newSession();
+    const served = await getStep(session);
+    const vehicle = instancesOf(served, "grp_vehicles")[0]!;
+    const view = [
+      { questionId: "q_rep_fleet_name", value: "North depot" },
+      { questionId: "q_rep_plate", instanceId: vehicle, value: "ABC123" },
+    ];
+
+    await batch(session, view);
+    const again = await batch(session, [...view.slice(0, 1), { ...view[1], value: "XYZ789" }]);
+
+    expect(again.status).toBe(200);
+    expect(again.body.rejected).toEqual([]);
+    const ledger = await answerLedger(testDb.db, SessionId.parse(session.sessionId));
+    expect(ledger.map((row) => row.value).sort()).toEqual(["ABC123", "North depot", "XYZ789"]);
+  });
+
   it("refuses an answer naming an instance that is not live (task 072's hand-over)", async () => {
     const session = await newSession();
     const served = await getStep(session);
