@@ -31,14 +31,13 @@ export function BulkEraseDialog({
   const [typed, setTyped] = useState("");
   const [reason, setReason] = useState<ErasureReason>(DEFAULT_ERASURE_REASON);
   const confirmed = isBulkEraseConfirmed(typed, name);
-  const where = environmentLabel(environment);
 
   return (
     <Dialog
       isOpen
       role="alertdialog"
       title={tPlural("ops.bulkErase.title.one", "ops.bulkErase.title.other", count, {
-        environment: where,
+        environment: environmentLabel(environment),
       })}
       isDismissable={!isPending}
       onOpenChange={(isOpen) => {
@@ -50,7 +49,7 @@ export function BulkEraseDialog({
         <p className="text-sm text-(--color-text)">{t("ops.bulkErase.tombstonesStay")}</p>
         <p className="text-sm text-(--color-text)">{t("ops.bulkErase.consumersUnaffected")}</p>
         <p className="text-sm font-semibold" data-testid="qcms-bulk-erase-environment">
-          {t("environment.inThis", { environment: where })}
+          {t("environment.inThis", { environment: environmentLabel(environment) })}
         </p>
         <Select
           label={t("ops.erase.reason")}
@@ -83,7 +82,7 @@ export function BulkEraseDialog({
             {isPending
               ? t("ops.common.working")
               : tPlural("ops.bulkErase.confirm.one", "ops.bulkErase.confirm.other", count, {
-                  environment: where,
+                  environment: environmentLabel(environment),
                 })}
           </Button>
           <Button variant="ghost" size="md" isDisabled={isPending} onPress={onClose}>
