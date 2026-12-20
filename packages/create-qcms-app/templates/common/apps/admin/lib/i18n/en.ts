@@ -2738,7 +2738,8 @@ export const messages = {
   "ops.bulkErase.consumersUnaffected":
     "An event already delivered stays delivered: that copy is the consumer's to erase, as an independent data controller. An event for these sessions that has not been delivered is cancelled and will never be sent.",
   "ops.bulkErase.confirmLabel": "Type the form's identifier, {name}, to confirm",
-  "ops.bulkErase.mismatch": "That does not match the form's identifier, so erasure is still blocked.",
+  "ops.bulkErase.mismatch":
+    "That does not match the form's identifier, so erasure is still blocked.",
   "ops.bulkErase.confirm.one": "Erase 1 response permanently from {environment}",
   "ops.bulkErase.confirm.other": "Erase {count} responses permanently from {environment}",
   "ops.bulkErase.done.one": "1 response was erased.",
