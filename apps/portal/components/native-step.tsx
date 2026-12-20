@@ -145,7 +145,7 @@ export function NativeStep({
   // the labels and the rendered ids stay one set of strings.
   const errorEntries = stepSummaryEntries(
     expandedDocument,
-    refused,
+    { ...refused, ...comparisons },
     missing,
     initial.flowState.visibleQuestions,
   );

@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { openDb } from "./support/db.js";
 import { readFixtures } from "./support/fixtures.js";
 import { expect, test } from "./support/gates.js";
-import { fillNativeDate, stepSubmit, submitStep } from "./support/no-js.js";
+import { fillNativeDate, pressSubmit, stepSubmit, submitStep } from "./support/no-js.js";
 
 // The whole-step POST path: the same refusal, with the message carried back on the
 // context cookie and resolved against the step document the re-render holds (ADR-47).
@@ -52,7 +52,8 @@ test("a JS-disabled respondent is sent back to the end date's step with the auth
     await submitStep(page);
 
     await expect(page.getByRole("heading", { name: "When cover ends" })).toBeVisible();
-    await expect(page.getByText(AUTHORED_END)).toBeVisible();
+    await expect(page.getByText(AUTHORED_END, { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: `End date: ${AUTHORED_END}` })).toBeVisible();
     await expect(page.getByText(SUMMARY_TITLE)).toBeVisible();
     await expect(page.getByText(DEFAULT_SPEND)).toBeHidden();
     expect(await db.submission(sessionId)).toBeNull();
@@ -60,11 +61,10 @@ test("a JS-disabled respondent is sent back to the end date's step with the auth
     // The values the respondent typed come back with the page, the end date included.
     await expect(page.locator('input[name="q_cc_spend"]')).toHaveValue("50");
 
+    // One press from here: every required answer is in, so the step the refusal
+    // returned them to carries Submit rather than Continue.
     await fillNativeDate(page, "q_cc_end", "2026-04-01");
-    await submitStep(page);
-    await expect(page.getByRole("heading", { name: "Anything else" })).toBeVisible();
-    await stepSubmit(page).click();
-    await page.waitForURL(/\/done/);
+    await pressSubmit(page);
 
     expect((await db.submission(sessionId))?.contentHash).toMatch(/^[0-9a-f]{64}$/);
   } finally {
@@ -84,7 +84,8 @@ test("a JS-disabled respondent sees the portal's own sentence for a comparison w
     await submitStep(page);
 
     await expect(page.getByRole("heading", { name: "When cover ends" })).toBeVisible();
-    await expect(page.getByText(DEFAULT_SPEND)).toBeVisible();
+    await expect(page.getByText(DEFAULT_SPEND, { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: `Planned spend: ${DEFAULT_SPEND}` })).toBeVisible();
     await expect(page.getByText(AUTHORED_END)).toBeHidden();
     expect(await db.submission(sessionId)).toBeNull();
   } finally {

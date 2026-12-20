@@ -2,5 +2,6 @@
   "type": "date",
   "questionId": "q_cc_start",
   "label": { "en": "Start date" },
-  "required": true
+  "required": true,
+  "constraints": {}
 }

@@ -31,6 +31,15 @@ const SUMMARY_TITLE = "Please fix the following before continuing";
 
 const SUBMIT_URL = /\/submit$/;
 
+/** The message at the control, which the summary repeats as a link (WCAG 3.3.1). */
+function fieldMessage(page: Page, message: string) {
+  return page.getByText(message, { exact: true });
+}
+
+function summaryLink(page: Page, label: string, message: string) {
+  return page.getByRole("link", { name: `${label}: ${message}` });
+}
+
 async function startComparisons(page: Page, slug: string): Promise<string> {
   await page.goto(`/f/${slug}`);
   await page.getByRole("button", { name: "Start" }).click();
@@ -101,7 +110,8 @@ test("an end date before its start date is refused at Submit, on the end date's 
 
     // Back to the end date's step, which is where the author's message belongs.
     await expect(page.getByRole("heading", { name: "When cover ends" })).toBeVisible();
-    await expect(page.getByText(AUTHORED_END)).toBeVisible();
+    await expect(fieldMessage(page, AUTHORED_END)).toBeVisible();
+    await expect(summaryLink(page, CC.end, AUTHORED_END)).toBeVisible();
     await expect(page.getByText(SUMMARY_TITLE)).toBeVisible();
     await expect(page.getByText(DEFAULT_SPEND)).toBeHidden();
     expect(await db.submission(sessionId)).toBeNull();
@@ -134,7 +144,8 @@ test("a form with two comparisons reports the one that failed, in the portal's o
     await page.getByTestId("primary-action").click();
 
     await expect(page.getByRole("heading", { name: "When cover ends" })).toBeVisible();
-    await expect(page.getByText(DEFAULT_SPEND)).toBeVisible();
+    await expect(fieldMessage(page, DEFAULT_SPEND)).toBeVisible();
+    await expect(summaryLink(page, CC.spend, DEFAULT_SPEND)).toBeVisible();
     await expect(page.getByText(AUTHORED_END)).toBeHidden();
     expect(await db.submission(sessionId)).toBeNull();
 
