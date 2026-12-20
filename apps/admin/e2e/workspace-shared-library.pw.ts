@@ -126,13 +126,13 @@ test("cancelling the confirmation leaves the library where it was", async ({ pag
   ).toBeVisible();
 
   const before = await sharedHolders();
-  await choose(page, first.name);
+  await choose(page, second.name);
   await panel(page).getByRole("button", { name: "Save" }).click();
   await expect(confirmation(page)).toContainText(
-    `Everyone with Edit forms in any workspace will be able to see and pin ${first.name}'s questions.`,
+    `Everyone with Edit forms in any workspace will be able to see and pin ${second.name}'s questions.`,
   );
   await expect(confirmation(page)).toContainText(
-    `Recorded in the site audit and in ${first.name}'s audit.`,
+    `Recorded in the site audit and in ${second.name}'s audit.`,
   );
   await confirmation(page).getByRole("button", { name: "Cancel" }).click();
   await expect(confirmation(page)).toHaveCount(0);

@@ -24,6 +24,9 @@ const RUN = Date.now().toString(36);
 
 const SCOPE = `fake-new-${RUN}`;
 const LIBRARY = `/forms?q=${SCOPE}`;
+// Not a match for the chain's query, whose exact row counts a retry may read after this test.
+const PLAN_RUN = `p${RUN}`;
+const PLAN_SCOPE = `fake-new-${PLAN_RUN}`;
 
 const admin = workerAdmin(EMAIL);
 
@@ -75,20 +78,20 @@ test.describe("one create, then a cancelled one", () => {
 test("confirms two creates inside one plan", async ({ page }) => {
   test.setTimeout(300_000);
   await admin.signIn(page);
-  await page.goto(LIBRARY);
+  await page.goto(`/forms?q=${PLAN_SCOPE}`);
   await openPanel(page);
 
   const before = await auditTally();
-  await propose(page, "plan-forms-create", `start two more #qcms-fake-new:${RUN}`);
+  await propose(page, "plan-forms-create", `start two more #qcms-fake-new:${PLAN_RUN}`);
   await expectWaitingStepStates(page, "Proposed");
 
   await confirm(page, /^Done\. All 2 steps ran/u);
   await expectStepChips(page, ["Done", "Done"]);
   await expectAxeClean(page, "done plan");
 
-  await expect(page.getByRole("rowheader", { name: `${SCOPE}-a` })).toBeVisible({
+  await expect(page.getByRole("rowheader", { name: `${PLAN_SCOPE}-a` })).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByRole("rowheader", { name: `${SCOPE}-b` })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: `${PLAN_SCOPE}-b` })).toBeVisible();
   expect(auditDelta(before, await auditTally())).toEqual({ "form.create": 2 });
 });

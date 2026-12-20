@@ -32,6 +32,8 @@ const siteAdmin = workerAdmin(SITE_ADMIN);
 const viewer = workerAdmin(VIEWER, /\/operations$/u);
 
 let erasable = "";
+// The erasure chain takes its own session, so the browse test still finds `erasable` after it.
+let toErase = "";
 
 let revised = "";
 // Deactivated endpoints remain listed to preserve delivery history; scope row actions to this spec's webhook id.
@@ -40,6 +42,10 @@ let opsWebhookId = "";
 async function collectResponses(): Promise<void> {
   if (revised !== "") return;
   erasable = await submitResponse(SLUG, [
+    [ACCIDENT, true],
+    [COUNT, 1],
+  ]);
+  toErase = await submitResponse(SLUG, [
     [ACCIDENT, true],
     [COUNT, 1],
   ]);
@@ -257,7 +263,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       browserGuard.expectRequestFailure({ status: 404, url: /\/responses\/ses_neverexisted$/ });
       await admin.signIn(page);
       await collectResponses();
-      await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
+      await page.goto(`/operations/forms/${FORM_ID}/responses/${toErase}`);
       await expect(page.getByTestId("qcms-response-detail")).toBeVisible();
 
       await openEraseDialog(page);
@@ -279,22 +285,22 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       const confirm = dialog.getByRole("button", { name: "Erase permanently from Production" });
       await expect(confirm).toBeDisabled();
       await expect(dialog.getByTestId("qcms-erase-token").locator("mark")).toHaveText(
-        erasable.slice(-8),
+        toErase.slice(-8),
       );
-      await dialog.getByRole("textbox", { name: /Type the last 8 characters/ }).fill(erasable);
+      await dialog.getByRole("textbox", { name: /Type the last 8 characters/ }).fill(toErase);
       await expect(confirm, "the whole id is not the token").toBeDisabled();
 
       await dialog.getByRole("textbox", { name: /Type the last 8 characters/ }).fill("not-the-id");
       await expect(confirm).toBeDisabled();
       await dialog
         .getByRole("textbox", { name: /Type the last 8 characters/ })
-        .fill(erasable.slice(-8));
+        .fill(toErase.slice(-8));
       await expect(confirm).toBeEnabled();
       await confirm.click();
 
       const tombstone = page.getByTestId("qcms-tombstone");
       await expect(tombstone).toBeVisible();
-      await expect(tombstone).toContainText(erasable);
+      await expect(tombstone).toContainText(toErase);
 
       await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
 
@@ -304,11 +310,11 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         .poll(async () => headingOutline(page), {
           message: "the in-place tombstone's heading outline",
         })
-        .toEqual([`h1: Response ${erasable}`, "h2: Erased"]);
+        .toEqual([`h1: Response ${toErase}`, "h2: Erased"]);
 
       await openResponses(page, FORM_ID);
       await expect(
-        page.getByTestId("qcms-responses-table").locator(`[data-session-id="${erasable}"]`),
+        page.getByTestId("qcms-responses-table").locator(`[data-session-id="${toErase}"]`),
       ).toHaveCount(0);
 
       const [download] = await Promise.all([
@@ -319,18 +325,18 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       ]);
       const { readFileSync } = await import("node:fs");
       const exported = readFileSync(await download.path()).toString("utf8");
-      expect(exported, "an erased session must not be exportable").not.toContain(erasable);
+      expect(exported, "an erased session must not be exportable").not.toContain(toErase);
       expect(exported, "the surviving responses are still exported").toContain(revised);
 
-      await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
-      await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
+      await page.goto(`/operations/forms/${FORM_ID}/responses/${toErase}`);
+      await expect(page.getByTestId("qcms-tombstone")).toContainText(toErase);
       await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
 
       await expect
         .poll(async () => headingOutline(page), {
           message: "the tombstone route's heading outline, opened cold",
         })
-        .toEqual([`h1: Response ${erasable}`, "h2: Erased"]);
+        .toEqual([`h1: Response ${toErase}`, "h2: Erased"]);
 
       const unknown = await page.goto(`/operations/forms/${FORM_ID}/responses/ses_neverexisted`);
       expect(unknown?.status()).toBe(404);
@@ -340,8 +346,8 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       page,
     }) => {
       await viewer.signIn(page);
-      await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
-      await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
+      await page.goto(`/operations/forms/${FORM_ID}/responses/${toErase}`);
+      await expect(page.getByTestId("qcms-tombstone")).toContainText(toErase);
       await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
       await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
     });
@@ -351,7 +357,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       await page.goto("/responses/erasures");
       const logged = page
         .getByTestId("qcms-erasures-table")
-        .locator(`[data-session-id="${erasable}"]`);
+        .locator(`[data-session-id="${toErase}"]`);
       await expect(logged).toBeVisible();
       await expect(logged, "the log reads as evidence, not as a database dump").toContainText(
         "Data subject request",
@@ -484,7 +490,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         );
 
         // Cover both erasure orders: before fan-out no delivery materialises; after dead-lettering the row is cancelled in place.
-        const redactedEarly = await deliverer.outboxPayloadsForSession(erasable);
+        const redactedEarly = await deliverer.outboxPayloadsForSession(toErase);
         expect(redactedEarly.length, "the erased session's event row survives").toBeGreaterThan(0);
         expect(
           redactedEarly[0],
@@ -493,10 +499,10 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         expect(
           redactedEarly[0]?.["sessionId"],
           "the envelope stays, so the row is still the audit record of an event",
-        ).toBe(erasable);
+        ).toBe(toErase);
         expect(
-          (await deliverer.cancelledDeliveries(erasable)).length +
-            (await deliverer.erasedDeliveries()).filter((row) => row.sessionId === erasable).length,
+          (await deliverer.cancelledDeliveries(toErase)).length +
+            (await deliverer.erasedDeliveries()).filter((row) => row.sessionId === toErase).length,
           "a session erased before fan-out never gets a delivery row at all",
         ).toBe(0);
 
@@ -568,7 +574,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         );
 
         for (const request of consumer.received) {
-          for (const erasedSession of [erasable, stuck]) {
+          for (const erasedSession of [toErase, stuck]) {
             expect(
               request.body,
               "an erased respondent's answers must never reach a consumer",

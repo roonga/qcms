@@ -57,7 +57,11 @@ async function publishedForm(page: Page): Promise<void> {
 test("confirms a settings change alone, which the screen then reads back", async ({ page }) => {
   test.setTimeout(600_000);
   await admin.signIn(page);
-  await publishedForm(page);
+  if (formId === "") await publishedForm(page);
+  else {
+    await page.goto(`/forms/${formId}`);
+    await openPanel(page);
+  }
 
   const before = await auditTally();
   await propose(page, "propose-form-settings", "require a challenge and a slower submit");
