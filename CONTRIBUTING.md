@@ -377,14 +377,15 @@ The rule the shape encodes is unchanged and is the #602 one: a log is evidence o
 
 A pull request whose every changed path is in the fast-lane set skips the application build, typecheck, ESLint, the unit suites and all three end-to-end jobs. The set is small and every entry is anchored:
 
-| Path                                                      | Why it is on the lane                                                                                                                                             |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `plan/**`                                                 | The committed planning and scratch tree. Not a workspace, not imported, not in any tsconfig or `@source` root                                                     |
-| `.claude/**`                                              | The agent and skill definitions, `.claude/settings.json` and any hook script, by ruling (issue #873). What is and is not inspected on the lane is tabulated below |
-| `docs/**`                                                 | The documentation tree except `docs/openapi/` and `docs/SECURITY_DESIGN.md`. See below                                                                            |
-| `.changeset/**`                                           | Release notes. `check:changeset` and `check:changeset-status` validate them inside `check:all`, which `check:plan` runs                                           |
-| `.github/**` except `workflows/` and `actions/`           | `dependabot.yml` and the CodeQL config. The workflows and the composite actions they run stay code                                                                |
-| `CLAUDE.md`, `PROJECT_INSTRUCTIONS.md`, `CONTRIBUTING.md` | The three root instruction files. Matched by **equality**, so `CLAUDE.md.bak` and `apps/api/CONTRIBUTING.md` are code                                             |
+| Path                                                               | Why it is on the lane                                                                                                                                             |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan/**`                                                          | The committed planning and scratch tree. Not a workspace, not imported, not in any tsconfig or `@source` root                                                     |
+| `.claude/**`                                                       | The agent and skill definitions, `.claude/settings.json` and any hook script, by ruling (issue #873). What is and is not inspected on the lane is tabulated below |
+| `docs/**`                                                          | The documentation tree except `docs/openapi/` and `docs/SECURITY_DESIGN.md`. See below                                                                            |
+| `apps/site/**` except the generated `reference/style-template.mdx` | The static docs site, imported by nothing. The style template page is generated from the hook registry by a core test, so it stays code                           |
+| `.changeset/**`                                                    | Release notes. `check:changeset` and `check:changeset-status` validate them inside `check:all`, which `check:plan` runs                                           |
+| `.github/**` except `workflows/` and `actions/`                    | `dependabot.yml` and the CodeQL config. The workflows and the composite actions they run stay code                                                                |
+| `CLAUDE.md`, `PROJECT_INSTRUCTIONS.md`, `CONTRIBUTING.md`          | The three root instruction files. Matched by **equality**, so `CLAUDE.md.bak` and `apps/api/CONTRIBUTING.md` are code                                             |
 
 `pnpm check:plan` is what those pull requests run instead, and it is a **superset of `check:all`**, not a subset:
 
