@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type MouseEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 
 import { useAppearance } from "@/components/appearance-context";
 import { useReturnTo } from "@/components/use-return-to";
@@ -202,9 +202,28 @@ function RailItem({
   );
 }
 
+/** Starts as the server rendered it, which has no layout to measure. */
+function useOverflows(list: RefObject<HTMLOListElement | null>, steps: readonly ApiRailStep[]) {
+  const [overflows, setOverflows] = useState(true);
+  useEffect(() => {
+    const element = list.current;
+    if (element === null) return;
+    const measure = (): void => {
+      setOverflows(element.scrollHeight > element.clientHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [list, steps]);
+  return overflows;
+}
+
 /**
- * Its own scroll box. With no completed step there is nothing in it to tab to, so the list
- * takes the tab stop itself and the keyboard can still scroll it.
+ * Its own scroll box. With no completed step there is nothing in it to tab to, so a list that
+ * overflows takes the tab stop itself and the keyboard can still scroll it.
  */
 export function StepList({
   steps,
@@ -222,13 +241,14 @@ export function StepList({
   readonly testId: string;
 }) {
   const linked = steps.some((step) => step.state === "completed" && step.cursor !== null);
+  const overflows = useOverflows(listRef, steps);
   return (
     <ol
       ref={listRef}
       id={id}
       data-testid={testId}
-      tabIndex={linked ? undefined : 0}
-      className={`overflow-y-auto focus-visible:outline-offset-[-2px] ${className}`}
+      tabIndex={linked || !overflows ? undefined : 0}
+      className={`overflow-y-auto [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-width:thin] focus-visible:outline-offset-[-2px] ${className}`}
     >
       {steps.map((step, index) => (
         <li key={step.stepId}>
@@ -296,10 +316,28 @@ function RailToggle({ to }: { readonly to: RailSetting }) {
   );
 }
 
+/** The collapsed rail: the way back and a count. */
+function RailStrip({ position }: { readonly position: StepProgress }) {
+  return (
+    <div className="hidden flex-col items-center gap-1 py-1.5 rail-hidden:flex">
+      <RailToggle to="shown" />
+      <p className="text-xs text-(--color-text-muted) tabular-nums" data-testid="rail-compact">
+        <span aria-hidden="true">
+          {t("rail.compact", { current: position.current, total: position.total })}
+        </span>
+        <span className="sr-only">
+          {t("progress.step", { current: position.current, total: position.total })}
+        </span>
+      </p>
+    </div>
+  );
+}
+
 /**
  * At the wide layout the rail is a column on the page's start edge that stays in view and
- * scrolls in its own box. Collapsed, it is a strip holding the way back and a count, and
- * everything else in it leaves the tab order and the accessibility tree.
+ * scrolls in its own box. Its size containment keeps the step alone deciding the page's
+ * height. Collapsed, it is a strip, and everything else in it leaves the tab order and the
+ * accessibility tree.
  */
 export function SideRail({
   steps,
@@ -315,11 +353,11 @@ export function SideRail({
   useCurrentInView(list, current);
   const position = progress ?? { current: current + 1, total: steps.length };
   return (
-    <div className="hidden flex-none border-e border-(--color-border) bg-(--color-surface) motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-out lg:block lg:w-(--qcms-rail-w) lg:rail-hidden:w-(--qcms-rail-strip-w)">
+    <div className="hidden flex-none border-e border-(--color-border) bg-(--color-surface) motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-out lg:block lg:w-(--qcms-rail-w) lg:[contain:size] lg:rail-hidden:w-(--qcms-rail-strip-w)">
       <nav
         aria-label={t("rail.label")}
         data-testid="step-rail"
-        className="sticky top-0 flex max-h-dvh flex-col overflow-hidden"
+        className="sticky top-0 flex h-full max-h-dvh flex-col overflow-hidden"
       >
         <div
           id={RAIL_PANEL_ID}
@@ -348,17 +386,7 @@ export function SideRail({
             className="min-h-0 flex-1 p-2"
           />
         </div>
-        <div className="hidden flex-col items-center gap-1 py-1.5 rail-hidden:flex">
-          <RailToggle to="shown" />
-          <p className="text-xs text-(--color-text-muted) tabular-nums" data-testid="rail-compact">
-            <span aria-hidden="true">
-              {t("rail.compact", { current: position.current, total: position.total })}
-            </span>
-            <span className="sr-only">
-              {t("progress.step", { current: position.current, total: position.total })}
-            </span>
-          </p>
-        </div>
+        <RailStrip position={position} />
       </nav>
     </div>
   );

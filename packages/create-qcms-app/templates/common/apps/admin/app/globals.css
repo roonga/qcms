@@ -1305,6 +1305,10 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 .qcms-builder-device [data-qcms-theme-scope].density-spacious {
   --space-section-pad: 1.75rem;
 }
+/* The portal's rail width, read off the frame rather than the viewport. */
+.qcms-builder-device [data-qcms-theme-scope] {
+  --qcms-rail-w: min(18rem, 32cqw);
+}
 
 /* The portal's `sm:` and `lg:` utilities, read off the frame's container instead of the viewport. */
 @container qcms-respondent (min-width: 40rem) {
@@ -1332,6 +1336,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 
   .qcms-cq-lg-hidden {
     display: none;
+  }
+
+  .qcms-cq-lg-block {
+    display: block;
+  }
+
+  .qcms-cq-lg-rail-inset {
+    padding-inline-start: var(--qcms-rail-w);
   }
 }
 
