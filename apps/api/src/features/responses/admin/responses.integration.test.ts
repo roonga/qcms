@@ -1563,3 +1563,120 @@ describe("the tombstone is visible to anyone who can open the response (issue #1
     expect(await forErased.text()).not.toContain("subject_request");
   });
 });
+
+describe("bulk erase of selected responses (issue #1386)", () => {
+  const formName = "frm_bulk_erase";
+  let formId: FormId;
+  let viewer: { token: string };
+  let elsewhere: { token: string };
+
+  async function eraseBatch(body: unknown, token: string = adminSessionToken): Promise<Response> {
+    return app.request(`/admin/forms/${formName}/responses/erase-batch`, {
+      method: "POST",
+      headers: { ...authHeaders(), [ADMIN_SESSION_HEADER]: token },
+      body: JSON.stringify(body),
+    });
+  }
+
+  async function tombstoneCount(ids: readonly string[]): Promise<number> {
+    const r = await testDb.client.query(
+      `select count(*)::int as n from erasure_tombstones where session_id = any($1)`,
+      [ids],
+    );
+    return (r.rows[0] as { n: number }).n;
+  }
+
+  async function erasures(): Promise<number> {
+    return (await countAccessAuditByKind(testDb.db, SEED_WORKSPACE_ID)).erasure ?? 0;
+  }
+
+  async function submitted(sessionId: string, day: number): Promise<string> {
+    return seedSubmitted({
+      formId,
+      sessionId,
+      entries: [{ questionId: "q_name", value: sessionId }],
+      submittedAt: new Date(Date.UTC(2026, 5, day)),
+    });
+  }
+
+  beforeAll(async () => {
+    formId = await seedForm(formName, [["stp_a", ["q_name"]]]);
+    viewer = await seedAdminSession(testDb.db, {
+      label: "bulk_viewer",
+      grants: ["responses.viewer"],
+      owner: false,
+    });
+    const outsider = await seedAdminSession(testDb.db, {
+      label: "bulk_elsewhere",
+      membership: false,
+    });
+    const other = await insertWorkspace(testDb.db, {
+      name: "Bulk elsewhere",
+      slug: "bulk-elsewhere",
+      firstAdministratorId: outsider.userId,
+    });
+    await seedGrants(testDb.db, {
+      userId: outsider.userId,
+      workspaceId: other.id,
+      grants: ["responses.eraser"],
+      owner: false,
+    });
+    elsewhere = outsider;
+  });
+
+  it("erases every selected response and writes one audit row for each", async () => {
+    const ids = [await submitted("ses_bulk_one", 1), await submitted("ses_bulk_two", 2)];
+    const before = await erasures();
+    const res = await eraseBatch({ sessionIds: [...ids, ids[0]], reason: "subject_request" });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { erased: { sessionId: string; alreadyErased: boolean }[] };
+    expect(body.erased.map((row) => row.sessionId)).toEqual(ids);
+    expect(body.erased.every((row) => !row.alreadyErased)).toBe(true);
+    expect(await tombstoneCount(ids)).toBe(2);
+    expect(await erasures()).toBe(before + 2);
+    const list = await get(`/forms/${formName}/responses`);
+    const listed = ((await list.json()) as { responses: { sessionId: string }[] }).responses;
+    expect(listed.map((row) => row.sessionId)).not.toContain(ids[0]);
+  });
+
+  it("refuses the whole act for an id the form does not hold, and erases nothing", async () => {
+    const kept = await submitted("ses_bulk_kept", 3);
+    const before = await erasures();
+    const res = await eraseBatch({
+      sessionIds: [kept, "ses_bulk_never"],
+      reason: "subject_request",
+    });
+    expect(res.status).toBe(404);
+    expect(await tombstoneCount([kept])).toBe(0);
+    expect(await erasures()).toBe(before);
+  });
+
+  it("reports an already-erased session and changes nothing for it", async () => {
+    const once = await submitted("ses_bulk_once", 4);
+    expect((await eraseBatch({ sessionIds: [once], reason: "subject_request" })).status).toBe(200);
+    const again = await eraseBatch({ sessionIds: [once], reason: "operator_error" });
+    expect(again.status).toBe(200);
+    const body = (await again.json()) as { erased: { alreadyErased: boolean; reason: string }[] };
+    expect(body.erased[0]?.alreadyErased).toBe(true);
+    expect(body.erased[0]?.reason).toBe("subject_request");
+  });
+
+  it.each([
+    ["a response viewer without the erase cell", () => viewer],
+    ["an eraser in another workspace", () => elsewhere],
+  ])("refuses %s and erases nothing", async (_who, caller) => {
+    const target = await submitted(`ses_bulk_${String(Date.now())}`, 5);
+    const res = await eraseBatch(
+      { sessionIds: [target], reason: "subject_request" },
+      caller().token,
+    );
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(await tombstoneCount([target])).toBe(0);
+  });
+
+  it("refuses an empty selection and one over the cap", async () => {
+    expect((await eraseBatch({ sessionIds: [], reason: "subject_request" })).status).toBe(400);
+    const many = Array.from({ length: 101 }, (_, index) => `ses_bulk_cap_${String(index)}`);
+    expect((await eraseBatch({ sessionIds: many, reason: "subject_request" })).status).toBe(400);
+  });
+});

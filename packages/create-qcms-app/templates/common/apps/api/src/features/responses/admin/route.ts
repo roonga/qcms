@@ -9,6 +9,7 @@ import type { SliceRegistrar } from "../../../app.js";
 import type { Deps } from "../../../deps.js";
 import { errorResponses, jsonBody, withScopes } from "../../../openapi.js";
 import {
+  makeEraseBatchHandler,
   makeEraseHandler,
   makeErasureScopeHandler,
   makeTombstoneHandler,
@@ -19,6 +20,8 @@ import {
   makeUnflagHandler,
 } from "./handler.js";
 import {
+  EraseBatchBody,
+  EraseBatchResponse,
   EraseBody,
   EraseResponse,
   ErasureScopeResponse,
@@ -98,6 +101,31 @@ export const eraseRoute = createRoute({
     200: {
       description: "The erasure tombstone (existence without content)",
       content: { "application/json": { schema: EraseResponse } },
+    },
+    ...errorResponses(400, 401, 404),
+  },
+  ...withScopes("responses:erase"),
+});
+
+export const eraseBatchRoute = createRoute({
+  method: "post",
+  path: "/forms/{id}/responses/erase-batch",
+  summary: "Erase several sessions' responses in one act; one audit row per response (admin)",
+  description:
+    "The erasure of each listed session, as the single erase performs it (ADR-17), in one " +
+    "transaction: every session is erased or none is. A session id the form does not hold " +
+    "in the selected environment refuses the whole act with 404 and erases nothing. Each " +
+    "erased response writes its own audit row. An already-erased session is reported with " +
+    "`alreadyErased` and changes nothing.",
+  tags,
+  request: {
+    params: FormIdParam,
+    body: jsonBody(EraseBatchBody),
+  },
+  responses: {
+    200: {
+      description: "One tombstone per listed session, in the order given",
+      content: { "application/json": { schema: EraseBatchResponse } },
     },
     ...errorResponses(400, 401, 404),
   },
@@ -188,6 +216,7 @@ export const registerAdminResponses: SliceRegistrar = (group, deps: Deps): void 
   group.openapi(getResponseRoute, makeGetResponseHandler(deps));
   group.openapi(exportRoute, makeExportHandler(deps));
   group.openapi(eraseRoute, makeEraseHandler(deps));
+  group.openapi(eraseBatchRoute, makeEraseBatchHandler(deps));
   group.openapi(erasureScopeRoute, makeErasureScopeHandler(deps));
   group.openapi(tombstoneRoute, makeTombstoneHandler(deps));
   group.openapi(listErasuresRoute, makeListErasuresHandler(deps));

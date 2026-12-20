@@ -101,6 +101,20 @@ export const EraseBody = z
   .strictObject({ reason: z.string().min(1).openapi({ example: "subject_request" }) })
   .openapi("EraseBody");
 
+/** One act over a page's selection, at most a page of it; the API dedupes the list. */
+export const ERASE_BATCH_MAX = 100;
+
+export const EraseBatchBody = z
+  .strictObject({
+    sessionIds: z
+      .array(z.string().min(1))
+      .min(1)
+      .max(ERASE_BATCH_MAX)
+      .openapi({ example: ["ses_abc123", "ses_def456"] }),
+    reason: z.string().min(1).openapi({ example: "subject_request" }),
+  })
+  .openapi("EraseBatchBody");
+
 const AccessMode = z.enum(["anonymous", "secure_link"]);
 
 export const ResponseListItem = z
@@ -179,6 +193,10 @@ export const EraseResponse = z
     alreadyErased: z.boolean().openapi({ example: false }),
   })
   .openapi("EraseResponse");
+
+export const EraseBatchResponse = z
+  .object({ erased: z.array(EraseResponse) })
+  .openapi("EraseBatchResponse");
 
 /**
  * Names only environments this caller may erase in, and for each of them existence alone: no

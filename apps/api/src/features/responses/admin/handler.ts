@@ -60,6 +60,7 @@ import {
 } from "./csv.js";
 import type {
   eraseRoute,
+  eraseBatchRoute,
   erasureScopeRoute,
   tombstoneRoute,
   exportRoute,
@@ -615,6 +616,53 @@ export function makeEraseHandler(deps: Deps): RouteHandler<typeof eraseRoute, Ap
           erasedAt: outcome.erasedAt.toISOString(),
           reason: outcome.reason,
           alreadyErased: outcome.alreadyErased,
+        },
+        200,
+      );
+    } catch (err: unknown) {
+      if (err instanceof SessionNotFoundError) throw fail.sessionNotFound();
+      throw err;
+    }
+  };
+}
+
+/**
+ * The single erase over a selection, in one transaction so a refused id leaves every other
+ * session as it was. Each erased response gets its own audit row (Code Owner ruling, issue #1386).
+ */
+export function makeEraseBatchHandler(deps: Deps): RouteHandler<typeof eraseBatchRoute, ApiEnv> {
+  return async (c) => {
+    const formId = requireFormId(c.req.valid("param").id);
+    const body = c.req.valid("json");
+    const sessionIds = [...new Set(body.sessionIds)].map((raw) => requireSessionId(raw));
+    const request = deps.databases.forRequest(c.get("requestEnvironment"));
+    try {
+      const outcomes = await request.exec.transaction(async (tx) => {
+        const erased = [];
+        for (const sessionId of sessionIds) {
+          await recordResponseAccess(tx, {
+            grant: c.get("grantContext"),
+            actorId: c.get("adminPrincipal")?.userId,
+            environment: request.environment,
+            formId,
+            kind: "erasure",
+            at: deps.clock.now(),
+          });
+          erased.push(await eraseSession(tx, formId, sessionId, body.reason));
+        }
+        return erased;
+      });
+      await writeAgentStep(deps.databases.control, agentStepSite(c), body.reason, deps.clock.now());
+      return c.json(
+        {
+          erased: outcomes.map((outcome) => ({
+            sessionId: outcome.sessionId,
+            formId: outcome.formId,
+            formVersion: outcome.formVersion,
+            erasedAt: outcome.erasedAt.toISOString(),
+            reason: outcome.reason,
+            alreadyErased: outcome.alreadyErased,
+          })),
         },
         200,
       );

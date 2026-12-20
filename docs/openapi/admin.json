@@ -2131,6 +2131,48 @@
         ],
         "additionalProperties": false
       },
+      "EraseBatchResponse": {
+        "type": "object",
+        "properties": {
+          "erased": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EraseResponse"
+            }
+          }
+        },
+        "required": [
+          "erased"
+        ]
+      },
+      "EraseBatchBody": {
+        "type": "object",
+        "properties": {
+          "sessionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "example": [
+              "ses_abc123",
+              "ses_def456"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "example": "subject_request"
+          }
+        },
+        "required": [
+          "sessionIds",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
       "ErasureScopeResponse": {
         "type": "object",
         "properties": {
@@ -9497,6 +9539,85 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EraseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/forms/{id}/responses/erase-batch": {
+      "post": {
+        "summary": "Erase several sessions' responses in one act; one audit row per response (admin)",
+        "description": "The erasure of each listed session, as the single erase performs it (ADR-17), in one transaction: every session is erased or none is. A session id the form does not hold in the selected environment refuses the whole act with 404 and erases nothing. Each erased response writes its own audit row. An already-erased session is reported with `alreadyErased` and changes nothing.",
+        "tags": [
+          "responses"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "responses:erase"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "frm_intake"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EraseBatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One tombstone per listed session, in the order given",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EraseBatchResponse"
                 }
               }
             }

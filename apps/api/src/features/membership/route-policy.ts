@@ -1118,6 +1118,16 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     audit: "erasure",
   },
   {
+    method: "POST",
+    path: "/admin/forms/{id}/responses/erase-batch",
+    resource: "response",
+    action: "erase",
+    workspace: "form",
+    namesEnvironment: true,
+    environmentFrom: "switcher",
+    audit: "erasure",
+  },
+  {
     // The eraser's cell in the selected environment. The handler re-asks per environment
     // before including another, so a caller is not told what exists elsewhere.
     method: "GET",
