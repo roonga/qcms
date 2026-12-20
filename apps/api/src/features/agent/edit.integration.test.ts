@@ -585,14 +585,28 @@ describe("a keep presented beside another agent act", { timeout: TIMEOUT_MS }, (
 });
 
 describe("an edit at revision 0 and across a publish", { timeout: TIMEOUT_MS }, () => {
-  it("refuses an edit on a form with no open draft, naming why and writing nothing (issue #1579)", async () => {
+  it("applies a turn to a form with no draft row, starting at revision 0", async () => {
     const formId = await bareForm();
-    const [token] = await tokens(owner, formId, [["copy", "First"]], 0);
-    const res = await put(owner, formId, { definition: definition(formId, "First") }, token);
-    expect(res.status).toBe(409);
-    expect(await codeOf(res)).toBe("AGENT_EDIT_NO_DRAFT");
-    expect(await draftTitle(formId)).toBe("");
-    expect(await rowsFor(formId)).toEqual([]);
+    const [first, second] = await tokens(
+      owner,
+      formId,
+      [
+        ["copy", "First"],
+        ["step", "Second"],
+      ],
+      0,
+    );
+    expect(
+      (await put(owner, formId, { definition: definition(formId, "First") }, first)).status,
+    ).toBe(200);
+    expect(
+      (await put(owner, formId, { definition: definition(formId, "Second") }, second)).status,
+    ).toBe(200);
+    expect(await draftTitle(formId)).toBe("Second");
+    expect(await rowsFor(formId)).toEqual([
+      { kind: "draft.copy", detail: "1" },
+      { kind: "draft.step", detail: "2" },
+    ]);
   });
 
   it("refuses a revision-0 token once a human save has created the draft", async () => {
@@ -605,6 +619,22 @@ describe("an edit at revision 0 and across a publish", { timeout: TIMEOUT_MS }, 
     expect(res.status).toBe(409);
     expect(await codeOf(res)).toBe("AGENT_EDIT_REVISION");
     expect(await draftTitle(formId)).toBe("Human");
+    expect(await rowsFor(formId)).toEqual([]);
+  });
+
+  it("leaves no draft behind when the edit that would start one is refused (issue #1579)", async () => {
+    const formId = await seededForm();
+    await publishDraft(formId, "Start");
+    const [first] = await tokens(owner, formId, [["copy", "Planned"]], 0, 1);
+
+    const res = await put(owner, formId, { definition: definition(formId, "Other") }, first);
+    expect(res.status).toBe(422);
+    expect(await codeOf(res)).toBe("AGENT_EDIT_MISMATCH");
+    const drafts = await testDb.client.query(
+      "select 1 from control.form_drafts where form_id = $1",
+      [formId],
+    );
+    expect(drafts.rowCount).toBe(0);
     expect(await rowsFor(formId)).toEqual([]);
   });
 

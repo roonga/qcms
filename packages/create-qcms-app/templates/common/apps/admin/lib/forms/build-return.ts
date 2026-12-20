@@ -71,4 +71,3 @@ export function builderPublishHref(formId: string): string {
 }
 
 /** Dispatched on `window` once a card has started a draft, so the builder reads the form again. */
-export const BUILDER_DRAFT_STARTED = "qcms:builder-draft-started";

@@ -164,15 +164,32 @@ describe("a form with no open draft", () => {
     });
   });
 
-  it("keeps the conversation where a version can be shown (issue #1579)", () => {
+  it("starts a draft from the version it shows on opening, once (issue #1579)", async () => {
+    const start = vi.fn(() => Promise.resolve({ status: "started" as const }));
+    render(shell({ startDraft: start, shownVersion: 3 }));
+    expect(screen.getByRole("region", { name: "Assistant" })).toBeTruthy();
+    expect(screen.getByTestId("qcms-builder-nodraft").textContent).toBe(
+      "Starting a new draft from version 3.",
+    );
+    await waitFor(() => {
+      expect(refresh).toHaveBeenCalled();
+    });
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the version and the button when the start on opening is refused", async () => {
     render(
       shell({
-        startDraft: () => Promise.resolve({ status: "started" as const }),
+        startDraft: () => Promise.resolve({ status: "error" as const, message: "Refused." }),
         shownVersion: 3,
       }),
     );
-    expect(screen.getByRole("region", { name: "Assistant" })).toBeTruthy();
-    expect(screen.queryByTestId("qcms-builder-start-draft")).toBeNull();
+    expect(await screen.findByText("The draft was not started. Refused.")).toBeTruthy();
+    expect(screen.getByTestId("qcms-builder-nodraft").textContent).toContain(
+      "No open draft. Showing version 3.",
+    );
+    expect(screen.getByRole("button", { name: "Start a new draft" })).toBeTruthy();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("says why when the draft was not started", async () => {

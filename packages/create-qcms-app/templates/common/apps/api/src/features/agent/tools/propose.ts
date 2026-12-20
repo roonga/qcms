@@ -15,7 +15,6 @@ import {
 import type { PendingQuestionVersion, PublishIssue, PublishWarning } from "../../forms/handler.js";
 import { checkQuestionDefinition } from "../../questions/create.js";
 import { actionKind, actsInOneEnvironment } from "../actions/registry.js";
-import { START_DRAFT_KIND } from "../actions/forms.js";
 import type { ActionKindDef, ActionKindFlag } from "../actions/types.js";
 import type { PinnedQuestion, SavedDraftPins } from "../draft-pins.js";
 import { offeredEnvironments, type OfferedActionKind } from "../grant-filter.js";
@@ -631,12 +630,6 @@ function defaultedStep(input: ProposeInput): (step: ProposedStep) => ProposedSte
  * turned off, or a permission. A grant is the last of the three, not the only one.
  */
 function unofferedReason(input: ProposeInput, def: ActionKindDef, kind: string): string {
-  if (kind === START_DRAFT_KIND) {
-    return (
-      `${kind} is offered only on the builder of a form with no open draft. Where a draft ` +
-      "is open, edit it directly."
-    );
-  }
   if (def.local === true && def.screen !== input.screen) {
     return (
       `${kind} is run by the ${def.screen} screen itself, so it can only be proposed ` +
@@ -1030,23 +1023,12 @@ function mixedContextRefusal(steps: readonly PlanStep[]): string | undefined {
   );
 }
 
-/** A draft is started on its own card, so the person sees it open before any edit lands. */
-function startDraftAloneRefusal(steps: readonly PlanStep[]): string | undefined {
-  if (steps.length < 2 || !steps.some((step) => step.kind === START_DRAFT_KIND)) return undefined;
-  return (
-    `${START_DRAFT_KIND} is proposed on its own. Propose it alone, and once the person has ` +
-    "confirmed it, make the edits they asked for in the next turn."
-  );
-}
-
 /** The refusals that are about the plan as a whole rather than about one step. */
 function planShapeRefusal(
   input: ProposeInput,
   steps: readonly PlanStep[],
   boundRevision: number | undefined,
 ): string | undefined {
-  const alone = startDraftAloneRefusal(steps);
-  if (alone !== undefined) return alone;
   const mixed = mixedContextRefusal(steps);
   if (mixed !== undefined) return mixed;
   const malformed = draftArgumentRefusal(steps);

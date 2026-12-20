@@ -23,10 +23,6 @@ describe("what the assistant offers after a plan has run", () => {
     expect(followUps([step("link.mint"), step("response.erase")])).toEqual([]);
   });
 
-  it("offers the change that was asked for once a draft has been started (issue #1579)", () => {
-    expect(followUps([step("form.startDraft")])).toEqual(["agent.followUp.makeChange"]);
-  });
-
   it("offers to publish the questions a plan added", () => {
     expect(followUps([step("question.create")])).toEqual(["agent.followUp.publishQuestions"]);
     expect(followUps([step("question.newVersion")])).toEqual(["agent.followUp.publishQuestions"]);

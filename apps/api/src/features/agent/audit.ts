@@ -198,13 +198,13 @@ export async function admitAgentEdit(
     if (restored !== edit.pre) throw editRefusal("AGENT_UNDO_MISMATCH");
     return undefined;
   }
-  if (held === undefined) throw editRefusal("AGENT_EDIT_NO_DRAFT");
 
-  if (state.base !== edit.base || held.revision !== edit.rev) {
+  if (state.base !== edit.base || (held?.revision ?? 0) !== edit.rev) {
     throw editRefusal("AGENT_EDIT_REVISION");
   }
-  const definitionMoved = canonicalJson(held.definition) !== canonicalJson(incoming.definition);
-  const appearanceMoved = canonicalJson(appearance) !== canonicalJson(held.appearance);
+  const definitionMoved =
+    held === undefined || canonicalJson(held.definition) !== canonicalJson(incoming.definition);
+  const appearanceMoved = canonicalJson(appearance) !== canonicalJson(held?.appearance ?? null);
   // An appearance edit leaves the definition alone and every other op leaves the appearance alone.
   if (edit.op === "appearance" ? definitionMoved : appearanceMoved) {
     throw editRefusal("AGENT_EDIT_OP");
@@ -212,7 +212,7 @@ export async function admitAgentEdit(
   if ((await draftStateDigest({ definition: incoming.definition, appearance })) !== edit.post) {
     throw editRefusal("AGENT_EDIT_MISMATCH");
   }
-  return draftStateDigest(held);
+  return held === undefined ? undefined : draftStateDigest(held);
 }
 
 /**
@@ -315,18 +315,10 @@ export async function verifyAgentAccept(
 }
 
 /** Refuses a token whose row already exists, read inside the accept's transaction before it writes. */
-export async function admitAgentAccept(
-  exec: Executor,
-  site: AgentAcceptSite,
-  formId: FormId,
-): Promise<void> {
+export async function admitAgentAccept(exec: Executor, site: AgentAcceptSite): Promise<void> {
   const key = acceptRowKey(site.accept.pid);
   if (await agentStepRecorded(exec, key.proposalId, key.stepIndex)) {
     throw refuseReplay(site);
-  }
-  if ((await getDraftForUpdate(exec, formId)) === undefined) {
-    site.log("AGENT_ACCEPT_NO_DRAFT");
-    throw acceptRefusal("AGENT_ACCEPT_NO_DRAFT");
   }
 }
 

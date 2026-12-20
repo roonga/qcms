@@ -3,7 +3,6 @@
 import {
   confirmPublishAction,
   createFormForCardAction,
-  startDraftFromVersionAction,
   mintLinksAction,
   reviewReleaseAction,
   revokeLinkAction,
@@ -46,7 +45,6 @@ import type { AgentPlanStep } from "@/lib/forms/assist-stream";
 import type { DraftForm } from "@/lib/forms/types";
 import type { RunStepRequest } from "@/lib/agent/runner";
 import { environmentLabel } from "@/lib/environment";
-import { BUILDER_DRAFT_STARTED } from "@/lib/forms/build-return";
 import { t } from "@/lib/i18n/en";
 
 function text(value: unknown, fallback = ""): string {
@@ -440,16 +438,6 @@ const QUESTION_RUNNERS: Readonly<Record<string, StepRunner>> = {
 
 const RUNNERS: Readonly<Record<string, StepRunner>> = {
   "apply-draft": applyDraftRunner,
-  "form.startDraft": async ({ args }) => {
-    const version = args["version"];
-    if (typeof version !== "number") {
-      return { outcome: "failed", message: t("agent.card.note.unreachable") };
-    }
-    const state = await startDraftFromVersionAction(text(args["formId"]), version);
-    if (state.status === "error") return { outcome: "failed", message: state.message };
-    window.dispatchEvent(new Event(BUILDER_DRAFT_STARTED));
-    return { outcome: "done", result: { version } };
-  },
   ...QUESTION_RUNNERS,
   "form.create": async ({ tokenStep, args, agentProposal }) => {
     const state = await createFormForCardAction(

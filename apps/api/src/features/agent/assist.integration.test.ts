@@ -504,31 +504,6 @@ describe("the accept token (SEC-17)", () => {
   }
 
   it(
-    "refuses an apply on a form with no open draft, naming why and writing nothing (issue #1579)",
-    async () => {
-      await resetLimiter();
-      await seedPublishedQuestion("q_tok_nodraft", "No draft");
-      await seedForm("frm_tok_nodraft", ["q_tok_nodraft"]);
-      await testDb.client.query("delete from control.form_drafts where form_id = $1", [
-        "frm_tok_nodraft",
-      ]);
-
-      const res = await postAccept("frm_tok_nodraft", {
-        definition: draftFor("frm_tok_nodraft", ["q_tok_nodraft"]),
-      });
-      expect(res.status).toBe(409);
-      expect(await codeOf(res)).toBe("AGENT_ACCEPT_NO_DRAFT");
-      expect(await rowsFor("frm_tok_nodraft")).toEqual([]);
-      const drafts = await testDb.client.query(
-        "select 1 from control.form_drafts where form_id = $1",
-        ["frm_tok_nodraft"],
-      );
-      expect(drafts.rows).toEqual([]);
-    },
-    BOOT_TIMEOUT,
-  );
-
-  it(
     "takes the token the proposing turn minted, writes one row at the proposal's own time, and refuses a replay",
     async () => {
       await resetLimiter();

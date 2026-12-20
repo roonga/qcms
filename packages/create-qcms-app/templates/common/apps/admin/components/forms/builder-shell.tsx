@@ -43,7 +43,6 @@ import type { StartDraftState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
 import { useIsHydrated } from "@/lib/hydrated";
 import { t } from "@/lib/i18n/en";
-import { BUILDER_DRAFT_STARTED } from "@/lib/forms/build-return";
 import { setBuilderSubjectName } from "@/lib/shell/builder-subject";
 import { NEW_FORM_BUILD_PATH, builderPath } from "@/lib/shell/modes";
 
@@ -75,6 +74,8 @@ interface AssistantSubject {
   readonly workspaceId: string;
   readonly draft: DraftForm | null;
   readonly edits: BuilderEditActions | undefined;
+  /** The version shown while no draft is open; the first change asked for starts a draft from it. */
+  readonly noDraftVersion?: number | undefined;
 }
 
 function subjectLabel(subject: AssistantSubject): string {
@@ -99,6 +100,7 @@ function AssistantPane({
         workspaceId={subject.workspaceId}
         draft={subject.draft}
         actions={subject.edits}
+        noDraftVersion={subject.noDraftVersion}
       />
     </div>
   );
@@ -172,35 +174,107 @@ interface NoDraft {
   readonly start: () => Promise<StartDraftState>;
 }
 
-function NoDraftBanner({ noDraft }: { readonly noDraft: NoDraft }) {
+/** The draft the page starts on opening: running, refused with a reason, or done from a version. */
+type AutoStart =
+  | { readonly phase: "idle" }
+  | { readonly phase: "starting"; readonly version: number }
+  | { readonly phase: "failed"; readonly message: string }
+  | { readonly phase: "started"; readonly version: number };
+
+function NoDraftBanner({
+  noDraft,
+  autoStart,
+}: {
+  readonly noDraft: NoDraft;
+  readonly autoStart: AutoStart;
+}) {
+  if (autoStart.phase === "starting" || autoStart.phase === "started") {
+    return (
+      <div className="qcms-builder__nodraft" data-testid="qcms-builder-nodraft" role="status">
+        <p className="qcms-builder__nodraft-text">
+          {t("builder.noDraft.starting", { version: noDraft.version })}
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="qcms-builder__nodraft" data-testid="qcms-builder-nodraft">
       <p className="qcms-builder__nodraft-text">
         {t("builder.noDraft.banner", { version: noDraft.version })}
       </p>
+      {autoStart.phase === "failed" && (
+        <Alert variant="error">
+          {t("builder.newDraft.failed", { message: autoStart.message })}
+        </Alert>
+      )}
       <StartDraftButton start={noDraft.start} />
     </div>
   );
+}
+
+function DraftStarted({ version }: { readonly version: number }) {
+  return (
+    <div className="qcms-builder__nodraft" data-testid="qcms-builder-draft-started" role="status">
+      <p className="qcms-builder__nodraft-text">{t("builder.noDraft.started", { version })}</p>
+    </div>
+  );
+}
+
+/**
+ * Opening the page with no draft open starts one from the newest version, once and after mount,
+ * so a prefetch or a crawler's GET writes nothing. A draft published while the page stays open
+ * is not followed by another: the next change asked for starts it.
+ */
+function useAutoStart(noDraft: NoDraft | undefined): AutoStart {
+  const router = useRouter();
+  const opening = useRef(noDraft);
+  const [state, setState] = useState<AutoStart>(() =>
+    noDraft === undefined ? { phase: "idle" } : { phase: "starting", version: noDraft.version },
+  );
+  useEffect(() => {
+    const first = opening.current;
+    if (first === undefined) return;
+    opening.current = undefined;
+    void first.start().then(
+      (result) => {
+        if (result.status === "started") {
+          setState({ phase: "started", version: first.version });
+          router.refresh();
+        } else {
+          setState({ phase: "failed", message: result.message });
+        }
+      },
+      (error: unknown) => {
+        setState({ phase: "failed", message: error instanceof Error ? error.message : "" });
+      },
+    );
+  }, [router]);
+  return state;
 }
 
 function PreviewPane({
   formId,
   source,
   noDraft,
+  autoStart,
   onAppearanceDocked,
 }: {
   readonly formId: string | null;
   readonly source: BuilderPreviewSource | undefined;
   readonly noDraft: NoDraft | undefined;
+  readonly autoStart: AutoStart;
   readonly onAppearanceDocked: (docked: boolean) => void;
 }) {
+  let status: ReactNode = null;
+  if (noDraft !== undefined) status = <NoDraftBanner noDraft={noDraft} autoStart={autoStart} />;
+  else if (autoStart.phase === "started") status = <DraftStarted version={autoStart.version} />;
   if (formId !== null && source !== undefined && source.draft !== null) {
     return (
       <div
         className="qcms-builder__pane-body qcms-builder__pane-body--preview"
         data-testid="qcms-builder-preview"
       >
-        {noDraft !== undefined && <NoDraftBanner noDraft={noDraft} />}
+        {status}
         <BuilderPreview
           formId={formId}
           draft={source.draft}
@@ -213,6 +287,7 @@ function PreviewPane({
   }
   return (
     <div className="qcms-builder__pane-body" data-testid="qcms-builder-preview">
+      {status}
       <ProposedOutline
         fallback={
           <p className="text-sm text-(--color-text-muted)">
@@ -228,10 +303,12 @@ function Panes({
   subject,
   source,
   noDraft,
+  autoStart,
 }: {
   readonly subject: AssistantSubject;
   readonly source: BuilderPreviewSource | undefined;
   readonly noDraft: NoDraft | undefined;
+  readonly autoStart: AutoStart;
 }) {
   const formId = subject.formId;
   const conversation = useConversation();
@@ -300,6 +377,7 @@ function Panes({
       formId={formId}
       source={source}
       noDraft={noDraft}
+      autoStart={autoStart}
       onAppearanceDocked={setAppearanceDocked}
     />
   );
@@ -561,21 +639,11 @@ export function BuilderShell({
     };
   }, [name]);
 
-  const router = useRouter();
-  useEffect(() => {
-    const refresh = (): void => {
-      router.refresh();
-    };
-    window.addEventListener(BUILDER_DRAFT_STARTED, refresh);
-    return () => {
-      window.removeEventListener(BUILDER_DRAFT_STARTED, refresh);
-    };
-  }, [router]);
-
   const noDraft =
     startDraft === undefined || shownVersion === undefined
       ? undefined
       : { version: shownVersion, start: startDraft };
+  const autoStart = useAutoStart(noDraft);
 
   return (
     <div className="qcms-builder" data-testid="qcms-builder" data-form-id={formId ?? ""}>
@@ -590,9 +658,18 @@ export function BuilderShell({
           storageKey={builderConversationKey(userId, workspaceId, formId)}
         >
           <Panes
-            subject={{ formId, name, userId, workspaceId, draft, edits }}
+            subject={{
+              formId,
+              name,
+              userId,
+              workspaceId,
+              draft,
+              edits,
+              noDraftVersion: noDraft?.version,
+            }}
             source={preview}
             noDraft={noDraft}
+            autoStart={autoStart}
           />
         </ConversationProvider>
       ) : (

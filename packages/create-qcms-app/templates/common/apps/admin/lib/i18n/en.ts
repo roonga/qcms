@@ -709,6 +709,8 @@ export const messages = {
   "builder.assistant.subjectNew": "Creating a new form",
   "builder.assistant.empty":
     "Say what this form should ask. The assistant edits the draft, and a card asks you to confirm anything it cannot undo.",
+  "builder.assistant.emptyNoDraft":
+    "No draft is open. Ask about version {version} or to publish it. A change you ask for starts a new draft from version {version}.",
   "builder.preview.empty": "The draft's preview appears here.",
   "builder.preview.newForm": "There is nothing to preview until the form is created.",
   "builder.edit.op.question": "Changed a question",
@@ -859,9 +861,8 @@ export const messages = {
   "builder.selection.clear": "Clear the selection",
   "builder.selection.announce": "Selected {label}.",
   "builder.noDraft.banner": "No open draft. Showing version {version}.",
-  "builder.noDraft.alreadyOpen": "This form already has an open draft.",
-  "builder.noDraft.versionMoved":
-    "The newest version is now version {version}. Ask the assistant again.",
+  "builder.noDraft.starting": "Starting a new draft from version {version}.",
+  "builder.noDraft.started": "Started a new draft from version {version}.",
   "builder.newDraft.heading": "This form has no open draft",
   "builder.newDraft.body":
     "The assistant edits an open draft only. Start a new draft from the newest version to continue.",
@@ -2093,7 +2094,6 @@ export const messages = {
   "agent.followUp.publishAllToTest": "Publish the new questions and the form to test",
   "agent.followUp.publishToTest": "Publish this form to test",
   "agent.followUp.testLink": "Create a test link",
-  "agent.followUp.makeChange": "Make the change I asked for",
   "agent.followUp.publishToProduction": "Publish this form to production",
   "agent.new": "New conversation",
   "agent.new.announce": "Started a new conversation.",
@@ -2285,9 +2285,6 @@ export const messages = {
   "agent.card.form.release.title": "Publish version {version} of {form} to {environment}",
   "agent.card.form.release.consequence":
     "Anyone starting from now gets this version in {environment}.",
-  "agent.card.form.startDraft.title": "Start a draft from version {version}",
-  "agent.card.form.startDraft.consequence":
-    "The changes you asked for are made in the new draft. Every live version stays as it is.",
   "agent.card.apply-draft.title": "Put the proposed changes into the {form} draft",
   "agent.card.apply-draft.consequence":
     "Replaces the working draft with the one below. Nothing is published.",

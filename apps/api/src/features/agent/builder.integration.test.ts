@@ -249,13 +249,9 @@ async function readEvents(res: Response): Promise<AssistEvent[]> {
     .map((line) => JSON.parse(line.slice("data: ".length)) as AssistEvent);
 }
 
-async function builderTurn(
-  caller: Caller,
-  message: string,
-  formId: string = FORM_ID,
-): Promise<Response> {
+async function builderTurn(caller: Caller, message: string): Promise<Response> {
   await deps.rateLimitStore.reset(`rl:agent-assist:${caller.userId}`);
-  return app.request(`/admin/forms/${formId}/draft/assist`, {
+  return app.request(`/admin/forms/${FORM_ID}/draft/assist`, {
     method: "POST",
     headers: headersFor(caller),
     body: JSON.stringify({
@@ -266,12 +262,8 @@ async function builderTurn(
   });
 }
 
-async function builderEvents(
-  caller: Caller,
-  message: string,
-  formId: string = FORM_ID,
-): Promise<AssistEvent[]> {
-  const res = await builderTurn(caller, message, formId);
+async function builderEvents(caller: Caller, message: string): Promise<AssistEvent[]> {
+  const res = await builderTurn(caller, message);
   expect(res.status).toBe(200);
   return readEvents(res);
 }
@@ -395,72 +387,6 @@ describe("who the builder's tools are offered to (X3)", () => {
     async () => {
       await builderEvents(elsewherePublisher, "anything #qcms-fake:no-proposal");
       expect(lastOfferedTools()).toContain("open_publish_wizard");
-    },
-    CONTAINER_BOOT_TIMEOUT_MS,
-  );
-});
-
-/** The kinds the last call's tools named, read off their schemas. */
-function lastOfferedSchemas(): string {
-  const last = providerCalls.at(-1) as { tools?: unknown } | undefined;
-  return JSON.stringify(last?.tools ?? []);
-}
-
-describe("a builder with no open draft (issue #1579)", () => {
-  const NO_DRAFT_ID = "frm_builder_nodraft";
-
-  beforeAll(async () => {
-    const created = await app.request("/admin/forms", {
-      method: "POST",
-      headers: headersFor(owner),
-      body: JSON.stringify({ formId: NO_DRAFT_ID, slug: "builder-nodraft", defaultLocale: "en" }),
-    });
-    expect(created.status).toBe(201);
-    const saved = await app.request(`/admin/forms/${NO_DRAFT_ID}/draft`, {
-      method: "PUT",
-      headers: headersFor(owner),
-      body: JSON.stringify({ definition: { ...definition("Shown"), formId: NO_DRAFT_ID } }),
-    });
-    expect(saved.status).toBe(200);
-    const published = await app.request(`/admin/forms/${NO_DRAFT_ID}/publish`, {
-      method: "POST",
-      headers: headersFor(owner),
-    });
-    expect(published.status).toBe(200);
-    await testDb.client.query("delete from control.form_drafts where form_id = $1", [NO_DRAFT_ID]);
-  }, CONTAINER_BOOT_TIMEOUT_MS);
-
-  it(
-    "takes a turn, offers no edit, and offers starting a draft and the publish of the newest version",
-    async () => {
-      const events = await builderEvents(owner, "anything #qcms-fake:no-proposal", NO_DRAFT_ID);
-      expect(events.some((event) => event.type === "error")).toBe(false);
-      const offered = lastOfferedTools();
-      expect(offered).toContain("propose_plan");
-      for (const name of ["edit_question", "edit_step", "edit_rule", "edit_copy"]) {
-        expect(offered).not.toContain(name);
-      }
-      expect(lastOfferedSchemas()).toContain("form.startDraft");
-      expect(lastOfferedSchemas()).toContain("form.release");
-    },
-    CONTAINER_BOOT_TIMEOUT_MS,
-  );
-
-  it(
-    "offers a caller without release: create no release, and still the draft start",
-    async () => {
-      await builderEvents(editor, "anything #qcms-fake:no-proposal", NO_DRAFT_ID);
-      expect(lastOfferedSchemas()).toContain("form.startDraft");
-      expect(lastOfferedSchemas()).not.toContain("form.release");
-    },
-    CONTAINER_BOOT_TIMEOUT_MS,
-  );
-
-  it(
-    "never offers starting a draft on a form whose draft is open",
-    async () => {
-      await builderEvents(owner, "anything #qcms-fake:no-proposal");
-      expect(lastOfferedSchemas()).not.toContain("form.startDraft");
     },
     CONTAINER_BOOT_TIMEOUT_MS,
   );

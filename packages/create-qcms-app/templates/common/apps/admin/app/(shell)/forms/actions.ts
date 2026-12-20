@@ -465,31 +465,6 @@ export async function startBuildDraftAction(formId: string): Promise<StartDraftS
   return { status: "started" };
 }
 
-/** The assistant's start-draft card: the same save, held to the version the card named. */
-export async function startDraftFromVersionAction(
-  formId: string,
-  version: number,
-): Promise<StartDraftState> {
-  const session = await requireAdminSession();
-  const detail = await getForm(session, formId);
-  if (!detail.ok) return { status: "error", message: detail.message };
-  const form = detail.data;
-  if (form.draftSource === "open") {
-    return { status: "error", message: t("builder.noDraft.alreadyOpen") };
-  }
-  const newest = form.versions[0]?.version;
-  if (form.draftSource !== "seeded" || form.draft === null || newest !== version) {
-    return {
-      status: "error",
-      message: t("builder.noDraft.versionMoved", { version: newest ?? 0 }),
-    };
-  }
-  const saved = await saveDraft(session, form.formId, form.draft);
-  if (!saved.ok) return { status: "error", message: saved.message };
-  revalidatePath(`/forms/${formId}`, "layout");
-  return { status: "started" };
-}
-
 /* Re-derive the pins from the kernel's own refusal of the stored draft: the caller names no question. */
 export async function publishBlockingQuestionsAction(
   formId: string,

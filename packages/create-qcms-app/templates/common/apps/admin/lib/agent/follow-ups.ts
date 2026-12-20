@@ -12,7 +12,6 @@ export function followUps(steps: readonly AgentPlanStep[]): readonly MessageKey[
   const ran = (kinds: readonly string[]): readonly AgentPlanStep[] =>
     steps.filter((step) => kinds.includes(step.kind));
   const next: MessageKey[] = [];
-  if (ran(["form.startDraft"]).length > 0) return ["agent.followUp.makeChange"];
   const addedQuestions = ran(["question.create", "question.newVersion"]).length > 0;
   const savedDraft = ran(DRAFT_KINDS).length > 0;
   if (addedQuestions) next.push("agent.followUp.publishQuestions");

@@ -88,7 +88,6 @@ export const FAKE_SCRIPTS = [
 
   "propose-form-create",
   "propose-form-create-titled",
-  "propose-start-draft",
   "propose-link-mint",
   "propose-link-mint-batch",
   "propose-link-revoke",
@@ -1145,10 +1144,6 @@ const SINGLE_ACTIONS: Readonly<
   "propose-form-create-titled": (prompt) => ({
     kind: "form.create",
     args: { slug: newSlug(prompt), defaultLocale: "en", title: "Depot check" },
-  }),
-  "propose-start-draft": (prompt) => ({
-    kind: "form.startDraft",
-    args: { formId: factFormId(prompt), version: factVersion(prompt) },
   }),
   "propose-question-create": (prompt) => createQuestionStep(prompt),
   "propose-link-mint": (prompt) => mintStep(factFormId(prompt), 2),
