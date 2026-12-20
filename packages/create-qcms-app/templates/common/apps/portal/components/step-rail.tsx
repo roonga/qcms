@@ -123,7 +123,9 @@ function Track({
 }) {
   return (
     <span aria-hidden="true" className="flex w-7 flex-none flex-col items-center">
-      <span className={`h-2 w-0.5 flex-none ${connector(previous)}`} />
+      <span
+        className={`h-[max(0px,calc(0.75rem+0.5lh-0.875rem))] w-0.5 flex-none ${connector(previous)}`}
+      />
       <Marker step={step} position={position} />
       <span className={`w-0.5 flex-1 ${isLast ? "invisible" : connector(step)}`} />
     </span>
@@ -132,7 +134,7 @@ function Track({
 
 const ROW =
   "relative flex min-h-11 items-stretch gap-3 rounded-(--radius-control) px-3 text-sm focus-visible:outline-offset-[-2px]";
-const LABEL = "min-w-0 flex-1 py-3 [overflow-wrap:anywhere]";
+const LABEL = "min-w-0 flex-1 py-3 [overflow-wrap:break-word]";
 
 function RailItem({
   step,
@@ -190,10 +192,12 @@ function RailItem({
   return (
     <div data-rail-state={step.state} className={`${ROW} text-(--color-text-muted)`}>
       {track}
-      <span className={LABEL}>{step.label}</span>
-      {step.state === "notNeeded" ? (
-        <span className="flex-none py-3 text-xs leading-5">{t("rail.notNeeded")}</span>
-      ) : null}
+      <span className={LABEL}>
+        {step.label}
+        {step.state === "notNeeded" ? (
+          <span className="block text-xs">{t("rail.notNeeded")}</span>
+        ) : null}
+      </span>
     </div>
   );
 }
@@ -322,9 +326,14 @@ export function SideRail({
           className="flex min-h-0 w-(--qcms-rail-w) flex-1 flex-col rail-hidden:hidden"
         >
           <div className="flex flex-none items-center gap-2 border-b border-(--color-border) py-1.5 ps-5 pe-2">
-            <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
-              <span className="font-semibold text-(--color-text)">{t("rail.label")}</span>
-              <span className="text-(--color-text-muted)" data-testid="rail-count">
+            <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <span className="text-sm font-semibold whitespace-nowrap text-(--color-text)">
+                {t("rail.label")}
+              </span>
+              <span
+                className="text-xs whitespace-nowrap text-(--color-text-muted)"
+                data-testid="rail-count"
+              >
                 {t("progress.step", { current: position.current, total: position.total })}
               </span>
             </p>
@@ -385,7 +394,7 @@ export function RailFold({
             {summary}
           </span>
           {current === undefined ? null : (
-            <span className="text-sm font-semibold text-(--color-text) [overflow-wrap:anywhere]">
+            <span className="text-sm font-semibold text-(--color-text) [overflow-wrap:break-word]">
               {current.label}
             </span>
           )}
@@ -399,7 +408,7 @@ export function RailFold({
           <path d="M6 9l6 6 6-6" />
         </svg>
       </summary>
-      <nav aria-label={t("rail.label")} className="mx-auto w-full max-w-2xl px-2 pb-3">
+      <nav aria-label={t("rail.label")} className="mx-auto w-full max-w-2xl px-1 pb-3">
         <StepList
           steps={steps}
           navigation={navigation}
