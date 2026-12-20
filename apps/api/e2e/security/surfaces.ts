@@ -864,7 +864,6 @@ export const SURFACES: readonly Surface[] = [
     method: "GET",
     path: (ctx) => `/admin/forms/${ctx.formId}/responses/${ctx.sessionId}/tombstone`,
     anonymousReachable: false,
-    readControl: true,
   },
   {
     name: "GET /admin/erasures",

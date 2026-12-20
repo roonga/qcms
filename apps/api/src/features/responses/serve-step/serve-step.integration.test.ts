@@ -487,8 +487,8 @@ describe("a no-JS whole-step round, at the ledger (issue #127)", () => {
     const latest = await latestAnswers(testDb.db, sid);
     expect(latest.has(QuestionId.parse("q_accident_count"))).toBe(false);
 
-    // Nothing is erased: the re-posted answer is its own row (the no-JS path has no
-    // client-side dedupe to lean on) and the tombstone is the last row, marked.
+    // Nothing is erased: the re-posted equal answer appends no row, and the tombstone is
+    // the last row, marked.
     const ledger = (await answerLedger(testDb.db, sid)) as {
       questionId: string;
       value: unknown;
@@ -497,7 +497,6 @@ describe("a no-JS whole-step round, at the ledger (issue #127)", () => {
     expect(ledger.map((row) => [row.questionId, row.value, row.retracted])).toEqual([
       ["q_at_fault_accident", true, false],
       ["q_accident_count", 10, false],
-      ["q_at_fault_accident", true, false],
       ["q_accident_count", null, true],
     ]);
   });
