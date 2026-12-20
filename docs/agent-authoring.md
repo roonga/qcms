@@ -151,8 +151,9 @@ The header's context chip names what the assistant can see from where you are, s
 **A second screen, the one screen without a rail** (agent-builder Q13). The docked panel
 above is unchanged by it. Its entries are all behind the same flag: the New form screen offers
 "Build with the assistant" beside "Start blank", a form's own menu offers "Edit with the agent
-builder", and Form details, Rules, Preview and Versions carry a two-way switch, **Edit by hand**
-and **Agent builder**, at the end of their heading row. The builder's top bar carries the same
+builder", and Form details, Rules, Preview and Versions carry a two-way switch, **Editor**
+and **Assistant**, at the end of their heading row; the builder's page title reads "Assistant:"
+and the form's name. The builder's top bar carries the same
 switch, so the way back is the control the way in was. With the flag off every entry is absent
 and the routes answer 404.
 
@@ -228,7 +229,7 @@ conversation shows **one confirmation card** for the whole set, with Confirm and
 on a new step the proposal makes, which the preview draws in place. Asking for different wording
 replaces the whole set, and nothing reaches the library or the draft until Confirm, which writes
 them through the same `question.*` routes, one audit row each, then places each on its step as an
-ordinary edit with its own Undo. Publish, Edit by hand and Open preview ask first while questions
+ordinary edit with its own Undo. Publish and the switch to the Editor ask first while questions
 are proposed. The proposal lives in the browser tab only; a rule cannot name a proposed question
 until it is saved, and Open preview shows the stored draft.
 
