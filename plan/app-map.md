@@ -61,10 +61,15 @@ A working map of the two web apps for an agent driving them in a browser. Built 
 
 ### Operations and membership
 
+- `/operations`: the Operations area's forms table, which is the form picker; its header carries the environment menu and Exit. One form's screens are tabs under `/operations/forms/[formId]/`: `responses` (one response at `responses/[sessionId]`), `links`, `webhooks` and `availability`. `erase` is a screen of its own, reached from "More actions" on Responses, and keeps the Responses tab current.
 - `/responses`: an index of per-form links plus the "Erasure log" (`/responses/erasures`). No browsing here.
 - `/webhooks`: the global dead-letter queue ("Redeliver all") and per-form "Configure webhooks for <slug>".
-- `/workspaces`: workspace list and "Your own access" (grants such as `all.forms.editor - forms.editor - all - all`).
-- `/workspaces/[workspaceId]`: Members, Access groups ("Create an access group"), and the two-person switch "Require a second approver for production". On the dev stack the id is opaque, so take it from the list link (the e2e seed uses `org_default_workspace`, which does not exist here).
+- `/workspaces` is the Workspace area, and it shows one workspace at a time. The address redirects to the remembered workspace's Members screen and renders a list only for a caller who manages none; the top bar switcher is the only chooser, and the full list is a Site configuration screen.
+- One workspace's sections are screens of their own, in rail order: `/workspaces/[workspaceId]/members`, `/access-groups`, `/settings` (which carries the two-person switch "Require a second approver for production") and `/audit`. **There is no `/workspaces/[workspaceId]` screen.** Grant is `members?grant=1` and the new group is `access-groups?new=1`, each its own level-2 screen; "Archive workspace" is `/archive`, reached from "More actions" on Settings, and keeps the Settings row current.
+- `/workspaces/[workspaceId]/audit` carries the Access, Assistant and Requests tabs (`?tab=assistant`, `?tab=requests`). `/workspaces/[workspaceId]/assistant-actions` redirects to the Assistant tab.
+- On the dev stack the workspace id is opaque, so take it from a rail or list link (the e2e seed uses `org_default_workspace`, which does not exist here).
+- Site configuration (`/site/...`, installation administrator only): `workspaces`, `workspaces/new`, `accounts`, `accounts/new`, `accounts/[accountId]`, `administrators`, `approval-requests`, `audit` and `shared-library`.
+- `/me/access` is "Your own access": the grants the caller holds, reached from the account menu. It needs no grant and is where an account holding nothing lands.
 - `/settings`: Account, Change password, Two-factor authentication. These are three panels on one route, chosen from the rail.
 
 ## Portal (respondent) routes
