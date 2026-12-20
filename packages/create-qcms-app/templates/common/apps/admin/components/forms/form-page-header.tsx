@@ -1,13 +1,19 @@
 import type { ReactNode } from "react";
 
 import { CopyEntityId } from "@/components/copy-entity-id";
+import { FormModeSwitch } from "@/components/forms/form-mode-switch";
 import { HelpTip } from "@/components/help-tip";
 import { availabilityText } from "@/lib/forms/availability";
+import { FORM_TABS, formTabHref, type FormTab } from "@/lib/forms/form-tabs";
 import type { FormDetail } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
 import { sectionHeadingId } from "@/lib/page-headings";
 import { textOf } from "@/lib/questions/definition";
 import type { FormSection } from "@/lib/page-title";
+
+function asFormTab(section: FormSection): FormTab {
+  return (FORM_TABS as readonly string[]).includes(section) ? (section as FormTab) : "builder";
+}
 
 /** What the meta line names the form; omitted on a screen whose form read was refused. */
 export type FormHeaderSubject = Pick<FormDetail, "slug" | "status" | "releasedVersion" | "draft">;
@@ -19,6 +25,7 @@ export function FormPageHeader({
   heading,
   help,
   actions,
+  builderHref,
 }: {
   readonly formId: string;
   readonly section: FormSection;
@@ -27,6 +34,8 @@ export function FormPageHeader({
   readonly help?: ReactNode;
   /** The screen's own actions, at the row's end: one primary at most, destructive ones in a menu. */
   readonly actions?: ReactNode;
+  /** The agent builder's address, given where the caller may build this form with it. */
+  readonly builderHref?: string | undefined;
 }) {
   const title = form === undefined ? "" : textOf(form.draft?.title ?? undefined).trim();
   return (
@@ -42,7 +51,18 @@ export function FormPageHeader({
           </h1>
           {help === undefined ? null : <HelpTip>{help}</HelpTip>}
         </div>
-        {actions === undefined ? null : <div className="qcms-page-header__actions">{actions}</div>}
+        {actions === undefined && builderHref === undefined ? null : (
+          <div className="qcms-page-header__actions">
+            {builderHref === undefined ? null : (
+              <FormModeSwitch
+                current="hand"
+                handHref={formTabHref(formId, asFormTab(section))}
+                builderHref={builderHref}
+              />
+            )}
+            {actions}
+          </div>
+        )}
       </div>
       {form !== undefined && (
         <p className="qcms-form-meta text-sm text-(--color-text-muted)">

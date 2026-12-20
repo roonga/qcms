@@ -51,7 +51,7 @@ export async function releaseThroughWizard(
   await expect(result.locator(`li[data-environment="${input.environment}"]`)).toBeVisible();
 }
 
-// The wizard reports the refusal count; individual issues stay in the builder's validation work list.
+// The wizard names what blocks the draft on its first step and offers no way past it.
 export async function refuseDraftThroughWizard(
   page: Page,
   input: { readonly formId: string; readonly environment: string },
@@ -59,23 +59,12 @@ export async function refuseDraftThroughWizard(
   await openPublishWizard(page, input.formId);
 
   await chooseSource(page, "The shared draft");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
 
-  const destinations = page.getByTestId("qcms-publish-destinations");
-  await expect(destinations).toBeVisible();
-  await chooseDestination(destinations, input.environment);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-
-  await expect(page.getByTestId("qcms-publish-review")).toBeVisible();
-  await page.getByRole("button", { name: /^Publish to /u }).click();
-
-  const rejected = page.getByTestId("qcms-publish-rejected");
-  await expect(rejected).toBeVisible({ timeout: 30_000 });
-  // Keep the navigable work list outside the live region so it is not announced as one flat interruption.
-  const status = page.getByTestId("qcms-publish-status");
-  await expect(status).toHaveAttribute("aria-live", "polite");
-  await expect(status).toContainText("Nothing was published");
-  await expect(status.getByTestId("qcms-publish-rejected")).toHaveCount(0);
+  const blockers = page.getByTestId("qcms-publish-blockers");
+  await expect(blockers).toBeVisible({ timeout: 30_000 });
+  await expect(blockers.getByRole("heading")).toContainText(/issues? blocks? publishing/u);
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+  await expect(page.getByTestId("qcms-publish-destinations")).toHaveCount(0);
 }
 
 export async function publishDraftThroughWizard(

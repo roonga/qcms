@@ -4,6 +4,8 @@ import { useCallback, useState } from "react";
 
 import type { Appearance } from "@roonga/qcms-core";
 
+import { sameAppearance } from "./appearance-edit.ts";
+
 export interface SeededAppearance {
   /** What the preview renders: the stored look, or the one the drawer is holding over it. */
   readonly appearance: Appearance | null;
@@ -11,6 +13,10 @@ export interface SeededAppearance {
   readonly preview: (next: Appearance | null) => void;
   /** Called once a save has stored what the drawer was holding. */
   readonly settle: () => void;
+  /** Drops what the drawer was holding, so the stored look shows again. */
+  readonly revert: () => void;
+  /** Whether the drawer holds a look the draft has not got. */
+  readonly dirty: boolean;
 }
 
 /**
@@ -37,5 +43,16 @@ export function useSeededAppearance(stored: Appearance | null): SeededAppearance
     setHeld(false);
   }, []);
 
-  return { appearance, preview, settle };
+  const revert = useCallback(() => {
+    setHeld(false);
+    setAppearance(seeded);
+  }, [seeded]);
+
+  return {
+    appearance,
+    preview,
+    settle,
+    revert,
+    dirty: held && !sameAppearance(appearance, stored),
+  };
 }

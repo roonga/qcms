@@ -40,11 +40,13 @@ describe("the picker's limits", () => {
     expect(LOGO_MAX_LABEL).toBe(`${String(LOGO_MAX_BYTES / 1024)} KB`);
   });
 
-  it("offers only the raster types the API re-encodes", () => {
+  it("offers the raster types the API re-encodes, and SVG, which the browser draws to PNG first", () => {
     // The sniff admits WebP, but the codec refuses it, so the picker may not offer it.
-    expect(LOGO_ACCEPT.split(",")).toEqual(
-      RASTER_LOGO_CONTENT_TYPES.filter((type) => type !== "image/webp"),
-    );
+    expect(LOGO_ACCEPT.split(",")).toEqual([
+      ...RASTER_LOGO_CONTENT_TYPES.filter((type) => type !== "image/webp"),
+      "image/svg+xml",
+      ".svg",
+    ]);
   });
 
   it("names the sizes the upload route would refuse", () => {

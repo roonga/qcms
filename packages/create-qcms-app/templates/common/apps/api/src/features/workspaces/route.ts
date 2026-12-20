@@ -21,6 +21,7 @@ import {
   makeSetAppearanceLockHandler,
   makeUpdateWorkspaceThemeHandler,
   makeUploadThemeLogoHandler,
+  makeUploadWorkspaceLogoHandler,
 } from "./themes.js";
 import {
   AppearanceLockBody,
@@ -273,6 +274,26 @@ export const uploadThemeLogoRoute = createRoute({
   ...withScopes("forms:write"),
 });
 
+export const uploadWorkspaceLogoRoute = createRoute({
+  method: "post",
+  path: "/workspaces/{id}/themes/logo",
+  summary: "Store a logo for a form's own look (Edit forms)",
+  description:
+    `${themeAuthority} The same image rules as a theme's logo: sniffed, capped, decoded and ` +
+    "re-encoded as PNG, then stored immutably under its SHA-256. No theme changes; the key " +
+    "is for a draft's appearance to name.",
+  tags: themeTags,
+  request: { params: WorkspaceIdParam, body: jsonBody(ThemeLogoBody) },
+  responses: {
+    201: {
+      description: "The stored logo's key",
+      content: { "application/json": { schema: ThemeLogoResponse } },
+    },
+    ...errorResponses(400, 401, 403, 404, 409, 413, 422),
+  },
+  ...withScopes("forms:write"),
+});
+
 export const setAppearanceLockRoute = createRoute({
   method: "put",
   path: "/workspaces/{id}/appearance-lock",
@@ -360,6 +381,7 @@ export const registerWorkspaces: SliceRegistrar = (group, deps: Deps): void => {
   group.openapi(getWorkspaceThemeRoute, makeGetWorkspaceThemeHandler(deps));
   group.openapi(updateWorkspaceThemeRoute, makeUpdateWorkspaceThemeHandler(deps));
   group.openapi(deleteWorkspaceThemeRoute, makeDeleteWorkspaceThemeHandler(deps));
+  group.openapi(uploadWorkspaceLogoRoute, makeUploadWorkspaceLogoHandler(deps));
   group.openapi(uploadThemeLogoRoute, makeUploadThemeLogoHandler(deps));
   group.openapi(setAppearanceLockRoute, makeSetAppearanceLockHandler(deps));
 };

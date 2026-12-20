@@ -526,9 +526,9 @@ export const ENV_REFERENCE = [
     name: "QCMS_FLAG_THEME_DERIVE",
     process: "api",
     requirement: "optional",
-    fallback: "off",
+    fallback: "on",
     description:
-      "`on` mounts `POST /admin/workspaces/{id}/themes/derive`, the one outbound fetch to an address a user types (SEC-18): the page, up to two of its own stylesheets and one PNG or JPEG logo. Separate from `QCMS_FLAG_AGENT_AUTHORING`; `off` leaves the route 404 whatever that says, and withholds the `theme.derive` kind from the agent builder, so no card is offered for an act that has no route. It does not gate the other way into a look, a screenshot the author pastes in the appearance drawer: the browser reads its colours, nothing is uploaded, and `POST /admin/workspaces/{id}/themes/palette` turns the colours they chose into readable palettes with no outbound request of any kind.",
+      "`on`, the default, mounts `POST /admin/workspaces/{id}/themes/derive`, the one outbound fetch to an address a user types (SEC-18): the page, up to two of its own stylesheets and one PNG or JPEG logo. Set `off` for a deployment that wants no such fetch. Separate from `QCMS_FLAG_AGENT_AUTHORING`; `off` leaves the route 404 whatever that says, and withholds the `theme.derive` kind from the agent builder, so no card is offered for an act that has no route. It does not gate the other way into a look, a screenshot the author pastes in the appearance drawer: the browser reads its colours, nothing is uploaded, and `POST /admin/workspaces/{id}/themes/palette` turns the colours they chose into readable palettes with no outbound request of any kind.",
   },
   {
     name: "QCMS_THEME_DERIVE_ALLOWED_HOSTS",
@@ -860,9 +860,9 @@ export const ENV_REFERENCE = [
     name: "QCMS_FLAG_THEME_DERIVE",
     process: "admin",
     requirement: "optional",
-    fallback: "off",
+    fallback: "on",
     description:
-      "Match the API's `QCMS_FLAG_THEME_DERIVE`. Only `on` offers the appearance drawer's \"From your website\" row; anything else leaves it out, because the derive route that row calls is unmounted. The allowlist, proxy and rate limits stay API-only.",
+      "Match the API's `QCMS_FLAG_THEME_DERIVE`. Only `off` leaves out the appearance drawer's \"From your website\" row, because the derive route that row calls is then unmounted. The allowlist, proxy and rate limits stay API-only.",
   },
   {
     name: "QCMS_API_BASE_URL",

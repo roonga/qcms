@@ -62,7 +62,7 @@ test("abandoning the New form builder before Confirm leaves no form", async ({ p
   await expect(card(page)).toBeVisible({ timeout: 30_000 });
   await Promise.all([
     page.waitForURL(/\/forms\/new$/u),
-    page.getByRole("link", { name: t("shell.mode.builder.exit") }).click(),
+    page.getByRole("link", { name: t("forms.mode.hand") }).click(),
   ]);
 
   const gone = await page.request.get(`/forms/${formIdFor(word)}/build`);
@@ -143,7 +143,7 @@ test("creates through the card, edits with no card, undoes twice and reviews the
   ]);
 });
 
-test("Open preview renders a draft whose pins name unpublished question versions", async ({
+test("the preview page renders a draft whose pins name unpublished question versions", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -155,14 +155,11 @@ test("Open preview renders a draft whose pins name unpublished question versions
   await expect(page.getByTestId("qcms-builder-preview-issues")).toHaveCount(0);
   await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 60_000 });
 
-  await Promise.all([
-    page.waitForURL(new RegExp(`/forms/${PINS_FORM_ID}/preview$`, "u")),
-    page.getByRole("link", { name: "Open preview" }).click(),
-  ]);
+  await page.goto(`/forms/${PINS_FORM_ID}/preview`);
   await waitForHydration(page);
   await expect(page.getByTestId("qcms-preview-rejected")).toHaveCount(0);
   await expect(
-    page.getByTestId("qcms-preview-step"),
+    page.getByTestId("qcms-builder-preview-step"),
     "the draft renders there as it does in the pane",
   ).toBeVisible({ timeout: 60_000 });
 });

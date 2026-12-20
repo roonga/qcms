@@ -7,7 +7,7 @@ import { heldStorageKey, serializeHeld, type HeldState } from "@/lib/agent/held-
 import { currentHeld, publishHeld } from "@/lib/agent/held-store";
 import type { DraftForm } from "@/lib/forms/types";
 
-import { HeldList, HeldProvider, SaveBar, useHeldController } from "./builder-held";
+import { HeldProposalCard, HeldProvider, useHeldController } from "./builder-held";
 
 const push = vi.fn();
 
@@ -71,9 +71,8 @@ function renderHeld(card?: (proposed: unknown) => Promise<HeldCardState>) {
       onShowAssistant={() => undefined}
     >
       <ol>
-        <HeldList />
+        <HeldProposalCard draft={DRAFT} />
       </ol>
-      <SaveBar />
       <Publish />
     </HeldProvider>,
   );
@@ -93,38 +92,74 @@ afterEach(() => {
   publishHeld(undefined);
 });
 
-describe("the save bar", () => {
-  it("restores a held proposal from tab storage, read once on first mount, and offers Save", () => {
+describe("the held proposal's card", () => {
+  it("restores a held proposal from tab storage, read once on first mount, as one card", () => {
     window.sessionStorage.setItem(
       heldStorageKey("usr_a", "frm_a"),
       serializeHeld(held(2), "usr_a"),
     );
     renderHeld(() => Promise.resolve({ status: "error", code: "X", message: "no" }));
-    const bar = screen.getByTestId("qcms-builder-savebar");
-    expect(bar.textContent).toContain("2 proposed questions are not in the question library yet.");
+    const card = screen.getByTestId("qcms-builder-held");
     expect(
-      disabled(within(bar).getByRole("button", { name: "Save 2 questions to the library" })),
-    ).toBe(false);
+      within(card).getByRole("heading", {
+        name: "Add 2 questions to the question library and place them in step A",
+      }).isConnected,
+    ).toBe(true);
+    expect(disabled(within(card).getByRole("button", { name: "Confirm" }))).toBe(false);
     expect(screen.getAllByTestId("qcms-builder-held-row")).toHaveLength(2);
+  });
+
+  it("names a draft rewrite by what it changes: made optional, else a changed question", () => {
+    const rewrite = (n: number, label: string) => ({
+      n,
+      kind: "question.saveDraft" as const,
+      args: {
+        questionId: `q_${String(n)}`,
+        version: 1,
+        definition: { questionId: `q_${String(n)}`, type: "date", label: { en: label } },
+      },
+    });
+    act(() => {
+      publishHeld({
+        formId: "frm_a",
+        proposal: {
+          holdId: "hld_abcdefgh",
+          token: "body.mac",
+          steps: [rewrite(0, "Date of birth"), rewrite(1, "Email")],
+        },
+        targets: [
+          { n: 0, kind: "question.saveDraft", questionId: "q_0", version: 1, change: "optional" },
+          { n: 1, kind: "question.saveDraft", questionId: "q_1", version: 1 },
+        ],
+      });
+    });
+    renderHeld();
+    const [first, second] = screen.getAllByTestId("qcms-builder-held-row");
+    expect(first?.textContent).toContain("Made optional");
+    expect(first?.textContent).not.toContain("Changed");
+    expect(second?.textContent).toContain("Changed question");
   });
 
   it("shows nothing while nothing is proposed", () => {
     renderHeld();
-    expect(screen.queryByTestId("qcms-builder-savebar")).toBeNull();
     expect(screen.queryByTestId("qcms-builder-held")).toBeNull();
   });
 
-  it("turns Save off while a question's step is gone, and Discard takes that one away", async () => {
+  it("turns Confirm off while a question's step is gone, and Discard takes that one away", async () => {
     act(() => {
       publishHeld(held(3));
     });
     renderHeld(() => Promise.resolve({ status: "error", code: "X", message: "no" }));
-    const bar = screen.getByTestId("qcms-builder-savebar");
-    expect(disabled(within(bar).getByRole("button", { name: /^Save 3 questions/u }))).toBe(true);
+    const card = screen.getByTestId("qcms-builder-held");
+    expect(disabled(within(card).getByRole("button", { name: "Confirm" }))).toBe(true);
     expect(screen.getByText("Its step is gone").isConnected).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Discard, Discard Q 2" }));
     expect(currentHeld()?.proposal.steps.map((step) => step.n)).toEqual([0, 1]);
-    expect(disabled(within(bar).getByRole("button", { name: /^Save 2 questions/u }))).toBe(false);
+    expect(
+      disabled(
+        within(screen.getByTestId("qcms-builder-held")).getByRole("button", { name: "Confirm" }),
+      ),
+    ).toBe(false);
   });
 
   it("marks the hold refused when the API refuses its token, leaving Discard all", async () => {
@@ -134,10 +169,9 @@ describe("the save bar", () => {
     renderHeld(() =>
       Promise.resolve({ status: "error", code: "AGENT_HOLD_EXPIRED", message: "expired" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Save 1 question to the library" }));
-    const bar = await screen.findByText(/can no longer be saved/u);
-    expect(bar.isConnected).toBe(true);
-    expect(screen.queryByRole("button", { name: /^Save/u })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect((await screen.findByText(/can no longer be saved/u)).isConnected).toBe(true);
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Discard all" }));
     expect(currentHeld()).toBeUndefined();
   });
@@ -149,9 +183,19 @@ describe("the save bar", () => {
     renderHeld(() =>
       Promise.resolve({ status: "error", code: "HELD_PROPOSAL_REFUSED", message: "id taken" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Save 1 question to the library" }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect((await screen.findByRole("alert")).textContent).toContain("id taken");
     expect(currentHeld()?.refused).toBeUndefined();
+  });
+
+  it("discards the whole proposal on Cancel", async () => {
+    act(() => {
+      publishHeld(held(2));
+    });
+    renderHeld(() => Promise.resolve({ status: "error", code: "X", message: "no" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(currentHeld()).toBeUndefined();
+    expect(screen.queryByTestId("qcms-builder-held")).toBeNull();
   });
 });
 
@@ -188,7 +232,7 @@ describe("the publish question", () => {
     await userEvent.click(link);
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog.textContent).toContain("Leave with proposed questions?");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Keep for later" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep in this tab" }));
     expect(push).toHaveBeenCalledWith("/forms/frm_a");
     expect(currentHeld()?.proposal.steps).toHaveLength(1);
     link.remove();

@@ -1,7 +1,7 @@
 import type { A2UIStepDocument } from "@roonga/qcms-ui";
 import { describe, expect, it } from "vitest";
 
-import { documentTitle, stepHeading, stepTitle } from "./page-title";
+import { brandText, documentTitle, stepHeading, stepTitle } from "./page-title";
 
 function doc(children: readonly unknown[]): A2UIStepDocument {
   return { stepId: "stp_1", root: { type: "Column", children } } as unknown as A2UIStepDocument;
@@ -10,7 +10,7 @@ function doc(children: readonly unknown[]): A2UIStepDocument {
 const h = (as: string, text: string) => ({ type: "Text", props: { as }, children: text });
 
 describe("stepHeading", () => {
-  it("reads the step's h2 past the form title's h1 on the first step", () => {
+  it("reads the step's h2 past an h1 a retained generation put above it", () => {
     expect(stepHeading(doc([h("h1", "Motor quote"), h("h2", "About you")]))).toBe("About you");
   });
 
@@ -39,6 +39,17 @@ describe("titles", () => {
     expect(documentTitle(title, "Northfield Clinic")).toBe(
       "About you - Step 1 of 3 - Northfield Clinic",
     );
+  });
+
+  it("ends the title with what the header names, the form name included", () => {
+    expect(brandText("Northfield Clinic", "Vehicle insurance quote", "Questionnaire")).toBe(
+      "Northfield Clinic - Vehicle insurance quote",
+    );
+    expect(brandText(undefined, "Vehicle insurance quote", "Questionnaire")).toBe(
+      "Vehicle insurance quote",
+    );
+    expect(brandText("Acme Insurance", undefined, "Questionnaire")).toBe("Acme Insurance");
+    expect(brandText(undefined, undefined, "Questionnaire")).toBe("Questionnaire");
   });
 
   it("names a paginated view's instance and stands without a heading", () => {

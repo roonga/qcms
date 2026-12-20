@@ -19,6 +19,7 @@ import {
   createWorkspaceThemeAction,
   deriveWorkspaceThemeAction,
   themePaletteAction,
+  uploadFormLogoAction,
   heldCardAction,
   previewDraftAction,
   readStoredDraftAction,
@@ -97,6 +98,7 @@ export default async function FormBuildPage({
         saveAppearance: saveAppearanceAction.bind(null, form.formId),
         deriveTheme: deriveWorkspaceThemeAction.bind(null, form.workspaceId),
         themePalette: themePaletteAction.bind(null, form.workspaceId),
+        uploadLogo: uploadFormLogoAction.bind(null, form.workspaceId),
         createTheme: createWorkspaceThemeAction.bind(null, form.workspaceId),
       }}
       {...(form.draftSource === "open"

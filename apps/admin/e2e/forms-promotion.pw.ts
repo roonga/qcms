@@ -131,7 +131,7 @@ test("publishes a draft, verifies it in test, then promotes the same version to 
   await page.goto(`/forms/${formId}/preview`);
   await expect(page.getByTestId("qcms-preview-banner")).toHaveText(t("forms.preview.banner"));
   await expect(
-    page.getByTestId("qcms-draft-preview").getByText(draftLabel("singleChoice")),
+    page.getByTestId("qcms-preview-surface").getByText(draftLabel("singleChoice")),
   ).toBeVisible();
 
   await page.goto(`/forms/${formId}`);

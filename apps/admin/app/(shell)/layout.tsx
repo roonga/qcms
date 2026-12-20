@@ -109,6 +109,12 @@ export default async function ShellLayout({
                     <AccountMenu email={session.email} name={session.name} />
                   </>
                 }
+                builderTrailing={
+                  <>
+                    <ThemeToggle appearance={appearance} secureCookies={secureCookies()} />
+                    <AccountMenu email={session.email} name={session.name} />
+                  </>
+                }
               />
             </div>
           </header>

@@ -96,6 +96,16 @@ export const SessionStatusResponse = z
       description:
         "The appearance frozen with the pinned version, or null; its logo is null once that logo is taken down. Read without serving a step.",
     }),
+    formTitle: z
+      .string()
+      .nullable()
+      .openapi({
+        description:
+          "The form's own name as the pinned version froze it, resolved in that version's " +
+          "default locale, or null where the version cannot be read. The respondent page " +
+          "names the form in its header, and no compiled step carries the title.",
+        example: "Vehicle insurance quote",
+      }),
   })
   .openapi("SessionStatusResponse");
 export type SessionStatusResponse = z.infer<typeof SessionStatusResponse>;

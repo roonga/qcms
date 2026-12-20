@@ -269,3 +269,50 @@ describe("what a safe, editable step does", () => {
     );
   });
 });
+
+function create(questionId: string, label: string): AgentPlanStep {
+  return {
+    kind: "question.create",
+    screen: "/questions",
+    args: {
+      slug: questionId.slice(2),
+      definition: {
+        questionId,
+        type: "shortText",
+        label: { en: label },
+        required: true,
+        validation: [{ rule: "maxLength", value: 80, message: { en: "Keep it under 80" } }],
+      },
+    },
+    environment: "test",
+    handOff: false,
+    local: false,
+    card: {
+      titleKey: "agent.card.question.create.title",
+      consequenceKeys: ["agent.card.question.create.consequence"],
+    },
+    resultAllowlist: ["questionId", "version"],
+  };
+}
+
+describe("a create plan's new questions on the card", () => {
+  const plan = proposal([
+    create("q_first", "First name"),
+    create("q_last", "Last name"),
+    create("q_dob", "Date of birth"),
+    SAVE_DRAFT,
+  ]);
+
+  it("are one row that counts and names them, leaving their limits to the review dialog", () => {
+    const container = renderPlan(plan, initialCard(plan));
+    const [run] = rows(container);
+    expect(run?.getAttribute("data-run")).toBe("true");
+    expect(run?.querySelector(".qcms-acard__what")?.textContent).toContain(
+      t("agent.card.question.createMany.title", { count: 3 }),
+    );
+    expect(
+      [...(run?.querySelectorAll(".qcms-acard__run > li") ?? [])].map((li) => li.textContent),
+    ).toEqual(["First name", "Last name", "Date of birth"]);
+    expect(container.textContent).not.toContain("Keep it under 80");
+  });
+});

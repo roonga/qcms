@@ -5,7 +5,7 @@ import { parseFormDefinition, type FormDefinition } from "@roonga/qcms-core";
 
 import type { HeldGrant } from "../membership/policy.js";
 import { createNullLogger } from "../../logger.js";
-import { ACTION_KIND_NAMES, BUILDER_ACTION_KINDS, actionKind } from "./actions/registry.js";
+import { ACTION_KIND_NAMES } from "./actions/registry.js";
 import { aiSdkDraftAssistant } from "./assistant.js";
 import {
   BUILDER_SCREEN,
@@ -23,7 +23,6 @@ import {
   AGENT_BUILDER_TOOL_NAMES,
   AGENT_TOOL_NAMES,
   BUILDER_EDIT_TOOLS,
-  BUILDER_READ_TOOLS,
   TOOLS,
   type AgentToolName,
 } from "./tools/registry.js";
@@ -32,6 +31,13 @@ import type { AgentContext, AssistEvent, AssistTurn, BuilderPort } from "./types
 const APP_KEY = "test-app-key-test-app-key-test-ap";
 const ISSUED = new Date("2026-07-20T00:00:00.000Z");
 const FORM_ID = "frm_builder";
+const LIBRARY_AND_THEME_KINDS = [
+  "question.create",
+  "question.saveDraft",
+  "question.newVersion",
+  "theme.derive",
+  "theme.save",
+] as const;
 const WORKSPACE_ID = "org_builder";
 
 function draft(): FormDefinition {
@@ -103,7 +109,7 @@ function builderTurn(args: {
       targets: [],
     }),
   };
-  const offered = BUILDER_ACTION_KINDS.map((kind) => ({ kind, environments: ["test"] }));
+  const offered = LIBRARY_AND_THEME_KINDS.map((kind) => ({ kind, environments: ["test"] }));
   const tools: AgentToolName[] = [
     ...(args.tools ?? [
       "search_question_library",
@@ -332,9 +338,6 @@ const OWNER: HeldGrant = {
   environments: ["test", "prod"],
 };
 
-/** A publish, a release, a link or a webhook, by the kind's own name or by the route it runs. */
-const FORBIDDEN_ACT = /publish|release|link|webhook/u;
-
 describe("the theme acts reach the builder as a Confirm card", () => {
   it("proposes theme.derive with a card that asks the person for the address", async () => {
     const events = await run(
@@ -374,15 +377,25 @@ describe("the builder's key set (Q16)", () => {
     enabledFlags: ["themeDerive"],
   }).map((entry) => entry.kind);
 
-  it("pins the kinds, tools and edit ops the builder may offer", () => {
-    expect(offered).toEqual([
-      "question.create",
-      "question.saveDraft",
-      "question.newVersion",
-      "theme.derive",
-      "theme.save",
-    ]);
-    expect([...BUILDER_ACTION_KINDS]).toEqual(offered);
+  it("offers what Form details offers, less the whole-draft save, with the theme acts", () => {
+    const onForm = offeredActionKinds({
+      memberRole: "forms.owner",
+      grants: [OWNER],
+      environments: ["test", "prod"],
+      current: "test",
+      screen: "/forms/[formId]",
+      enabledFlags: ["themeDerive"],
+    }).map((entry) => entry.kind);
+    expect(offered).toEqual(
+      [
+        ...onForm.filter((kind) => kind !== "form.saveDraft" && kind !== "apply-draft"),
+        "theme.derive",
+        "theme.save",
+      ].sort((left, right) => ACTION_KIND_NAMES.indexOf(left) - ACTION_KIND_NAMES.indexOf(right)),
+    );
+    for (const kind of ["form.publish", "question.publish", "link.mint", "form.release"]) {
+      expect(offered).toContain(kind);
+    }
     expect([...AGENT_BUILDER_TOOL_NAMES]).toEqual([
       "edit_question",
       "edit_step",
@@ -400,28 +413,7 @@ describe("the builder's key set (Q16)", () => {
     ]);
   });
 
-  it("holds no publish, release, link or webhook kind, by name or by route", () => {
-    for (const kind of offered) {
-      const def = actionKind(kind);
-      expect(kind).not.toMatch(FORBIDDEN_ACT);
-      expect(def?.route?.path ?? "", kind).not.toMatch(FORBIDDEN_ACT);
-    }
-    // A guard on the guard: the same owner off the builder is offered all four sorts.
-    const elsewhere = offeredActionKinds({
-      memberRole: "forms.owner",
-      grants: [OWNER],
-      environments: ["test", "prod"],
-      current: "test",
-      screen: "/forms/[formId]",
-    }).map((entry) => entry.kind);
-    expect(elsewhere.filter((kind) => FORBIDDEN_ACT.test(kind)).length).toBeGreaterThan(3);
-    expect(ACTION_KIND_NAMES.length).toBeGreaterThan(offered.length);
-  });
-
-  it("reads no response, link, webhook, release or erasure", () => {
-    expect(
-      BUILDER_READ_TOOLS.filter((name) => /response|link|webhook|release|erasure|dead/u.test(name)),
-    ).toEqual([]);
+  it("lists every builder tool among the assistant's tools", () => {
     for (const name of AGENT_BUILDER_TOOL_NAMES) expect(AGENT_TOOL_NAMES).toContain(name);
   });
 

@@ -77,6 +77,8 @@ export interface StepResponse {
   readonly today: string;
   readonly values: ApiHeldValues;
   readonly a2uiSpecVersion: string;
+  /** Names the golden generation the pinned version's documents were compiled under. */
+  readonly compilerVersion: string;
   readonly flowState: ApiFlowState;
   readonly rosters: readonly ApiGroupRoster[];
   readonly view: ApiStepView;
@@ -309,6 +311,8 @@ export interface SessionStatus {
   readonly formOpen: boolean;
   /** The pinned version's appearance, or null; parsed by `form-appearance.ts`. */
   readonly appearance: unknown;
+  /** The pinned version's own name, or null where the API could not read the version. */
+  readonly formTitle: string | null;
 }
 
 /** Reads the session without serving a step, so it never evaluates the flow or mints a roster. */

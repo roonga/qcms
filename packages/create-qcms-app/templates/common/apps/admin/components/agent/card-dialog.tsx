@@ -118,7 +118,7 @@ export function AgentCardDialog(props: AgentCardDialogProps): React.ReactElement
                   earlier={steps.slice(0, index)}
                   idBase={props.idBase}
                   onDismissReveal={props.onDismissReveal}
-                  full={!wizard}
+                  full={!wizard || settling}
                 />
               ))}
             </ol>

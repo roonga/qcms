@@ -15,10 +15,10 @@ export interface StepArgumentLine {
 
   readonly mono: boolean;
 
-  /** The id this line replaced with a title, kept for support behind a disclosure. */
+  /** The id this line replaced with a title, kept for support on the step's ids line. */
   readonly id: string | undefined;
 
-  /** An id nothing here can name: the disclosure carries it and the card's body says nothing. */
+  /** An id nothing here can name: the ids line carries it and the card's body says nothing. */
   readonly idOnly: boolean;
 
   readonly fromStep: number | undefined;
@@ -147,8 +147,8 @@ const NAMED_ID_ARGUMENTS: ReadonlySet<string> = new Set([
 
 /**
  * Arguments that ARE an identifier rather than one standing in for a title. The step's own
- * title names the subject in the person's words, so these belong behind the disclosure with
- * the branded ids rather than in the open beside them.
+ * title names the subject in the person's words, so these belong on the ids line with the
+ * branded ids rather than in the open beside them.
  */
 const IDENTIFIER_ARGUMENTS: ReadonlySet<string> = new Set(["slug"]);
 

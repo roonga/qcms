@@ -70,9 +70,9 @@ const StepReferences = z.array(NamedStepReferenceSchema).meta({
 });
 
 const PLACEMENT_TEXT =
-  "Where the question goes in the builder's preview before it is saved: the stepId (and " +
-  "position) for question.create, { repin: true } for question.newVersion, nothing for " +
-  "question.saveDraft.";
+  "Where the question goes on the form once its card is confirmed: for question.create the " +
+  "stepId (and position) of a step the draft has, or a newStep (stepId, title, position) to " +
+  "make for it; { repin: true } for question.newVersion; nothing for question.saveDraft.";
 
 function stepMember(entry: OfferedActionKind, placements: boolean): z.ZodType | undefined {
   const def = actionKind(entry.kind);
@@ -126,11 +126,12 @@ export function proposePlanSchema(
       .boolean()
       .optional()
       .describe(
-        "True only where a second card has to follow this one, which is the case you say " +
-          "one sentence about before this one goes up. The screen gives you a turn as soon " +
-          "as every step here has run, so you put that next card up yourself and the person " +
-          "does not have to ask again. Leave it out otherwise: a card they did not ask for " +
-          "is never promised and never put up.",
+        "True only where something they asked for has to follow this card: a second card, " +
+          "or an answer that needs what this card does, such as the address of a form it " +
+          "puts live. Say one sentence about it before this one goes up. The screen gives " +
+          "you a turn as soon as every step here has run, so you put that next card up or " +
+          "give that answer yourself and the person does not have to ask again. Leave it " +
+          "out otherwise: a card they did not ask for is never promised and never put up.",
       ),
     title: z
       .string()

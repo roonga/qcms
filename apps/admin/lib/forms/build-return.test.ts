@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  builderExitHref,
   builderPublishHref,
+  editByHandHref,
   publishReturnHref,
   rememberedBuilderReturn,
 } from "./build-return.ts";
@@ -54,28 +54,35 @@ describe("the publish wizard's returnTo", () => {
   });
 });
 
-describe("the builder's Exit", () => {
+describe("Edit by hand from the builder", () => {
   it("returns a new form to the New form screen", () => {
-    expect(builderExitHref(null, "/forms")).toBe("/forms/new");
-    expect(builderExitHref(null, null)).toBe("/forms/new");
+    expect(editByHandHref(null, "/forms")).toBe("/forms/new");
+    expect(editByHandHref(null, null)).toBe("/forms/new");
   });
 
-  it("returns to the entry point this tab recorded", () => {
-    expect(builderExitHref(FORM, "/forms")).toBe("/forms");
-    expect(builderExitHref(FORM, "/forms?status=open")).toBe("/forms?status=open");
-    expect(builderExitHref(FORM, FORM_PAGE)).toBe(FORM_PAGE);
-    expect(builderExitHref(FORM, "/forms/new")).toBe("/forms/new");
+  it.each([
+    ["Form details", FORM_PAGE],
+    ["Rules", "/forms/frm_alpha/rules"],
+    ["Preview", "/forms/frm_alpha/preview"],
+    ["Versions", "/forms/frm_alpha/versions"],
+    ["Versions with a query", "/forms/frm_alpha/versions?v=2"],
+  ])("returns to %s when the tab came from there", (_name, cameFrom) => {
+    expect(editByHandHref(FORM, cameFrom)).toBe(cameFrom);
   });
 
   it.each([
     ["nothing recorded", null],
+    ["the forms list", "/forms"],
+    ["the New form screen", "/forms/new"],
     ["another form", "/forms/frm_beta"],
+    ["another form's Rules", "/forms/frm_beta/rules"],
+    ["the publish wizard", "/forms/frm_alpha/publish"],
     ["an unrelated screen", "/questions"],
-    ["another origin", "https://evil.example/forms"],
-    ["a protocol-relative address", "//evil.example/forms"],
+    ["another origin", "https://evil.example/forms/frm_alpha"],
+    ["a protocol-relative address", "//evil.example/forms/frm_alpha"],
     ["a relative address", "forms"],
-  ])("falls back to the form page from %s", (_name, cameFrom) => {
-    expect(builderExitHref(FORM, cameFrom)).toBe(FORM_PAGE);
+  ])("lands on Form details from %s", (_name, cameFrom) => {
+    expect(editByHandHref(FORM, cameFrom)).toBe(FORM_PAGE);
   });
 
   it("never records a build route as an entry point", () => {

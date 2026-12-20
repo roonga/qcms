@@ -2,6 +2,7 @@
 
 import { useCallback, useId, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
 
+import { FieldHelp } from "@/components/help-tip";
 import { Alert } from "@/components/kit";
 import {
   IMAGE_MAX_BYTES,
@@ -30,6 +31,8 @@ export interface AppearanceImageProps {
   readonly locked: boolean;
   readonly describedBy: string | undefined;
   readonly busy: boolean;
+  /** With no address row before it, the screenshot is the section's one way in and reads as such. */
+  readonly alone: boolean;
   /** The palette the browser read, which the drawer turns into a look through the API. */
   readonly onPalette: (palette: ImagePalette) => void;
 }
@@ -43,6 +46,7 @@ export function AppearanceImage({
   locked,
   describedBy,
   busy,
+  alone,
   onPalette,
 }: AppearanceImageProps): ReactNode {
   const hintId = useId();
@@ -71,6 +75,7 @@ export function AppearanceImage({
   );
 
   const megabytes = Math.round(IMAGE_MAX_BYTES / (1024 * 1024));
+  const heading = t(alone ? "appearance.image.alone" : "appearance.image.heading");
   return (
     /* The group holds focus so Ctrl+V lands here, and the button is the labelled control:
        the file input stays out of the tab order and out of the accessibility tree. */
@@ -80,7 +85,7 @@ export function AppearanceImage({
       data-over={over ? "" : undefined}
       role="group"
       tabIndex={0}
-      aria-label={t("appearance.image.heading")}
+      aria-label={heading}
       aria-describedby={[hintId, describedBy].filter((id) => id !== undefined).join(" ")}
       onPaste={(event: ClipboardEvent<HTMLElement>) => {
         const file = imageIn(event.clipboardData.files);
@@ -101,10 +106,13 @@ export function AppearanceImage({
         read(imageIn(event.dataTransfer.files));
       }}
     >
-      <span className="qcms-adrawer__label">{t("appearance.image.heading")}</span>
-      <p className="qcms-adrawer__hint" id={hintId}>
-        {t("appearance.image.hint", { size: megabytes })}
-      </p>
+      <FieldHelp
+        help={t("appearance.image.hint", { size: megabytes })}
+        label={heading}
+        helpId={hintId}
+      >
+        <span className="qcms-adrawer__sublabel">{heading}</span>
+      </FieldHelp>
       <input
         ref={field}
         type="file"
@@ -119,19 +127,21 @@ export function AppearanceImage({
           event.target.value = "";
         }}
       />
-      <button
-        type="button"
-        className="qcms-adrawer__derive"
-        data-testid="qcms-appearance-image-choose"
-        disabled={locked || busy || reading}
-        {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
-        onClick={() => {
-          field.current?.click();
-        }}
-      >
-        {t(reading ? "appearance.image.reading" : "appearance.image.choose")}
-      </button>
-      <p className="qcms-adrawer__hint">{t("appearance.image.kept")}</p>
+      <div className="qcms-aderive__pick">
+        <button
+          type="button"
+          className="qcms-adrawer__derive"
+          data-testid="qcms-appearance-image-choose"
+          disabled={locked || busy || reading}
+          {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
+          onClick={() => {
+            field.current?.click();
+          }}
+        >
+          {t(reading ? "appearance.image.reading" : "appearance.image.choose")}
+        </button>
+        <span className="qcms-adrawer__hint">{t("appearance.image.also")}</span>
+      </div>
       {refusal !== undefined && (
         <div data-testid="qcms-appearance-image-error">
           <Alert variant="error">{t(REFUSALS[refusal])}</Alert>

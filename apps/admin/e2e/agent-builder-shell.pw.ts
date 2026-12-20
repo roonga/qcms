@@ -43,8 +43,8 @@ async function expectBuilderMode(page: Page, subject: string): Promise<void> {
   await expect(page.getByTestId("qcms-assistant-panel")).toHaveCount(0);
   await expect(page.getByTestId("qcms-environment-switcher")).toHaveCount(0);
   await expect(page.getByTestId("qcms-workspace-switcher")).toHaveCount(0);
-  await expect(page.getByTestId("appearance-menu")).toHaveCount(0);
-  await expect(page.getByTestId("account-menu")).toHaveCount(0);
+  await expect(page.getByTestId("appearance-menu")).toHaveCount(1);
+  await expect(page.getByTestId("account-menu")).toHaveCount(1);
 }
 
 function buildPath(id: string): string {
@@ -116,7 +116,7 @@ async function fillTranscript(page: Page): Promise<void> {
 }
 
 function exit(page: Page) {
-  return page.getByRole("link", { name: t("shell.mode.builder.exit") });
+  return page.getByRole("link", { name: t("forms.mode.hand") });
 }
 
 test.beforeAll(async () => {
@@ -124,7 +124,7 @@ test.beforeAll(async () => {
   await createTestAdmin(VIEWER, { grants: ["forms.viewer"], owner: false });
 });
 
-test("enters from the New form screen, and Exit returns to it", async ({ page }) => {
+test("enters from the New form screen, and Editor returns to it", async ({ page }) => {
   test.setTimeout(300_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -137,8 +137,9 @@ test("enters from the New form screen, and Exit returns to it", async ({ page })
   ]);
   await waitForHydration(page);
   await expectBuilderMode(page, "New form");
-  await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Open preview" })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: t("forms.versions.publishEntry") }),
+  ).toHaveAttribute("aria-disabled", "true");
   await axeClean(page, "/forms/new/build");
 
   await Promise.all([page.waitForURL(/\/forms\/new$/u), exit(page).click()]);
@@ -146,9 +147,7 @@ test("enters from the New form screen, and Exit returns to it", async ({ page })
   await expect(page.getByTestId("account-menu")).toBeVisible();
 });
 
-test("enters from a form's menu, Exit returns to the list, and Edit by hand opens the form", async ({
-  page,
-}) => {
+test("enters from a form's menu, and Editor opens Form details", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -165,22 +164,15 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   await expectBuilderMode(page, TITLE);
   await expect(page.getByRole("region", { name: "Assistant" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Preview" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Publish" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: t("forms.versions.publishEntry") })).toHaveAttribute(
     "href",
     `/forms/${formId}/publish?returnTo=${encodeURIComponent(buildPath(formId))}`,
   );
-  await expect(page.getByRole("link", { name: "Open preview" })).toHaveAttribute(
-    "href",
-    `/forms/${formId}/preview`,
+  await expect(exit(page)).not.toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: t("forms.mode.builder") })).toHaveAttribute(
+    "aria-current",
+    "page",
   );
-  const fill = (name: string) =>
-    page
-      .getByRole("link", { name, exact: true })
-      .evaluate((node) => getComputedStyle(node).backgroundColor);
-  const primary = await fill("Publish");
-  expect(await fill("Edit by hand"), "Edit by hand is secondary").not.toBe(primary);
-  expect(await fill("Open preview"), "Open preview is secondary").not.toBe(primary);
-  expect(await fill("Edit by hand")).toBe(await fill("Open preview"));
   await axeClean(page, `/forms/${formId}/build`);
 
   const mark = page.locator("#qcms-builder-assistant-heading > svg");
@@ -188,6 +180,9 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   const markSize = await mark.evaluate((node) => Math.round(node.getBoundingClientRect().width));
   expect(markSize, "the mark names the pane in place of a title word, at 24px").toBe(24);
 
+  // The open appearance column holds the preview at 800px, which would cap the pane below 560px.
+  await page.getByTestId("qcms-rail-toggle").click();
+  await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
   const paneWidth = () =>
     page
       .getByRole("region", { name: "Assistant" })
@@ -196,15 +191,15 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
 
   const edge = page.getByRole("separator", { name: "Resize assistant panel" });
   await edge.focus();
-  await edge.press("ArrowRight");
-  expect(await paneWidth(), "an arrow key moves the pane one step wider").toBe(416);
+  await edge.press("ArrowLeft");
+  expect(await paneWidth(), "an arrow toward the preview moves the pane one step wider").toBe(416);
   await edge.press("End");
   expect(await paneWidth(), "End reaches the clamp's maximum").toBe(560);
-  await edge.press("ArrowRight");
+  await edge.press("ArrowLeft");
   expect(await paneWidth(), "the clamp holds at the maximum").toBe(560);
   await edge.press("Home");
   expect(await paneWidth(), "Home reaches the clamp's minimum").toBe(320);
-  await edge.press("ArrowLeft");
+  await edge.press("ArrowRight");
   expect(await paneWidth(), "the clamp holds at the minimum").toBe(320);
 
   const box = await edge.boundingBox();
@@ -213,7 +208,7 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   const midX = box.x + box.width / 2;
   await page.mouse.move(midX, midY);
   await page.mouse.down();
-  await page.mouse.move(midX + 96, midY, { steps: 8 });
+  await page.mouse.move(midX - 96, midY, { steps: 8 });
   await page.mouse.up();
   expect(await paneWidth(), "a drag toward the preview widens the pane by what moved").toBe(416);
   const spill = await page.evaluate(
@@ -251,14 +246,9 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menuitemradio")).toHaveCount(0);
 
-  await Promise.all([page.waitForURL(/\/forms\?q=/u), exit(page).click()]);
-
-  await page.goto(`/forms/${formId}/build`);
-  await waitForHydration(page);
-  await Promise.all([
-    page.waitForURL(new RegExp(`/forms/${formId}$`, "u")),
-    page.getByRole("link", { name: "Edit by hand" }).click(),
-  ]);
+  // The sidebar setting is the app's, so the column this test closed is the rail the Editor opens on.
+  await page.getByTestId("qcms-appearance-rail-expand").click();
+  await Promise.all([page.waitForURL(new RegExp(`/forms/${formId}$`, "u")), exit(page).click()]);
   await expect(page.getByTestId("qcms-step-navigator")).toBeVisible();
   await expect(page.locator('aside.qcms-rail [data-rail-item="section:builder"]')).toHaveAttribute(
     "aria-current",
@@ -266,37 +256,35 @@ test("enters from a form's menu, Exit returns to the list, and Edit by hand open
   );
 });
 
-test("enters from the Form details heading row, and Exit returns to it", async ({ page }) => {
+test("switches both ways from Form details, Rules, Preview and Versions", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  await page.goto(`/forms/${formId}`);
-  await waitForHydration(page);
-  const actions = page.getByTestId("qcms-form-actions");
-  const entry = actions.getByRole("link", { name: ENTRY });
-  await expect(entry).toHaveAttribute("href", buildPath(formId));
-  const fill = (name: string) =>
-    actions
-      .getByRole("link", { name, exact: true })
-      .evaluate((node) => getComputedStyle(node).backgroundColor);
-  expect(await fill(ENTRY), "the entry is secondary beside Publish").not.toBe(
-    await fill("Publish…"),
-  );
-  await axeClean(page, `/forms/${formId}`);
+  for (const screen of ["", "/rules", "/preview", "/versions"]) {
+    const here = `/forms/${formId}${screen}`;
+    await page.goto(here);
+    await waitForHydration(page);
+    const modes = page.getByRole("navigation", { name: t("forms.mode.label") });
+    await expect(modes.getByRole("link", { name: t("forms.mode.hand") })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    const builder = modes.getByRole("link", { name: t("forms.mode.builder") });
+    await expect(builder).toHaveAttribute("href", buildPath(formId));
+    if (screen === "") await axeClean(page, here);
 
-  await Promise.all([page.waitForURL(new RegExp(`/forms/${formId}/build$`, "u")), entry.click()]);
-  await waitForHydration(page);
-  await expectBuilderMode(page, TITLE);
-  await axeClean(page, `/forms/${formId}/build from Form details`);
-
-  await Promise.all([page.waitForURL(new RegExp(`/forms/${formId}$`, "u")), exit(page).click()]);
-  await expect(
-    page.getByTestId("qcms-form-actions").getByRole("link", { name: ENTRY }),
-  ).toBeVisible();
+    await Promise.all([
+      page.waitForURL((url) => url.pathname === buildPath(formId)),
+      builder.click(),
+    ]);
+    await waitForHydration(page);
+    await expectBuilderMode(page, TITLE);
+    await Promise.all([page.waitForURL((url) => url.pathname === here), exit(page).click()]);
+  }
 });
 
-test("keeps Exit on screen at a phone width, however long the form's name", async ({ page }) => {
+test("keeps Editor on screen at a phone width, however long the form's name", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -309,15 +297,27 @@ test("keeps Exit on screen at a phone width, however long the form's name", asyn
   await expect(subject).toHaveText(LONG_TITLE);
   expect(
     await subject.evaluate((node) => node.scrollWidth > node.clientWidth),
-    "the form name is truncated rather than pushing Exit out",
+    "the form name is truncated rather than pushing the switch out",
   ).toBe(true);
   const box = await exit(page).boundingBox();
-  expect(box, "Exit is rendered").not.toBeNull();
-  expect(box?.x ?? -1, "Exit starts inside the viewport").toBeGreaterThanOrEqual(0);
-  expect((box?.x ?? 0) + (box?.width ?? 0), "Exit ends inside the viewport").toBeLessThanOrEqual(
+  expect(box, "Editor is rendered").not.toBeNull();
+  expect(box?.x ?? -1, "Editor starts inside the viewport").toBeGreaterThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? 0), "Editor ends inside the viewport").toBeLessThanOrEqual(
     375,
   );
   await axeClean(page, `${buildPath(longId)} at 375px`);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const chip = page.getByTestId("qcms-builder-assistant-subject");
+  const mark = page.locator("#qcms-builder-assistant-heading");
+  await expect(chip).toHaveText(`Editing ${LONG_TITLE}`);
+  const [chipBox, markBox] = await Promise.all([chip.boundingBox(), mark.boundingBox()]);
+  expect(chipBox?.height ?? 99, "the pane's subject keeps to one line").toBeLessThanOrEqual(32);
+  expect(
+    (chipBox?.x ?? 0) - ((markBox?.x ?? 0) + (markBox?.width ?? 0)),
+    "the subject sits beside the mark, as in the docked assistant",
+  ).toBeLessThanOrEqual(16);
+  expect(await chip.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
 });
 
 test("puts the assistant pane and the preview on two tabs below 64rem", async ({ page }) => {
@@ -379,6 +379,44 @@ test("keeps the assistant composer at the bottom of the pane, empty and full", a
   }
 });
 
+/** Sets the appearance editor open or closed at the current width, then measures the page. */
+async function fitWithEditor(page: Page, width: number, open: boolean) {
+  if (width < 1024) await page.getByRole("tab", { name: "Preview" }).click();
+  const editor = page.getByTestId("qcms-appearance-drawer");
+  if ((await editor.isVisible()) !== open) {
+    if (width < 1024) await page.getByTestId("qcms-appearance-rail").locator("summary").click();
+    else if (open) await page.getByTestId("qcms-appearance-rail-expand").click();
+    else await page.getByTestId("qcms-rail-toggle").click();
+  }
+  await expect(editor).toBeVisible({ visible: open });
+  return page.evaluate(() => ({
+    across: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    down: document.documentElement.scrollHeight - window.innerHeight,
+    main: document.querySelector(".qcms-builder-preview__main")?.getBoundingClientRect().width,
+  }));
+}
+
+test("fits every width with the appearance editor open and closed, and never scrolls the page", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  await signInWithTotp(page, EMAIL, totpSecret);
+
+  for (const width of [375, 639, 641, 1023, 1025, 1280, 1440, 2000]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/forms/${formId}/build`);
+    await waitForHydration(page);
+    for (const open of [false, true]) {
+      const fit = await fitWithEditor(page, width, open);
+      const how = `at ${String(width)}px with the editor ${open ? "open" : "closed"}`;
+      expect(fit.across, `no sideways scroll ${how}`).toBeLessThanOrEqual(0);
+      expect(fit.down, `one viewport tall ${how}`).toBeLessThanOrEqual(0);
+      const floor = width >= 1280 ? 479 : 0;
+      expect(fit.main ?? 0, `the preview keeps its minimum ${how}`).toBeGreaterThanOrEqual(floor);
+    }
+  }
+});
+
 test("hands the publish wizard back to the builder, and nowhere else", async ({ page }) => {
   test.setTimeout(300_000);
   await signInWithTotp(page, EMAIL, totpSecret);
@@ -405,7 +443,7 @@ test("answers 404 on both build routes to a View forms holder", async ({ browser
     await page.goto("/forms/new");
     await expect(page.getByRole("link", { name: t("forms.create.assistantOpen") })).toHaveCount(0);
     await page.goto(`/forms/${formId}`);
-    await expect(page.getByRole("link", { name: ENTRY })).toHaveCount(0);
+    await expect(page.getByTestId("qcms-form-mode-switch")).toHaveCount(0);
   } finally {
     await context.close();
   }

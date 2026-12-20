@@ -14,6 +14,7 @@ import {
   Select,
 } from "@/components/kit";
 import { AgentProvenanceTag } from "@/components/forms/agent-provenance-tag";
+import { PublishBlockersPanel } from "@/components/forms/publish-blockers";
 import { PublishChanges, type PublishChangesRead } from "@/components/forms/publish-changes";
 import { HelpTip } from "@/components/help-tip";
 import { environmentCookie, environmentLabel, isUnservedByPortal } from "@/lib/environment";
@@ -31,6 +32,11 @@ import type {
   ReviewTarget,
 } from "@/lib/forms/release-candidate";
 import { isRollbackTarget, isTargetEligible, promotionSource } from "@/lib/forms/release-candidate";
+import {
+  blockerCount,
+  type PublishBlockers,
+  type PublishQuestionsState,
+} from "@/lib/forms/publish-blockers";
 import type { PublishPrefill } from "@/lib/forms/publish-prefill";
 import type { ReadState } from "@/lib/read-state";
 import { t, tPlural } from "@/lib/i18n/en";
@@ -370,7 +376,12 @@ export function PublishWizard({
   prefill,
   workingEnvironment,
   portalEnvironments,
+  blockers,
+  publishQuestions,
 }: {
+  /** What the kernel refuses in the stored draft, read before the first step. */
+  readonly blockers?: PublishBlockers | undefined;
+  readonly publishQuestions?: (() => Promise<PublishQuestionsState>) | undefined;
   readonly prefill?: PublishPrefill | undefined;
   /** The switcher's environment, so a destination elsewhere is said out loud before confirming. */
   readonly workingEnvironment?: string | undefined;
@@ -434,6 +445,8 @@ export function PublishWizard({
   }, []);
 
   const source = sourceOf(sourceKind, version);
+  const draftBlocked =
+    sourceKind === "draft" && blockers !== undefined && blockerCount(blockers) > 0;
 
   const loadReview = useCallback(
     (next: Step) => {
@@ -659,11 +672,18 @@ export function PublishWizard({
             />
           )}
           {sourceKind === "draft" && changes !== undefined && <PublishChanges read={changes} />}
+          {draftBlocked && (
+            <PublishBlockersPanel
+              formId={formId}
+              blockers={blockers}
+              publishQuestions={publishQuestions}
+            />
+          )}
           <div className="flex flex-wrap gap-2">
             <Button
               variant="primary"
               size="md"
-              isDisabled={source === undefined || isPending}
+              isDisabled={source === undefined || isPending || draftBlocked}
               onPress={() => {
                 loadReview("destinations");
               }}

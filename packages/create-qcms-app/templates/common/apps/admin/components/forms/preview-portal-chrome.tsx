@@ -19,6 +19,8 @@ export type PreviewProgressMode = "side-rail" | "top-indicator" | "none";
 
 export interface PreviewBrand {
   readonly name: string | undefined;
+  /** The form's own name, which the header always carries where it is known. */
+  readonly formName?: string | undefined;
   readonly logoSrc: string | undefined;
 }
 
@@ -85,7 +87,7 @@ function Marker({ step, position }: { readonly step: PreviewRailStep; readonly p
       return (
         <span
           aria-hidden="true"
-          className={`${MARKER} border-(--color-primary) bg-(--color-surface) text-(--color-text)`}
+          className={`${MARKER} border-(--color-focus-ring) bg-(--color-surface) text-(--color-text)`}
         >
           {position}
         </span>
@@ -206,9 +208,6 @@ function SideRail({
       className="hidden w-72 flex-none flex-col gap-4 qcms-cq-lg-flex"
     >
       <StepList steps={steps} navigation={navigation} />
-      <p className="px-3 text-xs leading-relaxed text-(--color-text-muted)">
-        {t("builder.preview.portal.hint")}
-      </p>
     </nav>
   );
 }
@@ -340,9 +339,19 @@ export function PreviewPortalChrome({
             {brand.logoSrc === undefined ? null : (
               <BrandLogo key={brand.logoSrc} src={brand.logoSrc} />
             )}
-            <span className="qcms-brand__name">
-              {brand.name ?? t("builder.preview.portal.brand")}
-            </span>
+            {brand.name === undefined ? null : (
+              <span className="qcms-brand__name" data-testid="qcms-preview-brand-name">
+                {brand.name}
+              </span>
+            )}
+            {brand.formName === undefined || brand.formName === "" ? null : (
+              <span
+                className={brand.name === undefined ? "qcms-brand__name" : "qcms-brand__form"}
+                data-testid="qcms-preview-form-name"
+              >
+                {brand.formName}
+              </span>
+            )}
           </span>
           {progress !== undefined && mode === "top-indicator" ? (
             <p className="text-sm text-(--color-text-muted)" data-testid="qcms-preview-progress">

@@ -1,7 +1,12 @@
 import { builderPath, NEW_FORM_PATH } from "../shell/modes.ts";
 
-/** Per tab, so a second tab's journey never decides where this one's Exit goes. */
+import { FORM_TABS, formTabHref } from "./form-tabs.ts";
+
+/** Per tab, so a second tab's journey never decides where this one returns to. */
 export const BUILDER_RETURN_KEY = "qcms-builder-return";
+
+/** The top bar element the build screen draws its own actions into. */
+export const BUILDER_ACTIONS_SLOT_ID = "qcms-builder-actions";
 
 /** Only resolves a recorded relative address; nothing is fetched from it. */
 const PARSE_BASE = "https://qcms.invalid";
@@ -25,16 +30,16 @@ export function publishReturnHref(
   return value === builderPath(formId) ? value : formPage(formId);
 }
 
-/** The places a builder may hand back to: the forms list, the New form screen and the same form's page. */
-function isEntryPoint(pathname: string, formId: string): boolean {
-  return pathname === "/forms" || pathname === NEW_FORM_PATH || pathname === formPage(formId);
+/** The form's own authoring screens, the only places the Editor tab lands. */
+function isFormScreen(pathname: string, formId: string): boolean {
+  return FORM_TABS.some((tab) => pathname === formTabHref(formId, tab));
 }
 
 /**
- * Exit's destination: the New form screen for a new form, else the entry point this tab recorded
- * when it is one this form may return to, else the form page.
+ * Where the Editor tab goes from the Assistant: the New form screen before the form exists, else the
+ * screen of this form the tab came from, else Form details.
  */
-export function builderExitHref(formId: string | null, cameFrom: string | null): string {
+export function editByHandHref(formId: string | null, cameFrom: string | null = null): string {
   if (formId === null) return NEW_FORM_PATH;
   if (cameFrom === null || !cameFrom.startsWith("/") || cameFrom.startsWith("//")) {
     return formPage(formId);
@@ -45,20 +50,16 @@ export function builderExitHref(formId: string | null, cameFrom: string | null):
   } catch {
     return formPage(formId);
   }
-  if (url.origin !== PARSE_BASE || !isEntryPoint(url.pathname, formId)) {
+  if (url.origin !== PARSE_BASE || !isFormScreen(url.pathname, formId)) {
     return formPage(formId);
   }
   return `${url.pathname}${url.search}`;
 }
 
-/** The address a later Exit may return to, or `undefined` for a build route, which is never one. */
+/** The address a later return may land on, or `undefined` for a build route, which is never one. */
 export function rememberedBuilderReturn(pathname: string, search: string): string | undefined {
   if (pathname.endsWith("/build")) return undefined;
   return `${pathname}${search}`;
-}
-
-export function editByHandHref(formId: string): string {
-  return formPage(formId);
 }
 
 export function openPreviewHref(formId: string): string {

@@ -8,6 +8,7 @@ import { API_BASE_URL, FIXED_INTERNAL_TOKEN } from "./harness-config.js";
 export interface PublishedAppearance {
   readonly palettes: DerivedLook["palettes"];
   readonly logo: string | null;
+  readonly brandName?: string;
   readonly face: string;
   readonly corners: "sharp" | "subtle" | "rounded" | "pill";
   readonly density: "compact" | "comfortable" | "spacious";

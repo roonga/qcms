@@ -229,6 +229,12 @@ export interface ProposeInput {
    * built from the pin set is bound to that draft's revision.
    */
   readonly savedDraft?: ((formId: string) => Promise<SavedDraftPins | undefined>) | undefined;
+  /**
+   * True on the agent builder, whose draft edits carry no card: every plan that publishes the
+   * form is then bound to the saved draft's revision, so its Confirm publishes only a draft
+   * that was already saved and on show when the card was put up.
+   */
+  readonly bindPublishToDraft?: boolean | undefined;
   /** The builder's own validation, so the card's two lists and a publish cannot disagree. */
   readonly validate?:
     | ((
@@ -955,7 +961,10 @@ async function resolvedPins(input: ProposeInput): Promise<
 > {
   const empty = { pinned: [], revision: undefined, formId: publishedFormId(input) } as const;
   const publishes = (kind: string): boolean => input.steps.some((step) => step.kind === kind);
-  if (!publishes(PUBLISH_FORM_KIND) || !publishes(PUBLISH_QUESTION_KIND)) return empty;
+  if (!publishes(PUBLISH_FORM_KIND)) return empty;
+  if (!publishes(PUBLISH_QUESTION_KIND)) {
+    return input.bindPublishToDraft === true ? boundLonePublish(input) : empty;
+  }
   const formId = publishedFormId(input);
   if (input.savedDraft === undefined || formId === undefined) {
     return {
@@ -971,6 +980,28 @@ async function resolvedPins(input: ProposeInput): Promise<
       reason:
         "This form has no saved draft, so it pins no unpublished question version and nothing " +
         `is published by ${PUBLISH_FORM_KIND}. Publish the question from its own page in the library.`,
+    };
+  }
+  return { pinned: saved.pins, revision: saved.revision, formId };
+}
+
+/**
+ * A form publish with no question publish beside it, bound to the saved draft all the same.
+ * It fails closed: no way to read the draft, or no draft to read, and no card is put up.
+ */
+async function boundLonePublish(
+  input: ProposeInput,
+): Promise<Awaited<ReturnType<typeof resolvedPins>>> {
+  const formId = publishedFormId(input);
+  const saved =
+    input.savedDraft === undefined || formId === undefined
+      ? undefined
+      : await input.savedDraft(formId);
+  if (saved === undefined) {
+    return {
+      reason:
+        "This form has no saved draft to publish from here. If changes were only just made, " +
+        "they are saved once this turn ends: say so, and propose the publish when asked again.",
     };
   }
   return { pinned: saved.pins, revision: saved.revision, formId };

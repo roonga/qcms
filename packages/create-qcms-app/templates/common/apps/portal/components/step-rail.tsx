@@ -32,7 +32,7 @@ function Marker({ step, position }: { readonly step: ApiRailStep; readonly posit
       return (
         <span
           aria-hidden="true"
-          className={`${MARKER} border-(--color-primary) bg-(--color-surface) text-(--color-text)`}
+          className={`${MARKER} border-(--color-focus-ring) bg-(--color-surface) text-(--color-text)`}
         >
           {position}
         </span>
@@ -147,7 +147,6 @@ export function SideRail({
       className="hidden w-72 flex-none flex-col gap-4 lg:flex"
     >
       <StepList steps={steps} navigation={navigation} />
-      <p className="px-3 text-xs leading-relaxed text-(--color-text-muted)">{t("rail.hint")}</p>
     </nav>
   );
 }

@@ -108,6 +108,8 @@ export function AssistantProvider({
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const sidebar = useSidebar();
   const hold = sidebar.hold;
+  // The builder has no rail to hold and gives its own pane a width, so the dock measures nothing there.
+  const inBuilder = isBuilderPath(pathname);
 
   /* Read only while open: a context change before a streamed Suspense boundary hydrates makes
      React render that boundary again on the client, beside its still-hidden server copy. */
@@ -127,7 +129,7 @@ export function AssistantProvider({
     const apply = (): void => {
       const inRange = window.matchMedia(PANEL_RAIL_HELD_QUERY).matches;
       setHeld(inRange);
-      hold(open && inRange);
+      hold(open && inRange && !inBuilder);
     };
     apply();
     window.addEventListener("resize", apply);
@@ -135,11 +137,15 @@ export function AssistantProvider({
       window.removeEventListener("resize", apply);
       hold(false);
     };
-  }, [open, hold]);
+  }, [open, hold, inBuilder]);
 
   // The content column keeps its minimum and the dock gives way, so no width can scroll the page sideways.
   useEffect(() => {
     const body = document.querySelector<HTMLElement>(".qcms-shell-body");
+    if (inBuilder) {
+      setLimit(PANEL_MAX_WIDTH);
+      return undefined;
+    }
     if (!open || body === null) return undefined;
     const measure = (): void => {
       const rail = document.querySelector<HTMLElement>(".qcms-rail");
@@ -156,7 +162,7 @@ export function AssistantProvider({
     return () => {
       watch.disconnect();
     };
-  }, [held, open, pathname]);
+  }, [held, inBuilder, open, pathname]);
 
   // Focus in the opening commit; a later task could overwrite the operator's intervening focus move.
   const grabbed = useRef(initial.open);
@@ -231,7 +237,6 @@ export function AssistantProvider({
     ],
   );
 
-  const inBuilder = isBuilderPath(pathname);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (inBuilder) return;

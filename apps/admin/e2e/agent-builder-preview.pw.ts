@@ -197,6 +197,19 @@ async function expectStageStill(page: Page, where: string): Promise<void> {
   ).toBeLessThanOrEqual(3);
 }
 
+/** The Theme column is the builder's left rail: it follows the sidebar toggle and a click on its strip brings it back. */
+async function showTheme(page: Page): Promise<void> {
+  const column = page.getByTestId("qcms-appearance-drawer");
+  if (!(await column.isVisible())) await page.getByTestId("qcms-appearance-rail-expand").click();
+  await expect(column).toBeVisible();
+}
+
+async function hideTheme(page: Page): Promise<void> {
+  const column = page.getByTestId("qcms-appearance-drawer");
+  if (await column.isVisible()) await page.getByTestId("qcms-rail-toggle").click();
+  await expect(column).toHaveCount(0);
+}
+
 function controls(page: Page): Locator {
   return page.getByRole("group", { name: "Preview controls" });
 }
@@ -254,21 +267,21 @@ test("device switch and rotate move the container across the portal's breakpoint
   const size = page.getByTestId("qcms-builder-preview-size");
   const frame = page.getByTestId("qcms-builder-device");
 
-  await chooseFromMenu(controls(page), "Device", "iPhone XR, 414 × 896");
-  await expect(size).toHaveText("414 × 896");
+  await chooseFromMenu(controls(page), "Device", "iPhone 16, 393 × 852");
+  await expect(size).toHaveText("393 × 852");
   await expect(frame).toHaveAttribute("data-device", "phone");
   await expect.poll(() => token(surface(page), "--space-section-pad")).toBe("1.75rem");
   await expect.poll(async () => (await layoutFact(page))["orientation"]).toBe("portrait");
 
   await page.getByRole("button", { name: "Rotate device" }).click();
-  await expect(size).toHaveText("896 × 414");
+  await expect(size).toHaveText("852 × 393");
   await expect.poll(() => token(surface(page), "--space-section-pad")).toBe("3rem");
   const rotated = await layoutFact(page);
   expect(rotated).toMatchObject({
     fact: "layout-report",
     formId,
     device: "phone",
-    viewport: { width: 896, height: 414 },
+    viewport: { width: 852, height: 393 },
     orientation: "landscape",
   });
 
@@ -317,14 +330,12 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
   }
 
   // The drawer takes part of the canvas, which is the other way the stage changes size.
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+  await showTheme(page);
   await expectStageStill(page, "beside the drawer");
-  await page.getByRole("button", { name: "Close appearance" }).click();
-  await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
+  await hideTheme(page);
   await expectStageStill(page, "once the drawer closes");
 
-  await chooseFromMenu(controls(page), "Device", "iPad Pro, 1024 × 1366");
+  await chooseFromMenu(controls(page), "Device", "iPad Pro 13, 1032 × 1376");
   await chooseFromMenu(controls(page), "Zoom", "150%");
   await expect
     .poll(() =>
@@ -392,6 +403,122 @@ test("the draft's appearance applies, and polarity and high contrast switch its 
   );
 });
 
+async function openEditDialog(page: Page): Promise<Locator> {
+  const column = page.getByTestId("qcms-appearance-drawer");
+  if (!(await column.isVisible())) {
+    const strip = page.getByTestId("qcms-appearance-rail-expand");
+    if (await strip.isVisible()) await strip.click();
+    else await page.getByTestId("qcms-appearance-rail").locator("summary").click();
+  }
+  await page.getByTestId("qcms-appearance-edit-open").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+test("the Edit theme dialog is centred below the two-pane breakpoint and docked to the right at and above it", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const gaps: Record<number, { left: number; right: number }> = {};
+  for (const width of [375, 639, 1023, 1025]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/forms/${formId}/preview`);
+    await waitForHydration(page);
+    const dialog = await openEditDialog(page);
+    await expect(dialog.getByTestId("qcms-appearance-import")).toHaveAttribute(
+      "data-step",
+      "review",
+    );
+    const box = await dialog.boundingBox();
+    if (box === null) throw new Error("the dialog has no box");
+    gaps[width] = {
+      left: Math.round(box.x),
+      right: Math.round(width - box.x - box.width),
+    };
+    await dialog.getByTestId("qcms-appearance-derive-cancel").click();
+  }
+  for (const width of [375, 639, 1023]) {
+    const gap = gaps[width];
+    expect(
+      Math.abs((gap?.left ?? 0) - (gap?.right ?? 99)),
+      `side margins at ${String(width)}`,
+    ).toBeLessThanOrEqual(1);
+    expect(gap?.left ?? 0, `a margin at ${String(width)}`).toBeGreaterThan(0);
+  }
+  const docked = gaps[1025];
+  expect(docked?.right ?? 0, "docked, the right gap is the small one at 1025").toBeLessThan(
+    docked?.left ?? 0,
+  );
+});
+
+test("the editor's Preview tab stacks the Theme column when its box is narrow, and the Assistant page keeps its rail", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const rail = page.getByTestId("qcms-appearance-rail");
+  const tag = (): Promise<string> => rail.evaluate((node) => node.tagName);
+  const widths = async (): Promise<Record<string, number>> =>
+    page.evaluate(() => {
+      const width = (selector: string): number =>
+        Math.round(document.querySelector(selector)?.getBoundingClientRect().width ?? 0);
+      return {
+        box: width(".qcms-editor-preview"),
+        column: width(".qcms-arail"),
+        frame: width('[data-testid="qcms-builder-device"]'),
+      };
+    });
+
+  for (const width of [1025, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/forms/${formId}/build`);
+    await waitForHydration(page);
+    await expect(rail).toBeVisible();
+    expect(await tag(), `the Assistant page keeps its rail at ${String(width)}`).toBe("DIV");
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/forms/${formId}/preview`);
+  await waitForHydration(page);
+  await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 30_000 });
+  expect(await tag(), "the Preview tab has its column in a roomy box").toBe("DIV");
+  const roomy = await widths();
+
+  await page.addStyleTag({ content: ".qcms-editor-preview { max-inline-size: 600px; }" });
+  await expect.poll(tag, "a 600px box stacks the column above the preview").toBe("DETAILS");
+  const narrow = await widths();
+  expect(narrow.frame, "the frame gets the box's width, not a sliver").toBeGreaterThan(400);
+  test.info().annotations.push({
+    type: "widths",
+    description: `roomy ${JSON.stringify(roomy)} narrow ${JSON.stringify(narrow)}`,
+  });
+
+  const summary = rail.locator("summary");
+  await expect(summary).toHaveAttribute("aria-expanded", "false");
+  const chevron = rail.locator(".qcms-rail__chevron");
+  await expect(chevron).toBeVisible();
+  const closed = await chevron.evaluate((node) => getComputedStyle(node).transform);
+  await summary.click();
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+  await expect
+    .poll(() => chevron.evaluate((node) => getComputedStyle(node).transform))
+    .not.toBe(closed);
+});
+
+test("the device menu lists desktop presets, and one sizes the frame", async ({ page }) => {
+  test.setTimeout(300_000);
+  await openBuilder(page);
+  const size = page.getByTestId("qcms-builder-preview-size");
+  await chooseFromMenu(controls(page), "Device", "Laptop, 1366 × 768");
+  await expect(size).toHaveText("1366 × 768");
+  await expect(page.getByTestId("qcms-builder-device")).toHaveAttribute("data-device", "desktop");
+  await chooseFromMenu(controls(page), "Device", "Narrow window, 640 × 900");
+  await expect(size).toHaveText("640 × 900");
+  await chooseFromMenu(controls(page), "Device", "Responsive");
+});
+
 test("the toolbar is one row of named controls standing on one baseline", async ({ page }) => {
   test.setTimeout(300_000);
   await openBuilder(page);
@@ -402,7 +529,6 @@ test("the toolbar is one row of named controls standing on one baseline", async 
     "Light",
     "Dark",
     "High contrast",
-    "Appearance",
     "Inspect: select a question in the preview",
     "Reset answers",
   ]) {
@@ -426,7 +552,11 @@ test("the toolbar is one row of named controls standing on one baseline", async 
       return new Set(tops).size;
     });
   };
-  await expect.poll(() => rowsAt(1440), "one row at 1440px").toBe(1);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const editor = page.getByTestId("qcms-appearance-drawer");
+  await hideTheme(page);
+  await expect(editor).toHaveCount(0);
+  await expect.poll(() => rowsAt(1440), "one row at 1440px beside a closed editor").toBe(1);
   const zoomLabel = bar
     .getByRole("button", { name: /^Zoom: /u })
     .locator(".qcms-builder-preview__control-label");
@@ -516,6 +646,7 @@ test("no toolbar interaction moves a control or the stage", async ({ page }) => 
     await expect(stage).toBeVisible();
     await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 30_000 });
     const at = `${String(viewport.width)}x${String(viewport.height)}`;
+    await hideTheme(page);
     const moved: string[] = [];
     let baseline = "";
     await expect
@@ -527,9 +658,12 @@ test("no toolbar interaction moves a control or the stage", async ({ page }) => 
         return first === second;
       })
       .toBe(true);
-    const check = async (what: string): Promise<void> => {
+    const withoutStage = (laid: string): string => laid.split(" stage@")[0] ?? laid;
+    const check = async (what: string, stageMayMove = false): Promise<void> => {
       await page.waitForTimeout(150);
-      if ((await layout()) !== baseline) moved.push(what);
+      const now = await layout();
+      const same = stageMayMove ? withoutStage(now) === withoutStage(baseline) : now === baseline;
+      if (!same) moved.push(what);
     };
 
     await bar.getByRole("button", { name: /^Device: / }).click();
@@ -565,15 +699,14 @@ test("no toolbar interaction moves a control or the stage", async ({ page }) => 
 
     const inspect = bar.getByRole("button", { name: /^Inspect/ });
     await inspect.click();
-    await check("inspect on");
+    // The hint line above the stage is the one thing that may push it down.
+    await check("inspect on", true);
     await inspect.click();
     await check("inspect off");
 
-    const appearance = bar.getByRole("button", { name: "Appearance", exact: true });
-    await appearance.click();
-    await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
-    await page.getByRole("button", { name: "Close appearance" }).click();
-    await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
+    await showTheme(page);
+    await hideTheme(page);
+    await page.waitForTimeout(300);
     await check("appearance drawer closed");
 
     await bar.getByRole("button", { name: "Reset answers", exact: true }).click();
@@ -589,7 +722,8 @@ test("no toolbar interaction moves a control or the stage", async ({ page }) => 
   const before = await layout();
   await submit.click();
   await expect(page.getByTestId("qcms-builder-preview-submitted")).toBeVisible();
-  expect(await layout(), "Submit's notice moves nothing").toBe(before);
+  const toolbarOnly = (laid: string): string => laid.split(" stage@")[0] ?? laid;
+  expect(toolbarOnly(await layout()), "Submit's notice moves no control").toBe(toolbarOnly(before));
 });
 
 test("Submit holds the whole form to account, listing what is missing on any step", async ({
@@ -632,14 +766,12 @@ test("the form's text size reaches the preview", async ({ page }) => {
     label.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
   const before = await fontSize();
 
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+  await showTheme(page);
   await page
     .getByRole("group", { name: "Text size preset" })
     .getByRole("button", { name: "Large", exact: true })
     .click();
   await expect.poll(fontSize, "Large grows the preview's text").toBeGreaterThan(before);
-  await page.getByRole("button", { name: "Close appearance" }).click();
 });
 
 test("the form's own navigation holds back like the portal, steps the preview, and Submit stores nothing", async ({
@@ -804,23 +936,23 @@ test("the portal header and step rail frame the step, as the portal shows them",
     await setAppearance(null);
     await openBuilder(page);
     const brand = surface(page).getByTestId("qcms-preview-brand");
-    await expect(brand).toHaveText(HARNESS_BRAND_NAME);
+    await expect(brand).toHaveText(new RegExp(`^${HARNESS_BRAND_NAME}`, "u"));
     await expect(brand.locator("img")).toHaveAttribute("src", HARNESS_BRAND_LOGO);
     await expect(surface(page).getByTestId("qcms-preview-progress")).toHaveText("Step 1 of 2");
 
-    await setAppearance({ ...APPEARANCE, progress: "side-rail" });
+    await setAppearance({ ...APPEARANCE, brandName: HARNESS_BRAND_NAME, progress: "side-rail" });
     await page.reload();
     await waitForHydration(page);
     await expect(surface(page).getByRole("textbox", { name: TEXT_LABEL })).toBeVisible({
       timeout: 30_000,
     });
-    await expect(brand).toHaveText(HARNESS_BRAND_NAME);
+    await expect(brand).toHaveText(new RegExp(`^${HARNESS_BRAND_NAME}`, "u"));
     await expect(brand.locator("img")).toHaveCount(0);
     await expect(surface(page).getByTestId("qcms-preview-progress")).toHaveCount(0);
 
     const rail = surface(page).getByTestId("qcms-preview-step-rail");
     const fold = surface(page).getByTestId("qcms-preview-step-rail-fold");
-    await chooseFromMenu(controls(page), "Device", "Rail edge, 1024 × 900");
+    await chooseFromMenu(controls(page), "Device", "Small window, 1024 × 768");
     await expect(rail).toBeVisible();
     await expect(fold).toBeHidden();
     await expect(rail.locator('[aria-current="step"]')).toContainText("About you");
@@ -830,7 +962,7 @@ test("the portal header and step rail frame the step, as the portal shows them",
     ).toHaveCount(0);
     await axeClean(page, "the builder preview with the side rail");
 
-    await chooseFromMenu(controls(page), "Device", "iPhone XR, 414 × 896");
+    await chooseFromMenu(controls(page), "Device", "iPhone 16, 393 × 852");
     await expect(rail).toBeHidden();
     await expect(fold).toBeVisible();
     await expect(fold).toContainText("Step 1 of 2");
@@ -929,13 +1061,13 @@ test("the draft's own logo heads the preview, and one it cannot read leaves noth
     }
 
     const nameAt = async (appearance: object): Promise<number | undefined> => {
-      await setAppearance(appearance);
+      await setAppearance({ ...appearance, brandName: HARNESS_BRAND_NAME });
       await page.reload();
       await waitForHydration(page);
       await expect(surface(page).getByRole("textbox", { name: TEXT_LABEL })).toBeVisible({
         timeout: 30_000,
       });
-      await expect(brand).toHaveText(HARNESS_BRAND_NAME);
+      await expect(brand).toHaveText(new RegExp(`^${HARNESS_BRAND_NAME}`, "u"));
       await expect(brand.locator("img:visible")).toHaveCount(0);
       return (await brand.locator(".qcms-brand__name").boundingBox())?.x;
     };

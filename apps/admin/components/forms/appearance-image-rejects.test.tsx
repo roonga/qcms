@@ -10,7 +10,13 @@ import { AppearanceImage } from "./appearance-image";
 
 function host(onPalette = vi.fn()) {
   render(
-    <AppearanceImage locked={false} describedBy={undefined} busy={false} onPalette={onPalette} />,
+    <AppearanceImage
+      locked={false}
+      alone={false}
+      describedBy={undefined}
+      busy={false}
+      onPalette={onPalette}
+    />,
   );
   return {
     onPalette,

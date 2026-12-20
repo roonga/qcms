@@ -122,6 +122,17 @@ function shorten(blocks: readonly (readonly string[])[], max: number): string {
   return wholeParagraphs(blocks, max) ?? cutLines(blocks[0] ?? [], max);
 }
 
+function spaced(text: string | undefined): string {
+  return (text ?? "").replaceAll(/\s+/g, " ").trim();
+}
+
+/** Whether the reply above the card already says what the quote would, cut or whole. */
+export function quoteRepeatsReply(reply: string, reason: string, max: number): boolean {
+  const quoted = spaced(plainQuote(reason, max));
+  const said = quoted.endsWith(ELLIPSIS) ? quoted.slice(0, -ELLIPSIS.length).trim() : quoted;
+  return said !== "" && spaced(plainQuote(reply, Number.POSITIVE_INFINITY)).includes(said);
+}
+
 /** The reason as a card may quote it, or `undefined` when there is nothing to quote. */
 export function plainQuote(reason: string | undefined, max: number): string | undefined {
   if (reason === undefined) return undefined;

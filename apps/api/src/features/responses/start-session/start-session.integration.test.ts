@@ -664,6 +664,13 @@ describe("the status read carries the pinned appearance", () => {
     expect(await statusAppearance(await startOn("frm_plain", "plain-form", null))).toBeNull();
   });
 
+  it("names no form where the pinned definition carries no title", async () => {
+    const body = await startOn("frm_untitled", "untitled-form", null);
+    const res = await get(body.sessionId, { authorization: `Bearer ${body.sessionToken}` });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { formTitle: unknown }).formTitle).toBeNull();
+  });
+
   it("keeps a stored logo and drops one taken down since", async () => {
     await insertAppearanceLogo(testDb.db, {
       key: logoKey,

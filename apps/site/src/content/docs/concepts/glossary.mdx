@@ -67,16 +67,18 @@ un-archive it.
 
 ## Agent builder
 
-A screen where you build one form by talking to the [assistant](#assistant), with the form's
-[draft](#draft) on one side and a live [preview](#preview) on the other. It edits that draft and
-nothing else: the top bar names it, and Exit returns you where you came from.
+A screen where you build one form by talking to the [assistant](#assistant), with a live
+[preview](#preview) of the form's [draft](#draft) beside the conversation. Its edits reach that
+draft, each with an Undo; anything else it offers, a publish included, is a [card](#card) you
+confirm, exactly as on the form's own screens. The screen's title and its side of the switch read
+**Assistant**; the switch in the top bar takes you back to the [Editor](#editor).
 
 ## Assistant
 
 The helper that works beside you on an admin screen. It reads what you can read, proposes what you
 could do yourself, and changes nothing until you confirm a [card](#card).
 
-The assistant never publishes and never sees respondent answers, and a change it made to a
+The assistant never publishes on its own and never sees respondent answers, and a change it made to a
 [draft](#draft) is yours to undo.
 
 ## Audit
@@ -178,6 +180,13 @@ why the publish screen calls it **the shared draft**.
 The [role](#role) that lets somebody build: draft and edit forms and questions, pin shared questions
 and preview them. It is the same in every [environment](#environment), and it cannot publish on its
 own.
+
+## Editor
+
+Working on a form through its own screens, Form details, Rules, Preview and Versions, rather than
+through the [agent builder](#agent-builder). The two are the sides of one switch, **Editor |
+Assistant**, at the end of each of those screens' heading row, and both edit the same
+[draft](#draft).
 
 ## Environment
 

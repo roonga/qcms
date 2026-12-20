@@ -66,7 +66,7 @@ vi.mock("./logger", async () => {
 });
 
 vi.mock("@/lib/server/session-appearance", () => ({
-  rememberCompletionAppearance: () => Promise.resolve(),
+  rememberCompletionForm: () => Promise.resolve(),
 }));
 vi.mock("@/lib/server/config", async () => await import("./config"));
 vi.mock("@/lib/server/environment", async () => await import("./environment"));
@@ -110,6 +110,7 @@ function projection(options: {
     values: {},
     progress: { stepIndex: options.stepIndex ?? 0, totalVisibleSteps: 1 },
     a2uiSpecVersion: "1.0",
+    compilerVersion: "0.5.0",
     flowState: {
       readyToSubmit: options.readyToSubmit ?? false,
       visibleQuestions: options.visibleQuestions ?? [],

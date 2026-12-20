@@ -285,9 +285,10 @@ export async function startHarness(options: {
     };
   }
 
-  // A second app rather than one flag set for every scenario: the flag is off by default in
-  // production, so a scenario that does not ask for it must see the default.
-  const plain = instance({});
+  // A second app rather than one flag set for every scenario: only a scenario that asks for
+  // the derive kind is offered it, so every other scenario's tool surface stays what its
+  // baseline was recorded against.
+  const plain = instance({ QCMS_FLAG_THEME_DERIVE: "off" });
   const themed = instance({ QCMS_FLAG_THEME_DERIVE: "on" });
 
   const owner = await seedAdminSession(testDb.db, { label: "eval_owner", at: SEED_AT });

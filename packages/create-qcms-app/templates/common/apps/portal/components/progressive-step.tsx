@@ -40,7 +40,7 @@ export function ProgressiveStep({
   }, []);
 
   return (
-    <PortalShell progress={chrome.progress} rail={chrome.rail}>
+    <PortalShell progress={chrome.progress} rail={chrome.rail} formNameIsHeading>
       {hydrated ? (
         <StepFlow
           sessionId={sessionId}

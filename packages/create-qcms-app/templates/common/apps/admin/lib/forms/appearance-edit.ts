@@ -116,6 +116,7 @@ export function appearanceFromTheme(theme: ThemeOption, base: Appearance | null)
     density: base?.density ?? DEFAULT_DENSITY,
     textSize: base?.textSize ?? DEFAULT_TEXT_SIZE,
     progress: base?.progress ?? DEFAULT_PROGRESS,
+    ...(base?.brandName === undefined ? {} : { brandName: base.brandName }),
   };
 }
 

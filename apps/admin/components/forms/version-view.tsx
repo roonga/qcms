@@ -18,6 +18,15 @@ import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import { VERSION_HEADING_ID } from "@/lib/page-headings";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
+/** A stored document that still opens with an h1 is lowered one level; a newer one has none to lower. */
+export function levelOneOffset(node: unknown): number {
+  if (typeof node !== "object" || node === null) return 0;
+  const record = node as { props?: { as?: unknown; headingAs?: unknown }; children?: unknown };
+  if (record.props?.as === "h1" || record.props?.headingAs === "h1") return 1;
+  const children = Array.isArray(record.children) ? record.children : [record.children];
+  return children.some((child) => levelOneOffset(child) === 1) ? 1 : 0;
+}
+
 export function VersionView({
   snapshot,
   defaultTheme,
@@ -98,7 +107,7 @@ export function VersionView({
               specVersion={snapshot.a2uiSpecVersion}
               messages={PREVIEW_RENDERER_MESSAGES}
               locale={previewLocale}
-              headingLevelOffset={1}
+              headingLevelOffset={levelOneOffset(step.root)}
             />
           </PreviewThemeIsland>
 

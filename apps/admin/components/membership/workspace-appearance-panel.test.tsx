@@ -103,10 +103,10 @@ function sizedFile(bytes: number): File {
 }
 
 describe("the theme logo", () => {
-  it("offers only the image types the upload route re-encodes", () => {
+  it("offers the image types the upload route re-encodes, and SVG drawn to PNG first", () => {
     render(panel());
     expect(screen.getByTestId("qcms-theme-logo-input").getAttribute("accept")).toBe(
-      "image/png,image/jpeg",
+      "image/png,image/jpeg,image/svg+xml,.svg",
     );
   });
 

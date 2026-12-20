@@ -44,7 +44,7 @@ export const deriveThemeRoute = createRoute({
   path: "/workspaces/{id}/themes/derive",
   summary: "Derive a theme from a website (Edit forms)",
   description:
-    "Behind its own flag, off by default and separate from the agent flag; with it off the " +
+    "Behind its own flag, on by default and separate from the agent flag; with it off the " +
     "route is 404. Fetches the https page the user typed, up to two of its own stylesheets " +
     "and one PNG or JPEG logo, each held to SEC-18: every DNS record public, the connection " +
     "pinned to the checked address, port 443, one same-site redirect, a sniffed content " +

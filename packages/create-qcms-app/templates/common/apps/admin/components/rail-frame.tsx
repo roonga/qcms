@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { PinnedDisclosure } from "@/components/pinned-disclosure";
 import { RailIcon, type RailIconName } from "@/components/rail-icon";
 import { ShellBreadcrumb } from "@/components/shell/shell-breadcrumb";
+import { RailExpand } from "@/components/sidebar-toggle";
 import { t } from "@/lib/i18n/en";
 import type { CrumbNames } from "@/lib/shell/breadcrumbs";
 import { RAIL_REGION_ID } from "@/lib/sidebar";
@@ -52,6 +53,7 @@ export function RailFrame({
             {filters}
           </div>
         </PinnedDisclosure>
+        <RailExpand />
       </aside>
       <ShellBreadcrumb {...(crumbs === undefined ? {} : { names: crumbs })} />
     </>

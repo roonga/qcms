@@ -388,18 +388,21 @@ export function FormBuilder({
 
   /* A card can save this form's draft without this screen. The refreshed read's newer draft is
      taken up, or the next turn is refused as stale and the next edit stores over the card's save.
-     A save of this screen's own is under way while `writing`, and its token arrives with it. */
+     An edit on screen that is not stored yet is never replaced, and what is taken up is stored. */
   const servedAt = detail.draftUpdatedAt ?? undefined;
   const servedDraft = detail.draft;
   const adoptedAt = useRef(servedAt);
-  const { writing } = autosave;
+  const { writing, hasUnstoredEdit, markStored } = autosave;
   useEffect(() => {
     if (servedAt === undefined || servedAt === adoptedAt.current || writing) return;
+    if (hasUnstoredEdit()) return;
     adoptedAt.current = servedAt;
     if (draftUpdatedAt !== undefined && servedAt <= draftUpdatedAt) return;
     setDraftUpdatedAt(servedAt);
-    if (servedDraft !== null) setDraft(servedDraft);
-  }, [servedAt, servedDraft, draftUpdatedAt, writing]);
+    if (servedDraft === null) return;
+    markStored(servedDraft);
+    setDraft(servedDraft);
+  }, [servedAt, servedDraft, draftUpdatedAt, writing, draft, hasUnstoredEdit, markStored]);
 
   // Publishing from a card ends the draft the tag was about, and only the refreshed read says so.
   const servedAssisted = detail.draftAgentAssisted;
@@ -413,7 +416,9 @@ export function FormBuilder({
     const stored = await read().catch(() => undefined);
     if (stored?.status !== "read") return;
     const next = storedAsDraft(stored.definition, detail.formId);
-    if (next !== undefined) setDraft(next);
+    if (next === undefined) return;
+    autosave.markStored(next);
+    setDraft(next);
   }
 
   /** Stops every save this screen can make, including a timer armed before the refusal landed. */

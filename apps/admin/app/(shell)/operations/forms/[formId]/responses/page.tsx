@@ -7,6 +7,7 @@ import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { MoreActions } from "@/components/more-actions";
 import { responsesUnavailable } from "@/lib/forms/role-states";
+import type { FormDetail } from "@/lib/forms/types";
 import { ResponseBrowser } from "@/components/ops/response-browser";
 import { formatList } from "@/lib/i18n/format";
 import { t, tPlural } from "@/lib/i18n/en";
@@ -27,6 +28,7 @@ import { environmentLabel, shownEnvironment } from "@/lib/environment";
 import { readMyAccess } from "@/lib/server/membership";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { formCellsHeld } from "@/lib/server/operations";
+import { responsePreviews } from "@/lib/server/response-previews";
 import { listResponses } from "@/lib/server/responses";
 import { requireAdminSession } from "@/lib/server/session";
 
@@ -89,6 +91,35 @@ async function offersErase(
   return heldFormContexts(await formCellsHeld(session, formId, environment)).includes("erase");
 }
 
+function ResponsesHeader({
+  formId,
+  form,
+  erasable,
+}: {
+  readonly formId: string;
+  readonly form: FormDetail | undefined;
+  readonly erasable: boolean;
+}) {
+  const items = erasable
+    ? [
+        {
+          id: "erase",
+          label: t("ops.erase.moreAction"),
+          href: formContextHref(formId, "erase"),
+          danger: true,
+        },
+      ]
+    : [];
+  return (
+    <FormPageHeader
+      formId={formId}
+      section="responses"
+      {...(form === undefined ? {} : { form })}
+      actions={<MoreActions items={items} />}
+    />
+  );
+}
+
 export default async function FormResponsesPage({
   params,
   searchParams,
@@ -134,29 +165,7 @@ export default async function FormResponsesPage({
     responses.ok ? responses.data.formVersions : undefined,
   );
 
-  const header = (
-    <FormPageHeader
-      formId={formId}
-      section="responses"
-      {...(form === undefined ? {} : { form })}
-      actions={
-        <MoreActions
-          items={
-            erasable
-              ? [
-                  {
-                    id: "erase",
-                    label: t("ops.erase.moreAction"),
-                    href: formContextHref(formId, "erase"),
-                    danger: true,
-                  },
-                ]
-              : []
-          }
-        />
-      }
-    />
-  );
+  const header = <ResponsesHeader formId={formId} form={form} erasable={erasable} />;
 
   const ignoredNotice = ignored.length > 0 && (
     <Alert variant="warning">
@@ -175,6 +184,10 @@ export default async function FormResponsesPage({
       </span>
     </Alert>
   );
+
+  const previews = responses.ok
+    ? await responsePreviews(session, formId, responses.data.responses, appLocale())
+    : {};
 
   if (!responses.ok && responses.code === "FORBIDDEN") {
     return (
@@ -214,6 +227,7 @@ export default async function FormResponsesPage({
         formId={formId}
         environment={shown}
         page={readState(responses)}
+        previews={previews}
         versions={versions}
         filters={applied}
         hasFilters={hasFilters}

@@ -1192,6 +1192,51 @@
                         {
                           "type": "object",
                           "properties": {
+                            "newStep": {
+                              "type": "object",
+                              "properties": {
+                                "stepId": {
+                                  "type": "string",
+                                  "pattern": "^stp_[a-z0-9_]+$",
+                                  "description": "An id no step of the open draft has."
+                                },
+                                "title": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "description": "The new step's title, per locale."
+                                },
+                                "position": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 500,
+                                  "description": "Zero-based index among the form's steps. The end when absent."
+                                }
+                              },
+                              "required": [
+                                "stepId",
+                                "title"
+                              ],
+                              "additionalProperties": false,
+                              "description": "A new step this question goes on. Give every question for that step the same newStep."
+                            },
+                            "position": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 500,
+                              "description": "Zero-based index on that step. The end when absent."
+                            }
+                          },
+                          "required": [
+                            "newStep"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
                             "repin": {
                               "type": "boolean",
                               "enum": [
@@ -11351,6 +11396,125 @@
         }
       }
     },
+    "/admin/workspaces/{id}/themes/logo": {
+      "post": {
+        "summary": "Store a logo for a form's own look (Edit forms)",
+        "description": "Edit forms in that workspace. A Workspace administrator or a Site administrator who holds no Edit forms grant there is refused, because theming is authoring and not administration (docs/WORKSPACE_ACCESS.md section 3). The same image rules as a theme's logo: sniffed, capped, decoded and re-encoded as PNG, then stored immutably under its SHA-256. No theme changes; the key is for a draft's appearance to name.",
+        "tags": [
+          "workspaces"
+        ],
+        "security": [
+          {
+            "MachineToken": [
+              "forms:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "org_default_workspace"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThemeLogoBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored logo's key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeLogoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/workspaces/{id}/themes/{themeId}/logo": {
       "post": {
         "summary": "Upload a theme's logo (Edit forms)",
@@ -11581,7 +11745,7 @@
     "/admin/workspaces/{id}/themes/derive": {
       "post": {
         "summary": "Derive a theme from a website (Edit forms)",
-        "description": "Behind its own flag, off by default and separate from the agent flag; with it off the route is 404. Fetches the https page the user typed, up to two of its own stylesheets and one PNG or JPEG logo, each held to SEC-18: every DNS record public, the connection pinned to the checked address, port 443, one same-site redirect, a sniffed content type and caps on bytes, time and pixels. The logo is re-encoded and stored. Nothing is saved as a theme. A logo that is refused is left out and the derive goes on; every other refusal is one uniform `THEME_DERIVE_REFUSED`. Each fetch writes one `derive` row to the workspace audit, naming the host contacted, before it is contacted.",
+        "description": "Behind its own flag, on by default and separate from the agent flag; with it off the route is 404. Fetches the https page the user typed, up to two of its own stylesheets and one PNG or JPEG logo, each held to SEC-18: every DNS record public, the connection pinned to the checked address, port 443, one same-site redirect, a sniffed content type and caps on bytes, time and pixels. The logo is re-encoded and stored. Nothing is saved as a theme. A logo that is refused is left out and the derive goes on; every other refusal is one uniform `THEME_DERIVE_REFUSED`. Each fetch writes one `derive` row to the workspace audit, naming the host contacted, before it is contacted.",
         "tags": [
           "workspace themes"
         ],

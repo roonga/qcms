@@ -41,6 +41,7 @@ const WRITES_NO_AUDIT_ROW: readonly string[] = [
   "POST /admin/workspaces/{id}/themes",
   "PUT /admin/workspaces/{id}/themes/{themeId}",
   "DELETE /admin/workspaces/{id}/themes/{themeId}",
+  "POST /admin/workspaces/{id}/themes/logo",
   "POST /admin/workspaces/{id}/themes/{themeId}/logo",
   "POST /admin/workspaces/{id}/themes/palette",
   // Question authoring: the version history is the record, as a draft's own history is.
@@ -564,6 +565,7 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
       ["PUT", "/admin/workspaces/org_x/themes/thm_x"],
       ["DELETE", "/admin/workspaces/org_x/themes/thm_x"],
       ["POST", "/admin/workspaces/org_x/themes/thm_x/logo"],
+      ["POST", "/admin/workspaces/org_x/themes/logo"],
     ] as const) {
       expect(policyForRequest(method, path), `${method} ${path}`).toMatchObject({
         resource: "form",
@@ -571,6 +573,12 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
         workspace: "path",
       });
     }
+
+    // A theme-less logo is a literal segment where a theme id would be, so the two
+    // routes have to stay told apart in both directions.
+    expect(policyForRequest("POST", "/admin/workspaces/org_x/themes/logo")).not.toBe(
+      policyForRequest("POST", "/admin/workspaces/org_x/themes/thm_x/logo"),
+    );
 
     const lock = policyForRequest("PUT", "/admin/workspaces/org_x/appearance-lock");
     expect(lock).toMatchObject({

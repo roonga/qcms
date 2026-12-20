@@ -5,10 +5,10 @@ export function agentAuthoringEnabled(): boolean {
 }
 
 /**
- * The SEC-18 derive flag, separate from the agent flag (agent-builder Q20). Only `on` enables, as
- * in the API enum that refuses boot on any other spelling, so the two sides cannot disagree about
- * a value either would have accepted.
+ * The SEC-18 derive flag, separate from the agent flag (agent-builder Q20). On unless it is
+ * `off`, as in the API, whose enum refuses boot on any other spelling: the two sides cannot
+ * disagree about a value the API would have started with.
  */
 export function themeDeriveEnabled(): boolean {
-  return process.env.QCMS_FLAG_THEME_DERIVE === "on";
+  return process.env.QCMS_FLAG_THEME_DERIVE !== "off";
 }

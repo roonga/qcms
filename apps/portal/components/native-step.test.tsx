@@ -52,6 +52,8 @@ const APPEARANCE: AppearanceState = {
   textScale: "100",
   fonts: [{ key: "system", label: "System", group: "System" }],
   brandName: "Northfield Clinic",
+  formName: "Vehicle insurance quote",
+  titleBrand: "Northfield Clinic - Vehicle insurance quote",
   brandLogoSrc: undefined,
   secureCookies: false,
   basePath: BASE_PATH,
@@ -89,6 +91,7 @@ function stepResponse(
     today: "2026-12-15",
     values,
     a2uiSpecVersion: "1.0.0-preview.7",
+    compilerVersion: "0.5.0",
     flowState: {
       currentStep: step.stepId,
       visibleQuestions: [...visible],

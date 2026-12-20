@@ -1,4 +1,4 @@
-export type DeviceGroup = "phones" | "tablets" | "breakpoints";
+export type DeviceGroup = "phones" | "tablets" | "desktops";
 export type DeviceKind = "phone" | "tablet" | "desktop" | "custom";
 export type Orientation = "portrait" | "landscape";
 
@@ -13,15 +13,21 @@ export const RESPONSIVE_DEVICE = "responsive";
 
 export const DEVICE_PRESETS: readonly DevicePreset[] = [
   { key: "iphone-se", group: "phones", width: 375, height: 667 },
-  { key: "iphone-xr", group: "phones", width: 414, height: 896 },
-  { key: "iphone-14-pro", group: "phones", width: 393, height: 852 },
-  { key: "pixel-7", group: "phones", width: 412, height: 915 },
-  { key: "galaxy-s20-ultra", group: "phones", width: 412, height: 915 },
+  { key: "iphone-16", group: "phones", width: 393, height: 852 },
+  { key: "iphone-16-pro-max", group: "phones", width: 440, height: 956 },
+  { key: "pixel-9", group: "phones", width: 412, height: 924 },
+  { key: "pixel-9-pro", group: "phones", width: 427, height: 952 },
+  { key: "pixel-10", group: "phones", width: 412, height: 924 },
+  { key: "galaxy-a55", group: "phones", width: 360, height: 800 },
   { key: "ipad-mini", group: "tablets", width: 768, height: 1024 },
-  { key: "ipad-pro", group: "tablets", width: 1024, height: 1366 },
-  { key: "surface-pro-7", group: "tablets", width: 912, height: 1368 },
-  { key: "compact-edge", group: "breakpoints", width: 640, height: 900 },
-  { key: "rail-edge", group: "breakpoints", width: 1024, height: 900 },
+  { key: "ipad-pro-13", group: "tablets", width: 1032, height: 1376 },
+  { key: "surface-pro-10", group: "tablets", width: 960, height: 1440 },
+  { key: "narrow-window", group: "desktops", width: 640, height: 900 },
+  { key: "small-window", group: "desktops", width: 1024, height: 768 },
+  { key: "laptop", group: "desktops", width: 1366, height: 768 },
+  { key: "laptop-large", group: "desktops", width: 1440, height: 900 },
+  { key: "desktop", group: "desktops", width: 1920, height: 1080 },
+  { key: "desktop-large", group: "desktops", width: 2560, height: 1440 },
 ];
 
 export const DEVICE_KEYS: readonly string[] = [

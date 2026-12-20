@@ -14,7 +14,7 @@ import {
 
 import { AssistMark } from "@/components/forms/assist-mark";
 import { AssistMarkdown } from "@/components/forms/assist-markdown";
-import { REASON_CHARS } from "@/lib/agent/reason";
+import { quoteRepeatsReply, REASON_CHARS } from "@/lib/agent/reason";
 import { nextDraftSaved, type BuilderAssistSnapshot } from "@/lib/agent/builder-assist-bridge";
 import { turnFacts } from "@/lib/agent/builder-facts";
 import { builderFacts } from "@/lib/agent/builder-facts-store";
@@ -53,7 +53,13 @@ import type { HeldProposalWire, HeldState } from "@/lib/agent/held-proposal";
 import { followUps } from "@/lib/agent/follow-ups";
 import { pinsDecision } from "@/lib/agent/pinned-confirm";
 import { runPlan } from "@/lib/agent/runner";
-import { displayText, planNames, stepTitle, typedConfirmation } from "@/lib/agent/card-copy";
+import {
+  displayText,
+  planNames,
+  stepTitle,
+  typedConfirmation,
+  typedInputField,
+} from "@/lib/agent/card-copy";
 import { useProposalSeam } from "@/lib/agent/waiting";
 import { errorForResponse, messageForError, type AssistError } from "@/lib/forms/assist-errors";
 import {
@@ -120,22 +126,31 @@ export interface BuilderTurnHooks {
   readonly onHeld?: (held: HeldState) => void;
   /** The held proposal each turn carries back, so the model reads what is proposed. */
   readonly proposed?: () => HeldProposalWire | undefined;
-  /** The proposed questions in the conversation, after the last turn. */
+  /** The proposed questions as a card in the conversation, after the last turn. */
   readonly renderHeld?: () => ReactNode;
-  /** The save bar, above the composer while anything is proposed. */
+  /** What the held proposal reports once nothing is proposed, above the composer. */
   readonly renderBar?: () => ReactNode;
   /** Hands the builder a way to put a card up that no turn proposed: the held proposal's own. */
   readonly bindPresenter?: (present: CardPresenter | undefined) => void;
+  /** The proposal on the open card while it waits for Confirm, else `undefined`. */
+  readonly onWaiting?: (proposal: AgentProposal | undefined) => void;
 }
 
-/**
- * Puts a card up as a turn's `plan` event would, opened in its dialog. Once its run settles,
- * `onSettled` may answer with draft edits to save, which then show with their own Undo.
- */
-export type CardPresenter = (
-  proposal: AgentProposal,
-  onSettled: (settled: AgentCardView) => Promise<BuilderEdits | undefined>,
-) => void;
+/** A card the builder puts up itself, and what it hears back about it. */
+export interface PresentedCard {
+  /** Once the run settles, this may answer with draft edits to save, shown with their own Undo. */
+  readonly onSettled: (settled: AgentCardView) => Promise<BuilderEdits | undefined>;
+  /** The card left without running: the person cancelled it, or it expired or was replaced. */
+  readonly onClosed?: (how: "cancelled" | "lapsed") => void;
+  /**
+   * The press that asked for the card was the person's Confirm on the same steps, so it runs at
+   * once through the card's own Confirm path. A card that asks for typed input never does.
+   */
+  readonly confirmed?: boolean;
+}
+
+/** Puts a card up as a turn's `plan` event would: opened in its dialog, or run when confirmed. */
+export type CardPresenter = (proposal: AgentProposal, presented: PresentedCard) => void;
 
 function createdFormId(plan: AgentProposal, settled: AgentCardView): string | undefined {
   const at = plan.steps.findIndex((step) => step.kind === "form.create");
@@ -166,6 +181,13 @@ interface CardsView {
 }
 
 const NO_CARDS: CardsView = { open: undefined, kept: [] };
+
+interface CardReason {
+  readonly proposalId: string;
+  readonly text: string;
+  /** The reply above the card is this same text and nothing more. */
+  readonly repeatsReply: boolean;
+}
 
 function noop(): void {
   return undefined;
@@ -264,14 +286,14 @@ function ScreenConversation({
   const [awayFromNewest, setAwayFromNewest] = useState(false);
   // The plan that last ran cleanly, until the person asks for something else.
   const [ranPlan, setRanPlan] = useState<AgentProposal | undefined>(undefined);
-  const [reason, setReason] = useState("");
+  // Held with the card it was written for: a card arriving mid-turn has no reason of its own yet,
+  // and the one before it is not its reason.
+  const [reason, setReason] = useState<CardReason | undefined>(undefined);
   const [cards, setCards] = useState<CardsView>(NO_CARDS);
   const cardsRef = useRef<CardsView>(NO_CARDS);
   const proposal = cards.open?.proposal;
   const card = cards.open?.card;
-  const afterRun = useRef(
-    new Map<string, (settled: AgentCardView) => Promise<BuilderEdits | undefined>>(),
-  );
+  const presented = useRef(new Map<string, PresentedCard>());
   const [opensDialog, setOpensDialog] = useState<string | undefined>(undefined);
   const abortRef = useRef<AbortController | null>(null);
   const stoppedRef = useRef(false);
@@ -356,6 +378,15 @@ function ScreenConversation({
     };
   }, [cards.open?.proposal.proposalId, card?.state]);
 
+  const onWaiting = turnHooks?.onWaiting;
+  useEffect(() => {
+    if (onWaiting === undefined) return undefined;
+    onWaiting(card?.state === "proposed" ? proposal : undefined);
+    return () => {
+      onWaiting(undefined);
+    };
+  }, [card?.state, onWaiting, proposal]);
+
   useEffect(() => {
     if (publish === undefined) return;
     if (proposal === undefined || card === undefined || !showsMarker(card)) {
@@ -432,13 +463,22 @@ function ScreenConversation({
     [changeCards],
   );
 
+  const closePresented = useCallback((proposalId: string, how: "cancelled" | "lapsed"): void => {
+    const entry = presented.current.get(proposalId);
+    if (entry === undefined) return;
+    presented.current.delete(proposalId);
+    entry.onClosed?.(how);
+  }, []);
+
   const onExpire = useCallback(() => {
+    const open = cardsRef.current.open?.proposal.proposalId;
+    if (open !== undefined) closePresented(open, "lapsed");
     changeCards((current) =>
       current.open === undefined
         ? current
         : { ...current, open: { ...current.open, card: expireCard(current.open.card) } },
     );
-  }, [changeCards]);
+  }, [changeCards, closePresented]);
   const waiting = card?.state === "proposed";
   useExpiryTick(windowRef.current, waiting, onExpire);
 
@@ -504,10 +544,10 @@ function ScreenConversation({
     setRanPlan(ranCleanly(settled) ? plan : undefined);
     const created = createdFormId(plan, settled);
     if (created !== undefined) turnHooks?.onFormCreated?.(created);
-    const after = afterRun.current.get(plan.proposalId);
+    const after = presented.current.get(plan.proposalId);
     if (after !== undefined) {
-      afterRun.current.delete(plan.proposalId);
-      const edits = await after(settled);
+      presented.current.delete(plan.proposalId);
+      const edits = await after.onSettled(settled);
       if (edits !== undefined && edits.edits.length > 0) await settleBuilderTurn({ edits });
       return;
     }
@@ -600,8 +640,16 @@ function ScreenConversation({
           : current.kept,
       open: { proposal: arriving, card: initialCard(arriving) },
     }));
-    if (replaced !== undefined && abandoned !== undefined) record(replaced.proposal, abandoned);
+    if (replaced !== undefined && abandoned !== undefined) {
+      record(replaced.proposal, abandoned);
+      closePresented(replaced.proposal.proposalId, "lapsed");
+    }
     onAnnounce(t("agent.launcher.toReview"));
+  };
+
+  const cancelOpen = (plan: AgentProposal, from: AgentCardView): void => {
+    settle(plan, cancelCard(from, new Date().toISOString()));
+    closePresented(plan.proposalId, "cancelled");
   };
 
   // A card is placed once the reply that proposed it is in the list, so it follows that reply.
@@ -613,11 +661,18 @@ function ScreenConversation({
     );
   };
 
-  const present: CardPresenter = (arriving, onSettled) => {
-    afterRun.current.set(arriving.proposalId, onSettled);
+  const present: CardPresenter = (arriving, entry) => {
+    presented.current.set(arriving.proposalId, entry);
     followsNewest.current = true;
     openCard(arriving);
     if (live === undefined) placeCard(arriving.proposalId);
+    const asksForTyping =
+      typedConfirmation(arriving.steps) !== undefined ||
+      typedInputField(arriving.steps) !== undefined;
+    if (entry.confirmed === true && !asksForTyping) {
+      void confirmCard(arriving, initialCard(arriving));
+      return;
+    }
     setOpensDialog(arriving.proposalId);
   };
   const presentRef = useRef(present);
@@ -627,8 +682,8 @@ function ScreenConversation({
   const bindPresenter = turnHooks?.bindPresenter;
   useEffect(() => {
     if (bindPresenter === undefined) return undefined;
-    bindPresenter((arriving, onSettled) => {
-      presentRef.current(arriving, onSettled);
+    bindPresenter((arriving, entry) => {
+      presentRef.current(arriving, entry);
     });
     return () => {
       bindPresenter(undefined);
@@ -699,7 +754,12 @@ function ScreenConversation({
       // turn's prose is about something else and must not overwrite it.
       const arrived = cardsRef.current.open?.proposal.proposalId;
       if (arrived !== undefined && arrived !== cardBefore) {
-        setReason(lastTextSegment(ended).trim().slice(0, REASON_SOURCE_CHARS));
+        const source = lastTextSegment(ended).trim().slice(0, REASON_SOURCE_CHARS);
+        setReason({
+          proposalId: arrived,
+          text: source,
+          repeatsReply: quoteRepeatsReply(text, source, REASON_CHARS),
+        });
         placeCard(arrived);
       }
       await settleBuilderTurn(builderTurn);
@@ -762,11 +822,15 @@ function ScreenConversation({
           proposal={proposal}
           card={card}
           names={names}
-          {...(opensDialog === proposal.proposalId ? {} : { reason })}
+          {...(reason?.proposalId === proposal.proposalId
+            ? { reason: reason.text, reasonIsReply: reason.repeatsReply }
+            : {})}
           openOnArrival={opensDialog === proposal.proposalId}
           remainingMs={remainingWindowMs(windowRef.current, monotonicNow())}
           onConfirm={(typedInput) => void confirmCard(proposal, card, typedInput)}
-          onCancel={() => settle(proposal, cancelCard(card, new Date().toISOString()))}
+          onCancel={() => {
+            cancelOpen(proposal, card);
+          }}
           onStop={() => {
             showCardOf(proposal.proposalId, requestStop(card));
           }}
@@ -876,7 +940,9 @@ function ScreenConversation({
             className="qcms-assistant__decide-cancel"
             type="button"
             tabIndex={-1}
-            onClick={() => settle(proposal, cancelCard(card, new Date().toISOString()))}
+            onClick={() => {
+              cancelOpen(proposal, card);
+            }}
           >
             {t("agent.card.cancel")}
           </button>

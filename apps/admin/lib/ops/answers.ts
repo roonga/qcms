@@ -2,7 +2,7 @@
 
 import { t } from "../i18n/en.ts";
 import { DEFAULT_LOCALE, formatDay } from "../i18n/format.ts";
-import type { AnswerFormat } from "./labels.ts";
+import type { AnswerFormat, QuestionPin } from "./labels.ts";
 import { orderedAnswerKeys } from "./labels.ts";
 
 const MULTI_SEPARATOR = "; ";
@@ -29,6 +29,7 @@ export function labelledAnswerText(
   value: unknown,
   format: AnswerFormat | undefined,
   locale: string = DEFAULT_LOCALE,
+  optionIds: "beside" | "omitted" = "beside",
 ): string | null {
   if (format === undefined) return answerText(value);
   if (typeof value === "boolean") {
@@ -42,7 +43,8 @@ export function labelledAnswerText(
     const option = (entry: unknown): string => {
       const id = String(entry);
       const label = format.options.get(id);
-      return label === undefined ? id : t("ops.detail.optionValue", { label, optionId: id });
+      if (label === undefined) return id;
+      return optionIds === "omitted" ? label : t("ops.detail.optionValue", { label, optionId: id });
     };
     if (typeof value === "string") return option(value);
     if (Array.isArray(value))
@@ -58,8 +60,9 @@ export const PREVIEW_ENTRIES = 2;
 export const PREVIEW_VALUE_CHARS = 24;
 
 export interface PreviewEntry {
-  /** A mixed-version list has no reliable current label; show the stored question ID unless the row pinned version is resolved. */
   readonly questionId: string;
+  /** The pinned version's label; the stored question ID when the row's version is not resolved. */
+  readonly caption: string;
 
   readonly value: string;
 
@@ -72,17 +75,41 @@ export interface AnswerPreview {
   readonly hidden: number;
 }
 
-/** Use stable ID order when no pins are available; skip non-answers rather than spending preview privacy budget on blanks. */
-export function answerPreview(answers: Readonly<Record<string, unknown>>): AnswerPreview {
+/** What the version a row was answered against says its answers mean. */
+export interface PreviewLabels {
+  readonly pins: readonly QuestionPin[];
+  readonly labels: ReadonlyMap<string, string>;
+  readonly formats: ReadonlyMap<string, AnswerFormat>;
+}
+
+/** The questions a row's preview shows: the first answered ones in document order, or ID order without pins. */
+export function previewQuestionIds(
+  answers: Readonly<Record<string, unknown>>,
+  pins: readonly QuestionPin[] = [],
+): readonly string[] {
+  return orderedAnswerKeys(answers, pins)
+    .filter((questionId) => answerText(answers[questionId]) !== null)
+    .slice(0, PREVIEW_ENTRIES);
+}
+
+/** Skip non-answers rather than spending preview privacy budget on blanks. */
+export function answerPreview(
+  answers: Readonly<Record<string, unknown>>,
+  resolved?: PreviewLabels,
+  locale: string = DEFAULT_LOCALE,
+): AnswerPreview {
   const entries: PreviewEntry[] = [];
   let answered = 0;
-  for (const questionId of orderedAnswerKeys(answers, [])) {
-    const text = answerText(answers[questionId]);
-    if (text === null) continue;
+  for (const questionId of orderedAnswerKeys(answers, resolved?.pins ?? [])) {
+    const value = answers[questionId];
+    if (answerText(value) === null) continue;
     answered += 1;
     if (entries.length >= PREVIEW_ENTRIES) continue;
+    const text =
+      labelledAnswerText(value, resolved?.formats.get(questionId), locale, "omitted") ?? "";
     entries.push({
       questionId,
+      caption: resolved?.labels.get(questionId) ?? questionId,
       value: text.slice(0, PREVIEW_VALUE_CHARS),
       clipped: text.length > PREVIEW_VALUE_CHARS,
     });
@@ -91,13 +118,17 @@ export function answerPreview(answers: Readonly<Record<string, unknown>>): Answe
 }
 
 /** Keep every separator and clipping marker in catalog templates so localization never depends on component punctuation. */
-export function answerPreviewText(answers: Readonly<Record<string, unknown>>): string {
-  const { entries, hidden } = answerPreview(answers);
+export function answerPreviewText(
+  answers: Readonly<Record<string, unknown>>,
+  resolved?: PreviewLabels,
+  locale: string = DEFAULT_LOCALE,
+): string {
+  const { entries, hidden } = answerPreview(answers, resolved, locale);
   if (entries.length === 0) return t("ops.responses.preview.none");
 
   const parts = entries.map((entry) =>
     t("ops.responses.preview.pair", {
-      question: entry.questionId,
+      question: entry.caption,
       value: entry.clipped
         ? t("ops.responses.preview.clipped", { value: entry.value })
         : entry.value,

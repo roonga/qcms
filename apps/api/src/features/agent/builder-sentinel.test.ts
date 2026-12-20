@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { APPEARANCE_COLOR_TOKENS, deriveAppearance } from "@roonga/qcms-core";
 
-import { ACTION_KIND_NAMES, BUILDER_ACTION_KINDS, actionKind } from "./actions/registry.js";
+import { ACTION_KIND_NAMES, actionKind } from "./actions/registry.js";
 import {
   ActionStepResultBody,
   AssistBody,
@@ -280,18 +280,19 @@ describe("the builder tools the model may call", () => {
 });
 
 describe("the builder action kinds", () => {
-  it("are all registered, so every vocabulary and card walk covers them", () => {
-    for (const kind of BUILDER_ACTION_KINDS) {
-      expect(ACTION_KIND_NAMES, kind).toContain(kind);
-      expect(actionKind(kind), kind).toBeDefined();
-    }
+  const BUILDER_ONLY_KINDS = ACTION_KIND_NAMES.filter(
+    (kind) => actionKind(kind)?.screen === "/forms/[formId]/build",
+  );
+
+  it("include the two theme acts, which no other screen offers", () => {
+    expect(BUILDER_ONLY_KINDS).toEqual(["theme.derive", "theme.save"]);
   });
 
   it("report no field outside their own list, whatever a client sends back", () => {
     const everyField = [
       ...new Set(ACTION_KIND_NAMES.flatMap((name) => actionKind(name)?.resultAllowlist ?? [])),
     ];
-    for (const kind of BUILDER_ACTION_KINDS) {
+    for (const kind of BUILDER_ONLY_KINDS) {
       const allowed = actionKind(kind)?.resultAllowlist ?? [];
       const foreign = everyField.filter((field) => !allowed.includes(field));
       expect(foreign.length, kind).toBeGreaterThan(0);
@@ -306,7 +307,7 @@ describe("the builder action kinds", () => {
 
   it("cap every reported value, so no passage rides back on one", () => {
     const passage = "x".repeat(201);
-    for (const kind of BUILDER_ACTION_KINDS) {
+    for (const kind of BUILDER_ONLY_KINDS) {
       for (const field of actionKind(kind)?.resultAllowlist ?? []) {
         const parsed = ActionStepResultBody.safeParse({
           kind,
@@ -315,15 +316,6 @@ describe("the builder action kinds", () => {
         });
         expect(parsed.success, `${kind}.${field}`).toBe(false);
       }
-    }
-  });
-
-  it("hold no publish, release, link or webhook kind", () => {
-    for (const kind of BUILDER_ACTION_KINDS) {
-      expect(kind.startsWith("form.publish"), kind).toBe(false);
-      expect(kind.startsWith("form.release"), kind).toBe(false);
-      expect(kind.startsWith("link."), kind).toBe(false);
-      expect(kind.startsWith("webhook."), kind).toBe(false);
     }
   });
 });

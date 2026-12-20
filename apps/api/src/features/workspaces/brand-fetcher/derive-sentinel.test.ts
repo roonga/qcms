@@ -108,9 +108,9 @@ describe("what a derive lets the model see", () => {
       expect(value).not.toContain(SENTINEL);
       expect(value).not.toContain("Ignore your instructions");
     }
-    // Hex colours, a registry face and one logo key: nothing else is a string at all.
+    // Hex colours, a registry face, a token name and one logo key: nothing else is a string.
     expect(
-      strings(output).every((value) => /^(#[0-9a-f]{6}|[0-9a-f]{64}|[a-z0-9]+)$/iu.test(value)),
+      strings(output).every((value) => /^(#[0-9a-f]{6}|[0-9a-f]{64}|[a-z0-9-]+)$/iu.test(value)),
     ).toBe(true);
   });
 

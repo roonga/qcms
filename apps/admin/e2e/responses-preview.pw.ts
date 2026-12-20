@@ -9,6 +9,8 @@ const SLUG = "auto";
 const FORM_ID = "frm_auto_quote";
 const ACCIDENT = "q_at_fault_accident";
 const COUNT = "q_accident_count";
+const ACCIDENT_LABEL = "Any at-fault accident in the last 3 years?";
+const COUNT_LABEL = "How many?";
 
 // Bracket the compact breakpoint away from its exact width: classic scrollbars can reduce the media width.
 const BELOW_COMPACT = 600;
@@ -48,12 +50,13 @@ test.describe("the responses table previews its answers", () => {
     await expect(table.getByRole("columnheader", { name: "Answer preview" })).toBeVisible();
 
     const bothRow = table.locator(`[data-session-id="${both}"]`);
+    // Captioned by the version each row was answered against, in the form's own order.
     await expect(bothRow.getByTestId("qcms-answer-preview")).toHaveText(
-      `${COUNT}: 3 · ${ACCIDENT}: true`,
+      `${ACCIDENT_LABEL}: Yes · ${COUNT_LABEL}: 3`,
     );
 
     const singleRow = table.locator(`[data-session-id="${single}"]`);
-    await expect(singleRow.getByTestId("qcms-answer-preview")).toHaveText(`${ACCIDENT}: false`);
+    await expect(singleRow.getByTestId("qcms-answer-preview")).toHaveText(`${ACCIDENT_LABEL}: No`);
 
     const overflow = await table.evaluate((box) => box.scrollWidth - box.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);

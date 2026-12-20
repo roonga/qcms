@@ -53,6 +53,7 @@ import {
   type RefusalOutcome,
 } from "@/lib/flow-outcome";
 import { t } from "@/lib/i18n/en";
+import { withoutLegacyFormTitle } from "@/lib/legacy-form-title";
 import { documentTitle, stepHeading, stepTitle, type StepProgress } from "@/lib/page-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { buttonClass } from "@/lib/ui";
@@ -366,13 +367,16 @@ export function StepFlow({
   // Expanded here rather than left to the renderer because the commit moments and the
   // error summary have to key on the same post-expansion field names.
   const expandedStep = useMemo<A2UIStepDocument | null>(() => {
-    const step = snapshot.step as unknown as A2UIStepDocument | null;
-    if (step === null) return null;
+    if (snapshot.step === null) return null;
+    const step = withoutLegacyFormTitle(
+      snapshot.step,
+      snapshot.compilerVersion,
+    ) as unknown as A2UIStepDocument;
     return {
       stepId: step.stepId,
       root: expandRepeatGroups(step.root, { rosters, ...(view !== undefined ? { view } : {}) }),
     };
-  }, [snapshot.step, rosters, view]);
+  }, [snapshot.step, snapshot.compilerVersion, rosters, view]);
   const moments = useMemo(
     () =>
       expandedStep === null
@@ -400,7 +404,7 @@ export function StepFlow({
   const [submitMissing, setSubmitMissing] = useState<readonly string[]>([]);
   const prevReadyRef = useRef<boolean>(initial.flowState.readyToSubmit);
   const prevTotalRef = useRef<number>(initial.progress.totalVisibleSteps);
-  const brandName = useAppearance()?.brandName;
+  const titleBrand = useAppearance()?.titleBrand;
 
   // Keeps the ref the queued gate reads in step with the state.
   const updateRejected = useCallback(
@@ -707,7 +711,10 @@ export function StepFlow({
     [moments, postAnswer],
   );
 
+  // The summary is what the press answers, so a branch sentence from an earlier answer is
+  // not left above it for the next read of the page.
   const requestSummary = useCallback((): void => {
+    setAnnouncement("");
     setShowSummary(true);
     setSummaryRequest((count) => count + 1);
   }, []);
@@ -1115,8 +1122,8 @@ export function StepFlow({
   // The server set the first title (`generateMetadata`); a step reached without a page
   // load has only this.
   useEffect(() => {
-    if (brandName !== undefined) document.title = documentTitle(pageTitle, brandName);
-  }, [pageTitle, brandName]);
+    if (titleBrand !== undefined) document.title = documentTitle(pageTitle, titleBrand);
+  }, [pageTitle, titleBrand]);
 
   // Keyed on the press alone (WCAG 3.3.1): the entries change as the respondent corrects
   // fields, and moving focus on that would pull them out of the field they are in.

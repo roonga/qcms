@@ -2,10 +2,11 @@
 
 import { localeName } from "@/lib/agent/card-copy";
 import { t, type MessageKey } from "@/lib/i18n/en";
+import { relativeBoundOf, relativeBoundPhrase } from "@/lib/questions/date-bounds";
 import { QUESTION_TYPES, type QuestionType } from "@/lib/questions/types";
 
-/* A question definition is authoring content, so the card shows every field of it: the digest binds the whole
-   object, and a field the card did not show is a field nobody confirmed. */
+/* The digest binds the whole definition, so `full` shows every field of it: a field nobody saw is
+   a field nobody confirmed. */
 
 interface Line {
   readonly label: string;
@@ -17,10 +18,10 @@ interface Line {
    language's name rather than by the tag the definition carries. */
 function localized(value: unknown): string | undefined {
   if (typeof value === "string") return value;
-  if (typeof value !== "object" || value === null) return undefined;
-  const entries = Object.entries(value as Record<string, unknown>).filter(
-    ([, text]) => typeof text === "string",
-  );
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value as Record<string, unknown>);
+  // Localized text is strings under locale tags; any other object is a value of its own.
+  if (entries.some(([, text]) => typeof text !== "string")) return undefined;
   const [sole] = entries;
   if (sole === undefined) return undefined;
   if (entries.length === 1) return String(sole[1]);
@@ -145,13 +146,18 @@ function mapLines(
   );
   return shown.map(([name, value]) => ({
     label: fieldLabel(name, type),
-    /* A format check is a regular expression, which is not a thing to read and confirm. */
-    value:
-      name === "pattern" && patternAsWords
-        ? t("forms.assist.definition.patternSet")
-        : (localized(value) ?? scalar(value)),
+    value: lineValue(name, value, type, patternAsWords),
     mono: false,
   }));
+}
+
+function lineValue(name: string, value: unknown, type: unknown, patternAsWords: boolean): string {
+  // A format check is a regular expression, which is not a thing to read and confirm.
+  if (name === "pattern" && patternAsWords) return t("forms.assist.definition.patternSet");
+  const bound =
+    type === "date" && (name === "min" || name === "max") ? relativeBoundOf(value) : undefined;
+  if (bound !== undefined) return relativeBoundPhrase(bound);
+  return localized(value) ?? scalar(value);
 }
 
 interface Option {

@@ -27,7 +27,6 @@ export const messages = {
   "rail.done": "Done",
   // The one word for a step a rule hides, everywhere it appears.
   "rail.notNeeded": "Not needed",
-  "rail.hint": "You can go back to any finished step. Later steps open as you reach them.",
   "rail.toggle": "All steps",
 
   "home.body": "Open your questionnaire from the link you were sent.",
@@ -118,6 +117,8 @@ export const messages = {
   // The step page's own title, which `title.page` then follows with the brand.
   "title.step": "{heading} - {progress}",
   "title.page": "{title} - {brand}",
+  // The header's own two names, in header order, as the title's trailing segment.
+  "title.brand": "{brand} - {form}",
 
   // Names no environment: a missing environment and a missing page read the same.
   "notFound.title": "This page could not be found",

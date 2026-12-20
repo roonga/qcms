@@ -730,15 +730,25 @@ describe("QCMS_ADMIN_SIGNIN_THROTTLE (SEC-1, issue #390)", () => {
 });
 
 describe("loadConfig - theme derive (SEC-18 S1, S2, S3, W3)", () => {
-  it("defaults its own flag off, separate from the agent flag, with no egress narrowing", () => {
-    const config = loadConfig(validEnv({ QCMS_FLAG_AGENT_AUTHORING: "fake" }));
-    expect(config.flags.themeDerive).toBe("off");
+  it("defaults its own flag on, whatever the agent flag says, with no egress narrowing", () => {
+    const config = loadConfig(validEnv());
+    expect(config.flags.agentAuthoring).toBe("none");
+    expect(config.flags.themeDerive).toBe("on");
+    expect(loadConfig(validEnv({ QCMS_FLAG_THEME_DERIVE: "" })).flags.themeDerive).toBe("on");
     expect(config.themeDerive).toStrictEqual({ allowedHosts: [], proxy: undefined });
     expect(config.rateLimit.themeDerivePerUser).toStrictEqual({ windowMs: 600_000, max: 10 });
     expect(config.rateLimit.themeDerivePerWorkspace).toStrictEqual({
       windowMs: 3_600_000,
       max: 30,
     });
+  });
+
+  it("turns off only on `off`", () => {
+    const config = loadConfig(
+      validEnv({ QCMS_FLAG_AGENT_AUTHORING: "fake", QCMS_FLAG_THEME_DERIVE: "off" }),
+    );
+    expect(config.flags.themeDerive).toBe("off");
+    expect(config.flags.agentAuthoring).toBe("fake");
   });
 
   it("reads the flag, an allowlist and a CONNECT proxy", () => {

@@ -200,11 +200,6 @@ test("668 renders the three drawn inner elements at their drawn width, at 1280",
 
       width: 640,
     },
-    {
-      path: `/forms/${FORM_ID}/preview`,
-      selector: ".qcms-respondent-frame",
-      width: 640,
-    },
   ] as const;
 
   for (const target of inner) {
@@ -221,6 +216,17 @@ test("668 renders the three drawn inner elements at their drawn width, at 1280",
       .toBe(target.width);
   }
 
+  const previewPath = `/forms/${FORM_ID}/preview`;
+  await setScreenEnvironment(page, previewPath);
+  await page.goto(previewPath);
+  const stepCard = page.getByTestId("qcms-preview-step-card");
+  await expect(stepCard, `${previewPath} draws the portal's step`).toBeVisible({ timeout: 60_000 });
+  const cardWidth = await stepCard.evaluate((node) => node.getBoundingClientRect().width);
+  expect
+    .soft(cardWidth, `${previewPath} draws the step at no more than the portal's measure`)
+    .toBeLessThanOrEqual(672);
+  expect.soft(cardWidth, `${previewPath} draws the step at a readable width`).toBeGreaterThan(400);
+
   await setScreenEnvironment(page, `/forms/${FORM_ID}/versions/1`);
   await page.goto(`/forms/${FORM_ID}/versions/1`);
   await expect(page.getByText("Respondent view, as stored at publish")).toBeVisible({
@@ -228,9 +234,11 @@ test("668 renders the three drawn inner elements at their drawn width, at 1280",
   });
   await setScreenEnvironment(page, `/forms/${FORM_ID}/preview`);
   await page.goto(`/forms/${FORM_ID}/preview`);
-  await expect(page.getByText("Respondent view", { exact: true })).toBeVisible({
-    timeout: 60_000,
-  });
+  await expect(page.getByTestId("qcms-builder-device")).toHaveAttribute(
+    "aria-label",
+    "Respondent view",
+    { timeout: 60_000 },
+  );
 });
 
 test("675 spends one section-padding token on the bar and the column alike, at 1280", async ({

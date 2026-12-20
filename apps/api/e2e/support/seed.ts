@@ -348,19 +348,27 @@ export async function seedKitchenSinkSharedQuestions(db: Db): Promise<void> {
 }
 
 /**
+ * Pass `ownQuestionsSeeded: true` for a second form that pins this form's own questions.
  * Pass `sharedQuestionsSeeded: true` when the two insurance-shared questions already
  * exist, so they are not re-created.
  */
 export async function seedKitchenSinkForm(
   db: Db,
-  opts: { formId?: string; slug?: string; sharedQuestionsSeeded?: boolean } = {},
+  opts: {
+    formId?: string;
+    slug?: string;
+    sharedQuestionsSeeded?: boolean;
+    ownQuestionsSeeded?: boolean;
+  } = {},
 ): Promise<SeededForm> {
   const formId = opts.formId ?? "frm_kitchen_sink";
   const slug = opts.slug ?? "kitchen-sink";
   if (opts.sharedQuestionsSeeded !== true) {
     await seedKitchenSinkSharedQuestions(db);
   }
-  await seedKitchenSinkUniqueQuestions(db);
+  if (opts.ownQuestionsSeeded !== true) {
+    await seedKitchenSinkUniqueQuestions(db);
+  }
   await createForm(db, {
     workspaceId: SEED_WORKSPACE_ID,
     formId: FormId.parse(formId),

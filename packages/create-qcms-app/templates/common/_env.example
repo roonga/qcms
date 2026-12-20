@@ -181,11 +181,10 @@ QCMS_DB_PASSWORD=
 # (optional, default none)
 # QCMS_FLAG_AGENT_AUTHORING=
 
-# Match the API's QCMS_FLAG_THEME_DERIVE. Only on offers the appearance
-# drawer's "From your website" row; anything else leaves it out, because the
-# derive route that row calls is unmounted. The allowlist, proxy and rate
-# limits stay API-only.
-# (optional, default off)
+# Match the API's QCMS_FLAG_THEME_DERIVE. Only off leaves out the appearance
+# drawer's "From your website" row, because the derive route that row calls is
+# then unmounted. The allowlist, proxy and rate limits stay API-only.
+# (optional, default on)
 # QCMS_FLAG_THEME_DERIVE=
 
 # Version stamped into the images at build time
