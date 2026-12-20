@@ -1,0 +1,17 @@
+{
+  "description": "Both sides visible, answered and individually valid, and the comparison holds, so the sweep locks all three answers in document order",
+  "form": "golden/validation/forms/comparisons.json",
+  "answers": [
+    { "questionId": "q_cover_extends", "value": true },
+    { "questionId": "q_cover_start", "value": "2026-01-01" },
+    { "questionId": "q_cover_end", "value": "2026-01-31" }
+  ],
+  "expected": {
+    "ok": true,
+    "answers": [
+      { "questionId": "q_cover_extends", "value": true },
+      { "questionId": "q_cover_start", "value": "2026-01-01" },
+      { "questionId": "q_cover_end", "value": "2026-01-31" }
+    ]
+  }
+}

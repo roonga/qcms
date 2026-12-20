@@ -1,0 +1,5 @@
+{
+  "type": "date",
+  "questionId": "q_cover_start",
+  "label": { "en": "Start date" }
+}

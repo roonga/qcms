@@ -1,0 +1,34 @@
+{
+  "formId": "frm_trip_dates",
+  "defaultLocale": "en",
+  "title": { "en": "Trips" },
+  "steps": [
+    {
+      "stepId": "stp_trips",
+      "title": { "en": "Trips" },
+      "items": [
+        {
+          "groupId": "grp_trips",
+          "label": { "en": "Trips" },
+          "instanceLabel": { "en": "Trip {n}" },
+          "items": [
+            { "questionId": "q_trip_start", "version": 1 },
+            { "questionId": "q_trip_end", "version": 1 }
+          ],
+          "count": { "source": "open", "min": 0, "max": 5 },
+          "presentation": "stacked"
+        }
+      ]
+    }
+  ],
+  "rules": [],
+  "comparisons": [
+    {
+      "comparisonId": "cmp_trip_end_after_start",
+      "left": "q_trip_end",
+      "operator": "gte",
+      "right": "q_trip_start",
+      "message": { "en": "Return date must be on or after Departure date" }
+    }
+  ]
+}

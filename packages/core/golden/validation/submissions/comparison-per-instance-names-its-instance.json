@@ -1,0 +1,23 @@
+{
+  "description": "Inside a repeating group the comparison is checked once per live instance and never across instances: the second trip fails alone, although every cross-instance pairing would fail too",
+  "form": "golden/validation/forms/comparisons-repeat.json",
+  "answers": [
+    { "questionId": "ins_trip_one/q_trip_start", "value": "2026-01-01" },
+    { "questionId": "ins_trip_one/q_trip_end", "value": "2026-01-05" },
+    { "questionId": "ins_trip_two/q_trip_start", "value": "2026-02-10" },
+    { "questionId": "ins_trip_two/q_trip_end", "value": "2026-02-01" }
+  ],
+  "rosters": [{ "groupId": "grp_trips", "instances": ["ins_trip_one", "ins_trip_two"] }],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "COMPARISON_FAILED",
+        "comparisonId": "cmp_trip_end_after_start",
+        "leftQuestionId": "q_trip_end",
+        "rightQuestionId": "q_trip_start",
+        "instanceId": "ins_trip_two"
+      }
+    ]
+  }
+}

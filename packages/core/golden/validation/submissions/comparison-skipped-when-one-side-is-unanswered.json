@@ -1,0 +1,15 @@
+{
+  "description": "One side unanswered: the comparison is skipped rather than failed, absence being the concern of required",
+  "form": "golden/validation/forms/comparisons.json",
+  "answers": [
+    { "questionId": "q_cover_extends", "value": true },
+    { "questionId": "q_cover_start", "value": "2026-01-31" }
+  ],
+  "expected": {
+    "ok": true,
+    "answers": [
+      { "questionId": "q_cover_extends", "value": true },
+      { "questionId": "q_cover_start", "value": "2026-01-31" }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "formId": "frm_cover_dates",
+  "defaultLocale": "en",
+  "title": { "en": "Cover dates" },
+  "steps": [
+    {
+      "stepId": "stp_cover",
+      "title": { "en": "Cover dates" },
+      "items": [
+        { "questionId": "q_cover_extends", "version": 1 },
+        { "questionId": "q_cover_start", "version": 1 },
+        { "questionId": "q_cover_end", "version": 1 }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "ruleId": "rul_cover_end",
+      "when": { "op": "equals", "questionId": "q_cover_extends", "value": true },
+      "show": ["q_cover_end"]
+    }
+  ],
+  "comparisons": [
+    {
+      "comparisonId": "cmp_cover_end_after_start",
+      "left": "q_cover_end",
+      "operator": "gte",
+      "right": "q_cover_start",
+      "message": { "en": "End date must be on or after Start date" }
+    }
+  ]
+}
