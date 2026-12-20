@@ -77,6 +77,8 @@ export interface StepContext {
    */
   readonly missingRequired?: readonly string[];
   readonly notice?: string;
+  /** The group a count notice is about: an id the view resolves against its own step, never text. */
+  readonly noticeGroup?: string;
 }
 
 export function apiErrorResponse(error: unknown): NextResponse {
@@ -160,6 +162,7 @@ const stepContextSchema = z.object({
   // A catalogue key, so the worst a forged one buys is one of the portal's own sentences
   // on the forger's own render: the view renders nothing for a key it does not know.
   notice: z.string().optional(),
+  noticeGroup: z.string().max(128).optional(),
 });
 
 /**
@@ -188,5 +191,6 @@ export async function readStepContext(): Promise<StepContext | undefined> {
     // Spread rather than always present, so a caller testing for the key cannot tell "no
     // notice" from "a notice this build does not know".
     ...(parsed.data.notice === undefined ? {} : { notice: parsed.data.notice }),
+    ...(parsed.data.noticeGroup === undefined ? {} : { noticeGroup: parsed.data.noticeGroup }),
   };
 }

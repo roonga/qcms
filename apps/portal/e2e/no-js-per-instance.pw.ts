@@ -110,7 +110,7 @@ test("a submit refused for the group's count carries a notice, without scripting
   await submitStep(page);
   await expect(page.getByTestId("step-notice")).toBeVisible();
   await expect(page.getByTestId("step-notice")).toHaveText(
-    "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
+    "Not enough entries in Vehicles to submit. Add the entries it needs and try again.",
   );
   await expect(page).not.toHaveURL(/\/done$/);
   // Landed on the step holding the refused group, with that step's own answer still on

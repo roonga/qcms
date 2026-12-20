@@ -280,6 +280,9 @@ async function backToRefusedStep(
     constraints,
     missingRequired: refusal.missing,
     ...(refusal.countRefused ? { notice: "step.countOutOfRange" } : {}),
+    ...(refusal.countRefused && refusal.countGroupId !== undefined
+      ? { noticeGroup: refusal.countGroupId }
+      : {}),
   });
   const target = refusalTarget(projection.steps, refusal, {
     cursor: projection.progress.stepIndex,

@@ -218,7 +218,7 @@ test("a submit refused for the group's count says so instead of nothing", async 
 
   await expect(page.getByTestId("count-refusal")).toBeVisible();
   await expect(page.getByTestId("count-refusal")).toHaveText(
-    "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
+    "Not enough entries in Vehicles to submit. Add the entries it needs and try again.",
   );
   await expect(page).not.toHaveURL(/\/done$/);
   await expect(page.getByTestId("count-refusal")).toBeInViewport();

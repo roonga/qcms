@@ -453,6 +453,8 @@ describe("a Submit refusal lands on the step holding the failing question (task 
 
     expect(response.headers.get("location")).toContain("?step=0");
     expect(writtenContext().notice).toBe("step.countOutOfRange");
+    expect(writtenContext()).toMatchObject({ noticeGroup: "grp_pax" });
+    expect((await readStepContext())?.noticeGroup).toBe("grp_pax");
   });
 
   it("names the field of a refusal inside a repeating group by its instance", async () => {

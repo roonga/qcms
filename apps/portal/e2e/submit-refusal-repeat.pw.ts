@@ -282,7 +282,9 @@ test("a count refusal on a step the respondent has LEFT says so on that step", a
 
   // Back on the group's step, and saying why: the notice survives the navigation.
   await expect(page.getByRole("button", { name: ADD })).toBeVisible();
-  await expect(page.getByTestId("count-refusal")).toBeVisible();
+  await expect(page.getByTestId("count-refusal")).toHaveText(
+    "Not enough entries in Vehicles to submit. Add the entries it needs and try again.",
+  );
   await expect(page.getByRole("heading", { name: "Anything else" })).toHaveCount(0);
   await expect(page).not.toHaveURL(/\/done$/);
 });
@@ -332,7 +334,7 @@ test.describe("without scripting", () => {
     await expect(page).not.toHaveURL(/\/done$/);
     await expect(page.getByTestId("step-notice")).toBeVisible();
     await expect(page.getByTestId("step-notice")).toHaveText(
-      "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
+      "Not enough entries in Vehicles to submit. Add the entries it needs and try again.",
     );
     // The group's step, which is not the step the POST came from.
     await expect(page.getByRole("heading", { name: "Vehicle 1" })).toHaveCount(0);
