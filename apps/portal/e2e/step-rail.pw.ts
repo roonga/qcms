@@ -84,6 +84,10 @@ test.describe("side rail, scripted", () => {
     });
     await expect(railItem(rail(page), "About you")).toHaveAttribute("aria-current", "step");
     await expect(railItem(rail(page), "Your cover")).toContainText("Not needed");
+    await expect(
+      page.getByTestId("step-rail-list"),
+      "a short list with nothing to scroll is no tab stop",
+    ).not.toHaveAttribute("tabindex");
 
     // An edge, so the current marker is drawn in the ring token and not the brand fill.
     // The row's own fill and weight set it apart from the step ahead as well.
@@ -348,6 +352,19 @@ test.describe("side rail on a long form", () => {
     await page.mouse.wheel(0, 240);
     await expect.poll(() => list.evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
     expect(await page.evaluate(() => globalThis.scrollY), "the page did not move").toBe(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight - globalThis.innerHeight),
+      "a step that fits the screen leaves the page nothing to scroll, however long the rail",
+    ).toBeLessThanOrEqual(0);
+
+    await list.evaluate((box) => {
+      box.scrollTop = box.scrollHeight;
+    });
+    const last = await list.locator("li").last().boundingBox();
+    expect(
+      (last?.y ?? Number.POSITIVE_INFINITY) + (last?.height ?? 0),
+      "the list alone reaches its last row",
+    ).toBeLessThanOrEqual(DESK.height);
 
     await continueTimes(page, 17);
     await expect(current(list)).toContainText("Traffic offences");

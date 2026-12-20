@@ -25,12 +25,18 @@ const TAILWIND_THEME = readFileSync(
 /** The portal's respondent-menu slot, which the preview toolbar stands in for. */
 const NOT_MIRRORED = new Set(["ms-auto"]);
 
+/** The preview neither collapses its rail nor scrolls a page past it. */
+const COLLAPSE_OR_STICKY = /rail-hidden:|(?<![\w-])sticky(?![\w-])/u;
+const COLLAPSE_ONLY = ["RailToggle", "RailStrip"];
+
 const BREAKPOINTS = { sm: "40rem", lg: "64rem" } as const;
 
 const CONTAINER_UTILITIES: Readonly<Record<string, string>> = {
   "py-10": "padding-block: 2.5rem;",
   flex: "display: flex;",
   hidden: "display: none;",
+  block: "display: block;",
+  "rail-inset": "padding-inline-start: var(--qcms-rail-w);",
 };
 
 function stripComments(css: string): string {
@@ -44,6 +50,18 @@ function classLists(source: string): string[] {
     ...source.matchAll(/const (?:MARKER|ROW) =\s*"([^"]+)"/gu),
   ].map((match) => match[1] ?? "");
   return lists.filter((list) => !NOT_MIRRORED.has(list));
+}
+
+function withoutFunction(source: string, name: string): string {
+  const start = source.indexOf(`function ${name}(`);
+  const end = source.indexOf("\n}\n", start);
+  if (start < 0 || end < 0) throw new Error(`the portal rail has no ${name}`);
+  return source.slice(0, start) + source.slice(end + 3);
+}
+
+function mirroredRailLists(): string[] {
+  const source = COLLAPSE_ONLY.reduce(withoutFunction, PORTAL_RAIL);
+  return classLists(source).filter((list) => !COLLAPSE_OR_STICKY.test(list));
 }
 
 function inPreview(list: string): string {
@@ -83,7 +101,7 @@ function portalMessage(key: string): string | undefined {
 
 describe("the preview's portal chrome against the portal shell", () => {
   it("uses every class list of the portal's shell and rail", () => {
-    const lists = [...classLists(PORTAL_SHELL), ...classLists(PORTAL_RAIL)];
+    const lists = [...classLists(PORTAL_SHELL), ...mirroredRailLists()];
     expect(lists.length).toBeGreaterThan(20);
     for (const list of lists) expect(CHROME, list).toContain(inPreview(list));
   });
@@ -104,6 +122,12 @@ describe("the preview's portal chrome against the portal shell", () => {
       expect(declaration, `no declaration known for ${utility}`).toBeDefined();
       expect(ruleBody(containerBody(ADMIN_CSS, width), `.${name}`)).toBe(declaration);
     }
+  });
+
+  it("sizes the rail as the portal does, against the frame", () => {
+    const portal = /--qcms-rail-w: ([^;]+);/u.exec(PORTAL_CSS)?.[1];
+    expect(portal, "the portal's rail width").toBeDefined();
+    expect(ADMIN_CSS).toContain(`--qcms-rail-w: ${(portal ?? "").replaceAll("vw", "cqw")};`);
   });
 
   it("declares the brand mark as the portal does", () => {
