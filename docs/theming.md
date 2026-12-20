@@ -558,6 +558,106 @@ API, the admin and the portal share it.
   the first family named that is not a generic, so an author can be told which font
   the site asked for rather than only which one it got. `mapFace` is that face alone.
 
+## The style template: the hook contract (task 135)
+
+A **style sheet** is a form's own look written as a file, on top of its Theme controls (issue #1574, ADR-30's amendment of 2026-12-20).
+The file is the **style template**: plain CSS whose only content is `--qcms-*` custom properties in a closed list of sections.
+QCMS reads it into typed values and writes the CSS it serves itself, so no byte of an upload reaches a browser.
+This section is the kernel half, `packages/core/src/style-hooks.ts`, `style.ts` and `style-css.ts`.
+The parser, the store, the routes, the readers in the portal and the preview, and the admin dialog are not built yet.
+
+### The file
+
+```css
+/* QCMS style template, version 1 */
+.qcms-form {
+  --qcms-column-width: 42rem;
+}
+.qcms-form.light {
+  --qcms-color-primary: #0f766e;
+}
+.qcms-form.dark {
+  --qcms-color-primary: #5eead4;
+}
+.qcms-form.high-contrast {
+}
+.qcms-form.dark.high-contrast {
+}
+@media (min-width: 40rem) {
+  .qcms-form {
+    --qcms-card-padding: 2.25rem;
+  }
+}
+@media (min-width: 64rem) {
+  .qcms-form {
+    --qcms-rail-width: 20rem;
+  }
+}
+@media (forced-colors: active) {
+  .qcms-form {
+    --qcms-focus-ring-width: 3px;
+  }
+}
+```
+
+- **Sections** (`STYLE_TEMPLATE_SECTIONS`): the all-modes section, the four mode sections, the two breakpoints the portal already uses (40rem, and 64rem where the step list shows) and forced colours.
+  The selectors are template syntax matched exactly, not the portal's real selectors.
+- **Colours go in the mode sections only**, and a mode the file leaves out keeps the Theme's palette for that mode.
+  The forced-colours section takes edge widths and the focus ring's width and offset only, because the palette there is the user's.
+- **Values are literals.** A colour is 6-digit hex. A length takes the one unit its range is written in (`0` alone is accepted where the range starts at zero).
+  A number, a time in `ms` and a keyword from the hook's list complete the types.
+  `var()`, `calc()`, `attr()`, `url()`, `!important` and every other function are refused by the value validators, whatever the hook.
+- **Names and keywords are logical** (`inline`, `block`, `start`, `end`), never `left` or `right`.
+
+### The registry and its contract
+
+- `STYLE_HOOKS` holds the 115 hooks of the table the Code Owner approved on 2026-12-20, in the order the template and the generator write them.
+  Each row has its type and range, the sections it may appear in, its default, its group and `since`.
+  The reference on the docs site, `apps/site/src/content/docs/reference/style-template.mdx`, is generated from it by a core test.
+- **Defaults** follow the Theme controls: a colour defaults to a palette token (or, for Back and a repeating group's card, shows the form card through), and Density and Corners resolve to the lengths `packages/ui/src/theme.css` gives them.
+- **`TEMPLATE_VERSION`** is 1. It is written in the file's header comment and stored with the data. An older version is accepted and a newer one refused.
+- **Decision 31:** adding a hook is free; a rename keeps the old name as an alias (`replacedBy`) that the check and the generator honour; narrowing a range or removing a hook needs a new template version after a deprecating release (`deprecatedIn`, `removedIn`).
+  `packages/core/src/__snapshots__/style-hooks.json` pins every name, type, range and section.
+  A test reads that snapshot before any test runs and fails when a hook is removed, retyped, narrowed or loses a section within the same template version, so an updated snapshot cannot hide the break.
+- **Shadows** are four presets, `none`, `small`, `medium` and `large`, not a free shadow, because a free shadow carries a colour no pair measures (Code Owner, 2026-12-20).
+  **Easing** `standard` is today's curve. The generator writes the CSS for both.
+- One range differs from the approved table: `--qcms-button-padding-inline` starts at 0.7rem, not 0.75rem, because the Compact density gives buttons 0.7rem and an export of a Compact form must read back.
+
+### The checks
+
+- **`checkStyleDeclarations`** takes what a parser read (section, property, value, line, column) and the form's appearance, and answers canonical data or every finding.
+  Any error refuses the whole file (decision 5); `checkStyleData` runs the same check over stored data, for a draft save and a publish.
+- **Findings** name the hook, the section and the line, and for a bound its minimum and maximum, for a contrast pair the other hook, the mode, the ratio and the minimum.
+  None carries the value, so a report can be logged (SEC-13).
+- **Limits (decision 32):** 64 KiB for the file (the parser's to enforce, `STYLE_LIMITS.fileBytes`), 400 declarations, 32 KiB of stored data.
+- **Contrast:** the file's colours are laid over the form's Theme palette, mode by mode.
+  The kernel's 23 `CONTRAST_PAIRS` run on the result, unchanged, so no stored appearance changes verdict.
+  `STYLE_CONTRAST_PAIRS` adds the pairs of the part hooks (header text on the header, labels and hints on the card and a group's card, a field's text on its background, the buttons' labels on their fills, edges and marks at 3:1) beside the kernel's list, never in it.
+  A pair is measured in a mode only where the file moves one of its two colours away from the Theme's value there, so "download the current look and upload it unchanged" always passes and a colour the author changes is always held to its pairs.
+  Text is held to 4.5:1 and 7:1 in both high-contrast sections; edges and marks to 3:1. A pair within 0.3 of its minimum is a warning.
+- **Left unmeasured, as the kernel has it:** a field's thin edge (`border`) and decorative edges (Code Owner, 2026-12-20).
+- **Floors are ranges:** label 1rem, hint 0.875rem, letter spacing 0.12em (kept as a floor, Code Owner, 2026-12-20), control height 24px, focus ring 2px, motion at most 300ms, column at most 72rem.
+
+### The generator and its output grammar
+
+`generateStyleCss(data, target)` checks each entry again and drops one the current registry no longer honours, so a failure costs one hook and never the sheet.
+It writes only `--qcms-*` declarations:
+
+- **`portal`:** `:root` for the all-modes section, `:root:not(.dark):not(.hc)`, `:root.dark:not(.hc)`, `:root.hc:not(.dark)` and `:root.dark.hc` for the modes, mutually exclusive as `formAppearanceCss` writes them, and `@media (min-width: 40rem)` and `@media (min-width: 64rem)` for the breakpoints.
+- **`preview`:** the same under `.qcms-builder-device [data-qcms-theme-scope]`, with `@container qcms-respondent (min-width: ...)` for the breakpoints, the queries the preview already mirrors the portal's breakpoints with.
+- **Both:** `@media (forced-colors: active)` for the forced-colours section, and the motion hooks inside `@media (prefers-reduced-motion: no-preference)`.
+
+`matchesStyleOutputGrammar(css, target)` is the written grammar: blocks under the target's own selectors, at most one known at-rule deep, two-space indents, one declaration per line, and a value that is a lowercase 6-digit hex colour, a number with `px`, `rem`, `em` or `ms`, a keyword, or one of the keyword outputs QCMS itself writes.
+Every generated sheet is tested against it for both targets, over every hook and over random valid data.
+
+### The exporter
+
+- `exportStyleTemplate(appearance, data?)` writes the template with every hook in every section it allows, at the value the form shows: the style sheet's own, else what the appearance resolves it to.
+  The Theme controls that are not CSS (progress, the logo, the brand name) are written in a comment and never read back; author text in that comment cannot close it.
+- `blankStyleTemplate(appearance)` writes the same file with every declaration commented out, so an unchanged upload sets nothing.
+- The output is deterministic: the same appearance, data and registry give the same bytes.
+  For every shipped theme under every Density and Corners preset, with and without a brand name, an export read back gives data whose export is the same bytes.
+
 ## The automatic contrast baseline: `prefers-contrast` and `forced-colors`
 
 High-contrast above is a **choice**: a respondent picks it, or a deployment

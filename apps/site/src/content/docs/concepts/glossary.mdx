@@ -554,6 +554,19 @@ One page of a form: a title and the [questions](#question) on it. A respondent m
 with Continue and Back, and the step list down the side shows which are done and which are
 [not needed](#not-needed).
 
+## Style sheet
+
+A form's own look written as a file, on top of its [theme](#theme): colours for each
+[mode](#mode), spacing, type sizes, edges, corners, shadows and motion. QCMS keeps the values the
+file sets, not the file, and checks every one of them before it is used, so a style sheet cannot
+hide anything, make text unreadable or go below a size a respondent needs.
+
+## Style template
+
+The file a [style sheet](#style-sheet) is written in: every setting QCMS accepts, each on its own
+line, ready to fill in. A blank template sets nothing until a line is changed; a template of the
+current look shows what the form uses now.
+
 ## Submit
 
 What a respondent does at the end of a form, and the point at which their answers stop being editable

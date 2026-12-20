@@ -733,6 +733,11 @@ Two halves of the shared workspace's asymmetry were not equally reachable, and t
 
 **Note.** The competing-library lint fence covers `packages/ui/src` **and both apps**: one list of restricted import patterns in `eslint.config.js`, applied to `packages/ui/src/**` (vendored sources and its own tests exempt) and to every `.ts`/`.tsx` file under `apps/portal/` and `apps/admin/`, specs included. **It was scoped to `packages/ui` alone until 2026-09-01 (issue #728, PR #771)**, so the clause that stood here saying the apps hold the rule by consuming `@roonga/qcms-ui/kit` is corrected rather than left standing: consuming the kit was a convention, and nothing stopped a screen taking a widget library as a direct dependency and importing it, which is exactly what this decision says is not allowed. The lint block is the fast fence; `@roonga/qcms-ui`'s exhaustive permitted-import allow-list stays in that package's own import-surface test. **Vendor-tree fidelity became an automated gate on 2026-09-03 (issue #189)**, so the clause that stood here calling it a reviewed artifact and not a gate is corrected rather than left standing: `pnpm check:a2ra-fidelity` compares every file under `src/components/a2ui/` against `packages/ui/a2ra-manifest.json`, a record of upstream's content at the pinned commit, on every `pnpm verify` and in CI, offline. `packages/ui/a2ra-diff.md` remains the reviewed artifact beside it, refreshed at each pin move; the gate is what holds on the days in between. The decision is unchanged - this note records how it is enforced.
 
+**Note - the style template names no class and no vendored part (Code Owner, 2026-12-20, issue #1574).**
+An author's style sheet (ADR-30's amendment of 2026-12-20) sets only `--qcms-*` hooks from the kernel's registry; it never names a selector, a class or a react-aria attribute.
+The hooks are read by QCMS-owned rules in `packages/ui/src/theme-components.css` and the apps, with today's value as the fallback, so no vendored file changes and `pnpm check:a2ra-fidelity` holds.
+An a2ra upgrade or a markup change therefore cannot break an uploaded file, and the vendored class names stay private.
+
 ### ADR-26 - Different frontend decisions by surface
 
 **Status:** implemented; the admin bullet amended 2026-08-31 (issue #725).
@@ -783,6 +788,11 @@ When issue #732 gives a respondent a locale of their own, this declaration is wh
 **Decision.** Theme and font token sheets target `:is(:root, [data-qcms-theme-scope])`. Component treatments target descendants of the bare carrier attribute. This lets admin previews render portal tokens and treatments without restyling admin chrome, while preserving existing root-based adopter overrides.
 
 **Note.** Two known containment limits: the Tailwind `@theme` block raising the WCAG 1.4.12 floors is global by construction, and the admin neutralizes it manually; portalled overlays (select, calendar, menu popovers) attach to `document.body` outside the carrier, so previews show admin tokens for transient overlays.
+
+**Note - the style sheet's preview target (Code Owner, 2026-12-20, issue #1574).**
+A style sheet's generated CSS has two targets: the portal's, on `:root` with media queries at 40rem and 64rem, and the preview's, on `.qcms-builder-device [data-qcms-theme-scope]` with `@container qcms-respondent` queries at the same widths, the container the preview already mirrors the portal's breakpoints on.
+Both declare only `--qcms-*` properties, so the carrier keeps admin chrome unstyled.
+The overlay limit above carries over: a list or calendar that opens over the page is outside the carrier, so a hook does not reach it in the preview.
 
 ## Process and delivery
 

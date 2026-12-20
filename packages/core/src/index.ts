@@ -315,3 +315,64 @@ export {
   type DerivedAppearance,
   deriveAppearance,
 } from "./appearance.js";
+
+export {
+  TEMPLATE_VERSION,
+  STYLE_HOOK_PREFIX,
+  STYLE_SECTIONS,
+  type StyleSection,
+  STYLE_TEMPLATE_SECTIONS,
+  STYLE_HOOK_GROUPS,
+  type StyleHookGroup,
+  STYLE_LENGTH_UNITS,
+  type StyleLengthUnit,
+  type StyleHookType,
+  type StyleHookDefault,
+  type CornerRadius,
+  type StyleHook,
+  CORNER_RADII,
+  MODE_SECTIONS,
+  STYLE_HOOKS,
+  styleHookByName,
+  isLiveStyleHook,
+} from "./style-hooks.js";
+
+export {
+  STYLE_LIMITS,
+  STYLE_CONTRAST_MARGIN,
+  StyleData,
+  parseStyleData,
+  type StyleValueResult,
+  validateStyleValue,
+  STYLE_FINDING_CODES,
+  type StyleFindingCode,
+  type StyleFinding,
+  type StyleDeclaration,
+  type StyleCheck,
+  type StyleCheckOptions,
+  canonicalStyleData,
+  serializeStyleData,
+  checkStyleDeclarations,
+  styleDeclarationsOf,
+  checkStyleData,
+  type StyleContrastPair,
+  STYLE_CONTRAST_PAIRS,
+  styleRequiredRatio,
+  styleColorResolver,
+  checkStyleContrast,
+  styleDefaultValue,
+} from "./style.js";
+
+export {
+  STYLE_TARGETS,
+  type StyleTarget,
+  generateStyleCss,
+  matchesStyleOutputGrammar,
+  styleTemplateHeader,
+  readStyleTemplateVersion,
+  type StyleTemplateOptions,
+  exportStyleTemplate,
+  blankStyleTemplate,
+} from "./style-css.js";
+
+export { renderStyleHookReference } from "./style-reference.js";
