@@ -26,17 +26,17 @@ directly. The admin's import-surface test refuses a database import outright.
 
 ### What is in the images
 
-All three are two-stage builds on one digest-pinned `node:26-bookworm-slim` base. The
+All three are two-stage builds on one digest-pinned `node:26-trixie-slim` base. The
 build stage installs the whole workspace and compiles it; the runtime stage receives
 only what the process needs, runs as the unprivileged `node` user, and listens on 3000
 inside the container. **The base is what the digest says, with no exception**, which is
 worth stating because for two weeks it was not: between 2026-10-10 and 2026-10-24 each
 runtime stage upgraded `perl-base` from `bookworm-security` at build time, because
 Debian had fixed five criticals against it and no published base digest carried the
-fixed package (issue #1047). The published digest pinned today installs
+fixed package (issue #1047). A later published digest installed
 `5.36.0-7+deb12u4`, which was that layer's own removal condition, so the layer is gone
 and two builds of one commit on different days install the same packages again (issue
-#969). Every image carries `org.opencontainers.image.title`, `.version`
+#969). The base moved from bookworm to trixie on 2026-12-21 (issue #977). Every image carries `org.opencontainers.image.title`, `.version`
 and `.source`; `pnpm qcms:build-images` stamps a real version (the workspace version
 plus the short commit, marked when the tree was dirty) and attaches an SBOM and SLSA
 provenance attestation, which is what the `Images` workflow runs before it publishes
@@ -125,25 +125,10 @@ Monday passed, and your own notes on the thread in between do not disturb that. 
 week in which the scan failed outright posts that fact, so silence never means "the scan
 broke".
 
-**The trixie line in that issue.** Below the finding tables the same issue carries one
-section answering whether a move to the trixie base would clear the findings this
-distribution has no fix for: per advisory id, whether that base is free of it, carries it
-with a published fix, or carries it unfixed too. It is the `base-watch` job,
-scheduled only, reading the base straight from the registry; `pnpm qcms:watch-base-image
--- --report ./dist-image-scan` runs the same comparison locally after a scan. Its verdict
-is part of the digest the silence turns on, so a week in which only that answer moved
-still posts, and a week in which the watch failed says so and keeps saying so every week
-it fails. It blocks nothing and is in no required check.
-
-It reports two things, and the difference between them matters. **The condition the
-standing instruction of 2026-09-19 names** is about the ids that instruction accepted:
-whether a published trixie image clears those. **The wider count** is whether any watched
-id at all is left unfixed in that base, which the instruction does not state and which is
-the stricter reading. When the named condition reads as met, opening a base-move lane is
-a decision owed rather than a step the watch has authorised. Findings on packages the base
-does not provide are set aside and counted separately: no Dockerfile here installs an apt
-package, so every `deb` row is the base's, while an application-tree `npm` row would
-otherwise count as "absent from that base" and read as progress a base move cannot buy.
+**The base moved to trixie on 2026-12-21 (issue #977)**, so the trixie line this issue
+used to carry, and the `base-watch` job that produced it, are retired. What it watched for
+is now the ordinary weekly report: a digest bump that clears an accepted or recorded id
+moves that id out of the accepted table, which changes the digest and posts.
 
 **What turns the job red.** A finding at or above `critical` **that has a published
 fix**, and the job exits `2` when that happens against `1` when the scan could not be
@@ -171,7 +156,7 @@ clears **five reported `perl-base` highs** that had a published fix in the same 
 named findings shorter with nothing added; section 9 counts it from both runs.
 
 **And the layer is gone again as of 2026-10-24 (issue #969), because a published digest
-finally carries the package.** The `node:26-bookworm-slim` digest pinned today installs
+finally carries the package.** The `node:26-bookworm-slim` digest pinned then installed
 `perl-base 5.36.0-7+deb12u4` itself, which is the removal condition the layer named, and
 `apt-cache policy perl-base` after an `apt-get update` in that base reports the same
 revision as both installed and candidate, so nothing is given up by deleting it. The
@@ -180,19 +165,20 @@ for comes back. Nothing about the triage shape below changed: the `--only-upgrad
 is still the remedy for a `deb` package Debian has fixed ahead of the base, it is simply
 not in use today.
 
-**Two criticals remain unfixed in Debian 12**, `CVE-2026-5450` against `libc6` and `libc-bin`, tagged
-`<no-dsa> (Minor issue)` on the `glibc` source in the image. They are **accepted**, per
-id, by the Code Owner ruling of 2026-09-19, and section 9 now carries the acceptance
-ledger that says so: the reason, Debian's state as the ruling read it, the tracker link
-and the condition that removes the acceptance (a bookworm fix, or a base move that clears
-it). The job is not a required check, so a red scan never blocks a merge.
+**The glibc critical is gone with the move to trixie.** `CVE-2026-5450` against `libc6`
+and `libc-bin`, accepted per id until then, is not in the trixie base. **Two `perl-base`
+criticals are unfixed in Debian 13**, `CVE-2026-151128` and `CVE-2026-151129`, both in
+`Module::Load`, a module the slim base does not ship. They are **accepted** per id by the
+Code Owner ruling of 2026-12-21, and section 9's acceptance ledger carries the Debian
+state, why the images do not reach them, and the condition that removes each acceptance.
+The job is not a required check, so a red scan never blocks a merge.
 
 **Triage, in the order the causes actually occur.**
 
 | The finding is against                                                    | It is cleared by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a `deb` package                                                           | a base-image digest bump. Dependabot's `docker` ecosystem opens it; the digest sits beside the tag in each `docker/*.Dockerfile`, and all three move together. Check first that there is one to make: `docker buildx imagetools inspect node:26-bookworm-slim` resolves the tag, and when it resolves to the digest already pinned, a bump is not an available remedy that week (measured so on 2026-12-14, issue #969).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| a `deb` package Debian has fixed and no published base digest carries yet | an `--only-upgrade` of that one package in each runtime stage. **No such layer is in the tree today** (issue #969): `perl-base` carried one between 2026-10-10 and 2026-10-24 under the Code Owner ruling of 2026-10-10 (issue #1047), which covered that package only, and it was deleted when a published digest brought the fix in. A second package needs its own ruling. Check the position first, in one command, with `docker run --rm node:26-bookworm-slim sh -c 'apt-get update -qq && dpkg -l <package> && apt-cache policy <package>'`. **The `apt-get update` is load-bearing**: the image ships no apt lists, so `apt-cache policy` alone reports the installed version as the candidate and names no `bookworm-security` source, which reads as the opposite of the finding. Such a layer is only justified while the candidate is above the installed version, and it is deleted once a digest bump brings the fix in. |
+| a `deb` package                                                           | a base-image digest bump. Dependabot's `docker` ecosystem opens it; the digest sits beside the tag in each `docker/*.Dockerfile`, and all three move together. Check first that there is one to make: `docker buildx imagetools inspect node:26-trixie-slim` resolves the tag, and when it resolves to the digest already pinned, a bump is not an available remedy that week (measured so on 2026-12-14, issue #969).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| a `deb` package Debian has fixed and no published base digest carries yet | an `--only-upgrade` of that one package in each runtime stage. **No such layer is in the tree today** (issue #969): `perl-base` carried one between 2026-10-10 and 2026-10-24 under the Code Owner ruling of 2026-10-10 (issue #1047), which covered that package only, and it was deleted when a published digest brought the fix in. A second package needs its own ruling. Check the position first, in one command, with `docker run --rm node:26-trixie-slim sh -c 'apt-get update -qq && dpkg -l <package> && apt-cache policy <package>'`. **The `apt-get update` is load-bearing**: the image ships no apt lists, so `apt-cache policy` alone reports the installed version as the candidate and names no `trixie-security` source, which reads as the opposite of the finding. Such a layer is only justified while the candidate is above the installed version, and it is deleted once a digest bump brings the fix in. |
 | an `npm` package under `/usr/local/lib/node_modules/npm`                  | the same base-image bump. That is npm's own bundled tree, shipped by the Node image, and no change to this workspace's dependencies can reach it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | an `npm` package in the application tree                                  | a dependency bump, or a targeted entry in CONTRIBUTING > Security overrides, which is the removal-condition ledger for one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | nothing with a fix available in this distribution                         | nothing in this repository, yet. It is reported and not silenced, and `wont-fix` is the scanner's label rather than upstream's verdict; check the Debian security tracker before repeating it. An id the Code Owner has accepted has a row in section 9's acceptance ledger naming the condition that removes the acceptance; an id with no row there has not been accepted, only reported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -204,15 +190,12 @@ it, or leave it on `PATH` and drop the flag.
 ```sh
 pnpm qcms:build-images -- --output ./dist-images --attestations ./dist-attestations
 pnpm qcms:scan-images -- --attestations ./dist-attestations --report ./dist-image-scan
-pnpm qcms:watch-base-image -- --report ./dist-image-scan --out ./dist-image-base-watch
 ```
 
 `--fail-on <severity>` moves the blocking floor and `--notify-on <severity>` the
 reporting floor; `--fail-on-unfixed` widens the **blocking** floor to findings with no
 published fix (it does not change reporting, which always covers both); and
-`--scanner <path>` names a grype binary that is not on `PATH`. The base watch takes
-`--report`, `--out`, `--scanner` and `--notify-on`, and derives the base it compares
-against from `docker/api.Dockerfile` unless `--base <ref>` names one. All three output
+`--scanner <path>` names a grype binary that is not on `PATH`. All three output
 directories are in `.gitignore`. The scan refuses to pass
 vacuously: an SBOM listing no packages, a report with no vulnerability database behind
 it, or deb packages in the SBOM with no distro in the report each fail the run rather

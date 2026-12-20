@@ -194,16 +194,16 @@ export function summarizeImage({ image, document, report }, floors) {
 
 /**
  * The advisory ids accepted per id, with a row in the acceptance ledger in
- * `docs/SECURITY_DESIGN.md` section 9. The base watch reads these as the named trigger, so the
- * recorded-risk ids below stay out of it.
+ * `docs/SECURITY_DESIGN.md` section 9.
  */
 export const ACCEPTED_IDS = [
-  "CVE-2026-5450",
   "CVE-2026-8376",
   "CVE-2026-12087",
   "CVE-2026-13221",
   "CVE-2026-42496",
   "CVE-2026-57433",
+  "CVE-2026-151128",
+  "CVE-2026-151129",
 ];
 
 /**

@@ -100,7 +100,7 @@ export const JOB_GUARDS = {
     mirror: true,
     assert: false,
     prepull: true,
-    why: "boots the Compose topology on the mirrored Postgres, so it needs the mirror, and BUILDS the three application images, so it needs the pre-pull: they are FROM node:26-bookworm-slim and name the `docker/dockerfile:1` frontend, neither of which is mirrored, which is a decision rather than a gap (issue #1050). It is deliberately outside the Hub assertion, and the reason survives the change: the Hub pull is now this job's own deliberate one, made before the assertion's baseline is taken. The job says so in a comment of its own.",
+    why: "boots the Compose topology on the mirrored Postgres, so it needs the mirror, and BUILDS the three application images, so it needs the pre-pull: they are FROM node:26-trixie-slim and name the `docker/dockerfile:1` frontend, neither of which is mirrored, which is a decision rather than a gap (issue #1050). It is deliberately outside the Hub assertion, and the reason survives the change: the Hub pull is now this job's own deliberate one, made before the assertion's baseline is taken. The job says so in a comment of its own.",
   },
   "images.yml#build": {
     mirror: false,
@@ -113,12 +113,6 @@ export const JOB_GUARDS = {
     assert: false,
     prepull: false,
     why: "runs grype over the SPDX SBOM the build job persisted (issue #894). It starts no container and pulls no image: the SBOM arrives as a workflow artifact and the vulnerability database comes from the scanner's own endpoint, so neither guard applies.",
-  },
-  "images.yml#base-watch": {
-    mirror: false,
-    assert: false,
-    prepull: false,
-    why: "reads this run's scan report and compares its unfixed findings with the trixie base, so the standing trixie instruction is observed rather than remembered (issues #894, #969). It is outside the Hub assertion because one deliberate Docker Hub read IS its purpose, and it needs no pre-pull: grype reads `registry:<ref>` straight from the registry, so no image reaches the daemon and a retried daemon pull would serve nothing. It blocks nothing and publishes no required context.",
   },
   "images.yml#scan-issue": {
     mirror: false,
