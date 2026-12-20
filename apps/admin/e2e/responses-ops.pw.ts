@@ -288,7 +288,9 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     expect(unknown?.status()).toBe(404);
   });
 
-  test("a page selection is erased in one typed-name act (issue #1386)", async ({ page }) => {
+  test("a page selection is erased in one act behind the typed identifier (issue #1386)", async ({
+    page,
+  }) => {
     const first = await submitResponse(SLUG, [[ACCIDENT, false]]);
     const second = await submitResponse(SLUG, [[ACCIDENT, false]]);
     await signInWithTotp(page, EMAIL, totpSecret);
@@ -305,12 +307,16 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     const confirm = dialog.getByRole("button", { name: /^Erase 2 responses permanently/u });
     await expect(confirm).toBeDisabled();
     const typed = dialog.getByRole("textbox", { name: /Type the form's identifier/u });
-    await typed.fill("not the name");
+    await typed.fill("not the identifier");
     await expect(confirm).toBeDisabled();
     await typed.fill(SLUG);
     await confirm.click();
 
     await expect(page.getByTestId("qcms-bulk-erase-done")).toHaveText("2 responses were erased.");
+    await expect(
+      page.locator(":focus").getByTestId("qcms-bulk-erase-done"),
+      "focus lands on the outcome, not the body",
+    ).toHaveCount(1);
     for (const sessionId of [first, second]) {
       await expect(table.locator(`[data-session-id="${sessionId}"]`)).toHaveCount(0);
     }

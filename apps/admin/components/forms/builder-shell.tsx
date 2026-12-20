@@ -193,7 +193,7 @@ function NoDraftBanner({
     (autoStart.phase === "started" && autoStart.version === noDraft.version);
   if (running) {
     return (
-      <div className="qcms-builder__nodraft" data-testid="qcms-builder-nodraft" role="status">
+      <div className="qcms-builder__nodraft" data-testid="qcms-builder-nodraft">
         <p className="qcms-builder__nodraft-text">
           {t("builder.noDraft.starting", { version: noDraft.version })}
         </p>
@@ -217,7 +217,7 @@ function NoDraftBanner({
 
 function DraftStarted({ version }: { readonly version: number }) {
   return (
-    <div className="qcms-builder__nodraft" data-testid="qcms-builder-draft-started" role="status">
+    <div className="qcms-builder__nodraft" data-testid="qcms-builder-draft-started">
       <p className="qcms-builder__nodraft-text">{t("builder.noDraft.started", { version })}</p>
     </div>
   );
@@ -253,6 +253,23 @@ function useAutoStart(noDraft: NoDraft | undefined): AutoStart {
     );
   }, [router]);
   return state;
+}
+
+/** One live region for the whole start, so a screen reader hears each phase as its text changes. */
+function AutoStartAnnouncement({ autoStart }: { readonly autoStart: AutoStart }) {
+  let text = "";
+  if (autoStart.phase === "starting") {
+    text = t("builder.noDraft.starting", { version: autoStart.version });
+  } else if (autoStart.phase === "started") {
+    text = t("builder.noDraft.started", { version: autoStart.version });
+  } else if (autoStart.phase === "failed") {
+    text = t("builder.newDraft.failed", { message: autoStart.message });
+  }
+  return (
+    <p className="sr-only" role="status" data-testid="qcms-builder-draft-status">
+      {text}
+    </p>
+  );
 }
 
 function draftStatus(noDraft: NoDraft | undefined, autoStart: AutoStart): ReactNode {
@@ -659,6 +676,7 @@ export function BuilderShell({
   return (
     <div className="qcms-builder" data-testid="qcms-builder" data-form-id={formId ?? ""}>
       <h1 className="sr-only">{t("builder.heading", { name })}</h1>
+      <AutoStartAnnouncement autoStart={autoStart} />
       <TopBarActions>
         <Actions formId={formId} canPublish={canPublish} />
       </TopBarActions>

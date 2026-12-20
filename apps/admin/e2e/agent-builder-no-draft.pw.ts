@@ -147,7 +147,8 @@ test("a publish from the page starts no draft; the next change asked for does", 
     timeout: 30_000,
   });
   await expect(page.getByTestId("qcms-appearance-drawer")).toHaveCount(0);
-  await page.waitForTimeout(2_000);
+  await expect(banner.getByRole("button", { name: "Start a new draft" })).toBeVisible();
+  await expect(page.getByTestId("qcms-builder-draft-status")).toHaveText("");
   expect(await draftRow(keptOpenId)).toBeUndefined();
 
   await fillStable(page.getByTestId("qcms-assistant-composer"), "#qcms-fake:builder-edits tidy it");

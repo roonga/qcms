@@ -69,5 +69,3 @@ export function openPreviewHref(formId: string): string {
 export function builderPublishHref(formId: string): string {
   return `${formPage(formId)}/publish?returnTo=${encodeURIComponent(builderPath(formId))}`;
 }
-
-/** Dispatched on `window` once a card has started a draft, so the builder reads the form again. */

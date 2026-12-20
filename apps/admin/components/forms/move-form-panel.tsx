@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useAppLocale } from "@/components/locale-context";
 import { Alert, Button, Select } from "@/components/kit";
@@ -156,6 +156,10 @@ function People({
   readonly testId: string;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const firstShown = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (expanded) firstShown.current?.focus();
+  }, [expanded]);
   if (people.length === 0) return null;
   const capped = !expanded && people.length > MOVE_PEOPLE_SHOWN + 1;
   const shown = capped ? people.slice(0, MOVE_PEOPLE_SHOWN) : people;
@@ -169,7 +173,14 @@ function People({
       </p>
       <ul className="text-sm">
         {shown.map((person, index) => (
-          <li key={`${String(index)}-${person.name}`}>{describeMovedPerson(person, locale)}</li>
+          <li
+            key={`${String(index)}-${person.name}`}
+            {...(index === MOVE_PEOPLE_SHOWN
+              ? { ref: firstShown, tabIndex: -1, className: "outline-none" }
+              : {})}
+          >
+            {describeMovedPerson(person, locale)}
+          </li>
         ))}
       </ul>
       {capped && (

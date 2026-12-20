@@ -25,7 +25,7 @@ export function pageSelection(
   return pageIds.every((id) => selected.includes(id)) ? "all" : "some";
 }
 
-/** The typed confirmation names the form exactly, ignoring only surrounding space. */
-export function isBulkEraseConfirmed(typed: string, name: string): boolean {
-  return name !== "" && typed.trim() === name;
+/** The typed confirmation is the form's identifier exactly, ignoring only surrounding space. */
+export function isBulkEraseConfirmed(typed: string, identifier: string): boolean {
+  return identifier !== "" && typed.trim() === identifier;
 }

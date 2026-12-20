@@ -236,7 +236,7 @@ export default async function FormResponsesPage({
         bulkErase={
           erasable
             ? {
-                name: form?.slug ?? formId,
+                identifier: form?.slug ?? formId,
                 erase: eraseSessionsAction.bind(null, formId, shown),
               }
             : undefined

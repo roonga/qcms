@@ -187,6 +187,9 @@ describe("what the confirmation says about the form's appearance (criterion 123)
       screen.getByRole("button", { name: "Show all 16 people who gain access" }),
     );
     expect(gains.querySelectorAll("li")).toHaveLength(16);
+    expect(document.activeElement?.textContent).toContain(
+      `Person ${String(MOVE_PEOPLE_SHOWN + 1)}`,
+    );
     expect(gains.textContent).not.toContain("more");
     expect(screen.getByTestId("qcms-move-losses").querySelectorAll("li")).toHaveLength(1);
   });

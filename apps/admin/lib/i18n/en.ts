@@ -556,7 +556,6 @@ export const messages = {
   "questions.panel.constraintMin": "min {value}",
   "questions.panel.constraintMax": "max {value}",
 
-  "forms.history.dateBoundsAsWritten": "Allowed dates, as written: {bounds}.",
   "questions.panel.constraintFrom": "from {value}",
   "questions.panel.constraintTo": "to {value}",
   "questions.panel.constraintBoundToday": "today",
@@ -1961,6 +1960,7 @@ export const messages = {
   "forms.history.frame": "Respondent view, as stored at publish",
   "forms.history.backToHistory": "Back to version history",
   "forms.history.stepOf": "Step {index} of {total}: {title}",
+  "forms.history.dateBoundsAsWritten": "Allowed dates, as written: {bounds}.",
   "forms.history.failed": "That version could not be loaded. {message}",
   "forms.history.compare": "Compare",
   "forms.history.clearCompare": "Clear comparison",

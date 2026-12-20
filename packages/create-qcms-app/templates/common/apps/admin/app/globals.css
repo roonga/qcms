@@ -1703,13 +1703,13 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   white-space: nowrap;
 }
 
-/* Hide the no-script message in the head stylesheet before first paint; noscript rules are ignored when
-   scripting is enabled. */
 /* A React-only trigger before its own hydration: it says it is not ready yet. */
 :root:not([data-qcms-hydrated]) button[aria-disabled="true"] {
   cursor: progress;
 }
 
+/* Hide the no-script message in the head stylesheet before first paint; noscript rules are ignored when
+   scripting is enabled. */
 .qcms-requires-js {
   display: none;
   min-block-size: 100dvh;

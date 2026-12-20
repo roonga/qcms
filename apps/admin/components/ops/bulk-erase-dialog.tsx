@@ -9,10 +9,10 @@ import { isBulkEraseConfirmed } from "@/lib/ops/bulk-selection";
 import type { ErasureReason } from "@/lib/ops/erasure";
 import { DEFAULT_ERASURE_REASON, ERASURE_REASONS } from "@/lib/ops/erasure";
 
-/** The typed-name confirmation of one erase over a page's selection, in one environment. */
+/** The typed-identifier confirmation of one erase over a page's selection, in one environment. */
 export function BulkEraseDialog({
   count,
-  name,
+  identifier,
   environment,
   isPending,
   error,
@@ -20,8 +20,8 @@ export function BulkEraseDialog({
   onClose,
 }: {
   readonly count: number;
-  /** The form's name, which the person types to confirm. */
-  readonly name: string;
+  /** The form's identifier, which the person types to confirm. */
+  readonly identifier: string;
   readonly environment: string;
   readonly isPending: boolean;
   readonly error?: string | undefined;
@@ -30,7 +30,7 @@ export function BulkEraseDialog({
 }) {
   const [typed, setTyped] = useState("");
   const [reason, setReason] = useState<ErasureReason>(DEFAULT_ERASURE_REASON);
-  const confirmed = isBulkEraseConfirmed(typed, name);
+  const confirmed = isBulkEraseConfirmed(typed, identifier);
 
   return (
     <Dialog
@@ -40,8 +40,9 @@ export function BulkEraseDialog({
         environment: environmentLabel(environment),
       })}
       isDismissable={!isPending}
+      isKeyboardDismissDisabled={isPending}
       onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
+        if (!isOpen && !isPending) onClose();
       }}
     >
       <div className="flex flex-col gap-4" data-testid="qcms-bulk-erase-dialog">
@@ -63,7 +64,7 @@ export function BulkEraseDialog({
           }}
         />
         <TextField
-          label={t("ops.bulkErase.confirmLabel", { name })}
+          label={t("ops.bulkErase.confirmLabel", { name: identifier })}
           value={typed}
           isInvalid={typed !== "" && !confirmed}
           errorMessage={t("ops.bulkErase.mismatch")}

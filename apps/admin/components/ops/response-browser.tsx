@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { FieldHelp } from "@/components/help-tip";
 import { HeadingMarker } from "@/components/agent/heading-marker";
@@ -49,8 +49,8 @@ export function ResponseBrowser({
   /** Present only where this environment's cells admit Erase responses. */
   readonly bulkErase?:
     | {
-        /** The form's name, typed to confirm. */
-        readonly name: string;
+        /** The form's identifier, typed to confirm. */
+        readonly identifier: string;
         readonly erase: (
           sessionIds: readonly string[],
           reason: ErasureReason,
@@ -152,6 +152,10 @@ export function ResponseBrowser({
   const [erasing, setErasing] = useState(false);
   const [eraseError, setEraseError] = useState<string | undefined>(undefined);
   const [erased, setErased] = useState<number | undefined>(undefined);
+  const erasedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (erased !== undefined) erasedRef.current?.focus();
+  }, [erased]);
   const [eraseIsPending, startErase] = useTransition();
   const whole = pageSelection(selected, pageIds);
 
@@ -250,11 +254,13 @@ export function ResponseBrowser({
       </div>
 
       {erased !== undefined && (
-        <Alert variant="success">
-          <span data-testid="qcms-bulk-erase-done">
-            {tPlural("ops.bulkErase.done.one", "ops.bulkErase.done.other", erased)}
-          </span>
-        </Alert>
+        <div ref={erasedRef} tabIndex={-1} className="outline-none">
+          <Alert variant="success">
+            <span data-testid="qcms-bulk-erase-done">
+              {tPlural("ops.bulkErase.done.one", "ops.bulkErase.done.other", erased)}
+            </span>
+          </Alert>
+        </div>
       )}
       {data !== undefined && data.responses.length > 0 && (
         <div className={bulkErase === undefined ? undefined : "qcms-bulk-slot"}>
@@ -423,7 +429,7 @@ export function ResponseBrowser({
       {erasing && bulkErase !== undefined && (
         <BulkEraseDialog
           count={selected.length}
-          name={bulkErase.name}
+          identifier={bulkErase.identifier}
           environment={environmentName}
           isPending={eraseIsPending}
           error={eraseError}
