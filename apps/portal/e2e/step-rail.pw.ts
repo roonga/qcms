@@ -504,14 +504,21 @@ test.describe("side rail on a long form", () => {
 async function swipe(page: Page, box: Locator, distance: number): Promise<void> {
   const area = await box.boundingBox();
   if (area === null) throw new Error("nothing to swipe");
+  const x = area.x + area.width / 2;
+  const from = distance < 0 ? area.y + area.height - 10 : area.y + 10;
   const session = await page.context().newCDPSession(page);
-  await session.send("Input.synthesizeScrollGesture", {
-    x: area.x + area.width / 2,
-    y: area.y + area.height / 2,
-    yDistance: distance,
-    gestureSourceType: "touch",
-    speed: 2000,
-  });
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", y: number) =>
+    session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+  const strokes = Math.ceil(Math.abs(distance) / (area.height - 20));
+  const step = Math.sign(distance) * (area.height - 20);
+  for (let stroke = 0; stroke < strokes; stroke += 1) {
+    await touch("touchStart", from);
+    for (let part = 1; part <= 10; part += 1) await touch("touchMove", from + (step * part) / 10);
+    await touch("touchEnd", from + step);
+  }
   await session.detach();
 }
 
