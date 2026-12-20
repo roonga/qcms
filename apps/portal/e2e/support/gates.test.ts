@@ -1,6 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -11,6 +12,7 @@ import {
   matchExpectedFailure,
   scanAppended,
   SPEC_ALLOW,
+  isNextDevtoolsStyle,
   styleRefusalFault,
   styleViolationFault,
 } from "./gates.js";
@@ -427,33 +429,97 @@ describe("the style CSP guard (issue 1575)", () => {
     sourceFile: "",
     lineNumber: 0,
     sample: "",
+    target: "style",
+  };
+
+  const DEVTOOLS: CspViolation = {
+    ...INLINE,
+    sourceFile:
+      "http://localhost:17200/_next/static/chunks/0hyh_next_dist_compiled_next-devtools_index_0005puquqhz5d.js",
+    lineNumber: 2642,
+    target: "nextjs-portal",
   };
 
   it("fails on every style directive, reported or enforced", () => {
     for (const effectiveDirective of ["style-src", "style-src-elem", "style-src-attr"]) {
       for (const disposition of ["report", "enforce"]) {
-        expect(styleViolationFault({ ...INLINE, effectiveDirective, disposition })).not.toBeNull();
+        for (const productionBuild of [false, true]) {
+          expect(
+            styleViolationFault({ ...INLINE, effectiveDirective, disposition }, productionBuild),
+          ).not.toBeNull();
+        }
       }
     }
   });
 
   it("leaves other directives to their own gates", () => {
     for (const effectiveDirective of ["script-src-elem", "img-src", "font-src", "connect-src"]) {
-      expect(styleViolationFault({ ...INLINE, effectiveDirective })).toBeNull();
+      expect(styleViolationFault({ ...INLINE, effectiveDirective }, false)).toBeNull();
     }
   });
 
-  it("names the script that inserted the style when there is one", () => {
-    const fault = styleViolationFault({
-      ...INLINE,
-      sourceFile: "http://localhost/_next/static/chunks/app.js",
-      lineNumber: 12,
-      sample: ".x{color:red}",
-    });
+  it("names the element and the script that inserted the style", () => {
+    const fault = styleViolationFault(
+      {
+        ...INLINE,
+        sourceFile: "http://localhost/_next/static/chunks/app.js",
+        lineNumber: 12,
+        sample: ".x{color:red}",
+      },
+      false,
+    );
 
     expect(fault).toBe(
-      "CSP report style-src-elem violation: inline at http://localhost/_next/static/chunks/app.js:12 (.x{color:red})",
+      "CSP report style-src-elem violation on <style>: inline at http://localhost/_next/static/chunks/app.js:12 (.x{color:red})",
     );
+  });
+
+  describe("Next's dev tools under next dev (Code Owner ruling, 2026-12-21)", () => {
+    it("passes a dev tools style from the bundle, in its shadow tree or in the document", () => {
+      for (const target of ["nextjs-portal", "style", "#document"]) {
+        expect(styleViolationFault({ ...DEVTOOLS, target }, false)).toBeNull();
+      }
+    });
+
+    it("passes a sourceless style only in the dev tools' shadow host or a document it has left", () => {
+      const sourceless = { ...DEVTOOLS, sourceFile: "", lineNumber: 0 };
+      for (const target of ["nextjs-portal", "#document"]) {
+        expect(styleViolationFault({ ...sourceless, target }, false)).toBeNull();
+      }
+      for (const target of ["style", "link", "div", ""]) {
+        expect(styleViolationFault({ ...sourceless, target }, false)).not.toBeNull();
+      }
+    });
+
+    it("fails every one of them from a production build", () => {
+      for (const violation of [DEVTOOLS, { ...DEVTOOLS, sourceFile: "", target: "#document" }]) {
+        expect(isNextDevtoolsStyle(violation, true)).toBe(false);
+        expect(styleViolationFault(violation, true)).not.toBeNull();
+      }
+    });
+
+    it("fails a style a page or any other script inserts, in the shadow host too", () => {
+      for (const sourceFile of [
+        "http://localhost:17200/f/demo",
+        "http://localhost:17200/_next/static/chunks/app_page_abc.js",
+        "http://localhost:17200/_next/static/chunks/next-devtools.js",
+        "http://localhost:17200/_next/static/chunks/next_dist_compiled_next-devtools_index_1.js/x.js",
+      ]) {
+        expect(styleViolationFault({ ...DEVTOOLS, sourceFile }, false)).not.toBeNull();
+      }
+    });
+
+    it("fails a style attribute or a stylesheet even from the dev tools", () => {
+      for (const effectiveDirective of ["style-src-attr", "style-src"]) {
+        expect(styleViolationFault({ ...DEVTOOLS, effectiveDirective }, false)).not.toBeNull();
+      }
+    });
+
+    it("still finds the bundle where the allowance expects it, so an upgrade that moves it fails here", () => {
+      const nextPackage = createRequire(import.meta.url).resolve("next/package.json");
+
+      expect(existsSync(join(dirname(nextPackage), "dist/compiled/next-devtools/index.js"))).toBe(true);
+    });
   });
 
   it("reads Chromium's console line, which also reaches a page without JavaScript", () => {

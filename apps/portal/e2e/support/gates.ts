@@ -240,25 +240,53 @@ export interface CspViolation {
   readonly sourceFile: string;
   readonly lineNumber: number;
   readonly sample: string;
+  /**
+   * The event's target as the document sees it: a shadow tree's host stands in for the element inside it,
+   * and `#document` for an element that left the page before the report was dispatched.
+   */
+  readonly target: string;
+}
+
+/**
+ * Next.js's compiled dev tools as `next dev` serves them, which insert `<style>` elements no app code can
+ * nonce (Code Owner ruling on issue 1575, 2026-12-21). A renamed bundle or shadow host stops matching, so
+ * its styles fail the test rather than pass unseen.
+ */
+const NEXT_DEVTOOLS_CHUNK =
+  /^https?:\/\/[^/]+\/_next\/static\/chunks\/[^/]*next_dist_compiled_next-devtools_index_[^/]*\.js$/;
+
+/**
+ * A dev tools style re-checked when its shadow tree is re-attached comes with no source file, which a
+ * parser-inserted `<style>` (the document's address) or a script's (the script's address) never does. Its
+ * target is the dev tools' shadow host, or the document once that host has left the page.
+ */
+const SOURCELESS_DEVTOOLS_TARGETS: ReadonlySet<string> = new Set(["nextjs-portal", "#document"]);
+
+export function isNextDevtoolsStyle(violation: CspViolation, productionBuild: boolean): boolean {
+  if (productionBuild) return false;
+  if (violation.effectiveDirective !== "style-src-elem") return false;
+  if (NEXT_DEVTOOLS_CHUNK.test(violation.sourceFile)) return true;
+  return violation.sourceFile === "" && SOURCELESS_DEVTOOLS_TARGETS.has(violation.target);
 }
 
 /**
  * A style violation fails the test whatever its disposition: the style policy is report-only until it is
  * enforced (SEC-9), so a report is the only sign of a `<style>` the enforced policy would block.
  */
-export function styleViolationFault(violation: CspViolation): string | null {
+export function styleViolationFault(violation: CspViolation, productionBuild: boolean): string | null {
   if (!STYLE_DIRECTIVES.has(violation.effectiveDirective)) return null;
+  if (isNextDevtoolsStyle(violation, productionBuild)) return null;
   const where =
     violation.sourceFile === ""
       ? violation.documentURI
       : `${violation.sourceFile}:${String(violation.lineNumber)}`;
   const sample = violation.sample === "" ? "" : ` (${violation.sample})`;
-  return `CSP ${violation.disposition} ${violation.effectiveDirective} violation: ${violation.blockedURI || "(no URI)"} at ${where}${sample}`;
+  return `CSP ${violation.disposition} ${violation.effectiveDirective} violation on <${violation.target}>: ${violation.blockedURI || "(no URI)"} at ${where}${sample}`;
 }
 
 /**
- * Chromium's console line for a style violation, logged at `info` when report-only, which is the only sign
- * on a page without JavaScript, where no `securitypolicyviolation` listener can run. Older Chromium wrote
+ * Chromium's console line for a style violation, logged at `info` when report-only. It is read only where
+ * JavaScript is off, since no `securitypolicyviolation` listener can run there. Older Chromium wrote
  * "Refused to ...".
  */
 const STYLE_REFUSAL =
@@ -278,13 +306,22 @@ export function countDistinct(lines: readonly string[]): string[] {
 
 const VIOLATION_BINDING = "__qcmsCspViolation";
 
-async function watchStylePolicy(context: BrowserContext, problems: string[]): Promise<void> {
-  context.on("console", (msg) => {
-    const fault = styleRefusalFault(msg.text());
-    if (fault !== null) problems.push(fault);
-  });
+const PRODUCTION_BUILD = process.env["QCMS_HARNESS_BUILD"] === "1";
+
+async function watchStylePolicy(
+  context: BrowserContext,
+  scripted: boolean,
+  problems: string[],
+): Promise<void> {
+  if (!scripted) {
+    context.on("console", (msg) => {
+      const fault = styleRefusalFault(msg.text());
+      if (fault !== null) problems.push(fault);
+    });
+    return;
+  }
   await context.exposeBinding(VIOLATION_BINDING, (_source, violation: CspViolation) => {
-    const fault = styleViolationFault(violation);
+    const fault = styleViolationFault(violation, PRODUCTION_BUILD);
     if (fault !== null) problems.push(fault);
   });
   await context.addInitScript((binding: string) => {
@@ -300,11 +337,23 @@ async function watchStylePolicy(context: BrowserContext, problems: string[]): Pr
           sourceFile: event.sourceFile,
           lineNumber: event.lineNumber,
           sample: event.sample,
+          target:
+            event.target instanceof Element
+              ? event.target.localName
+              : event.target instanceof Document
+                ? "#document"
+                : "",
         });
       },
       true,
     );
   }, VIOLATION_BINDING);
+}
+
+type ContextOptions = Parameters<Browser["newContext"]>[0];
+
+function isScripted(options: ContextOptions): boolean {
+  return options?.javaScriptEnabled !== false;
 }
 
 /**
@@ -314,25 +363,26 @@ async function watchStylePolicy(context: BrowserContext, problems: string[]): Pr
 async function watchEveryContext(
   browser: Browser,
   context: BrowserContext,
+  scripted: boolean,
   problems: string[],
 ): Promise<() => void> {
   const watched = new WeakSet<BrowserContext>();
-  const watch = async (target: BrowserContext): Promise<void> => {
+  const watch = async (target: BrowserContext, targetScripted: boolean): Promise<void> => {
     if (watched.has(target)) return;
     watched.add(target);
-    await watchStylePolicy(target, problems);
+    await watchStylePolicy(target, targetScripted, problems);
   };
-  await watch(context);
+  await watch(context, scripted);
   const newContext = browser.newContext.bind(browser);
   const newPage = browser.newPage.bind(browser);
-  browser.newContext = async (...args) => {
-    const created = await newContext(...args);
-    await watch(created);
+  browser.newContext = async (options) => {
+    const created = await newContext(options);
+    await watch(created, isScripted(options));
     return created;
   };
-  browser.newPage = async (...args) => {
-    const page = await newPage(...args);
-    await watch(page.context());
+  browser.newPage = async (options) => {
+    const page = await newPage(options);
+    await watch(page.context(), isScripted(options));
     return page;
   };
   return () => {
@@ -347,9 +397,9 @@ export const test = base.extend<{
   styleCspGuard: void;
 }>({
   styleCspGuard: [
-    async ({ browser, context, page }, use) => {
+    async ({ browser, context, page, javaScriptEnabled }, use) => {
       const problems: string[] = [];
-      const restore = await watchEveryContext(browser, context, problems);
+      const restore = await watchEveryContext(browser, context, javaScriptEnabled, problems);
       try {
         await use();
         await settleBrowserEvents(page, new Set());
