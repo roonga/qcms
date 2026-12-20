@@ -15,6 +15,11 @@ export function cardHasSettled(index) {
 }
 
 /**
+ * @typedef {{ role: string; text: string | null; thinking: (string | null)[];
+ *   steps: { label: string | null; state: string | null }[] }} PanelTurn
+ */
+
+/**
  * One read of everything the assistant panel shows, so the transcript and the error roll-up
  * describe the same moment on the page.
  */
@@ -23,7 +28,10 @@ export function readPanel() {
   const text = (node) =>
     node === null || node === undefined ? null : /** @type {HTMLElement} */ (node).innerText.trim();
 
-  /** @param {Element} turn */
+  /**
+   * @param {Element} turn
+   * @returns {PanelTurn[]}
+   */
   const assistantTurn = (turn) => {
     const segments = turn.querySelector(".qcms-assistant__segments");
     if (segments === null) return [];

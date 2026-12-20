@@ -40,6 +40,8 @@ const NOT_PRODUCTION_SOURCE = /(\.test\.|\.spec\.|\.pw\.|\/e2e\/|\/__|test-suppo
  * The helper name IS the validation contract: a `parseRequired*` records an issue when
  * the variable is absent, a `parse*` with a fallback cannot. A variable read outside
  * these helpers stays unclassified and only its name is checked.
+ *
+ * @type {Record<string, string>}
  */
 export const REQUIREMENT_BY_HELPER = {
   parseRequiredString: "required",
@@ -1492,7 +1494,7 @@ export function apiRequirementFromParsers() {
   const suffixes = rateClassSuffixes();
   /** @type {Map<string, string>} */
   const classified = new Map();
-  for (const [, helper, name] of source.matchAll(HELPER_CALL)) {
+  for (const [, helper = "", name = ""] of source.matchAll(HELPER_CALL)) {
     const requirement = REQUIREMENT_BY_HELPER[helper];
     if (requirement === undefined) continue;
     if (helper === "parseRateClass") {
@@ -1504,6 +1506,7 @@ export function apiRequirementFromParsers() {
   return classified;
 }
 
+/** @param {EnvVar} entry */
 function requirementCell(entry) {
   if (entry.requirement === "required") return "**required**";
   if (entry.requirement === "conditional") return "conditional";
@@ -1521,13 +1524,15 @@ function defaultCell(entry) {
  * @returns {string[]}
  */
 function markdownTable(rows) {
-  const widths = rows[0].map((_, index) =>
+  const [header = []] = rows;
+  const widths = header.map((_, index) =>
     Math.max(3, ...rows.map((row) => (row[index] ?? "").length)),
   );
+  /** @param {string[]} row */
   const renderRow = (row) =>
-    `| ${row.map((cell, index) => cell.padEnd(widths[index])).join(" | ")} |`;
+    `| ${row.map((cell, index) => cell.padEnd(widths[index] ?? 0)).join(" | ")} |`;
   return [
-    renderRow(rows[0]),
+    renderRow(header),
     renderRow(widths.map((width) => "-".repeat(width))),
     ...rows.slice(1).map(renderRow),
   ];

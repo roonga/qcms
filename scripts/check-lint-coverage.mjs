@@ -235,6 +235,7 @@ export async function main() {
       ignored: await eslint.isPathIgnored(path.join(repoRoot, file)),
     })),
   );
+  /** @param {{ file: string }} entry */
   const excluded = ({ file }) => isVendoredSource(file) || isGeneratedCopy(file);
   const vendored = ignoredChecks.filter((entry) => entry.ignored && excluded(entry));
   const ignoredViolations = ignoredChecks.filter((entry) => entry.ignored && !excluded(entry));

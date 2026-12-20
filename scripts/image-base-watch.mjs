@@ -61,7 +61,7 @@ export function baseReferenceFrom(dockerfile) {
       "image-base-watch: no `FROM node:...` line to derive the watched reference from. Either the base moved off the Node image or this is reading the wrong file.",
     );
   }
-  const tag = from.split("@")[0];
+  const tag = from.split("@")[0] ?? from;
   if (!tag.includes(BOOKWORM)) {
     throw new Error(
       `image-base-watch: the base is ${JSON.stringify(tag)}, which does not name ${BOOKWORM}. The watch exists to compare bookworm with ${TRIXIE}; if the base has already moved, delete it rather than letting it compare an image with itself.`,
@@ -328,6 +328,10 @@ export function runScanner(scanner, reference, reportPath) {
  * @param {Record<string, string | undefined>} [env]
  */
 export function parseArgv(argv, env = process.env) {
+  /**
+   * @param {string} flag
+   * @param {string} fallback
+   */
   const value = (flag, fallback) => {
     const index = argv.indexOf(flag);
     if (index === -1) return fallback;
@@ -342,7 +346,7 @@ export function parseArgv(argv, env = process.env) {
   return {
     reportRoot: value("--report", join(REPOSITORY_ROOT, "dist-image-scan")),
     outputRoot: value("--out", join(REPOSITORY_ROOT, "dist-image-base-watch")),
-    dockerfile: value("--dockerfile", join(REPOSITORY_ROOT, IMAGES[0].dockerfile)),
+    dockerfile: value("--dockerfile", join(REPOSITORY_ROOT, IMAGES[0]?.dockerfile ?? "")),
     base: value("--base", ""),
     scanner: value("--scanner", env.QCMS_GRYPE_BIN ?? "grype"),
     floor,

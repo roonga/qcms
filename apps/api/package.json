@@ -63,7 +63,7 @@
   "devDependencies": {
     "@seriousme/openapi-schema-validator": "^2.11.0",
     "@testcontainers/postgresql": "^12.2.1",
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/pngjs": "^6.0.5",
     "otplib": "^13.6.0",

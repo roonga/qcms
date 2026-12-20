@@ -338,6 +338,7 @@ export function exemption(file, value) {
  */
 export function portsIn(text) {
   const lines = text.split("\n");
+  /** @type {{ port: number; line: number; source: string }[]} */
   const found = [];
   lines.forEach((line, index) => {
     for (const pattern of PATTERNS) {

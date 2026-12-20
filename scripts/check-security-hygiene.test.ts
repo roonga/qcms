@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-// @ts-expect-error - the gate is plain ESM tooling, deliberately untypechecked.
 import {
   ALLOW_MARKER,
   blankComments,
@@ -28,12 +27,12 @@ describe("answer-content logging is refused", () => {
   ])("flags %s", (line, key) => {
     const hits = scanSource("probe.ts", line);
     expect(hits).toHaveLength(1);
-    expect(hits[0].key.toLowerCase()).toBe(key);
+    expect(hits[0]?.key?.toLowerCase()).toBe(key);
   });
 
   it("reports the line number so the failure is actionable", () => {
     const hits = scanSource("probe.ts", '\n\n\nlogger.info("x", { answers });\n');
-    expect(hits[0].line).toBe(4);
+    expect(hits[0]?.line).toBe(4);
   });
 
   it("honours an explicit waiver on the line above", () => {

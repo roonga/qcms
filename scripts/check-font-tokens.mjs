@@ -44,6 +44,10 @@ const LOOSE_UTILITY = /\bfont-(?:sans|serif)\b|\bfont-\[|\bfont-\(family-name:/g
 
 const INLINE_FAMILY = /\bfontFamily\s*:\s*(?<quote>["'`])(?<value>[^"'`]*)\k<quote>/gu;
 
+/**
+ * @param {string} text
+ * @param {number} offset
+ */
 function lineAt(text, offset) {
   return text.slice(0, offset).split("\n").length;
 }
@@ -51,8 +55,12 @@ function lineAt(text, offset) {
 /**
  * A `font-family` inside `@font-face` binds a name to a file, and is the only literal
  * family name a stylesheet may carry.
+ *
+ * @param {string} css
+ * @returns {[number, number][]}
  */
 export function fontFaceRanges(css) {
+  /** @type {[number, number][]} */
   const ranges = [];
   for (let from = 0; ;) {
     const at = css.indexOf("@font-face", from);
@@ -89,14 +97,21 @@ export function declarations(css, matches) {
   return found;
 }
 
+/** @param {string} value */
 export function endsInTail(value) {
   return TAIL_TOKENS.some(
     (token) => value === `var(${token})` || value.endsWith(`, var(${token})`),
   );
 }
 
+/**
+ * @param {string} relative
+ * @param {string} source
+ * @returns {string[]}
+ */
 export function checkStylesheet(relative, source) {
   const css = stripComments(source, false);
+  /** @type {string[]} */
   const problems = [];
 
   for (const { line, value, inFontFace } of declarations(css, (name) => name === "font-family")) {
@@ -129,8 +144,14 @@ export function checkStylesheet(relative, source) {
   return problems;
 }
 
+/**
+ * @param {string} relative
+ * @param {string} source
+ * @returns {string[]}
+ */
 export function checkSource(relative, source) {
   const text = stripComments(source, true);
+  /** @type {string[]} */
   const problems = [];
 
   for (const match of text.matchAll(LOOSE_UTILITY)) {

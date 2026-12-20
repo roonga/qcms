@@ -47,6 +47,14 @@ pnpm qcms:environment create <name> --password ...
 Then add a matching `QCMS_DATABASE_URL_<NAME>` and a new entry in `QCMS_ENVIRONMENTS`, and restart
 every API instance.
 
+An existing workspace gets the four starter groups from the command line, run under the migration
+credential. It adds nobody, so each group is empty until an administrator grants somebody a place
+in it, and a repeated run creates nothing twice:
+
+```sh
+pnpm qcms:starter-groups
+```
+
 An environment that anything was ever published to cannot be dropped, permanently, because the
 publish history is append-only.
 

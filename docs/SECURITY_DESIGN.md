@@ -874,6 +874,8 @@ The table is `control.access_audit`, created by the migration that carries its g
 | time        | when                                                                                                                                                           |
 | detail      | the scope of a grant or a revoke, `all` or the form list, and a setting's name with its new value; empty on a read, an export and an erasure (Q61)             |
 
+A workspace backfilled with its starter groups by `qcms-db-starter-groups` writes one `group` row per group created, in that workspace's audit, with actor `system` and the detail `group=created name="<name>" roles=<roles> environments=<environments>` (Code Owner, 2026-12-20). The command adds nobody, so no `grant` row follows it: the groups grant nothing until an administrator adds a member, which is the SEC-3 property the starter groups exist to keep visible.
+
 A per-environment setting changed with `qcms-db-environment update` (issue #1095) is installation-wide, so like the release-workflow revision it writes one `setting` row to every active workspace's audit, naming the environment, with actor `system` and the detail `setting=environment.<setting> value=<new value>`. Putting a setting back to the installation-wide value with `--reset` writes the same row with `value=default` (Code Owner, 2026-12-20).
 
 It is readable by that **workspace's owners** and by the **installation administrator**, and by nobody else. That readership is the point: an audit only the operator can see does not answer a department's own question about its own data.

@@ -184,7 +184,9 @@ export function catalogIn(source) {
  * @returns {Set<string>}
  */
 export function literalsIn(source, skip) {
+  /** @type {Set<string>} */
   const found = new Set();
+  /** @param {ts.Node} node */
   const visit = (node) => {
     if (node === skip) return;
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
@@ -225,8 +227,9 @@ export function isReferenced(key, literals) {
  */
 export function ownerOf(path) {
   const parts = path.split("/");
-  if (parts.length < 3 || !ROOTS.includes(parts[0])) return undefined;
-  return `${parts[0]}/${parts[1]}`;
+  const [root, app] = parts;
+  if (parts.length < 3 || root === undefined || !ROOTS.includes(root)) return undefined;
+  return `${root}/${app}`;
 }
 
 /** @returns {string[]} */

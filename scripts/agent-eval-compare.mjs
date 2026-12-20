@@ -110,7 +110,7 @@ export function baselineFrom(results) {
       failedChecks: [
         ...new Set(
           reps.flatMap((rep) =>
-            (rep.findings ?? [])
+            /** @type {{ severity?: unknown; check?: unknown }[]} */ (rep.findings ?? [])
               .filter((finding) => finding.severity === "fail")
               .map((finding) => String(finding.check)),
           ),
@@ -265,19 +265,25 @@ export function main(args, context) {
   const rest = args.filter((arg) => arg !== "--allow-model-mismatch");
   const allowModelMismatch = rest.length !== args.length;
   try {
-    if (rest[0] === "--write-baseline" && rest.length === 2) {
-      const path = writeBaseline(context.root, loadSummary(resolve(rest[1])), key);
+    const [first, second] = rest;
+    if (first === "--write-baseline" && second !== undefined && rest.length === 2) {
+      const path = writeBaseline(context.root, loadSummary(resolve(second)), key);
       stdout.write(`agent-eval: wrote ${path}\n`);
       return 0;
     }
-    if (rest[0] === "--check" && rest.length === 2) {
-      const note = driftNote(loadSummary(resolve(rest[1])), context.root);
+    if (first === "--check" && second !== undefined && rest.length === 2) {
+      const note = driftNote(loadSummary(resolve(second)), context.root);
       stdout.write(`agent-eval: ${note}\n`);
       return note.startsWith("prompt changed") ? 1 : 0;
     }
-    if (rest.length === 2 && !rest[0].startsWith("--")) {
+    if (
+      first !== undefined &&
+      second !== undefined &&
+      rest.length === 2 &&
+      !first.startsWith("--")
+    ) {
       stdout.write(
-        `${compare(loadSummary(resolve(rest[0])), loadSummary(resolve(rest[1])), { allowModelMismatch }).join("\n")}\n`,
+        `${compare(loadSummary(resolve(first)), loadSummary(resolve(second)), { allowModelMismatch }).join("\n")}\n`,
       );
       return 0;
     }

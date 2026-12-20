@@ -22,13 +22,15 @@ import {
 
 const APPLICATION_PROCESSES = ["api", "portal", "admin"] as const;
 
-function documented(process: string): string[] {
+type EnvProcess = Parameters<typeof scanEnvNames>[0];
+
+function documented(process: EnvProcess): string[] {
   return ENV_REFERENCE.filter((entry) => entry.process === process)
     .map((entry) => entry.name)
     .sort();
 }
 
-function scanned(process: string): string[] {
+function scanned(process: EnvProcess): string[] {
   return [...scanEnvNames(process)].sort();
 }
 
@@ -117,7 +119,7 @@ describe("group membership", () => {
 describe("the operator-facing sample environment", () => {
   it("documents every variable .env.compose.example sets", () => {
     const sample = readFileSync(join(REPOSITORY_ROOT, ".env.compose.example"), "utf8");
-    const assigned = [...sample.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]);
+    const assigned = [...sample.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1] ?? "");
     expect(assigned.length).toBeGreaterThan(0);
     const documentedNames = new Set(ENV_REFERENCE.map((entry) => entry.name));
     for (const name of assigned) {

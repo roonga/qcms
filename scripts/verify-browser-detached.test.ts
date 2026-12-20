@@ -1384,7 +1384,7 @@ describe("clearing the dev build output before a run", () => {
     const root = tree();
     const result = clearDevBuilds({
       repoRoot: root,
-      listeners: () => [{ port: 7040 }],
+      listeners: () => [{ port: 7040, pid: undefined }],
       ownership: () => "unattributable",
     });
 
@@ -1477,8 +1477,8 @@ describe("startDetached", () => {
         out: (line) => lines.push(line),
         // Never the real clear: this test runs in the live checkout, whose dev output
         // belongs to whatever gate is running there.
-        clearDev: ({ repoRoot }) => {
-          cleared.push(repoRoot ?? "");
+        clearDev: (options) => {
+          cleared.push(options?.repoRoot ?? "");
           return { cleared: [], blockedBy: [] };
         },
       });

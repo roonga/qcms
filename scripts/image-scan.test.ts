@@ -320,8 +320,8 @@ describe("merging the three images into one listing", () => {
   it("collapses the same base-image finding into one row naming every image", () => {
     const rows = mergeFindings(summaries, "reportedUnfixed");
     expect(rows).toHaveLength(1);
-    expect(rows[0].id).toBe("CVE-2026-5450");
-    expect(rows[0].images).toEqual(["qcms-api", "qcms-portal", "qcms-admin"]);
+    expect(rows[0]?.id).toBe("CVE-2026-5450");
+    expect(rows[0]?.images).toEqual(["qcms-api", "qcms-portal", "qcms-admin"]);
   });
 
   it("keeps a finding that only one image carries distinct", () => {
@@ -562,13 +562,13 @@ describe("end to end, with a stub scanner", () => {
     );
 
     expect(code).toBe(EXIT_OK);
-    const summary: {
+    const summary = JSON.parse(readFileSync(join(reportRoot, "summary.json"), "utf8")) as {
       blocking: number;
       reported: number;
       reportedUnfixed: number;
       digest: string;
       images: { image: string }[];
-    } = JSON.parse(readFileSync(join(reportRoot, "summary.json"), "utf8"));
+    };
     expect(summary.images.map((entry) => entry.image)).toEqual(IMAGES.map((image) => image.name));
     expect(summary.blocking).toBe(0);
     expect(summary.reported).toBe(1);

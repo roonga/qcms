@@ -34,10 +34,12 @@ export const EXCLUDED_PATHS = [
 
 const GENERATED = /(?:\.generated\.)|(?:(?:^|\/)__snapshots__\/)|(?:\.snap$)/;
 
+/** @param {string} path */
 export function isExcluded(path) {
   return EXCLUDED_PATHS.some(({ prefix }) => path.startsWith(prefix)) || GENERATED.test(path);
 }
 
+/** @param {string} path */
 export function isInScope(path) {
   if (!SOURCE_EXTENSION.test(path) || isExcluded(path)) return false;
   return !path.includes("/") || SOURCE_ROOTS.some((root) => path.startsWith(`${root}/`));
@@ -83,10 +85,15 @@ const TYPE_TAG =
   /^@(param|arg|argument|returns?|throws|template|typeParam|type|typedef|callback|property|prop|satisfies|yields)\b/;
 const ANY_TAG = /^@[A-Za-z]+/;
 
+/** @param {string} line */
 function isAllowedLine(line) {
   return ALLOWED_LINE.some((pattern) => pattern.test(line.trim()));
 }
 
+/**
+ * @param {string} text
+ * @returns {string[]}
+ */
 export function contentLines(text) {
   if (text.startsWith("//")) return [text.replace(/^\/\/\/?/, "").trim()];
   return text
@@ -96,17 +103,26 @@ export function contentLines(text) {
     .map((line) => line.replace(/^\s*\*?/, "").trim());
 }
 
+/**
+ * @param {string} text
+ * @param {number} offset
+ */
 function lineOf(text, offset) {
   let line = 1;
   for (let i = 0; i < offset; i += 1) if (text.charCodeAt(i) === 10) line += 1;
   return line;
 }
 
+/**
+ * @param {string} text
+ * @param {number} pos
+ */
 function ownLine(text, pos) {
   const start = text.lastIndexOf("\n", pos - 1) + 1;
   return text.slice(start, pos).trim() === "";
 }
 
+/** @param {string} path */
 function scriptKind(path) {
   if (/\.jsonc?$/.test(path)) return ts.ScriptKind.JSON;
   if (/\.tsx$/.test(path)) return ts.ScriptKind.TSX;
@@ -136,6 +152,7 @@ const CONTAINER_KINDS = new Set([
   ts.SyntaxKind.SyntaxList,
 ]);
 
+/** @param {ts.Node} node */
 function hasExportModifier(node) {
   if (node.kind === ts.SyntaxKind.ExportAssignment) return true;
   if (node.kind === ts.SyntaxKind.ExportDeclaration) return true;
@@ -145,10 +162,13 @@ function hasExportModifier(node) {
   );
 }
 
+/** @param {ts.Node} node */
 export function isExportedApi(node) {
+  /** @type {ts.Node | undefined} */
   let current = node;
   while (current !== undefined) {
     if (hasExportModifier(current)) return true;
+    /** @type {ts.Node | undefined} */
     const parent = current.parent;
     if (parent === undefined || !CONTAINER_KINDS.has(parent.kind)) return false;
     current = parent;
@@ -156,13 +176,27 @@ export function isExportedApi(node) {
   return false;
 }
 
-/** Comment ranges from the parsed tree, so strings, regex literals and JSX text never read as comments. */
+/**
+ * @typedef {{ pos: number, end: number, text: string, line: boolean, exported: boolean }} Comment
+ */
+
+/**
+ * Comment ranges from the parsed tree, so strings, regex literals and JSX text never read as comments.
+ *
+ * @param {string} path
+ * @param {string} text
+ * @returns {Comment[]}
+ */
 function scriptComments(path, text) {
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, scriptKind(path));
+  /** @type {Map<number, ts.CommentRange>} */
   const ranges = new Map();
+  /** @type {[number, number][]} */
   const jsxText = [];
+  /** @type {Map<number, ts.Node>} */
   const startsAt = new Map();
 
+  /** @param {ts.Node} node */
   const visit = (node) => {
     if (node.kind === ts.SyntaxKind.JsxText) {
       jsxText.push([node.pos, node.end]);
@@ -186,6 +220,7 @@ function scriptComments(path, text) {
   };
   visit(source);
 
+  /** @param {ts.CommentRange} range */
   const insideJsxText = (range) => jsxText.some(([from, to]) => range.pos < to && range.end > from);
 
   return [...ranges.values()]
@@ -209,18 +244,27 @@ function scriptComments(path, text) {
     });
 }
 
+/**
+ * @param {string} text
+ * @param {number} from
+ */
 function nextCodePosition(text, from) {
   let position = from;
   for (;;) {
-    const following = ts.getLeadingCommentRanges(text, position);
-    if (following === undefined || following.length === 0) break;
-    position = following[following.length - 1].end;
+    const last = ts.getLeadingCommentRanges(text, position)?.at(-1);
+    if (last === undefined) break;
+    position = last.end;
   }
-  while (position < text.length && /\s/.test(text[position])) position += 1;
+  while (position < text.length && /\s/.test(text.charAt(position))) position += 1;
   return position;
 }
 
+/**
+ * @param {string} text
+ * @returns {Comment[]}
+ */
 function cssComments(text) {
+  /** @type {Comment[]} */
   const comments = [];
   let index = 0;
   while (index < text.length) {
@@ -249,16 +293,24 @@ function cssComments(text) {
   return comments;
 }
 
+/**
+ * @param {string} text
+ * @param {Comment[]} comments
+ */
 function groupBlocks(text, comments) {
+  /** @type {{ parts: Comment[] }[]} */
   const blocks = [];
   for (const comment of comments) {
-    const previous = blocks[blocks.length - 1];
-    const last = previous?.parts[previous.parts.length - 1];
+    const previous = blocks.at(-1);
+    const first = previous?.parts[0];
+    const last = previous?.parts.at(-1);
     if (
+      previous !== undefined &&
+      first !== undefined &&
       comment.line &&
       last?.line === true &&
       ownLine(text, comment.pos) &&
-      ownLine(text, previous.parts[0].pos) &&
+      ownLine(text, first.pos) &&
       lineOf(text, comment.pos) === lineOf(text, last.pos) + 1
     ) {
       previous.parts.push(comment);
@@ -269,6 +321,7 @@ function groupBlocks(text, comments) {
   return blocks;
 }
 
+/** @param {string[]} lines */
 function describedLines(lines) {
   let inTypeTag = false;
   let counted = 0;
@@ -279,11 +332,16 @@ function describedLines(lines) {
   return counted;
 }
 
+/**
+ * @param {string} path
+ * @param {string} text
+ */
 export function scanText(path, text) {
   const comments = path.endsWith(".css") ? cssComments(text) : scriptComments(path, text);
   const hits = [];
   for (const block of groupBlocks(text, comments)) {
-    const first = block.parts[0];
+    const [first] = block.parts;
+    if (first === undefined) continue;
     const startLine = lineOf(text, first.pos);
     const raw = block.parts.map((part) => part.text).join("\n");
     if (LICENSE.test(raw)) continue;

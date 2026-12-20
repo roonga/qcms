@@ -44,8 +44,15 @@ const TAILWIND_COLOUR = new RegExp(
   "g",
 );
 
-/** Newlines are preserved so reported line numbers still point at the source. */
+/**
+ * Newlines are preserved so reported line numbers still point at the source.
+ *
+ * @param {string} text
+ * @param {boolean} includeLineComments
+ * @returns {string}
+ */
 export function stripComments(text, includeLineComments) {
+  /** @param {string} match */
   const blank = (match) => "\n".repeat((match.match(/\n/g) ?? []).length);
   const withoutBlocks = text.replaceAll(/\/\*[\s\S]*?\*\//g, blank);
   return includeLineComments
@@ -53,6 +60,10 @@ export function stripComments(text, includeLineComments) {
     : withoutBlocks;
 }
 
+/**
+ * @param {string} line
+ * @param {number} start
+ */
 function balanced(line, start) {
   let depth = 1;
   for (let i = start; i < line.length; i++) {
@@ -62,7 +73,12 @@ function balanced(line, start) {
   return line.slice(start);
 }
 
+/**
+ * @param {string} line
+ * @returns {string[]}
+ */
 export function literalColourFunctions(line) {
+  /** @type {string[]} */
   const found = [];
   for (const name of COLOUR_FUNCTIONS) {
     let from = 0;
@@ -71,7 +87,7 @@ export function literalColourFunctions(line) {
       if (at === -1) break;
       from = at + name.length + 1;
       // Whole word only: `to-rgb(` and `--brand-hsl(` are not calls to these functions.
-      const before = at === 0 ? "" : line[at - 1];
+      const before = at === 0 ? "" : line.charAt(at - 1);
       if (before !== "" && /[\w-]/.test(before)) continue;
       const args = balanced(line, from);
       if (!args.includes("var(--")) found.push(`${name}(${args})`);
@@ -120,7 +136,12 @@ const CUSTOM_PROPERTY = /(?<![\w-])--[\w-]+["']?\s*:\s*([^;{}\n,]*)/gu;
 /** A Tailwind arbitrary value such as `bg-[red]`, whose bracket holds the literal itself. */
 const TAILWIND_ARBITRARY = /(?<![\w-])(?:[a-z]+-)+\[([a-z]+)\]/giu;
 
+/**
+ * @param {string} line
+ * @returns {string[]}
+ */
 export function namedColourKeywords(line) {
+  /** @type {string[]} */
   const found = [];
   const values = [
     ...[...line.matchAll(COLOUR_DECLARATION)].map((hit) => hit[1] ?? ""),
@@ -137,6 +158,10 @@ export function namedColourKeywords(line) {
   return found;
 }
 
+/**
+ * @param {string} text
+ * @returns {{ line: number; hit: string }[]}
+ */
 export function findLiteralColours(text) {
   return text
     .split("\n")
@@ -150,8 +175,13 @@ export function findLiteralColours(text) {
     );
 }
 
+/**
+ * @param {string} source
+ * @returns {{ line: number; text: string }[]}
+ */
 export function catalogValues(source) {
   const stripped = stripComments(source, true);
+  /** @type {{ line: number; text: string }[]} */
   const values = [];
   for (const match of stripped.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) {
     if (/^\s*:/.test(stripped.slice(match.index + match[0].length))) continue;
@@ -164,6 +194,8 @@ export function catalogValues(source) {
  * The interface calls this app QCMS, never "admin". "Workspace administrator" and "Site
  * administrator" are user-facing role names rather than a name for the app, so only the
  * bare word and its plural are rejected.
+ *
+ * @param {string} text
  */
 export function namesThisApp(text) {
   return /\badmins?\b/i.test(text);
@@ -173,9 +205,12 @@ export function namesThisApp(text) {
  * Every `--color-*` the sheet defines. A reference to a name it does not define resolves to
  * nothing, so the element silently keeps its inherited colour: a missing red reads as ordinary
  * body text rather than failing, which no literal-colour check can see.
+ *
+ * @param {string} sheet
+ * @returns {Set<string>}
  */
 export function definedColourTokens(sheet) {
-  return new Set([...sheet.matchAll(/^\s*(--color-[\w-]+)\s*:/gmu)].map((hit) => hit[1]));
+  return new Set([...sheet.matchAll(/^\s*(--color-[\w-]+)\s*:/gmu)].map((hit) => hit[1] ?? ""));
 }
 
 /**
@@ -197,7 +232,12 @@ export function colourTokenReferences(text) {
   return out;
 }
 
+/**
+ * @param {string} dir
+ * @returns {string[]}
+ */
 function walk(dir) {
+  /** @type {string[]} */
   const out = [];
   for (const entry of readdirSync(`${ROOT}${dir}`)) {
     const relative = `${dir}/${entry}`;

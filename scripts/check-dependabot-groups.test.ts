@@ -91,6 +91,7 @@ function unquote(text: string): string {
   return trimmed;
 }
 
+// eslint-disable-next-line sonarjs/function-return-type -- a YAML scalar is a string or a flow list
 function scalar(text: string): YamlNode {
   const trimmed = text.trim();
   if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
@@ -106,6 +107,7 @@ function childIndent(line: Line | undefined, fallback: number): number {
   return line.startsItem ? line.itemIndent : line.indent;
 }
 
+// eslint-disable-next-line sonarjs/function-return-type -- a YAML value is a scalar, a list or a map
 function parseValue(lines: Line[], indent: number): YamlNode {
   const first = lines[0];
   if (first === undefined) return "";
@@ -367,6 +369,12 @@ export function workspaceManifestPattern(workspaceYaml: string): RegExp {
   const globs = asList(asMap(parseYaml(workspaceYaml))?.get("packages"));
   const alternatives = [String.raw`package\.json`];
   for (const glob of globs) {
+    if (/\*\*|[!?{}]/.test(glob)) {
+      throw new Error(
+        `pnpm-workspace.yaml lists "${glob}", a glob shape workspaceManifestPattern does not ` +
+          "convert (`**`, `!`, `?` and `{}`). Extend it rather than reading past it.",
+      );
+    }
     const escaped = glob
       .split("*")
       .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
@@ -377,7 +385,7 @@ export function workspaceManifestPattern(workspaceYaml: string): RegExp {
 }
 
 export function declaredDependencies(manifestText: string): string[] {
-  const manifest: Record<string, unknown> = JSON.parse(manifestText);
+  const manifest = JSON.parse(manifestText) as Record<string, unknown>;
   const names = new Set<string>();
   for (const field of [
     "dependencies",
@@ -593,8 +601,8 @@ describe("the codemirror Dependabot group", () => {
     // `applies-to` defaults to version updates, so `security-updates` would take the
     // group off the path this guard is about while leaving its patterns untouched.
     const withAppliesTo = dependabotText.replace(
-      "      codemirror:\n        patterns:",
-      "      codemirror:\n        applies-to: security-updates\n        patterns:",
+      /^([ \t]*["']?codemirror["']?:\n)([ \t]*)patterns:/m,
+      "$1$2applies-to: security-updates\n$2patterns:",
     );
     expect(withAppliesTo).not.toBe(dependabotText);
     const problems = groupProblems(
@@ -746,6 +754,15 @@ describe("the YAML subset reader", () => {
       pattern,
     );
   });
+
+  it.each(["packages/**", "!packages/legacy", "packages/{a,b}", "packages/?"])(
+    "refuses the workspace glob %s rather than reading past it",
+    (glob) => {
+      expect(() => workspaceManifestPattern(`packages:\n  - "${glob}"\n`)).toThrow(
+        "does not convert",
+      );
+    },
+  );
 
   it("selects the real workspace manifests, and only those", () => {
     expect(manifestPaths).toContain("apps/admin/package.json");

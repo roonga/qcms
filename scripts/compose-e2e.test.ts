@@ -138,7 +138,7 @@ describe("composeEnvironmentOverrides", () => {
   it("keeps the browsed origin on localhost, which browsers trust", () => {
     const { QCMS_ADMIN_BASE_URL, QCMS_PORTAL_BASE_URL } = composeEnvironmentOverrides(ports);
     for (const url of [QCMS_ADMIN_BASE_URL, QCMS_PORTAL_BASE_URL]) {
-      expect(new URL(url).hostname).toBe("localhost");
+      expect(new URL(url ?? "").hostname).toBe("localhost");
     }
   });
 });

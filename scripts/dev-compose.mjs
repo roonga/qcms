@@ -89,7 +89,7 @@ export function parseEnvFile(text) {
     const key = trimmed.slice(0, separator).trim();
     let value = trimmed.slice(separator + 1).trim();
     if (value.length >= 2 && (value.startsWith('"') || value.startsWith("'")))
-      if (value.endsWith(value[0])) value = value.slice(1, -1);
+      if (value.endsWith(value.charAt(0))) value = value.slice(1, -1);
     values[key] = value;
   }
   return values;
@@ -479,6 +479,7 @@ function envFileState() {
   return { exists: true, values: parseEnvFile(text) };
 }
 
+/** @param {{ exists: boolean, values: Record<string, string> }} state */
 function preflight({ exists, values }) {
   const missing = missingVariables(requiredVariables(), values, process.env);
   if (missing.length > 0) throw new UsageError(preflightMessage(missing, exists));

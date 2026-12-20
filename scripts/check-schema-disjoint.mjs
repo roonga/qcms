@@ -27,6 +27,11 @@ const PLANES = [
 /**
  * The property name identifies the table here, which is slightly stronger than the
  * Postgres table name and is the one a reader can check by eye.
+ *
+ * @param {string} source
+ * @param {string} arrayName
+ * @param {string} label
+ * @returns {string[]}
  */
 function declaredTables(source, arrayName, label) {
   const start = source.indexOf(`const ${arrayName}`);
@@ -50,6 +55,9 @@ const sets = PLANES.map((plane) => {
 });
 
 const [control, data] = sets;
+if (control === undefined || data === undefined) {
+  throw new Error("check:schema-disjoint: expected a control plane and a data plane");
+}
 const controlNames = new Set(control.tables);
 const shared = data.tables.filter((name) => controlNames.has(name));
 

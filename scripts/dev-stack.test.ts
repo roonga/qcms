@@ -294,7 +294,7 @@ describe("Ctrl+C reaps the whole front-end tree (issue #318)", () => {
       const script = `
         const stack = await import(${JSON.stringify(new URL("./dev-stack.mjs", import.meta.url).href)});
         stack.installShutdownHandlers();
-        const child = stack.startChild("fixture", ${JSON.stringify(SHELL as string)}, ["-c", "sleep 30 & sleep 30 & wait"], {});
+        const child = stack.startChild("fixture", ${JSON.stringify(SHELL)}, ["-c", "sleep 30 & sleep 30 & wait"], {});
         let descendants = [];
         for (let attempt = 0; attempt < 100 && descendants.length < 2; attempt++) {
           await new Promise((resolve) => setTimeout(resolve, 50));

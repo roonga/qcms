@@ -517,7 +517,7 @@ describe("assertTeardownSeatChosen", () => {
 
   it("refuses an unset seat in the primary checkout and says how to proceed", () => {
     expect(() => {
-      assertTeardownSeatChosen(primary, "pnpm dev:down", undefined);
+      assertTeardownSeatChosen(primary, "pnpm dev:down");
     }).toThrow("QCMS_PORT_SEAT=0 pnpm dev:down");
     expect(() => {
       assertTeardownSeatChosen(primary, "pnpm dev:down", "  ");
@@ -535,7 +535,7 @@ describe("assertTeardownSeatChosen", () => {
 
   it("keeps the linked-worktree rule", () => {
     expect(() => {
-      assertTeardownSeatChosen(linked, "pnpm dev:down", undefined);
+      assertTeardownSeatChosen(linked, "pnpm dev:down");
     }).toThrow(/linked git worktree/);
     expect(() => {
       assertTeardownSeatChosen(linked, "pnpm dev:down", "0");

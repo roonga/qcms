@@ -3,11 +3,11 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
-  startTransition,
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type CSSProperties,
@@ -47,6 +47,7 @@ import { screenForPath } from "@/lib/agent/screens";
 import { isBuilderPath } from "@/lib/shell/modes";
 import { ProposalSeamProvider } from "@/lib/agent/waiting";
 import { t } from "@/lib/i18n/en";
+import { valueStore } from "@/lib/value-store";
 
 function modeFor(sheet: boolean, expanded: boolean): AssistantMode {
   if (sheet) return "sheet";
@@ -90,6 +91,25 @@ function sheetWidth(): boolean {
   return window.matchMedia("(max-width: 1023.9px)").matches;
 }
 
+function subscribeSheet(listener: () => void): () => void {
+  window.addEventListener("resize", listener);
+  return () => {
+    window.removeEventListener("resize", listener);
+  };
+}
+
+function noSheetOnServer(): boolean {
+  return false;
+}
+
+function noLimitChanges(): () => void {
+  return () => undefined;
+}
+
+function widestPanel(): number {
+  return PANEL_MAX_WIDTH;
+}
+
 export function AssistantProvider({
   initial,
   secureCookies,
@@ -109,10 +129,9 @@ export function AssistantProvider({
   const search = useSearchParams();
   const [open, setOpen] = useState(initial.open);
   const [width, setWidth] = useState(initial.width);
-  const [limit, setLimit] = useState(PANEL_MAX_WIDTH);
+  const limit = useMemo(() => valueStore(PANEL_MAX_WIDTH), []);
   const [held, setHeld] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [sheet, setSheet] = useState(false);
   const [working, setWorking] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -121,29 +140,13 @@ export function AssistantProvider({
   // The builder has no rail to hold and gives its own pane a width, so the dock measures nothing there.
   const inBuilder = isBuilderPath(pathname);
 
-  /* Read only while open: a context change before a streamed Suspense boundary hydrates makes
-     React render that boundary again on the client, beside its still-hidden server copy. Each
-     first read on mount is a transition, which React may hold until such a boundary has
-     hydrated, rather than an urgent update that renders it again (issue #1531). */
-  useEffect(() => {
-    if (!open) return undefined;
-    const read = (): void => {
-      setSheet(sheetWidth());
-    };
-    startTransition(read);
-    window.addEventListener("resize", read);
-    return () => {
-      window.removeEventListener("resize", read);
-    };
-  }, [open]);
-
   useEffect(() => {
     const apply = (): void => {
       const inRange = window.matchMedia(PANEL_RAIL_HELD_QUERY).matches;
       setHeld(inRange);
       hold(open && inRange && !inBuilder);
     };
-    startTransition(apply);
+    apply();
     window.addEventListener("resize", apply);
     return () => {
       window.removeEventListener("resize", apply);
@@ -155,25 +158,23 @@ export function AssistantProvider({
   useEffect(() => {
     const body = document.querySelector<HTMLElement>(".qcms-shell-body");
     if (inBuilder) {
-      setLimit(PANEL_MAX_WIDTH);
+      limit.set(PANEL_MAX_WIDTH);
       return undefined;
     }
     if (!open || body === null) return undefined;
     const measure = (): void => {
       const next = dockLimit(held);
-      if (next !== undefined) setLimit(next);
+      if (next !== undefined) limit.set(next);
     };
-    startTransition(measure);
-    const watch = new ResizeObserver(() => {
-      startTransition(measure);
-    });
+    measure();
+    const watch = new ResizeObserver(measure);
     watch.observe(body);
     const rail = document.querySelector<HTMLElement>(".qcms-rail");
     if (rail !== null) watch.observe(rail);
     return () => {
       watch.disconnect();
     };
-  }, [held, inBuilder, open, pathname]);
+  }, [held, inBuilder, limit, open, pathname]);
 
   // Focus in the opening commit; a later task could overwrite the operator's intervening focus move.
   const grabbed = useRef(initial.open);
@@ -195,12 +196,11 @@ export function AssistantProvider({
   );
 
   // Keep the remembered width as the operator chose it; a window too narrow for it only shows less.
-  const shown = clampPanelWidth(width, limit);
   const control = useMemo<AssistantControl>(
     () => ({
       open,
-      mode: modeFor(sheet, expanded),
-      width: shown,
+      expanded,
+      width,
       limit,
       working,
       announcement,
@@ -209,9 +209,10 @@ export function AssistantProvider({
       userId,
       composerRef,
       show: () => {
-        setSheet(sheetWidth());
-        const next = inBuilder ? undefined : dockLimit(held);
-        if (next !== undefined) setLimit(next);
+        const next = inBuilder
+          ? undefined
+          : dockLimit(window.matchMedia(PANEL_RAIL_HELD_QUERY).matches);
+        if (next !== undefined) limit.set(next);
         setOpen(true);
         remember({ open: true, width });
       },
@@ -226,7 +227,7 @@ export function AssistantProvider({
         setExpanded((was) => !was);
       },
       resize: (next) => {
-        const clamped = clampPanelWidth(next, limit);
+        const clamped = clampPanelWidth(next, limit.get());
         setWidth(clamped);
         remember({ open, width: clamped });
       },
@@ -237,15 +238,12 @@ export function AssistantProvider({
       announcement,
       environment,
       expanded,
-      held,
       inBuilder,
       limit,
       open,
       pathname,
       remember,
       search,
-      sheet,
-      shown,
       userId,
       width,
       working,
@@ -313,7 +311,14 @@ function AssistantPanel() {
   const builder = useBuilderAssist();
   const screenSubject = useScreenSubject();
   const inBuilder = isBuilderPath(usePathname());
-  const modal = control?.open === true && control.mode !== "dock" && !inBuilder;
+  const sheet = useSyncExternalStore(subscribeSheet, sheetWidth, noSheetOnServer);
+  const mode = modeFor(sheet, control?.expanded === true);
+  const modal = control?.open === true && mode !== "dock" && !inBuilder;
+  const limit = useSyncExternalStore(
+    control?.limit.subscribe ?? noLimitChanges,
+    control?.limit.get ?? widestPanel,
+    widestPanel,
+  );
 
   // Apply inert to every sibling along the panel's path to body so modal behavior covers all underlying
   // content.
@@ -335,7 +340,7 @@ function AssistantPanel() {
   }, [modal]);
 
   if (control === undefined || inBuilder) return null;
-  const { mode, width, limit } = control;
+  const width = clampPanelWidth(control.width, limit);
   // Keep the closed panel mounted and hidden so in-progress turns survive closing it.
   const closed = !control.open;
   // The builder holds the title as it is being edited; every other screen publishes its own

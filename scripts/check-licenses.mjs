@@ -25,6 +25,10 @@ const ALLOWED = new Set([
   "CC-BY-4.0", // attribution-only content license; build-time browser data (caniuse-lite), not shipped in the runtime bundle
 ]);
 
+/**
+ * @param {string} license
+ * @returns {string[] | { and: string[] }}
+ */
 function normalize(license) {
   // An SPDX `OR` passes when any disjunct is allowed; an `AND` needs every part allowed.
   const expr = license.replace(/[()]/g, "").trim();
@@ -33,6 +37,7 @@ function normalize(license) {
   return [expr];
 }
 
+/** @param {string} license */
 function isAllowed(license) {
   const n = normalize(license);
   if (Array.isArray(n)) return n.some((l) => ALLOWED.has(l));
