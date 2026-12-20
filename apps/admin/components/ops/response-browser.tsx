@@ -8,8 +8,12 @@ import { FieldHelp } from "@/components/help-tip";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { EmptyState } from "@/components/empty-state";
 import { EntityId } from "@/components/entity-id";
-import { Button, DatePicker, Dialog, Select } from "@/components/kit";
+import { Alert, Button, DatePicker, Dialog, Select } from "@/components/kit";
+import { BulkEraseDialog } from "@/components/ops/bulk-erase-dialog";
 import { FlagTag } from "@/components/ops/ops-tags";
+import type { BulkEraseState } from "@/app/(shell)/responses/actions";
+import { pageSelection, toggleAllSelected, toggleSelected } from "@/lib/ops/bulk-selection";
+import type { ErasureReason } from "@/lib/ops/erasure";
 import { answerPreviewText } from "@/lib/ops/answers";
 import type { AppliedFilters } from "@/lib/ops/browse";
 import { draftDayZone, responsePageLink } from "@/lib/ops/browse";
@@ -40,7 +44,19 @@ export function ResponseBrowser({
   versions,
   filters,
   hasFilters,
+  bulkErase,
 }: {
+  /** Present only where this environment's cells admit Erase responses. */
+  readonly bulkErase?:
+    | {
+        /** The form's name, typed to confirm. */
+        readonly name: string;
+        readonly erase: (
+          sessionIds: readonly string[],
+          reason: ErasureReason,
+        ) => Promise<BulkEraseState>;
+      }
+    | undefined;
   /** Each row's preview captioned through its own form version; a row absent here shows stored identifiers. */
   readonly previews?: Readonly<Record<string, string>> | undefined;
   readonly formId: string;
@@ -123,6 +139,21 @@ export function ResponseBrowser({
   }, [go]);
 
   const data = page.ok ? page.data : undefined;
+  const pageIds = data?.responses.map((row) => row.sessionId) ?? [];
+  const pageKey = pageIds.join(" ");
+  const [selection, setSelection] = useState<{ key: string; ids: readonly string[] }>({
+    key: pageKey,
+    ids: [],
+  });
+  const selected = selection.key === pageKey ? selection.ids : [];
+  const select = (ids: readonly string[]): void => {
+    setSelection({ key: pageKey, ids });
+  };
+  const [erasing, setErasing] = useState(false);
+  const [eraseError, setEraseError] = useState<string | undefined>(undefined);
+  const [erased, setErased] = useState<number | undefined>(undefined);
+  const [eraseIsPending, startErase] = useTransition();
+  const whole = pageSelection(selected, pageIds);
 
   const pages =
     data === undefined ? 1 : Math.max(1, Math.ceil(data.total / Math.max(1, data.pageSize)));
@@ -218,6 +249,39 @@ export function ResponseBrowser({
         </p>
       </div>
 
+      {erased !== undefined && (
+        <Alert variant="success">
+          <span data-testid="qcms-bulk-erase-done">
+            {tPlural("ops.bulkErase.done.one", "ops.bulkErase.done.other", erased)}
+          </span>
+        </Alert>
+      )}
+      {bulkErase !== undefined && selected.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" data-testid="qcms-bulk-erase-bar">
+          <span className="text-sm" role="status">
+            {tPlural("ops.bulkErase.selected.one", "ops.bulkErase.selected.other", selected.length)}
+          </span>
+          <Button
+            variant="danger"
+            size="md"
+            onPress={() => {
+              setEraseError(undefined);
+              setErasing(true);
+            }}
+          >
+            {t("ops.bulkErase.open")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="md"
+            onPress={() => {
+              select([]);
+            }}
+          >
+            {t("ops.bulkErase.clear")}
+          </Button>
+        </div>
+      )}
       {data !== undefined && data.responses.length > 0 && (
         <p className="text-sm text-(--color-text-muted)" data-testid="qcms-responses-scope">
           {t("ops.responses.environmentScope", { environment: environmentLabel(environmentName) })}
@@ -240,6 +304,22 @@ export function ResponseBrowser({
               <caption className="qcms-visually-hidden">{t("ops.responses.table")}</caption>
               <thead>
                 <tr>
+                  {bulkErase !== undefined && (
+                    <th scope="col" className="qcms-picker__choose">
+                      <input
+                        type="checkbox"
+                        className="qcms-picker__checkbox"
+                        checked={whole === "all"}
+                        ref={(box) => {
+                          if (box !== null) box.indeterminate = whole === "some";
+                        }}
+                        aria-label={t("ops.bulkErase.selectPage")}
+                        onChange={(event) => {
+                          select(toggleAllSelected(pageIds, event.target.checked));
+                        }}
+                      />
+                    </th>
+                  )}
                   <th scope="col">{t("ops.responses.column.sessionId")}</th>
                   <th scope="col" className="qcms-cell--num">
                     {t("ops.responses.column.version")}
@@ -257,6 +337,26 @@ export function ResponseBrowser({
               <tbody>
                 {data.responses.map((row) => (
                   <tr key={row.sessionId} data-session-id={row.sessionId}>
+                    {bulkErase !== undefined && (
+                      <td className="qcms-picker__choose">
+                        <input
+                          type="checkbox"
+                          className="qcms-picker__checkbox"
+                          checked={selected.includes(row.sessionId)}
+                          aria-label={t("ops.bulkErase.select", { sessionId: row.sessionId })}
+                          onChange={(event) => {
+                            select(
+                              toggleSelected(
+                                selected,
+                                pageIds,
+                                row.sessionId,
+                                event.target.checked,
+                              ),
+                            );
+                          }}
+                        />
+                      </td>
+                    )}
                     <th scope="row">
                       <EntityId
                         kind="session"
@@ -311,6 +411,32 @@ export function ResponseBrowser({
         </nav>
       )}
 
+      {erasing && bulkErase !== undefined && (
+        <BulkEraseDialog
+          count={selected.length}
+          name={bulkErase.name}
+          environment={environmentName}
+          isPending={eraseIsPending}
+          error={eraseError}
+          onConfirm={(reason) => {
+            const ids = selected;
+            startErase(async () => {
+              const result = await bulkErase.erase(ids, reason);
+              if (result.status === "error") {
+                setEraseError(t("ops.erase.failed", { message: result.message ?? "" }));
+                return;
+              }
+              setErasing(false);
+              setErased(result.count ?? ids.length);
+              select([]);
+              router.refresh();
+            });
+          }}
+          onClose={() => {
+            setErasing(false);
+          }}
+        />
+      )}
       {exporting && (
         <ExportDialog
           formId={formId}

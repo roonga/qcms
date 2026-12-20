@@ -32,6 +32,8 @@ import { responsePreviews } from "@/lib/server/response-previews";
 import { listResponses } from "@/lib/server/responses";
 import { requireAdminSession } from "@/lib/server/session";
 
+import { eraseSessionsAction } from "../../../../responses/actions";
+
 export async function generateMetadata({
   params,
 }: {
@@ -231,6 +233,14 @@ export default async function FormResponsesPage({
         versions={versions}
         filters={applied}
         hasFilters={hasFilters}
+        bulkErase={
+          erasable
+            ? {
+                name: form?.slug ?? formId,
+                erase: eraseSessionsAction.bind(null, formId, shown),
+              }
+            : undefined
+        }
       />
     </div>
   );
