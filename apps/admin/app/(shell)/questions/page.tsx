@@ -92,7 +92,7 @@ export default async function QuestionsPage({
         ))}
 
       {listed.ok && listed.data.questions.length > 0 && (
-        <>
+        <div className="flex flex-col gap-4">
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-questions-total">
             {tPlural("questions.total.one", "questions.total.other", listed.data.total)}
           </p>
@@ -105,7 +105,7 @@ export default async function QuestionsPage({
             href={(target) => questionsPageHref(filters, target)}
             testId="qcms-questions-paging"
           />
-        </>
+        </div>
       )}
     </div>
   );
