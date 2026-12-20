@@ -19,7 +19,7 @@ import { VERSION_HEADING_ID } from "@/lib/page-headings";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
 /** A stored document that still opens with an h1 is lowered one level; a newer one has none to lower. */
-function levelOneOffset(node: unknown): number {
+export function levelOneOffset(node: unknown): number {
   if (typeof node !== "object" || node === null) return 0;
   const record = node as { props?: { as?: unknown; headingAs?: unknown }; children?: unknown };
   if (record.props?.as === "h1" || record.props?.headingAs === "h1") return 1;

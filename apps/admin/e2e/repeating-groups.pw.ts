@@ -513,7 +513,7 @@ test("filters the column picker to the allowed cell types, and says why (case 62
   await reopened.getByRole("button", { name: "Cancel" }).click();
 });
 
-test("previews a one-page-per-instance group one instance per page, named in the step line (076)", async ({
+test("previews a one-page-per-instance group one instance per page, each named by its heading (076)", async ({
   page,
 }) => {
   test.setTimeout(300_000);

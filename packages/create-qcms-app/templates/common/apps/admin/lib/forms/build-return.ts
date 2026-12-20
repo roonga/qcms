@@ -30,13 +30,13 @@ export function publishReturnHref(
   return value === builderPath(formId) ? value : formPage(formId);
 }
 
-/** The form's own authoring screens, the only places Edit by hand lands. */
+/** The form's own authoring screens, the only places the Editor tab lands. */
 function isFormScreen(pathname: string, formId: string): boolean {
   return FORM_TABS.some((tab) => pathname === formTabHref(formId, tab));
 }
 
 /**
- * Where Edit by hand goes from the builder: the New form screen before the form exists, else the
+ * Where the Editor tab goes from the Assistant: the New form screen before the form exists, else the
  * screen of this form the tab came from, else Form details.
  */
 export function editByHandHref(formId: string | null, cameFrom: string | null = null): string {
