@@ -40,6 +40,7 @@ describe("bulk erase focus", { timeout: 30_000 }, () => {
       <ResponseBrowser
         environment="prod"
         formId="frm_one"
+        versions={[1]}
         filters={parsed.applied}
         hasFilters={parsed.hasFilters}
         page={PAGE}
