@@ -254,10 +254,6 @@ const fail = {
       "This workspace's appearance is locked, so a save may not change a form's " +
         "appearance. A Workspace administrator or a Site administrator can clear the lock.",
     ),
-  /**
-   * SEC-17: the proposal digest binds the form id and the definition only, so an
-   * appearance on a tokened save was never on the card the person confirmed.
-   */
   startNotAgentAct: (): ApiError =>
     new ApiError(
       "DRAFT_START_NOT_AGENT_ACT",
@@ -265,6 +261,10 @@ const fail = {
       "A draft start (ifNoDraft) may not carry an assistant proposal, edit or adopt token. " +
         "Start the draft without one, then make the change.",
     ),
+  /**
+   * SEC-17: the proposal digest binds the form id and the definition only, so an
+   * appearance on a tokened save was never on the card the person confirmed.
+   */
   appearanceNotProposed: (): ApiError =>
     new ApiError(
       "APPEARANCE_NOT_IN_PROPOSAL",

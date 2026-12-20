@@ -151,7 +151,7 @@ export function ResponseBrowser({
   };
   const [erasing, setErasing] = useState(false);
   const [eraseError, setEraseError] = useState<string | undefined>(undefined);
-  const [erased, setErased] = useState<number | undefined>(undefined);
+  const [erased, setErased] = useState<{ readonly count: number } | undefined>(undefined);
   const erasedRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (erased !== undefined) erasedRef.current?.focus();
@@ -257,7 +257,7 @@ export function ResponseBrowser({
         <div ref={erasedRef} tabIndex={-1} className="outline-none">
           <Alert variant="success">
             <span data-testid="qcms-bulk-erase-done">
-              {tPlural("ops.bulkErase.done.one", "ops.bulkErase.done.other", erased)}
+              {tPlural("ops.bulkErase.done.one", "ops.bulkErase.done.other", erased.count)}
             </span>
           </Alert>
         </div>
@@ -442,7 +442,7 @@ export function ResponseBrowser({
                 return;
               }
               setErasing(false);
-              setErased(result.count ?? ids.length);
+              setErased({ count: result.count ?? ids.length });
               select([]);
               router.refresh();
             });

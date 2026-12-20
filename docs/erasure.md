@@ -385,7 +385,8 @@ the session id, which the dialog highlights, exactly; there is no single-click p
 The dialog's title and button name the environment the erasure acts in.
 
 The reason is chosen from a closed set - data subject request, retention policy, entered
-in error - rather than typed. The reason lands on a tombstone that outlives the data it
+in error - rather than typed. The admin and the batch route take only that set; the single
+erase route still accepts any reason of up to 200 characters. The reason lands on a tombstone that outlives the data it
 describes, so a free-text box would invite a data subject's name into an audit record.
 
 Afterwards the same URL keeps working and shows the tombstone: an operator with the link

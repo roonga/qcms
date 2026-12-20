@@ -203,10 +203,11 @@ describe("a form with no open draft", () => {
       }),
     );
     await waitFor(() => {
-      expect(screen.getByTestId("qcms-builder-draft-status").textContent).toBe(
+      expect(screen.getByTestId("qcms-builder-nodraft").textContent).toContain(
         "The draft was not started. Refused.",
       );
     });
+    expect(screen.getByTestId("qcms-builder-draft-status").textContent).toBe("");
     expect(screen.getByTestId("qcms-builder-nodraft").textContent).toContain(
       "No open draft. Showing version 3.",
     );

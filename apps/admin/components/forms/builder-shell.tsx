@@ -262,8 +262,6 @@ function AutoStartAnnouncement({ autoStart }: { readonly autoStart: AutoStart })
     text = t("builder.noDraft.starting", { version: autoStart.version });
   } else if (autoStart.phase === "started") {
     text = t("builder.noDraft.started", { version: autoStart.version });
-  } else if (autoStart.phase === "failed") {
-    text = t("builder.newDraft.failed", { message: autoStart.message });
   }
   return (
     <p className="sr-only" role="status" data-testid="qcms-builder-draft-status">
