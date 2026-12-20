@@ -29,7 +29,7 @@ import {
 const ORIGIN = `http://localhost:${PORTAL_PORT}`;
 
 interface Kernel {
-  contrastRatio(a: string, b: string): number;
+  readonly contrastRatio: (a: string, b: string) => number;
 }
 
 /** The portal takes no kernel import, so the ratio comes through the API's copy, as the fixtures do. */
@@ -86,11 +86,10 @@ async function paintedRing(target: Locator): Promise<string> {
   const value = await paint(target, "box-shadow");
   const painted = shadows(value).filter((shadow) => {
     const color = /^rgba?\([^)]*\)/u.exec(shadow)?.[0] ?? "";
-    const transparent = /^rgba\([^)]*,\s*0\)$/u.test(color);
-    const lengths = shadow.slice(color.length).match(/-?[\d.]+px/gu) ?? [];
-    return (
-      color !== "" && !transparent && lengths.some((length) => Number.parseFloat(length) !== 0)
-    );
+    const channels = color.match(/[\d.]+/gu) ?? [];
+    const transparent = channels.length === 4 && Number(channels[3]) === 0;
+    const lengths = shadow.slice(color.length).trim().split(" ").map(Number.parseFloat);
+    return color !== "" && !transparent && lengths.some((length) => length !== 0);
   });
   expect(painted, `one painted ring in "${value}"`).toHaveLength(1);
   return /^rgba?\([^)]*\)/u.exec(painted[0] ?? "")?.[0] ?? "";

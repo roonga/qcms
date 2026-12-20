@@ -87,13 +87,10 @@ export function NativeStep({
   const [rosterState, rosterFormAction] = useActionState(rosterOperation, NO_ROSTER_ACTION);
   const locale = useAppLocale();
 
-  const stepDocument =
-    initial.step === null
-      ? null
-      : (withoutLegacyFormTitle(
-          initial.step,
-          initial.compilerVersion,
-        ) as unknown as A2UIStepDocument);
+  const stepDocument = withoutLegacyFormTitle(
+    initial.step,
+    initial.compilerVersion,
+  ) as unknown as A2UIStepDocument | null;
   const repeating = stepDocument !== null && hasRepeatGroup(stepDocument.root);
   // The route carries the constraint rather than the final string, because only this
   // render holds the compiled document the author's messages ride on (ADR-32).

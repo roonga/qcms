@@ -31,11 +31,13 @@ function childrenOf(node: Node): readonly unknown[] | undefined {
  * now names, so the root's first child loses its leading `h1`, the node `v6` dropped
  * (`golden-corpus.test.ts`). Any other shape is drawn as stored; the store is never changed.
  */
-export function withoutLegacyFormTitle<Document extends { readonly root: unknown }>(
+export function withoutLegacyFormTitle<Document extends { readonly root: unknown } | null>(
   document: Document,
   compilerVersion: string,
 ): Document {
-  if (!compiledBeforeV6(compilerVersion) || !isNode(document.root)) return document;
+  if (document === null || !compiledBeforeV6(compilerVersion) || !isNode(document.root)) {
+    return document;
+  }
   const root = document.root;
   const [flex, ...siblings] = childrenOf(root) ?? [];
   if (!isNode(flex)) return document;
