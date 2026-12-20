@@ -45,6 +45,7 @@
     "qcms:reset-2fa": "pnpm --filter qcms-api... build && pnpm --filter qcms-api reset-2fa --",
     "qcms:seed-fixtures": "pnpm --filter qcms-api seed-fixtures",
     "qcms:environment": "pnpm --filter @roonga/qcms-db... build && node packages/db/dist/environment-cli.js",
+    "qcms:starter-groups": "pnpm --filter @roonga/qcms-db... build && node packages/db/dist/starter-groups-cli.js",
     "devcontainer": "bash scripts/devcontainer.sh",
     "claude": "bash scripts/claude-session.sh",
     "agent:converse": "node scripts/agent-converse.mjs",

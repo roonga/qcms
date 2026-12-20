@@ -156,6 +156,7 @@ describe("@roonga/qcms-db's imports against its own manifest (issue #386)", () =
     expect(Object.keys(manifest.bin ?? {}).sort()).toEqual([
       "qcms-db-environment",
       "qcms-db-migrate",
+      "qcms-db-starter-groups",
     ]);
     for (const entry of entryPointSources()) {
       expect(existsSync(entry), `${entry} does not exist`).toBe(true);

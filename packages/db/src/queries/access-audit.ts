@@ -7,6 +7,9 @@ import type { Executor } from "./executor.js";
 // The write must carry no `RETURNING`: it runs on the environment pool too, where
 // `qcms_app_<env>` holds `INSERT` and no `SELECT`.
 
+/** The audit actor of an act run from the command line, which names no account. */
+export const SYSTEM_AUDIT_ACTOR = "system";
+
 /** One audit row to append. `occurredAt` defaults to the column's `now()`. */
 export interface AccessAuditEntry {
   /** The administrator's account, or the IdP subject under single sign-on. */
