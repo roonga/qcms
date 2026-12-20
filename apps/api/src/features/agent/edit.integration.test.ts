@@ -622,6 +622,22 @@ describe("an edit at revision 0 and across a publish", { timeout: TIMEOUT_MS }, 
     expect(await rowsFor(formId)).toEqual([]);
   });
 
+  it("leaves no draft behind when the edit that would start one is refused (issue #1579)", async () => {
+    const formId = await seededForm();
+    await publishDraft(formId, "Start");
+    const [first] = await tokens(owner, formId, [["copy", "Planned"]], 0, 1);
+
+    const res = await put(owner, formId, { definition: definition(formId, "Other") }, first);
+    expect(res.status).toBe(422);
+    expect(await codeOf(res)).toBe("AGENT_EDIT_MISMATCH");
+    const drafts = await testDb.client.query(
+      "select 1 from control.form_drafts where form_id = $1",
+      [formId],
+    );
+    expect(drafts.rowCount).toBe(0);
+    expect(await rowsFor(formId)).toEqual([]);
+  });
+
   it("refuses a token minted before a publish once the revisions restart", async () => {
     const formId = await seededForm();
     const [stale] = await tokens(owner, formId, [["copy", "Stale"]], 1, 0);

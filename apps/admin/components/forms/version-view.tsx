@@ -14,6 +14,7 @@ import { PreviewThemeIsland } from "@/components/preview-theme-island";
 import { snapshotStepTitle } from "@/lib/forms/snapshot-steps";
 import type { FormVersionSnapshot } from "@/lib/forms/types";
 import { t } from "@/lib/i18n/en";
+import { relativeBoundsAsWritten } from "@/lib/questions/date-bounds";
 import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import { VERSION_HEADING_ID } from "@/lib/page-headings";
 import type { PreviewTheme } from "@/lib/preview-theme";
@@ -98,7 +99,8 @@ export function VersionView({
           </p>
 
           {/* No day is passed: this is the version as frozen, and resolving its bounds
-              against the current day would date a document nobody can change. */}
+              against the current day would date a document nobody can change. A
+              relative bound is named as written instead. */}
           <PreviewThemeIsland defaultTheme={defaultTheme} frameLabel={t("forms.history.frame")}>
             <A2UIStepRenderer
               document={{ stepId: step.stepId, root: step.root as A2UIStepDocument["root"] }}
@@ -108,6 +110,7 @@ export function VersionView({
               messages={PREVIEW_RENDERER_MESSAGES}
               locale={previewLocale}
               headingLevelOffset={levelOneOffset(step.root)}
+              describeDateBounds={relativeBoundsAsWritten}
             />
           </PreviewThemeIsland>
 

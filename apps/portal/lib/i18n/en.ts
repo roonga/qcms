@@ -69,6 +69,8 @@ export const messages = {
   // refused and why.
   "repeat.countOutOfRange":
     "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
+  "repeat.countOutOfRangeNamed":
+    "Not enough entries in {group} to submit. Add the entries it needs and try again.",
   "repeat.added": "{label} added.",
   // A group that paginates its step puts the new entry on a page of its own, which the
   // press cannot show without moving the respondent, so it says where it is instead.
@@ -93,6 +95,8 @@ export const messages = {
   // at a step that still holds everything they typed and has no other way to tell.
   "step.countOutOfRange":
     "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
+  "step.countOutOfRangeNamed":
+    "Not enough entries in {group} to submit. Add the entries it needs and try again.",
   "step.notSaved":
     "We could not save your answers just now. Nothing was saved, and everything you typed is still here. Please press Continue again.",
   "flow.submitReady": "You have answered everything. Submit your responses when you are ready.",

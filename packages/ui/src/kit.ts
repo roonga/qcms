@@ -35,6 +35,8 @@ export { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
  * differs between the server render and the hydrated one.
  */
 export { I18nProvider } from "react-aria-components";
+/** Lets a host set props on every stack button beneath it, such as `aria-disabled` before hydration. */
+export { ButtonContext } from "react-aria-components";
 
 /** The pinned registry lacks standalone switch and radio primitives; use its React Aria foundation. */
 export {

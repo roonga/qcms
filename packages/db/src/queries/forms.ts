@@ -150,6 +150,30 @@ export async function upsertDraft(
   return row!;
 }
 
+/**
+ * Open a draft only where none is open. A draft committed first, by another start or by any
+ * save, is kept and returned unchanged, so a start can never overwrite it.
+ */
+export async function insertDraftIfAbsent(
+  exec: Executor,
+  input: { formId: FormId; definition: FormDefinition; appearance: Appearance | null },
+): Promise<{ readonly row: FormDraftRow; readonly kept: boolean }> {
+  const [inserted] = await exec
+    .insert(formDrafts)
+    .values({
+      formId: input.formId,
+      definition: input.definition,
+      agentAssisted: false,
+      appearance: input.appearance,
+    })
+    .onConflictDoNothing({ target: formDrafts.formId })
+    .returning();
+  if (inserted !== undefined) return { row: inserted, kept: false };
+  const kept = await getDraft(exec, input.formId);
+  if (kept === undefined) throw new Error(`The draft of ${input.formId} vanished during a start.`);
+  return { row: kept, kept: true };
+}
+
 /** Read the open draft for a form, or `undefined`. */
 export async function getDraft(exec: Executor, formId: FormId): Promise<FormDraftRow | undefined> {
   const [row] = await exec.select().from(formDrafts).where(eq(formDrafts.formId, formId)).limit(1);

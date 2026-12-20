@@ -6,6 +6,21 @@ import type { AnswerFormat, QuestionPin } from "./labels.ts";
 import { orderedAnswerKeys } from "./labels.ts";
 
 const MULTI_SEPARATOR = "; ";
+const INSTANCE_SEPARATOR = " | ";
+const INSTANCE_ID = "instance_id";
+
+/** One repeating-group instance as its answers in stored order, without the instance id. */
+function instanceText(instance: Readonly<Record<string, unknown>>): string {
+  return Object.entries(instance)
+    .filter(([key]) => key !== INSTANCE_ID)
+    .map(([, answer]) => answerText(answer))
+    .filter((text): text is string => text !== null)
+    .join(", ");
+}
+
+function isInstance(entry: unknown): entry is Readonly<Record<string, unknown>> {
+  return typeof entry === "object" && entry !== null && !Array.isArray(entry);
+}
 
 /** Null means no answer; an answered empty string is distinct and must not render the same way. */
 export function answerText(value: unknown): string | null {
@@ -13,7 +28,9 @@ export function answerText(value: unknown): string | null {
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   if (Array.isArray(value)) {
-    return value.length === 0 ? null : value.map((entry) => String(entry)).join(MULTI_SEPARATOR);
+    if (value.length === 0) return null;
+    if (value.every(isInstance)) return value.map(instanceText).join(INSTANCE_SEPARATOR);
+    return value.map((entry) => String(entry)).join(MULTI_SEPARATOR);
   }
 
   return JSON.stringify(value);

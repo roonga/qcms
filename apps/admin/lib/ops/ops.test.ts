@@ -270,6 +270,15 @@ describe("answer rendering", () => {
     expect(answerText(null)).toBeNull();
     expect(answerText([])).toBeNull();
   });
+
+  it("reads a repeating group as each instance's answers, never as an object", () => {
+    expect(
+      answerText([
+        { instance_id: "ins_p1", q_name: "Ada", q_meal: ["opt_vegan"] },
+        { instance_id: "ins_p2", q_name: "Grace", q_meal: ["opt_halal", "opt_kosher"] },
+      ]),
+    ).toBe("Ada, opt_vegan | Grace, opt_halal; opt_kosher");
+  });
 });
 
 describe("answer preview for the browser table (issue 515)", () => {

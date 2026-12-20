@@ -62,3 +62,41 @@ describe("the version view embeds the stored document without claiming the page"
     expect(title?.[1]).toBe(stepTitle?.[1]);
   });
 });
+
+describe("the version view names a relative date bound as written (issue #1516)", () => {
+  const DATE_STEP = {
+    stepId: "stp_dates",
+    root: {
+      type: "Form",
+      children: [
+        {
+          type: "DatePicker",
+          props: {
+            label: "Collection date",
+            name: "q_rdb_collection_date",
+            granularity: "day",
+            dateBounds: {
+              min: { relativeTo: "today", offset: { unit: "years", amount: -1 } },
+              max: { relativeTo: "today" },
+            },
+          },
+        },
+      ],
+    },
+  };
+  const markup = renderToStaticMarkup(
+    <VersionView
+      snapshot={{
+        ...SNAPSHOT,
+        a2uiSpecVersion: "1.0.0-preview.7",
+        documents: [DATE_STEP],
+      }}
+      defaultTheme="slate"
+    />,
+  );
+
+  it("says the bound in the glossary words rather than as a day", () => {
+    expect(markup).toContain("Allowed dates, as written: from 1 year before today to today.");
+    expect(markup).not.toMatch(/\d{4}-\d{2}-\d{2}/u);
+  });
+});

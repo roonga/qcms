@@ -382,6 +382,14 @@ export const messages = {
     "Locked once the question exists. A different type is a different answer shape, so changing it means creating a new question rather than editing this one (R6).",
   "questions.create.submit": "Create draft",
   "questions.create.submitting": "Creating the draft...",
+  "questions.create.publish": "Create and publish",
+  "questions.create.publishing": "Creating and publishing...",
+  "questions.create.publishTitle": "Create and publish version 1?",
+  "questions.create.publishBody":
+    "Publishing freezes this version's content for good, so a form can use it straight away. To change anything afterwards you create version 2, which leaves every form already using version 1 untouched.",
+  "questions.create.publishConfirm": "Create and publish",
+  "questions.create.publishRefused":
+    "The question was created as a draft but was not published. Publish version 1 from here when it is ready.",
 
   "questions.create.manualModel":
     "This editor does not save automatically. Leaving this page discards what you have written.",
@@ -700,6 +708,8 @@ export const messages = {
   "builder.assistant.subjectNew": "Creating a new form",
   "builder.assistant.empty":
     "Say what this form should ask. The assistant edits the draft, and a card asks you to confirm anything it cannot undo.",
+  "builder.assistant.emptyNoDraft":
+    "No draft is open. Ask about version {version} or to publish it. A change you ask for starts a new draft from version {version}.",
   "builder.preview.empty": "The draft's preview appears here.",
   "builder.preview.newForm": "There is nothing to preview until the form is created.",
   "builder.edit.op.question": "Changed a question",
@@ -849,6 +859,9 @@ export const messages = {
   "builder.selection.heading": "Selected in preview",
   "builder.selection.clear": "Clear the selection",
   "builder.selection.announce": "Selected {label}.",
+  "builder.noDraft.banner": "No open draft. Showing version {version}.",
+  "builder.noDraft.starting": "Starting a new draft from version {version}.",
+  "builder.noDraft.started": "Started a new draft from version {version}.",
   "builder.newDraft.heading": "This form has no open draft",
   "builder.newDraft.body":
     "The assistant edits an open draft only. Start a new draft from the newest version to continue.",
@@ -1543,6 +1556,10 @@ export const messages = {
   "forms.move.gains": "Gains access: {count} people",
   "forms.move.losesOne": "Loses access: 1 person",
   "forms.move.loses": "Loses access: {count} people",
+  "forms.move.more": "and {count} more",
+  "forms.move.showAll": "Show all",
+  "forms.move.showAllGains": "Show all {count} people who gain access",
+  "forms.move.showAllLosses": "Show all {count} people who lose access",
   "forms.move.person": "{person}: {acts}",
   "forms.move.noChange": "Nobody gains or loses access.",
   "forms.move.actIn": "{act} in {environments}",
@@ -1943,6 +1960,7 @@ export const messages = {
   "forms.history.frame": "Respondent view, as stored at publish",
   "forms.history.backToHistory": "Back to version history",
   "forms.history.stepOf": "Step {index} of {total}: {title}",
+  "forms.history.dateBoundsAsWritten": "Allowed dates, as written: {bounds}.",
   "forms.history.failed": "That version could not be loaded. {message}",
   "forms.history.compare": "Compare",
   "forms.history.clearCompare": "Clear comparison",
@@ -2166,6 +2184,7 @@ export const messages = {
   "forms.assist.step.list_links": "Listing the links",
   "forms.assist.step.list_webhooks": "Listing the endpoints",
   "forms.assist.step.list_erasures": "Reading the erasure log",
+  "forms.assist.step.read_tombstone": "Checking whether a response was erased",
   "forms.assist.step.list_workspaces": "Listing the workspaces",
   "forms.assist.step.read_workspace": "Reading a workspace",
   "forms.assist.step.question_recipes": "Checking how to set up these questions",
@@ -2375,6 +2394,7 @@ export const messages = {
   "agent.card.openCreated": "Open what this created",
   "agent.card.arg.formId": "Form",
   "agent.card.arg.slug": "Identifier",
+  "agent.card.arg.title": "Title",
   "agent.card.arg.questionId": "Question",
   "agent.card.arg.definition": "Definition",
   "agent.card.arg.defaultLocale": "Language you write in",
@@ -2704,6 +2724,27 @@ export const messages = {
   "ops.erase.done": "The respondent data for {sessionId} has been erased.",
   "ops.erase.alreadyErased": "That session was already erased. Nothing changed.",
   "ops.erase.failed": "Nothing was erased. {message}",
+  "ops.bulkErase.select": "Select {sessionId}",
+  "ops.bulkErase.selectPage": "Select every response on this page",
+  "ops.bulkErase.selected.one": "1 response selected",
+  "ops.bulkErase.selected.other": "{count} responses selected",
+  "ops.bulkErase.open": "Erase responses…",
+  "ops.bulkErase.clear": "Clear selection",
+  "ops.bulkErase.title.one": "Erase 1 response from {environment}?",
+  "ops.bulkErase.title.other": "Erase {count} responses from {environment}?",
+  "ops.bulkErase.irreversible":
+    "This deletes every answer and the submission for each selected session. There is no undo: no soft delete, and nothing this screen can restore from.",
+  "ops.bulkErase.tombstonesStay":
+    "A tombstone remains for each one - the session id, the form, the version, when it was erased and why. That is the compliance record, and it holds no answers.",
+  "ops.bulkErase.consumersUnaffected":
+    "An event already delivered stays delivered: that copy is the consumer's to erase, as an independent data controller. An event for these sessions that has not been delivered is cancelled and will never be sent.",
+  "ops.bulkErase.confirmLabel": "Type the form's identifier, {name}, to confirm",
+  "ops.bulkErase.mismatch":
+    "That does not match the form's identifier, so erasure is still blocked.",
+  "ops.bulkErase.confirm.one": "Erase 1 response permanently from {environment}",
+  "ops.bulkErase.confirm.other": "Erase {count} responses permanently from {environment}",
+  "ops.bulkErase.done.one": "1 response was erased.",
+  "ops.bulkErase.done.other": "{count} responses were erased.",
 
   /** Cross-environment erasure is a navigation offer, never an automatic action or a claim that erasure already occurred. */
   "ops.erase.elsewhere.title": "This session id also exists in another environment",

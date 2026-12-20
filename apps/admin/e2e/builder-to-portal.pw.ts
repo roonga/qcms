@@ -116,9 +116,9 @@ test("dresses it in the drawer, publishes through the wizard and hands back to t
     page.getByTestId("qcms-publish-return").click(),
   ]);
   await waitForHydration(page);
-  // The publish took the draft with it, so the builder offers another rather than a preview.
+  // The publish took the draft with it; reopening the builder starts another from that version.
   await expect(page.getByTestId("qcms-builder")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start a new draft", exact: true })).toBeVisible();
+  await expect(page.getByTestId("qcms-builder-draft-started")).toBeVisible({ timeout: 30_000 });
 });
 
 test("the respondent reads the published look in the portal", async ({ page }) => {

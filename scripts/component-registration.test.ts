@@ -97,10 +97,14 @@ function kitTestRenderedNames(): ReadonlySet<string> {
   return new Set([...table.matchAll(/\[\s*"([A-Za-z]+)",/gu)].map((match) => match[1] ?? ""));
 }
 
+/** The re-export clause, plus a component the boundary wraps and exports under the same name. */
 function adminKitExports(): ReadonlySet<string> {
   const boundary = source("apps/admin/components/kit.tsx");
   const clause = between(boundary, "export {", '} from "@roonga/qcms-ui/kit";');
-  return new Set(exportedNames(clause));
+  const wrapped = [...boundary.matchAll(/^export function (\w+)\(/gmu)].map(
+    (match) => match[1] ?? "",
+  );
+  return new Set([...exportedNames(clause), ...wrapped]);
 }
 
 function contractKitListing(): ReadonlySet<string> {

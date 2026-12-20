@@ -73,6 +73,7 @@ const VERSIONS: readonly FormVersionSummary[] = [
     a2uiSpecVersion: "0.9.0",
     semanticsVersion: "4",
     publishedBy: null,
+    publishedByEmail: null,
   },
   {
     version: 1,
@@ -81,6 +82,7 @@ const VERSIONS: readonly FormVersionSummary[] = [
     a2uiSpecVersion: "0.9.0",
     semanticsVersion: "4",
     publishedBy: null,
+    publishedByEmail: null,
   },
 ];
 

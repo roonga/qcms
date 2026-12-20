@@ -973,7 +973,7 @@ The route carries SEC-9's CSRF belt like every other state-changing portal entry
 the small population of browsers that send **neither** `Sec-Fetch-Site` **nor** a matching
 `Origin` cannot use this form either (narrower than it was before 2026-10-01: a
 Fetch-Metadata-less browser posting from a portal page now sends a real origin and is
-admitted; issue #1024 re-measures what is left); a refused request is sent to the site root with nothing written, and the refusal
+admitted; what is left is about 0.18% of global traffic, derived for issue #1024 rather than measured); a refused request is sent to the site root with nothing written, and the refusal
 is visible only in the `origin.belt.refused` line (`beltOutcome: "redirect-to-root"`,
 `docs/operations.md`).
 

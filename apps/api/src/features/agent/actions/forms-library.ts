@@ -19,6 +19,10 @@ const create = routeArgs(
         "The slug the form is addressed by. The form id is derived from it once and never " +
           "changes, so a mistyped slug is permanent.",
       ),
+    title: stated(CreateFormBody.shape.title)
+      .min(1)
+      .optional()
+      .describe("The form's title, as the person named it. Omit it when they named none."),
     // Narrower than the route's own bound: a locale tag is at least a language subtag.
     defaultLocale: z
       .string()
@@ -32,11 +36,10 @@ const create = routeArgs(
         "The workspace the form belongs to. Omitted where the installation has one, and " +
           "required where it has more.",
       ),
-  } satisfies StepArgs<typeof CreateFormBody.shape, "formId" | "title", never>,
+  } satisfies StepArgs<typeof CreateFormBody.shape, "formId", never>,
   // `formId` the admin derives from the identifier with the function the screen uses, and the
-  // model never names it, so binding the identifier binds everything a proposal can choose. The
-  // first draft carries the title, and a create card offers the identifier and the locale alone.
-  { unnamed: ["formId", "title"] },
+  // model never names it, so binding the identifier binds everything a proposal can choose.
+  { unnamed: ["formId"] },
 );
 
 export const createForm: ActionKindDef = {

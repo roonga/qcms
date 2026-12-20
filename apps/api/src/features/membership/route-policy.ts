@@ -1118,12 +1118,33 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     audit: "erasure",
   },
   {
+    method: "POST",
+    path: "/admin/forms/{id}/responses/erase-batch",
+    resource: "response",
+    action: "erase",
+    workspace: "form",
+    namesEnvironment: true,
+    environmentFrom: "switcher",
+    audit: "erasure",
+  },
+  {
     // The eraser's cell in the selected environment. The handler re-asks per environment
     // before including another, so a caller is not told what exists elsewhere.
     method: "GET",
     path: "/admin/forms/{id}/responses/{sessionId}/erasure-scope",
     resource: "response",
     action: "erase",
+    workspace: "form",
+    namesEnvironment: true,
+    environmentFrom: "switcher",
+  },
+  {
+    // Anyone who may open the response sees its tombstone. Existence without content, so
+    // no audit row, as the eraser's scope read.
+    method: "GET",
+    path: "/admin/forms/{id}/responses/{sessionId}/tombstone",
+    resource: "response",
+    action: "read",
     workspace: "form",
     namesEnvironment: true,
     environmentFrom: "switcher",

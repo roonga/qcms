@@ -136,7 +136,9 @@ export function VersionHistory({
                 <td className="qcms-cell--drop">
                   {version.publishedBy === null
                     ? t("forms.versions.publisherUnknown")
-                    : (accountNames[version.publishedBy] ?? version.publishedBy)}
+                    : (version.publishedByEmail ??
+                      accountNames[version.publishedBy] ??
+                      version.publishedBy)}
                 </td>
                 <td className="qcms-cell--drop text-xs text-(--color-text-muted)">
                   {t("forms.history.build", {

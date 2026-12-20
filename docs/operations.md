@@ -1323,8 +1323,9 @@ a form navigation from a portal page carries the real origin and **a Fetch-Metad
 browser is admitted by the `Origin` leg**. What is still refused is a request carrying
 `Origin: null` or no `Origin` at all, because an attacker's page can produce either.
 
-So the symptom below is now a narrower population than the figures further down measure:
-browsers that send neither signal. Issue #1024 re-measures it.
+So the symptom below now reaches only browsers that send neither signal: about 0.18% of
+global traffic, a figure derived for issue #1024 rather than measured (see "What is left"
+below).
 
 **Which requests this actually affects.** Only the endpoints a browser reaches by
 submitting an HTML form, and only when that browser sends neither Fetch Metadata nor a
@@ -1384,8 +1385,9 @@ having in front of you when you take the call:
   iOS 16.3 all send nothing. The fix there is an iOS update, not a different browser app.
 - **Internet Explorer 11 never sends it** and never will.
 
-**The measured share.** About **1.6% of global web traffic** comes from browser versions
-that send no Fetch Metadata. That is computed from caniuse's per-version usage data
+**The share without Fetch Metadata, before the `Origin` leg.** About **1.6% of global web
+traffic** came from browser versions that send no Fetch Metadata, derived rather than measured,
+and most of it is now admitted by the `Origin` leg; what is still refused is the 0.18% below. That is computed from caniuse's per-version usage data
 (caniuse-db snapshot dated 2026-08-07, measuring **July 2026**) by summing the usage of
 every tracked version below the thresholds above. Treat it as a **floor, not a point
 estimate**, for three reasons:
@@ -1431,8 +1433,24 @@ submission forged under a respondent's session cannot be unmade.
 **What changed on 2026-10-01 is which honest requests still land here.** The portal's move
 to `Referrer-Policy: same-origin` means a Fetch-Metadata-less browser posting from a portal
 page now sends the portal's **real** origin, which an attacker's page cannot forge, so the
-belt admits it. The rule above is unchanged and only its population narrowed (ruling R-B1);
-issue #1024 measures what is left.
+belt admits it. The rule above is unchanged and only its population narrowed (ruling R-B1).
+
+**What is left: about 0.18% of global traffic.** Derived for issue #1024 from caniuse-lite
+1.0.30001826 usage data and MDN's browser-compat entry for `Origin`. No deployment's
+`origin.belt.refused` lines were available, so it is not a measurement of any population.
+
+| Browser versions without Fetch Metadata                     | Share (%)  | `Origin` on a same-origin form POST |
+| ----------------------------------------------------------- | ---------- | ----------------------------------- |
+| iOS and macOS Safari below 16.4                             | 0.46       | sent, admitted                      |
+| Chrome below 76, and Opera and Samsung Internet of that age | 0.04       | sent, admitted                      |
+| Firefox 70 to 89                                            | under 0.01 | sent, admitted                      |
+| Internet Explorer 11                                        | 0.17       | not sent, refused                   |
+| Firefox below 70                                            | 0.01       | not sent on a POST, refused         |
+| EdgeHTML (Edge below 79)                                    | under 0.01 | not sent on a POST, refused         |
+
+caniuse's figures move between snapshots: the same method gave 1.6% in July 2026, mostly
+because Chrome below 76 was then counted at 0.60. The caveats above about untracked and
+pageview-weighted traffic still apply.
 
 **What you can do about it.**
 
@@ -1458,11 +1476,9 @@ issue #1024 measures what is left.
    **Part of it has already moved**: since 2026-10-01 the portal sends
    `Referrer-Policy: same-origin`, so a browser that sends no Fetch Metadata but does send
    a real `Origin` from a portal page is now admitted, and the refused set is browsers
-   sending neither. Issue **#1024** re-measures that remaining population. The further
-   alternative (a same-origin form token on the no-JS path, which depends on neither
-   header) is still deliberately held until there is measured need rather than adopted in
-   advance. A deployment that recruits respondents in one of the concentrated regions above
-   is exactly the evidence that would move it.
+   sending neither, mostly Internet Explorer 11. A same-origin form token on the no-JS
+   path, which depends on neither header, stays on file as the alternative if a
+   deployment's own refusal rate shows the need.
 
 #### What an ingress must not override
 
@@ -1598,7 +1614,7 @@ forged request, which is the distinction the absence of a log line could never m
   foreign origin**. That is a forged POST or a misconfigured embed, and the belt did
   exactly its job.
 
-**Measuring your own rate.** The accepted global floor is about 1.6% (see the estimate
+**Measuring your own rate.** The derived global figure is about 0.18% (see the estimate
 above), but it is a global figure and not a measurement of your respondents. Count
 `origin.belt.refused` lines with `beltFetchSite: "absent"` on `/f/{formSlug}/start`
 against successful starts over the same window, and you have your deployment's actual
@@ -1693,11 +1709,10 @@ should reach for them:
 The fields read the same as the portal's. What is different is the base rate underneath
 them, and that changes the conclusion rather than shading it:
 
-- **On the portal there is an accepted population.** About 1.6% of browsers send no Fetch
-  Metadata, that floor was accepted deliberately (issue #504), and on the portal
-  `beltFetchSite: "absent"` with `beltOrigin: "absent"` is very likely one of them. Since
-  2026-10-01 the portal admits such a browser when it sends a matching `Origin`, so the
-  refused portal population is narrower than that figure and `beltOrigin: "null"` there now
+- **On the portal there is an accepted population.** About 0.18% of browsers send neither
+  Fetch Metadata nor a matching `Origin`, that cost was accepted deliberately (issue #504),
+  and on the portal `beltFetchSite: "absent"` with `beltOrigin: "absent"` is very likely one
+  of them. `beltOrigin: "null"` there now
   points at a sandboxed or `no-referrer` page rather than an old browser (issue #1024).
   **None of that applies to the admin**, which keeps `Referrer-Policy: no-referrer`, so its
   own form posts still arrive with `Origin: null` and that pair is the ordinary shape here.

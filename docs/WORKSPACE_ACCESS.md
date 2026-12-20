@@ -127,7 +127,7 @@ The user guide for these rules is [`docs/workspace-access-guide.html`](workspace
 | Read any response by virtue of the administrator role                   |              |                    |                           |                |                 | never                   | never              |
 
 - "Masked" is the endpoint URL with its query string masked, done by the API.
-- An Erase responses holder reads the tombstone of an erased session on a form and environment they may erase in, through the same erase cell; it carries no answer. The site-wide erasure log stays the Site administrator's row above.
+- Anyone who may read a form's responses in an environment reads the tombstone of an erased session there, through the same response read cell; it carries no answer. The site-wide erasure log stays the Site administrator's row above.
 - Moving a form needs Edit forms in both workspaces. With second approval off in the source, either the mover is a Workspace administrator of the source or the move waits for one, or a Site administrator, to approve it. With it on, every move waits for an approver other than the mover (section 9).
 - There is no act that moves a question between workspaces. The built route `POST /admin/questions/{id}/workspace` is removed by the foundation task.
 - With second approval on, a Grant or group change that gives the person making it a response role, or a new environment for one, waits for an approver (section 6).

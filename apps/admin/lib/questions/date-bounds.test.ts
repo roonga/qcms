@@ -8,6 +8,7 @@ import {
   offsetFromDraft,
   relativeBoundDigest,
   relativeBoundPhrase,
+  relativeBoundsAsWritten,
   relativeBoundOf,
 } from "./date-bounds.ts";
 import { questionPanels } from "./panels.ts";
@@ -165,5 +166,28 @@ describe("the constraints panel digest", () => {
     expect(digestOf(dateQuestion({ min: "2000-01-01", max: { relativeTo: "today" } }))).toBe(
       "from 1 Jan 2000, to today",
     );
+  });
+});
+
+describe("relativeBoundsAsWritten (issue #1516)", () => {
+  it("names both bounds as written, never as a day", () => {
+    expect(
+      relativeBoundsAsWritten({
+        min: { relativeTo: "today", offset: { unit: "years", amount: -1 } },
+        max: { relativeTo: "today" },
+      }),
+    ).toBe("Allowed dates, as written: from 1 year before today to today.");
+  });
+
+  it("names one bound alone", () => {
+    expect(
+      relativeBoundsAsWritten({
+        max: { relativeTo: "today", offset: { unit: "days", amount: 90 } },
+      }),
+    ).toBe("Allowed dates, as written: to 90 days after today.");
+  });
+
+  it("is nothing with no relative bound", () => {
+    expect(relativeBoundsAsWritten({})).toBeUndefined();
   });
 });

@@ -139,6 +139,45 @@ export async function eraseSession(
   };
 }
 
+/** One act over a selection: every listed session is erased, or none is. */
+export async function eraseSessions(
+  session: AdminSession,
+  formId: string,
+  sessionIds: readonly string[],
+  reason: string,
+): Promise<ApiResult<readonly EraseOutcome[]>> {
+  const result = await readResult<Record<string, unknown>>(
+    await adminApiFetch(session, `/forms/${encodeURIComponent(formId)}/responses/erase-batch`, {
+      method: "POST",
+      body: { sessionIds, reason },
+    }),
+  );
+  if (!result.ok) return result;
+  const rows = Array.isArray(result.data["erased"]) ? result.data["erased"] : [];
+  return {
+    ok: true,
+    data: rows.flatMap((entry): EraseOutcome[] => {
+      if (typeof entry !== "object" || entry === null) return [];
+      const raw = entry as Record<string, unknown>;
+      const sessionId = raw["sessionId"];
+      if (typeof sessionId !== "string") return [];
+      return [{ ...parseTombstone(raw, sessionId), alreadyErased: raw["alreadyErased"] === true }];
+    }),
+  };
+}
+
+/** The tombstone through the response read cell, for a caller who may open the response. */
+export async function readTombstone(
+  session: AdminSession,
+  formId: string,
+  sessionId: string,
+): Promise<ApiResult<Tombstone>> {
+  const path: AdminApiPath = `/forms/${encodeURIComponent(formId)}/responses/${encodeURIComponent(sessionId)}/tombstone`;
+  const result = await readResult<Record<string, unknown>>(await adminApiFetch(session, path));
+  if (!result.ok) return result;
+  return { ok: true, data: parseTombstone(result.data, sessionId) };
+}
+
 /** Cross-environment erasure is navigation to a fresh confirmation per environment, never an automatic loop. A missing hint must not block this response screen. */
 export async function erasureScope(
   session: AdminSession,

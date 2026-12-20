@@ -162,6 +162,7 @@ export function isDockerPath(path) {
  */
 export const HARNESS_SCRIPTS = [
   "scripts/agent-scratch.mjs",
+  "scripts/browser-shard.mjs",
   "scripts/clean-dist.mjs",
   "scripts/compose-admin.mjs",
   "scripts/compose-e2e.mjs",

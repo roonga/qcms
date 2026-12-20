@@ -73,6 +73,34 @@ async function toReview(props: {
   return user;
 }
 
+describe("a draft that matches the last publish (issue #1579)", () => {
+  it("starts from the newest version, still says so, and still offers the draft", () => {
+    render(
+      <PublishWizard
+        formId="frm_intake"
+        versions={[2, 1]}
+        hasDraft
+        canPublishDraft
+        draft={DRAFT}
+        changes={{ status: "read", base: DRAFT, draft: DRAFT, steps: [] }}
+        review={() => Promise.resolve({ ok: true, data: TEST_ONLY })}
+        confirm={() => Promise.resolve({ status: "idle" })}
+        lookup={() => Promise.resolve({ status: "idle" })}
+        secureCookies={false}
+      />,
+    );
+    const version = screen.getByRole("radio", {
+      name: new RegExp(t("forms.publish.source.version"), "u"),
+    });
+    const draft = screen.getByRole("radio", {
+      name: new RegExp(t("forms.publish.source.draft"), "u"),
+    });
+    expect((version as HTMLInputElement).checked).toBe(true);
+    expect((draft as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByText(t("forms.publish.changes.none"))).toBeTruthy();
+  });
+});
+
 describe("the review step of a draft publish", () => {
   it("reads back what freezing this draft captures", async () => {
     await toReview({});
@@ -108,7 +136,7 @@ describe("the review step of a draft publish", () => {
             ok: true,
             data: {
               ...TEST_ONLY,
-              source: { kind: "version", version: 1, publishedBy: null },
+              source: { kind: "version", version: 1, publishedBy: null, publishedByEmail: null },
             },
           })
         }
@@ -257,7 +285,7 @@ describe("a promotion's recorded source", () => {
           Promise.resolve({
             ok: true,
             data: {
-              source: { kind: "version", version: 1, publishedBy: null },
+              source: { kind: "version", version: 1, publishedBy: null, publishedByEmail: null },
               workflowRevision: null,
               workflowSource: "default",
               productionFloor: true,

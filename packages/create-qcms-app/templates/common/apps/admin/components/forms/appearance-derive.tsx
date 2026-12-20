@@ -31,6 +31,7 @@ import type {
 } from "@/lib/forms/builder-state";
 import type { ImagePalette } from "@/lib/forms/image-palette";
 import { LOGO_ACCEPT, LOGO_MAX_LABEL, LOGO_MAX_SIDE, logoSizeRefusal } from "@/lib/forms/logo";
+import { useUntilHydrated } from "@/lib/hydrated";
 import { t, tPlural, type MessageKey } from "@/lib/i18n/en";
 
 import { AppearanceImage } from "./appearance-image";
@@ -449,6 +450,7 @@ function KeepAsTheme({
   readonly onCancel: () => void;
   readonly onSave: () => void;
 }): ReactNode {
+  const untilHydrated = useUntilHydrated();
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -494,6 +496,7 @@ function KeepAsTheme({
           type="button"
           className="qcms-adrawer__done"
           data-testid="qcms-appearance-theme-save"
+          {...untilHydrated}
           disabled={locked || pending || (naming && name.trim() === "")}
           {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
           onClick={naming ? onSave : onOpen}
@@ -562,6 +565,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
   const { locked, enabled, describedBy, faces, handedOff, handedOffName } = props;
   const { onDerive, onPalette, onApply, onRefine, onTaken, onNameTaken } = props;
   const names = useId();
+  const untilHydrated = useUntilHydrated();
   const [typed, setTyped] = useState("");
   const [state, setState] = useState<DeriveThemeState | undefined>(undefined);
   const [shown, setShown] = useState<DerivedTheme | undefined>(undefined);
@@ -853,6 +857,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
           type="button"
           className="qcms-adrawer__derive qcms-adrawer__import"
           data-testid="qcms-appearance-edit-open"
+          {...untilHydrated}
           disabled={locked}
           {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
           onClick={editCurrent}
@@ -864,6 +869,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
         type="button"
         className="qcms-adrawer__derive qcms-adrawer__import"
         data-testid="qcms-appearance-import-open"
+        {...untilHydrated}
         disabled={locked}
         {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
         onClick={() => {

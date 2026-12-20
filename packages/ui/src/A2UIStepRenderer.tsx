@@ -9,6 +9,7 @@ import type {
   A2UIValues,
   QcmsFieldContextValue,
 } from "./field-context.tsx";
+import type { DateBounds } from "./date-bounds.ts";
 import { QcmsFieldContext } from "./field-context.tsx";
 import { withDemotedHeadings } from "./heading-demotion.ts";
 import { isoDateLocale, withNativeSubmit, type NativeSubmitOptions } from "./native-submit.ts";
@@ -54,6 +55,11 @@ export interface A2UIStepRendererProps {
   readonly repeat?: RepeatExpansion & QcmsRepeatContextValue;
   /** The host catalog's wording for renderer chrome; English when absent. */
   readonly messages?: Partial<RendererMessages>;
+  /**
+   * With no `today`, a relative bound draws nothing. A host showing a frozen version passes
+   * this to name the bound as written instead, in its own words, after the field's description.
+   */
+  readonly describeDateBounds?: (bounds: DateBounds) => string | undefined;
 }
 
 const NO_VALUES: A2UIValues = Object.freeze({});
@@ -78,6 +84,7 @@ export function A2UIStepRenderer({
   headingLevelOffset = 0,
   repeat,
   messages: hostMessages,
+  describeDateBounds,
 }: A2UIStepRendererProps) {
   const registry = registryForSpecVersion(specVersion);
   // A date answer is an ISO day, so a locale whose default calendar differs must not
@@ -102,6 +109,7 @@ export function A2UIStepRenderer({
       native,
       messages,
       ...(today !== undefined ? { today } : {}),
+      ...(describeDateBounds !== undefined ? { describeDateBounds } : {}),
       ...(formAction !== undefined ? { formAction } : {}),
       ...(formHiddenFields !== undefined ? { formHiddenFields } : {}),
     }),
@@ -114,6 +122,7 @@ export function A2UIStepRenderer({
       native,
       messages,
       today,
+      describeDateBounds,
       formAction,
       formHiddenFields,
     ],

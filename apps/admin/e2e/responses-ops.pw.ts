@@ -29,8 +29,10 @@ const COUNT = "q_accident_count";
 const EMAIL = uniqueAdminEmail("ops");
 // The erasure log and the dead-letter queue are installation-wide, so a Site administrator reads them.
 const SITE_ADMIN = uniqueAdminEmail("ops-site");
+const VIEWER = uniqueAdminEmail("ops-viewer");
 let totpSecret = "";
 let siteSecret = "";
+let viewerSecret = "";
 
 let erasable = "";
 
@@ -43,6 +45,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
   await createTestAdmin(SITE_ADMIN, { siteAdministrator: true });
+  await createTestAdmin(VIEWER, { grants: ["responses.viewer"], owner: false });
 });
 
 test.describe("admin operations: responses, erasure, webhooks", () => {
@@ -283,6 +286,55 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
     const unknown = await page.goto(`/operations/forms/${FORM_ID}/responses/ses_neverexisted`);
     expect(unknown?.status()).toBe(404);
+  });
+
+  test("a page selection is erased in one act behind the typed identifier (issue #1386)", async ({
+    page,
+  }) => {
+    const first = await submitResponse(SLUG, [[ACCIDENT, false]]);
+    const second = await submitResponse(SLUG, [[ACCIDENT, false]]);
+    await signInWithTotp(page, EMAIL, totpSecret);
+    await openResponses(page, FORM_ID);
+
+    const table = page.getByTestId("qcms-responses-table");
+    for (const sessionId of [first, second]) {
+      await table.getByRole("checkbox", { name: `Select ${sessionId}` }).check();
+    }
+    await expect(page.getByTestId("qcms-bulk-erase-bar")).toContainText("2 responses selected");
+    await page.getByRole("button", { name: "Erase responses…" }).click();
+
+    const dialog = page.getByTestId("qcms-bulk-erase-dialog");
+    const confirm = dialog.getByRole("button", { name: /^Erase 2 responses permanently/u });
+    await expect(confirm).toBeDisabled();
+    const typed = dialog.getByRole("textbox", { name: /Type the form's identifier/u });
+    await typed.fill("not the identifier");
+    await expect(confirm).toBeDisabled();
+    await typed.fill(SLUG);
+    await confirm.click();
+
+    await expect(page.getByTestId("qcms-bulk-erase-done")).toHaveText("2 responses were erased.");
+    await expect(
+      page.locator(":focus").getByTestId("qcms-bulk-erase-done"),
+      "focus lands on the outcome, not the body",
+    ).toHaveCount(1);
+    for (const sessionId of [first, second]) {
+      await expect(table.locator(`[data-session-id="${sessionId}"]`)).toHaveCount(0);
+    }
+  });
+
+  test("a response viewer who reopens an erased response sees its tombstone", async ({ page }) => {
+    viewerSecret = await enrollNewAdmin(page, VIEWER, /\/operations$/u);
+    await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
+    await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
+    await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
+    await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
+  });
+
+  test("a response viewer is offered no selection to erase", async ({ page }) => {
+    await signInWithTotp(page, VIEWER, viewerSecret, /\/operations$/u);
+    await openResponses(page, FORM_ID);
+    await expect(page.getByTestId("qcms-responses-table")).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /^Select / })).toHaveCount(0);
   });
 
   test("the erasure log lists the tombstone for a Site administrator", async ({ page }) => {

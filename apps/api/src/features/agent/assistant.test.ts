@@ -56,6 +56,7 @@ const NOT_A_REFUSAL: readonly string[] = [
   "challengeRequired",
   "closed",
   "complete",
+  "erased",
   "fromFound",
   "hasDraft",
   "held",

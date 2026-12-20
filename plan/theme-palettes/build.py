@@ -11,11 +11,6 @@ import os, re, json
 from fonts_config import FONTS, GROUP_ORDER
 
 OUT = os.path.dirname(os.path.abspath(__file__))
-SERIF_KEYS = {"merriweather", "lora", "ptserif", "librebaskerville", "ibmplexserif"}
-
-def font_fallback(key):
-    return 'Georgia, "Times New Roman", serif' if key in SERIF_KEYS \
-        else 'ui-sans-serif, system-ui, sans-serif'
 
 # ---------------------------------------------------------------------------
 # WCAG relative-luminance + contrast
@@ -481,7 +476,7 @@ def emit_tokens_css():
         out.append("/* %s */" % g)
         for f in rows:
             out.append(':root.font-%s { --font-portal: "%s", %s; }  /* %s */'
-                       % (f["key"], f["family"], font_fallback(f["key"]), f["license"]))
+                       % (f["key"], f["family"], f["fallback"], f["license"]))
     out.append("")
     out.append("/* ---------- corners / border-radius (THEME-level; admin brand character) -----")
     out.append("   NOT a respondent control - it sets brand character, so it is grouped with the")
@@ -591,9 +586,9 @@ def emit_themes_md():
         w("- **All %d web fonts fetched and embedded successfully** (Accessibility group carries "
           "regular + bold; Popular / Playful / Traditional carry regular only to bound file size). "
           "Total embedded payload is large by design for this showcase.\n" % len(FONTS))
-    w("- Serif families fall back to `Georgia, \"Times New Roman\", serif`; the rest to "
-      "`ui-sans-serif, system-ui, sans-serif`. Accessibility faces have distinct `I` / `l` / `1` and "
-      "non-mirrored `b` / `d`.")
+    w("- Every family names one of the three shared fallback tails in `fonts_config.py` (sans, "
+      "serif, monospace), each ending in a CSS generic. Accessibility faces have distinct "
+      "`I` / `l` / `1` and non-mirrored `b` / `d`.")
     w("- **The WCAG 1.4.12 type-scale floors below apply to whichever font is selected** - the sample "
       "sets them on the content region, so no embedded face can drop below them:")
     w("- **Type-scale floors (WCAG 1.4.12, applied to the sample and mandated for the portal):**")
@@ -758,16 +753,17 @@ def emit_showcase():
 
     # @font-face blocks with base64 data URIs (self-contained, no runtime network)
     ff = ["/* ===== Embedded fonts: base64 woff2 data: URIs - NO runtime network. ====="]
-    ff.append("   Fetched at BUILD time by fetch_fonts.py. All OFL-1.1 except Roboto (Apache-2.0).")
-    ff.append("   ~20 families; large by design for this showcase. ===== */")
+    ff.append("   Fetched at BUILD time by fetch_fonts.py. All OFL-1.1; Roboto is OFL-1.1 OR Apache-2.0.")
+    ff.append("   22 families; large by design for this showcase. A variable font is one file under")
+    ff.append("   a rule per weight, as Google's own css2 output is. ===== */")
     for f in FONTS:
         e = fonts.get(f["key"])
         if not e:
             continue
-        for w, b64 in sorted(e["weights"].items()):
+        for w, digest in sorted(e["weights"].items()):
             ff.append("@font-face{font-family:'%s';font-style:normal;font-weight:%s;"
                       "font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2');}"
-                      % (e["family"], w, b64))
+                      % (e["family"], w, e["files"][digest]))
     fontfaces = "\n".join(ff)
 
     # grouped <select> options: System first, then each embedded group

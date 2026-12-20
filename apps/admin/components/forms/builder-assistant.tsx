@@ -136,12 +136,15 @@ export function BuilderAssistant({
   workspaceId,
   draft,
   actions,
+  noDraftVersion,
 }: {
   readonly formId: string | null;
   readonly userId: string;
   readonly workspaceId: string;
   readonly draft: DraftForm | null;
   readonly actions: BuilderEditActions | undefined;
+  /** No draft is open and this version is shown: the first applied edit starts a draft from it. */
+  readonly noDraftVersion?: number | undefined;
 }): ReactNode {
   const router = useRouter();
   const conversation = useConversation();
@@ -152,6 +155,7 @@ export function BuilderAssistant({
   const recordsRef = useRef<readonly EditRecord[]>([]);
   const [undoing, setUndoing] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [startedIn, setStartedIn] = useState<{ turnId: string; version: number }>();
 
   const changeRecords = useCallback((next: readonly EditRecord[]) => {
     recordsRef.current = next;
@@ -227,10 +231,19 @@ export function BuilderAssistant({
         });
         const turn = editResultTurn(settled);
         if (turn !== undefined) conversation.append([turn]);
+        const first = settled[0];
+        const started =
+          noDraftVersion !== undefined && first !== undefined && first.state === "applied";
+        if (started) setStartedIn({ turnId: first.turnId, version: noDraftVersion });
         setAnnouncement(
-          settled.every((record) => record.state === "applied")
-            ? t("builder.edit.announce.applied")
-            : t("builder.edit.announce.failed"),
+          [
+            started ? t("builder.noDraft.started", { version: noDraftVersion }) : "",
+            settled.every((record) => record.state === "applied")
+              ? t("builder.edit.announce.applied")
+              : t("builder.edit.announce.failed"),
+          ]
+            .filter((part) => part !== "")
+            .join(" "),
         );
         router.refresh();
       },
@@ -238,21 +251,28 @@ export function BuilderAssistant({
         const shown = records.filter((record) => record.turnId === turnId);
         const top = undoableKey(records);
         return (
-          <ol className="qcms-builder-edits" aria-label={t("builder.edit.listLabel")}>
-            {shown.map((record) => {
-              const key = recordKey(record);
-              return (
-                <EditRow
-                  key={key}
-                  record={record}
-                  number={records.indexOf(record) + 1}
-                  undoable={top === key}
-                  busy={undoing}
-                  onUndo={() => void undo(key)}
-                />
-              );
-            })}
-          </ol>
+          <>
+            {startedIn?.turnId === turnId && (
+              <p className="qcms-builder-edits__started" data-testid="qcms-builder-edit-started">
+                {t("builder.noDraft.started", { version: startedIn.version })}
+              </p>
+            )}
+            <ol className="qcms-builder-edits" aria-label={t("builder.edit.listLabel")}>
+              {shown.map((record) => {
+                const key = recordKey(record);
+                return (
+                  <EditRow
+                    key={key}
+                    record={record}
+                    number={records.indexOf(record) + 1}
+                    undoable={top === key}
+                    busy={undoing}
+                    onUndo={() => void undo(key)}
+                  />
+                );
+              })}
+            </ol>
+          </>
         );
       },
       openWizard: (returnTo) => {
@@ -292,9 +312,11 @@ export function BuilderAssistant({
       draft,
       formId,
       held,
+      noDraftVersion,
       ports,
       records,
       router,
+      startedIn,
       undo,
       undoing,
       userId,
@@ -314,7 +336,11 @@ export function BuilderAssistant({
         onWorkingChange={noop}
         onAnnounce={setAnnouncement}
         turnHooks={hooks}
-        emptyText={t("builder.assistant.empty")}
+        emptyText={
+          noDraftVersion === undefined
+            ? t("builder.assistant.empty")
+            : t("builder.assistant.emptyNoDraft", { version: noDraftVersion })
+        }
       />
       <p className="sr-only" aria-live="polite" data-testid="qcms-builder-announce">
         {announcement}

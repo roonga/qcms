@@ -42,6 +42,9 @@ function scope(withTombstone: boolean): ApiResult<ErasureScope> {
   };
 }
 
+const refused = () =>
+  Promise.resolve<ApiResult<Tombstone>>({ ok: false, code: "FORBIDDEN", message: "", issues: [] });
+
 function log(rows: readonly Tombstone[]) {
   return vi.fn(() => Promise.resolve<ApiResult<readonly Tombstone[]>>({ ok: true, data: rows }));
 }
@@ -53,6 +56,7 @@ describe("the erased response's tombstone lookup", () => {
       sessionId: SESSION,
       scope: scope(true),
       mine: access(true),
+      readOne: refused,
       readLog,
     });
     expect(found).toEqual(tombstone);
@@ -65,6 +69,7 @@ describe("the erased response's tombstone lookup", () => {
       sessionId: SESSION,
       scope: undefined,
       mine: access(true),
+      readOne: refused,
       readLog,
     });
     expect(found).toEqual(tombstone);
@@ -75,9 +80,28 @@ describe("the erased response's tombstone lookup", () => {
     const readLog = log([tombstone]);
     for (const held of [undefined, scope(false)]) {
       expect(
-        await lookUpTombstone({ sessionId: SESSION, scope: held, mine: access(false), readLog }),
+        await lookUpTombstone({
+          sessionId: SESSION,
+          scope: held,
+          mine: access(false),
+          readOne: refused,
+          readLog,
+        }),
       ).toBeUndefined();
     }
+    expect(readLog).not.toHaveBeenCalled();
+  });
+
+  it("takes the read cell's tombstone for a viewer, before the log", async () => {
+    const readLog = log([]);
+    const found = await lookUpTombstone({
+      sessionId: SESSION,
+      scope: undefined,
+      mine: access(false),
+      readOne: () => Promise.resolve<ApiResult<Tombstone>>({ ok: true, data: tombstone }),
+      readLog,
+    });
+    expect(found).toEqual(tombstone);
     expect(readLog).not.toHaveBeenCalled();
   });
 });

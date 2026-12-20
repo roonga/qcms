@@ -69,7 +69,7 @@ One typed read tool per admin GET route (D1): the question library
 `list_form_versions`, `diff_form_versions`, `list_releases`), one environment's
 operational state (`count_links`, `list_links`, `list_webhooks`,
 `delivery_status`, `list_responses`, `count_responses`, `count_dead_letters`,
-`list_erasures`), administration (`list_workspaces`, `read_workspace`), the
+`list_erasures`, `read_tombstone`), administration (`list_workspaces`, `read_workspace`), the
 preview verbs (`project_draft`, `test_rule`) and the draft verbs
 (`propose_questions`, `propose_draft`, `validate_draft`). Beside them sits
 `propose_plan`, which executes nothing. There is no generic GET passthrough.
@@ -116,6 +116,13 @@ screen, and the two tools whose only consumer that card is
 (`propose_questions`, `propose_draft`) are withheld with it. From anywhere else
 the same work is a plan of `question.create` steps and one `form.saveDraft`, and
 both the refusal and the system prompt say so.
+
+With no draft open (issue #1579), the admin's Assistant page starts one from
+the newest version after it mounts, never on the GET. A draft published from the
+page while it stays open is not followed by another: the builder's edit tools are
+still offered, an edit is minted against the newest version at revision 0, and
+its save creates the draft and records the edit in one transaction, so a refused
+edit leaves none. The page says the draft was started from version N.
 
 **A kind can also be turned off by the deployment.** `theme.derive` names
 `QCMS_FLAG_THEME_DERIVE` on its own definition, a flag that is on unless the
