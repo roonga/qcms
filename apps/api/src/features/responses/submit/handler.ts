@@ -224,9 +224,7 @@ function refusedFieldOf(
   }
   if (error.code !== "COMPARISON_FAILED") return undefined;
   const questionId = laterSideOf(documentOrder(definition), error);
-  return questionId === undefined
-    ? undefined
-    : { questionId, ...wholeInstance(error.instanceId) };
+  return questionId === undefined ? undefined : { questionId, ...wholeInstance(error.instanceId) };
 }
 
 function wholeInstance(instanceId: InstanceId | undefined): { instanceId?: InstanceId } {
