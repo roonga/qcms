@@ -416,8 +416,8 @@ export function RailFold({
         if (event.currentTarget.open) revealCurrent(list.current, "auto");
       }}
     >
-      <summary className="mx-auto flex min-h-14 w-full max-w-2xl cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
-        <span className="flex min-w-0 flex-1 flex-col">
+      <summary className="mx-auto flex min-h-14 w-full max-w-2xl cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-[min(100%,10rem)] flex-1 flex-col">
           <span className="text-xs text-(--color-text-muted)" data-testid="progress-fold">
             {summary}
           </span>
@@ -427,14 +427,16 @@ export function RailFold({
             </span>
           )}
         </span>
-        <span className="text-xs text-(--color-text-muted)">{t("rail.toggle")}</span>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className="size-5 flex-none fill-none stroke-current stroke-2 text-(--color-text-muted) group-open:rotate-180 motion-safe:transition-transform"
-        >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
+        <span className="ms-auto flex items-center gap-3">
+          <span className="text-xs text-(--color-text-muted)">{t("rail.toggle")}</span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5 flex-none fill-none stroke-current stroke-2 text-(--color-text-muted) group-open:rotate-180 motion-safe:transition-transform"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </span>
       </summary>
       <nav aria-label={t("rail.label")} className="mx-auto w-full max-w-2xl px-1 pb-3">
         <StepList

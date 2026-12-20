@@ -308,6 +308,7 @@ test("axe: the no-JS fallback render of the rail and its fold has zero violation
 
 const LONG_STEPS = 26;
 const DESK = { width: 1280, height: 800 };
+const LANDSCAPE = { width: 844, height: 390 };
 
 async function startLong(page: Page): Promise<void> {
   const { longRailSlug } = readFixtures();
@@ -444,9 +445,90 @@ test.describe("side rail on a long form", () => {
     expect(card?.y ?? Number.POSITIVE_INFINITY, "the step still starts on the screen").toBeLessThan(
       NARROW.height,
     );
+    await expectTargets(page, fold, list);
     await expectNoAxeViolations(page, "long fold, open");
+
+    const before = await list.evaluate((box) => box.scrollTop);
+    await swipe(page, list, -240);
+    await expect.poll(() => list.evaluate((box) => box.scrollTop)).toBeGreaterThan(before);
+    expect(
+      await page.evaluate(() => globalThis.scrollY),
+      "a swipe in the list leaves the page",
+    ).toBe(0);
+    await swipe(page, list, -4000);
+    await expect
+      .poll(() => list.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop))
+      .toBeLessThanOrEqual(1);
+    expect(
+      await page.evaluate(() => globalThis.scrollY),
+      "a swipe past the list's end does not carry on into the page",
+    ).toBe(0);
+
+    const served = stepServed(page);
+    await list.getByRole("link", { name: /^About you/ }).click();
+    await served;
+    await expect(page.getByTestId("progress-fold")).toHaveText(`Step 1 of ${String(LONG_STEPS)}`);
+    await expect(list, "a jump lands with the fold closed").toBeHidden();
+  });
+
+  test("opens on the first step with the list as its only tab stop", async ({ page }) => {
+    await page.setViewportSize(NARROW);
+    await startLong(page);
+    const fold = page.getByTestId("step-rail-fold");
+    await fold.locator("summary").click();
+    const list = page.getByTestId("step-rail-fold-list");
+    await expect(current(list)).toContainText("About you");
+    await expectInBox(list, current(list));
+    await expect(list, "nothing to tab to in a list that scrolls").toHaveAttribute("tabindex", "0");
+    await expectNoAxeViolations(page, "long fold, open at the first step");
+  });
+
+  test("leaves the step and its Continue reachable on a landscape phone", async ({ page }) => {
+    await page.setViewportSize(LANDSCAPE);
+    await startLong(page);
+    await continueTimes(page, 5);
+    await page.getByTestId("step-rail-fold").locator("summary").click();
+    const list = page.getByTestId("step-rail-fold-list");
+    await expect(list).toBeVisible();
+    const height = await list.evaluate((box) => box.getBoundingClientRect().height);
+    expect(height, "the cap leaves most of a short screen to the step").toBeLessThanOrEqual(
+      LANDSCAPE.height * 0.56,
+    );
+    await expectInBox(list, current(list));
+    await continueStep(page);
+    await expect(page.getByTestId("progress-fold")).toHaveText(`Step 7 of ${String(LONG_STEPS)}`);
   });
 });
+
+/** A touch drag inside the box; a negative distance scrolls its content down. */
+async function swipe(page: Page, box: Locator, distance: number): Promise<void> {
+  const area = await box.boundingBox();
+  if (area === null) throw new Error("nothing to swipe");
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.synthesizeScrollGesture", {
+    x: area.x + area.width / 2,
+    y: area.y + area.height / 2,
+    yDistance: distance,
+    gestureSourceType: "touch",
+    speed: 2000,
+  });
+  await session.detach();
+}
+
+async function expectTargets(page: Page, fold: Locator, list: Locator): Promise<void> {
+  const summary = await fold.locator("summary").boundingBox();
+  expect(summary?.height ?? 0, "the summary is a 44px target").toBeGreaterThanOrEqual(44);
+  const rows = await list
+    .locator("[data-rail-state]")
+    .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height));
+  expect(Math.min(...rows), "every row is a 44px target").toBeGreaterThanOrEqual(44);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+    "nothing scrolls sideways",
+  ).toBeLessThanOrEqual(0);
+}
 
 /** Centred in the space the rail leaves, whichever width the rail has. */
 async function expectCardCentred(page: Page): Promise<void> {

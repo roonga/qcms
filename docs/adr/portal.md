@@ -59,10 +59,11 @@ Nothing else in this decision moves. Continue advances one **view**, Back return
 
 **Amendment - the rail scrolls in its own box and collapses (Code Owner, 2026-12-20, issue #1586). Built.** A form with many steps ran the side rail far past the screen, and the rail always took its full width beside the step.
 
-- At the wide layout the rail is a column on the page's start edge. It stays in view once the header has scrolled away (the header itself is not pinned) and scrolls in its own box under a head holding its name, the step count and the collapse control. The current step is brought into view inside that box on load and on every step change, and the page does not move.
+- At the wide layout the rail is a column on the page's start edge. It stays in view once the header has scrolled away (the header itself is not pinned) and scrolls in its own box under a head holding its name, the step count and the collapse control. The current step is brought into view inside that box on load and on every step change, and the page does not move. The rail adds no height of its own to the page, so a step that fits the screen leaves nothing to scroll and the list alone reaches its last row. Its list is a tab stop only while it overflows with no link in it, and it draws a thin scrollbar in the theme's border colour.
 - Collapsed, the rail is a narrow strip holding the expand control and a compact count; everything else in it leaves the tab order and the accessibility tree. The step stays centred in the space left.
 - The choice is a presentation cookie, `qcms-rail`, holding only `shown` or `hidden` and written with the appearance cookies' attributes. The layout reads it onto `<html>`, so the server render already matches. Scripted, the toggle sets the attribute and the cookie at once; without scripting it is a form post to `/appearance/rail` that returns to the page through `returnTo`, with the environment prefix, and the origin belt covers it like every state-changing route (SEC-9).
-- Below the breakpoint the fold stays a native disclosure, and its list is capped and scrolls in its own box.
+- Below the breakpoint the fold stays a native disclosure, and its list is capped and scrolls in its own box without carrying a swipe on into the page.
+- The form builder's preview copies the expanded rail and the fold, without the collapse or the column that stays in view.
 - Nothing about navigation moves: completed steps link, nothing else does, the rail names no question, a hidden step stays listed as "Not needed", and the API refuses a forward jump.
 
 ### ADR-30 - Portal theming
