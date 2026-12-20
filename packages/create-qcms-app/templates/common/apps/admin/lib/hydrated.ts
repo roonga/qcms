@@ -14,7 +14,7 @@ export function useIsHydrated(): boolean {
 const PRE_HYDRATION = { "aria-disabled": true } as const;
 const HYDRATED = {} as const;
 
-/** Spread on a raw React-only `<button>`: `aria-disabled` until this component hydrates (issue #1091). */
+/** Spread on a raw React-only `<button>`: `aria-disabled` until this component hydrates. */
 export function useUntilHydrated(): { readonly "aria-disabled"?: true } {
   return useIsHydrated() ? HYDRATED : PRE_HYDRATION;
 }

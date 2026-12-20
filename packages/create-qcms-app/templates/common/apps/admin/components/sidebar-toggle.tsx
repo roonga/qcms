@@ -37,7 +37,7 @@ export interface SidebarControl {
 }
 
 /* The hold is a store, not context state: the assistant sets it on mount, above the screen's
-   streamed boundaries (issue #1531). */
+   streamed boundaries. */
 interface SidebarContextValue {
   readonly setting: SidebarSetting;
   readonly held: ValueStore<boolean>;

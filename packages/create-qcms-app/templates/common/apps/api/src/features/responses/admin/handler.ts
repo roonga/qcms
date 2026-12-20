@@ -628,7 +628,7 @@ export function makeEraseHandler(deps: Deps): RouteHandler<typeof eraseRoute, Ap
 
 /**
  * The single erase over a selection, in one transaction so a refused id leaves every other
- * session as it was. Each erased response gets its own audit row (Code Owner ruling, issue #1386).
+ * session as it was. Each erased response gets its own audit row.
  */
 export function makeEraseBatchHandler(deps: Deps): RouteHandler<typeof eraseBatchRoute, ApiEnv> {
   return async (c) => {

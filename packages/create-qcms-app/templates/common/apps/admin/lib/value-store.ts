@@ -1,7 +1,7 @@
 /**
  * A value read through `useSyncExternalStore` rather than carried in a context value: a context
  * change above a streamed Suspense boundary that has not hydrated renders that boundary a second
- * time beside its server copy (issue #1531), and a store update re-renders only its readers.
+ * time beside its server copy, and a store update re-renders only its readers.
  */
 export interface ValueStore<T> {
   readonly get: () => T;

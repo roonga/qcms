@@ -11,7 +11,7 @@ const PRE_HYDRATION = { "aria-disabled": true } as const;
 
 /**
  * Until this component hydrates, a press on a React-only trigger reaches nothing, so the
- * stack buttons beneath say so (issue #1091). Each trigger hydrates on its own, so no
+ * stack buttons beneath say so. Each trigger hydrates on its own, so no
  * shell-wide context changes under a streamed boundary.
  */
 function UntilHydrated({ children }: { readonly children: ReactNode }) {

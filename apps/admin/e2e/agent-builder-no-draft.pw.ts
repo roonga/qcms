@@ -15,7 +15,7 @@ import { waitForHydration } from "./support/hydration.js";
 import { publishDraftThroughWizard } from "./support/publish.js";
 
 /**
- * Issue #1579 (Code Owner, 2026-12-20): opening the Assistant page of a form with no open draft
+ * Opening the Assistant page of a form with no open draft
  * starts one from the newest version. A draft published while the page stays open is not
  * followed by another until a change is asked for.
  */
