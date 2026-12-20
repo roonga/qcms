@@ -176,7 +176,8 @@ function times<T>(n: number, make: (index: number) => T): T[] {
 }
 
 describe("concurrent edits bind the revision they were minted for", { timeout: TIMEOUT_MS }, () => {
-  for (const seeded of [false, true]) {
+  // With no draft row every edit is refused (edit.integration.test.ts), so only a held draft races.
+  for (const seeded of [true]) {
     const start = seeded ? 1 : 0;
     const label = seeded ? "with a draft row" : "with no draft row";
 
@@ -285,7 +286,8 @@ async function stalled(
 }
 
 describe("an edit binds the published version it was minted for", { timeout: TIMEOUT_MS }, () => {
-  for (const seeded of [false, true]) {
+  // With no draft row every edit is refused (edit.integration.test.ts), so only a held draft races.
+  for (const seeded of [true]) {
     it(`refuses a token when a version lands between its reads and its write, ${seeded ? "with" : "with no"} draft row`, async () => {
       const formId = await newForm(seeded);
       const token = await mint(formId, seeded ? 1 : 0, "Agent");

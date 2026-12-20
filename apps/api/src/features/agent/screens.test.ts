@@ -361,9 +361,10 @@ describe("the kinds that carry a definition the route parses", () => {
     expect(declared).toEqual(["form.saveDraft"]);
   });
 
-  it("keeps apply-draft the one local kind, which is what ties it to one screen", () => {
+  it("keeps two local kinds, each tied to the one screen that runs it", () => {
     const local = ACTION_KIND_NAMES.filter((name) => actionKind(name)?.local === true);
-    expect(local).toEqual(["apply-draft"]);
+    expect(local).toEqual(["apply-draft", "form.startDraft"]);
     expect(actionKind("apply-draft")?.screen).toBe("/forms/[formId]");
+    expect(actionKind("form.startDraft")?.screen).toBe("/forms/[formId]/build");
   });
 });

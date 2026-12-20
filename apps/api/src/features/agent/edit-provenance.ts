@@ -37,6 +37,7 @@ const STATUS: Readonly<Record<EditRefusalCode, 400 | 403 | 409 | 422>> = {
   AGENT_EDIT_CAP: 403,
   AGENT_EDIT_REPLAYED: 403,
   AGENT_EDIT_REVISION: 409,
+  AGENT_EDIT_NO_DRAFT: 409,
   AGENT_EDIT_OP: 422,
   AGENT_EDIT_MISMATCH: 422,
   AGENT_UNDO_SUPERSEDED: 409,
@@ -51,6 +52,8 @@ function message(code: EditRefusalCode): string {
       return "That edit is more than ten minutes old. Ask the assistant again.";
     case "AGENT_EDIT_REVISION":
       return "This form's saved draft has changed since that edit was proposed. Ask the assistant again.";
+    case "AGENT_EDIT_NO_DRAFT":
+      return "This form has no open draft to edit. Start a draft from its newest version first.";
     case "AGENT_UNDO_SUPERSEDED":
       return "That edit has been changed since, so it can no longer be undone on its own.";
     case "AGENT_UNDO_MISMATCH":

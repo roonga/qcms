@@ -32,6 +32,7 @@ const CONFIRMED_THROUGH: Readonly<
   Record<string, { readonly method: string; readonly path: string }>
 > = {
   "apply-draft": { method: "POST", path: "/admin/forms/{id}/draft/assist/accept" },
+  "form.startDraft": { method: "PUT", path: "/admin/forms/{id}/draft" },
   "response.export": { method: "GET", path: "/admin/forms/{id}/export" },
   "theme.derive": { method: "POST", path: "/admin/workspaces/{id}/themes/derive" },
   "theme.save": { method: "POST", path: "/admin/workspaces/{id}/themes" },

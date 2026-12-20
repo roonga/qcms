@@ -377,7 +377,7 @@ describe("the builder's key set (Q16)", () => {
     enabledFlags: ["themeDerive"],
   }).map((entry) => entry.kind);
 
-  it("offers what Form details offers, less the whole-draft save, with the theme acts", () => {
+  it("offers what Form details offers, less the whole-draft save, with the builder's own acts", () => {
     const onForm = offeredActionKinds({
       memberRole: "forms.owner",
       grants: [OWNER],
@@ -389,6 +389,7 @@ describe("the builder's key set (Q16)", () => {
     expect(offered).toEqual(
       [
         ...onForm.filter((kind) => kind !== "form.saveDraft" && kind !== "apply-draft"),
+        "form.startDraft",
         "theme.derive",
         "theme.save",
       ].sort((left, right) => ACTION_KIND_NAMES.indexOf(left) - ACTION_KIND_NAMES.indexOf(right)),

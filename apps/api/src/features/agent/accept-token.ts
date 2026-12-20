@@ -73,6 +73,7 @@ export const ACCEPT_REFUSAL_CODES = [
   "AGENT_ACCEPT_FORM",
   "AGENT_ACCEPT_EXPIRED",
   "AGENT_ACCEPT_REPLAYED",
+  "AGENT_ACCEPT_NO_DRAFT",
 ] as const;
 
 export type AcceptRefusalCode = (typeof ACCEPT_REFUSAL_CODES)[number];
@@ -194,13 +195,15 @@ function message(code: AcceptRefusalCode): string {
       return "That proposal is more than ten minutes old. Ask the assistant again.";
     case "AGENT_ACCEPT_REPLAYED":
       return "That proposal has already been applied.";
+    case "AGENT_ACCEPT_NO_DRAFT":
+      return "This form has no open draft to apply it to. Start a draft from its newest version first.";
     default:
       return "Only a proposal the assistant made can be applied here.";
   }
 }
 
 export function acceptRefusal(code: AcceptRefusalCode): ApiError {
-  return new ApiError(code, 403, message(code));
+  return new ApiError(code, code === "AGENT_ACCEPT_NO_DRAFT" ? 409 : 403, message(code));
 }
 
 function adoptMessage(code: AdoptRefusalCode): string {

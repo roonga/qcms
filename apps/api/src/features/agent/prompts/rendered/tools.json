@@ -2976,6 +2976,12 @@
                         "maxLength": 200,
                         "description": "The slug the form is addressed by. The form id is derived from it once and never changes, so a mistyped slug is permanent."
                       },
+                      "title": {
+                        "description": "The form's title, as the person named it. Omit it when they named none.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
                       "defaultLocale": {
                         "type": "string",
                         "minLength": 2,
@@ -3008,7 +3014,7 @@
                   "args"
                 ],
                 "additionalProperties": false,
-                "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. The form's title is authored in the builder afterwards; creating it changes nothing a respondent can reach."
+                "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. Pass the title when the person named one; it names the first draft. Creating it changes nothing a respondent can reach."
               },
               {
                 "type": "object",
@@ -3042,6 +3048,45 @@
                 ],
                 "additionalProperties": false,
                 "description": "Apply the draft you proposed with propose_draft to this form's working draft, for the user to review as a diff and confirm. Call propose_draft first. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant. Required, in args or references: formId."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "form.startDraft"
+                  },
+                  "args": {
+                    "type": "object",
+                    "properties": {
+                      "formId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991,
+                        "description": "The newest published version, latestPublishedVersion, the draft starts from."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "references": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/StepReferences_d3"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "args"
+                ],
+                "additionalProperties": false,
+                "description": "Start a draft from the form's newest version, on the builder of a form with no open draft (hasDraft is false). Name that version, latestPublishedVersion. Propose it alone, never with other steps, and make the edits the person asked for in the next turn, once it is confirmed. Required, in args or references: formId, version."
               },
               {
                 "type": "object",

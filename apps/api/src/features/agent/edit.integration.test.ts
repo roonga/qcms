@@ -585,28 +585,14 @@ describe("a keep presented beside another agent act", { timeout: TIMEOUT_MS }, (
 });
 
 describe("an edit at revision 0 and across a publish", { timeout: TIMEOUT_MS }, () => {
-  it("applies a turn to a form with no draft row, starting at revision 0", async () => {
+  it("refuses an edit on a form with no open draft, naming why and writing nothing (issue #1579)", async () => {
     const formId = await bareForm();
-    const [first, second] = await tokens(
-      owner,
-      formId,
-      [
-        ["copy", "First"],
-        ["step", "Second"],
-      ],
-      0,
-    );
-    expect(
-      (await put(owner, formId, { definition: definition(formId, "First") }, first)).status,
-    ).toBe(200);
-    expect(
-      (await put(owner, formId, { definition: definition(formId, "Second") }, second)).status,
-    ).toBe(200);
-    expect(await draftTitle(formId)).toBe("Second");
-    expect(await rowsFor(formId)).toEqual([
-      { kind: "draft.copy", detail: "1" },
-      { kind: "draft.step", detail: "2" },
-    ]);
+    const [token] = await tokens(owner, formId, [["copy", "First"]], 0);
+    const res = await put(owner, formId, { definition: definition(formId, "First") }, token);
+    expect(res.status).toBe(409);
+    expect(await codeOf(res)).toBe("AGENT_EDIT_NO_DRAFT");
+    expect(await draftTitle(formId)).toBe("");
+    expect(await rowsFor(formId)).toEqual([]);
   });
 
   it("refuses a revision-0 token once a human save has created the draft", async () => {

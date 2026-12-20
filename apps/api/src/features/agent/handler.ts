@@ -1,3 +1,4 @@
+import { START_DRAFT_KIND } from "./actions/forms.js";
 import type { RouteHandler } from "@hono/zod-openapi";
 
 import {
@@ -244,7 +245,15 @@ async function buildScreenContext(args: {
   const draft = await args.draft?.();
   const reads = readPorts(args.build);
   const held = await callerWorkspaces(args.build);
-  const actions = actionPorts({ deps: args.deps, build: args.build, screen: args.screen, held });
+  // Starting a draft is offered where the builder's own Start a new draft is: no draft open.
+  const draftOpen = (facts as { readonly hasDraft?: unknown }).hasDraft !== false;
+  const actions = actionPorts({
+    deps: args.deps,
+    build: args.build,
+    screen: args.screen,
+    held,
+    withheld: draftOpen ? [START_DRAFT_KIND] : [],
+  });
   const builder = await args.builder?.();
   return {
     screen: args.screen,
@@ -333,6 +342,8 @@ function actionPorts(args: {
   readonly build: ScreenBuildInput;
   readonly screen: ScreenId;
   readonly held: readonly ResolvedMembership[];
+  /** Kinds the screen's own state rules out, whatever the grants. */
+  readonly withheld?: readonly string[];
 }): {
   readonly tools: readonly AgentToolName[];
   readonly ports: Partial<Pick<AgentContext, "propose" | "offeredActionKinds">>;
@@ -349,7 +360,7 @@ function actionPorts(args: {
         enabledFlags,
       }),
     ),
-  );
+  ).filter((offer) => !(args.withheld ?? []).includes(offer.kind));
   // Present with an empty list rather than absent, so the system prompt can say this user
   // changes nothing anywhere.
   if (offersNoAction(offered)) return { tools: [], ports: { offeredActionKinds: offered } };
@@ -767,6 +778,7 @@ export function makeAssistHandler(deps: Deps): RouteHandler<typeof assistRoute, 
                 baseVersion: published?.version ?? 0,
                 held,
                 sessionId: c.get("adminPrincipal")?.sessionId,
+                draftOpen: draftRow !== undefined,
               }),
           }
         : {}),
@@ -803,6 +815,8 @@ async function builderPort(args: {
   readonly held?: readonly HeldStep[] | undefined;
   /** The admin session the turn rides on, which a hold it signs is bound to. */
   readonly sessionId?: string | undefined;
+  /** False where the builder shows the newest version: nothing is edited until a draft is started. */
+  readonly draftOpen: boolean;
 }): Promise<BuilderPort> {
   const { workspaceId } = await requireForm(args.build);
   const membership = await membershipIn(args.build, workspaceId);
@@ -825,7 +839,7 @@ async function builderPort(args: {
   return {
     ...port,
     ...(args.held === undefined ? {} : { held: args.held }),
-    ...(allows("write")
+    ...(allows("write") && args.draftOpen
       ? {
           mintEdits: async (edits) =>
             mintTurnEditTokens(args.deps.config.keys.app, {
@@ -1115,7 +1129,7 @@ export function makeAcceptProposalHandler(
     const site = { accept, actor, workspaceId: form.workspaceId, log: logAcceptRefused };
 
     const stored = await deps.databases.control.transaction(async (tx) => {
-      await admitAgentAccept(tx, site);
+      await admitAgentAccept(tx, site, formId);
       const created: CreatedQuestion[] = [];
       for (const question of proposed) {
         // Sequential: these share one connection handle, and a collision must name its question.

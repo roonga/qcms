@@ -3,7 +3,14 @@
  * at the propose tool, and nothing can graft one on at runtime.
  */
 
-import { applyDraft, closeForm, reopenForm, saveFormDraft, updateFormSettings } from "./forms.js";
+import {
+  applyDraft,
+  closeForm,
+  reopenForm,
+  saveFormDraft,
+  startDraft,
+  updateFormSettings,
+} from "./forms.js";
 import { createForm } from "./forms-library.js";
 import { mintLinks, revokeLink } from "./links.js";
 import {
@@ -38,6 +45,7 @@ import {
 const DEFS: readonly ActionKindDef[] = [
   createForm,
   applyDraft,
+  startDraft,
   saveFormDraft,
   publishForm,
   releaseVersion,

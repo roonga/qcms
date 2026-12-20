@@ -73,6 +73,36 @@ const saveDraft = routeArgs(
 );
 
 /**
+ * A draft started from the newest version on the builder of a form with none open, through the
+ * same save as the builder's own Start a new draft. The grant filter offers it only there.
+ */
+export const START_DRAFT_KIND = "form.startDraft";
+
+export const startDraft: ActionKindDef = {
+  kind: START_DRAFT_KIND,
+  screen: "/forms/[formId]/build",
+  cell: { resource: "form", action: "write" },
+  environmentFrom: "switcher",
+  args: z.strictObject({
+    formId: FormIdArg,
+    version: z
+      .number()
+      .int()
+      .min(1)
+      .describe("The newest published version, latestPublishedVersion, the draft starts from."),
+  }),
+  recomputeArgs: (facts) => ({ formId: facts.params.id ?? "" }),
+  references: [],
+  resultAllowlist: ["version"],
+  local: true,
+  card: {
+    titleKey: "agent.card.form.startDraft.title",
+    consequenceKeys: ["agent.card.form.startDraft.consequence"],
+  },
+  description: ACTION_DESCRIPTIONS["form.startDraft"],
+};
+
+/**
  * The draft the assistant proposed, applied through the builder's own save. Confirm hands the
  * draft to the builder, which stores it through the accept route under the step's own accept
  * token, and that route writes the audit row from the verified token.

@@ -284,8 +284,8 @@ describe("the builder action kinds", () => {
     (kind) => actionKind(kind)?.screen === "/forms/[formId]/build",
   );
 
-  it("include the two theme acts, which no other screen offers", () => {
-    expect(BUILDER_ONLY_KINDS).toEqual(["theme.derive", "theme.save"]);
+  it("include starting a draft and the two theme acts, which no other screen offers", () => {
+    expect(BUILDER_ONLY_KINDS).toEqual(["form.startDraft", "theme.derive", "theme.save"]);
   });
 
   it("report no field outside their own list, whatever a client sends back", () => {

@@ -1,11 +1,15 @@
 [
   {
     "kind": "form.create",
-    "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. The form's title is authored in the builder afterwards; creating it changes nothing a respondent can reach."
+    "description": "Create a form and its empty first draft in a workspace this user may create in. The id is made from the slug and never changes. Pass the title when the person named one; it names the first draft. Creating it changes nothing a respondent can reach."
   },
   {
     "kind": "apply-draft",
     "description": "Apply the draft you proposed with propose_draft to this form's working draft, for the user to review as a diff and confirm. Call propose_draft first. It publishes nothing and puts nothing live: the draft is stored as a draft and marked as changed by the assistant."
+  },
+  {
+    "kind": "form.startDraft",
+    "description": "Start a draft from the form's newest version, on the builder of a form with no open draft (hasDraft is false). Name that version, latestPublishedVersion. Propose it alone, never with other steps, and make the edits the person asked for in the next turn, once it is confirmed."
   },
   {
     "kind": "form.saveDraft",
