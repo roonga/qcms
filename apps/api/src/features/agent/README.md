@@ -666,17 +666,21 @@ same screen on `POST /admin/assist` builds no port: an Edit forms holder there i
 offered the builder's read tools and `propose_plan` with the library kinds, every
 act a Confirm card, and no edit tool or wizard.
 
-- **Who is offered what.** The four edit tools (`edit_question`, `edit_step`,
-  `edit_rule`, `edit_copy`) are offered to an Edit forms holder of the form's
+- **Who is offered what.** The five edit tools (`edit_question`, `edit_step`,
+  `edit_rule`, `edit_copy`, `edit_appearance`) are offered to an Edit forms holder of the form's
   workspace, and `open_publish_wizard` to a Publish forms holder there in any
   environment, each decided by the evaluator the route middleware uses. A View
   forms holder is refused the route by its policy row.
-- **What the screen narrows.** Its read tools are the form, its versions and the
-  library (`BUILDER_READ_TOOLS`), so no response, link, webhook or erasure read
-  and no release change is offered. Its action kinds are the library writes alone
-  (`BUILDER_ACTION_KINDS`): a new or changed library question is a Confirm card with
-  its own token and audit row, never an edit (Q22). A key-set test pins both and
-  fails on a publish, release, link or webhook kind by name or by route.
+- **What the screen offers (builder parity, Code Owner, 2026-12-19, issue #1571).**
+  Its reads and action kinds are the ones `/forms/[formId]` offers the same caller,
+  less `form.saveDraft` and `apply-draft`, whose work the edits do, each kind passed
+  through the grant filter as on any screen. Every act keeps its Confirm card, token,
+  environment binding, approvals and audit row; a new or changed library question is
+  a card, never an edit (Q22). `parity.test.ts` pins that equality per role. Two
+  refusals are the builder's own (`tools/registry.ts`, `tools/propose.ts`): a lone
+  `form.publish` is bound to the draft revision it was proposed on, and a
+  `form.publish` is refused in a turn that made draft edits or holds a proposal, as
+  is a draft edit after one.
 - **One token set per turn.** Each edit applies to the turn's working copy of the draft,
   must still parse, and must change something; the 26th is refused. When the turn
   ends cleanly the tokens are created once, through `mintTurnEditTokens`, and one

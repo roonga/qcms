@@ -148,8 +148,8 @@ The icon button at the start of the top bar, or `Alt+Shift+S` outside a text fie
 collapses the rail to a narrow strip. The choice is remembered per browser. Below 1024px the
 rail is a disclosure named Menu instead, and the toggle steps aside.
 
-The agent builder also draws no rail: its top bar is one row holding the two-way switch (Edit by
-hand, Agent builder), the form's name, Open preview and Publish.
+The agent builder also draws no rail: its top bar is one row holding the two-way switch (Editor,
+Assistant), the form's name, Open preview and Publish.
 
 ## Sources
 
