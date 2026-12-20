@@ -29,6 +29,7 @@ const COUNT = "q_accident_count";
 const EMAIL = uniqueAdminEmail("ops");
 // The erasure log and the dead-letter queue are installation-wide, so a Site administrator reads them.
 const SITE_ADMIN = uniqueAdminEmail("ops-site");
+const VIEWER = uniqueAdminEmail("ops-viewer");
 let totpSecret = "";
 let siteSecret = "";
 
@@ -43,6 +44,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
   await createTestAdmin(SITE_ADMIN, { siteAdministrator: true });
+  await createTestAdmin(VIEWER, { grants: ["responses.viewer"], owner: false });
 });
 
 test.describe("admin operations: responses, erasure, webhooks", () => {
@@ -283,6 +285,14 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
     const unknown = await page.goto(`/operations/forms/${FORM_ID}/responses/ses_neverexisted`);
     expect(unknown?.status()).toBe(404);
+  });
+
+  test("a response viewer who reopens an erased response sees its tombstone", async ({ page }) => {
+    await enrollNewAdmin(page, VIEWER);
+    await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
+    await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
+    await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
+    await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
   });
 
   test("the erasure log lists the tombstone for a Site administrator", async ({ page }) => {

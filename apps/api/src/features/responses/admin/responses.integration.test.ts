@@ -1450,3 +1450,116 @@ describe("the erasure scope carries the selected environment's tombstone (issue 
     expect(erasedBody.error?.message).toBe(unknownBody.error?.message);
   });
 });
+
+describe("the tombstone is visible to anyone who can open the response (issue #1336)", () => {
+  const formName = "frm_read_tomb";
+  let envApp: ReturnType<typeof createApp>;
+  let erased: string;
+  let live: string;
+  let viewer: { token: string };
+  let author: { token: string };
+  let elsewhere: { token: string };
+
+  async function tombstone(caller: { readonly token: string }, sessionId: string) {
+    return envApp.request(`/admin/forms/${formName}/responses/${sessionId}/tombstone`, {
+      headers: {
+        "content-type": "application/json",
+        "x-qcms-internal-token": internalToken,
+        [ADMIN_SESSION_HEADER]: caller.token,
+        [REQUEST_ENVIRONMENT_HEADER]: "prod",
+      },
+    });
+  }
+
+  async function auditRows(): Promise<number> {
+    const counts = await countAccessAuditByKind(testDb.db, SEED_WORKSPACE_ID);
+    return Object.values(counts).reduce((sum, n) => sum + n, 0);
+  }
+
+  beforeAll(async () => {
+    envApp = createApp(deps, ADMIN_ONLY, {
+      groups: {
+        admin: [
+          registerAdminAuth,
+          registerRequestEnvironment,
+          registerGrantCheck,
+          registerAdminResponses,
+        ],
+      },
+    });
+    const formId = await seedForm(formName, [["stp_a", ["q_name"]]]);
+    erased = await seedSubmitted({
+      formId,
+      sessionId: "ses_read_erased",
+      entries: [{ questionId: "q_name", value: "gone" }],
+      submittedAt: new Date("2026-05-05T00:00:00.000Z"),
+    });
+    live = await seedSubmitted({
+      formId,
+      sessionId: "ses_read_live",
+      entries: [{ questionId: "q_name", value: "kept" }],
+      submittedAt: new Date("2026-05-06T00:00:00.000Z"),
+    });
+    expect(
+      (await post(`/forms/${formName}/responses/${erased}/erase`, { reason: "subject_request" }))
+        .status,
+    ).toBe(200);
+
+    viewer = await seedAdminSession(testDb.db, {
+      label: "tomb_viewer",
+      grants: ["responses.viewer"],
+      owner: false,
+    });
+    author = await seedAdminSession(testDb.db, {
+      label: "tomb_author",
+      grants: ["forms.editor"],
+      owner: false,
+    });
+    const outsider = await seedAdminSession(testDb.db, {
+      label: "tomb_elsewhere",
+      membership: false,
+    });
+    const other = await insertWorkspace(testDb.db, {
+      name: "Tombstone elsewhere",
+      slug: "tombstone-elsewhere",
+      firstAdministratorId: outsider.userId,
+    });
+    await seedGrants(testDb.db, {
+      userId: outsider.userId,
+      workspaceId: other.id,
+      grants: ["responses.viewer"],
+      owner: false,
+    });
+    elsewhere = outsider;
+  });
+
+  it("gives a response viewer the tombstone, and writes no audit row", async () => {
+    const before = await auditRows();
+    const res = await tombstone(viewer, erased);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      sessionId: erased,
+      formId: formName,
+      formVersion: 1,
+      erasedAt: expect.any(String) as unknown,
+      reason: "subject_request",
+    });
+    expect(await auditRows()).toBe(before);
+  });
+
+  it("answers 404 for a response that was not erased", async () => {
+    const res = await tombstone(viewer, live);
+    expect(res.status).toBe(404);
+  });
+
+  it.each([
+    ["an author without the response read cell", () => author],
+    ["a viewer in another workspace", () => elsewhere],
+  ])("refuses %s alike for an erased and a live response", async (_who, caller) => {
+    const forErased = await tombstone(caller(), erased);
+    const forLive = await tombstone(caller(), live);
+    expect(forErased.status).toBeGreaterThanOrEqual(400);
+    expect(forErased.status).toBe(forLive.status);
+    expect(await forErased.text()).not.toContain("subject_request");
+  });
+});

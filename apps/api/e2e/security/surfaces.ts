@@ -849,6 +849,15 @@ export const SURFACES: readonly Surface[] = [
     readControl: true,
   },
   {
+    name: "GET /admin/forms/{id}/responses/{sessionId}/tombstone",
+    row: "responses-read",
+    group: "admin",
+    method: "GET",
+    path: (ctx) => `/admin/forms/${ctx.formId}/responses/${ctx.sessionId}/tombstone`,
+    anonymousReachable: false,
+    readControl: true,
+  },
+  {
     name: "GET /admin/erasures",
     row: "erasure",
     group: "admin",

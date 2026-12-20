@@ -11,6 +11,7 @@ import { errorResponses, jsonBody, withScopes } from "../../../openapi.js";
 import {
   makeEraseHandler,
   makeErasureScopeHandler,
+  makeTombstoneHandler,
   makeExportHandler,
   makeGetResponseHandler,
   makeListErasuresHandler,
@@ -22,6 +23,7 @@ import {
   EraseResponse,
   ErasureScopeResponse,
   ErasuresResponse,
+  TombstoneItem,
   ExportQuery,
   FormIdParam,
   FormResponseParams,
@@ -128,6 +130,26 @@ export const erasureScopeRoute = createRoute({
   ...withScopes("responses:erase"),
 });
 
+export const tombstoneRoute = createRoute({
+  method: "get",
+  path: "/forms/{id}/responses/{sessionId}/tombstone",
+  summary: "The erasure tombstone of one response, for anyone who may open it (admin)",
+  description:
+    "The content-free record an erasure leaves (ADR-17), read through the response read " +
+    "cell so that anyone who could open the response sees why it is gone. It reads no " +
+    "answer and writes no audit row. 404 while the response is not erased.",
+  tags,
+  request: { params: FormSessionParams },
+  responses: {
+    200: {
+      description: "The tombstone",
+      content: { "application/json": { schema: TombstoneItem } },
+    },
+    ...errorResponses(400, 401, 404),
+  },
+  ...withScopes("responses:read"),
+});
+
 export const listErasuresRoute = createRoute({
   method: "get",
   path: "/erasures",
@@ -167,6 +189,7 @@ export const registerAdminResponses: SliceRegistrar = (group, deps: Deps): void 
   group.openapi(exportRoute, makeExportHandler(deps));
   group.openapi(eraseRoute, makeEraseHandler(deps));
   group.openapi(erasureScopeRoute, makeErasureScopeHandler(deps));
+  group.openapi(tombstoneRoute, makeTombstoneHandler(deps));
   group.openapi(listErasuresRoute, makeListErasuresHandler(deps));
   group.openapi(unflagRoute, makeUnflagHandler(deps));
 };

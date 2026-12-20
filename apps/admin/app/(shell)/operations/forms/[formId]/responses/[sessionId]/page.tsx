@@ -27,7 +27,7 @@ import { holdsEraserGrantAnywhere } from "@/lib/membership/types";
 import { secureCookies } from "@/lib/server/config";
 import { readMyAccess } from "@/lib/server/membership";
 import { formCellsHeld } from "@/lib/server/operations";
-import { erasureScope, getResponse, listErasures } from "@/lib/server/responses";
+import { erasureScope, getResponse, listErasures, readTombstone } from "@/lib/server/responses";
 import { shownEnvironment } from "@/lib/environment";
 import { resolvedEnvironment } from "@/lib/server/environments";
 import { requireAdminSession } from "@/lib/server/session";
@@ -86,6 +86,7 @@ export default async function ResponseDetailPage({
             sessionId,
             scope,
             mine,
+            readOne: () => readTombstone(session, formId, sessionId),
             readLog: () => listErasures(session, formId),
           })
         : undefined;

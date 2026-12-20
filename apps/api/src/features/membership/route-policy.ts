@@ -1129,6 +1129,17 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     environmentFrom: "switcher",
   },
   {
+    // Anyone who may open the response sees its tombstone. Existence without content, so
+    // no audit row, as the eraser's scope read.
+    method: "GET",
+    path: "/admin/forms/{id}/responses/{sessionId}/tombstone",
+    resource: "response",
+    action: "read",
+    workspace: "form",
+    namesEnvironment: true,
+    environmentFrom: "switcher",
+  },
+  {
     // A disposition on response data rather than a read, so it is the eraser's row.
     method: "POST",
     path: "/admin/forms/{id}/responses/{sessionId}/unflag",

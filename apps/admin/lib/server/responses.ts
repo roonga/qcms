@@ -140,6 +140,18 @@ export async function eraseSession(
 }
 
 /** Cross-environment erasure is navigation to a fresh confirmation per environment, never an automatic loop. A missing hint must not block this response screen. */
+/** The tombstone through the response read cell, for a caller who may open the response. */
+export async function readTombstone(
+  session: AdminSession,
+  formId: string,
+  sessionId: string,
+): Promise<ApiResult<Tombstone>> {
+  const path: AdminApiPath = `/forms/${encodeURIComponent(formId)}/responses/${encodeURIComponent(sessionId)}/tombstone`;
+  const result = await readResult<Record<string, unknown>>(await adminApiFetch(session, path));
+  if (!result.ok) return result;
+  return { ok: true, data: parseTombstone(result.data, sessionId) };
+}
+
 export async function erasureScope(
   session: AdminSession,
   formId: string,

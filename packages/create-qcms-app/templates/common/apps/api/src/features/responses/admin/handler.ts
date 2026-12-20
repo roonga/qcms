@@ -61,6 +61,7 @@ import {
 import type {
   eraseRoute,
   erasureScopeRoute,
+  tombstoneRoute,
   exportRoute,
   getResponseRoute,
   listErasuresRoute,
@@ -698,6 +699,28 @@ export function makeErasureScopeHandler(
                 reason: tombstone.reason,
               },
             }),
+      },
+      200,
+    );
+  };
+}
+
+/** Existence-only, like the scope read: it writes no audit row because it reads no response. */
+export function makeTombstoneHandler(deps: Deps): RouteHandler<typeof tombstoneRoute, ApiEnv> {
+  return async (c) => {
+    const { id, sessionId: rawSession } = c.req.valid("param");
+    const formId = requireFormId(id);
+    const sessionId = requireSessionId(rawSession);
+    const request = deps.databases.forRequest(c.get("requestEnvironment"));
+    const tombstone = await findTombstone(request.exec, formId, sessionId);
+    if (tombstone === undefined) throw fail.sessionNotFound();
+    return c.json(
+      {
+        sessionId: tombstone.sessionId,
+        formId: tombstone.formId,
+        formVersion: tombstone.formVersion,
+        erasedAt: tombstone.erasedAt.toISOString(),
+        reason: tombstone.reason,
       },
       200,
     );
