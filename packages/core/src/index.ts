@@ -178,6 +178,7 @@ export {
 
 export {
   SEMANTICS_VERSION,
+  SUPPORTED_SEMANTICS_VERSIONS,
   EvalErrorCode,
   EvalError,
   FlowState,

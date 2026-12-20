@@ -446,6 +446,69 @@ describe("the audit column and the response routes agree (criterion 8)", () => {
     ).toEqual([]);
   });
 
+  it("names further kinds only beside a primary one, each once per table", () => {
+    for (const row of ROUTE_POLICIES) {
+      if (row.alsoAudit === undefined) continue;
+      const route = `${row.method} ${row.path}`;
+      expect(row.audit, route).toBeDefined();
+      expect(row.alsoAudit.length, route).toBeGreaterThan(0);
+      const named = row.alsoAudit.map(({ table, kind }) => `${table}:${kind}`);
+      expect(new Set(named).size, route).toBe(named.length);
+    }
+  });
+
+  it("pins the full kind list of every route that declares further kinds", () => {
+    const declared = Object.fromEntries(
+      ROUTE_POLICIES.filter((row) => row.alsoAudit !== undefined).map((row) => [
+        `${row.method} ${row.path}`,
+        [row.audit, ...(row.alsoAudit ?? []).map(({ table, kind }) => `${table}:${kind}`)],
+      ]),
+    );
+    expect(declared).toEqual({
+      "POST /admin/accounts/{id}/demote": ["administrator", "site:approval"],
+      "POST /admin/accounts/{id}/disable": ["account", "site:approval", "access:account"],
+      "POST /admin/accounts/{id}/promote": ["administrator", "site:approval"],
+      "POST /admin/accounts/{id}/reactivate": ["account", "access:account"],
+      "POST /admin/accounts/{id}/reset": ["account", "site:approval", "access:account"],
+      "POST /admin/approval-requests/{id}/approve": [
+        "approval",
+        "site:administrator",
+        "site:account",
+        "access:account",
+      ],
+      "POST /admin/workspaces": ["workspace", "access:grant"],
+      "PUT /admin/workspaces/{id}/shared": ["library", "access:setting"],
+      "DELETE /admin/logos/{key}": ["logo", "access:setting"],
+      "PUT /admin/workspaces/{id}/members/{userId}": ["administrator", "site:account"],
+      "DELETE /admin/workspaces/{id}/members/{userId}": ["revoke", "access:administrator"],
+      "PUT /admin/workspaces/{id}/access-groups/{teamId}": [
+        "group",
+        "access:approval",
+        "access:grant",
+        "site:account",
+      ],
+      "DELETE /admin/workspaces/{id}/access-groups/{teamId}": ["group", "access:revoke"],
+      "POST /admin/workspaces/{id}/access-groups/{teamId}/holders": [
+        "grant",
+        "access:approval",
+        "site:account",
+      ],
+      "POST /admin/workspaces/{id}/access-groups/{teamId}/holders/{userId}/reconfirm": [
+        "grant",
+        "site:account",
+      ],
+      "PUT /admin/workspaces/{id}/settings": ["setting", "access:approval"],
+      "POST /admin/workspaces/{id}/approval-requests/{requestId}/approve": [
+        "approval",
+        "access:setting",
+        "access:group",
+        "access:grant",
+        "site:account",
+      ],
+      "POST /admin/forms/{id}/workspace": ["setting", "access:approval"],
+    });
+  });
+
   it("marks every membership write with its audit kind (criterion 19)", () => {
     const writes = ROUTE_POLICIES.filter(
       (row) => row.resource === "membership" && row.action === "write",

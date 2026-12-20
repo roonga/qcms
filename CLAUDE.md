@@ -43,10 +43,11 @@ QCMS is a TypeScript engine for questionnaires with conditional logic.
 `<n>` is a seat `1` to `9` that no other lane is using (`docs/PORTS.md`). Seat 0 is the Code Owner's stack: agent lanes never use it. The dev container publishes seat 0's ports for the Code Owner; a lane inside it still takes `1` to `9`.
 
 - Every change: `pnpm verify`. A diff confined to the fast-lane paths (`CONTRIBUTING.md`, "The instruction and plan fast lane") runs `pnpm check:plan` instead.
-- `apps/portal`, `apps/admin` or `@roonga/qcms-ui`: also the browser gate, always detached. `QCMS_PORT_SEAT=<n> pnpm verify:browser:detached`, then `pnpm verify:browser:wait <dir>` again each time it exits 75. Never `pnpm verify:browser` in the foreground: it outlasts the harness timeout, and a kill at the cap looks like a red suite.
+- `apps/portal`, `apps/admin` or `@roonga/qcms-ui`: also run each changed or added Playwright spec locally with `--repeat-each=10`, on the mobile and desktop projects where they apply (`QCMS_PORT_SEAT=<n> pnpm exec playwright test --project=<name> --repeat-each=10 <spec>`). CI's `browser-e2e` shards are the full browser gate: the local full gate is not required (Code Owner ruling, 2026-12-19). `pnpm verify:browser:detached` stays available, and when used it is always detached, then `pnpm verify:browser:wait <dir>` again each time it exits 75. Never `pnpm verify:browser` in the foreground: it outlasts the harness timeout, and a kill at the cap looks like a red suite.
 - Docker, boot-environment or cross-service changes: also `QCMS_PORT_SEAT=<n> pnpm up:e2e`.
-- Docker-backed tests: `pnpm exec turbo run test --force`, and confirm in the output that they executed and were not replayed from cache.
-- Never at the same time: the forced run and the browser gate in one checkout (the forced build rewrites `dist/` under the harness); the browser gate and `up:e2e` on one seat.
+- Docker-backed tests: `pnpm test:forced` (`turbo run test --force` with the host-load banner), and confirm in the output that they executed and were not replayed from cache.
+- `packages/core`: also `pnpm --filter @roonga/qcms-core coverage`. CI runs it in `verify` on a kernel diff and skips it on every other, so a local run is the faster way to find a gap.
+- Never at the same time: the forced run and a local browser gate or spec run in one checkout (the forced build rewrites `dist/` under the harness); the browser gate and `up:e2e` on one seat.
 - On Windows the browser and e2e gates are refused. Run them in WSL or the dev container, from a worktree on the Linux filesystem (`docs/DEVELOPER_GUIDE.md`, "Windows and WSL").
 - Write gate logs under the lane directory, `node scripts/agent-scratch.mjs <name>`, never the shared scratchpad root. Never read a gate result from a file you did not create in the same command that wrote it: the scratchpad is shared across sessions.
 - One package's typecheck: `pnpm exec turbo run typecheck --filter=<pkg>`.
@@ -67,6 +68,7 @@ Design comparison and e2e coverage are in "UI changes" in `PROJECT_INSTRUCTIONS.
 
 - One branch per task or issue, each in its own worktree: `feat/NNN-slug` for a numbered task, `fix/NN-slug` for an issue, `docs/slug` or `chore/slug` otherwise.
 - Small same-area issues may share one branch and PR, each closed by its own `Fixes #NN` line. Small untracked chores are batched into one PR too.
+- Batches are area-sized: CI and the merge queue cost about an hour per PR regardless of size, so fewer, larger PRs finish sooner. An item that stalls more than one fix round is cut from its batch. A large batch gets two reviewers splitting the diff.
 - Never share a worktree between sessions. Never push to `main`.
 - Never force-push any branch, `--force-with-lease` included. To take `main`, merge it in and push plainly, and only to resolve a conflict, never to catch up.
 - The pushed branch is the claim. Park unfinished work with a committed `HANDOFF.md` whose first line is `HANDOFF: AWAITING-HUMAN`, `HANDOFF: BLOCKED` or `HANDOFF: INTERRUPTED`. Nothing else freezes a live branch.

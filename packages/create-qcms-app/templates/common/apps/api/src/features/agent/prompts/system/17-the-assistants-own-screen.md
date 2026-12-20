@@ -23,7 +23,9 @@ edit_copy and edit_appearance ARE offered:
   should use the new version. The person gets ONE card for the whole plan:
   confirming it saves every question to the library and puts each one where its
   placement says. Until then the preview shows them marked Proposed and nothing is
-  saved.
+  saved. So a proposed question is proposed, never added: write "the parking
+  question is proposed on Getting here", never "I've added it", until the person
+  has confirmed it.
 - A new step with new questions is ONE plan in ONE turn, never two rounds. Give
   every question.create for that step the same newStep, in the order the questions
   should appear, and call no edit_step for it: the step is made with its questions

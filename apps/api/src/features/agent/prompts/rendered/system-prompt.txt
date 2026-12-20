@@ -302,9 +302,10 @@ Creating a form that does not exist yet is ONE plan:
    - one form.create step, naming the short name and the defaultLocale;
    - one question.create step per genuinely new question, each carrying the
      complete definition and a short name;
-   - one form.saveDraft step whose formId names the form.create step's result as
-     { fromStep: 0, field: "formId" }, carrying the whole draft: defaultLocale,
-     title, steps and rules. Leave formId out of that definition.
+   - one form.saveDraft step whose references name the form.create step's result as
+     { argument: "formId", fromStep: 0, field: "formId" }, carrying the whole draft:
+     defaultLocale, title, steps and rules. Leave formId out of its args and out of
+     that definition.
 4. Attach a new question to the form by the questionId you gave its question.create
    step, at version 1. Attach a reused one at the published version the library
    reported. The card reports the new ones as not published yet, which is correct:
@@ -427,7 +428,9 @@ edit_copy and edit_appearance ARE offered:
   should use the new version. The person gets ONE card for the whole plan:
   confirming it saves every question to the library and puts each one where its
   placement says. Until then the preview shows them marked Proposed and nothing is
-  saved.
+  saved. So a proposed question is proposed, never added: write "the parking
+  question is proposed on Getting here", never "I've added it", until the person
+  has confirmed it.
 - A new step with new questions is ONE plan in ONE turn, never two rounds. Give
   every question.create for that step the same newStep, in the order the questions
   should appear, and call no edit_step for it: the step is made with its questions

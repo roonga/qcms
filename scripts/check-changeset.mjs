@@ -2,13 +2,13 @@
 // @ts-check
 /**
  * Fails when the diff touches a publishable package and no changeset in that diff names it. The
- * publishable set comes from `private` and the changesets `ignore` list, never a hardcoded list.
- * Markdown and test files are exempt; only committed state is compared.
+ * publishable set comes from `private` and the changesets `ignore` list. Docs, tests and paths a
+ * negated `files` entry keeps out of the tarball are exempt; only committed state is compared.
  */
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, matchesGlob } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const DEFAULT_BRANCH = process.env.DEFAULT_BRANCH ?? "main";
@@ -101,8 +101,34 @@ function readIgnoredPackages(root) {
 }
 
 /**
+ * True when a negated `files` entry is the last one matching `relativePath`, so the tarball
+ * leaves it out. A path no entry names is not exempt: build inputs such as `tsconfig.build.json`
+ * sit outside `files` yet shape what ships.
+ *
+ * @param {string[]} files
+ * @param {string} relativePath
+ * @returns {boolean}
+ */
+export function isExcludedByFilesNegation(files, relativePath) {
+  let excluded = false;
+  for (const entry of files) {
+    const negated = entry.startsWith("!");
+    const pattern = (negated ? entry.slice(1) : entry).replace(/^\.\//, "").replace(/\/$/, "");
+    if (/[?[\]{}]/.test(pattern)) {
+      throw new Error(
+        `unsupported "files" entry "${entry}" - extend isExcludedByFilesNegation() rather than guessing what it ships.`,
+      );
+    }
+    if (matchesGlob(relativePath, pattern) || matchesGlob(relativePath, `${pattern}/**`)) {
+      excluded = negated;
+    }
+  }
+  return excluded;
+}
+
+/**
  * @param {string} [root]
- * @returns {{ name: string, dir: string }[]}
+ * @returns {{ name: string, dir: string, files: string[] }[]}
  */
 export function findPublishablePackages(root = process.cwd()) {
   const globs = parseWorkspaceGlobs(readFileSync(join(root, "pnpm-workspace.yaml"), "utf8"));
@@ -114,7 +140,8 @@ export function findPublishablePackages(root = process.cwd()) {
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
     if (manifest.private === true) continue;
     if (typeof manifest.name !== "string" || ignored.has(manifest.name)) continue;
-    packages.push({ name: manifest.name, dir });
+    const files = Array.isArray(manifest.files) ? manifest.files : [];
+    packages.push({ name: manifest.name, dir, files });
   }
   return packages.sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -163,6 +190,7 @@ function packagesNeedingAChangeset(changes, packages) {
       if (isExemptPath(filePath)) continue;
       const owner = packages.find((pkg) => filePath.startsWith(`${pkg.dir}/`));
       if (owner === undefined) continue;
+      if (isExcludedByFilesNegation(owner.files, filePath.slice(owner.dir.length + 1))) continue;
       const files = needed.get(owner.name) ?? [];
       files.push(filePath);
       needed.set(owner.name, files);

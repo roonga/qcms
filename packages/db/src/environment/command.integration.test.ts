@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
@@ -16,6 +17,7 @@ import {
   updateAccessGroup,
 } from "../queries/grants.js";
 
+import { listAccessAudit } from "../queries/access-audit.js";
 import { WORKSPACE_REPORTING_ROLE_PREFIX } from "../schema/schemas.js";
 
 import {
@@ -25,7 +27,9 @@ import {
   maxEnvironmentNameLength,
   ownsControlSchema,
   refuseEnvironmentName,
+  updateEnvironment,
 } from "./command.js";
+import { schemaLessExecutor } from "./executor.js";
 import { environmentObjectNames } from "./sql.js";
 
 const COMMAND_TIMEOUT_MS = 30_000;
@@ -202,6 +206,133 @@ describe("creating an environment", { timeout: COMMAND_TIMEOUT_MS }, () => {
     expect(role.rows[0]?.rolcanlogin, "the role exists and can log in").toBe(true);
 
     expect(await dropEnvironment(testDb.db, "withrole")).toBeUndefined();
+  });
+});
+
+describe("updating an environment's settings", { timeout: COMMAND_TIMEOUT_MS }, () => {
+  async function settingRows(workspaceId = SEED_WORKSPACE_ID): Promise<readonly (string | null)[]> {
+    const { rows } = await listAccessAudit(testDb.db, workspaceId, {
+      kind: "setting",
+      actor: "system",
+    });
+    return rows.filter((row) => row.environment === "upd").map((row) => row.detail);
+  }
+
+  async function addWorkspace(id: string, archived: boolean): Promise<void> {
+    await testDb.client.query(
+      `insert into control.organization (id, name, slug, "archivedAt")
+         values ($1, $1, $1, ${archived ? "now()" : "null"})`,
+      [id],
+    );
+  }
+
+  it("changes only the settings it is given and audits each change", async () => {
+    await createEnvironment(testDb.db, {
+      name: "upd",
+      settings: { outboxPayloadTtlMs: 86_400_000 },
+    });
+
+    const result = await updateEnvironment(testDb.db, {
+      name: "upd",
+      settings: { deliverySnippetTtlMs: 0, outboxPayloadTtlMs: 3_600_000 },
+    });
+    expect(result.changed).toEqual([
+      { setting: "deliverySnippetTtlMs", from: null, to: 0 },
+      { setting: "outboxPayloadTtlMs", from: 86_400_000, to: 3_600_000 },
+    ]);
+    expect(result.workspaces).toBeGreaterThan(0);
+
+    const row = await testDb.client.query<{
+      challenge_provider: string | null;
+      delivery_snippet_ttl_ms: string | null;
+      outbox_payload_ttl_ms: string | null;
+    }>(
+      `select challenge_provider, delivery_snippet_ttl_ms, outbox_payload_ttl_ms
+         from control.environments where name = 'upd'`,
+    );
+    expect(row.rows[0]?.challenge_provider).toBeNull();
+    expect(Number(row.rows[0]?.delivery_snippet_ttl_ms)).toBe(0);
+    expect(Number(row.rows[0]?.outbox_payload_ttl_ms)).toBe(3_600_000);
+
+    expect(await settingRows()).toEqual([
+      "setting=environment.outboxPayloadTtlMs value=3600000",
+      "setting=environment.deliverySnippetTtlMs value=0",
+    ]);
+  });
+
+  it("writes no row for a value that does not change", async () => {
+    const before = (await settingRows()).length;
+    const result = await updateEnvironment(testDb.db, {
+      name: "upd",
+      settings: { outboxPayloadTtlMs: 3_600_000 },
+    });
+    expect(result.changed).toEqual([]);
+    expect(await settingRows()).toHaveLength(before);
+  });
+
+  it("writes one row to every active workspace and none to an archived one", async () => {
+    await addWorkspace("org_upd_active", false);
+    await addWorkspace("org_upd_archived", true);
+
+    await updateEnvironment(testDb.db, { name: "upd", settings: { challengeProvider: "none" } });
+    const row = 'setting=environment.challengeProvider value="none"';
+    expect((await settingRows())[0]).toBe(row);
+    expect(await settingRows("org_upd_active")).toEqual([row]);
+    expect(await settingRows("org_upd_archived")).toEqual([]);
+  });
+
+  it("puts a setting back to the installation-wide value, audited the same way", async () => {
+    const result = await updateEnvironment(testDb.db, {
+      name: "upd",
+      settings: { challengeProvider: null, deliverySnippetTtlMs: null },
+    });
+    expect(result.changed).toEqual([
+      { setting: "challengeProvider", from: "none", to: null },
+      { setting: "deliverySnippetTtlMs", from: 0, to: null },
+    ]);
+    const stored = await testDb.client.query<{
+      challenge_provider: string | null;
+      delivery_snippet_ttl_ms: string | null;
+    }>(
+      `select challenge_provider, delivery_snippet_ttl_ms
+         from control.environments where name = 'upd'`,
+    );
+    expect(stored.rows[0]).toEqual({ challenge_provider: null, delivery_snippet_ttl_ms: null });
+    expect((await settingRows()).slice(0, 2)).toEqual([
+      "setting=environment.deliverySnippetTtlMs value=default",
+      "setting=environment.challengeProvider value=default",
+    ]);
+
+    const again = await updateEnvironment(testDb.db, {
+      name: "upd",
+      settings: { challengeProvider: null },
+    });
+    expect(again.changed).toEqual([]);
+  });
+
+  it("runs through the command's own schema-less executor", async () => {
+    const pool = testDb.register(
+      new pg.Pool({ connectionString: testDb.connectionUri }),
+      "schema-less executor",
+    );
+    const result = await updateEnvironment(schemaLessExecutor(pool), {
+      name: "upd",
+      settings: { outboxPayloadTtlMs: 60_000 },
+    });
+    expect(result.changed).toEqual([
+      { setting: "outboxPayloadTtlMs", from: 3_600_000, to: 60_000 },
+    ]);
+    expect(result.workspaces).toBeGreaterThanOrEqual(2);
+    expect((await settingRows("org_upd_active"))[0]).toBe(
+      "setting=environment.outboxPayloadTtlMs value=60000",
+    );
+    expect(await dropEnvironment(testDb.db, "upd")).toBeUndefined();
+  });
+
+  it("refuses an environment that does not exist", async () => {
+    await expect(
+      updateEnvironment(testDb.db, { name: "nosuch", settings: { outboxPayloadTtlMs: 0 } }),
+    ).rejects.toThrow(/environment nosuch does not exist/);
   });
 });
 

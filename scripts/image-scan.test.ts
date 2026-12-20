@@ -14,6 +14,7 @@ import {
   EXIT_BLOCKED,
   EXIT_OK,
   MAX_CELL_LENGTH,
+  RECORDED_RISK_IDS,
   findings,
   main,
   mergeFindings,
@@ -278,6 +279,12 @@ describe("the two axes are decoupled", () => {
     expect(ACCEPTED_IDS).toContain("CVE-2026-5450");
     expect(isAccepted("CVE-2026-5450")).toBe(true);
     expect(isAccepted("CVE-2099-00001")).toBe(false);
+  });
+
+  it("accepts every recorded-risk id and keeps them out of the base watch's named trigger", () => {
+    expect(RECORDED_RISK_IDS.length).toBeGreaterThan(0);
+    for (const id of RECORDED_RISK_IDS) expect(isAccepted(id)).toBe(true);
+    for (const id of RECORDED_RISK_IDS) expect(ACCEPTED_IDS).not.toContain(id);
   });
 
   it("summarises the image and keeps every finding in the counts", () => {
@@ -580,6 +587,33 @@ describe("end to end, with a stub scanner", () => {
         match("CVE-2026-0001", "Critical", "npm", "brace-expansion", "5.0.7", {
           state: "fixed",
           versions: ["5.0.9"],
+        }),
+      ],
+    };
+    expect(
+      main(
+        [
+          "--attestations",
+          attestations(root),
+          "--report",
+          join(root, "report"),
+          "--scanner",
+          stubScanner(root, fixable),
+          "--quiet",
+        ],
+        {},
+      ),
+    ).toBe(EXIT_BLOCKED);
+  });
+
+  it("blocks a recorded-risk id that gains a published fix at the blocking floor", () => {
+    const root = scratch();
+    const fixable = {
+      ...REPORT,
+      matches: [
+        match(RECORDED_RISK_IDS[0] ?? "", "Critical", "deb", "libtasn1-6", "4.19.0-2", {
+          state: "fixed",
+          versions: ["4.19.0-3"],
         }),
       ],
     };

@@ -22,6 +22,8 @@ relative to its own `package.json` (`1.0.0-preview.7`). qcms pins `a2uiSpecVersi
 **package version** it validates against, not the exported constant (upstream issue to
 relay - unchanged since preview.6).
 
+**Format statement (Code Owner, 2026-12-19, issue #1411).** The stored compiled documents are in the `@a2ra/core` node format at the pinned package version, and `a2uiSpecVersion` stamps that version. No alignment with the A2UI 1.0 wire format is claimed. A later move to another shape is a new golden generation, never a rewrite of stored documents (ADR-18).
+
 ## Registry inventory (23 components, `1.0.0-preview.7`)
 
 Form controls: `text-field` (TextField) · **`text-area` (TextArea) - new in preview.7** ·

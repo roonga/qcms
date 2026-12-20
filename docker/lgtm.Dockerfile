@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1.20
 
 # The host daemon cannot resolve dev-container bind paths; copy provisioning files into the image.
 ARG QCMS_LGTM_IMAGE=grafana/otel-lgtm:latest

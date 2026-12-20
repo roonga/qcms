@@ -157,11 +157,7 @@ export async function listFormAgentActions(
     .select(actionColumns)
     .from(agentActions)
     .where(scope)
-    .orderBy(
-      desc(agentActions.confirmedAt),
-      desc(agentActions.proposalId),
-      desc(agentActions.stepIndex),
-    )
+    .orderBy(desc(agentActions.confirmedAt), desc(agentActions.seq))
     .limit(options.limit ?? 500);
   return rows.reverse();
 }

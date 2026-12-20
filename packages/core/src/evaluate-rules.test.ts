@@ -10,6 +10,7 @@ import {
   parseFormDefinition,
   parseQuestionDefinition,
   SEMANTICS_VERSION,
+  SUPPORTED_SEMANTICS_VERSIONS,
   type AnswerMap,
   type AnswerValue,
   type EvalError,
@@ -764,6 +765,29 @@ describe("totality - typed errors on malformed input", () => {
     if (!result.ok) {
       expect(result.error.code).toBe("UNSUPPORTED_SEMANTICS_VERSION");
     }
+  });
+
+  it("dispatches on the stamp, refusing every version it does not implement", () => {
+    const { form, resolve } = wellFormed();
+    for (const semanticsVersion of [0, 2, -1, 1.5, Number.NaN]) {
+      const result = evaluateRules(
+        { definition: form, questions: [], semanticsVersion, schemaVersion: 1 },
+        answersOf([]),
+        resolve,
+      );
+      expect(result.ok, String(semanticsVersion)).toBe(false);
+      if (!result.ok) {
+        expect(result.error.code).toBe("UNSUPPORTED_SEMANTICS_VERSION");
+        expect(result.error.message).toContain(
+          `supported: ${SUPPORTED_SEMANTICS_VERSIONS.join(", ")}`,
+        );
+      }
+    }
+  });
+
+  it("stamps the newest version it implements, and implements exactly version 1 today", () => {
+    expect(SUPPORTED_SEMANTICS_VERSIONS).toEqual([1]);
+    expect(SUPPORTED_SEMANTICS_VERSIONS.at(-1)).toBe(SEMANTICS_VERSION);
   });
 
   it("a version-1 snapshot evaluates identically to its bare definition", () => {
