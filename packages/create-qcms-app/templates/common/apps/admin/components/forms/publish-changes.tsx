@@ -155,7 +155,11 @@ export function PublishChanges({ read }: { readonly read: PublishChangesRead }) 
           </p>
           <ol className="flex flex-col gap-1 text-sm" data-testid="qcms-publish-assistant-steps">
             {unmarked.map((step, index) => (
-              <li key={`${step.kind}:${String(index)}`} data-kind={step.kind}>
+              <li
+                key={`${step.kind}:${String(index)}`}
+                className="flex min-h-5.5 items-center"
+                data-kind={step.kind}
+              >
                 {step.revision === null
                   ? stepLabel(step.kind)
                   : t("forms.publish.changes.atRevision", {
