@@ -19,8 +19,8 @@ top of the Theme controls.
 | `--qcms-color-background` | The page behind the form, and the inside of fields unless control-background is set. | colour, 6-digit hex | the four mode sections | Theme `background` | under text `color-text`, `color-text-muted`; under edges `color-border-strong`, `color-focus-ring`, `rail-marker-upcoming-color`, `focus-ring-color` |
 | `--qcms-color-background-muted` | The receipt panel, a disabled field, the row under the pointer in a list. | colour, 6-digit hex | the four mode sections | Theme `background-muted` | under text `color-text` |
 | `--qcms-color-surface` | The header band, the form card, the current row of the step list, a table's head row. | colour, 6-digit hex | the four mode sections | Theme `surface` | under text `color-text`, `color-text-muted`; under edges `color-border-strong`, `color-focus-ring`, `rail-marker-current-color`, `rail-marker-upcoming-color` |
-| `--qcms-color-text` | Main text: titles, labels, typed answers. | colour, 6-digit hex | the four mode sections | Theme `text` | text on `color-background`, `color-background-muted`, `color-surface`, `color-surface-hover`, `group-table-head-background`, `receipt-background` |
-| `--qcms-color-text-muted` | Quieter text: hints, placeholders, the progress line, the form name beside a brand name. | colour, 6-digit hex | the four mode sections | Theme `text-muted` | text on `color-background`, `color-surface`, `receipt-background` |
+| `--qcms-color-text` | Main text: titles, labels, typed answers. | colour, 6-digit hex | the four mode sections | Theme `text` | text on `color-background`, `color-background-muted`, `color-surface`, `color-surface-hover`, `card-background`, `group-card-background`, `header-background`, `group-table-head-background`, `receipt-background` |
+| `--qcms-color-text-muted` | Quieter text: hints, placeholders, the progress line, the form name beside a brand name. | colour, 6-digit hex | the four mode sections | Theme `text-muted` | text on `color-background`, `color-surface`, `card-background`, `group-card-background`, `header-background`, `receipt-background` |
 | `--qcms-color-border` | Thin edges: fields, table rows, and the card and header unless their own hooks are set. | colour, 6-digit hex | the four mode sections | Theme `border` | none |
 | `--qcms-color-border-strong` | Strong edges: the Back button, the markers of steps not reached, a table's head rule. | colour, 6-digit hex | the four mode sections | Theme `border-strong` | edge on `color-surface`, `color-background` |
 | `--qcms-color-primary` | The brand fill: Continue and Submit, a finished step's tick, a ticked box, the chosen day. | colour, 6-digit hex | the four mode sections | Theme `primary` | under text `color-primary-foreground` |
@@ -50,7 +50,7 @@ top of the Theme controls.
 
 | Hook | What it paints | Type and range | Sections | Default | Contrast |
 | --- | --- | --- | --- | --- | --- |
-| `--qcms-header-background` | The band across the top. | colour, 6-digit hex | the four mode sections | Theme `surface` | under text `header-brand-color`, `header-form-name-color`, `progress-text-color`; under edges `focus-ring-color` |
+| `--qcms-header-background` | The band across the top. | colour, 6-digit hex | the four mode sections | Theme `surface` | under text `header-brand-color`, `header-form-name-color`, `progress-text-color`, `color-text`, `color-text-muted`; under edges `focus-ring-color` |
 | `--qcms-header-edge-width` | The line under the header. | length, `0px` to `4px` | all modes, forced colours | `1px` | range |
 | `--qcms-header-edge-color` | The colour of the line under the header. | colour, 6-digit hex | the four mode sections | Theme `border` | none |
 | `--qcms-header-padding-block` | The space above and below the header's content. | length, `0.5rem` to `2rem` | all modes, from 40rem, from 64rem | `0.75rem` | range |
@@ -82,7 +82,7 @@ top of the Theme controls.
 
 | Hook | What it paints | Type and range | Sections | Default | Contrast |
 | --- | --- | --- | --- | --- | --- |
-| `--qcms-card-background` | The card the questions sit on. | colour, 6-digit hex | the four mode sections | Theme `surface` | under text `step-title-color`, `label-color`, `hint-color`, `required-mark-color`, `field-error-color`; under edges `focus-ring-color`, `button-secondary-edge-color`, `choice-selected-mark`, `error-summary-edge-color` |
+| `--qcms-card-background` | The card the questions sit on. | colour, 6-digit hex | the four mode sections | Theme `surface` | under text `step-title-color`, `label-color`, `hint-color`, `required-mark-color`, `field-error-color`, `color-text`, `color-text-muted`; under edges `focus-ring-color`, `button-secondary-edge-color`, `choice-selected-mark`, `error-summary-edge-color` |
 | `--qcms-card-edge-width` | The card's edge. | length, `0px` to `4px` | all modes, forced colours | `1px` | range |
 | `--qcms-card-edge-style` | A solid, dashed or dotted edge. | `solid`, `dashed`, `dotted` | all modes | `solid` | range |
 | `--qcms-card-edge-color` | The colour of the card's edge. | colour, 6-digit hex | the four mode sections | Theme `border` | none |
@@ -156,14 +156,14 @@ top of the Theme controls.
 | --- | --- | --- | --- | --- | --- |
 | `--qcms-error-summary-background` | The box that lists a step's errors. | colour, 6-digit hex | the four mode sections | Theme `danger-subtle` | under text `error-summary-text` |
 | `--qcms-error-summary-text` | The text and links in that box. | colour, 6-digit hex | the four mode sections | Theme `danger-fg` | text on `error-summary-background` |
-| `--qcms-error-summary-edge-color` | That box's edge. | colour, 6-digit hex | the four mode sections | Theme `danger` | edge on `card-background` |
+| `--qcms-error-summary-edge-color` | That box's edge. | colour, 6-digit hex | the four mode sections | Theme `danger` | edge on `card-background`, `group-card-background` |
 | `--qcms-field-error-color` | The message under a field in error, and that field's edge. | colour, 6-digit hex | the four mode sections | Theme `danger` | text on `card-background`, `group-card-background` |
 
 ## Repeating groups
 
 | Hook | What it paints | Type and range | Sections | Default | Contrast |
 | --- | --- | --- | --- | --- | --- |
-| `--qcms-group-card-background` | The card of one entry in a repeating group. | colour, 6-digit hex | the four mode sections | as `--qcms-card-background` | under text `step-title-color`, `label-color`, `hint-color`, `required-mark-color`, `field-error-color`; under edges `focus-ring-color`, `button-secondary-edge-color`, `choice-selected-mark` |
+| `--qcms-group-card-background` | The card of one entry in a repeating group. | colour, 6-digit hex | the four mode sections | as `--qcms-card-background` | under text `step-title-color`, `label-color`, `hint-color`, `required-mark-color`, `field-error-color`, `color-text`, `color-text-muted`; under edges `focus-ring-color`, `button-secondary-edge-color`, `choice-selected-mark`, `error-summary-edge-color` |
 | `--qcms-group-card-edge-color` | That card's edge. | colour, 6-digit hex | the four mode sections | Theme `border` | none |
 | `--qcms-group-table-head-background` | The head row of a table of entries. | colour, 6-digit hex | the four mode sections | Theme `surface` | under text `color-text` |
 | `--qcms-group-row-divider-color` | The line between a table's rows. | colour, 6-digit hex | the four mode sections | Theme `border` | none |

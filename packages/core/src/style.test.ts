@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CONTRAST_PAIRS, checkPalettes, PALETTE_KINDS } from "./appearance.js";
+import { CONTRAST_PAIRS, checkPalettes, contrastRatio, PALETTE_KINDS } from "./appearance.js";
 import {
   canonicalStyleData,
   checkStyleContrast,
@@ -124,6 +124,21 @@ describe("value validators", () => {
     "\\31 px",
     "1px\u0000",
     "",
+    "1px/* x */",
+    "/**/1px",
+    '"#ffffff"',
+    "'1px'",
+    "1\npx",
+    "#fff\nfff",
+    "1px\n}",
+    "</style>",
+    "1px</style><script>",
+    "@import url(x)",
+    "@import",
+    "\u0661px",
+    "\uff11px",
+    "#\uff46fffff",
+    "\u0663\u0660\u0660",
   ])("refuses the hostile value %j for every type", (raw) => {
     for (const hook of [
       "color-primary",
@@ -282,6 +297,130 @@ describe("the style contrast check", () => {
     }
   });
 
+  it("passes every shipped theme on every style pair in every mode", () => {
+    for (const { label, appearance } of shippedAppearances()) {
+      for (const mode of PALETTE_KINDS) {
+        const resolve = styleColorResolver(
+          appearance.palettes[mode],
+          {},
+          appearance.brandName !== undefined,
+        );
+        for (const pair of STYLE_CONTRAST_PAIRS) {
+          const ratio = contrastRatio(resolve(pair.foreground), resolve(pair.background));
+          expect(
+            ratio,
+            `${label} ${mode} ${pair.foreground} on ${pair.background}`,
+          ).toBeGreaterThanOrEqual(styleRequiredRatio(mode, pair.kind));
+        }
+      }
+    }
+  });
+
+  it("holds the palette's text to every background it sits on without a hook", () => {
+    const keys = new Set(
+      STYLE_CONTRAST_PAIRS.map((pair) => `${pair.foreground} ${pair.background}`),
+    );
+    for (const background of ["card-background", "group-card-background", "header-background"]) {
+      expect(keys, background).toContain(`color-text ${background}`);
+      expect(keys, background).toContain(`color-text-muted ${background}`);
+    }
+    for (const edge of [
+      "focus-ring-color",
+      "button-secondary-edge-color",
+      "choice-selected-mark",
+      "error-summary-edge-color",
+    ]) {
+      expect(keys).toContain(`${edge} card-background`);
+      expect(keys).toContain(`${edge} group-card-background`);
+    }
+  });
+
+  it("refuses a dark card in a light section even when every part hook on it is adjusted", () => {
+    const light = "#f5f5f5";
+    const result = checkStyleDeclarations(
+      [
+        declare("light", "card-background", "#1a1a1a"),
+        ...[
+          "step-title-color",
+          "label-color",
+          "hint-color",
+          "required-mark-color",
+          "field-error-color",
+          "focus-ring-color",
+          "button-secondary-edge-color",
+          "choice-selected-mark",
+          "error-summary-edge-color",
+          "button-secondary-text",
+        ].map((name) => declare("light", name, light)),
+      ],
+      SLATE,
+    );
+    expect(result.data).toBeNull();
+    const failing = result.findings
+      .filter((finding) => finding.code === "CONTRAST_TOO_LOW")
+      .map((finding) => `${finding.hook} on ${finding.against}`);
+    expect(failing).toContain("color-text on card-background");
+    expect(failing).toContain("color-text-muted on card-background");
+    expect(failing).toContain("color-text on group-card-background");
+  });
+
+  it("refuses a dark header under the palette's text", () => {
+    const failing = checkStyleDeclarations(
+      [
+        declare("light", "header-background", "#1a1a1a"),
+        ...["header-brand-color", "header-form-name-color", "progress-text-color"].map((name) =>
+          declare("light", name, "#f5f5f5"),
+        ),
+      ],
+      SLATE,
+    ).findings.map((finding) => `${finding.hook} on ${finding.against}`);
+    expect(failing).toContain("color-text on header-background");
+    expect(failing).toContain("color-text-muted on header-background");
+  });
+
+  it("measures stored data that only passed the schema without throwing", () => {
+    const data: StyleData = {
+      templateVersion: 1,
+      sections: {
+        light: { "card-radius": "4px", "label-color": "red", nowhere: "#000000" },
+        base: { "label-color": "#000000" },
+      },
+    };
+    expect(() => checkStyleContrast(data, SLATE)).not.toThrow();
+    expect(checkStyleContrast(data, SLATE)).toEqual([]);
+  });
+
+  it("compares a palette stored in capitals as the lowercase value it is", () => {
+    const upper = appearanceOf(SHIPPED_ACCENTS[1]);
+    const palettes = Object.fromEntries(
+      PALETTE_KINDS.map((mode) => [
+        mode,
+        Object.fromEntries(
+          Object.entries(upper.palettes[mode]).map(([token, value]) => [
+            token,
+            value.toUpperCase(),
+          ]),
+        ),
+      ]),
+    ) as unknown as typeof upper.palettes;
+    const shouting = { ...upper, palettes };
+    const echoed: StyleData = {
+      templateVersion: 1,
+      sections: Object.fromEntries(
+        PALETTE_KINDS.map((mode) => [
+          mode,
+          Object.fromEntries(
+            STYLE_CONTRAST_PAIRS.flatMap((pair) => [pair.foreground, pair.background]).map(
+              (name) => [name, styleColorResolver(palettes[mode], {}, false)(name)],
+            ),
+          ),
+        ]),
+      ),
+    };
+    expect(JSON.stringify(echoed)).not.toMatch(/#[0-9a-f]*[A-F]/u);
+    expect(checkStyleContrast(echoed, shouting)).toEqual([]);
+  });
+
   it("measures nothing for a file that moves no colour, in any shipped theme", () => {
     for (const { label, appearance } of shippedAppearances()) {
       const resolved: StyleData = {
@@ -412,6 +551,11 @@ describe("stored style data", () => {
       false,
     );
     expect(parseStyleData({ templateVersion: 0, sections: {} }).ok).toBe(false);
+    for (const value of ["4px;}</style><script>", "#FFFFFF", "1px 2px", "", "x".repeat(65)]) {
+      expect(parseStyleData({ ...data, sections: { base: { "card-radius": value } } }).ok).toBe(
+        false,
+      );
+    }
   });
 
   it("serializes in registry order whatever order it was built in", () => {
@@ -419,12 +563,12 @@ describe("stored style data", () => {
       templateVersion: 1,
       sections: {
         light: { "color-text": "#111111", "color-background": "#ffffff" },
-        base: { zzz: "1px", "card-radius": "4px", "column-width": "40rem" },
+        base: { zzz: "1px", "card-radius": "4px", "column-width": "40rem", Zed: "1px", zz: "1px" },
         dark: {},
       },
     };
     expect(serializeStyleData(shuffled)).toBe(
-      '{"templateVersion":1,"sections":{"base":{"column-width":"40rem","card-radius":"4px","zzz":"1px"},"light":{"color-background":"#ffffff","color-text":"#111111"}}}',
+      '{"templateVersion":1,"sections":{"base":{"column-width":"40rem","card-radius":"4px","Zed":"1px","zz":"1px","zzz":"1px"},"light":{"color-background":"#ffffff","color-text":"#111111"}}}',
     );
     expect(canonicalStyleData(canonicalStyleData(shuffled))).toEqual(canonicalStyleData(shuffled));
   });

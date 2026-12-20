@@ -64,6 +64,15 @@
         "$TURBO_ROOT$/scripts/agent-review/eval-status.mjs"
       ]
     },
+    // The style test compares the docs site's generated hook reference, outside the package.
+    // Hash it as well as the package defaults to prevent stale green results after a hand edit.
+    "@roonga/qcms-core#test": {
+      "dependsOn": ["build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/site/src/content/docs/reference/style-template.mdx"
+      ]
+    },
     // This test scans its importers, which dependency edges cannot reach.
     // Hash the scanned source trees as well as the package defaults to prevent stale green results.
     "@roonga/qcms-observability#test": {

@@ -618,7 +618,10 @@ The parser, the store, the routes, the readers in the portal and the preview, an
 - **`TEMPLATE_VERSION`** is 1. It is written in the file's header comment and stored with the data. An older version is accepted and a newer one refused.
 - **Decision 31:** adding a hook is free; a rename keeps the old name as an alias (`replacedBy`) that the check and the generator honour; narrowing a range or removing a hook needs a new template version after a deprecating release (`deprecatedIn`, `removedIn`).
   `packages/core/src/__snapshots__/style-hooks.json` pins every name, type, range and section.
-  A test reads that snapshot before any test runs and fails when a hook is removed, retyped, narrowed or loses a section within the same template version, so an updated snapshot cannot hide the break.
+  A core test reads the snapshot as it stands at the merge base with the default branch, and fails when a hook is removed, retyped, narrowed (a range, a keyword list, or a number made whole) or loses a section within the same template version.
+  Deprecation does not excuse the break: it announces one that waits for a new template version, and a renamed hook is held through the hook it now names.
+  The baseline comes from git history, so a branch that rewrites the snapshot is still held to the contract it started from; CI checks out full history.
+  Without that history (no git, or a clone that lacks the default branch) the test falls back to the working tree's snapshot, which catches a break only while `-u` rewrites it; there the reviewed diff of `style-hooks.json` is the control.
 - **Shadows** are four presets, `none`, `small`, `medium` and `large`, not a free shadow, because a free shadow carries a colour no pair measures (Code Owner, 2026-12-20).
   **Easing** `standard` is today's curve. The generator writes the CSS for both.
 - One range differs from the approved table: `--qcms-button-padding-inline` starts at 0.7rem, not 0.75rem, because the Compact density gives buttons 0.7rem and an export of a Compact form must read back.
@@ -633,7 +636,8 @@ The parser, the store, the routes, the readers in the portal and the preview, an
 - **Contrast:** the file's colours are laid over the form's Theme palette, mode by mode.
   The kernel's 23 `CONTRAST_PAIRS` run on the result, unchanged, so no stored appearance changes verdict.
   `STYLE_CONTRAST_PAIRS` adds the pairs of the part hooks (header text on the header, labels and hints on the card and a group's card, a field's text on its background, the buttons' labels on their fills, edges and marks at 3:1) beside the kernel's list, never in it.
-  A pair is measured in a mode only where the file moves one of its two colours away from the Theme's value there, so "download the current look and upload it unchanged" always passes and a colour the author changes is always held to its pairs.
+  The palette's own text, `color-text` and `color-text-muted`, is also held to both cards and the header, because vendored option text and the Appearance control read the palette there and take no hook.
+  A pair is measured in a mode only where the file moves one of its two colours away from the Theme's value there (both compared in lowercase, so a palette stored in capitals does not count as moved), so "download the current look and upload it unchanged" always passes and a colour the author changes is always held to its pairs.
   Text is held to 4.5:1 and 7:1 in both high-contrast sections; edges and marks to 3:1. A pair within 0.3 of its minimum is a warning.
 - **Left unmeasured, as the kernel has it:** a field's thin edge (`border`) and decorative edges (Code Owner, 2026-12-20).
 - **Floors are ranges:** label 1rem, hint 0.875rem, letter spacing 0.12em (kept as a floor, Code Owner, 2026-12-20), control height 24px, focus ring 2px, motion at most 300ms, column at most 72rem.
@@ -647,12 +651,16 @@ It writes only `--qcms-*` declarations:
 - **`preview`:** the same under `.qcms-builder-device [data-qcms-theme-scope]`, with `@container qcms-respondent (min-width: ...)` for the breakpoints, the queries the preview already mirrors the portal's breakpoints with.
 - **Both:** `@media (forced-colors: active)` for the forced-colours section, and the motion hooks inside `@media (prefers-reduced-motion: no-preference)`.
 
-`matchesStyleOutputGrammar(css, target)` is the written grammar: blocks under the target's own selectors, at most one known at-rule deep, two-space indents, one declaration per line, and a value that is a lowercase 6-digit hex colour, a number with `px`, `rem`, `em` or `ms`, a keyword, or one of the keyword outputs QCMS itself writes.
-Every generated sheet is tested against it for both targets, over every hook and over random valid data.
+`matchesStyleOutputGrammar(css, target)` is the written grammar: blocks under the target's own selectors, at most one known at-rule deep, two-space indents, one declaration per line, and each value in the form its own hook's type writes it (canonical and in range, or the keyword output QCMS writes for it), so a value of the wrong type for its hook fails.
+Every generated sheet is tested against it for both targets, over every hook, over random valid data and over arbitrary stored strings.
+
+Stored data passes through `servableStyleData` before it is measured, served or exported: an entry the current registry does not honour, in that section, at a valid value, is dropped.
+`StyleData` itself accepts only the characters a canonical value holds (`#`, `a` to `z`, digits, `.` and `-`), at most 64 of them.
 
 ### The exporter
 
 - `exportStyleTemplate(appearance, data?)` writes the template with every hook in every section it allows, at the value the form shows: the style sheet's own, else what the appearance resolves it to.
+  A stored value the registry does not honour is not written; the hook shows what the appearance resolves it to instead.
   The Theme controls that are not CSS (progress, the logo, the brand name) are written in a comment and never read back; author text in that comment cannot close it.
 - `blankStyleTemplate(appearance)` writes the same file with every declaration commented out, so an unchanged upload sets nothing.
 - The output is deterministic: the same appearance, data and registry give the same bytes.

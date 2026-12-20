@@ -1,6 +1,7 @@
 import type { Appearance, PaletteKind } from "./appearance.js";
 import {
-  canonicalStyleData,
+  servableStyleData,
+  servableStyleEntry,
   styleColorResolver,
   styleDefaultValue,
   type StyleData,
@@ -68,24 +69,8 @@ function isMotion(entry: StyleHook): boolean {
   return entry.group === "Motion";
 }
 
-/** The value the browser is given: a keyword's listed output, else the canonical value itself. */
 function outputOf(entry: StyleHook, canonical: string): string {
   return entry.type.kind === "keyword" ? (entry.type.output?.[canonical] ?? canonical) : canonical;
-}
-
-/** A stored entry the current registry still honours, under its current name, or undefined. */
-function servable(
-  section: StyleSection,
-  name: string,
-  raw: string,
-): { readonly entry: StyleHook; readonly line: string } | undefined {
-  const named = styleHookByName(name);
-  if (named === undefined || !isLiveStyleHook(named)) return undefined;
-  const entry = named.replacedBy === undefined ? named : styleHookByName(named.replacedBy);
-  if (entry === undefined || !entry.sections.includes(section)) return undefined;
-  const result = validateStyleValue(entry.type, raw);
-  if (!result.ok) return undefined;
-  return { entry, line: `${STYLE_HOOK_PREFIX}${entry.name}: ${outputOf(entry, result.value)};` };
 }
 
 function sectionWrapper(target: TargetSyntax, section: StyleSection): Omit<Block, "lines"> {
@@ -123,17 +108,16 @@ function renderBlock(block: Block): string {
  */
 export function generateStyleCss(data: StyleData, target: StyleTarget): string {
   const syntax = TARGETS[target];
-  const canonical = canonicalStyleData(data);
+  const servable = servableStyleData(data);
   const blocks: Block[] = [];
   const motion: string[] = [];
   for (const section of STYLE_SECTIONS) {
     const lines: string[] = [];
-    const written = new Set<string>();
-    for (const [name, raw] of Object.entries(canonical.sections[section] ?? {})) {
-      const served = servable(section, name, raw);
-      if (served === undefined || written.has(served.entry.name)) continue;
-      written.add(served.entry.name);
-      (isMotion(served.entry) ? motion : lines).push(`  ${served.line}`);
+    for (const [name, value] of Object.entries(servable.sections[section] ?? {})) {
+      const served = servableStyleEntry(section, name, value);
+      if (served === undefined) continue;
+      const line = `  ${STYLE_HOOK_PREFIX}${served.entry.name}: ${outputOf(served.entry, served.value)};`;
+      (isMotion(served.entry) ? motion : lines).push(line);
     }
     if (lines.length > 0) blocks.push({ ...sectionWrapper(syntax, section), lines });
   }
@@ -142,16 +126,16 @@ export function generateStyleCss(data: StyleData, target: StyleTarget): string {
   return blocks.map(renderBlock).join("\n");
 }
 
-const OUTPUT_VALUES = [
-  /^#[0-9a-f]{6}$/u,
-  /^\d+(?:\.\d+)?(?:px|rem|em|ms)?$/u,
-  /^[a-z]+(?:-[a-z]+)*$/u,
-];
-const KEYWORD_OUTPUTS = new Set(
-  STYLE_HOOKS.flatMap((entry) =>
-    entry.type.kind === "keyword" ? Object.values(entry.type.output ?? {}) : [],
-  ),
-);
+/** A value is written only as its hook's own type writes it: canonical, or a keyword's output. */
+function isOutputOf(entry: StyleHook, output: string): boolean {
+  if (entry.type.kind === "keyword") {
+    const { output: written } = entry.type;
+    return entry.type.values.some((keyword) => (written?.[keyword] ?? keyword) === output);
+  }
+  const result = validateStyleValue(entry.type, output);
+  return result.ok && result.value === output;
+}
+
 const DECLARATION = /^ {2,4}--qcms-([a-z0-9-]+): (.+);$/u;
 
 function declarationMatches(line: string): boolean {
@@ -160,16 +144,13 @@ function declarationMatches(line: string): boolean {
   const output = match?.[2];
   if (name === undefined || output === undefined) return false;
   const entry = styleHookByName(name);
-  return (
-    entry !== undefined &&
-    (OUTPUT_VALUES.some((pattern) => pattern.test(output)) || KEYWORD_OUTPUTS.has(output))
-  );
+  return entry !== undefined && isLiveStyleHook(entry) && isOutputOf(entry, output);
 }
 
 /**
  * The written output grammar: blocks of `--qcms-*` declarations under the target's own selectors,
- * at most one known at-rule deep, with hex colours, numbers with listed units, keywords, or a
- * QCMS-written keyword output as values. Nothing else is accepted.
+ * at most one known at-rule deep, each value in the form its hook's own type writes it. Nothing
+ * else is accepted.
  */
 export function matchesStyleOutputGrammar(css: string, target: StyleTarget): boolean {
   const syntax = TARGETS[target];
@@ -299,8 +280,9 @@ export function exportStyleTemplate(
   data?: StyleData,
   options: StyleTemplateOptions = {},
 ): string {
+  const servable = data === undefined ? undefined : servableStyleData(data);
   const sections = STYLE_SECTIONS.map((section) =>
-    templateSection(section, data, appearance, options.blank ?? false),
+    templateSection(section, servable, appearance, options.blank ?? false),
   );
   return [[styleTemplateHeader(), ...controlsComment(appearance)].join("\n"), ...sections].join(
     "\n\n",

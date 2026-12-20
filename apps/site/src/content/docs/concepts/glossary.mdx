@@ -558,8 +558,10 @@ with Continue and Back, and the step list down the side shows which are done and
 
 A form's own look written as a file, on top of its [theme](#theme): colours for each
 [mode](#mode), spacing, type sizes, edges, corners, shadows and motion. QCMS keeps the values the
-file sets, not the file, and checks every one of them before it is used, so a style sheet cannot
-hide anything, make text unreadable or go below a size a respondent needs.
+file sets, not the file, and checks every one of them before it is used: each value must fall in
+its hook's range, which holds sizes and spacing at or above their accessibility floors, and each
+colour the file changes is measured against the colours it is shown with, at the same contrast
+minimums as a theme.
 
 ## Style template
 

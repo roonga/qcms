@@ -36,7 +36,9 @@ export const STYLE_LIMITS = {
 export const STYLE_CONTRAST_MARGIN = 0.3;
 
 const HOOK_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
-const SectionValues = z.record(z.string().max(64).regex(HOOK_NAME), z.string().max(64));
+/** The characters a canonical value can hold: a hex colour, a number with its unit, a keyword. */
+const STORED_VALUE = /^[#a-z0-9.-]{1,64}$/u;
+const SectionValues = z.record(z.string().max(64).regex(HOOK_NAME), z.string().regex(STORED_VALUE));
 
 /** A style sheet as QCMS stores it: canonical values by section and hook name. */
 export const StyleData = z.strictObject({
@@ -301,17 +303,59 @@ function orderOf(name: string): number {
   return HOOK_ORDER.get(name) ?? Number.MAX_SAFE_INTEGER;
 }
 
+function codeUnitOrder(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 /** The data with sections and hooks in registry order and empty sections left out. */
 export function canonicalStyleData(data: StyleData): StyleData {
   const sections: Partial<Record<StyleSection, Record<string, string>>> = {};
   for (const section of STYLE_SECTIONS) {
     const values = data.sections[section];
     if (values === undefined) continue;
-    const names = Object.keys(values).sort((a, b) => orderOf(a) - orderOf(b) || a.localeCompare(b));
+    const names = Object.keys(values).sort(
+      (a, b) => orderOf(a) - orderOf(b) || codeUnitOrder(a, b),
+    );
     if (names.length === 0) continue;
     sections[section] = Object.fromEntries(names.map((name) => [name, values[name] ?? ""]));
   }
   return { templateVersion: data.templateVersion, sections };
+}
+
+/** A stored entry under the live hook that honours it, with its canonical value, or undefined. */
+export function servableStyleEntry(
+  section: StyleSection,
+  name: string,
+  raw: string,
+): { readonly entry: StyleHook; readonly value: string } | undefined {
+  const named = styleHookByName(name);
+  if (named === undefined || !isLiveStyleHook(named)) return undefined;
+  const entry = named.replacedBy === undefined ? named : styleHookByName(named.replacedBy);
+  if (entry === undefined || !isLiveStyleHook(entry) || !entry.sections.includes(section)) {
+    return undefined;
+  }
+  const result = validateStyleValue(entry.type, raw);
+  return result.ok ? { entry, value: result.value } : undefined;
+}
+
+/**
+ * The entries the current registry still honours, renamed and canonical, the first of a hook in a
+ * section kept. Stored data passes through it before anything is measured, served or exported.
+ */
+export function servableStyleData(data: StyleData): StyleData {
+  const sections: Partial<Record<StyleSection, Record<string, string>>> = {};
+  for (const section of STYLE_SECTIONS) {
+    const values: Record<string, string> = {};
+    for (const [name, raw] of Object.entries(canonicalStyleData(data).sections[section] ?? {})) {
+      const served = servableStyleEntry(section, name, raw);
+      if (served !== undefined && values[served.entry.name] === undefined) {
+        values[served.entry.name] = served.value;
+      }
+    }
+    sections[section] = values;
+  }
+  return canonicalStyleData({ templateVersion: data.templateVersion, sections });
 }
 
 /** The canonical JSON a style sheet is stored and keyed as. */
@@ -420,7 +464,15 @@ const CARD_TEXT = [
   "required-mark-color",
   "field-error-color",
 ];
-const CARD_EDGES = ["focus-ring-color", "button-secondary-edge-color", "choice-selected-mark"];
+const CARD_EDGES = [
+  "focus-ring-color",
+  "button-secondary-edge-color",
+  "choice-selected-mark",
+  "error-summary-edge-color",
+];
+const CARD_BACKGROUNDS = ["card-background", "group-card-background"];
+/** Vendored option text and the Appearance control read the palette and take no hook. */
+const PALETTE_TEXT = ["color-text", "color-text-muted"];
 
 /**
  * The pairs the part hooks add, by hook name, measured beside the kernel's `CONTRAST_PAIRS` and
@@ -433,7 +485,8 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
     ["header-background"],
   ),
   ...pairs("text", ["rail-marker-done-text"], ["rail-marker-done-background"]),
-  ...pairs("text", CARD_TEXT, ["card-background", "group-card-background"]),
+  ...pairs("text", [...CARD_TEXT, ...PALETTE_TEXT], CARD_BACKGROUNDS),
+  ...pairs("text", PALETTE_TEXT, ["header-background"]),
   ...pairs("text", ["control-text", "control-placeholder"], ["control-background"]),
   ...pairs("text", ["color-primary-foreground"], ["choice-selected-fill"]),
   ...pairs(
@@ -460,9 +513,8 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
     ["focus-ring-color"],
     ["color-background", "header-background", "control-background"],
   ),
-  ...pairs("non-text", CARD_EDGES, ["card-background", "group-card-background"]),
+  ...pairs("non-text", CARD_EDGES, CARD_BACKGROUNDS),
   ...pairs("non-text", ["choice-selected-mark"], ["control-background"]),
-  ...pairs("non-text", ["error-summary-edge-color"], ["card-background"]),
 ];
 
 function isHighContrast(mode: PaletteKind): boolean {
@@ -496,7 +548,7 @@ export function styleColorResolver(
     throw new TypeError(`${name} is not a colour hook`);
   };
   const resolveToken = (name: AppearanceColorToken): string =>
-    values[`color-${name}`] ?? palette[name];
+    values[`color-${name}`] ?? palette[name].toLowerCase();
   return resolve;
 }
 
@@ -543,7 +595,8 @@ function tokenResolver(
   palette: AppearancePalette,
   values: Readonly<Record<string, string>>,
 ): Resolve {
-  return (name) => values[name] ?? palette[name.slice("color-".length) as AppearanceColorToken];
+  return (name) =>
+    values[name] ?? palette[name.slice("color-".length) as AppearanceColorToken].toLowerCase();
 }
 
 /**
@@ -552,9 +605,10 @@ function tokenResolver(
  */
 export function checkStyleContrast(data: StyleData, appearance: Appearance): StyleFinding[] {
   const hasBrand = appearance.brandName !== undefined;
+  const servable = servableStyleData(data);
   return PALETTE_KINDS.flatMap((mode) => {
     const palette = appearance.palettes[mode];
-    const values = data.sections[mode] ?? {};
+    const values = servable.sections[mode] ?? {};
     const measure = (
       list: readonly StyleContrastPair[],
       styled: Resolve,

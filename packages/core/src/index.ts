@@ -352,6 +352,8 @@ export {
   type StyleCheckOptions,
   canonicalStyleData,
   serializeStyleData,
+  servableStyleEntry,
+  servableStyleData,
   checkStyleDeclarations,
   styleDeclarationsOf,
   checkStyleData,

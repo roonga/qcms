@@ -1,7 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { checkStyleDeclarations, type StyleData } from "./style.js";
+import { PALETTE_KINDS } from "./appearance.js";
+import { checkStyleDeclarations, type StyleData, validateStyleValue } from "./style.js";
 import {
   blankStyleTemplate,
   exportStyleTemplate,
@@ -11,7 +12,13 @@ import {
   STYLE_TARGETS,
   styleTemplateHeader,
 } from "./style-css.js";
-import { STYLE_HOOKS, type StyleHook, type StyleSection } from "./style-hooks.js";
+import {
+  STYLE_HOOKS,
+  STYLE_SECTIONS,
+  type StyleHook,
+  type StyleSection,
+  styleHookByName,
+} from "./style-hooks.js";
 import { renderStyleHookReference } from "./style-reference.js";
 import {
   appearanceOf,
@@ -71,6 +78,46 @@ function arbitraryValue(entry: StyleHook): fc.Arbitrary<string> {
   }
 }
 
+const HOSTILE_VALUES = [
+  "1px/* x */",
+  '"#ffffff"',
+  "'1px'",
+  "1\npx",
+  "#fff\nfff",
+  "4px;}</style><script>alert(1)</script>",
+  "</style>",
+  "@import url(x)",
+  "#000000;}\n:root{color:red",
+  "\u0661px",
+  "\uff11px",
+  "var(--x)",
+  "1px !important",
+];
+
+/** Stored data as only the type system shapes it: any section, any name, any string. */
+const arbitraryStored: fc.Arbitrary<StyleData> = fc
+  .array(
+    fc.tuple(
+      fc.constantFrom(...STYLE_SECTIONS),
+      fc.oneof(fc.constantFrom(...STYLE_HOOKS.map((entry) => entry.name)), fc.string()),
+      fc.oneof(
+        fc.string({ unit: "binary" }),
+        fc.constantFrom(...HOSTILE_VALUES),
+        fc.constantFrom("4px", "#123456", "1.5", "small", "0", "#ABCDEF"),
+      ),
+    ),
+    { maxLength: 40 },
+  )
+  .map((entries) => {
+    const sections: Partial<Record<StyleSection, Record<string, string>>> = {};
+    for (const [section, name, value] of entries) {
+      sections[section] = { ...sections[section], [name]: value };
+    }
+    return data(sections);
+  });
+
+const DECLARATION_LINE = /^ {2,4}--qcms-([a-z0-9-]+): ([^\n]*);$/u;
+
 const arbitraryData: fc.Arbitrary<StyleData> = fc
   .array(
     fc
@@ -123,6 +170,27 @@ describe("generateStyleCss", () => {
         for (const line of css.split("\n")) {
           if (line.includes(":") && line.endsWith(";")) expect(line.trim()).toMatch(/^--qcms-/u);
         }
+      }),
+    );
+  });
+
+  it("writes nothing for a hostile stored value, in any hook, section or target", () => {
+    for (const target of STYLE_TARGETS) {
+      for (const entry of STYLE_HOOKS) {
+        for (const value of HOSTILE_VALUES) {
+          const section = entry.sections[0] ?? "base";
+          expect(generateStyleCss(data({ [section]: { [entry.name]: value } }), target)).toBe("");
+        }
+      }
+    }
+  });
+
+  it("keeps the grammar for arbitrary stored strings, for both targets", () => {
+    fc.assert(
+      fc.property(arbitraryStored, fc.constantFrom(...STYLE_TARGETS), (style, target) => {
+        const css = generateStyleCss(style, target);
+        expect(matchesStyleOutputGrammar(css, target)).toBe(true);
+        expect(css).not.toMatch(/<|@import|\/\*|!important|"|'/u);
       }),
     );
   });
@@ -219,6 +287,14 @@ describe("the output grammar", () => {
     ":root {\n  --qcms-card-radius: 1px;\n}\n}\n",
     ":root {\n\n}\n",
     "--qcms-card-radius: 1px;\n",
+    ":root {\n  --qcms-card-radius: #123456;\n}\n",
+    ":root {\n  --qcms-color-text: 4px;\n}\n",
+    ":root {\n  --qcms-card-radius: 4rem;\n}\n",
+    ":root {\n  --qcms-card-radius: 04px;\n}\n",
+    ":root {\n  --qcms-card-radius: 400px;\n}\n",
+    ":root {\n  --qcms-card-shadow: small;\n}\n",
+    ":root {\n  --qcms-label-weight: 450.5;\n}\n",
+    ":root {\n  --qcms-motion-easing: ease-in-out;\n}\n",
   ])("refuses %j", (css) => {
     expect(matchesStyleOutputGrammar(css, "portal")).toBe(false);
   });
@@ -248,6 +324,60 @@ describe("the exporter", () => {
     expect(template).toContain(".qcms-form.dark.high-contrast {");
     expect(template).toContain("@media (forced-colors: active) {\n  .qcms-form {");
     expect(new TextEncoder().encode(template).length).toBeLessThan(65_536);
+  });
+
+  it("writes a stored value it cannot honour as the value the form shows instead", () => {
+    const style = data({
+      base: { "card-radius": "4px;}</style><script>alert(1)</script>" },
+      light: { "card-background": "#000000;}\n:root{color:red", "color-text": "#111111" },
+    });
+    const template = exportStyleTemplate(SLATE, style);
+    expect(template).not.toMatch(/<|:root|alert/u);
+    expect(template).toBe(exportStyleTemplate(SLATE, data({ light: { "color-text": "#111111" } })));
+    const declarations = readTemplate(template);
+    expect(
+      declarations.find(
+        (entry) => entry.section === "base" && entry.property === "--qcms-card-radius",
+      )?.value,
+    ).toBe("10px");
+  });
+
+  it("writes only honoured, canonical values for arbitrary stored strings", () => {
+    const plain = exportStyleTemplate(SLATE).split("\n");
+    fc.assert(
+      fc.property(arbitraryStored, (style) => {
+        const lines = exportStyleTemplate(SLATE, style).split("\n");
+        expect(lines).toHaveLength(plain.length);
+        lines.forEach((line, index) => {
+          const before = plain[index] ?? "";
+          if (line === before) return;
+          const match = DECLARATION_LINE.exec(line);
+          expect(match, line).not.toBeNull();
+          expect(DECLARATION_LINE.exec(before)?.[1]).toBe(match?.[1]);
+          const entry = styleHookByName(match?.[1] ?? "");
+          const value = match?.[2] ?? "";
+          expect(entry && validateStyleValue(entry.type, value)).toEqual({ ok: true, value });
+        });
+      }),
+    );
+  });
+
+  it("round-trips a palette stored in capitals: no finding, and the same bytes again", () => {
+    const base = appearanceOf(SHIPPED_ACCENTS[3], { brandName: "Northwind" });
+    const palettes = Object.fromEntries(
+      PALETTE_KINDS.map((mode) => [
+        mode,
+        Object.fromEntries(
+          Object.entries(base.palettes[mode]).map(([token, value]) => [token, value.toUpperCase()]),
+        ),
+      ]),
+    ) as unknown as typeof base.palettes;
+    const shouting = { ...base, palettes };
+    const first = exportStyleTemplate(shouting);
+    const read = checkStyleDeclarations(readTemplate(first), shouting);
+    expect(read.findings).toEqual([]);
+    const second = exportStyleTemplate(shouting, read.data ?? data({}));
+    expect(second).toBe(first);
   });
 
   it("writes a style sheet's own values over what the appearance gives", () => {

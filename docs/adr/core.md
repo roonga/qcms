@@ -735,7 +735,9 @@ Two halves of the shared workspace's asymmetry were not equally reachable, and t
 
 **Note - the style template names no class and no vendored part (Code Owner, 2026-12-20, issue #1574).**
 An author's style sheet (ADR-30's amendment of 2026-12-20) sets only `--qcms-*` hooks from the kernel's registry; it never names a selector, a class or a react-aria attribute.
-The hooks are read by QCMS-owned rules in `packages/ui/src/theme-components.css` and the apps, with today's value as the fallback, so no vendored file changes and `pnpm check:a2ra-fidelity` holds.
+The hooks are to be read by QCMS-owned rules in `packages/ui/src/theme-components.css` and the apps, with today's value as the fallback, so no vendored file changes and `pnpm check:a2ra-fidelity` holds.
+Not built yet: those rules are slice 1B of issue #1574; task 135 ships the registry only, and no rule reads a hook.
+Vendored parts that read the palette directly (option text, for one) are covered by the palette's own pairs in `STYLE_CONTRAST_PAIRS` rather than by a hook.
 An a2ra upgrade or a markup change therefore cannot break an uploaded file, and the vendored class names stay private.
 
 ### ADR-26 - Different frontend decisions by surface

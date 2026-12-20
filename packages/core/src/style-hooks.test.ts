@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -51,26 +52,69 @@ function contractOf(hooks: readonly StyleHook[]): Contract {
   };
 }
 
-/** Read before any test runs, so an update of the snapshot cannot hide a breaking change. */
-const BASELINE: Contract | undefined = existsSync(SNAPSHOT_PATH)
-  ? (JSON.parse(readFileSync(SNAPSHOT_PATH, "utf8")) as Contract)
-  : undefined;
+function git(args: readonly string[]): string | undefined {
+  try {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- a test reading history, as the repository's own guards do; no input reaches the command
+    return execFileSync("git", args, {
+      cwd: import.meta.dirname,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      windowsHide: true,
+    });
+  } catch {
+    return undefined;
+  }
+}
 
-/** Why a change to one hook breaks a file written against the baseline, or null when it does not. */
+/**
+ * The snapshot at the merge base with the default branch, so a branch that rewrites the snapshot
+ * is still held to the contract it started from. Without that history (no git, or a shallow clone
+ * without the branch) it falls back to the working tree's copy, read before `-u` rewrites it.
+ */
+function baselineContract(): { readonly contract: Contract; readonly from: string } | undefined {
+  const branch = process.env["DEFAULT_BRANCH"] ?? "main";
+  const relative = git(["ls-files", "--full-name", "--", SNAPSHOT_PATH])?.trim();
+  for (const ref of [`origin/${branch}`, branch]) {
+    const base = git(["merge-base", ref, "HEAD"])?.trim();
+    if (base === undefined || base === "" || relative === undefined || relative === "") continue;
+    const text = git(["show", `${base}:${relative}`]);
+    if (text !== undefined) return { contract: JSON.parse(text) as Contract, from: base };
+  }
+  return existsSync(SNAPSHOT_PATH)
+    ? { contract: JSON.parse(readFileSync(SNAPSHOT_PATH, "utf8")) as Contract, from: "worktree" }
+    : undefined;
+}
+
+const BASELINE = baselineContract()?.contract;
+
+/**
+ * Why a change to one hook, within the baseline's template version, breaks a file written against
+ * it, or null when it does not. Deprecation only announces a break: the break itself waits for a
+ * new template version (decision 31). A renamed hook is held through the hook it now names.
+ */
 function breakingChange(before: ContractRow, after: StyleHook | undefined): string | null {
   if (after === undefined) return "removed from the registry; keep the row and set removedIn";
-  const deprecated = after.deprecatedIn !== undefined;
-  if (after.removedIn !== undefined && !deprecated) return "removed without deprecatedIn";
-  if (after.type.kind !== before.type.kind) return deprecated ? null : "type changed";
-  if (!before.sections.every((section) => after.sections.includes(section as never))) {
-    return deprecated ? null : "a section was taken away";
+  if (after.removedIn !== undefined && after.deprecatedIn === undefined) {
+    return "removed without deprecatedIn";
   }
-  return narrowed(before.type, after.type) ? "range narrowed" : null;
+  if (after.removedIn !== undefined && after.removedIn <= TEMPLATE_VERSION) {
+    return "removed within the template version";
+  }
+  const honoured = after.replacedBy === undefined ? after : styleHookByName(after.replacedBy);
+  if (honoured === undefined) return "replacedBy names no hook";
+  if (honoured.type.kind !== before.type.kind) return "type changed";
+  if (!before.sections.every((section) => honoured.sections.includes(section as never))) {
+    return "a section was taken away";
+  }
+  return narrowed(before.type, honoured.type) ? "range narrowed" : null;
 }
 
 function narrowed(before: StyleHookType, after: StyleHookType): boolean {
   if (before.kind === "keyword" && after.kind === "keyword") {
     return !before.values.every((keyword) => after.values.includes(keyword));
+  }
+  if (before.kind === "number" && after.kind === "number" && !before.integer && after.integer) {
+    return true;
   }
   if ("min" in before && "min" in after) {
     const unitChanged = "unit" in before && "unit" in after && before.unit !== after.unit;
@@ -280,7 +324,30 @@ describe("the hook registry", () => {
     expect(
       breakingChange(before, row({ type: { kind: "length", unit: "px", min: 0, max: 64 } })),
     ).toBeNull();
-    expect(breakingChange(before, row({ deprecatedIn: 1, sections: [] }))).toBeNull();
+    expect(breakingChange(before, row({ deprecatedIn: 1, sections: [] }))).toMatch(/section/u);
+    expect(breakingChange(before, row({ deprecatedIn: 1, type: { kind: "color" } }))).toMatch(
+      /type/u,
+    );
+    expect(breakingChange(before, row({ deprecatedIn: 1 }))).toBeNull();
+    expect(breakingChange(before, row({ deprecatedIn: 1, removedIn: 2 }))).toBeNull();
+    expect(breakingChange(before, row({ deprecatedIn: 1, removedIn: 1 }))).toMatch(
+      /within the template version/u,
+    );
+    expect(breakingChange(before, row({ deprecatedIn: 1, replacedBy: "card-shadow" }))).toMatch(
+      /type/u,
+    );
+    expect(breakingChange(before, row({ deprecatedIn: 1, replacedBy: "nowhere" }))).toMatch(
+      /names no hook/u,
+    );
+    const decimal = contractOf([row({ type: { kind: "number", min: 1, max: 2, integer: false } })])
+      .hooks[0];
+    if (decimal === undefined) throw new Error("no row");
+    expect(
+      breakingChange(decimal, row({ type: { kind: "number", min: 1, max: 2, integer: true } })),
+    ).toMatch(/narrowed/u);
+    expect(
+      breakingChange(decimal, row({ type: { kind: "number", min: 0, max: 3, integer: false } })),
+    ).toBeNull();
     const keyword = contractOf([row({ type: { kind: "keyword", values: ["a", "b"] } })]).hooks[0];
     if (keyword === undefined) throw new Error("no row");
     expect(breakingChange(keyword, row({ type: { kind: "keyword", values: ["a"] } }))).toMatch(
