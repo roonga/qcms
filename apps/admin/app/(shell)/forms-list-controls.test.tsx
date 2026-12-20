@@ -23,11 +23,21 @@ const FORM_ROW = {
 
 let formsResult: unknown = { ok: true, data: [FORM_ROW] };
 
+/* The list reads answer one page; the tests set the rows and this wraps them as the API does. */
+function asPage(key: "forms", result: unknown): unknown {
+  const read = result as { ok: boolean; data?: readonly unknown[] };
+  if (!read.ok || read.data === undefined) return result;
+  return {
+    ok: true,
+    data: { [key]: read.data, page: 1, pageSize: 50, total: read.data.length },
+  };
+}
+
 let askedFilters: unknown;
 
 const listForms = vi.fn((_session: unknown, filters?: unknown) => {
   askedFilters = filters;
-  return Promise.resolve(formsResult);
+  return Promise.resolve(asPage("forms", formsResult));
 });
 
 vi.mock("@/lib/server/workspace-context", () => ({
@@ -84,6 +94,10 @@ beforeEach(() => {
   formsResult = { ok: true, data: [FORM_ROW] };
   askedFilters = undefined;
   listForms.mockClear();
+  listForms.mockImplementation((_session: unknown, filters?: unknown) => {
+    askedFilters = filters;
+    return Promise.resolve(asPage("forms", formsResult));
+  });
 });
 
 describe("the form library sends its filters to the API rather than applying them (R2)", () => {
@@ -95,6 +109,7 @@ describe("the form library sends its filters to the API rather than applying the
       status: "closed",
       sort: "published-desc",
       workspaceId: "org_default_workspace",
+      page: 1,
     });
   });
 
@@ -105,6 +120,7 @@ describe("the form library sends its filters to the API rather than applying the
       search: "",
       sort: "slug-asc",
       workspaceId: "org_default_workspace",
+      page: 1,
     });
   });
 
@@ -112,6 +128,49 @@ describe("the form library sends its filters to the API rather than applying the
     await renderForms({ sort: "whatever" });
 
     expect(askedFor()).toMatchObject({ sort: "slug-asc" });
+  });
+});
+
+describe("the form library reads one page at a time", () => {
+  it("asks for the page the address names", async () => {
+    await renderForms({ q: "vehicle", page: "3" });
+
+    expect(listForms.mock.calls[0]?.[1]).toMatchObject({ search: "vehicle", page: 3 });
+  });
+
+  it("reads the last page again when the address names one past the end (issue 550)", async () => {
+    formsResult = { ok: true, data: [FORM_ROW] };
+    listForms.mockImplementation((_session: unknown, filters?: unknown) => {
+      askedFilters = filters;
+      return Promise.resolve({
+        ok: true,
+        data: { forms: [FORM_ROW], page: 1, pageSize: 50, total: 120 },
+      });
+    });
+
+    await renderForms({ page: "9" });
+
+    expect(listForms.mock.calls.map(([, filters]) => (filters as { page: number }).page)).toEqual(
+      [9, 3],
+    );
+  });
+
+  it("names the whole total and links the next page under the applied filters", async () => {
+    listForms.mockImplementation(() =>
+      Promise.resolve({ ok: true, data: { forms: [FORM_ROW], page: 1, pageSize: 50, total: 120 } }),
+    );
+
+    const markup = await renderForms({ q: "vehicle", status: "open" });
+
+    expect(markup).toContain("forms.total.other");
+    expect(markup).toMatch(/data-testid="qcms-forms-paging"/u);
+    expect(markup).toContain('href="/forms?q=vehicle&amp;status=open&amp;page=2"');
+  });
+
+  it("shows no pager when one page holds every form", async () => {
+    const markup = await renderForms({});
+
+    expect(markup).not.toContain("qcms-forms-paging");
   });
 });
 

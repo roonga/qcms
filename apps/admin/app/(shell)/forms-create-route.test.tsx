@@ -14,6 +14,16 @@ const SESSION = {
 let formsResult: unknown = { ok: true, data: [] };
 let questionsResult: unknown = { ok: true, data: [] };
 
+/* The list reads answer one page; the tests set the rows and this wraps them as the API does. */
+function asPage(key: "forms" | "questions", result: unknown): unknown {
+  const read = result as { ok: boolean; data?: readonly unknown[] };
+  if (!read.ok || read.data === undefined) return result;
+  return {
+    ok: true,
+    data: { [key]: read.data, page: 1, pageSize: 50, total: read.data.length },
+  };
+}
+
 const FORM_ROW = {
   formId: "frm_vehicle_insurance",
   slug: "vehicle-insurance",
@@ -50,7 +60,7 @@ vi.mock("@/lib/server/session", () => ({
   requireAdminSession: () => Promise.resolve(SESSION),
 }));
 vi.mock("@/lib/server/forms", () => ({
-  listForms: () => Promise.resolve(formsResult),
+  listForms: () => Promise.resolve(asPage("forms", formsResult)),
   listAllForms: () => Promise.resolve(formsResult),
 }));
 vi.mock("@/lib/server/shell", async (importOriginal) => ({
@@ -58,7 +68,7 @@ vi.mock("@/lib/server/shell", async (importOriginal) => ({
   shellAccess: () => Promise.resolve({ status: "unknown" }),
 }));
 vi.mock("@/lib/server/questions", () => ({
-  listQuestions: () => Promise.resolve(questionsResult),
+  listQuestions: () => Promise.resolve(asPage("questions", questionsResult)),
 }));
 
 vi.mock("@/lib/i18n/en", () => ({

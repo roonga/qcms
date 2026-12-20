@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readQuestionListFilters } from "./list-filters.ts";
+import { questionsPageHref, readQuestionListFilters } from "./list-filters.ts";
 
 describe("readQuestionListFilters", () => {
   it("reads an unfiltered library from an empty query string", () => {
@@ -10,6 +10,7 @@ describe("readQuestionListFilters", () => {
       search: "",
       isFiltered: false,
       activeCount: 0,
+      page: 1,
     });
   });
 
@@ -20,6 +21,7 @@ describe("readQuestionListFilters", () => {
       search: "smoking",
       isFiltered: true,
       activeCount: 3,
+      page: 1,
     });
   });
 
@@ -45,5 +47,23 @@ describe("readQuestionListFilters", () => {
       expect(read.activeCount, JSON.stringify(params)).toBe(1);
       expect(read.isFiltered).toBe(true);
     }
+  });
+
+  it("reads the page without counting it as a filter", () => {
+    expect(readQuestionListFilters({ page: "4" })).toMatchObject({ page: 4, isFiltered: false });
+    expect(readQuestionListFilters({ page: "nope" }).page).toBe(1);
+  });
+});
+
+describe("questionsPageHref", () => {
+  it("keeps the applied search, status and type on every page link", () => {
+    const filters = readQuestionListFilters({ q: "smoking", status: "draft", type: "boolean" });
+    expect(questionsPageHref(filters, 2)).toBe(
+      "/questions?q=smoking&status=draft&type=boolean&page=2",
+    );
+  });
+
+  it("names only the page when nothing is filtered", () => {
+    expect(questionsPageHref(readQuestionListFilters({}), 5)).toBe("/questions?page=5");
   });
 });

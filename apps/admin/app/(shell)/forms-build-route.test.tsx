@@ -115,7 +115,8 @@ vi.mock("@/lib/server/forms", () => ({
       ok: true,
       data: { base: null, draft: null, agentAssisted: false, changes: [] },
     }),
-  listForms: () => Promise.resolve({ ok: true, data: [FORM_ROW] }),
+  listForms: () =>
+    Promise.resolve({ ok: true, data: { forms: [FORM_ROW], page: 1, pageSize: 50, total: 1 } }),
   loadPinnableQuestions: () => Promise.resolve({ ok: true, data: [] }),
   validateDraft: () =>
     Promise.resolve({ ok: true, data: { valid: true, issues: [], warnings: [] } }),
