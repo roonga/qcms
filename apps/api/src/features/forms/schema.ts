@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { LIBRARY_SEARCH_MAX_LENGTH } from "../../openapi.js";
+import { PageEnvelope, PageQueryParams } from "../../paging.js";
 import { HeldProposalBody } from "../agent/held-proposal.js";
 
 const FormLifecycle = z.enum(["open", "closed"]);
@@ -26,10 +27,7 @@ export const ListFormsQuery = z.object({
     param: { name: "status", in: "query" },
     example: "open",
   }),
-  /**
-   * Bounded because the term is substring-matched per row in the handler, so an
-   * unbounded one is unbounded work.
-   */
+  /** Matched against the slug, the id and any locale of the title, before the page is cut. */
   search: z
     .string()
     .max(LIBRARY_SEARCH_MAX_LENGTH)
@@ -51,6 +49,7 @@ export const ListFormsQuery = z.object({
     .max(64)
     .optional()
     .openapi({ param: { name: "workspaceId", in: "query" }, example: "org_default_workspace" }),
+  ...PageQueryParams,
 });
 
 /**
@@ -306,7 +305,7 @@ export const FormListItem = z
   .openapi("FormListItem");
 
 export const ListFormsResponse = z
-  .object({ forms: z.array(FormListItem) })
+  .object({ forms: z.array(FormListItem), ...PageEnvelope })
   .openapi("ListFormsResponse");
 
 export const FormVersionSummary = z

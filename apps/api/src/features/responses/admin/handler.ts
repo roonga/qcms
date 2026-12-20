@@ -39,6 +39,7 @@ import type { Databases } from "../../../environments.js";
 import type { Deps } from "../../../deps.js";
 import { ApiError } from "../../../errors.js";
 import type { ApiEnv } from "../../../openapi.js";
+import { pageWindow } from "../../../paging.js";
 import { agentStepSite, writeAgentStep } from "../../agent/audit.js";
 import type { GrantContext } from "../../membership/context.js";
 import { decideAccess } from "../../membership/policy.js";
@@ -73,9 +74,6 @@ import type {
 const RESPONSE_SUBMITTED = "response.submitted" as const;
 
 const EXPORT_PAGE_SIZE = 500;
-
-const DEFAULT_PAGE_SIZE = 50;
-const MAX_PAGE_SIZE = 200;
 
 const fail = {
   invalidFormId: (): ApiError => new ApiError("INVALID_FORM_ID", 400, "Malformed form id"),
@@ -116,20 +114,6 @@ function parseDate(value: string, field: string): Date {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) throw fail.invalidQuery(`${field} must be an ISO date-time`);
   return d;
-}
-
-function pageWindow(
-  page: string | undefined,
-  pageSize: string | undefined,
-): { page: number; pageSize: number; limit: number; offset: number } {
-  const p = page === undefined ? 1 : Number(page);
-  const size = pageSize === undefined ? DEFAULT_PAGE_SIZE : Number(pageSize);
-  if (!Number.isInteger(p) || p < 1) throw fail.invalidQuery("page must be a positive integer");
-  if (!Number.isInteger(size) || size < 1) {
-    throw fail.invalidQuery("pageSize must be a positive integer");
-  }
-  const clamped = Math.min(size, MAX_PAGE_SIZE);
-  return { page: p, pageSize: clamped, limit: clamped, offset: (p - 1) * clamped };
 }
 
 function parseFilter(q: {

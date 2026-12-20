@@ -1,10 +1,17 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 
 import type { CompiledForm } from "@roonga/qcms-a2ui-compiler";
 import type { Appearance, FormDefinition, FormId } from "@roonga/qcms-core";
 
-import { formDrafts, formVersions, forms } from "../schema/index.js";
+import { formDrafts, formReleases, formVersions, forms } from "../schema/index.js";
 import type { Executor } from "./executor.js";
+import {
+  containsNeedle,
+  localizedTextContains,
+  toDate,
+  type ListPage,
+  type PageWindow,
+} from "./list-page.js";
 import type { AssignableTo } from "./schema-drift.js";
 
 /**
@@ -79,6 +86,146 @@ export async function listForms(
     .from(forms)
     .where(inArray(forms.workspaceId, [...options.workspaceIds]))
     .orderBy(forms.formId);
+}
+
+/** A form's reading in one environment: `unreleased` where nothing was ever released there. */
+export type FormAvailability = "open" | "closed" | "unreleased";
+
+export type FormListSort = "slug-asc" | "slug-desc" | "published-desc" | "published-asc";
+
+/** One row of the forms list, as the admin's Forms screen shows it in one environment. */
+export interface FormListRow {
+  readonly formId: FormId;
+  readonly slug: string;
+  readonly workspaceId: string;
+  readonly defaultLocale: string;
+  readonly availability: FormAvailability;
+  readonly releasedVersion: number | null;
+  readonly hasDraft: boolean;
+  readonly latestVersion: number | null;
+  readonly publishedAt: Date | null;
+  /** The open draft's title, else the latest published version's. */
+  readonly title: unknown;
+}
+
+export interface FormListQuery extends PageWindow {
+  /** `undefined` is the whole installation; an empty list matches nothing. */
+  readonly workspaceIds?: readonly string[];
+  readonly environment: string;
+  readonly availability?: FormAvailability;
+  /** Matched, lower-cased, against the slug, the id and any locale of the title. */
+  readonly search?: string;
+  readonly sort: FormListSort;
+}
+
+/**
+ * Unpublished forms go last in both publish orders, and every order ends on the unique
+ * slug, so a page boundary never moves between two reads. `C` collation keeps the slug
+ * order independent of the database's locale.
+ */
+const FORM_ORDER: Record<FormListSort, SQL> = {
+  "slug-asc": sql`f.slug collate "C" asc`,
+  "slug-desc": sql`f.slug collate "C" desc`,
+  "published-desc": sql`v.published_at desc nulls last, f.slug collate "C" asc`,
+  "published-asc": sql`v.published_at asc nulls last, f.slug collate "C" asc`,
+};
+
+function formListFrom(query: FormListQuery): SQL {
+  return sql`
+    from ${forms} f
+    left join ${formDrafts} d on d.form_id = f.form_id
+    left join lateral (
+      select fv.version, fv.published_at, fv.definition
+      from ${formVersions} fv
+      where fv.form_id = f.form_id
+      order by fv.version desc
+      limit 1
+    ) v on true
+    left join lateral (
+      select fr.version, fr.closed
+      from ${formReleases} fr
+      where fr.form_id = f.form_id and fr.environment = ${query.environment}
+      order by fr.sequence desc
+      limit 1
+    ) r on true`;
+}
+
+function formListWhere(query: FormListQuery): SQL {
+  const conds: SQL[] = [];
+  if (query.workspaceIds !== undefined) {
+    conds.push(
+      sql`f.workspace_id in (${sql.join(
+        query.workspaceIds.map((id) => sql`${id}`),
+        sql`, `,
+      )})`,
+    );
+  }
+  if (query.availability === "unreleased") conds.push(sql`r.version is null`);
+  if (query.availability === "open") conds.push(sql`r.closed = false`);
+  if (query.availability === "closed") conds.push(sql`r.closed = true`);
+  const needle = query.search?.trim().toLowerCase();
+  if (needle !== undefined && needle !== "") {
+    conds.push(sql`(${containsNeedle(sql`f.slug`, needle)}
+      or ${containsNeedle(sql`f.form_id`, needle)}
+      or ${localizedTextContains(sql`(coalesce(d.definition, v.definition) -> 'title')`, needle)})`);
+  }
+  return conds.length === 0 ? sql`true` : sql.join(conds, sql` and `);
+}
+
+/**
+ * One page of the forms list with the count of every match, filtered, searched and sorted
+ * before the page is cut. Availability is read in `environment` alone.
+ */
+export async function listFormsPage(
+  exec: Executor,
+  query: FormListQuery,
+): Promise<ListPage<FormListRow>> {
+  // The confidentiality boundary: an empty list must stay empty rather than widen.
+  if (query.workspaceIds !== undefined && query.workspaceIds.length === 0) {
+    return { rows: [], total: 0 };
+  }
+  const from = formListFrom(query);
+  const where = formListWhere(query);
+  const page = await exec.execute<{
+    formId: FormId;
+    slug: string;
+    workspaceId: string;
+    defaultLocale: string;
+    releasedVersion: number | null;
+    closed: boolean | null;
+    hasDraft: boolean;
+    latestVersion: number | null;
+    publishedAt: Date | string | null;
+    title: unknown;
+  }>(sql`
+    select f.form_id as "formId", f.slug as "slug", f.workspace_id as "workspaceId",
+           f.default_locale as "defaultLocale", r.version as "releasedVersion",
+           r.closed as "closed", d.form_id is not null as "hasDraft",
+           v.version as "latestVersion", v.published_at as "publishedAt",
+           coalesce(d.definition, v.definition) -> 'title' as "title"
+    ${from}
+    where ${where}
+    order by ${FORM_ORDER[query.sort]}
+    limit ${query.limit} offset ${query.offset}
+  `);
+  const counted = await exec.execute<{ total: number }>(sql`
+    select count(*)::int as "total" ${from} where ${where}
+  `);
+  return {
+    rows: page.rows.map((row) => ({
+      formId: row.formId,
+      slug: row.slug,
+      workspaceId: row.workspaceId,
+      defaultLocale: row.defaultLocale,
+      availability: row.closed === null ? "unreleased" : row.closed ? "closed" : "open",
+      releasedVersion: row.releasedVersion,
+      hasDraft: row.hasDraft,
+      latestVersion: row.latestVersion,
+      publishedAt: row.publishedAt === null ? null : toDate(row.publishedAt),
+      title: row.title ?? null,
+    })),
+    total: counted.rows[0]?.total ?? 0,
+  };
 }
 
 /** Create a form identity. The abuse settings may be left to their column defaults. */

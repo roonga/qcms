@@ -1,9 +1,16 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 
 import type { QuestionDefinition, QuestionId } from "@roonga/qcms-core";
 
 import { authOrganization, questionStatus, questions, questionVersions } from "../schema/index.js";
 import type { Executor } from "./executor.js";
+import {
+  containsNeedle,
+  localizedTextContains,
+  toDate,
+  type ListPage,
+  type PageWindow,
+} from "./list-page.js";
 import type { AssignableTo } from "./schema-drift.js";
 
 /**
@@ -254,6 +261,107 @@ export async function listQuestions(
   return base
     .where(inArray(questions.workspaceId, [...options.workspaceIds]))
     .orderBy(questions.questionId, desc(questionVersions.version));
+}
+
+/** One row of the question library list: the identity and its latest version. */
+export interface QuestionListRow extends QuestionSummary {
+  readonly label: unknown;
+  /** `null` only where a stored definition carries no type string. */
+  readonly type: string | null;
+}
+
+export interface QuestionListQuery extends PageWindow {
+  /** `undefined` is the whole installation; an empty list matches nothing. */
+  readonly workspaceIds?: readonly string[];
+  /** Of the latest version. */
+  readonly status?: QuestionStatus;
+  /** Of the latest version. */
+  readonly type?: string;
+  /** Matched, lower-cased, against the slug, the id and any locale of the label. */
+  readonly search?: string;
+}
+
+function questionListWhere(query: QuestionListQuery): SQL {
+  const conds: SQL[] = [];
+  if (query.workspaceIds !== undefined) {
+    conds.push(
+      sql`q.workspace_id in (${sql.join(
+        query.workspaceIds.map((id) => sql`${id}`),
+        sql`, `,
+      )})`,
+    );
+  }
+  if (query.status !== undefined) conds.push(sql`v.status = ${query.status}`);
+  if (query.type !== undefined) conds.push(sql`v.definition ->> 'type' = ${query.type}`);
+  const needle = query.search?.trim().toLowerCase();
+  if (needle !== undefined && needle !== "") {
+    conds.push(sql`(${containsNeedle(sql`q.slug`, needle)}
+      or ${containsNeedle(sql`q.question_id`, needle)}
+      or ${localizedTextContains(sql`(v.definition -> 'label')`, needle)})`);
+  }
+  return conds.length === 0 ? sql`true` : sql.join(conds, sql` and `);
+}
+
+/**
+ * One page of the question library, ordered by id, with the count of every match. Filters
+ * and search apply to the latest version before the page is cut; a question with no
+ * version is omitted.
+ */
+export async function listQuestionsPage(
+  exec: Executor,
+  query: QuestionListQuery,
+): Promise<ListPage<QuestionListRow>> {
+  // The confidentiality boundary: an empty list must stay empty rather than widen.
+  if (query.workspaceIds !== undefined && query.workspaceIds.length === 0) {
+    return { rows: [], total: 0 };
+  }
+  const from = sql`
+    from ${questions} q
+    join lateral (
+      select qv.version, qv.status, qv.published_at, qv.definition
+      from ${questionVersions} qv
+      where qv.question_id = q.question_id
+      order by qv.version desc
+      limit 1
+    ) v on true`;
+  const where = questionListWhere(query);
+  const page = await exec.execute<{
+    questionId: QuestionId;
+    slug: string;
+    workspaceId: string;
+    createdAt: Date | string;
+    latestVersion: number;
+    latestStatus: QuestionStatus;
+    publishedAt: Date | string | null;
+    label: unknown;
+    type: unknown;
+  }>(sql`
+    select q.question_id as "questionId", q.slug as "slug", q.workspace_id as "workspaceId",
+           q.created_at as "createdAt", v.version as "latestVersion",
+           v.status as "latestStatus", v.published_at as "publishedAt",
+           v.definition -> 'label' as "label", v.definition -> 'type' as "type"
+    ${from}
+    where ${where}
+    order by q.question_id collate "C"
+    limit ${query.limit} offset ${query.offset}
+  `);
+  const counted = await exec.execute<{ total: number }>(sql`
+    select count(*)::int as "total" ${from} where ${where}
+  `);
+  return {
+    rows: page.rows.map((row) => ({
+      questionId: row.questionId,
+      slug: row.slug,
+      workspaceId: row.workspaceId,
+      createdAt: toDate(row.createdAt),
+      latestVersion: row.latestVersion,
+      latestStatus: row.latestStatus,
+      publishedAt: row.publishedAt === null ? null : toDate(row.publishedAt),
+      label: row.label ?? null,
+      type: typeof row.type === "string" ? row.type : null,
+    })),
+    total: counted.rows[0]?.total ?? 0,
+  };
 }
 
 /** A question's owning workspace and whether that workspace is the shared library. */

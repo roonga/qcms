@@ -1,4 +1,4 @@
-import type { RouteHandler, z } from "@hono/zod-openapi";
+import type { RouteHandler } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { compileForm } from "@roonga/qcms-a2ui-compiler";
 import type { CompiledForm } from "@roonga/qcms-a2ui-compiler";
@@ -49,7 +49,6 @@ import {
 import {
   closeFormInEnvironment,
   createForm,
-  environmentStatesByForm,
   deleteDraft,
   findUsersByIds,
   getAppearanceLogo,
@@ -61,7 +60,7 @@ import {
   getWorkspace,
   getWorkspaceForShare,
   insertFormVersion,
-  listForms,
+  listFormsPage,
   listQuestionOwnership,
   listFormVersions,
   listFormReleases,
@@ -104,6 +103,7 @@ import { approvalForRelease } from "../membership/two-person.js";
 import { requestView } from "../site-admins/schema.js";
 import { draftPublishIsHeld, holdDraftPublish } from "./held-publish.js";
 import type { ApiEnv } from "../../openapi.js";
+import { pageWindow } from "../../paging.js";
 import { recordRelease } from "../releases/release.js";
 import { commitReleaseBatch, intentHashOf, storedResult } from "../releases/batch.js";
 import {
@@ -135,7 +135,6 @@ import type {
   updateFormSettingsRoute,
   validateDraftRoute,
 } from "./route.js";
-import type { ListFormsQuery } from "./schema.js";
 
 /** A slice-level issue: the kernel knows published/not and does not model deprecation. */
 interface DeprecatedPinIssue {
@@ -679,7 +678,7 @@ export function makeCreateFormHandler(deps: Deps): RouteHandler<typeof createFor
   };
 }
 
-/** The list and the detail read share this so a row and the screen it opens cannot disagree. */
+/** The detail read's reading, which `listFormsPage` derives the same way for a list row. */
 function availabilityOf(state: FormEnvironmentState | undefined): "open" | "closed" | "unreleased" {
   if (state === undefined) return "unreleased";
   return state.closed ? "closed" : "open";
@@ -687,108 +686,49 @@ function availabilityOf(state: FormEnvironmentState | undefined): "open" | "clos
 
 export function makeListFormsHandler(deps: Deps): RouteHandler<typeof listFormsRoute, ApiEnv> {
   return async (c) => {
-    const { status, search, sort, workspaceId } = c.req.valid("query");
-    // Narrowed to the workspaces the caller holds `form: read` in, and to the one named
-    // when the request names one, so two groups sharing one installation do not see each
-    // other's forms; `undefined` is every workspace.
-    const rows = await listForms(deps.databases.control, {
-      ...workspaceFilterNarrowedTo(c.get("grantContext"), workspaceId),
-    });
-    // One query for the whole list rather than one per form. A form with nothing released
-    // in this environment is absent from the map, and there is nothing there to open or
-    // close.
+    const query = c.req.valid("query");
+    const { page, pageSize, limit, offset } = pageWindow(query.page, query.pageSize);
+    // Availability is the request environment's: a form reads open on one admin screen and
+    // closed on the next when the environment switcher moves.
     const environment = requireEnvironment(
       deps,
       c.get("requestEnvironment") ?? deps.databases.defaultEnvironment,
     );
-    const states = await environmentStatesByForm(deps.databases.control, environment);
-    const statusOf = (formId: FormId): "open" | "closed" | "unreleased" =>
-      availabilityOf(states.get(formId));
+    // Narrowed to the workspaces the caller holds `form: read` in, and to the one named
+    // when the request names one, so two groups sharing one installation do not see each
+    // other's forms; `undefined` is every workspace.
+    const listed = await listFormsPage(deps.databases.control, {
+      ...workspaceFilterNarrowedTo(c.get("grantContext"), query.workspaceId),
+      environment,
+      ...(query.status === undefined ? {} : { availability: query.status }),
+      ...(query.search === undefined ? {} : { search: query.search }),
+      sort: query.sort ?? "slug-asc",
+      limit,
+      offset,
+    });
 
-    // Narrows before the per-row reads below, so a closed-only list of fifty forms does
-    // not pay for fifty drafts.
-    const byStatus =
-      status === undefined ? rows : rows.filter((row) => statusOf(row.formId) === status);
-
-    const assembled = [];
-    for (const row of byStatus) {
-      const draft = await getDraft(deps.databases.control, row.formId);
-      const latest = await getLatestPublishedVersion(deps.databases.control, row.formId);
-      assembled.push({
-        formId: row.formId,
-        slug: row.slug,
-        workspaceId: row.workspaceId,
-        defaultLocale: row.defaultLocale,
-        status: statusOf(row.formId),
-        releasedVersion: states.get(row.formId)?.version ?? null,
-        hasDraft: draft !== undefined,
-        latestVersion: latest === undefined ? null : latest.version,
-        publishedAt: latest === undefined ? null : latest.publishedAt.toISOString(),
-        // The draft title wins over the published one: an unpublished rename is both what
-        // the author searches for and what the list should call the form.
-        title: titleOf(draft?.definition ?? latest?.definition) ?? null,
-      });
-    }
-
-    const needle = search?.trim().toLowerCase();
-    const matched =
-      needle === undefined || needle === ""
-        ? assembled
-        : assembled.filter(
-            (form) => form.slug.toLowerCase().includes(needle) || titleMatches(form.title, needle),
-          );
-
-    return c.json({ forms: sortForms(matched, sort ?? "slug-asc") }, 200);
+    return c.json(
+      {
+        forms: listed.rows.map((row) => ({
+          formId: row.formId,
+          slug: row.slug,
+          workspaceId: row.workspaceId,
+          defaultLocale: row.defaultLocale,
+          status: row.availability,
+          releasedVersion: row.releasedVersion,
+          hasDraft: row.hasDraft,
+          latestVersion: row.latestVersion,
+          publishedAt: row.publishedAt === null ? null : row.publishedAt.toISOString(),
+          title: row.title,
+        })),
+        page,
+        pageSize,
+        total: listed.total,
+      },
+      200,
+    );
   };
 }
-
-function titleOf(definition: FormDefinition | undefined): unknown {
-  return definition === undefined ? undefined : (definition as { title?: unknown }).title;
-}
-
-function titleMatches(title: unknown, needle: string): boolean {
-  if (title === null || typeof title !== "object") return false;
-  return Object.values(title as Record<string, unknown>).some(
-    (value) => typeof value === "string" && value.toLowerCase().includes(needle),
-  );
-}
-
-interface Orderable {
-  readonly slug: string;
-  readonly publishedAt: string | null;
-}
-
-/**
- * A form never published has no publish date, so unpublished rows go last in both
- * directions. Every comparison falls back to the slug, so the order is total.
- */
-function sortForms<T extends Orderable>(rows: readonly T[], sort: SortKey): T[] {
-  const bySlug = (a: T, b: T): number => a.slug.localeCompare(b.slug);
-  const byPublished = (a: T, b: T, newestFirst: boolean): number => {
-    const left = a.publishedAt;
-    const right = b.publishedAt;
-    if (left === null || right === null) {
-      if (left === right) return bySlug(a, b);
-      return left === null ? 1 : -1;
-    }
-    if (left === right) return bySlug(a, b);
-    const oldestFirst = left < right ? -1 : 1;
-    return newestFirst ? -oldestFirst : oldestFirst;
-  };
-  const sorted = [...rows];
-  switch (sort) {
-    case "slug-asc":
-      return sorted.sort(bySlug);
-    case "slug-desc":
-      return sorted.sort((a, b) => bySlug(b, a));
-    case "published-desc":
-      return sorted.sort((a, b) => byPublished(a, b, true));
-    case "published-asc":
-      return sorted.sort((a, b) => byPublished(a, b, false));
-  }
-}
-
-type SortKey = NonNullable<z.infer<typeof ListFormsQuery>["sort"]>;
 
 export function makeGetFormHandler(deps: Deps): RouteHandler<typeof getFormRoute, ApiEnv> {
   return async (c) => {
