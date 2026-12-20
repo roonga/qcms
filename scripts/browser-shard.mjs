@@ -111,7 +111,7 @@ export function scopedSpecs(specs, scope) {
  * @returns {{ index: number; total: number }}
  */
 export function parseShard(value) {
-  const match = /^([1-9][0-9]*)\/([1-9][0-9]*)$/.exec(value.trim());
+  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(value.trim());
   if (match === null) {
     throw new Error(`QCMS_BROWSER_SHARD expects <index>/<total>, both 1-based, got "${value}"`);
   }
