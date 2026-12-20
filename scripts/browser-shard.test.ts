@@ -18,6 +18,9 @@ import {
 
 const REPO_ROOT = new URL("../", import.meta.url);
 
+/** Any clone's parent folder would do; these cases are about the pattern, not the location. */
+const CHECKOUT = "/checkout";
+
 describe("reading the shard out of its environment variable", () => {
   it("takes a one-based index over a total", () => {
     expect(parseShard("3/5")).toEqual({ index: 3, total: 5 });
@@ -39,20 +42,20 @@ describe("reading the shard out of its environment variable", () => {
 describe("the pattern that excludes one spec file", () => {
   it("matches the file it names, under any directory prefix", () => {
     const pattern = specPattern("apps/admin/e2e/rail.pw.ts");
-    expect(pattern.test("/home/runner/work/qcms/apps/admin/e2e/rail.pw.ts")).toBe(true);
-    expect(pattern.test("C:\\src\\qcms\\apps\\admin\\e2e\\rail.pw.ts")).toBe(true);
+    expect(pattern.test(`${CHECKOUT}/apps/admin/e2e/rail.pw.ts`)).toBe(true);
+    expect(pattern.test(`${CHECKOUT}/apps/admin/e2e/rail.pw.ts`.replaceAll("/", "\\"))).toBe(true);
   });
 
   it("does not match a longer name that starts the same way", () => {
     const pattern = specPattern("apps/admin/e2e/rail.pw.ts");
-    expect(pattern.test("/src/qcms/apps/admin/e2e/rail-every-screen.pw.ts")).toBe(false);
-    expect(pattern.test("/src/qcms/apps/admin/e2e/account-rail.pw.ts")).toBe(false);
+    expect(pattern.test(`${CHECKOUT}/apps/admin/e2e/rail-every-screen.pw.ts`)).toBe(false);
+    expect(pattern.test(`${CHECKOUT}/apps/admin/e2e/account-rail.pw.ts`)).toBe(false);
   });
 
   it("treats the dots as dots rather than as any character", () => {
-    expect(specPattern("apps/admin/e2e/rail.pw.ts").test("/q/apps/admin/e2e/railXpwYts")).toBe(
-      false,
-    );
+    expect(
+      specPattern("apps/admin/e2e/rail.pw.ts").test(`${CHECKOUT}/apps/admin/e2e/railXpwYts`),
+    ).toBe(false);
   });
 });
 
@@ -149,7 +152,7 @@ describe("what the Playwright config reads", () => {
     const shard = browserShard({ QCMS_BROWSER_SHARD: "3/5" });
     expect(shard).toBeDefined();
     const ignored = specs.filter((spec) =>
-      shard?.ignore.some((pattern) => pattern.test(`/repo/${spec}`)),
+      shard?.ignore.some((pattern) => pattern.test(`${CHECKOUT}/${spec}`)),
     );
     expect(ignored).toEqual(specs.filter((spec) => !mine.specs.includes(spec)));
   });
@@ -157,7 +160,7 @@ describe("what the Playwright config reads", () => {
   it("ignores the portal trees too when the scope is the admin specs", () => {
     const shard = browserShard({ QCMS_BROWSER_SHARD: "1/5", QCMS_BROWSER_SHARD_SCOPE: "admin" });
     expect(
-      shard?.ignore.some((pattern) => pattern.test("/repo/apps/portal/e2e/consent.pw.ts")),
+      shard?.ignore.some((pattern) => pattern.test(`${CHECKOUT}/apps/portal/e2e/consent.pw.ts`)),
     ).toBe(true);
   });
 
