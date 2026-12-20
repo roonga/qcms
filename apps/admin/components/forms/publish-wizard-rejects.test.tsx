@@ -22,7 +22,7 @@ const PROD_TARGET = {
 } as const;
 
 const PROD_REVIEW: ReleaseReview = {
-  source: { kind: "version", version: 2, publishedBy: "usr_bob" },
+  source: { kind: "version", version: 2, publishedBy: "usr_bob", publishedByEmail: null },
   workflowRevision: null,
   workflowSource: "default",
   productionFloor: true,

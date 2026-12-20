@@ -111,7 +111,7 @@ function target(environment: string, overrides: Partial<ReviewTarget> = {}): Rev
 
 function review(targets: readonly ReviewTarget[]): ReleaseReview {
   return {
-    source: { kind: "version", version: 2, publishedBy: null },
+    source: { kind: "version", version: 2, publishedBy: null, publishedByEmail: null },
     workflowRevision: null,
     workflowSource: "default",
     productionFloor: true,
@@ -250,6 +250,7 @@ describe("a version table whose release read failed", () => {
             a2uiSpecVersion: "1.0.0",
             semanticsVersion: "1",
             publishedBy: null,
+            publishedByEmail: null,
           },
         ]}
         definitionsByVersion={{}}

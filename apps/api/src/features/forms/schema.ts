@@ -308,6 +308,8 @@ export const FormVersionSummary = z
      * say "you published this one" before the operator acts rather than after a refusal.
      */
     publishedBy: z.string().nullable().openapi({ example: "usr_alice" }),
+    /** The freezer's address, shown as releasers and approvers are; null when the account is gone. */
+    publishedByEmail: z.string().nullable().openapi({ example: "author@example.com" }),
   })
   .openapi("FormVersionSummary");
 

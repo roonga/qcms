@@ -51,6 +51,7 @@ import {
   createForm,
   environmentStatesByForm,
   deleteDraft,
+  findUsersByIds,
   getAppearanceLogo,
   getDraft,
   getForm,
@@ -64,6 +65,7 @@ import {
   listFormVersions,
   listFormReleases,
   listQuestionVersions,
+  lockForm,
   getFormEnvironmentState,
   type FormEnvironmentState,
   type QuestionStatus,
@@ -778,6 +780,10 @@ export function makeGetFormHandler(deps: Deps): RouteHandler<typeof getFormRoute
     const versions = await listFormVersions(deps.databases.control, formId);
     const openDraft = await getDraft(deps.databases.control, formId);
     const workspace = await getWorkspace(deps.databases.control, form.workspaceId);
+    const freezers = await findUsersByIds(deps.databases.control, [
+      ...new Set(versions.flatMap((v) => (v.publishedBy === null ? [] : [v.publishedBy]))),
+    ]);
+    const freezerAddresses = new Map(freezers.map((account) => [account.userId, account.email]));
     const environmentState = await getFormEnvironmentState(
       deps.databases.control,
       formId,
@@ -863,6 +869,8 @@ export function makeGetFormHandler(deps: Deps): RouteHandler<typeof getFormRoute
           a2uiSpecVersion: v.a2uiSpecVersion,
           semanticsVersion: v.semanticsVersion,
           publishedBy: v.publishedBy,
+          publishedByEmail:
+            v.publishedBy === null ? null : (freezerAddresses.get(v.publishedBy) ?? null),
         })),
         settings: {
           challengeRequired: form.challengeRequired,
@@ -1840,6 +1848,7 @@ export function makePublishAndReleaseFormHandler(
     const frozen = await freezeDraft(deps, formId);
 
     const result = await deps.databases.control.transaction(async (tx) => {
+      await lockForm(tx, formId);
       const version = await writeVersion(tx, formId, frozen, now, principal.userId);
       const release = await recordRelease(tx, {
         formId,

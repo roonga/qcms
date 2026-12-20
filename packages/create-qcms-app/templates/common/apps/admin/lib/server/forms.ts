@@ -777,6 +777,8 @@ function parseVersions(raw: unknown): readonly FormVersionSummary[] {
       semanticsVersion: asString(entry["semanticsVersion"], ""),
       /** Null preserves unknown author identity; empty text would claim nobody authored it. */
       publishedBy: typeof entry["publishedBy"] === "string" ? entry["publishedBy"] : null,
+      publishedByEmail:
+        typeof entry["publishedByEmail"] === "string" ? entry["publishedByEmail"] : null,
     }));
 }
 

@@ -165,6 +165,7 @@ export interface FormVersionSummary {
   readonly semanticsVersion: string;
   // The publishing account is the identity the production second-approver rule refuses; null means no recorded author.
   readonly publishedBy: string | null;
+  readonly publishedByEmail: string | null;
 }
 
 // A seeded draft is a published starting point, not a stored draft. Do not treat it as already saved.

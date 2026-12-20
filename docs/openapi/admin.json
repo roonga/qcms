@@ -702,6 +702,11 @@
             "type": "string",
             "nullable": true,
             "example": "usr_alice"
+          },
+          "publishedByEmail": {
+            "type": "string",
+            "nullable": true,
+            "example": "author@example.com"
           }
         },
         "required": [
@@ -710,7 +715,8 @@
           "compilerVersion",
           "a2uiSpecVersion",
           "semanticsVersion",
-          "publishedBy"
+          "publishedBy",
+          "publishedByEmail"
         ]
       },
       "FormSettings": {
@@ -2535,12 +2541,17 @@
                   "publishedBy": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "publishedByEmail": {
+                    "type": "string",
+                    "nullable": true
                   }
                 },
                 "required": [
                   "kind",
                   "version",
-                  "publishedBy"
+                  "publishedBy",
+                  "publishedByEmail"
                 ]
               }
             ]

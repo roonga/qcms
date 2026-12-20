@@ -108,7 +108,7 @@ describe("the review step of a draft publish", () => {
             ok: true,
             data: {
               ...TEST_ONLY,
-              source: { kind: "version", version: 1, publishedBy: null },
+              source: { kind: "version", version: 1, publishedBy: null, publishedByEmail: null },
             },
           })
         }
@@ -257,7 +257,7 @@ describe("a promotion's recorded source", () => {
           Promise.resolve({
             ok: true,
             data: {
-              source: { kind: "version", version: 1, publishedBy: null },
+              source: { kind: "version", version: 1, publishedBy: null, publishedByEmail: null },
               workflowRevision: null,
               workflowSource: "default",
               productionFloor: true,

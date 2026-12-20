@@ -819,7 +819,9 @@ export function PublishWizard({
           </p>
           {review.source.kind === "version" && review.source.publishedBy !== null && (
             <p className="text-sm text-(--color-text-muted)">
-              {t("forms.publish.source.publishedBy", { publisher: review.source.publishedBy })}
+              {t("forms.publish.source.publishedBy", {
+                publisher: review.source.publishedByEmail ?? review.source.publishedBy,
+              })}
             </p>
           )}
           {review.source.kind === "draft" && draft !== null && (

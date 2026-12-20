@@ -15,7 +15,11 @@ vi.mock("next/link", () => ({
 
 const { VersionHistory } = await import("./version-history.tsx");
 
-function version(n: number, publishedBy: string | null): FormVersionSummary {
+function version(
+  n: number,
+  publishedBy: string | null,
+  publishedByEmail: string | null = null,
+): FormVersionSummary {
   return {
     version: n,
     publishedAt: `2026-08-0${String(n)}T10:00:00.000Z`,
@@ -23,6 +27,7 @@ function version(n: number, publishedBy: string | null): FormVersionSummary {
     a2uiSpecVersion: "0.9.0",
     semanticsVersion: "4",
     publishedBy,
+    publishedByEmail,
   };
 }
 
@@ -63,6 +68,17 @@ describe("who published each version", () => {
       "usr_gone",
       t("forms.versions.publisherUnknown"),
     ]);
+  });
+
+  it("is the freezer's own address where the API sent one", () => {
+    render(
+      <VersionHistory
+        formId="frm_alpha"
+        versions={[version(2, "usr_freezer", "freezer@qcms.test"), version(1, "usr_gone")]}
+        definitionsByVersion={{}}
+      />,
+    );
+    expect(column(t("forms.versions.publishedBy"))).toEqual(["freezer@qcms.test", "usr_gone"]);
   });
 
   it("falls back to the id for every version when no names were read", () => {
