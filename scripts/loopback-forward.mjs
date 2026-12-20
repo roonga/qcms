@@ -60,7 +60,7 @@ export function parseRoutes(raw) {
  * @param {ForwardRoute} route
  * @param {object} [options]
  * @param {number} [options.connectTimeoutMs]
- * @param {(options: { host: string; port: number }) => import("node:net").Socket}
+ * @param {(options: { host: string; port: number }) => import("node:net").Socket} [options.createConnection]
  * @returns {import("node:net").Server}
  */
 export function createForwarder(

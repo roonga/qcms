@@ -175,10 +175,10 @@ export function unfilter(raw, { width, height, channels }) {
     const to = row * stride;
     const above = to - stride;
     for (let i = 0; i < stride; i += 1) {
-      const x = raw[from + i];
-      const a = i >= channels ? out[to + i - channels] : 0;
-      const b = row > 0 ? out[above + i] : 0;
-      const c = row > 0 && i >= channels ? out[above + i - channels] : 0;
+      const x = raw[from + i] ?? 0;
+      const a = i >= channels ? (out[to + i - channels] ?? 0) : 0;
+      const b = row > 0 ? (out[above + i] ?? 0) : 0;
+      const c = row > 0 && i >= channels ? (out[above + i - channels] ?? 0) : 0;
       let value;
       if (filter === 0) value = x;
       else if (filter === 1) value = x + a;
@@ -224,12 +224,12 @@ export function decodePng(file) {
  */
 export function luminance(samples, at, channels) {
   const grey = channels < 3;
-  const r = samples[at];
-  const g = grey ? r : samples[at + 1];
-  const b = grey ? r : samples[at + 2];
+  const r = samples[at] ?? 0;
+  const g = grey ? r : (samples[at + 1] ?? 0);
+  const b = grey ? r : (samples[at + 2] ?? 0);
   const value = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   if (channels !== 2 && channels !== 4) return value;
-  const alpha = samples[at + (grey ? 1 : 3)] / 255;
+  const alpha = (samples[at + (grey ? 1 : 3)] ?? 0) / 255;
   return value * alpha + 255 * (1 - alpha);
 }
 

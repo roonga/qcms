@@ -14,7 +14,12 @@ export const ARRIVAL_PREFIX = "env-arrival";
 
 const TURBO_JSON = fileURLToPath(new URL("../turbo.json", import.meta.url));
 
-/** `turbo.json` carries `//` comments, which JSON.parse rejects. */
+/**
+ * `turbo.json` carries `//` comments, which JSON.parse rejects.
+ *
+ * @param {string} [source]
+ * @returns {string[]}
+ */
 export function readGlobalPassThroughEnv(source = readFileSync(TURBO_JSON, "utf8")) {
   const withoutComments = source
     .split("\n")

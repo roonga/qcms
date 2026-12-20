@@ -91,6 +91,7 @@ const ASSERTION =
  * @returns {{ pkg: string, version: string, line: number }[]}
  */
 export function assertionsIn(text) {
+  /** @type {{ pkg: string, version: string, line: number }[]} */
   const found = [];
   text.split("\n").forEach((text_, index) => {
     for (const match of text_.matchAll(ASSERTION)) {

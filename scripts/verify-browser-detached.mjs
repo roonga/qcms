@@ -853,7 +853,7 @@ export async function supervise({
  * handler or a `signalfd` reader, and Node exposes neither. `signalled_pid` is therefore
  * the process that was hit, which for a suite-only kill is not the runner.
  *
- * @param {{ signal: string; target: "runner" | "suite"; seat?: string; elapsedSeconds: number; pid?: number; parentPid?: number; runnerPid?: number; command?: string[]; host?: () => string[] }} options
+ * @param {{ signal: string; target: "runner" | "suite"; seat?: string | undefined; elapsedSeconds: number; pid?: number; parentPid?: number; runnerPid?: number; command?: string[]; host?: () => string[] }} options
  * @returns {string[]}
  */
 export function signalProvenance({

@@ -63,6 +63,7 @@ function normalize(digits) {
  * @returns {{ adr: string; line: number }[]}
  */
 export function citationsIn(text) {
+  /** @type {{ adr: string; line: number }[]} */
   const found = [];
   text.split("\n").forEach((line, index) => {
     CITATION.lastIndex = 0;

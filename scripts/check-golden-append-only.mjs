@@ -54,10 +54,15 @@ export const PINNED_EXCEPTIONS = [
   },
 ];
 
+/** @param {string} contents */
 export function sha256(contents) {
   return createHash("sha256").update(contents).digest("hex");
 }
 
+/**
+ * @param {string} filePath
+ * @param {typeof PINNED_EXCEPTIONS} [pins]
+ */
 export function pinnedException(filePath, pins = PINNED_EXCEPTIONS) {
   return pins.find((pin) => pin.path === filePath);
 }
@@ -65,8 +70,14 @@ export function pinnedException(filePath, pins = PINNED_EXCEPTIONS) {
 /**
  * Only a modification can be excused by a pin: a deletion or a rename removes the path
  * a pin names, so no hash could describe the result.
+ *
+ * @param {{ status: string, paths: string[] }[]} changes
+ * @param {(filePath: string) => string | undefined} contentsAt
+ * @param {typeof PINNED_EXCEPTIONS} [pins]
+ * @returns {string[]}
  */
 export function violationsIn(changes, contentsAt, pins = PINNED_EXCEPTIONS) {
+  /** @type {string[]} */
   const violations = [];
   for (const change of changes) {
     const code = change.status[0] ?? "";
@@ -90,7 +101,12 @@ export function violationsIn(changes, contentsAt, pins = PINNED_EXCEPTIONS) {
   return violations;
 }
 
+/**
+ * @param {string} raw
+ * @returns {{ status: string, paths: string[] }[]}
+ */
 export function parseNameStatus(raw) {
+  /** @type {{ status: string, paths: string[] }[]} */
   const changes = [];
   for (const line of raw.split("\n")) {
     if (line.trim() === "") {
@@ -104,10 +120,12 @@ export function parseNameStatus(raw) {
 
 const DEFAULT_BRANCH = process.env.DEFAULT_BRANCH ?? "main";
 
+/** @param {string[]} args */
 function git(args) {
   return execFileSync("git", args, { encoding: "utf8", windowsHide: true }).trim();
 }
 
+/** @param {string[]} args */
 function tryGit(args) {
   try {
     return git(args);
@@ -119,6 +137,9 @@ function tryGit(args) {
 /**
  * Untrimmed, and so its own reader rather than {@link tryGit}: trimming file content
  * strips a trailing newline, and the result hashes to something the file never had.
+ *
+ * @param {string} revision
+ * @param {string} filePath
  */
 function fileAt(revision, filePath) {
   try {
@@ -140,6 +161,7 @@ function resolveBaseRef() {
   return undefined;
 }
 
+/** @param {string} filePath */
 function isGuarded(filePath) {
   if (PROSE_EXEMPTIONS.has(filePath)) {
     return false;

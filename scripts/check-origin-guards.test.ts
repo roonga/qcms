@@ -280,7 +280,7 @@ describe("task 073: a Server Action carries the belt too (R-B2)", () => {
   });
 
   it("has an action on every app it read a policy for", () => {
-    const apps = new Set(SERVER_ACTIONS.map((path) => path.split("/")[1]));
+    const apps = new Set(SERVER_ACTIONS.map((path) => path.split("/")[1] ?? ""));
     expect([...apps].sort((a, b) => a.localeCompare(b))).toEqual(["admin", "portal"]);
   });
 });

@@ -36,6 +36,7 @@ function tracked() {
   return out.split("\0").filter((p) => p !== "");
 }
 
+/** @type {string[]} */
 const violations = [];
 for (const file of tracked()) {
   let text;

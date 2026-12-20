@@ -139,7 +139,6 @@ describe("ensureBrowsers", () => {
   it("installs when the layout cannot be read, rather than guessing it is fine", () => {
     const { calls, run } = recorder();
     const result = ensureBrowsers({
-      executablePath: undefined,
       run,
       environment: {},
       out: () => {},
@@ -151,9 +150,9 @@ describe("ensureBrowsers", () => {
   it("checks once per process tree, so workers do not repeat it", () => {
     const environment: NodeJS.ProcessEnv = {};
     const { calls, run } = recorder();
-    ensureBrowsers({ executablePath: undefined, run, environment, out: () => {} });
+    ensureBrowsers({ run, environment, out: () => {} });
     expect(environment[CHECKED_ENV]).toBe("1");
-    const second = ensureBrowsers({ executablePath: undefined, run, environment, out: () => {} });
+    const second = ensureBrowsers({ run, environment, out: () => {} });
     expect(second).toEqual({ checked: false, installed: false, missing: [] });
     expect(calls).toHaveLength(1);
   });

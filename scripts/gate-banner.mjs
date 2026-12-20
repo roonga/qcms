@@ -65,7 +65,7 @@ export function elapsed(milliseconds) {
 }
 
 /**
- * @param {{ label: string, phase: string, detail?: string }} banner
+ * @param {{ label: string, phase: string, detail?: string | undefined }} banner
  * @returns {string}
  */
 export function bannerLine({ label, phase, detail }) {

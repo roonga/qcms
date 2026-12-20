@@ -52,12 +52,18 @@ async function run(args: string[]): Promise<{ code: number; out: string[]; err: 
   }
 }
 
+function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`no entry at index ${String(index)}`);
+  return item;
+}
+
 describe("capture, against real query helpers", () => {
   it("renders a select with a compound where, an order, a limit and a row lock", async () => {
     const result = await capture({ name: "claimDue", args: [25, new Date(ISO)] });
 
     expect(result.statements).toHaveLength(1);
-    const [statement] = result.statements;
+    const statement = at(result.statements, 0);
     expect(statement.sql).toContain('from "outbox"');
     expect(statement.sql).toContain('"outbox"."delivered_at" is null');
     expect(statement.sql).toContain('"outbox"."payload_redacted_at" is null');
@@ -85,7 +91,7 @@ describe("capture, against real query helpers", () => {
     });
 
     expect(result.statements).toHaveLength(1);
-    const [statement] = result.statements;
+    const statement = at(result.statements, 0);
     // Unqualified: the connection's `search_path` chooses the data schema, and no query
     // helper names one (ADR-40).
     expect(statement.sql).toContain('insert into "sessions"');
@@ -98,7 +104,7 @@ describe("capture, against real query helpers", () => {
     const result = await capture({ name: "markDelivered", args: [OUTBOX_ID, new Date(ISO)] });
 
     expect(result.statements).toHaveLength(1);
-    const [statement] = result.statements;
+    const statement = at(result.statements, 0);
     expect(statement.sql).toContain('update "outbox" set "delivered_at" = $1');
     expect(statement.sql).toContain('where "outbox"."id" = $2');
     expect(statement.sql).toContain("returning");
@@ -113,7 +119,8 @@ describe("capture, against real query helpers", () => {
     });
 
     expect(result.statements).toHaveLength(2);
-    const [probe, update] = result.statements;
+    const probe = at(result.statements, 0);
+    const update = at(result.statements, 1);
 
     expect(probe.sql).toContain('select "id" from "outbox"');
     expect(probe.sql).toContain('jsonb_exists("outbox"."payload", \'answers\')');
@@ -139,7 +146,8 @@ describe("capture, against real query helpers", () => {
     });
 
     expect(result.statements).toHaveLength(2);
-    const [read, write] = result.statements;
+    const read = at(result.statements, 0);
+    const write = at(result.statements, 1);
     expect(read.sql).toContain('select "attempts" from "outbox"');
     expect(read.sql).toContain("for update");
     expect(write.sql).toContain('update "outbox" set "attempts" = $1');
@@ -155,7 +163,8 @@ describe("capture, against real query helpers", () => {
     });
 
     expect(result.statements).toHaveLength(2);
-    const [page, total] = result.statements;
+    const page = at(result.statements, 0);
+    const total = at(result.statements, 1);
     expect(page.sql).toContain('from "reporting_prod"."responses" r');
     expect(page.sql).toContain("where r.form_id = $1");
     expect(page.sql).toContain("order by r.submitted_at desc, r.session_id desc");
@@ -170,7 +179,7 @@ describe("capture, against real query helpers", () => {
     const result = await capture({ name: "redactAgedOutboxPayloads", args: [new Date(ISO)] });
 
     expect(result.statements).toHaveLength(2);
-    expect(result.statements[1].params[0]).toEqual([undefined]);
+    expect(at(result.statements, 1).params[0]).toEqual([undefined]);
   });
 });
 

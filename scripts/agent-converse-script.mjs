@@ -62,17 +62,21 @@ export function asDirective(value, where) {
 }
 
 /**
+ * @typedef {{ baseUrl?: string; screen?: string; formId?: string; scriptFile?: string;
+ *   name?: string; timeoutMs?: number; environment?: string; headed: boolean; keepOpen: boolean;
+ *   defaultCards?: string; asks: { text: string; cards?: string }[] }} ConverseArgs
+ */
+
+/**
  * `--cards` binds to the `--ask` before it; given before any `--ask` it is the run's default.
  *
  * @param {readonly string[]} args
- * @returns {{ baseUrl?: string; screen?: string; formId?: string; scriptFile?: string; name?: string;
- *   timeoutMs?: number; environment?: string; headed: boolean; keepOpen: boolean;
- *   defaultCards?: string; asks: { text: string; cards?: string }[] }}
+ * @returns {ConverseArgs}
  */
 export function parseArgs(args) {
   /** @type {{ text: string; cards?: string }[]} */
   const asks = [];
-  /** @type {Record<string, unknown>} */
+  /** @type {Omit<ConverseArgs, "asks">} */
   const parsed = { headed: false, keepOpen: false };
   const remaining = [...args];
 
@@ -107,7 +111,7 @@ export function parseArgs(args) {
       else asks[asks.length - 1] = { ...last, cards: directive };
     } else throw new Error(`unknown option: ${arg}`);
   }
-  return { .../** @type {never} */ (parsed), asks };
+  return { ...parsed, asks };
 }
 
 /**
@@ -181,7 +185,7 @@ function screenOf(source, where) {
 /**
  * A per-message directive wins, then the run's own default, then the script file's, then `leave`.
  *
- * @param {{ cli: ReturnType<typeof parseArgs>; file?: ReturnType<typeof parseScriptFile>;
+ * @param {{ cli: ReturnType<typeof parseArgs>; file?: ReturnType<typeof parseScriptFile> | undefined;
  *   environment?: Readonly<Record<string, string | undefined>> }} options
  * @returns {{ baseUrl: string; screen: string; name: string; timeoutMs: number; headed: boolean;
  *   keepOpen: boolean; environment?: string; messages: { text: string; cards: string }[] }}

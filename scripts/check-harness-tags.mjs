@@ -45,6 +45,7 @@ export const HARNESS_TAG_PATTERNS = [
  * @returns {{ tag: string; line: number; excerpt: string }[]}
  */
 export function harnessTagsIn(text) {
+  /** @type {{ tag: string; line: number; excerpt: string }[]} */
   const found = [];
   text.split("\n").forEach((line, index) => {
     for (const pattern of HARNESS_TAG_PATTERNS) {

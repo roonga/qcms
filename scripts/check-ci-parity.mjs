@@ -32,6 +32,7 @@ const NOT_IN_CHECK_ALL = new Set(["check:plan"]);
  * @returns {string[]}
  */
 export function checkScriptsIn(text) {
+  /** @type {string[]} */
   const found = [];
   const pattern = /\bpnpm\s+(?:run\s+)?(check:[a-z0-9][a-z0-9:-]*)/g;
   for (const match of text.matchAll(pattern)) {

@@ -90,7 +90,7 @@ export function resolveRoot(environment) {
  * stale file read back as this run's output, or a live log destroyed by the second call that
  * asked for its path. `keep` resolves it as it stands, `fresh` replaces it.
  *
- * @param {{ directory: string; environment: NodeJS.ProcessEnv; lane?: string; name?: string; printLane?: boolean; keep?: boolean; fresh?: boolean }} options
+ * @param {{ directory: string; environment: NodeJS.ProcessEnv; lane?: string | undefined; name?: string | undefined; printLane?: boolean; keep?: boolean; fresh?: boolean }} options
  * @returns {string}
  */
 export function scratchPath({

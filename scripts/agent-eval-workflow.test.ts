@@ -12,7 +12,7 @@ function step(name: string): string {
   const start = workflow.indexOf(`- name: ${name}`);
   expect(start).toBeGreaterThan(-1);
   const next = workflow.indexOf("\n      - ", start + 1);
-  return workflow.slice(start, next === -1 ? undefined : next);
+  return next === -1 ? workflow.slice(start) : workflow.slice(start, next);
 }
 
 describe("agent eval workflow", () => {

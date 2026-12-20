@@ -79,6 +79,10 @@ const QUESTION_SOURCES = {
   },
 };
 
+/**
+ * @param {unknown} [definition]
+ * @param {Record<string, { slug: string; path: string }>} [sources]
+ */
 export function kitchenSinkQuestions(
   definition = readJson(KITCHEN_SINK_DEFINITION),
   sources = QUESTION_SOURCES,
