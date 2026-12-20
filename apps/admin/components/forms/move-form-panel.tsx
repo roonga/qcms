@@ -84,12 +84,14 @@ export function MoveFormPanel({
           </p>
           <People
             label={tPlural("forms.move.gainsOne", "forms.move.gains", preview.gains.length)}
+            showAll={t("forms.move.showAllGains", { count: preview.gains.length })}
             people={preview.gains}
             locale={locale}
             testId="qcms-move-gains"
           />
           <People
             label={tPlural("forms.move.losesOne", "forms.move.loses", preview.losses.length)}
+            showAll={t("forms.move.showAllLosses", { count: preview.losses.length })}
             people={preview.losses}
             locale={locale}
             testId="qcms-move-losses"
@@ -137,18 +139,26 @@ export function MoveFormPanel({
   );
 }
 
+/** A long list shows its first few names; one more name is shown rather than an "and 1 more". */
+export const MOVE_PEOPLE_SHOWN = 4;
+
 function People({
   label,
+  showAll,
   people,
   locale,
   testId,
 }: {
   readonly label: string;
+  readonly showAll: string;
   readonly people: readonly MovePreviewPerson[];
   readonly locale: string;
   readonly testId: string;
 }) {
+  const [expanded, setExpanded] = useState(false);
   if (people.length === 0) return null;
+  const capped = !expanded && people.length > MOVE_PEOPLE_SHOWN + 1;
+  const shown = capped ? people.slice(0, MOVE_PEOPLE_SHOWN) : people;
   return (
     <div
       className="flex flex-col gap-1 rounded-(--radius-card) border border-(--color-border) px-4 py-3"
@@ -158,10 +168,27 @@ function People({
         {label}
       </p>
       <ul className="text-sm">
-        {people.map((person, index) => (
+        {shown.map((person, index) => (
           <li key={`${String(index)}-${person.name}`}>{describeMovedPerson(person, locale)}</li>
         ))}
       </ul>
+      {capped && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-(--color-text-muted)">
+            {t("forms.move.more", { count: people.length - MOVE_PEOPLE_SHOWN })}
+          </span>
+          <Button
+            variant="ghost"
+            size="md"
+            onPress={() => {
+              setExpanded(true);
+            }}
+          >
+            <span className="qcms-visually-hidden">{showAll}</span>
+            <span aria-hidden="true">{t("forms.move.showAll")}</span>
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
