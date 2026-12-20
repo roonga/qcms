@@ -447,7 +447,8 @@ async function expectCardCentred(page: Page): Promise<void> {
 
 function railPost(page: Page): Promise<unknown> {
   return page.waitForRequest(
-    (request) => request.method() === "POST" && new URL(request.url()).pathname === "/rail",
+    (request) =>
+      request.method() === "POST" && new URL(request.url()).pathname === "/appearance/rail",
   );
 }
 

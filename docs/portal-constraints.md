@@ -307,7 +307,7 @@ At the wide layout it stays in view beside the step, with the current step kept 
 inside the box and the page left where it is; collapsed, it is a strip with the expand
 control and a compact count, and the step stays centred. The choice is the `qcms-rail`
 cookie (`shown` or `hidden`), read by the layout so the server render matches, and a form
-post to `/rail` without scripting. Below the breakpoint the fold's list is capped and
+post to `/appearance/rail` without scripting. Below the breakpoint the fold's list is capped and
 scrolls on its own.
 
 **ADR-31.** Answer commitment semantics: each control commits at its decided moment, and an

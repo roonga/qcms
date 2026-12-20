@@ -1,20 +1,16 @@
 import { RETURN_FIELD } from "../appearance";
 import { DEFAULT_RETURN, safeReturnPath } from "./appearance-form";
 import { portalBaseUrl } from "./config";
-import { isSameOriginPost } from "./route-helpers";
 
 /**
- * A no-JS preference post (appearance, the rail's collapse): a 303 back to the page it came
- * from, carrying the cookies the choice writes.
+ * A no-JS preference post (appearance, the rail's collapse), once the route's own origin
+ * belt has admitted it: a 303 back to the page it came from, carrying the cookies the
+ * choice writes.
  */
 export async function preferencePost(
   request: Request,
   cookiesFor: (form: FormData) => readonly string[],
 ): Promise<Response> {
-  // Check origin before reading the request: a cross-site caller must not choose even the
-  // refusal's redirect target.
-  if (!isSameOriginPost(request)) return seeOther(DEFAULT_RETURN);
-
   const form = await readForm(request);
   const target = safeReturnPath(
     formField(form, RETURN_FIELD),
@@ -22,6 +18,11 @@ export async function preferencePost(
     configuredBaseUrl(),
   );
   return seeOther(target, cookiesFor(form));
+}
+
+/** The site root and no cookie: a refused request does not choose where the browser goes. */
+export function preferenceRefusal(): Response {
+  return seeOther(DEFAULT_RETURN);
 }
 
 function seeOther(path: string, setCookies: readonly string[] = []): Response {

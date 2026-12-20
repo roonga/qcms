@@ -11,7 +11,7 @@ export const DEFAULT_RAIL: RailSetting = "shown";
 /** On `<html>`, so the server render already carries the collapse and nothing flashes. */
 export const RAIL_ATTRIBUTE = "data-rail";
 
-export const RAIL_ROUTE = "/rail";
+export const RAIL_ROUTE = "/appearance/rail";
 
 export const RAIL_FIELD = "rail";
 
