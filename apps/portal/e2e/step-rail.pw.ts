@@ -15,6 +15,7 @@ import {
 } from "./support/kitchen-sink.js";
 import { fillNativeDate, submitStep } from "./support/no-js.js";
 import { starveScripts } from "./support/script-starve.js";
+import { waitForHydration } from "./support/hydration.js";
 
 const WIDE = { width: 1024, height: 900 };
 const NARROW = { width: 390, height: 844 };
@@ -85,16 +86,17 @@ test.describe("side rail, scripted", () => {
     await expect(railItem(rail(page), "Your cover")).toContainText("Not needed");
 
     // An edge, so the current marker is drawn in the ring token and not the brand fill.
-    // The row's own border and weight set it apart from the step ahead as well.
+    // The row's own fill and weight set it apart from the step ahead as well.
     const current = railItem(rail(page), "About you");
     const ahead = railItem(rail(page), "Driving history");
     const ring = await token(page, "--color-focus-ring");
-    await expect(current.locator("> span").first()).toHaveCSS("border-top-color", ring);
-    await expect(ahead.locator("> span").first()).not.toHaveCSS("border-top-color", ring);
+    await expect(current.locator("[data-rail-marker]")).toHaveCSS("border-top-color", ring);
+    await expect(ahead.locator("[data-rail-marker]")).not.toHaveCSS("border-top-color", ring);
     await expect(current).toHaveCSS("font-weight", "600");
     await expect(ahead).not.toHaveCSS("font-weight", "600");
-    await expect(current).toHaveCSS("border-top-width", "1px");
-    await expect(ahead).toHaveCSS("border-top-width", "0px");
+    const fill = await token(page, "--color-ghost-hover");
+    await expect(current).toHaveCSS("background-color", fill);
+    await expect(ahead).not.toHaveCSS("background-color", fill);
     await expect(rail(page).locator("a[data-rail-state]")).toHaveCount(0);
     await expectNoAxeViolations(page, "side rail, first step");
 
@@ -298,4 +300,183 @@ test("axe: the no-JS fallback render of the rail and its fold has zero violation
   await page.getByTestId("step-rail-fold").locator("summary").click();
   await expect(page.getByTestId("step-rail-fold").getByRole("navigation")).toBeVisible();
   await expectNoAxeViolations(page, "no-JS narrow fold, open");
+});
+
+const LONG_STEPS = 26;
+const DESK = { width: 1280, height: 800 };
+
+async function startLong(page: Page): Promise<void> {
+  const { longRailSlug } = readFixtures();
+  await page.goto(`/f/${longRailSlug}`);
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.waitForURL(/\/s\/ses_/);
+  await waitForHydration(page);
+}
+
+async function continueTimes(page: Page, times: number): Promise<void> {
+  for (let press = 0; press < times; press += 1) await continueStep(page);
+}
+
+/** The row sits wholly inside the list's own box, which is what "in view" means for a box that scrolls. */
+async function expectInBox(list: Locator, row: Locator): Promise<void> {
+  await expect
+    .poll(async () => {
+      const [box, item] = await Promise.all([list.boundingBox(), row.boundingBox()]);
+      if (box === null || item === null) return false;
+      return item.y >= box.y - 1 && item.y + item.height <= box.y + box.height + 1;
+    })
+    .toBe(true);
+}
+
+function current(scope: Locator): Locator {
+  return scope.locator('[aria-current="step"]');
+}
+
+test.describe("side rail on a long form", () => {
+  test("scrolls in its own box and keeps the current step in view", async ({ page }) => {
+    await page.setViewportSize(DESK);
+    await startLong(page);
+    const list = page.getByTestId("step-rail-list");
+    await expect(page.getByTestId("rail-count")).toHaveText(`Step 1 of ${String(LONG_STEPS)}`);
+    await expect(list.locator("li")).toHaveCount(LONG_STEPS);
+    const overflow = await list.evaluate((box) => box.scrollHeight - box.clientHeight);
+    expect(overflow, "the list is longer than its box").toBeGreaterThan(0);
+
+    const listBox = await list.boundingBox();
+    if (listBox === null) throw new Error("the rail's list has no box");
+    await page.mouse.move(listBox.x + listBox.width / 2, listBox.y + listBox.height / 2);
+    await page.mouse.wheel(0, 240);
+    await expect.poll(() => list.evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => globalThis.scrollY), "the page did not move").toBe(0);
+
+    await continueTimes(page, 17);
+    await expect(current(list)).toContainText("Traffic offences");
+    await expectInBox(list, current(list));
+    expect(await list.evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
+
+    const served = stepServed(page);
+    await list.getByRole("link", { name: /^About you/ }).click();
+    await served;
+    await expect(current(list)).toContainText("About you");
+    await expectInBox(list, current(list));
+    await expectNoAxeViolations(page, "long rail, after a back-jump");
+  });
+
+  test("collapses to a strip and expands, and the choice survives a reload", async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize(DESK);
+    await startLong(page);
+    const root = page.locator("html");
+    const list = page.getByTestId("step-rail-list");
+    await expect(list, "no completed step to tab to, so the list takes the stop").toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+    await expectNoAxeViolations(page, "long rail, expanded");
+
+    await continueStep(page);
+    await page.getByRole("button", { name: "Hide steps" }).click();
+    await expect(root).toHaveAttribute("data-rail", "hidden");
+    await expect(list).toBeHidden();
+    const expand = page.getByRole("button", { name: "Show steps" });
+    await expect(expand).toBeFocused();
+    await expect(expand).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("rail-compact")).toContainText(`2/${String(LONG_STEPS)}`);
+    await expect(rail(page).getByRole("link")).toHaveCount(0);
+    await expectCardCentred(page);
+    await expectNoAxeViolations(page, "long rail, collapsed");
+
+    const cookie = (await context.cookies()).find((entry) => entry.name === "qcms-rail");
+    expect(cookie).toMatchObject({ value: "hidden", path: "/", sameSite: "Lax" });
+
+    await page.reload();
+    await expect(root).toHaveAttribute("data-rail", "hidden");
+    await expect(page.getByRole("button", { name: "Show steps" })).toBeVisible();
+    await expect(list).toBeHidden();
+
+    await page.getByRole("button", { name: "Show steps" }).click();
+    await expect(root).toHaveAttribute("data-rail", "shown");
+    await expect(list).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide steps" })).toBeFocused();
+    await expectCardCentred(page);
+    await page.reload();
+    await expect(list).toBeVisible();
+  });
+
+  test("the fold's list is capped and opens on the current step at phone width", async ({
+    page,
+  }) => {
+    await page.setViewportSize(NARROW);
+    await startLong(page);
+    await continueTimes(page, 14);
+    const fold = page.getByTestId("step-rail-fold");
+    await fold.locator("summary").click();
+    const list = page.getByTestId("step-rail-fold-list");
+    await expect(list).toBeVisible();
+    const { capped, overflows } = await list.evaluate((box) => ({
+      capped: box.getBoundingClientRect().height <= globalThis.innerHeight * 0.56,
+      overflows: box.scrollHeight > box.clientHeight,
+    }));
+    expect(capped, "the list stops well short of the screen").toBe(true);
+    expect(overflows, "and scrolls on its own").toBe(true);
+    await expect(current(list)).toContainText("Commuting");
+    await expectInBox(list, current(list));
+    const card = await page.getByTestId("step-card").boundingBox();
+    expect(card?.y ?? Number.POSITIVE_INFINITY, "the step still starts on the screen").toBeLessThan(
+      NARROW.height,
+    );
+    await expectNoAxeViolations(page, "long fold, open");
+  });
+});
+
+/** Centred in the space the rail leaves, whichever width the rail has. */
+async function expectCardCentred(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      const [main, card] = await Promise.all([
+        page.locator("#portal-main").boundingBox(),
+        page.getByTestId("step-card").boundingBox(),
+      ]);
+      if (main === null || card === null) return Number.POSITIVE_INFINITY;
+      return Math.abs(main.x + main.width / 2 - (card.x + card.width / 2));
+    })
+    .toBeLessThanOrEqual(1);
+}
+
+function railPost(page: Page): Promise<unknown> {
+  return page.waitForRequest(
+    (request) => request.method() === "POST" && new URL(request.url()).pathname === "/rail",
+  );
+}
+
+test.describe("side rail collapse without scripting", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("posts the choice and comes back to the same step", async ({ page }) => {
+    await page.setViewportSize(DESK);
+    const { longRailSlug } = readFixtures();
+    await page.goto(`/f/${longRailSlug}`);
+    await page.getByRole("button", { name: "Start" }).click();
+    await page.waitForURL(/\/s\/ses_/);
+    await submitStep(page);
+    await expect(page.getByTestId("rail-count")).toHaveText(`Step 2 of ${String(LONG_STEPS)}`);
+    const at = page.url();
+
+    let posted = railPost(page);
+    await page.getByRole("button", { name: "Hide steps" }).click();
+    await posted;
+    await expect(page).toHaveURL(at);
+    await expect(page.locator("html")).toHaveAttribute("data-rail", "hidden");
+    await expect(page.getByTestId("step-rail-list")).toBeHidden();
+    await expect(page.getByTestId("rail-compact")).toContainText(`2/${String(LONG_STEPS)}`);
+
+    posted = railPost(page);
+    await page.getByRole("button", { name: "Show steps" }).click();
+    await posted;
+    await expect(page).toHaveURL(at);
+    await expect(page.locator("html")).toHaveAttribute("data-rail", "shown");
+    await expect(page.getByTestId("step-rail-list")).toBeVisible();
+  });
 });
