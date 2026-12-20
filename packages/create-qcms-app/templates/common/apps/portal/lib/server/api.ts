@@ -77,6 +77,8 @@ export interface StepResponse {
   readonly today: string;
   readonly values: ApiHeldValues;
   readonly a2uiSpecVersion: string;
+  /** Names the golden generation the pinned version's documents were compiled under. */
+  readonly compilerVersion: string;
   readonly flowState: ApiFlowState;
   readonly rosters: readonly ApiGroupRoster[];
   readonly view: ApiStepView;

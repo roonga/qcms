@@ -215,6 +215,7 @@ interface StepBody {
   step: CompiledDoc | null;
   values: Record<string, unknown>;
   a2uiSpecVersion: string;
+  compilerVersion: string;
   flowState: {
     currentStep: string | null;
     visibleQuestions: string[];
@@ -282,6 +283,7 @@ describe("get-step serves the stored compiled document (exit criterion 2)", () =
     // Structural equality, not byte-exact: JSONB does not preserve key order.
     expect(body.step).toEqual(GOLDEN.documents[0]);
     expect(body.a2uiSpecVersion).toBe(GOLDEN.a2uiSpecVersion);
+    expect(body.compilerVersion).toBe(GOLDEN.compilerVersion);
     expect(body.flowState.currentStep).toBe("stp_history");
     expect(body.flowState.visibleQuestions).toEqual(["q_at_fault_accident"]);
     expect(body.flowState.missingRequired).toEqual(["q_at_fault_accident"]);

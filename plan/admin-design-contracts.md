@@ -357,8 +357,8 @@ dock takes the width left over: never less than the width the operator chose (32
 never scrolls sideways.
 
 **C12. A screen goes without a rail only by a named exception.** There are two. The agent
-builder's top bar is one row: the two-way switch (Edit by hand, Agent builder), its subject, and
-its actions, Open preview and Publish; Edit by hand returns to the form screen the user entered
+builder's top bar is one row: the two-way switch (Editor, Assistant), its subject, and
+its actions; Editor returns to the form screen the user entered
 from. New form draws no rail because the Forms
 list has no rail rows and a creating screen filters nothing; it keeps the breadcrumb row, the
 heading and the actions every other screen has.
@@ -410,12 +410,12 @@ Where the named sub-actions sit (C7):
 
 The agent builder draws no rail and no breadcrumb row (C12). The exception covers the two
 build routes only, `/forms/[formId]/build` and `/forms/new/build`; New form draws no rail
-either, but keeps its breadcrumb row. The top bar shows one group: the title "Agent builder", the
+either, but keeps its breadcrumb row. The top bar shows one group: the title "Assistant:" with the
 form name (or "New form"), and the screen's actions. There is no heading row, no breadcrumb row
 and no environment menu. The top bar is one row at every width: the switch is a pair of links
 drawn as one segmented control, the side shown filled, each side its icon alone below 40rem.
 Form details, Rules, Preview and Versions carry the same switch at the end of their heading row.
-Edit by hand returns to the form screen the tab entered from when that is one of those four,
+Editor returns to the form screen the tab entered from when that is one of those four,
 else Form details; for a new form, the New form screen. Below 64rem the assistant pane and the
 preview are two tabs. The screen is one viewport tall: only the panes scroll. The preview is the
 left column and keeps `BUILDER_PREVIEW_MIN_WIDTH` (480px); the assistant pane is the right column

@@ -5,6 +5,7 @@ import {
   formLogoSrc,
   headerNames,
   isCompletionPath,
+  PACKED_MAX_BYTES,
   packPortalForm,
   parseFormAppearance,
   sessionIdFromPath,
@@ -212,6 +213,22 @@ describe("packPortalForm", () => {
     });
     expect(packed).toMatch(/^[A-Za-z0-9._~-]+$/u);
     expect(packed?.length).toBeLessThan(3000);
+  });
+
+  it("drops a non-ASCII title too long for a cookie and keeps the look", () => {
+    const name = "自動車保険のお見積り🚗".repeat(60);
+    expect(encodeURIComponent(name).length).toBeGreaterThan(4096);
+    const appearance = parsed({ brandName: "北野クリニック" });
+    const packed = packPortalForm({ appearance, name });
+    expect(packed?.length).toBeLessThanOrEqual(PACKED_MAX_BYTES);
+    expect(new TextEncoder().encode(packed).length).toBe(packed?.length);
+    expect(unpackPortalForm(packed)).toEqual({ appearance, name: undefined });
+  });
+
+  it("has nothing to carry when a title too long for a cookie is all there is", () => {
+    const name = "é".repeat(1000);
+    expect(packPortalForm({ appearance: null, name })).toBeUndefined();
+    expect(packPortalForm({ appearance: null, name: "é".repeat(100) })).toBeDefined();
   });
 
   it.each([

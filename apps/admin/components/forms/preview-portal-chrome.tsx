@@ -87,7 +87,7 @@ function Marker({ step, position }: { readonly step: PreviewRailStep; readonly p
       return (
         <span
           aria-hidden="true"
-          className={`${MARKER} border-(--color-primary) bg-(--color-surface) text-(--color-text)`}
+          className={`${MARKER} border-(--color-focus-ring) bg-(--color-surface) text-(--color-text)`}
         >
           {position}
         </span>

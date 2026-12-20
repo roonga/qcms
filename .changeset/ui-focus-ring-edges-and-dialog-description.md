@@ -1,9 +1,15 @@
 ---
-"@roonga/qcms-ui": patch
+"@roonga/qcms-ui": minor
 ---
 
-Draw outlines, marks and link text in the focus-ring colour, and give a dialog
-description the bottom margin it was always meant to have (issue #1571).
+Draw outlines, marks and link text in the focus-ring colour, re-derive two shipped
+theme palettes, and give a dialog description the bottom margin it was always meant to
+have (issue #1571).
+
+The shipped themes in `shipped-themes.ts` follow the kernel's new contrast pairs: harbor
+dark and plum dark and dark high contrast are re-derived from the accents they declare, so
+their buttons keep the declared accent and read white on it. A form on either theme looks
+different after the upgrade.
 
 A checkbox edge, a radio mark, a focused date field, today in a calendar, a hovered
 select trigger, a chosen option or menu row, a breadcrumb link and every focus ring were

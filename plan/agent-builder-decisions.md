@@ -10,7 +10,7 @@ Status: Code Owner rulings recorded 2026-11-08 (Q1 to Q13) and 2026-11-13 (Q14 t
 - Three entry points, all behind the agent flag (the third added by the Code Owner, 2026-11-29):
   - The New form screen offers "Start blank" (today's flow) or "Build with the assistant", which opens the builder with an empty form.
   - A form's menu gets "Edit with the agent builder", which opens the builder on that form's open draft.
-  - The Form details heading row gets the same "Edit with the agent builder" as a secondary button, shown only when the caller can build the form; Exit returns there. **Amended (issue #1571, 2026-12-19):** Form details, Rules, Preview and Versions carry a two-way switch, "Edit by hand" and "Agent builder", in place of that button, and the builder's top bar carries the same switch in place of Exit.
+  - The Form details heading row gets the same "Edit with the agent builder" as a secondary button, shown only when the caller can build the form; Exit returns there. **Amended (issue #1571, 2026-12-19):** Form details, Rules, Preview and Versions carry a two-way switch, "Editor" and "Assistant" (labels ruled by the Code Owner on 2026-12-20), in place of that button, and the builder's top bar carries the same switch in place of Exit.
   - There is no top bar start screen and no standalone top bar entry. Flag off: every entry is absent and the route is 404.
 - Routes: `/forms/[formId]/build` for an existing form, `/forms/new/build` for a new form (no id until the first confirmed step).
 - A new form is created lazily: the form and its first draft are created when the first step is confirmed, not when the builder opens, so abandoned sessions leave nothing. Until then Open preview and Publish are off.
@@ -20,7 +20,7 @@ Status: Code Owner rulings recorded 2026-11-08 (Q1 to Q13) and 2026-11-13 (Q14 t
 - Mode chrome, like Operations:
   - The top bar is one row: the two-way switch, the form name (or "New form"), Open preview and Publish. No rail, no breadcrumb row, no heading row (amended, issue #1571).
   - Below 64rem the assistant pane and the preview are two tabs.
-  - Edit by hand returns to the form screen the tab entered from when that is Form details, Rules, Preview or Versions, else Form details; for a new form, the New form screen.
+  - Editor (formerly "Edit by hand") returns to the form screen the tab entered from when that is Form details, Rules, Preview or Versions, else Form details; for a new form, the New form screen.
 - The builder has its own conversation store, not shared with the docked assistant, and the dock does not render in the mode. The safety rule stays for everything except draft-scoped edits (Q14): an assistant proposal runs only from an ActionCard. This supersedes the earlier "one conversation store feeds the dock and the build pane".
 - The existing manual builder and the docked assistant stay as they are.
 

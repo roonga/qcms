@@ -203,6 +203,13 @@
     outline-color: var(--color-focus-ring);
   }
 
+  /* The text field, text area and number field hide the outline and draw focus as a
+     box-shadow ring instead. An invalid control keeps its danger ring. */
+  [data-qcms-theme-scope] :is(input, textarea):focus:not([aria-invalid]),
+  [data-qcms-theme-scope] [role="group"][data-rac]:focus-within {
+    --tw-ring-color: var(--color-focus-ring);
+  }
+
   /* The box keeps its fill and gives up its edge; a radio has no fill, so its dot moves too. */
   [data-qcms-theme-scope]
     label[data-rac]:is([data-selected], [data-indeterminate]):not([data-invalid], [data-disabled])
