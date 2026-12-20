@@ -615,6 +615,7 @@ The parser, the store, the routes, the readers in the portal and the preview, an
   Each row has its type and range, the sections it may appear in, its default, its group and `since`.
   The reference on the docs site, `apps/site/src/content/docs/reference/style-template.mdx`, is generated from it by a core test.
 - **Defaults** follow the Theme controls: a colour defaults to a palette token (or, for Back and a repeating group's card, shows the form card through), and Density and Corners resolve to the lengths `packages/ui/src/theme.css` gives them.
+  `--qcms-step-title-gap` defaults to 1rem, today's gap under a step's title (Code Owner, 2026-12-21).
 - **`TEMPLATE_VERSION`** is 1. It is written in the file's header comment and stored with the data. An older version is accepted and a newer one refused.
 - **Decision 31:** adding a hook is free; a rename keeps the old name as an alias (`replacedBy`) that the check and the generator honour; narrowing a range or removing a hook needs a new template version after a deprecating release (`deprecatedIn`, `removedIn`).
   `packages/core/src/__snapshots__/style-hooks.json` pins every name, type, range and section.
@@ -626,7 +627,7 @@ The parser, the store, the routes, the readers in the portal and the preview, an
   Without that history (no git, or a clone that lacks the default branch) the test falls back to the working tree's snapshot, which catches a break only while `-u` rewrites it; there the reviewed diff of `style-hooks.json` is the control.
 - **Shadows** are four presets, `none`, `small`, `medium` and `large`, not a free shadow, because a free shadow carries a colour no pair measures (Code Owner, 2026-12-20).
   **Easing** `standard` is today's curve. The generator writes the CSS for both.
-- One range differs from the approved table: `--qcms-button-padding-inline` starts at 0.7rem, not 0.75rem, because the Compact density gives buttons 0.7rem and an export of a Compact form must read back.
+- One range differs from the approved table: `--qcms-button-padding-inline` starts at 0.7rem, not 0.75rem, because the Compact density gives buttons 0.7rem and an export of a Compact form must read back (Code Owner, 2026-12-21).
 
 ### The checks
 
@@ -638,11 +639,19 @@ The parser, the store, the routes, the readers in the portal and the preview, an
 - **Contrast:** the file's colours are laid over the form's Theme palette, mode by mode.
   The kernel's 23 `CONTRAST_PAIRS` run on the result, unchanged, so no stored appearance changes verdict.
   `STYLE_CONTRAST_PAIRS` adds the pairs of the part hooks (header text on the header, labels and hints on the card and a group's card, a field's text on its background, the buttons' labels on their fills, edges and marks at 3:1) beside the kernel's list, never in it.
-  Parts that read the palette directly and take no hook are held where they sit: `color-text` and `color-text-muted` on both cards, the header, the receipt, a table's head row and a field's background (the vendored select, date field and number field draw their text, chevron and steppers in them); `color-danger` (a vendored field's error message and required mark, and a table's required mark) on both cards and a table's head row; `color-focus-ring` at 3:1 on both cards and the header; and `color-text` on `color-ghost-hover` (a step-list row under the pointer).
-  Not paired, by design: the brand fill of a ticked box, whose state its focus-ring edge carries; disabled parts; the field edge and decorative edges (ruled 2026-12-20); and the tones of notices, which sit on their own fills.
-  `color-focus-ring` as text (links, the select's Clear button, the chosen option and today's date) is held to 3:1 only: the shipped dark themes give it 3:1 on the card, as does plum in dark high contrast, so a 4.5:1 or 7:1 text pair would refuse them. The Code Owner's decision is tracked in issue #1588.
-  A pair is measured in a mode only where the file moves one of its two colours away from the Theme's value there (both compared in lowercase, so a palette stored in capitals does not count as moved), so "download the current look and upload it unchanged" always passes and a colour the author changes is always held to its pairs.
-  Text is held to 4.5:1 and 7:1 in both high-contrast sections; edges and marks to 3:1. A pair within 0.3 of its minimum is a warning.
+  Parts that read the palette directly, or that sit on a background they take no hook for, are held where they sit:
+  - `color-text` and `color-text-muted` on both cards, the header, the receipt, a table's head row, a field's background (the vendored select, date field and number field draw their text, chevron and steppers in them) and `color-ghost-hover` (a step-list row and its "Done" label under the pointer);
+  - `color-danger` as text on both cards and a table's head row (a vendored field's error message and required mark, a table's required mark), and at 3:1 on a field's background (the tick of an invalid ticked box);
+  - `color-danger-fg` on the card (the roster refusal, drawn with no fill of its own);
+  - `label-color`, `hint-color` and `required-mark-color` on a table's head row (column heads are labels);
+  - `button-secondary-text`, and its edge at 3:1, on `error-summary-background` and `color-danger-subtle` (Retry in the flow-failure box);
+  - `progress-text-color` on `color-surface`, and `rail-marker-upcoming-color` at 3:1 on the header (the phone's step-list fold);
+  - `color-focus-ring` at 3:1 on both cards and the header, and `focus-ring-color` at 3:1 on `color-surface` (Back and Continue's offset band, the appearance chips, calendar days).
+    Not paired, by design: the brand fill of a ticked box, whose state its focus-ring edge carries; disabled parts; the field edge and decorative edges (ruled 2026-12-20); and the tones of notices, which sit on their own fills.
+    `color-focus-ring` as text (links, the select's Clear button, the chosen option and today's date) is held to 3:1 only (Code Owner, 2026-12-21, issue #1588): the shipped dark themes give it 3:1 on the card, as does plum in dark high contrast.
+    The focus ring on the error summary's links is not paired: it lands on `color-danger-subtle`, where the shipped dark themes give 2.71:1 to 2.98:1 and plum in dark high contrast 2.71:1, under 3:1. That gap in the shipped themes is with the Code Owner on issue #1588.
+    A pair is measured in a mode only where the file moves one of its two colours away from the Theme's value there (both compared in lowercase, so a palette stored in capitals does not count as moved), so "download the current look and upload it unchanged" always passes and a colour the author changes is always held to its pairs.
+    Text is held to 4.5:1 and 7:1 in both high-contrast sections; edges and marks to 3:1. A pair within 0.3 of its minimum is a warning.
 - **Left unmeasured, as the kernel has it:** a field's thin edge (`border`) and decorative edges (Code Owner, 2026-12-20).
 - **Floors are ranges:** label 1rem, hint 0.875rem, letter spacing 0.12em (kept as a floor, Code Owner, 2026-12-20), control height 24px, focus ring 2px, motion at most 300ms, column at most 72rem.
 
@@ -666,7 +675,7 @@ Stored data passes through `servableStyleData` before it is measured, served or 
 - `exportStyleTemplate(appearance, data?)` writes the template with every hook in every section it allows, at the value the form shows: the style sheet's own, else what the appearance resolves it to.
   A stored value the registry does not honour is not written; the hook shows what the appearance resolves it to instead.
   The Theme controls that are not CSS (progress, the logo, the brand name) are written in a comment and never read back; author text in that comment cannot close it.
-- `blankStyleTemplate(appearance)` writes the same file with every declaration commented out, so an unchanged upload sets nothing.
+- `blankStyleTemplate(appearance)` writes the same file with every declaration commented out, so an unchanged upload sets nothing (Code Owner, 2026-12-21).
 - The output is deterministic: the same appearance, data and registry give the same bytes.
   For every shipped theme under every Density and Corners preset, with and without a brand name, an export read back gives data whose export is the same bytes.
 

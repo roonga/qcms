@@ -429,6 +429,35 @@ describe("the style contrast check", () => {
     expect(failing).toContain("color-text-muted on control-background");
   });
 
+  it.each([
+    ["card-background", "#c0271f", "color-danger-fg on card-background"],
+    ["color-ghost-hover", "#5b616b", "color-text-muted on color-ghost-hover"],
+    ["color-danger", "#f0f0f0", "color-danger on control-background"],
+    ["focus-ring-color", "#eeeeee", "focus-ring-color on color-surface"],
+    ["error-summary-background", "#777777", "button-secondary-text on error-summary-background"],
+    [
+      "error-summary-background",
+      "#777777",
+      "button-secondary-edge-color on error-summary-background",
+    ],
+    ["color-danger-subtle", "#777777", "button-secondary-text on color-danger-subtle"],
+    ["color-danger-subtle", "#777777", "button-secondary-edge-color on color-danger-subtle"],
+    ["group-table-head-background", "#777777", "label-color on group-table-head-background"],
+    ["group-table-head-background", "#777777", "hint-color on group-table-head-background"],
+    [
+      "group-table-head-background",
+      "#777777",
+      "required-mark-color on group-table-head-background",
+    ],
+    ["header-background", "#777777", "rail-marker-upcoming-color on header-background"],
+    ["progress-text-color", "#eeeeee", "progress-text-color on color-surface"],
+  ])("measures a part drawn without its own hook: %s at %s fails %s", (hook, value, pair) => {
+    const failing = checkStyleDeclarations([declare("light", hook, value)], SLATE)
+      .findings.filter((finding) => finding.code === "CONTRAST_TOO_LOW")
+      .map((finding) => `${finding.hook} on ${finding.against}`);
+    expect(failing).toContain(pair);
+  });
+
   it("refuses a dark header under the palette's text", () => {
     const failing = checkStyleDeclarations(
       [
@@ -532,6 +561,11 @@ describe("the style contrast check", () => {
         hook: "label-color",
         against: "group-card-background",
       }),
+      expect.objectContaining({
+        code: "CONTRAST_TOO_LOW",
+        hook: "label-color",
+        against: "group-table-head-background",
+      }),
     ]);
   });
 
@@ -579,7 +613,9 @@ describe("the style contrast check", () => {
       [declare("light", "button-secondary-edge-color", "#dddddd")],
       SLATE,
     ).findings;
-    expect(edge[0]).toMatchObject({ against: "card-background", required: 3 });
+    expect(edge.find((finding) => finding.against === "card-background")).toMatchObject({
+      required: 3,
+    });
     const label = checkStyleDeclarations(
       [declare("light", "button-secondary-text", "#bbbbbb")],
       SLATE,
@@ -650,6 +686,7 @@ describe("stored style data", () => {
     expect(checkStyleData(data, SLATE).map((finding) => finding.code)).toEqual([
       "OUT_OF_RANGE",
       "UNKNOWN_HOOK",
+      "CONTRAST_TOO_LOW",
       "CONTRAST_TOO_LOW",
       "CONTRAST_TOO_LOW",
     ]);

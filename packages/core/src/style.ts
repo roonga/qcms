@@ -508,9 +508,23 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
   ),
   ...pairs("text", ["error-summary-text"], ["error-summary-background"]),
   ...pairs("text", PALETTE_TEXT, ["group-table-head-background", "receipt-background"]),
-  // A table's required mark sits in its head row.
-  ...pairs("text", ["color-danger"], ["group-table-head-background"]),
-  ...pairs("text", ["color-text"], ["color-ghost-hover"]),
+  // A table's required mark sits in its head row, and its column heads are labels.
+  ...pairs(
+    "text",
+    ["color-danger", "label-color", "hint-color", "required-mark-color"],
+    ["group-table-head-background"],
+  ),
+  ...pairs("text", PALETTE_TEXT, ["color-ghost-hover"]),
+  // The roster refusal is drawn straight on the card.
+  ...pairs("text", ["color-danger-fg"], ["card-background"]),
+  ...pairs("text", ["progress-text-color"], ["color-surface"]),
+  // Retry in the flow-failure box is a Back-style button; those boxes may keep the palette fill.
+  ...pairs("text", ["button-secondary-text"], ["error-summary-background", "color-danger-subtle"]),
+  ...pairs(
+    "non-text",
+    ["button-secondary-edge-color"],
+    ["error-summary-background", "color-danger-subtle"],
+  ),
   ...pairs("non-text", ["rail-marker-current-color"], ["color-surface"]),
   ...pairs("non-text", ["rail-marker-upcoming-color"], ["color-background", "color-surface"]),
   ...pairs(
@@ -521,6 +535,10 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
   ...pairs("non-text", CARD_EDGES, CARD_BACKGROUNDS),
   ...pairs("non-text", ["color-focus-ring"], [...CARD_BACKGROUNDS, "header-background"]),
   ...pairs("non-text", ["choice-selected-mark"], ["control-background"]),
+  // An invalid ticked box keeps the field's fill, and its tick is drawn in color-danger.
+  ...pairs("non-text", ["color-danger"], ["control-background"]),
+  ...pairs("non-text", ["focus-ring-color"], ["color-surface"]),
+  ...pairs("non-text", ["rail-marker-upcoming-color"], ["header-background"]),
 ];
 
 function isHighContrast(mode: PaletteKind): boolean {

@@ -41,6 +41,12 @@ The Code Owner approved the hook table (115 hooks in phase 1) and decision rows 
 
 `packages/core/src/style-hooks.ts`, `packages/core/src/style.ts`, `packages/core/src/style-css.ts`, their tests, `packages/core/src/index.ts` (export lines), `docs/adr/portal.md`, `docs/adr/core.md`, `docs/theming.md`, `apps/site/src/content/docs/reference/style-template.mdx`, `apps/site/astro.config.mjs` (the sidebar entry).
 
+## Notes for slice 1B
+
+- Some contrast pairs name a part whose wiring is slice 1B's (a table's head row and column heads, the phone's step-list fold); they are added now because a pair that never moves is never measured, loosening one later is safe, and a pair added after slice 1C ships would refuse files already accepted.
+- A table's footer (`packages/ui/src/theme-components.css`, the total row) is not the head row: do not paint it with `group-table-head-background`.
+- Date fields read `color-surface` inside the field, not `control-background`.
+
 ## Not in this task
 
 `Appearance.style`, the parser, the store and its migration, the check and serving routes, the readers in the portal, the UI package and the preview, the admin dialog and the assistant (slices 1B to 1E). Fonts and images (phase 2).
