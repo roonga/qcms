@@ -53,6 +53,7 @@ import {
   useQcmsLocale,
   useQcmsMessages,
   useQcmsNativeSubmit,
+  useQcmsDateBoundsWording,
   useQcmsToday,
 } from "./field-context.tsx";
 import { FormField } from "./form-field.tsx";
@@ -448,6 +449,15 @@ function DatePickerField(props: Readonly<DatePickerProps>) {
   const native = useQcmsNativeSubmit();
   const today = useQcmsToday();
   const bounds = resolvedBounds(props, today);
+  const describe = useQcmsDateBoundsWording();
+  const relative = today === undefined ? dateBoundsOf(props) : undefined;
+  const asWritten = relative === undefined ? undefined : describe?.(relative);
+  const description =
+    asWritten === undefined
+      ? props.description
+      : [props.description, asWritten]
+          .filter((part) => part !== undefined && part !== "")
+          .join(" ");
   // Remount only after an observed clear; uncontrolled react-aria state would otherwise redisplay the old date.
   const [clearedGeneration, setClearedGeneration] = useState(0);
 
@@ -469,7 +479,7 @@ function DatePickerField(props: Readonly<DatePickerProps>) {
         <NativeDateField
           name={props.name}
           label={props.label}
-          description={props.description}
+          description={description}
           isRequired={props.isRequired}
           isDisabled={props.isDisabled}
           isReadOnly={props.isReadOnly}
@@ -497,6 +507,7 @@ function DatePickerField(props: Readonly<DatePickerProps>) {
         key={`${props.name}:${clearedGeneration}`}
         {...props}
         {...bounds}
+        {...(description === undefined ? {} : { description })}
         {...modeProps}
         isInvalid={field.error != null}
         errorMessage={field.error}

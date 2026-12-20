@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { A2UIStepRenderer, type A2UIStepDocument } from "./A2UIStepRenderer.tsx";
-import { resolveRelativeDateBound } from "./date-bounds.ts";
+import { resolveRelativeDateBound, type DateBounds } from "./date-bounds.ts";
 import { loadGoldenForms } from "./test-support/golden.ts";
 
 // The browser clock is never read: every bound below comes from the day the host passes
@@ -145,5 +145,45 @@ describe("the no-JS date field carries no native bound (ADR-27's amendment)", ()
     renderNative();
     const collection = screen.getByRole("group", { name: /Collection date/iu });
     expect(collection.querySelectorAll("[data-qcms-date-part]")).toHaveLength(3);
+  });
+});
+
+describe("a frozen version names a relative bound as written", () => {
+  const asWritten = (bounds: DateBounds): string => `Bound as written: ${JSON.stringify(bounds)}`;
+
+  it("adds the host wording to the field when the host served no day", () => {
+    const describe = vi.fn(asWritten);
+    render(
+      <A2UIStepRenderer
+        document={step}
+        specVersion={specVersion}
+        describeDateBounds={describe}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(describe).toHaveBeenCalled();
+    const group = screen.getByRole("group", { name: /Collection date/iu });
+    const describedBy = group.getAttribute("aria-describedby") ?? "";
+    const described = describedBy
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+    expect(described).toContain("Bound as written:");
+    expect(described).toContain('"relativeTo":"today"');
+  });
+
+  it("never asks for the wording where a day resolves the bound", () => {
+    const describe = vi.fn(asWritten);
+    render(
+      <A2UIStepRenderer
+        document={step}
+        specVersion={specVersion}
+        today={TODAY}
+        describeDateBounds={describe}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(describe).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Bound as written/u)).toBeNull();
   });
 });

@@ -548,6 +548,7 @@ export const messages = {
   "questions.panel.constraintMin": "min {value}",
   "questions.panel.constraintMax": "max {value}",
 
+  "forms.history.dateBoundsAsWritten": "Allowed dates, as written: {bounds}.",
   "questions.panel.constraintFrom": "from {value}",
   "questions.panel.constraintTo": "to {value}",
   "questions.panel.constraintBoundToday": "today",

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext } from "react";
 
+import type { DateBounds } from "./date-bounds.ts";
 import type { NativeFormAction } from "./native-submit.ts";
 import { DEFAULT_RENDERER_MESSAGES, type RendererMessages } from "./renderer-messages.ts";
 
@@ -35,6 +36,7 @@ export interface QcmsFieldContextValue {
   readonly native: boolean;
   /** The server's calendar day, `YYYY-MM-DD`, as the step response carried it (ADR-45). */
   readonly today?: string;
+  readonly describeDateBounds?: (bounds: DateBounds) => string | undefined;
   readonly messages?: RendererMessages;
 }
 
@@ -103,6 +105,12 @@ export function useQcmsToday(): string | undefined {
     throw new Error("A2UI field components must be rendered inside <A2UIStepRenderer>.");
   }
   return ctx.today;
+}
+
+/** The host's wording for a relative bound it cannot resolve, where it passed one. */
+export function useQcmsDateBoundsWording():
+  ((bounds: DateBounds) => string | undefined) | undefined {
+  return useContext(QcmsFieldContext)?.describeDateBounds;
 }
 
 export function useQcmsMessages(): RendererMessages {

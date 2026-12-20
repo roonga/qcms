@@ -96,3 +96,17 @@ export function relativeBoundDigest(bound: RelativeDateBoundView, isLower: boole
     value: relativeBoundPhrase(bound),
   });
 }
+
+/** A frozen version's relative bounds as authored, never as a day: "from 1 year before today to today". */
+export function relativeBoundsAsWritten(bounds: {
+  readonly min?: RelativeDateBoundView | undefined;
+  readonly max?: RelativeDateBoundView | undefined;
+}): string | undefined {
+  const parts = [
+    ...(bounds.min === undefined ? [] : [relativeBoundDigest(bounds.min, true)]),
+    ...(bounds.max === undefined ? [] : [relativeBoundDigest(bounds.max, false)]),
+  ];
+  return parts.length === 0
+    ? undefined
+    : t("forms.history.dateBoundsAsWritten", { bounds: parts.join(" ") });
+}
