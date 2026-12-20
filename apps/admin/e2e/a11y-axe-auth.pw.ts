@@ -33,6 +33,14 @@ async function enrolledSignedOut(page: Page): Promise<void> {
   await page.context().clearCookies();
 }
 
+// A retry runs after the file's later tests, which may already have enrolled EMAIL in its worker.
+async function unenrolledAccount(): Promise<string> {
+  if (totpSecret === "") return EMAIL;
+  const fresh = uniqueAdminEmail("a11y-again");
+  await createTestAdmin(fresh, { siteAdministrator: true });
+  return fresh;
+}
+
 test("the signed-out and failure states have zero violations", async ({ page }) => {
   await page.goto("/sign-in");
   await expectNoViolations(page, "signed-out");
@@ -63,12 +71,14 @@ test("the forced password-change screen has zero violations", async ({ page }) =
 });
 
 test("the enrollment and recovery-code states have zero violations", async ({ page }) => {
-  await submitSignIn(page, EMAIL);
+  const email = await unenrolledAccount();
+  await submitSignIn(page, email);
   await expect(page).toHaveURL(/\/two-factor\/enroll$/);
   await expectNoViolations(page, "2FA enrollment");
 
-  totpSecret = await readSetupKey(page);
-  await submitTotp(page, totpSecret);
+  const secret = await readSetupKey(page);
+  if (email === EMAIL) totpSecret = secret;
+  await submitTotp(page, secret);
 
   await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
   await expectNoViolations(page, "recovery-codes display");

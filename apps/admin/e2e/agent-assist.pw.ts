@@ -69,12 +69,16 @@ function questionIdFor(slug: string): string {
   return `q_${slug.replaceAll("-", "_")}`;
 }
 
-test.beforeAll(async () => {
+function newRun(): void {
   attempt += 1;
   RUN = `${Date.now().toString(36)}x${String(attempt)}`;
   FIRST = `e2e-assist-${RUN}-a`;
   SECOND = `e2e-assist-${RUN}-b`;
   NEEDLE = `e2e-assist-${RUN}-`;
+}
+
+test.beforeAll(async () => {
+  newRun();
   await createTestAdmin(EMAIL);
 });
 
@@ -92,6 +96,8 @@ function composer(page: Page) {
 }
 
 async function buildForm(page: Page): Promise<void> {
+  // A retry can follow a test that already built this in its worker, so each build takes new names.
+  if (formId !== "") newRun();
   await publishQuestion(page, FIRST, "singleChoice");
   await publishQuestion(page, SECOND, "number");
 

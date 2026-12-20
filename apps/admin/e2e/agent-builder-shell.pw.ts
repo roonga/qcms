@@ -154,7 +154,7 @@ test("enters from a form's menu, and Editor opens Form details", async ({ page }
   test.setTimeout(300_000);
   await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  formId = await createForm(page, SLUG, TITLE);
+  if (formId === "") formId = await createForm(page, SLUG, TITLE);
 
   await page.goto(`/forms?q=${SLUG}`);
   await waitForHydration(page);

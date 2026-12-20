@@ -19,14 +19,15 @@ import { confirmLifecycle, createDraft, draftLabel } from "./support/questions.j
 
 const EMAIL = uniqueAdminEmail("builder114");
 const RUN = Date.now().toString(36);
-const TEXT_SLUG = `e2e-preview-text-${RUN}`;
-const CHOICE_SLUG = `e2e-preview-choice-${RUN}`;
-const TEXT_ID = `q_${TEXT_SLUG.replaceAll("-", "_")}`;
-const CHOICE_ID = `q_${CHOICE_SLUG.replaceAll("-", "_")}`;
+let TEXT_SLUG = "";
+let CHOICE_SLUG = "";
+let TEXT_ID = "";
+let CHOICE_ID = "";
 const TEXT_LABEL = draftLabel("longText");
 const CHOICE_LABEL = draftLabel("singleChoice");
-const SHORT_SLUG = `e2e-preview-short-${RUN}`;
-const SHORT_ID = `q_${SHORT_SLUG.replaceAll("-", "_")}`;
+let SHORT_SLUG = "";
+let SHORT_ID = "";
+let builds = 0;
 const SHORT_LABEL = draftLabel("shortText");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -112,6 +113,15 @@ async function respondentRows(): Promise<Record<string, number>> {
 }
 
 async function buildDraft(page: Page): Promise<void> {
+  // A retry can follow a test that already built this in its worker, so each build takes new names.
+  builds += 1;
+  const run = builds === 1 ? RUN : `${RUN}-${String(builds)}`;
+  TEXT_SLUG = `e2e-preview-text-${run}`;
+  CHOICE_SLUG = `e2e-preview-choice-${run}`;
+  SHORT_SLUG = `e2e-preview-short-${run}`;
+  TEXT_ID = `q_${TEXT_SLUG.replaceAll("-", "_")}`;
+  CHOICE_ID = `q_${CHOICE_SLUG.replaceAll("-", "_")}`;
+  SHORT_ID = `q_${SHORT_SLUG.replaceAll("-", "_")}`;
   await createDraft(page, TEXT_SLUG, "longText", { required: true });
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
   await createDraft(page, CHOICE_SLUG, "singleChoice");
@@ -119,7 +129,7 @@ async function buildDraft(page: Page): Promise<void> {
   await createDraft(page, SHORT_SLUG, "shortText", { minLength: 5 });
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
-  formId = await createForm(page, `e2e-preview-${RUN}`, "Builder preview intake");
+  formId = await createForm(page, `e2e-preview-${run}`, "Builder preview intake");
   await addStep(page, "About you");
   await pinQuestion(page, TEXT_ID, 1);
   await pinQuestion(page, CHOICE_ID, 1);

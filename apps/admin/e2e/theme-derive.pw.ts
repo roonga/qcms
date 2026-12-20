@@ -23,8 +23,9 @@ const WORKSPACE_ID = "org_default_workspace";
 const EMAIL = uniqueAdminEmail("derive117");
 const admin = workerAdmin(EMAIL);
 const RUN = Date.now().toString(36);
-const TEXT_SLUG = `e2e-derive-text-${RUN}`;
-const TEXT_ID = `q_${TEXT_SLUG.replaceAll("-", "_")}`;
+let TEXT_SLUG = "";
+let TEXT_ID = "";
+let builds = 0;
 const TEXT_LABEL = draftLabel("longText");
 const THEME_NAME = `From the site ${RUN}`;
 
@@ -51,10 +52,15 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 let formId = "";
 
 async function buildForm(page: Page): Promise<void> {
+  // A retry can follow a test that already built this in its worker, so each build takes new names.
+  builds += 1;
+  const run = builds === 1 ? RUN : `${RUN}-${String(builds)}`;
+  TEXT_SLUG = `e2e-derive-text-${run}`;
+  TEXT_ID = `q_${TEXT_SLUG.replaceAll("-", "_")}`;
   await createDraft(page, TEXT_SLUG, "longText");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
-  formId = await createForm(page, `e2e-derive-${RUN}`, "Derive intake");
+  formId = await createForm(page, `e2e-derive-${run}`, "Derive intake");
   await addStep(page, "About you");
   await pinQuestion(page, TEXT_ID, 1);
   await waitForSaved(page);

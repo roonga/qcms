@@ -39,6 +39,14 @@ async function signIn(page: Page): Promise<void> {
   else await signInWithTotp(page, EMAIL, totpSecret);
 }
 
+// A retry runs after the file's later tests, which may already have enrolled EMAIL in its worker.
+async function unenrolledAccount(): Promise<string> {
+  if (totpSecret === "") return EMAIL;
+  const fresh = uniqueAdminEmail("appearance-again");
+  await createTestAdmin(fresh);
+  return fresh;
+}
+
 async function rootClasses(page: Page): Promise<string[]> {
   const className = await page.evaluate(() => document.documentElement.className);
   return CLASSES.filter((candidate) => className.split(/\s+/u).includes(candidate));
@@ -147,10 +155,12 @@ async function choose(
 }
 
 test("enrolls the account the shell tests sign in with", async ({ page }) => {
-  await submitSignIn(page, EMAIL);
+  const email = await unenrolledAccount();
+  await submitSignIn(page, email);
   await expect(page).toHaveURL(/\/two-factor\/enroll$/);
-  totpSecret = await readSetupKey(page);
-  await submitTotp(page, totpSecret);
+  const secret = await readSetupKey(page);
+  if (email === EMAIL) totpSecret = secret;
+  await submitTotp(page, secret);
   await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
   await page.getByRole("button", { name: "I have saved these codes" }).click();
   await expect(page).toHaveURL(/\/questions$/);

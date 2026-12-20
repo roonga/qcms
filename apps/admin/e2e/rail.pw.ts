@@ -68,8 +68,7 @@ test("559 turns the rail into a 240px column at --bp-sidebar, and not one pixel 
 }) => {
   test.setTimeout(600_000);
   await admin.signIn(page);
-  const fixture = await createRailFixture(page, RUN);
-  formId = fixture.formId;
+  await railForm(page);
 
   await page.setViewportSize({ width: SIDEBAR, height: 900 });
   await page.goto(sectionPath());

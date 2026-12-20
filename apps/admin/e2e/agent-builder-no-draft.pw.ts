@@ -61,11 +61,16 @@ async function openBuilder(page: Page, formId: string): Promise<void> {
   await waitForHydration(page);
 }
 
-async function buildForms(page: Page): Promise<void> {
-  openedId = await publishedForm(page, `e2e-nodraft-open-${RUN}`);
-  fetchedId = await publishedForm(page, `e2e-nodraft-get-${RUN}`);
+let builds = 0;
 
-  keptOpenId = await createForm(page, `e2e-nodraft-kept-${RUN}`, "Kept open");
+async function buildForms(page: Page): Promise<void> {
+  // A retry can follow a test that already built this in its worker, so each build takes new names.
+  builds += 1;
+  const run = builds === 1 ? RUN : `${RUN}-${String(builds)}`;
+  openedId = await publishedForm(page, `e2e-nodraft-open-${run}`);
+  fetchedId = await publishedForm(page, `e2e-nodraft-get-${run}`);
+
+  keptOpenId = await createForm(page, `e2e-nodraft-kept-${run}`, "Kept open");
   await addStep(page, "Start");
   await pinQuestion(page, SEEDED_QUESTION, 1);
   await waitForSaved(page);

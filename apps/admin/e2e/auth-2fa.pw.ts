@@ -152,6 +152,7 @@ test("a wrong TOTP code is rejected with the same generic message", async ({ pag
 test("a real otplib code completes the challenge and the shell nav marks the active area", async ({
   page,
 }) => {
+  await enrolled(page);
   await signInWithTotp(page, EMAIL, totpSecret);
   await expect(page).toHaveURL(/\/questions$/);
 
@@ -173,6 +174,7 @@ test("a real otplib code completes the challenge and the shell nav marks the act
 test("the session persists across navigation and reload, then sign-out ends it", async ({
   page,
 }) => {
+  await enrolled(page);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto("/settings");
 
@@ -187,8 +189,6 @@ test("the session persists across navigation and reload, then sign-out ends it",
 });
 
 test("a recovery code signs in once and then never again", async ({ page }) => {
-  await enrolled(page);
-  await enrolled(page);
   await enrolled(page);
   const code = recoveryCodes[0];
   expect(code, "enrollment should have produced recovery codes").toBeDefined();
