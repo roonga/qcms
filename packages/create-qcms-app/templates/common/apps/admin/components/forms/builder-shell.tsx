@@ -188,7 +188,10 @@ function NoDraftBanner({
   readonly noDraft: NoDraft;
   readonly autoStart: AutoStart;
 }) {
-  if (autoStart.phase === "starting" || autoStart.phase === "started") {
+  const running =
+    autoStart.phase === "starting" ||
+    (autoStart.phase === "started" && autoStart.version === noDraft.version);
+  if (running) {
     return (
       <div className="qcms-builder__nodraft" data-testid="qcms-builder-nodraft" role="status">
         <p className="qcms-builder__nodraft-text">

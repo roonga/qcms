@@ -177,6 +177,20 @@ describe("a form with no open draft", () => {
     expect(start).toHaveBeenCalledTimes(1);
   });
 
+  it("starts no second draft when a later version is shown on the open page", async () => {
+    const start = vi.fn(() => Promise.resolve({ status: "started" as const }));
+    const { rerender } = render(shell({ startDraft: start, shownVersion: 3 }));
+    await waitFor(() => {
+      expect(refresh).toHaveBeenCalled();
+    });
+    rerender(shell({ startDraft: start, shownVersion: 4 }));
+    expect(screen.getByTestId("qcms-builder-nodraft").textContent).toContain(
+      "No open draft. Showing version 4.",
+    );
+    expect(screen.getByRole("button", { name: "Start a new draft" })).toBeTruthy();
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the version and the button when the start on opening is refused", async () => {
     render(
       shell({
