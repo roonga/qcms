@@ -11,6 +11,7 @@ import {
   classify,
   main,
   parseArgs,
+  parseContainerListing,
   parseDockerTime,
   parseLabels,
   parseListing,
@@ -38,6 +39,7 @@ function testcontainers(extra: Record<string, string> = {}): Record<string, stri
 function verdictOf(
   labels: Record<string, string>,
   createdAt: number | undefined,
+  state: string | undefined = "exited",
 ): { readonly verdict: string; readonly removable: boolean; readonly detail: string } {
   const entry = classify({
     kind: "container",
@@ -45,6 +47,7 @@ function verdictOf(
     name: "nostalgic-bohr",
     labels,
     createdAt,
+    state,
     minAgeMs: MIN_AGE_MS,
     now: NOW,
   });
@@ -130,25 +133,65 @@ describe("what may be removed", () => {
   it("takes the session label alone as Testcontainers' own", () => {
     expect(verdictOf({ [SESSION_LABEL]: "ses_abc" }, at(5))).toMatchObject({ removable: true });
   });
+
+  it("keeps a running Testcontainers container older than the guard", () => {
+    for (const state of ["running", "paused", "restarting", "removing"]) {
+      expect(verdictOf(testcontainers(), at(72), state), state).toMatchObject({
+        verdict: "live",
+        removable: false,
+      });
+    }
+  });
+
+  it("makes a container in a clearly dead state older than the guard a candidate", () => {
+    for (const state of ["exited", "dead", "created", "Exited"]) {
+      expect(verdictOf(testcontainers(), at(72), state), state).toMatchObject({
+        verdict: "leftover",
+        removable: true,
+      });
+    }
+  });
+
+  it("keeps a container whose state is unknown or missing", () => {
+    expect(verdictOf(testcontainers(), at(72), "")).toMatchObject({
+      verdict: "live",
+      removable: false,
+    });
+    expect(verdictOf(testcontainers(), at(72), "teleporting")).toMatchObject({ removable: false });
+    const stateless = classify({
+      kind: "container",
+      id: "c1",
+      name: "n",
+      labels: testcontainers(),
+      createdAt: at(72),
+      minAgeMs: MIN_AGE_MS,
+      now: NOW,
+    });
+    expect(stateless).toMatchObject({ verdict: "live", removable: false });
+  });
 });
 
 const CONTAINERS = [
-  "133805ccf301|qcms-dev-s3-postgres-1|2026-12-20 11:40:48 +1100 AEDT|com.docker.compose.project=qcms-dev-s3,com.docker.compose.service=postgres",
-  "aaaa11112222|nostalgic-bohr|2026-12-20 01:00:00 +0000 UTC|org.testcontainers=true,org.testcontainers.session-id=ses_gone",
-  "bbbb11112222|testcontainers-ryuk-ses_gone|2026-12-20 01:00:00 +0000 UTC|org.testcontainers=true,org.testcontainers.ryuk=true,org.testcontainers.session-id=ses_gone",
-  "cccc11112222|busy-pare|2026-12-20 11:59:00 +0000 UTC|org.testcontainers=true,org.testcontainers.session-id=ses_live",
-  "dddd11112222|somebody-elses-tool|2026-12-01 01:00:00 +0000 UTC|",
+  "133805ccf301|qcms-dev-s3-postgres-1|2026-12-20 11:40:48 +1100 AEDT|running|qcms-dev-s3_default|qcms-dev-s3_qcms-pgdata|com.docker.compose.project=qcms-dev-s3,com.docker.compose.service=postgres",
+  "aaaa11112222|nostalgic-bohr|2026-12-20 01:00:00 +0000 UTC|exited|||org.testcontainers=true,org.testcontainers.session-id=ses_gone",
+  "bbbb11112222|testcontainers-ryuk-ses_gone|2026-12-20 01:00:00 +0000 UTC|exited|ses_gone||org.testcontainers=true,org.testcontainers.ryuk=true,org.testcontainers.session-id=ses_gone",
+  "cccc11112222|busy-pare|2026-12-20 11:59:00 +0000 UTC|running|||org.testcontainers=true,org.testcontainers.session-id=ses_live",
+  "dddd11112222|somebody-elses-tool|2026-12-01 01:00:00 +0000 UTC|running|||",
+  "eeee11112222|old-but-running|2026-12-20 01:00:00 +0000 UTC|running|ses_held|heldvol|org.testcontainers=true,org.testcontainers.session-id=ses_held",
+  "ffff11112222|odd-state|2026-12-20 01:00:00 +0000 UTC||||org.testcontainers=true,org.testcontainers.session-id=ses_odd",
 ].join("\n");
 
 const NETWORKS = [
   "aa2fcd4c719a|qcms-dev-s3_default|2026-12-20 00:40:48.367974677 +0000 UTC|com.docker.compose.project=qcms-dev-s3",
   "bf0ab4cf8e0b|bridge|2026-12-14 18:55:49.317849332 +0000 UTC|",
   "ee0ab4cf8e0b|ses_gone|2026-12-20 01:00:00.000000000 +0000 UTC|org.testcontainers=true,org.testcontainers.session-id=ses_gone",
+  "ee1ab4cf8e0b|ses_held|2026-12-20 01:00:00.000000000 +0000 UTC|org.testcontainers=true,org.testcontainers.session-id=ses_held",
 ].join("\n");
 
 const VOLUMES = [
   "qcms-dev-s3_qcms-pgdata|com.docker.compose.project=qcms-dev-s3,com.docker.compose.volume=qcms-pgdata",
   "0f1e2d|org.testcontainers=true,org.testcontainers.session-id=ses_gone",
+  "heldvol|org.testcontainers=true,org.testcontainers.session-id=ses_held",
   "unlabelled-volume|",
 ].join("\n");
 
@@ -163,7 +206,8 @@ function stubDocker(): {
     if (args[0] === "ps") return CONTAINERS;
     if (args[0] === "network" && args[1] === "ls") return NETWORKS;
     if (args[0] === "volume" && args[1] === "ls") return VOLUMES;
-    if (args[0] === "volume" && args[1] === "inspect") return "0f1e2d|2026-12-20T01:00:00Z";
+    if (args[0] === "volume" && args[1] === "inspect")
+      return `${args.slice(-1)[0] ?? ""}|2026-12-20T01:00:00Z`;
     return "";
   };
   return { docker, calls };
@@ -179,19 +223,41 @@ describe("one census of the daemon", () => {
       "ses_gone",
       "0f1e2d",
     ]);
-    // The live session's container, both lane stacks and the unlabelled objects stay.
+    // The live session's container, every running or unknown-state container, what a live
+    // container holds, both lane stacks and the unlabelled objects stay.
     expect(entries.filter((entry) => !entry.removable).map((entry) => entry.name)).toEqual([
       "qcms-dev-s3-postgres-1",
       "busy-pare",
       "somebody-elses-tool",
+      "old-but-running",
+      "odd-state",
       "qcms-dev-s3_default",
       "bridge",
+      "ses_held",
       "qcms-dev-s3_qcms-pgdata",
+      "heldvol",
       "unlabelled-volume",
     ]);
-    // A volume's age needs a second read, asked only about the volumes labels admit.
-    const inspect = calls.find((args) => args[0] === "volume" && args[1] === "inspect");
-    expect(inspect?.slice(-1)).toEqual(["0f1e2d"]);
+    expect(entries.find((entry) => entry.name === "ses_held")).toMatchObject({ verdict: "live" });
+    expect(entries.find((entry) => entry.name === "heldvol")).toMatchObject({ verdict: "live" });
+    // A volume's age needs a read of its own, asked only about the volumes labels admit.
+    const inspected = calls
+      .filter((args) => args[0] === "volume" && args[1] === "inspect")
+      .map((args) => args.slice(-1)[0]);
+    expect(inspected).toEqual(["0f1e2d", "heldvol"]);
+  });
+
+  it("skips a volume that vanishes between the listing and its inspect", () => {
+    const { docker } = stubDocker();
+    const racing = (args: readonly string[]): string => {
+      if (args[0] === "volume" && args[1] === "inspect" && args.at(-1) === "0f1e2d") {
+        throw new Error("Error: No such volume: 0f1e2d");
+      }
+      return docker(args);
+    };
+    const entries = scan({ docker: racing, minAgeHours: DEFAULT_MIN_AGE_HOURS, now: NOW });
+    expect(entries.map((entry) => entry.name)).not.toContain("0f1e2d");
+    expect(entries.find((entry) => entry.name === "heldvol")).toBeDefined();
   });
 
   it("asks the daemon for nothing it cannot read back", () => {
@@ -225,11 +291,12 @@ describe("the command itself", () => {
     expect(main(["--apply"], docker)).toBe(0);
     const removals = calls.filter((args) => args.includes("rm"));
     expect(removals).toEqual([
-      ["rm", "--force", "--volumes", "aaaa11112222"],
-      ["rm", "--force", "--volumes", "bbbb11112222"],
+      ["rm", "--volumes", "aaaa11112222"],
+      ["rm", "--volumes", "bbbb11112222"],
       ["network", "rm", "ee0ab4cf8e0b"],
       ["volume", "rm", "0f1e2d"],
     ]);
+    expect(removals.flat()).not.toContain("--force");
   });
 
   it("reports a refusal and keeps going", () => {
@@ -267,5 +334,16 @@ describe("the command itself", () => {
       },
     ]);
     expect(parseVolumeTimes("")).toEqual({});
+    expect(parseContainerListing("abc|name|2026-12-20T00:00:00Z|running|a,b|v1|k=v")).toEqual([
+      {
+        id: "abc",
+        name: "name",
+        createdAt: Date.parse("2026-12-20T00:00:00Z"),
+        state: "running",
+        networks: ["a", "b"],
+        mounts: ["v1"],
+        labels: { k: "v" },
+      },
+    ]);
   });
 });

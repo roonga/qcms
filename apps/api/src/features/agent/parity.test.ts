@@ -466,7 +466,7 @@ describe("every admin read the assistant should reach has a tool (V3)", () => {
     }
   });
 
-  it("keeps every read of response content out of the tool set (the principle's point 4)", () => {
+  it("gives the response, erasure-scope and export routes no read tool (the principle's point 4)", () => {
     for (const route of [
       "GET /admin/forms/{id}/responses/{sessionId}",
       "GET /admin/forms/{id}/responses/{sessionId}/erasure-scope",

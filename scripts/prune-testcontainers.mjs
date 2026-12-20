@@ -30,7 +30,7 @@ const DOCKER_BINARY_CANDIDATES = ["/usr/bin/docker", "/usr/local/bin/docker", "/
 
 /**
  * @typedef {"container" | "network" | "volume"} Kind
- * @typedef {"compose" | "unlabelled" | "undated" | "recent" | "leftover"} Verdict
+ * @typedef {"compose" | "unlabelled" | "live" | "undated" | "recent" | "leftover"} Verdict
  * @typedef {{
  *   kind: Kind;
  *   id: string;
@@ -42,6 +42,17 @@ const DOCKER_BINARY_CANDIDATES = ["/usr/bin/docker", "/usr/local/bin/docker", "/
  *   removable: boolean;
  * }} Entry
  */
+
+/** Only these states are clearly dead; a missing or unknown state is treated as live. */
+const DEAD_STATES = new Set(["exited", "dead", "created"]);
+
+/**
+ * @param {string | undefined} state
+ * @returns {boolean}
+ */
+export function isLiveState(state) {
+  return !DEAD_STATES.has((state ?? "").trim().toLowerCase());
+}
 
 /**
  * `{{.Labels}}` is one comma-separated `k=v` list. A value carrying a comma would split wrongly,
@@ -87,10 +98,12 @@ export function parseDockerTime(raw) {
 }
 
 /**
- * @param {{ kind: Kind; id: string; name: string; labels: Record<string, string>; createdAt: number | undefined; minAgeMs: number; now: number }} input
+ * `heldBy` names a live container holding a network or volume; `state` is a container's own.
+ *
+ * @param {{ kind: Kind; id: string; name: string; labels: Record<string, string>; createdAt: number | undefined; minAgeMs: number; now: number; state?: string | undefined; heldBy?: string | undefined }} input
  * @returns {Entry}
  */
-export function classify({ kind, id, name, labels, createdAt, minAgeMs, now }) {
+export function classify({ kind, id, name, labels, createdAt, minAgeMs, now, state, heldBy }) {
   /**
    * @param {Verdict} verdict
    * @param {string} detail
@@ -115,6 +128,10 @@ export function classify({ kind, id, name, labels, createdAt, minAgeMs, now }) {
   if (labels[TESTCONTAINERS_LABEL] !== "true" && labels[SESSION_LABEL] === undefined) {
     return entry("unlabelled", "no Testcontainers label", false);
   }
+  if (kind === "container" && isLiveState(state)) {
+    return entry("live", `container state '${state ?? ""}' is not clearly dead`, false);
+  }
+  if (heldBy !== undefined) return entry("live", `held by live container ${heldBy}`, false);
   if (createdAt === undefined) return entry("undated", "no readable creation time", false);
   const ageMinutes = Math.floor((now - createdAt) / 60_000);
   if (now - createdAt < minAgeMs) {
@@ -139,6 +156,32 @@ export function parseListing(stdout) {
     if (line.trim() === "") continue;
     const [id = "", name = "", created = "", labels = ""] = line.split("|");
     rows.push({ id, name, createdAt: parseDockerTime(created), labels: parseLabels(labels) });
+  }
+  return rows;
+}
+
+/**
+ * `ID|Names|CreatedAt|State|Networks|Mounts|Labels`; the labels come last because they are the
+ * only field that carries commas freely.
+ *
+ * @param {string} stdout
+ * @returns {{ id: string; name: string; createdAt: number | undefined; state: string; networks: string[]; mounts: string[]; labels: Record<string, string> }[]}
+ */
+export function parseContainerListing(stdout) {
+  const rows = [];
+  for (const line of stdout.split("\n")) {
+    if (line.trim() === "") continue;
+    const [id = "", name = "", created = "", state = "", networks = "", mounts = "", ...labels] =
+      line.split("|");
+    rows.push({
+      id,
+      name,
+      createdAt: parseDockerTime(created),
+      state: state.trim(),
+      networks: networks.split(",").filter((item) => item !== ""),
+      mounts: mounts.split(",").filter((item) => item !== ""),
+      labels: parseLabels(labels.join("|")),
+    });
   }
   return rows;
 }
@@ -177,14 +220,20 @@ export function parseVolumeTimes(stdout) {
 }
 
 export const LIST_ARGS = Object.freeze({
-  containers: ["ps", "-a", "--format", "{{.ID}}|{{.Names}}|{{.CreatedAt}}|{{.Labels}}"],
+  containers: [
+    "ps",
+    "-a",
+    "--format",
+    "{{.ID}}|{{.Names}}|{{.CreatedAt}}|{{.State}}|{{.Networks}}|{{.Mounts}}|{{.Labels}}",
+  ],
   networks: ["network", "ls", "--format", "{{.ID}}|{{.Name}}|{{.CreatedAt}}|{{.Labels}}"],
   volumes: ["volume", "ls", "--format", "{{.Name}}|{{.Labels}}"],
 });
 
 /**
- * One census of the daemon, classified. A volume's age takes a second read, asked only about the
- * volumes that are candidates on their labels alone.
+ * One census of the daemon, classified. A volume's age takes a second read per volume, asked only
+ * about the volumes that are candidates on their labels alone; a volume that vanishes between the
+ * listing and that read is skipped.
  *
  * @param {{ docker: (args: readonly string[]) => string; minAgeHours: number; now?: number }} options
  * @returns {Entry[]}
@@ -194,13 +243,23 @@ export function scan({ docker, minAgeHours, now = Date.now() }) {
   /** @type {Entry[]} */
   const entries = [];
 
-  for (const [kind, args] of /** @type {[Kind, readonly string[]][]} */ ([
-    ["container", LIST_ARGS.containers],
-    ["network", LIST_ARGS.networks],
-  ])) {
-    for (const row of parseListing(docker(args))) {
-      entries.push(classify({ kind, ...row, minAgeMs, now }));
-    }
+  const containers = parseContainerListing(docker(LIST_ARGS.containers));
+  /** @type {Map<string, string>} */
+  const heldNetworks = new Map();
+  /** @type {Map<string, string>} */
+  const heldMounts = new Map();
+  for (const row of containers) {
+    if (!isLiveState(row.state)) continue;
+    for (const network of row.networks) heldNetworks.set(network, row.name || row.id);
+    for (const mount of row.mounts) heldMounts.set(mount, row.name || row.id);
+  }
+  for (const row of containers) {
+    entries.push(classify({ kind: "container", ...row, minAgeMs, now }));
+  }
+  for (const row of parseListing(docker(LIST_ARGS.networks))) {
+    entries.push(
+      classify({ kind: "network", ...row, minAgeMs, now, heldBy: heldNetworks.get(row.name) }),
+    );
   }
 
   const volumes = parseVolumeListing(docker(LIST_ARGS.volumes));
@@ -209,27 +268,41 @@ export function scan({ docker, minAgeHours, now = Date.now() }) {
       (row.labels[COMPOSE_LABEL] ?? "") === "" &&
       (row.labels[TESTCONTAINERS_LABEL] === "true" || row.labels[SESSION_LABEL] !== undefined),
   );
-  const times =
-    dateable.length === 0
-      ? {}
-      : parseVolumeTimes(
-          docker([
-            "volume",
-            "inspect",
-            "--format",
-            "{{.Name}}|{{.CreatedAt}}",
-            ...dateable.map((row) => row.name),
-          ]),
-        );
+  /** @type {Record<string, number | undefined>} */
+  const times = {};
+  /** @type {Set<string>} */
+  const vanished = new Set();
+  for (const row of dateable) {
+    try {
+      Object.assign(
+        times,
+        parseVolumeTimes(
+          docker(["volume", "inspect", "--format", "{{.Name}}|{{.CreatedAt}}", row.name]),
+        ),
+      );
+    } catch {
+      vanished.add(row.name);
+    }
+  }
   for (const row of volumes) {
-    entries.push(classify({ kind: "volume", ...row, createdAt: times[row.name], minAgeMs, now }));
+    if (vanished.has(row.name)) continue;
+    entries.push(
+      classify({
+        kind: "volume",
+        ...row,
+        createdAt: times[row.name],
+        minAgeMs,
+        now,
+        heldBy: heldMounts.get(row.name),
+      }),
+    );
   }
 
   return entries;
 }
 
 export const REMOVE_ARGS = Object.freeze({
-  container: ["rm", "--force", "--volumes"],
+  container: ["rm", "--volumes"],
   network: ["network", "rm"],
   volume: ["volume", "rm"],
 });
@@ -343,8 +416,8 @@ export function main(args, runner) {
     try {
       docker([...REMOVE_ARGS[entry.kind], entry.kind === "volume" ? entry.name : entry.id]);
     } catch (error) {
-      // An object another run is still holding is refused by the daemon, which is the
-      // daemon's own answer to the age guard being wrong, so it is reported and not fatal.
+      // Removal never forces, so the daemon refuses an object that is still in use. That
+      // refusal is reported and does not stop the sweep.
       failed += 1;
       console.error(
         `  could not remove ${entry.kind} ${entry.name || entry.id}: ${error instanceof Error ? error.message : String(error)}`,
