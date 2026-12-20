@@ -484,7 +484,8 @@ describe("check:plan covers what the lane skips", () => {
     expect(noBuild).toContain("sql-capture.test.ts");
     expect(noBuild).toContain("check-bff-config-guards.test.ts");
     expect(noBuild).toContain("builder-facts-schema.test.ts");
-    expect(noBuild.match(/--exclude/g) ?? []).toHaveLength(4);
+    expect(noBuild).toContain("dev-stack-packages.test.ts");
+    expect(noBuild.match(/--exclude/g) ?? []).toHaveLength(5);
     expect(noBuild).toContain("node_modules");
   });
 });
