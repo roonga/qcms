@@ -86,6 +86,11 @@ test("holds a long card inside the panel on the forms library", async ({ page })
   await propose(page, "plan-forms-create", `start two #qcms-fake-new:${RUN}f`);
 
   const found = await expectContained(page, "forms");
+  const listHeight = await page.getByTestId("qcms-assistant-turns").evaluate((n) => n.clientHeight);
+  const cardHeight = await card(page).evaluate((n) => n.getBoundingClientRect().height);
+  expect(cardHeight, "the card should be taller than the conversation, or this proves nothing").toBeGreaterThan(
+    listHeight,
+  );
   expect(
     found.pageHeight,
     "a card on the forms library should not make the page scroll",
@@ -207,6 +212,11 @@ test("pins the decision at the panel's foot for a card taller than the panel", a
     "the card should be longer than the panel, or this proves nothing",
   ).toBeGreaterThan(0);
 
+  // A new card scrolls itself into view, which can bring its own Confirm into sight and rightly
+  // needs no pinned copy. Start from the card's top so its own decision is out of view.
+  await page.getByTestId("qcms-assistant-turns").evaluate((n) => {
+    n.scrollTop = 0;
+  });
   const pinned = page.getByTestId("qcms-assistant-pinned-decision");
   await expect(pinned).toBeVisible();
 

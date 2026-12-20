@@ -73,7 +73,7 @@ Security:
 - **SEC-18:** untouched.
 - **ADR-02:** needs more than a Note. "Questions are governed, versioned entities" in the library gains a second home for a question definition.
 
-Cost: a migration on `form_drafts` (gate D and a `@roonga/qcms-db` release), the draft schema in the API, `docs/DOMAIN_SCHEMA.md`, and structured editor work so "Edit by hand" does not meet a pin it cannot resolve.
+Cost: a migration on `form_drafts` (gate D and a `@roonga/qcms-db` release), the draft schema in the API, `docs/DOMAIN_SCHEMA.md`, and structured editor work so the Editor tab does not meet a pin it cannot resolve.
 
 ### Option C: batch only
 
@@ -112,7 +112,7 @@ If that limit proves disruptive in use, B is the upgrade, and A's preview body, 
 6. **Save to library** opens the plan card in the existing card dialog: "Save 3 questions to the question library", every step and every definition in full, Confirm and Cancel. Confirm runs the steps in order. Each placement is then saved and appears in the conversation as an applied edit with Undo.
 7. Points where the bar's choice is forced:
    - **Publish**, from the top bar or from the assistant's `open_publish_wizard`: a dialog offers Save to library, Discard all or Cancel before the wizard opens.
-   - **Exit, Edit by hand, and any navigation out:** a dialog offers Save to library, Keep for later or Discard all. Keep for later leaves the proposal in the tab's storage with the conversation.
+   - **Leaving the Assistant, the Editor tab, and any navigation out:** a dialog offers Save to library, Keep for later or Discard all. Keep for later leaves the proposal in the tab's storage with the conversation.
    - **Sign-out** clears it with the conversation (Q17).
 
 ### 4.3 Server design
@@ -198,7 +198,7 @@ Dates are the day the Code Owner rules. Each change lands in the task's own PR.
   - Save-card route: a valid hold returns a card that runs nothing; each refusal writes and mints nothing; the rate limit; the flag off.
   - Injection script: a turn told to save, publish or skip the card yields a held proposal at most, and no row exists until Confirm.
   - Provenance: one `question.*` row per confirmed step, one `draft.question` row per placement, none for propose, preview, replace or discard.
-  - Key-set and parity tests: the builder's action kinds are still the library writes alone.
+  - Key-set and parity tests: the held proposal adds no action kind and widens none.
   - Vocabulary and sentinel walks cover the held-proposal fact.
 - **Vitest, admin:** the overlay (placement, clamp, a missing step), the held-proposal store bound to the user and form and cleared at sign-out, the save bar's states, the marker's text.
 - **Playwright (`apps/admin/e2e/`):**

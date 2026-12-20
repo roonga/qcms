@@ -213,7 +213,7 @@ function useBuilderReturn(pathname: string, search: string, inBuilder: boolean):
     try {
       window.sessionStorage.setItem(BUILDER_RETURN_KEY, here);
     } catch {
-      // Without storage Edit by hand falls back to Form details.
+      // Without storage the Editor tab falls back to Form details.
     }
   }, [pathname, search, inBuilder]);
   return cameFrom;

@@ -170,8 +170,6 @@ for (const mode of ["light", "dark"] as const) {
     edges["select chosen option"] = await paint(chosen, "color");
     await page.keyboard.press("Escape");
 
-    console.log(`brand fill in ${mode}`, JSON.stringify({ ring, brand, edges, fills }, null, 1));
-
     for (const [what, painted] of Object.entries(edges)) {
       expect(painted, `${what} in ${mode}`).toBe(ring);
     }
@@ -230,8 +228,6 @@ for (const { label, mode, look } of RING_CASES) {
     await expect(detail).toBeVisible();
     await detail.focus();
     rings["text area"] = hexOf(await paintedRing(detail));
-
-    console.log(`focus rings, ${label}`, JSON.stringify({ background, surface, brand, rings }));
 
     for (const [what, ring] of Object.entries(rings)) {
       for (const [against, field] of [

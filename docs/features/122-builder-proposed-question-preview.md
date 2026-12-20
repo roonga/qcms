@@ -22,7 +22,7 @@ In the agent builder a new or changed library question is a Confirm card, and th
   - The **Proposed** badge over the `data-qcms-question-id` wrapper, in words; the compiled document unchanged.
   - The proposed list in the conversation with Discard, and the save bar with Save to library and Discard all.
   - The save card in the existing card dialog; after Confirm, the placements saved as edits with Undo.
-  - The dialog before the publish wizard opens, and the dialog on Exit, Edit by hand and navigation out.
+  - The dialog before the publish wizard opens, and the dialog on leaving the Assistant, the Editor tab and navigation out.
 - **Prompts:** `prompts/system/17-the-assistants-own-screen.md` and the `propose_plan` tool text; `pnpm prompts:generate`.
 - Strings in `apps/admin/lib/i18n/en.ts`. Templates through `pnpm qcms:sync-templates`. A changeset.
 
@@ -35,7 +35,7 @@ Spec criteria owned: none.
 - No library write runs without Confirm on a card bound to a signed proposal token, with the model treated as fully compromised.
 - `makePreviewDraftHandler` is the only caller that sets `allowUnpublishedPins` and the only one that takes `pending` from a request body. Publish, release and the portal are unchanged.
 - One card saves every proposed question; each confirmed step writes its own row; each placement is a draft edit with Undo.
-- The builder's action kinds are still the library writes alone.
+- The Assistant's action kinds are unchanged by the held proposal: it adds no kind and widens none.
 
 ## Required tests
 
