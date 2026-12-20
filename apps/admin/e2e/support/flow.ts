@@ -169,6 +169,24 @@ export async function enrollNewAdmin(
   return secret;
 }
 
+/**
+ * An administrator enrolled by whichever test signs in first in this worker. A failed test's
+ * retry runs in a fresh worker, so it must not rely on an earlier test having enrolled.
+ */
+export function workerAdmin(
+  email: string,
+  landing: RegExp = DEFAULT_LANDING,
+): { readonly secret: () => string; readonly signIn: (page: Page) => Promise<void> } {
+  let secret = "";
+  return {
+    secret: () => secret,
+    async signIn(page) {
+      if (secret === "") secret = await enrollNewAdmin(page, email, landing);
+      else await signInWithTotp(page, email, secret, landing);
+    },
+  };
+}
+
 /** As {@link enrollNewAdmin}, and reads the codes off the screen before they are dismissed. */
 export async function enrollNewAdminReadingCodes(
   page: Page,
