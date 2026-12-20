@@ -6,6 +6,7 @@ import { chooseEnvironment, environmentChip } from "./support/environment.js";
 import { enrollNewAdmin, openMenu, signInWithTotp, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { ERASE_ITEM, moreActions, submitResponse } from "./support/ops.js";
+import { reopenSeedForm } from "./support/seed-form.js";
 
 const PROD_SHOWN = environmentLabel("prod");
 
@@ -88,6 +89,10 @@ test.beforeAll(async ({ browser }) => {
   } finally {
     await page.close();
   }
+});
+
+test.afterAll(async () => {
+  await reopenSeedForm();
 });
 
 test("every operational screen of one form marks the form in the rail and its own tab above it", async ({
