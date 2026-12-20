@@ -218,6 +218,7 @@ test("a locked workspace disables the drawer and attempts no save", async ({ pag
     await expect(control).toBeDisabled();
     await expect(control).toHaveAttribute("aria-describedby", reasonId);
   }
+  await expect(page.getByTestId("qcms-appearance-reset")).toBeDisabled();
   expect(drafts, "a locked drawer sent a draft save").toEqual([]);
   await axeClean(page, "the locked appearance drawer");
   await setLock(false);

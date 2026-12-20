@@ -384,3 +384,49 @@ describe("the preview header's logo", () => {
     expect(facts).not.toContain("/logos/");
   });
 });
+
+describe("the instance counts of a repeating group", () => {
+  const GROUPED: DraftForm = {
+    ...DRAFT,
+    steps: [
+      {
+        stepId: "stp_a",
+        title: { en: "About you" },
+        items: [
+          {
+            groupId: "grp_pax",
+            label: { en: "Passengers" },
+            instanceLabel: { en: "Passenger" },
+            items: [],
+            count: { source: "fixed", count: 1 },
+            presentation: "stacked",
+          },
+        ],
+      },
+    ],
+  };
+
+  function renderGrouped(instanceCounts: boolean) {
+    render(
+      <ProposalSeamProvider onReview={() => undefined}>
+        <BuilderPreview
+          formId="frm_a"
+          draft={GROUPED}
+          source={source({ draft: GROUPED })}
+          {...(instanceCounts ? { editorChrome: true } : {})}
+        />
+      </ProposalSeamProvider>,
+    );
+  }
+
+  it("offers one field per group on the Editor's Preview tab", () => {
+    renderGrouped(true);
+    expect(screen.getByTestId("qcms-preview-instances")).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Instances of Passengers" })).toBeTruthy();
+  });
+
+  it("shows no instance row on the Assistant builder page", () => {
+    renderGrouped(false);
+    expect(screen.queryByTestId("qcms-preview-instances")).toBeNull();
+  });
+});

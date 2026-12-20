@@ -98,7 +98,7 @@ export function VersionView({
               specVersion={snapshot.a2uiSpecVersion}
               messages={PREVIEW_RENDERER_MESSAGES}
               locale={previewLocale}
-              headingLevelOffset={1}
+              headingLevelOffset={0}
             />
           </PreviewThemeIsland>
 

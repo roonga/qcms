@@ -1,6 +1,6 @@
 import type { Appearance } from "@roonga/qcms-core";
 import { SHIPPED_THEMES } from "@roonga/qcms-ui/shipped-themes";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -296,9 +296,17 @@ describe("a locked workspace", () => {
       expect(isOff(control), control.id).toBe(true);
       expect(control.getAttribute("aria-describedby"), control.id).toContain(reason.id);
     }
-    await userEvent.click(screen.getByRole("button", { name: "Medium" }));
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(onSave).not.toHaveBeenCalled();
+    expect((screen.getByTestId("qcms-appearance-reset") as HTMLButtonElement).disabled).toBe(true);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Medium" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(onSave).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -346,9 +354,16 @@ describe("saving", () => {
 
   it("saves nothing while the preview holds only what is stored", async () => {
     const onSave = vi.fn(() => Promise.resolve(SAVED));
-    render(drawer(APPLIED, { onSave, dirty: false }));
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(onSave).not.toHaveBeenCalled();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      render(drawer(APPLIED, { onSave, dirty: false }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(onSave).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("closes on Escape", async () => {

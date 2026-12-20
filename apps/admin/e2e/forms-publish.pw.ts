@@ -269,7 +269,7 @@ test("walks the draft's branches in the shared renderer (exit criterion 1)", asy
   await page.goto(`/forms/${formId}/preview`);
 
   await expect(page.getByTestId("qcms-preview-banner")).toHaveText(t("forms.preview.banner"));
-  const preview = page.getByTestId("qcms-draft-preview");
+  const preview = page.getByTestId("qcms-preview-surface");
   await expect(preview.getByText(AT_FAULT_LABEL)).toBeVisible({ timeout: 30_000 });
 
   await expect(preview.getByText(COUNT_LABEL)).toHaveCount(0);

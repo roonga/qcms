@@ -80,7 +80,7 @@ test.beforeAll(async () => {
 test("holds a long card inside the panel on the forms library", async ({ page }) => {
   test.setTimeout(300_000);
   totpSecret = await enrollNewAdmin(page, EMAIL);
-  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.setViewportSize({ width: 1440, height: 640 });
   await page.goto(`/forms?q=fake-new-${RUN}f`);
   await openPanel(page);
   await propose(page, "plan-forms-create", `start two #qcms-fake-new:${RUN}f`);

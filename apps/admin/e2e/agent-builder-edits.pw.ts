@@ -159,7 +159,7 @@ test("the preview page renders a draft whose pins name unpublished question vers
   await waitForHydration(page);
   await expect(page.getByTestId("qcms-preview-rejected")).toHaveCount(0);
   await expect(
-    page.getByTestId("qcms-preview-step"),
+    page.getByTestId("qcms-builder-preview-step"),
     "the draft renders there as it does in the pane",
   ).toBeVisible({ timeout: 60_000 });
 });

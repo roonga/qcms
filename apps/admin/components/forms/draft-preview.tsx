@@ -10,7 +10,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { HelpTip } from "@/components/help-tip";
-import { Alert, Button, NumberField } from "@/components/kit";
+import { Alert, Button } from "@/components/kit";
+import { PreviewDraftBanner, PreviewRejectedPanel } from "@/components/forms/preview-draft-chrome";
+import { PreviewInstanceCounts } from "@/components/forms/preview-instance-counts";
 import { usePreviewLocale } from "@/components/locale-context";
 import { IssueEntry } from "@/components/forms/validation-panel";
 import type { HeldProposalWire } from "@/lib/agent/held-proposal";
@@ -219,12 +221,7 @@ export function DraftPreview({
       <h2 id="qcms-preview-heading" className="qcms-visually-hidden">
         {t("forms.preview.heading")}
       </h2>
-      <div className="qcms-help-head">
-        <p className="qcms-preview-banner" data-testid="qcms-preview-banner">
-          {t("forms.preview.banner")}
-        </p>
-        <HelpTip>{t("forms.preview.explain")}</HelpTip>
-      </div>
+      <PreviewDraftBanner />
 
       {!hasSteps(draft) && (
         <p className="text-sm text-(--color-text-muted)" data-testid="qcms-preview-no-steps">
@@ -253,28 +250,7 @@ export function DraftPreview({
       </div>
 
       {state.status === "rejected" && draft !== null && (
-        <section
-          aria-labelledby="qcms-preview-rejected-heading"
-          data-testid="qcms-preview-rejected"
-          className="flex flex-col gap-2 rounded-md border border-(--color-border-strong) bg-(--color-background-muted) p-4"
-        >
-          <div className="qcms-help-head">
-            <h3
-              id="qcms-preview-rejected-heading"
-              className="text-base font-semibold text-(--color-text)"
-            >
-              {t("forms.preview.unavailable")}
-            </h3>
-            <HelpTip>{t("forms.preview.unavailableHint")}</HelpTip>
-          </div>
-          <ul className="flex flex-col gap-2">
-            {(state.issues ?? []).map((issue, position) => (
-              <li key={`${issue.code}:${String(position)}`}>
-                <IssueEntry issue={issue} draft={draft} />
-              </li>
-            ))}
-          </ul>
-        </section>
+        <PreviewRejectedPanel issues={state.issues ?? []} draft={draft} />
       )}
 
       {state.preview !== undefined && step !== undefined && (
@@ -332,29 +308,12 @@ export function DraftPreview({
             </p>
           )}
 
-          {groups.length > 0 && (
-            <div className="flex flex-wrap items-end gap-3" data-testid="qcms-preview-instances">
-              {groups.map((group) => (
-                <NumberField
-                  key={group.groupId}
-                  label={t("forms.preview.instances", {
-                    group: groupDisplayName(group, draft),
-                  })}
-                  value={counts[group.groupId] ?? countBounds(group.count).min}
-                  minValue={0}
-                  /* Bound roster counts before allocation so a typed huge number cannot exhaust the browser before the API
-                     truncates it. */
-                  maxValue={countBounds(group.count).max ?? PREVIEW_INSTANCE_CAP}
-                  onChange={(next) => {
-                    setCounts((current) => ({
-                      ...current,
-                      [group.groupId]: Number.isFinite(next) ? Math.max(0, Math.trunc(next)) : 0,
-                    }));
-                  }}
-                />
-              ))}
-            </div>
-          )}
+          <PreviewInstanceCounts
+            groups={groups}
+            draft={draft}
+            counts={counts}
+            setCounts={setCounts}
+          />
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -392,9 +351,4 @@ export function DraftPreview({
       )}
     </section>
   );
-}
-
-function groupDisplayName(group: DraftGroup, draft: DraftForm | null): string {
-  const label = group.label[draft?.defaultLocale ?? ""] ?? Object.values(group.label)[0] ?? "";
-  return label === "" ? group.groupId : label;
 }
