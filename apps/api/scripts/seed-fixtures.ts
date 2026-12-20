@@ -6,7 +6,7 @@ import {
   parseFormDefinition,
   parseQuestionDefinition,
   type FormDefinition,
-  type FormId,
+  FormId,
   type QuestionDefinition,
   type QuestionId,
   stepQuestionRefs,
@@ -38,6 +38,7 @@ import {
   secureLinks,
   sessions,
   submissions,
+  upsertDraft,
   webhooks,
 } from "@roonga/qcms-db";
 import { count, eq, inArray } from "drizzle-orm";
@@ -565,14 +566,72 @@ export async function reset(db: Db): Promise<void> {
   await seed(db);
 }
 
-const MODES = { seed, clear, reset };
+/** Enough rows that both library lists run past two pages of fifty. */
+export const BULK_COUNT = 120;
+
+const BULK_TYPES = ["shortText", "number", "boolean"] as const;
+
+function bulkQuestion(n: string, index: number): QuestionDefinition {
+  const parsed = parseQuestionDefinition({
+    type: BULK_TYPES[index % BULK_TYPES.length],
+    questionId: `q_bulk_${n}`,
+    label: { en: `Bulk question ${n}` },
+  });
+  if (!parsed.ok) throw new Error(`The bulk question ${n} did not parse.`);
+  return parsed.value;
+}
+
+/**
+ * Draft forms and draft questions for paging the admin lists, never published or
+ * released. Additive and idempotent; `clear` leaves them, as it leaves anything it did not
+ * derive from the fixtures.
+ */
+export async function bulk(db: Db): Promise<void> {
+  const workspaceId = await ensureSeedWorkspace(db);
+  let questionsAdded = 0;
+  let formsAdded = 0;
+  for (let index = 0; index < BULK_COUNT; index += 1) {
+    const n = String(index + 1).padStart(3, "0");
+    const definition = bulkQuestion(n, index);
+    if ((await getQuestion(db, definition.questionId)) === undefined) {
+      await createQuestion(db, {
+        questionId: definition.questionId,
+        slug: `bulk-q-${n}`,
+        workspaceId,
+      });
+      await createQuestionVersion(db, { questionId: definition.questionId, definition });
+      questionsAdded += 1;
+    }
+    const formId = FormId.parse(`frm_bulk_${n}`);
+    if ((await getForm(db, formId)) === undefined) {
+      await createForm(db, { formId, slug: `bulk-form-${n}`, workspaceId, defaultLocale: "en" });
+      // The empty draft `POST /admin/forms` opens, named.
+      const draft = {
+        formId,
+        defaultLocale: "en",
+        title: { en: `Bulk form ${n}` },
+        steps: [],
+        rules: [],
+      } as unknown as FormDefinition;
+      await upsertDraft(db, { formId, definition: draft, appearance: null });
+      formsAdded += 1;
+    }
+  }
+  say(
+    `Bulk: added ${String(questionsAdded)} question(s) and ${String(formsAdded)} form(s); ` +
+      `${String(BULK_COUNT)} of each wanted.`,
+  );
+}
+
+const MODES = { seed, clear, reset, bulk };
 type Mode = keyof typeof MODES;
 
 // Defaults to `seed` so the container's own CMD stays argument-free.
 export function parseMode(argv: readonly string[]): Mode {
   const requested = argv[2] ?? "seed";
   if (requested === "seed" || requested === "clear" || requested === "reset") return requested;
-  throw new Error(`Unknown mode "${requested}". Usage: seed-fixtures.ts [seed|clear|reset]`);
+  if (requested === "bulk") return requested;
+  throw new Error(`Unknown mode "${requested}". Usage: seed-fixtures.ts [seed|clear|reset|bulk]`);
 }
 
 async function main(): Promise<void> {
