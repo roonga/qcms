@@ -54,7 +54,7 @@ function contractOf(hooks: readonly StyleHook[]): Contract {
 
 function git(args: readonly string[]): string | undefined {
   try {
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git has no fixed path across Linux, macOS and Windows hosts, and every argument is a constant of this file
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- no shell runs and git has no fixed path across hosts; the arguments are this file's constants, the DEFAULT_BRANCH ref name and git's own output
     return execFileSync("git", args, {
       cwd: import.meta.dirname,
       encoding: "utf8",

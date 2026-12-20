@@ -489,6 +489,8 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
   ...pairs("text", [...CARD_TEXT, ...PALETTE_TEXT, "color-danger"], CARD_BACKGROUNDS),
   ...pairs("text", PALETTE_TEXT, ["header-background"]),
   ...pairs("text", ["control-text", "control-placeholder"], ["control-background"]),
+  // The vendored select, date field and number field draw their text, chevron and steppers in these.
+  ...pairs("text", PALETTE_TEXT, ["control-background"]),
   ...pairs("text", ["color-primary-foreground"], ["choice-selected-fill"]),
   ...pairs(
     "text",
@@ -506,6 +508,8 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
   ),
   ...pairs("text", ["error-summary-text"], ["error-summary-background"]),
   ...pairs("text", PALETTE_TEXT, ["group-table-head-background", "receipt-background"]),
+  // A table's required mark sits in its head row.
+  ...pairs("text", ["color-danger"], ["group-table-head-background"]),
   ...pairs("text", ["color-text"], ["color-ghost-hover"]),
   ...pairs("non-text", ["rail-marker-current-color"], ["color-surface"]),
   ...pairs("non-text", ["rail-marker-upcoming-color"], ["color-background", "color-surface"]),

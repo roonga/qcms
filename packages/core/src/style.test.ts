@@ -405,6 +405,30 @@ describe("the style contrast check", () => {
     expect(failing).toContain("color-danger on group-card-background");
   });
 
+  it("refuses a table head row the required mark cannot be read on", () => {
+    const findings = checkStyleDeclarations(
+      [declare("lightHighContrast", "group-table-head-background", "#40c870")],
+      SLATE,
+    ).findings.filter((finding) => finding.code === "CONTRAST_TOO_LOW");
+    expect(findings.map((finding) => `${finding.hook} on ${finding.against}`)).toContain(
+      "color-danger on group-table-head-background",
+    );
+  });
+
+  it("refuses a field background the vendored select, date and number fields' text cannot be read on", () => {
+    const failing = checkStyleDeclarations(
+      [
+        declare("light", "control-background", "#1a1a1a"),
+        ...["control-text", "control-placeholder", "focus-ring-color", "choice-selected-mark"].map(
+          (name) => declare("light", name, "#f5f5f5"),
+        ),
+      ],
+      SLATE,
+    ).findings.map((finding) => `${finding.hook} on ${finding.against}`);
+    expect(failing).toContain("color-text on control-background");
+    expect(failing).toContain("color-text-muted on control-background");
+  });
+
   it("refuses a dark header under the palette's text", () => {
     const failing = checkStyleDeclarations(
       [
