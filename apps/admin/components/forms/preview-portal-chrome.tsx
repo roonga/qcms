@@ -273,7 +273,8 @@ function SideRail({
   readonly steps: readonly PreviewRailStep[];
   readonly navigation: RailNavigation;
 }) {
-  const current = steps.findIndex((step) => step.state === "current");
+  const counted = steps.filter((step) => step.state !== "notNeeded");
+  const current = counted.findIndex((step) => step.state === "current");
   return (
     <div className="hidden w-(--qcms-rail-w) flex-none border-e border-(--color-border) bg-(--color-surface) qcms-cq-lg-block">
       <nav
@@ -290,7 +291,7 @@ function SideRail({
               className="text-xs whitespace-nowrap text-(--color-text-muted)"
               data-testid="qcms-preview-rail-count"
             >
-              {t("builder.preview.portal.step", { current: current + 1, total: steps.length })}
+              {t("builder.preview.portal.step", { current: current + 1, total: counted.length })}
             </span>
           </p>
           {/* The collapse control's place, so the head keeps the portal's height. */}
