@@ -2,7 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
 
 import { test as base, expect } from "@playwright/test";
-import type { ConsoleMessage, Page, Request, TestInfo } from "@playwright/test";
+import type { Browser, BrowserContext, ConsoleMessage, Page, Request, TestInfo } from "@playwright/test";
 
 import { SERVER_LOG_FILES } from "./harness-config.js";
 
@@ -229,7 +229,138 @@ function describeExpectation(expected: ExpectedRequestFailure): string {
   return `status ${expected.status} on a request matching ${String(expected.url)}`;
 }
 
-export const test = base.extend<{ browserGuard: BrowserFaultGate; serverGuard: void }>({
+const STYLE_DIRECTIVES: ReadonlySet<string> = new Set(["style-src", "style-src-elem", "style-src-attr"]);
+
+/** What a page reports through `securitypolicyviolation`, enforced or report-only. */
+export interface CspViolation {
+  readonly effectiveDirective: string;
+  readonly disposition: string;
+  readonly blockedURI: string;
+  readonly documentURI: string;
+  readonly sourceFile: string;
+  readonly lineNumber: number;
+  readonly sample: string;
+}
+
+/**
+ * A style violation fails the test whatever its disposition: the style policy is report-only until it is
+ * enforced (SEC-9), so a report is the only sign of a `<style>` the enforced policy would block.
+ */
+export function styleViolationFault(violation: CspViolation): string | null {
+  if (!STYLE_DIRECTIVES.has(violation.effectiveDirective)) return null;
+  const where =
+    violation.sourceFile === ""
+      ? violation.documentURI
+      : `${violation.sourceFile}:${String(violation.lineNumber)}`;
+  const sample = violation.sample === "" ? "" : ` (${violation.sample})`;
+  return `CSP ${violation.disposition} ${violation.effectiveDirective} violation: ${violation.blockedURI || "(no URI)"} at ${where}${sample}`;
+}
+
+/**
+ * Chromium's console line for a style violation, logged at `info` when report-only, which is the only sign
+ * on a page without JavaScript, where no `securitypolicyviolation` listener can run. Older Chromium wrote
+ * "Refused to ...".
+ */
+const STYLE_REFUSAL =
+  /(?:Refused to (?:apply inline style|load the stylesheet)|Applying inline style|Loading the stylesheet)\b[\s\S]*?directive:? ["'](style-src(?:-elem|-attr)?)\b/;
+
+export function styleRefusalFault(text: string): string | null {
+  const match = STYLE_REFUSAL.exec(text);
+  if (match === null) return null;
+  return `CSP ${match[1] ?? "style-src"} refusal: ${text.split("\n")[0] ?? text}`;
+}
+
+export function countDistinct(lines: readonly string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const line of lines) counts.set(line, (counts.get(line) ?? 0) + 1);
+  return [...counts].map(([line, count]) => (count === 1 ? line : `${line} (x${String(count)})`));
+}
+
+const VIOLATION_BINDING = "__qcmsCspViolation";
+
+async function watchStylePolicy(context: BrowserContext, problems: string[]): Promise<void> {
+  context.on("console", (msg) => {
+    const fault = styleRefusalFault(msg.text());
+    if (fault !== null) problems.push(fault);
+  });
+  await context.exposeBinding(VIOLATION_BINDING, (_source, violation: CspViolation) => {
+    const fault = styleViolationFault(violation);
+    if (fault !== null) problems.push(fault);
+  });
+  await context.addInitScript((binding: string) => {
+    document.addEventListener(
+      "securitypolicyviolation",
+      (event) => {
+        const report = (window as unknown as Record<string, (violation: unknown) => void>)[binding];
+        report?.({
+          effectiveDirective: event.effectiveDirective,
+          disposition: event.disposition,
+          blockedURI: event.blockedURI,
+          documentURI: event.documentURI,
+          sourceFile: event.sourceFile,
+          lineNumber: event.lineNumber,
+          sample: event.sample,
+        });
+      },
+      true,
+    );
+  }, VIOLATION_BINDING);
+}
+
+/**
+ * Every context the test opens is watched, including one a spec makes with `browser.newContext()` or
+ * `browser.newPage()`, so no spec has to opt in.
+ */
+async function watchEveryContext(
+  browser: Browser,
+  context: BrowserContext,
+  problems: string[],
+): Promise<() => void> {
+  const watched = new WeakSet<BrowserContext>();
+  const watch = async (target: BrowserContext): Promise<void> => {
+    if (watched.has(target)) return;
+    watched.add(target);
+    await watchStylePolicy(target, problems);
+  };
+  await watch(context);
+  const newContext = browser.newContext.bind(browser);
+  const newPage = browser.newPage.bind(browser);
+  browser.newContext = async (...args) => {
+    const created = await newContext(...args);
+    await watch(created);
+    return created;
+  };
+  browser.newPage = async (...args) => {
+    const page = await newPage(...args);
+    await watch(page.context());
+    return page;
+  };
+  return () => {
+    browser.newContext = newContext;
+    browser.newPage = newPage;
+  };
+}
+
+export const test = base.extend<{
+  browserGuard: BrowserFaultGate;
+  serverGuard: void;
+  styleCspGuard: void;
+}>({
+  styleCspGuard: [
+    async ({ browser, context, page }, use) => {
+      const problems: string[] = [];
+      const restore = await watchEveryContext(browser, context, problems);
+      try {
+        await use();
+        await settleBrowserEvents(page, new Set());
+      } finally {
+        restore();
+      }
+      const distinct = countDistinct(problems);
+      expect(distinct, `style CSP violations during the test:\n${distinct.join("\n")}`).toEqual([]);
+    },
+    { auto: true },
+  ],
   browserGuard: [
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `serverGuard` is declared to order the two auto fixtures, which Playwright has no other way to do
     async ({ page, serverGuard }, use) => {

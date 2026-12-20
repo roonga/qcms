@@ -87,6 +87,15 @@ describe("portal security-header proxy", () => {
     expect(response.headers.get("x-frame-options")).toBe("DENY");
   });
 
+  it("reports the nonce style policy with the nonce it forwards to SSR", () => {
+    const response = responseFor();
+    const nonce = response.headers.get("x-middleware-request-x-nonce") ?? "";
+
+    expect(response.headers.get("content-security-policy-report-only")).toBe(
+      `style-src 'self' 'nonce-${nonce}'; style-src-attr 'unsafe-inline'`,
+    );
+  });
+
   it("leaves the nonce as the only authorization for inline script", () => {
     const scriptSrc = /script-src ([^;]*)/.exec(runProxy().csp)?.[1] ?? "";
 

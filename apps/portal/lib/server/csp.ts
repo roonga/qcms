@@ -15,13 +15,23 @@ export function buildCsp(provider: ChallengeProvider, nonce: string): string {
     `frame-ancestors 'none'`,
     `object-src 'none'`,
     `img-src 'self' data:`,
-    // `'unsafe-inline'` for styles only, never script: Tailwind injects a stylesheet.
+    // The compiled CSS is a linked same-origin file. `'unsafe-inline'` covers the inline `<style>` elements
+    // and `style` attributes until `buildStyleReportOnlyCsp` replaces it (issue 1575).
     `style-src 'self' 'unsafe-inline'`,
     `script-src 'self' 'nonce-${nonce}'${turnstile}${devScriptSrc()}`,
     `connect-src 'self'${turnstile}`,
     `frame-src${turnstile === "" ? " 'none'" : turnstile}`,
   ];
   return directives.join("; ");
+}
+
+/**
+ * The style policy the enforced one moves to, sent as `Content-Security-Policy-Report-Only` until then
+ * (SEC-9): every `<style>` element needs the nonce, and `style` attributes stay allowed. It names the style
+ * directives alone because each policy is checked on its own and the enforced one already holds the rest.
+ */
+export function buildStyleReportOnlyCsp(nonce: string): string {
+  return `style-src 'self' 'nonce-${nonce}'; style-src-attr 'unsafe-inline'`;
 }
 
 // `next dev` needs eval for sourcemaps and Fast Refresh. `next build` inlines `NODE_ENV` as

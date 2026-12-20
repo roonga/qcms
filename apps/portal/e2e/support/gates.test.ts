@@ -5,8 +5,16 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { API_PORT, PORTAL_PORT } from "./harness-config.js";
-import { browserConsoleFault, matchExpectedFailure, scanAppended, SPEC_ALLOW } from "./gates.js";
-import type { ExpectedRequestFailure } from "./gates.js";
+import {
+  browserConsoleFault,
+  countDistinct,
+  matchExpectedFailure,
+  scanAppended,
+  SPEC_ALLOW,
+  styleRefusalFault,
+  styleViolationFault,
+} from "./gates.js";
+import type { CspViolation, ExpectedRequestFailure } from "./gates.js";
 
 let dir: string;
 let counter = 0;
@@ -407,5 +415,82 @@ describe("a declared request failure exempts only itself (issue #166)", () => {
     const wrongStatus: ExpectedRequestFailure = { status: 500, url: /\/answers$/ };
     const two: readonly ExpectedRequestFailure[] = [wrongStatus, EXPECT_422];
     expect(matchExpectedFailure(two, ANSWERS_422, ANSWERS_URL)).toBe(EXPECT_422);
+  });
+});
+
+describe("the style CSP guard (issue 1575)", () => {
+  const INLINE: CspViolation = {
+    effectiveDirective: "style-src-elem",
+    disposition: "report",
+    blockedURI: "inline",
+    documentURI: "http://localhost/f/demo",
+    sourceFile: "",
+    lineNumber: 0,
+    sample: "",
+  };
+
+  it("fails on every style directive, reported or enforced", () => {
+    for (const effectiveDirective of ["style-src", "style-src-elem", "style-src-attr"]) {
+      for (const disposition of ["report", "enforce"]) {
+        expect(styleViolationFault({ ...INLINE, effectiveDirective, disposition })).not.toBeNull();
+      }
+    }
+  });
+
+  it("leaves other directives to their own gates", () => {
+    for (const effectiveDirective of ["script-src-elem", "img-src", "font-src", "connect-src"]) {
+      expect(styleViolationFault({ ...INLINE, effectiveDirective })).toBeNull();
+    }
+  });
+
+  it("names the script that inserted the style when there is one", () => {
+    const fault = styleViolationFault({
+      ...INLINE,
+      sourceFile: "http://localhost/_next/static/chunks/app.js",
+      lineNumber: 12,
+      sample: ".x{color:red}",
+    });
+
+    expect(fault).toBe(
+      "CSP report style-src-elem violation: inline at http://localhost/_next/static/chunks/app.js:12 (.x{color:red})",
+    );
+  });
+
+  it("reads Chromium's console line, which also reaches a page without JavaScript", () => {
+    expect(
+      styleRefusalFault(
+        `Applying inline style violates the following Content Security Policy directive 'style-src ` +
+          `'self' 'nonce-abc''. Either the 'unsafe-inline' keyword, a hash ('sha256-x'), or a nonce ` +
+          `('nonce-...') is required to enable inline execution. The policy is report-only, so the ` +
+          `violation has been logged but no further action has been taken.`,
+      ),
+    ).toMatch(/^CSP style-src refusal: Applying inline style/);
+    expect(
+      styleRefusalFault(
+        `Loading the stylesheet 'http://other.test/x.css' violates the following Content Security ` +
+          `Policy directive: "style-src-elem 'self'". The policy is report-only, so the violation has ` +
+          `been logged but no further action has been taken.`,
+      ),
+    ).toMatch(/^CSP style-src-elem refusal/);
+    expect(
+      styleRefusalFault(
+        `Refused to apply inline style because it violates the following Content Security Policy ` +
+          `directive: "style-src-attr 'none'".`,
+      ),
+    ).toMatch(/^CSP style-src-attr refusal/);
+  });
+
+  it("ignores a script refusal and unrelated console text", () => {
+    expect(
+      styleRefusalFault(
+        `Refused to execute inline script because it violates the following Content Security Policy ` +
+          `directive: "script-src 'self'".`,
+      ),
+    ).toBeNull();
+    expect(styleRefusalFault("style-src is mentioned here")).toBeNull();
+  });
+
+  it("collapses repeats into one line with a count", () => {
+    expect(countDistinct(["a", "b", "a", "a"])).toEqual(["a (x3)", "b"]);
   });
 });

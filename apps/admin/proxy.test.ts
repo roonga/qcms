@@ -35,7 +35,7 @@ describe("admin CSP (SEC-9)", () => {
     expect(csp).not.toContain("unsafe-eval");
   });
 
-  it("grants unsafe-inline to styles only (Tailwind injects a stylesheet)", () => {
+  it("still enforces unsafe-inline for styles while the nonce policy is report-only", () => {
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
   });
 
@@ -57,6 +57,16 @@ describe("admin security headers", () => {
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
     expect(response.headers.get("x-frame-options")).toBe("DENY");
+  });
+
+  it("reports the nonce style policy with the nonce it forwards to the layout", () => {
+    const response = responseFor();
+    const nonce = /script-src 'self' 'nonce-([^']+)'/.exec(cspOf(response))?.[1];
+
+    expect(response.headers.get("x-middleware-request-x-nonce")).toBe(nonce);
+    expect(response.headers.get("content-security-policy-report-only")).toBe(
+      `style-src 'self' 'nonce-${nonce ?? ""}'; style-src-attr 'unsafe-inline'`,
+    );
   });
 
   it("issues a fresh nonce per request", () => {

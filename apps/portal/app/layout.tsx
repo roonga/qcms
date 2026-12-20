@@ -115,11 +115,13 @@ export default async function RootLayout({ children }: { readonly children: Reac
             __html: modeBootstrapScript(configuredMode, appearance.modeChosen ? state.mode : null),
           }}
         />
+        {/* React Aria nonces its run-time `<style>` from this tag's `nonce` property. */}
+        <meta property="csp-nonce" nonce={nonce} />
         {look === null ? null : <style nonce={nonce}>{formAppearanceCss(look)}</style>}
         {/* Revealed by CSS rather than conditional rendering so the served HTML is one
             document either way: no hydration boundary and no layout shift. */}
         <noscript>
-          <style>{".qcms-appearance__apply{display:inline-flex}"}</style>
+          <style nonce={nonce}>{".qcms-appearance__apply{display:inline-flex}"}</style>
         </noscript>
       </head>
       <body>
