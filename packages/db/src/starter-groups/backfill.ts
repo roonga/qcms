@@ -108,10 +108,8 @@ async function backfillWorkspace(
 
 /**
  * Give every active workspace the four starter groups of `docs/WORKSPACE_ACCESS.md` section 4,
- * empty. It adds nobody, and it skips a group whose name, or whose role and environment set, is
- * already there, so a repeated run creates nothing twice. `onWorkspace` is told as each workspace
- * commits, so a caller can say how far a failed run got. An archived workspace is left alone:
- * the API refuses a group create there, and there is no unarchive.
+ * empty, skipping any whose name, or whose role and environment set, is already there. An archived
+ * workspace is left alone. `onWorkspace` is told as each one commits.
  */
 export async function backfillStarterGroups(
   exec: Executor,
