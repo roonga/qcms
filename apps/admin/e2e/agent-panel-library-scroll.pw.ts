@@ -88,9 +88,10 @@ test("holds a long card inside the panel on the forms library", async ({ page })
   const found = await expectContained(page, "forms");
   const listHeight = await page.getByTestId("qcms-assistant-turns").evaluate((n) => n.clientHeight);
   const cardHeight = await card(page).evaluate((n) => n.getBoundingClientRect().height);
-  expect(cardHeight, "the card should be taller than the conversation, or this proves nothing").toBeGreaterThan(
-    listHeight,
-  );
+  expect(
+    cardHeight,
+    "the card should be taller than the conversation, or this proves nothing",
+  ).toBeGreaterThan(listHeight);
   expect(
     found.pageHeight,
     "a card on the forms library should not make the page scroll",
