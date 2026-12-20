@@ -126,7 +126,7 @@ export function PublishChanges({ read }: { readonly read: PublishChangesRead }) 
               return (
                 <li
                   key={`${change.kind}:${change.change}:${change.id}`}
-                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                  className="flex min-h-5.5 flex-wrap items-center gap-x-2 gap-y-1"
                   data-change={change.change}
                   data-assistant={assistant ? "true" : undefined}
                 >
