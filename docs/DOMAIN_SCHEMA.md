@@ -202,7 +202,7 @@ Two consequences worth stating. A country's postcode entry is a choice the autho
 
 ### 2.3 Form definition
 
-A form is ordered steps of pinned question references plus visibility rules. Pins are `{questionId, version}` pairs - the question-level versioning of ADR-02 with launch-minimal UX (manual pinning).
+A form is ordered steps of pinned question references, visibility rules and comparisons. Pins are `{questionId, version}` pairs - the question-level versioning of ADR-02 with launch-minimal UX (manual pinning).
 
 ```ts
 const QuestionRef = z.object({
@@ -216,14 +216,39 @@ const Step = z.object({
   items: z.array(QuestionRef).min(1),
 });
 
+const Comparison = z.object({
+  comparisonId: ComparisonId,
+  left: QuestionId, // two questions; never a literal operand
+  operator: z.enum(["equals", "lt", "lte", "gt", "gte"]),
+  right: QuestionId,
+  message: LocalizedText.optional(),
+});
+
 const FormDefinition = z.object({
   formId: FormId,
   defaultLocale: LocaleCode,
   title: LocalizedText,
   steps: z.array(Step).min(1),
   rules: z.array(VisibilityRule), // §3
+  comparisons: z.array(Comparison).optional(), // ADR-47; absent, never defaulted to []
 });
 ```
+
+**Comparisons between two answers (ADR-47, task 128).** A comparison states that one
+answer must stand in a fixed relation to another: an end date on or after a start date, a
+confirmed address equal to the first one. It is **form-level, beside `steps` and `rules`,
+and deliberately narrow**: two questions of one type, no literal operand, no combinator and
+no arithmetic, so the list cannot grow into a second rule engine. It has no effect on
+visibility, no rule can read it, and the evaluator never sees it, so `FlowState` is exactly
+what it was. Publish refuses a comparison it could never judge: a duplicate
+`comparisonId`, a question the form does not pin, two sides of different types, a question
+compared with itself, an operator the type does not admit (`equals` on `shortText`,
+`number` and `date`; the four ordered operators on `number` and `date` alone), and a pair
+whose sides sit in different repetition scopes, because there is no one instance to check
+it within. Inside a repeating group it is checked **per live instance** and never across
+two. `comparisons` is **absent** from a form that declares none rather than an empty
+array, which is what keeps every stored definition parsing to exactly what it parses to
+today.
 
 ### 2.4 Canonical AnswerValue encodings
 
@@ -492,6 +517,20 @@ stateDiagram-v2
 **Ordering, now that a question can be answered more than once (ADR-42, task 075).** The locked set's order is **document order for questions and roster order for instances**: one entry per `(visible question, live instance)`, the instances of a group in the order the roster minted them, with removed instances absent (I6 as ADR-42 reuses it). A `LockedAnswer` inside a group carries an `instanceId`; outside one the key is **absent** rather than null. `canonicalJson` preserves array order, and its own contract says order is meaning, so **a form with no repeating group produces a byte-identical `LockedSubmission` and therefore a byte-identical `contentHash`** - which the committed insurance golden hash above asserts for free, and which is also why the hash is not a second thing to keep in step. The same order reaches the webhook payload's `answers` member (`docs/webhooks.md`) and the reporting view's per-group array (`docs/reporting-view.md`), because both are projections of this set rather than re-derivations of it.
 
 **The option that stands alone (task 125, ADR-46).** A `multiChoice` option may carry `exclusive: true`, at most one per question and never on a `singleChoice`. `validateAnswer` refuses a deduplicated selection holding it and any other option with `EXCLUSIVE_OPTION_COMBINED`, constraint `exclusive`, and the submission sweep refuses it again. **Both count bounds read the ordinary options only:** parse counts them for `MIN_SELECTED_ABOVE_OPTION_COUNT` and `MAX_SELECTED_ABOVE_OPTION_COUNT`, and `validateAnswer` counts the ordinary ticks of whatever was selected. A selection holding the standalone option beside others is therefore weighed by those others, so `EXCLUSIVE_OPTION_COMBINED` may be its only refusal or may be followed by a count bound. The standalone option on its own waives `minSelected` and `maxSelected` alike, and each half is coded rather than implied, because its zero ordinary ticks are not what the bound wants. The minimum's half carries any positive `minSelected`. The maximum's half shows only below zero: neither bound has a lower bound at parse, so `maxSelected: -1` parses, and only the waiver lets a lone tick through it. Parse is not tightened to make that unreachable, because a definition that parses today keeps parsing. `exclusive` joins `ValidationMessageKey`, authorable only on a question that has such an option. Rules are untouched: the evaluator never sees the marker, so `equals [opt_none]` and `contains opt_none` read the answer as they always have (ADR-21).
+
+**The comparison half of the sweep (task 128, ADR-47).** A comparison is enforced at
+**Submit alone**, never at answer save: `validateAnswer` judges one answer against its own
+question, and a comparison is a statement about two, which the respondent cannot satisfy
+while still filling the first of them in. `prepareSubmission` checks each comparison after
+the per-question pass and before the repeat-count refusals, over the answers that pass
+**accepted**: a side that is hidden (I6), unanswered, blank or individually invalid leaves
+the comparison **unjudged rather than failed**, because a `COMPARISON_FAILED` beside the
+refusal that already names the real problem would be noise. A failure is one
+`COMPARISON_FAILED` naming `comparisonId`, `leftQuestionId`, `rightQuestionId` and, inside
+a repeating group, the `instanceId` it failed in; the message never quotes an answer value,
+on ADR-32's terms. Equality is the engine's one equality (`valuesEqual`, exact on the NFC
+string), and the ordered operators are its one ordering (`compareValues`), so a comparison
+and a rule reading the same two answers can never disagree.
 
 **The validation golden corpus (task 123, ADR-18's phase-4 batch Note).** Both enforcement moments are frozen as data under `packages/core/golden/validation/`, in two guarded halves: `answers/` pins `validateAnswer` outcomes as `{ definition, value, today?, expected }`, one file per scenario, and `submissions/` pins `prepareSubmission` sweeps against a published form. The runner is `packages/core/src/validation-corpus.test.ts`, so a new constraint adds a scenario file and nothing else. Both halves are in `GUARDED_PREFIXES`, so the corpus is append-only by CI rather than by prose; each half's `CORPUS.md` carries its format, what a scenario pins and what it deliberately does not, and stays editable so an amendment can be written into it. A scenario pins codes, constraints and ids, never the built-in message: a message is presentation content an author overrides per constraint (ADR-32) and the catalogue localizes.
 
