@@ -1410,14 +1410,14 @@ belt admits it. The rule above is unchanged and only its population narrowed (ru
 1.0.30001826 usage data and MDN's browser-compat entry for `Origin`. No deployment's
 `origin.belt.refused` lines were available, so it is not a measurement of any population.
 
-| Browser versions without Fetch Metadata | Share (%) | `Origin` on a same-origin form POST |
-| --- | --- | --- |
-| iOS and macOS Safari below 16.4 | 0.46 | sent, admitted |
-| Chrome below 76, and Opera and Samsung Internet of that age | 0.04 | sent, admitted |
-| Firefox 70 to 89 | under 0.01 | sent, admitted |
-| Internet Explorer 11 | 0.17 | not sent, refused |
-| Firefox below 70 | 0.01 | not sent on a POST, refused |
-| EdgeHTML (Edge below 79) | under 0.01 | not sent on a POST, refused |
+| Browser versions without Fetch Metadata                     | Share (%)  | `Origin` on a same-origin form POST |
+| ----------------------------------------------------------- | ---------- | ----------------------------------- |
+| iOS and macOS Safari below 16.4                             | 0.46       | sent, admitted                      |
+| Chrome below 76, and Opera and Samsung Internet of that age | 0.04       | sent, admitted                      |
+| Firefox 70 to 89                                            | under 0.01 | sent, admitted                      |
+| Internet Explorer 11                                        | 0.17       | not sent, refused                   |
+| Firefox below 70                                            | 0.01       | not sent on a POST, refused         |
+| EdgeHTML (Edge below 79)                                    | under 0.01 | not sent on a POST, refused         |
 
 caniuse's figures move between snapshots: the same method gave 1.6% in July 2026, mostly
 because Chrome below 76 was then counted at 0.60. The caveats above about untracked and
