@@ -43,9 +43,9 @@ import {
   type RejectedAnswers,
 } from "@/lib/answer-record";
 import {
+  comparisonFieldErrors,
   missingOnStep,
   refusalsOnStep,
-  comparisonFieldErrors,
   requiredFieldErrors,
   stepSummaryEntries,
 } from "@/lib/error-summary";
