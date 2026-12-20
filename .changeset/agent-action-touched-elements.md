@@ -9,5 +9,5 @@ Migration 0021 adds `control.agent_actions.touched_elements`, a nullable `text[]
 elements a draft-changing assistant step touched: `title`, `step:<id>`, `question:<id>` or
 `rule:<id>`, identifiers only. `writeAgentActionRow` takes them as `touchedElements` and the
 package's agent action reads return them. The publish wizard's read returns them per change, and the
-comparison marks each matching row **Assistant**. A step recorded before the migration has no
-ids, so the wizard still lists it beside the comparison.
+comparison marks each matching row **Assistant**. A step that names no element, an appearance
+edit or one recorded before the migration, is still listed beside the comparison.

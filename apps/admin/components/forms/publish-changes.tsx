@@ -76,7 +76,7 @@ function changeKey(change: Pick<PublishChange, "kind" | "id">): string {
   return `${change.kind}:${change.id}`;
 }
 
-/** The comparison rows to mark, and the steps recorded without the elements they touched. */
+/** The comparison rows to mark, and the steps that name no element a row could carry. */
 export function assistantMarks(steps: readonly PublishStep[]): {
   readonly marked: ReadonlySet<string>;
   readonly unmarked: readonly PublishStep[];
@@ -84,7 +84,10 @@ export function assistantMarks(steps: readonly PublishStep[]): {
   const marked = new Set(
     steps.flatMap((step) => (step.touched ?? []).map((element) => changeKey(element))),
   );
-  return { marked, unmarked: steps.filter((step) => step.touched === null) };
+  return {
+    marked,
+    unmarked: steps.filter((step) => step.touched === null || step.touched.length === 0),
+  };
 }
 
 /**
@@ -133,6 +136,7 @@ export function PublishChanges({ read }: { readonly read: PublishChangesRead }) 
                   <span>
                     {`${t(CHANGE_LABELS[change.change])}: ${t(KIND_LABELS[change.kind])} ${change.label}`}
                   </span>
+                  {assistant && <span className="sr-only">, </span>}
                   {assistant && (
                     <span
                       className="qcms-tag qcms-tag--agent-assisted"

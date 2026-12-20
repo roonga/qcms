@@ -287,7 +287,7 @@ A tool call outside the registry, or one your own grants do not reach, is refuse
 
 ### What is recorded
 
-Every step you confirm writes one row to an append-only agent audit, in the act's own transaction: the proposal, the step's place in it, who confirmed it, the workspace, the environment, the form, the kind and the screen, and for a change to a form's draft the ids of the steps, questions and rules it touched, never what it wrote. A step that failed writes none, so the card's report and the trail agree. The act's own trail is written beside it exactly as it is for a human act: the release record, the export and erasure rows, the access audit, the draft's assisted mark. The workspace's owners read the agent audit beside the access audit on the workspace screen.
+Every step you confirm writes one row to an append-only agent audit, in the act's own transaction: the proposal, the step's place in it, who confirmed it, the workspace, the environment, the form, the kind and the screen, and for a change to a form's draft the ids of the steps, questions and rules it touched, and whether it touched the form title, never what it wrote. A step that failed writes none, so the card's report and the trail agree. The act's own trail is written beside it exactly as it is for a human act: the release record, the export and erasure rows, the access audit, the draft's assisted mark. The workspace's owners read the agent audit beside the access audit on the workspace screen.
 
 ### The PII boundary
 

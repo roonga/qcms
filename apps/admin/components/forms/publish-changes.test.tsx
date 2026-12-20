@@ -28,15 +28,16 @@ function rowFor(text: string): HTMLElement {
 }
 
 describe("assistantMarks", () => {
-  it("marks every element a step touched and lists the steps that recorded none", () => {
+  it("marks every element a step touched and lists every step that names none", () => {
+    const appearance = { kind: "draft.appearance", revision: 2, touched: [] };
     const legacy = { kind: "draft.copy", revision: 3, touched: null };
     const { marked, unmarked } = assistantMarks([
       { kind: "draft.step", revision: 1, touched: [{ kind: "step", id: "stp_vehicle" }] },
-      { kind: "draft.appearance", revision: 2, touched: [] },
+      appearance,
       legacy,
     ]);
     expect([...marked]).toEqual(["step:stp_vehicle"]);
-    expect(unmarked).toEqual([legacy]);
+    expect(unmarked).toEqual([appearance, legacy]);
   });
 });
 
@@ -62,6 +63,51 @@ describe("PublishChanges", () => {
     expect(screen.getAllByTestId("qcms-publish-assistant-mark")).toHaveLength(1);
     expect(screen.getByText(t("forms.publish.changes.markNote"))).toBeTruthy();
     expect(screen.queryByTestId("qcms-publish-assistant-steps")).toBeNull();
+  });
+
+  it("lists an appearance edit and its Undo, which change no row the comparison shows", () => {
+    render(
+      <PublishChanges
+        read={{
+          status: "read",
+          base: BASE,
+          draft: DRAFT,
+          steps: [
+            { kind: "draft.appearance", revision: 2, touched: [] },
+            { kind: "draft.undo", revision: 3, touched: [] },
+          ],
+        }}
+      />,
+    );
+    expect(screen.queryByTestId("qcms-publish-assistant-mark")).toBeNull();
+    const steps = within(screen.getByTestId("qcms-publish-assistant-steps")).getAllByRole(
+      "listitem",
+    );
+    expect(steps.map((step) => step.dataset["kind"])).toEqual(["draft.appearance", "draft.undo"]);
+    expect(steps[0]?.textContent).toBe(
+      t("forms.publish.changes.atRevision", {
+        kind: t("forms.publish.changes.step.draft.appearance"),
+        revision: "2",
+      }),
+    );
+  });
+
+  it("reads the mark apart from the row's label", () => {
+    render(
+      <PublishChanges
+        read={{
+          status: "read",
+          base: BASE,
+          draft: DRAFT,
+          steps: [
+            { kind: "draft.step", revision: 1, touched: [{ kind: "step", id: "stp_vehicle" }] },
+          ],
+        }}
+      />,
+    );
+    expect(rowFor("Your vehicle").textContent).toBe(
+      `Added: Step Your vehicle, ${t("forms.publish.changes.mark")}`,
+    );
   });
 
   it("lists a step recorded before marks, since no row can be marked for it", () => {
