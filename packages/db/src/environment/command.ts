@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import { accessGroupFullName } from "../access-groups.js";
-import { writeAccessAuditRow } from "../queries/access-audit.js";
+import { SYSTEM_AUDIT_ACTOR, writeAccessAuditRow } from "../queries/access-audit.js";
 import type { Executor } from "../queries/executor.js";
 import { listGroupsNamingEnvironment } from "../queries/grants.js";
 import { listActiveWorkspaces } from "../queries/workspaces.js";
@@ -225,9 +225,6 @@ export async function createEnvironment(
   });
 }
 
-/** The audit actor of an act run under the migration credential, which names no account. */
-export const ENVIRONMENT_COMMAND_ACTOR = "system";
-
 const SETTING_COLUMNS = {
   challengeProvider: "challenge_provider",
   deliverySnippetTtlMs: "delivery_snippet_ttl_ms",
@@ -306,7 +303,7 @@ export async function updateEnvironment(
     for (const workspace of workspaces) {
       for (const change of changed) {
         await writeAccessAuditRow(tx, {
-          actor: ENVIRONMENT_COMMAND_ACTOR,
+          actor: SYSTEM_AUDIT_ACTOR,
           workspaceId: workspace.id,
           environment: input.name,
           kind: "setting",

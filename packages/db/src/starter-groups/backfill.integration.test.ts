@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { authOrganization, authUser } from "../schema/index.js";
 import { CONTAINER_BOOT_TIMEOUT_MS, startTestDb, type TestDb } from "../testing/harness.js";
-import { listAccessAudit } from "../queries/access-audit.js";
+import { SYSTEM_AUDIT_ACTOR, listAccessAudit } from "../queries/access-audit.js";
 import {
   addAccessGroupHolder,
   createAccessGroup,
@@ -14,11 +14,7 @@ import {
 } from "../queries/index.js";
 import { createEnvironment, dropEnvironment } from "../environment/command.js";
 
-import {
-  STARTER_GROUP_BACKFILL_ACTOR,
-  backfillStarterGroups,
-  type BackfilledWorkspace,
-} from "./backfill.js";
+import { backfillStarterGroups, type BackfilledWorkspace } from "./backfill.js";
 
 let testDb: TestDb;
 
@@ -104,7 +100,7 @@ describe("the starter-group backfill", { timeout: 60_000 }, () => {
 
     const { rows } = await listAccessAudit(testDb.db, workspaceId, { kind: "group", limit: 50 });
     expect(rows).toHaveLength(4);
-    expect(new Set(rows.map((row) => row.actor))).toEqual(new Set([STARTER_GROUP_BACKFILL_ACTOR]));
+    expect(new Set(rows.map((row) => row.actor))).toEqual(new Set([SYSTEM_AUDIT_ACTOR]));
     expect([...rows.map((row) => row.detail)].sort()).toEqual([
       'group=created name="Authors" roles=forms.editor,forms.publisher,responses.viewer environments=test',
       'group=created name="Publishers" roles=forms.publisher environments=prod',
@@ -236,5 +232,16 @@ describe("the starter-group backfill", { timeout: 60_000 }, () => {
   it("names the environments it derived the groups from", async () => {
     const report = await backfillStarterGroups(testDb.db);
     expect([...report.environments].sort()).toEqual(["prod", "test"]);
+  });
+
+  // Last: a group naming `stg` makes the environment undroppable.
+  it("gives Authors every non-prod environment on a three-environment site", async () => {
+    await createEnvironment(testDb.db, { name: "stg" });
+    const workspaceId = await makeWorkspace("backfill-three-env");
+    await reportFor(workspaceId);
+    const authors = (await listAccessGroups(testDb.db, workspaceId)).find(
+      (group) => group.name === "Authors",
+    );
+    expect([...(authors?.environments ?? [])].sort()).toEqual(["stg", "test"]);
   });
 });

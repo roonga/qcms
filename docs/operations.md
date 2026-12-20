@@ -1274,8 +1274,9 @@ docker compose run --rm --no-deps migrate qcms-db-starter-groups
 It **adds nobody**, so each group is empty until an administrator grants somebody a place
 in it on the workspace's Members screen; response access stays a deliberate grant (SEC-3).
 It **skips a group whose name, or whose role and environment set, the workspace already
-holds**, so running it twice creates nothing twice and a renamed starter group is left as
-the administrator named it. It is an upgrade step rather than a standing job: a starter
+holds**, so running it twice creates nothing twice. A starter group renamed with its roles and
+environments unchanged is left as the administrator named it; one renamed and also edited
+matches neither rule, so a new empty starter group is created beside it. It is an upgrade step rather than a standing job: a starter
 group somebody deleted is created again by a later run, because nothing stores that it was
 deleted. An archived workspace is left alone. Each group it creates writes one `group` row in that workspace's audit with actor
 `system`. No restart is needed: every grant is read per request.

@@ -1,5 +1,5 @@
 import { starterGroups, type StarterGroup } from "../access-groups.js";
-import { writeAccessAuditRow } from "../queries/access-audit.js";
+import { SYSTEM_AUDIT_ACTOR, writeAccessAuditRow } from "../queries/access-audit.js";
 import type { Executor } from "../queries/executor.js";
 import {
   createAccessGroup,
@@ -9,9 +9,6 @@ import {
   type AccessGroupRow,
 } from "../queries/grants.js";
 import { listActiveWorkspaces } from "../queries/workspaces.js";
-
-/** The audit actor of an act run from the command line, which names no account. */
-export const STARTER_GROUP_BACKFILL_ACTOR = "system";
 
 /** Why a starter group was left alone: its name, or its role and environment set, is already taken. */
 export type StarterGroupSkip = "name" | "roles-and-environments";
@@ -96,7 +93,7 @@ async function backfillWorkspace(
         environments: starter.environments,
       });
       await writeAccessAuditRow(tx, {
-        actor: STARTER_GROUP_BACKFILL_ACTOR,
+        actor: SYSTEM_AUDIT_ACTOR,
         workspaceId: workspace.id,
         kind: "group",
         ...(group.environments.length === 1 ? { environment: group.environments[0] } : {}),
@@ -112,15 +109,21 @@ async function backfillWorkspace(
 /**
  * Give every active workspace the four starter groups of `docs/WORKSPACE_ACCESS.md` section 4,
  * empty. It adds nobody, and it skips a group whose name, or whose role and environment set, is
- * already there, so a repeated run creates nothing twice. An archived workspace is left alone:
+ * already there, so a repeated run creates nothing twice. `onWorkspace` is told as each workspace
+ * commits, so a caller can say how far a failed run got. An archived workspace is left alone:
  * the API refuses a group create there, and there is no unarchive.
  */
-export async function backfillStarterGroups(exec: Executor): Promise<StarterGroupBackfill> {
+export async function backfillStarterGroups(
+  exec: Executor,
+  onWorkspace?: (workspace: BackfilledWorkspace) => void,
+): Promise<StarterGroupBackfill> {
   const environments = await listEnvironmentNames(exec);
   const starters = starterGroups(environments);
   const workspaces: BackfilledWorkspace[] = [];
   for (const workspace of await listActiveWorkspaces(exec)) {
-    workspaces.push(await backfillWorkspace(exec, workspace, starters));
+    const done = await backfillWorkspace(exec, workspace, starters);
+    workspaces.push(done);
+    onWorkspace?.(done);
   }
   return {
     environments,

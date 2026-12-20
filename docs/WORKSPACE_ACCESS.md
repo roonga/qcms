@@ -6,7 +6,7 @@ The user guide for these rules is [`docs/workspace-access-guide.html`](workspace
 
 - This document is the single source of truth for workspace access in QCMS: accounts, administrators, workspaces, access groups, roles, environments, second approval, audit and the screens that manage them.
 - Decision records (ADR-41, SEC-1, SEC-3, SEC-15, SEC-17, `plan/environments-and-workspaces.md`, `plan/workspaces-review.md`) link here for anything this document covers. Where one of them disagrees with this document, this document holds; section 15 lists what this document replaced.
-- QCMS is green field for this model: schema changes take the new shape directly, with no data migration, upgrade path or backward compatibility.
+- QCMS is green field for this model: schema changes take the new shape directly, with no data migration, upgrade path or backward compatibility, except the starter-group backfill command (Code Owner, 2026-12-20).
 - Tests are written against the real policy code as each task lands. Section 14 lists the cases they must cover, and `plan/work-order-sequence.md` names the one task that owns each and the test that proves it.
 - The access rules for workspace themes and the appearance lock come from agent-builder rulings Q10 and Q18 (`plan/agent-builder-decisions.md`) and are stated here.
 
@@ -159,7 +159,7 @@ Every new workspace is created with four starter groups. They are ordinary group
 - A new workspace's starter groups have no people, except on a one-person site.
 - **One-person site**: the first account is Site administrator, Workspace administrator of the first workspace and a member of all four starter groups. Second approval is off. This applies when a new site is first set up and nowhere else.
 - **An existing workspace gets the four from the command line** (Code Owner, 2026-12-20). `pnpm qcms:starter-groups` gives every active workspace the groups in the table above, over the environments the site has when it runs. It **adds nobody**, so a backfilled group is empty until an administrator grants somebody a place in it. It **skips a group whose name, or whose role and environment set, that workspace already holds**, so a repeated run creates nothing twice, and it leaves an archived workspace alone. Each group it creates writes one `group` row in that workspace's audit with actor `system`, as `qcms-db-environment update` does (section 11).
-- The backfill is an **upgrade step, not a standing job**: a starter group an administrator deleted is neither protected nor remembered, so a later run creates it again. Nothing stores that a group was deleted, and the skip rule reads only the groups a workspace holds.
+- The backfill is an **upgrade step, not a standing job** (Code Owner, 2026-12-20): a starter group an administrator deleted is neither protected nor remembered, so a later run creates it again. Nothing stores that a group was deleted, and the skip rule reads only the groups a workspace holds. An archived workspace is skipped and gets no group, since there is no unarchive.
 - There is no Form creators group and no setting that seeds response access for new editors.
 
 ## 5. Publishing
@@ -676,7 +676,7 @@ Request expiry (7 days), the `prod` rule with its exception for a site whose onl
 ## 17. Out of scope and deferred
 
 - Per-form authorisation of any kind, including form-limited response groups and form-level access screens.
-- Data migration, upgrade paths and backward compatibility.
+- Data migration, upgrade paths and backward compatibility, except the starter-group backfill command (Code Owner, 2026-12-20).
 - An auditor role.
 - Unarchive.
 - A separate approvals queue for publish approvals.

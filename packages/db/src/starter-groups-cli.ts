@@ -42,7 +42,20 @@ async function run(exec: Exec): Promise<number> {
     return 1;
   }
 
-  const report = await backfillStarterGroups(exec);
+  let completed = 0;
+  let report;
+  try {
+    report = await backfillStarterGroups(exec, () => {
+      completed += 1;
+    });
+  } catch (error) {
+    process.stderr.write(
+      `qcms-db starter-groups failed: ${describeError(error)}\n` +
+        `${String(completed)} workspace(s) were completed before the failure, each in its own ` +
+        "transaction. A re-run is safe: it skips every group already there.\n",
+    );
+    return 1;
+  }
   process.stdout.write(`environments: ${report.environments.join(", ")}\n`);
   for (const workspace of report.workspaces) {
     const created = workspace.created.length === 0 ? "nothing" : workspace.created.join(", ");
