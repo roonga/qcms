@@ -64,6 +64,21 @@ export async function seedFormIdentity(
   await createForm(exec, { ...input, defaultLocale: "en" });
 }
 
+/** A question with one draft version, in one workspace. */
+export async function seedDraftQuestion(
+  exec: Executor,
+  input: { readonly questionId: QuestionId; readonly slug: string; readonly workspaceId: string },
+): Promise<void> {
+  await createQuestion(exec, input);
+  const parsed = parseQuestionDefinition({
+    questionId: input.questionId,
+    type: "shortText",
+    label: { en: `Question ${input.slug}` },
+  });
+  if (!parsed.ok) throw new Error("the fixture question does not parse");
+  await createQuestionVersion(exec, { questionId: input.questionId, definition: parsed.value });
+}
+
 /** The workspace a form is in, which is what a move has to be read back through. */
 export async function workspaceOfForm(exec: Executor, formId: FormId): Promise<string | undefined> {
   return (await getForm(exec, formId))?.workspaceId;
