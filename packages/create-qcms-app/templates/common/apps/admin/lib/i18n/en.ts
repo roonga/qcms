@@ -2184,6 +2184,7 @@ export const messages = {
   "forms.assist.step.list_links": "Listing the links",
   "forms.assist.step.list_webhooks": "Listing the endpoints",
   "forms.assist.step.list_erasures": "Reading the erasure log",
+  "forms.assist.step.read_tombstone": "Checking whether a response was erased",
   "forms.assist.step.list_workspaces": "Listing the workspaces",
   "forms.assist.step.read_workspace": "Reading a workspace",
   "forms.assist.step.question_recipes": "Checking how to set up these questions",
