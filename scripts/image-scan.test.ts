@@ -289,14 +289,13 @@ describe("the two axes are decoupled", () => {
 
   it("keeps both lists in step with the section 9 ledger tables", () => {
     const design = readFileSync(new URL("../docs/SECURITY_DESIGN.md", import.meta.url), "utf8");
-    const section = design.slice(
-      design.indexOf("\n## 9. "),
-      design.indexOf("\n## 10. "),
-    );
+    const section = design.slice(design.indexOf("\n## 9. "), design.indexOf("\n## 10. "));
     const rowIds = (text: string) =>
-      [...text.matchAll(/^\| \[`(CVE-[\d-]+)`\]\(https:\/\/security-tracker\.debian\.org\/tracker\/\1\)/gm)].map(
-        (match) => match[1],
-      );
+      [
+        ...text.matchAll(
+          /^\| \[`(CVE-[\d-]+)`\]\(https:\/\/security-tracker\.debian\.org\/tracker\/\1\)/gm,
+        ),
+      ].map((match) => match[1]);
     const ledger = rowIds(section);
     for (const id of [...ACCEPTED_IDS, ...RECORDED_RISK_IDS]) expect(ledger).toContain(id);
     const recorded = section.slice(section.indexOf("accepted as recorded risk (Code Owner"));
