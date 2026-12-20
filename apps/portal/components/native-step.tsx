@@ -128,11 +128,8 @@ export function NativeStep({
       ? null
       : { stepId: stepDocument.stepId, root: expanded };
 
-  // The expanded document, so an authored required message on a question inside a group
-  // is found: `missing` names those fields by their qualified name, which only the
-  // expanded tree carries.
-  // The expanded document again: a comparison between two members of a group is carried
-  // on one control per instance, and only the expanded tree names them apart.
+  // The expanded document throughout: `missing` and a refused comparison both name
+  // their fields by the qualified name only the expanded tree carries.
   const comparisons = comparisonFieldErrors(expandedDocument, context?.comparisons ?? []);
   const errors: A2UIErrors = {
     ...refused,

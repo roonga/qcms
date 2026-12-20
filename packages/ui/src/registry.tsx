@@ -711,9 +711,8 @@ function SelectField(props: Readonly<SelectProps>) {
 
 /**
  * Never `defaultRegistry` (ADR-22), so the surface stays small and auditable. The
- * question controls are wrapped in `withAuthorMessages` because the vendored props
- * objects are `.strict()`; the choice leaves and structural nodes never carry messages.
- * The three types a comparison can read also admit `comparisons` (ADR-47).
+ * question controls declare the QCMS wrapper props they carry, because the vendored
+ * props objects are `.strict()`; the choice leaves and structural nodes carry none.
  */
 function buildV1Registry(): ComponentRegistry {
   return createRegistry(

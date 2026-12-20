@@ -281,9 +281,8 @@ export const EXCLUSIVE_OPTION_GOLDEN = readFixture(EXCLUSIVE_OPTION_COMPILED_PAT
 /**
  * Three steps, so a refused comparison has somewhere to send the respondent back to
  * (ADR-47): the dates straddle steps one and two, and Submit is pressed on step three.
- * `cmp_cc_end_after_start` carries an authored message and
- * `cmp_cc_spend_within_budget` carries none, so the portal's own sentence is on the
- * page too, naming the other question by the label the compiler carried.
+ * One of the two checks carries an authored message and one carries none, so the
+ * portal's own sentence is on the page too.
  */
 export const COMPARISONS_DEF = readFixture("apps/api/e2e/support/fixtures/comparisons-form.json");
 
