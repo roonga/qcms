@@ -143,7 +143,12 @@ export function parseListing(stdout) {
   return rows;
 }
 
-/** Name and labels only: `docker volume ls` reports no creation time. */
+/**
+ * Name and labels only: `docker volume ls` reports no creation time.
+ *
+ * @param {string} stdout
+ * @returns {{ id: string; name: string; createdAt: number | undefined; labels: Record<string, string> }[]}
+ */
 export function parseVolumeListing(stdout) {
   const rows = [];
   for (const line of stdout.split("\n")) {
@@ -154,7 +159,12 @@ export function parseVolumeListing(stdout) {
   return rows;
 }
 
-/** `docker volume inspect` carries the creation time the listing lacks. */
+/**
+ * `docker volume inspect` carries the creation time the listing lacks.
+ *
+ * @param {string} stdout
+ * @returns {Record<string, number | undefined>}
+ */
 export function parseVolumeTimes(stdout) {
   /** @type {Record<string, number | undefined>} */
   const times = {};

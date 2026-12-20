@@ -203,13 +203,8 @@ describe("one census of the daemon", () => {
   });
 
   it("holds a volume whose age the second read did not answer", () => {
-    const calls: (readonly string[])[] = [];
-    const docker = (args: readonly string[]): string => {
-      calls.push(args);
-      if (args[0] === "volume" && args[1] === "ls") return VOLUMES;
-      if (args[0] === "volume" && args[1] === "inspect") return "";
-      return "";
-    };
+    const docker = (args: readonly string[]): string =>
+      args[0] === "volume" && args[1] === "ls" ? VOLUMES : "";
     const entries = scan({ docker, minAgeHours: DEFAULT_MIN_AGE_HOURS, now: NOW });
     expect(entries.find((entry) => entry.name === "0f1e2d")).toMatchObject({
       verdict: "undated",
