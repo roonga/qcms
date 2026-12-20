@@ -116,7 +116,7 @@ test("dresses it in the drawer, publishes through the wizard and hands back to t
     page.getByTestId("qcms-publish-return").click(),
   ]);
   await waitForHydration(page);
-  // The publish took the draft with it, so the builder offers another rather than a preview.
+  // The publish took the draft with it, so the builder shows the version and offers another.
   await expect(page.getByTestId("qcms-builder")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start a new draft", exact: true })).toBeVisible();
 });
