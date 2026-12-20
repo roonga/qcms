@@ -19,15 +19,13 @@ import {
   propose,
   typeConfirmation,
 } from "./support/agent-card.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { openDeliverer, openResponses, submitResponse } from "./support/ops.js";
 import { t } from "../lib/i18n/en.js";
 
 // Erasure is irreversible and unflagging consumes a disposition; use a fresh session per path.
 // Export hand-off holds Running while its dialog remains open, giving axe a stable measurement.
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("agentcards083responses");
 
@@ -36,7 +34,7 @@ const FORM_ID = "frm_auto_quote";
 const ACCIDENT = "q_at_fault_accident";
 const COUNT = "q_accident_count";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 let flaggedAlone = "";
 let flaggedInPlan = "";
@@ -77,7 +75,7 @@ test("confirms a send-on and then an erasure, each changing the screen it was pr
   page,
 }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.goto(detail(flaggedAlone));
   await waitForHydration(page);
   await openPanel(page);
@@ -116,7 +114,7 @@ test("confirms a send-on and then an erasure, each changing the screen it was pr
 
 test("erases nothing when the card is cancelled", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(detail(keptOnCancel));
   await waitForHydration(page);
   await openPanel(page);
@@ -134,7 +132,7 @@ test("erases nothing when the card is cancelled", async ({ page }) => {
 
 test("confirms a publish and an erasure inside one plan", async ({ page }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(detail(flaggedInPlan));
   await waitForHydration(page);
   await openPanel(page);
@@ -161,7 +159,7 @@ test("hands the export off to the screen's own dialog, with the card's filters f
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openResponses(page, FORM_ID);
   await openPanel(page);
 
@@ -188,7 +186,7 @@ test("confirms creating links and then hands the export off, as the last step of
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openResponses(page, FORM_ID);
   await openPanel(page);
 

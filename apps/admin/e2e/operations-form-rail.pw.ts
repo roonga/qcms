@@ -3,7 +3,7 @@ import { environmentLabel } from "../lib/environment.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { chooseEnvironment, environmentChip } from "./support/environment.js";
-import { enrollNewAdmin, openMenu, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, openMenu, signInWithTotp, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { ERASE_ITEM, moreActions, submitResponse } from "./support/ops.js";
 
@@ -14,8 +14,6 @@ const PROD_SHOWN = environmentLabel("prod");
  * top of them, and the journey a response viewer walks. The editor's rail rows are swept by
  * `form-tabs.pw.ts` instead.
  */
-
-test.describe.configure({ mode: "serial" });
 
 /** The seeded insurance fixture: a published v1, released, with secure links. */
 const FORM_ID = "frm_auto_quote";
@@ -31,7 +29,7 @@ const OPERATOR = uniqueAdminEmail("opsrail");
 const VIEWER = uniqueAdminEmail("opsviewer");
 
 let operatorSecret = "";
-let viewerSecret = "";
+const viewer = workerAdmin(VIEWER, /\/operations$/u);
 /** A production response, submitted through the real respondent routes. */
 let sessionId = "";
 
@@ -290,7 +288,7 @@ test("a response viewer reaches Operations, a form's responses and one response"
   test.setTimeout(600_000);
   // Operations is this persona's landing: `responses.viewer` reaches no authoring area, so
   // the default `/questions` is a wait that can only time out.
-  viewerSecret = await enrollNewAdmin(page, VIEWER, /\/operations$/u);
+  await viewer.signIn(page);
   await chooseEnvironment(page, "test");
 
   // Operations in `test`, which is the only area this persona's grants admit it to beyond
@@ -420,7 +418,7 @@ test("a response viewer is offered no Erase responses, and its address offers no
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, VIEWER, viewerSecret, /\/operations$/u);
+  await viewer.signIn(page);
   await chooseEnvironment(page, "prod");
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
   await expect(page.getByTestId("qcms-operations-form-tabs")).toBeVisible();

@@ -7,7 +7,7 @@ import { PANEL_COOKIE, PANEL_DEFAULT_WIDTH, PANEL_ID } from "../lib/agent/panel.
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { chooseEnvironment } from "./support/environment.js";
 import { createForm } from "./support/forms.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 
 /**
@@ -16,14 +16,21 @@ import { waitForHydration } from "./support/hydration.js";
  * restores the view, and that each redirected address lands where it says.
  */
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("opsforms");
 const RUN = Date.now().toString(36);
 const ALPHA = `e2e-ops-alpha-${RUN}`;
 const BETA = `e2e-ops-beta-${RUN}`;
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
+
+let formsCreated = false;
+
+async function createForms(page: Page): Promise<void> {
+  if (formsCreated) return;
+  await createForm(page, ALPHA, "Operations alpha");
+  await createForm(page, BETA, "Operations beta");
+  formsCreated = true;
+}
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL, { siteAdministrator: true });
@@ -32,9 +39,8 @@ test.beforeAll(async () => {
 test("lists the forms this caller operates, separating unreleased from closed", async ({
   page,
 }) => {
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  await createForm(page, ALPHA, "Operations alpha");
-  await createForm(page, BETA, "Operations beta");
+  await admin.signIn(page);
+  await createForms(page);
 
   await page.goto("/operations");
   await waitForHydration(page);
@@ -55,7 +61,8 @@ test("lists the forms this caller operates, separating unreleased from closed", 
 });
 
 test("a filter narrows the rows below it and changes nothing above them", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await createForms(page);
   await page.goto("/operations");
   await waitForHydration(page);
 
@@ -79,7 +86,8 @@ test("a filter narrows the rows below it and changes nothing above them", async 
 test("leaving the environment an address names resets the page and keeps the term", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await createForms(page);
   // The selection is this browser context's own, so it is made here rather than inherited
   // from the test that created the forms: Playwright gives each test a fresh context.
   await chooseEnvironment(page, "test");
@@ -103,7 +111,8 @@ test("leaving the environment an address names resets the page and keeps the ter
 test("a row opens the form's operational contexts in the environment the chip names", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await createForms(page);
   await chooseEnvironment(page, "test");
   // Narrowed to this form for the reason the first test gives: the table pages at 25 rows, so
   // an unfiltered view leaves the accumulated fixtures to decide which page this one lands on.
@@ -132,7 +141,8 @@ test("a row opens the form's operational contexts in the environment the chip na
 test("the addresses the operational screens had still arrive, with their query", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await createForms(page);
   await page.goto(`/operations?q=${ALPHA}`);
   await waitForHydration(page);
   const formId = await page
@@ -165,7 +175,7 @@ test("the addresses the operational screens had still arrive, with their query",
 });
 
 test("the legacy responses picker redirects to the Operations table", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await page.goto("/responses");
 
@@ -190,7 +200,7 @@ async function countTablesFromLoad(page: Page): Promise<void> {
 test("the streamed table hydrates in place with the assistant panel open on load (issue #1531)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.context().addCookies([
     {
       name: PANEL_COOKIE,
@@ -222,7 +232,7 @@ test("the streamed table hydrates in place with the assistant panel open on load
 test("the streamed table hydrates in place rather than rendering a second copy", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   // A shell screen first, so the tab holds a stored assistant conversation to restore.
   await page.goto("/operations");
   await waitForHydration(page);
@@ -247,7 +257,7 @@ test("the streamed table hydrates in place rather than rendering a second copy",
 });
 
 test("the global queues are Operations destinations, reached from its rail", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto("/operations");
 
   const rail = page.getByTestId("qcms-operations-rail");

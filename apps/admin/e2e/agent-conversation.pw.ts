@@ -14,7 +14,7 @@ import {
   propose,
 } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { reopenSeedForm, SEED_FORM_ID } from "./support/seed-form.js";
 import { t } from "../lib/i18n/en.js";
@@ -27,8 +27,6 @@ import { t } from "../lib/i18n/en.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("agentconversation1206");
 
 const RUN = Date.now().toString(36);
@@ -39,7 +37,7 @@ const WIDE = 1280;
 /** The tag set `e2e/support/axe-sweep.ts` sweeps with, so the panel is measured at the same bar. */
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -133,7 +131,7 @@ test("follows the operator from the library to a builder and on, naming each scr
   page,
 }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto("/questions");
   await openPanel(page);
@@ -170,7 +168,7 @@ test("ends on New conversation and starts empty on the screen the operator is on
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto("/questions");
   await openPanel(page);
@@ -195,7 +193,7 @@ test("expires a waiting card when the operator leaves the screen it was proposed
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto(`/forms?q=fake-new-${RUN}`);
   await openPanel(page);
@@ -213,7 +211,7 @@ test("puts the promised second card up on its own, keeping the first act's outco
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   // Closing intake is a card of its own, and reopening it is the card that has to follow.
   await page.goto(`/operations/forms/${SEED_FORM_ID}/availability`);
@@ -252,7 +250,7 @@ test("puts the promised second card up on its own, keeping the first act's outco
 
 test("holds the newest reply in view as the conversation outgrows the panel", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   // Short enough that a handful of turns no longer fit, which is the case under test.
   await page.setViewportSize({ width: WIDE, height: 620 });
   await page.goto("/questions");
@@ -290,7 +288,7 @@ test("offers the next step as a chip once a plan has run, and sends it as the pe
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto(`/forms?q=fake-new-${RUN}f`);
   await openPanel(page);

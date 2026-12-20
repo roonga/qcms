@@ -3,20 +3,18 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { field, openPanel, setNumericConstraint, typeLabel } from "./support/questions.js";
 import { t } from "../lib/i18n/en.js";
 import { createQuestionRailFixture, type QuestionRailFixture } from "./support/question-rail.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("qrail650");
 const RUN = Date.now().toString(36);
 
 const SIDEBAR = 1024;
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 let fixture: QuestionRailFixture = {
   questionId: "",
   draftVersion: 0,
@@ -57,12 +55,19 @@ test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
 });
 
+// Every test reads the question, so one that runs first in its worker creates it.
+async function ensureFixture(page: Page, extraMs = 300_000): Promise<void> {
+  if (fixture.questionId !== "") return;
+  test.info().setTimeout(test.info().timeout + extraMs);
+  fixture = await createQuestionRailFixture(page, RUN);
+}
+
 test("1479 puts the question's rows in the 240px rail beside the editor at --bp-sidebar, and above it below", async ({
   page,
 }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  fixture = await createQuestionRailFixture(page, RUN);
+  await admin.signIn(page);
+  await ensureFixture(page, 0);
 
   await page.setViewportSize({ width: SIDEBAR, height: 900 });
   await page.goto(detailPath());
@@ -88,7 +93,8 @@ test("1479 puts the question's rows in the 240px rail beside the editor at --bp-
 });
 
 test("1479 draws one rail inside a question, with the version on the heading", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
 
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -110,7 +116,8 @@ test("1479 draws one rail inside a question, with the version on the heading", a
 test("650 marks the row the address selects, and the editor beside it shows that version", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -133,7 +140,8 @@ test("650 marks the row the address selects, and the editor beside it shows that
 });
 
 test("650 spells out each version's status and digests the group above them", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -157,7 +165,8 @@ test("650 spells out each version's status and digests the group above them", as
 });
 
 test("650 leaves the version list on this screen exactly once", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -172,7 +181,8 @@ test("650 leaves the version list on this screen exactly once", async ({ page })
 });
 
 test("1479 keeps every lifecycle act out of the navigator", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -187,7 +197,8 @@ test("1479 keeps every lifecycle act out of the navigator", async ({ page }) => 
 test("1116 offers Publish and Deprecate from the screen's heading row, beside Save", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -210,7 +221,8 @@ test("2026-09-27 lists the editor's panels as rail rows above the versions, and 
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -268,7 +280,8 @@ test("1479 switches a panel from the rail's disclosure above the editor at 390px
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
 
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(detailPath());
@@ -281,7 +294,8 @@ test("1479 switches a panel from the rail's disclosure above the editor at 390px
 test("2026-09-27 states the question's details in the page body and no way back in the navigator", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -309,7 +323,8 @@ test("2026-09-28 keeps Save in the screen's heading row, in one place on every p
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
 
   const panels = ["content", "constraints", "preview"] as const;
   for (const [width, height] of [
@@ -384,7 +399,8 @@ test("2026-09-27 badges the panel a refused save names, and lands focus in it", 
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -411,7 +427,8 @@ test("2026-09-27 badges the panel a refused save names, and lands focus in it", 
 });
 
 test("2026-09-27 opens the same panels on a frozen version, read-only", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath(`?v=${String(fixture.publishedVersion)}&panel=constraints`));
 
@@ -428,7 +445,8 @@ test("2026-09-27 makes the preview the last panel, showing what was last saved",
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -457,7 +475,8 @@ test("2026-09-27 makes the preview the last panel, showing what was last saved",
 
 test("1116 fills the open panel alone, so one row reads as selected", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -499,7 +518,8 @@ test("1116 fills the open panel alone, so one row reads as selected", async ({ p
 
 test("1116 opens a panel from the keyboard, which is what an anchor row owes", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -528,7 +548,8 @@ test("1117 leaves a modified click to the browser, so a panel row opens in a new
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -553,7 +574,8 @@ test("1479 badges the panel a refused save names, and states no total in the nav
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(detailPath());
 
@@ -578,4 +600,10 @@ test("1479 badges the panel a refused save names, and states no total in the nav
   await page.goto(detailPath());
   await waitForHydration(page);
   await expect(nav.locator("[data-issues]"), "and nothing here remembers it").toHaveCount(0);
+
+  // Clear the saved bound: a retried test can run after this one and reads the draft unbounded.
+  await openPanel(page, "constraints");
+  await setNumericConstraint(page, t("questions.constraint.minLength"), "");
+  await page.getByRole("main").getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("main").getByText("Draft saved.")).toBeVisible();
 });

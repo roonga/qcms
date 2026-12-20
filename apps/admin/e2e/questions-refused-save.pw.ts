@@ -5,8 +5,6 @@ import { enrollNewAdmin, warmSignIn } from "./support/flow.js";
 import { createDraft, field, openPanel, setNumericConstraint } from "./support/questions.js";
 import { t } from "../lib/i18n/en.js";
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("refusedsave");
 const RUN = Date.now().toString(36);
 

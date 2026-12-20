@@ -7,7 +7,7 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { chooseEnvironment, environmentChip, OPERATIONS_PATH } from "./support/environment.js";
 import { environmentLabel } from "../lib/environment.js";
 import { t } from "../lib/i18n/en.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import {
   addStep,
   createForm,
@@ -19,13 +19,11 @@ import { ADMIN_BASE_URL } from "./support/harness-config.js";
 import { publishDraftThroughWizard } from "./support/publish.js";
 import { waitForHydration } from "./support/hydration.js";
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("environments");
 const RUN = Date.now().toString(36);
 const FORM_SLUG = `e2e-env-form-${RUN}`;
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 let formId = "";
 
 test.beforeAll(async () => {
@@ -64,9 +62,23 @@ const chipState = (page: Page) =>
     };
   });
 
+// Close acts on a release, so a form with nothing released here is offered no verb at all.
+async function releasedForm(page: Page): Promise<string> {
+  if (formId !== "") return formId;
+  await page.goto("/forms");
+  await chooseEnvironment(page, "test");
+  formId = await createForm(page, FORM_SLUG, "Environment restatement");
+  await addStep(page, "Cover");
+  await pinQuestion(page, "q_at_fault_accident", 2);
+  await waitForSaved(page);
+  await publishDraftThroughWizard(page, { formId, version: 1, environment: "test" });
+  await releaseNewestVersion(page, formId, "prod");
+  return formId;
+}
+
 test("the chip is in the Operations header and on no normal screen", async ({ page }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
 
   await page.goto(OPERATIONS_PATH);
   const chip = environmentChip(page);
@@ -94,7 +106,7 @@ test("draws prod and a non-prod environment differently, and announces the switc
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await page.goto(OPERATIONS_PATH);
   const production = await chipState(page);
@@ -129,7 +141,7 @@ test("the selector is a labelled dropdown whose rows name and mark each environm
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(OPERATIONS_PATH);
   await waitForHydration(page);
@@ -172,9 +184,10 @@ test("the selector is a labelled dropdown whose rows name and mark each environm
   await chooseEnvironment(page, "prod");
 });
 
+// eslint-disable-next-line sonarjs/assertions-in-tests -- expect.soft carries the assertions.
 test("the selector stays inside its reserved slot at every width", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   for (const width of [1440, 1280, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -211,7 +224,7 @@ test("switching environments moves neither the bar nor the content column", asyn
   context,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -249,18 +262,9 @@ test("switching environments moves neither the bar nor the content column", asyn
 
 test("a destructive confirmation names the environment it is about", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
-  await page.goto("/forms");
-  await chooseEnvironment(page, "test");
-
-  formId = await createForm(page, FORM_SLUG, "Environment restatement");
-  await addStep(page, "Cover");
-  await pinQuestion(page, "q_at_fault_accident", 2);
-  await waitForSaved(page);
-  // Close acts on a release, so a form with nothing released here is offered no verb at all.
-  await publishDraftThroughWizard(page, { formId, version: 1, environment: "test" });
-  await releaseNewestVersion(page, formId, "prod");
+  await releasedForm(page);
   await chooseEnvironment(page, "test");
   await page.goto(`/operations/forms/${formId}/availability`);
 
@@ -280,7 +284,8 @@ test("a destructive confirmation names the environment it is about", async ({ pa
 
 test("a dialog never acts in an environment another tab switched to", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await releasedForm(page);
 
   await page.goto("/forms");
   await chooseEnvironment(page, "prod");
@@ -311,7 +316,8 @@ test("a dialog never acts in an environment another tab switched to", async ({ p
 
 test("an export never downloads from an environment another tab switched to", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await releasedForm(page);
 
   await page.goto("/forms");
   await chooseEnvironment(page, "prod");
@@ -340,7 +346,7 @@ test("an export never downloads from an environment another tab switched to", as
 
 test("a tab coming back into view is re-read under another tab's switch", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await page.goto(OPERATIONS_PATH);
   await chooseEnvironment(page, "prod");

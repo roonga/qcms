@@ -6,8 +6,6 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin } from "./support/flow.js";
 import { ADMIN_BASE_URL } from "./support/harness-config.js";
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("requiresjs");
 
 const TITLE = "JavaScript is required";

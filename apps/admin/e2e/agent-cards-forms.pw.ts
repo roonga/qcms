@@ -16,13 +16,11 @@ import {
   propose,
 } from "./support/agent-card.js";
 import { pinProposalClock, runOutProposalWindow } from "./support/agent.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, fillStable, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { reopenSeedForm, SEED_FORM_ID } from "./support/seed-form.js";
 
 // This relies on workers: 1 and fullyParallel: false.
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("agentcards083forms");
 const SITE_EMAIL = uniqueAdminEmail("agentcards083formssite");
@@ -33,7 +31,7 @@ const AVAILABILITY = `/operations/forms/${FORM_ID}/availability`;
 
 const WORKSPACE_ID = "org_default_workspace";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -45,61 +43,65 @@ test.afterAll(async () => {
   await reopenSeedForm();
 });
 
-test("confirms a close and a reopen on the Availability screen, changing the screen and recording each act", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  await page.goto(AVAILABILITY);
-  await openPanel(page);
+test.describe("one close and reopen, then its audit", () => {
+  test.describe.configure({ mode: "serial" });
 
-  const before = await auditTally();
-  await propose(page, "propose-form-close", "close intake in this environment");
+  test("confirms a close and a reopen on the Availability screen, changing the screen and recording each act", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await page.goto(AVAILABILITY);
+    await openPanel(page);
 
-  await expectWaitingStepStates(page, "Proposed");
-  await expectAxeClean(page, "proposed");
+    const before = await auditTally();
+    await propose(page, "propose-form-close", "close intake in this environment");
 
-  await confirm(page, /^Done\./u);
-  await expectStepChips(page, ["Done"]);
-  await expectAxeClean(page, "done");
-  await expect(page.getByRole("button", { name: /^Reopen in/u })).toBeVisible();
+    await expectWaitingStepStates(page, "Proposed");
+    await expectAxeClean(page, "proposed");
 
-  await propose(page, "propose-form-reopen", "reopen it");
-  await confirm(page, /^Done\./u);
-  await expect(page.getByRole("button", { name: /^Close to new responses in/u })).toBeVisible();
+    await confirm(page, /^Done\./u);
+    await expectStepChips(page, ["Done"]);
+    await expectAxeClean(page, "done");
+    await expect(page.getByRole("button", { name: /^Reopen in/u })).toBeVisible();
 
-  expect(auditDelta(before, await auditTally())).toEqual({ "form.close": 1, "form.reopen": 1 });
-});
+    await propose(page, "propose-form-reopen", "reopen it");
+    await confirm(page, /^Done\./u);
+    await expect(page.getByRole("button", { name: /^Close to new responses in/u })).toBeVisible();
 
-test("sends nothing when the card is cancelled", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.goto(AVAILABILITY);
-  await openPanel(page);
+    expect(auditDelta(before, await auditTally())).toEqual({ "form.close": 1, "form.reopen": 1 });
+  });
 
-  const before = await auditTally();
-  await propose(page, "propose-form-close", "close intake in this environment");
-  await cancel(page);
-  await expectAxeClean(page, "cancelled");
+  test("sends nothing when the card is cancelled", async ({ page }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await page.goto(AVAILABILITY);
+    await openPanel(page);
 
-  expect(auditDelta(before, await auditTally())).toEqual({});
+    const before = await auditTally();
+    await propose(page, "propose-form-close", "close intake in this environment");
+    await cancel(page);
+    await expectAxeClean(page, "cancelled");
 
-  await expect(page.getByRole("button", { name: /^Close to new responses in/u })).toBeVisible();
-});
+    expect(auditDelta(before, await auditTally())).toEqual({});
 
-test("lists each confirmed act in the workspace's assistant audit", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.goto(`/workspaces/${WORKSPACE_ID}/assistant-actions`);
-  await waitForHydration(page);
+    await expect(page.getByRole("button", { name: /^Close to new responses in/u })).toBeVisible();
+  });
 
-  const table = page.getByRole("table", { name: /assistant/iu });
-  // The whole workspace shares this page, so read the rows this run's own account confirmed
-  // rather than whichever rows the page happens to open on.
-  const mine = table.getByRole("row").filter({ hasText: EMAIL });
-  await expect(mine.filter({ hasText: "Closed a form to new responses" })).toHaveCount(1);
-  await expect(mine.filter({ hasText: "Reopened a form" })).toHaveCount(1);
-  await expect(table).not.toContainText("form.close");
+  test("lists each confirmed act in the workspace's assistant audit", async ({ page }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await page.goto(`/workspaces/${WORKSPACE_ID}/assistant-actions`);
+    await waitForHydration(page);
+
+    const table = page.getByRole("table", { name: /assistant/iu });
+    // The whole workspace shares this page, so read the rows this run's own account confirmed
+    // rather than whichever rows the page happens to open on.
+    const mine = table.getByRole("row").filter({ hasText: EMAIL });
+    await expect(mine.filter({ hasText: "Closed a form to new responses" })).toHaveCount(1);
+    await expect(mine.filter({ hasText: "Reopened a form" })).toHaveCount(1);
+    await expect(table).not.toContainText("form.close");
+  });
 });
 
 const READ_LABELS: readonly { readonly path: string; readonly labels: readonly string[] }[] = [
@@ -150,7 +152,7 @@ test("names every read tool it called in the timeline", async ({ page }) => {
 test("ticks a waiting card into Expired once its window runs out", async ({ page }) => {
   test.setTimeout(300_000);
   await pinProposalClock(page);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(AVAILABILITY);
   await openPanel(page);
 

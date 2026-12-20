@@ -24,22 +24,20 @@ import {
   revealList,
 } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { addStep, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 
 // Use forms with no links so ordering cannot select another spec's link.
 // The empty second form makes the planned revoke fail through the real route with an absent id.
 
-// Serial tests get fresh contexts; set test explicitly so link actions cannot fall back to production.
+// Each test gets a fresh context; set test explicitly so link actions cannot fall back to production.
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("agentcards083links");
 
 const RUN = Date.now().toString(36);
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 const PORTAL_ORIGIN = `http://localhost:${String(PORTAL_PORT)}`;
 
@@ -87,105 +85,109 @@ async function csvOfTheReveal(page: Page, scope: Locator): Promise<string> {
   return readFile(path, "utf8");
 }
 
-test("confirms creating links and revoking one alone, changing the screen and recording each act", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  formId = await liveForm(page, `agent-links-${RUN}`, "Agent links");
+test.describe("one form's links, worked in turn", () => {
+  test.describe.configure({ mode: "serial" });
 
-  await page.goto(`/operations/forms/${formId}/links`);
-  await openPanel(page);
-  await expect(page.getByTestId("qcms-links-empty")).toBeVisible();
+  test("confirms creating links and revoking one alone, changing the screen and recording each act", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    formId = await liveForm(page, `agent-links-${RUN}`, "Agent links");
 
-  const before = await auditTally();
-  await propose(page, "propose-link-mint", "mint two links for this form");
-  await expectWaitingStepStates(page, "Proposed");
-  await expectAxeClean(page, "proposed");
+    await page.goto(`/operations/forms/${formId}/links`);
+    await openPanel(page);
+    await expect(page.getByTestId("qcms-links-empty")).toBeVisible();
 
-  await confirm(page, /^Done\./u);
-  await expectStepChips(page, ["Done"]);
-  await expectAxeClean(page, "done");
-  await expect(linkRows(page)).toHaveCount(2, { timeout: 30_000 });
+    const before = await auditTally();
+    await propose(page, "propose-link-mint", "mint two links for this form");
+    await expectWaitingStepStates(page, "Proposed");
+    await expectAxeClean(page, "proposed");
 
-  const addresses = await revealedAddresses(card(page));
-  expect(addresses, "the card shows every address the mint produced").toHaveLength(2);
-  expectAddressShape(addresses);
+    await confirm(page, /^Done\./u);
+    await expectStepChips(page, ["Done"]);
+    await expectAxeClean(page, "done");
+    await expect(linkRows(page)).toHaveCount(2, { timeout: 30_000 });
 
-  await card(page).getByRole("button", { name: "Copy link 1", exact: true }).click();
-  // A refused clipboard is as acceptable an outcome as a successful one, and says so either way.
-  await expect(card(page).getByTestId("qcms-acard-reveal-note")).toHaveText(
-    /copied to the clipboard|could not be copied/u,
-  );
+    const addresses = await revealedAddresses(card(page));
+    expect(addresses, "the card shows every address the mint produced").toHaveLength(2);
+    expectAddressShape(addresses);
 
-  const csv = await csvOfTheReveal(page, card(page));
-  expect(csv).toContain('"linkId","url","expiresAt"');
-  for (const address of addresses) expect(csv).toContain(address);
+    await card(page).getByRole("button", { name: "Copy link 1", exact: true }).click();
+    // A refused clipboard is as acceptable an outcome as a successful one, and says so either way.
+    await expect(card(page).getByTestId("qcms-acard-reveal-note")).toHaveText(
+      /copied to the clipboard|could not be copied/u,
+    );
 
-  await propose(page, "propose-link-revoke", "revoke one of them again");
-  // The settled card keeps the addresses the next proposal would otherwise have swept away.
-  expect(await revealedAddresses(heldCard(page))).toEqual(addresses);
-  await confirm(page, /^Done\./u);
-  await expect(page.getByTestId("qcms-links-table").getByText("Revoked")).toBeVisible({
-    timeout: 30_000,
+    const csv = await csvOfTheReveal(page, card(page));
+    expect(csv).toContain('"linkId","url","expiresAt"');
+    for (const address of addresses) expect(csv).toContain(address);
+
+    await propose(page, "propose-link-revoke", "revoke one of them again");
+    // The settled card keeps the addresses the next proposal would otherwise have swept away.
+    expect(await revealedAddresses(heldCard(page))).toEqual(addresses);
+    await confirm(page, /^Done\./u);
+    await expect(page.getByTestId("qcms-links-table").getByText("Revoked")).toBeVisible({
+      timeout: 30_000,
+    });
+
+    expect(await revealedAddresses(heldCard(page))).toEqual(addresses);
+    await heldCard(page).getByRole("button", { name: "Hide", exact: true }).click();
+    await expect(heldCard(page).getByTestId("qcms-acard-reveal-ask")).toHaveText(
+      "Hide these? They cannot be shown again.",
+    );
+    await expectAxeClean(page, "asked whether to hide the addresses");
+    await heldCard(page).getByRole("button", { name: "Keep showing", exact: true }).click();
+    expect(
+      await revealedAddresses(heldCard(page)),
+      "keeping them leaves every address on the card",
+    ).toEqual(addresses);
+
+    await hideReveal(heldCard(page));
+    await expect(heldCard(page)).toHaveCount(0);
+
+    expect(auditDelta(before, await auditTally())).toEqual({ "link.mint": 1, "link.revoke": 1 });
   });
 
-  expect(await revealedAddresses(heldCard(page))).toEqual(addresses);
-  await heldCard(page).getByRole("button", { name: "Hide", exact: true }).click();
-  await expect(heldCard(page).getByTestId("qcms-acard-reveal-ask")).toHaveText(
-    "Hide these? They cannot be shown again.",
-  );
-  await expectAxeClean(page, "asked whether to hide the addresses");
-  await heldCard(page).getByRole("button", { name: "Keep showing", exact: true }).click();
-  expect(
-    await revealedAddresses(heldCard(page)),
-    "keeping them leaves every address on the card",
-  ).toEqual(addresses);
+  test("creates no links when the card is cancelled", async ({ page }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await page.goto(`/operations/forms/${formId}/links`);
+    await openPanel(page);
 
-  await hideReveal(heldCard(page));
-  await expect(heldCard(page)).toHaveCount(0);
+    const before = await auditTally();
+    const rows = await linkRows(page).count();
+    await propose(page, "propose-link-mint", "mint two links for this form");
+    await cancel(page);
+    await expectAxeClean(page, "cancelled");
 
-  expect(auditDelta(before, await auditTally())).toEqual({ "link.mint": 1, "link.revoke": 1 });
-});
+    expect(auditDelta(before, await auditTally())).toEqual({});
+    await expect(linkRows(page)).toHaveCount(rows);
+  });
 
-test("creates no links when the card is cancelled", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.goto(`/operations/forms/${formId}/links`);
-  await openPanel(page);
+  test("confirms both kinds inside one plan", async ({ page }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await page.goto(`/operations/forms/${formId}/links`);
+    await openPanel(page);
 
-  const before = await auditTally();
-  const rows = await linkRows(page).count();
-  await propose(page, "propose-link-mint", "mint two links for this form");
-  await cancel(page);
-  await expectAxeClean(page, "cancelled");
+    const before = await auditTally();
+    const rows = await linkRows(page).count();
+    await propose(page, "plan-links", "mint two more and revoke the one still working");
+    await expectWaitingStepStates(page, "Proposed");
 
-  expect(auditDelta(before, await auditTally())).toEqual({});
-  await expect(linkRows(page)).toHaveCount(rows);
-});
+    await confirm(page, /^Done\. All 2 steps ran/u);
+    await expectStepChips(page, ["Done", "Done"]);
+    await expectAxeClean(page, "done plan");
+    await expect(linkRows(page)).toHaveCount(rows + 2, { timeout: 30_000 });
 
-test("confirms both kinds inside one plan", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.goto(`/operations/forms/${formId}/links`);
-  await openPanel(page);
-
-  const before = await auditTally();
-  const rows = await linkRows(page).count();
-  await propose(page, "plan-links", "mint two more and revoke the one still working");
-  await expectWaitingStepStates(page, "Proposed");
-
-  await confirm(page, /^Done\. All 2 steps ran/u);
-  await expectStepChips(page, ["Done", "Done"]);
-  await expectAxeClean(page, "done plan");
-  await expect(linkRows(page)).toHaveCount(rows + 2, { timeout: 30_000 });
-
-  expect(auditDelta(before, await auditTally())).toEqual({ "link.mint": 1, "link.revoke": 1 });
+    expect(auditDelta(before, await auditTally())).toEqual({ "link.mint": 1, "link.revoke": 1 });
+  });
 });
 
 test("stops at the step that failed and runs nothing after it", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   emptyFormId = await liveForm(page, `agent-links-empty-${RUN}`, "Agent links empty");
 
   await page.goto(`/operations/forms/${emptyFormId}/links`);
@@ -208,7 +210,7 @@ test("shows a full batch on the card, and one of its addresses starts a session"
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   const batchFormId = await liveForm(page, `agent-links-batch-${RUN}`, "Agent links batch");
 
   await page.goto(`/operations/forms/${batchFormId}/links`);

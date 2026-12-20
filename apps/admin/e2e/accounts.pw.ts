@@ -13,13 +13,11 @@ import {
   TEST_PASSWORD,
   uniqueAdminEmail,
 } from "./support/admin-account.js";
-import { enrollNewAdmin, freshTotpCode, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, freshTotpCode, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 
 // The harness API has no outbound email, so every act that sends a sign-in link is refused
 // here; the email sent state is proven against Mailpit by the full-stack suite.
-
-test.describe.configure({ mode: "serial" });
 
 const RUN = randomBytes(3).toString("hex");
 const MEMBER_NAME = `Member Person ${RUN}`;
@@ -34,7 +32,7 @@ const UNCLAIMED = uniqueAdminEmail("accountsunclaimed");
 const WORKSPACE_ADMIN = uniqueAdminEmail("accountswsadmin");
 const NEVER_CREATED = uniqueAdminEmail("accountsnever");
 
-let viewerSecret = "";
+const viewer = workerAdmin(VIEWER);
 
 async function query<T>(sql: string, values: unknown[]): Promise<T[]> {
   const handle = openDbHandle(readFixtures().databaseUrl);
@@ -56,7 +54,7 @@ function main(page: Page): Locator {
 }
 
 async function signInAsViewer(page: Page): Promise<void> {
-  await signInWithTotp(page, VIEWER, viewerSecret);
+  await viewer.signIn(page);
 }
 
 async function openAccount(page: Page, email: string): Promise<void> {
@@ -93,7 +91,7 @@ test("the directory lists, searches and filters accounts for a Site administrato
   page,
 }) => {
   test.setTimeout(300_000);
-  viewerSecret = await enrollNewAdmin(page, VIEWER);
+  await viewer.signIn(page);
   const nav = page.getByRole("navigation", { name: "Primary" });
   await nav.getByRole("link", { name: "Site configuration" }).click();
   await expect(page).toHaveURL(/\/site\/workspaces$/u);
@@ -236,7 +234,7 @@ test("disabling a Site administrator takes a step-up, and a failed one sends not
   await expect(confirm).toBeDisabled();
 
   await dialog.getByLabel(/^Password/u).fill(`${TEST_PASSWORD}-wrong`);
-  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(viewerSecret));
+  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(viewer.secret()));
   await confirm.click();
   await expect(dialog.getByRole("alert")).toHaveText("That password and code did not confirm you.");
   await expect(dialog.getByLabel(/^Password/u)).toHaveValue("");
@@ -248,7 +246,7 @@ test("disabling a Site administrator takes a step-up, and a failed one sends not
 
   await rewindTotpStep(VIEWER);
   await dialog.getByLabel(/^Password/u).fill(TEST_PASSWORD);
-  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(viewerSecret));
+  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(viewer.secret()));
   await confirm.click();
   await expect(dialog).toHaveCount(0);
   await expect(

@@ -5,7 +5,7 @@ import { readFixtures } from "../../portal/e2e/support/fixtures.js";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp, warmSignIn } from "./support/flow.js";
+import { enrollNewAdmin, warmSignIn, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import {
   archiveWorkspaceDirectly,
@@ -18,8 +18,6 @@ import {
 // count. The shared library is one mark across the whole installation, so the holder found
 // before the first test is put back after the last.
 
-test.describe.configure({ mode: "serial" });
-
 const RUN = Date.now().toString(36);
 
 const SITE_ADMIN = uniqueAdminEmail("libsite");
@@ -29,7 +27,7 @@ let first: SeededWorkspace;
 let second: SeededWorkspace;
 let retiring: SeededWorkspace;
 
-let siteSecret = "";
+const siteAdmin = workerAdmin(SITE_ADMIN);
 let originalHolder: string | null = null;
 
 async function query<T>(sql: string, values: unknown[] = []): Promise<readonly T[]> {
@@ -116,7 +114,7 @@ test("an account that is not a Site administrator is turned away", async ({ page
 
 test("cancelling the confirmation leaves the library where it was", async ({ page }) => {
   test.setTimeout(300_000);
-  siteSecret = await enrollNewAdmin(page, SITE_ADMIN);
+  await siteAdmin.signIn(page);
   await open(page);
   await page
     .getByTestId("qcms-site-rail")
@@ -141,89 +139,97 @@ test("cancelling the confirmation leaves the library where it was", async ({ pag
   expect(await sharedHolders()).toEqual(before);
 });
 
-test("marking a workspace makes it the holder and records it in both audits", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, SITE_ADMIN, siteSecret);
-  await open(page);
-  await choose(page, first.name);
-  await saveAndConfirm(page, first.name);
-  expect(await sharedHolders()).toEqual([first.workspaceId]);
-  expect(await auditDetails(first.workspaceId, "setting")).toContain(
-    `subject=${first.workspaceId} library=marked`,
-  );
+test.describe("the shared library handed from holder to holder", () => {
+  test.describe.configure({ mode: "serial" });
 
-  await open(page);
-  await expect(panel(page).getByRole("radio", { name: first.name, exact: true })).toBeChecked();
-  await expect(panel(page).getByRole("button", { name: "Save" })).toBeDisabled();
+  test("marking a workspace makes it the holder and records it in both audits", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await siteAdmin.signIn(page);
+    await open(page);
+    await choose(page, first.name);
+    await saveAndConfirm(page, first.name);
+    expect(await sharedHolders()).toEqual([first.workspaceId]);
+    expect(await auditDetails(first.workspaceId, "setting")).toContain(
+      `subject=${first.workspaceId} library=marked`,
+    );
 
-  await page.goto("/site/audit?kind=library");
-  await waitForHydration(page);
-  await expect(
-    page
-      .getByTestId("qcms-site-audit-table")
-      .getByRole("listitem")
-      .filter({ hasText: `marked ${first.name} as the shared question library.` })
-      .first(),
-  ).toBeVisible();
-});
+    await open(page);
+    await expect(panel(page).getByRole("radio", { name: first.name, exact: true })).toBeChecked();
+    await expect(panel(page).getByRole("button", { name: "Save" })).toBeDisabled();
 
-test("choosing another workspace hands the library on in one save", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, SITE_ADMIN, siteSecret);
-  await open(page);
-  await choose(page, second.name);
-  await saveAndConfirm(page, second.name);
-  expect(await sharedHolders()).toEqual([second.workspaceId]);
-  expect(await auditDetails(first.workspaceId, "setting")).toContain(
-    `subject=${first.workspaceId} library=unmarked`,
-  );
-  expect(await auditDetails(second.workspaceId, "setting")).toContain(
-    `subject=${second.workspaceId} library=marked`,
-  );
-});
+    await page.goto("/site/audit?kind=library");
+    await waitForHydration(page);
+    await expect(
+      page
+        .getByTestId("qcms-site-audit-table")
+        .getByRole("listitem")
+        .filter({ hasText: `marked ${first.name} as the shared question library.` })
+        .first(),
+    ).toBeVisible();
+  });
 
-test("None unmarks the holder", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, SITE_ADMIN, siteSecret);
-  await open(page);
-  await choose(page, "None");
-  await panel(page).getByRole("button", { name: "Save" }).click();
-  await expect(confirmation(page)).toContainText(
-    "Question lists stop showing the Shared tag. Pins in other workspaces stay.",
-  );
-  await expect(confirmation(page)).not.toContainText("Recorded in the site audit");
-  await confirmation(page)
-    .getByRole("button", { name: `Unmark ${second.name}` })
-    .click();
-  await expect(panel(page).getByText("Saved.", { exact: true })).toBeVisible();
-  await expect(confirmation(page)).toHaveCount(0);
-  expect(await sharedHolders()).toEqual([]);
-  expect(await auditDetails(second.workspaceId, "setting")).toContain(
-    `subject=${second.workspaceId} library=unmarked`,
-  );
-});
+  test("choosing another workspace hands the library on in one save", async ({ page }) => {
+    test.setTimeout(300_000);
+    await siteAdmin.signIn(page);
+    await open(page);
+    await choose(page, second.name);
+    await saveAndConfirm(page, second.name);
+    expect(await sharedHolders()).toEqual([second.workspaceId]);
+    expect(await auditDetails(first.workspaceId, "setting")).toContain(
+      `subject=${first.workspaceId} library=unmarked`,
+    );
+    expect(await auditDetails(second.workspaceId, "setting")).toContain(
+      `subject=${second.workspaceId} library=marked`,
+    );
+  });
 
-test("an archived holder is not offered, and saving another hands the library on from it", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  // Archiving refuses the holder, so the fixture archives behind the product's back to
-  // reach the state a holder archived before that refusal existed would leave.
-  await query(`update control."organization" set "isShared" = true where id = $1`, [
-    retiring.workspaceId,
-  ]);
-  await archiveWorkspaceDirectly(retiring.workspaceId);
+  test("None unmarks the holder", async ({ page }) => {
+    test.setTimeout(300_000);
+    await siteAdmin.signIn(page);
+    await open(page);
+    await choose(page, "None");
+    await panel(page).getByRole("button", { name: "Save" }).click();
+    await expect(confirmation(page)).toContainText(
+      "Question lists stop showing the Shared tag. Pins in other workspaces stay.",
+    );
+    await expect(confirmation(page)).not.toContainText("Recorded in the site audit");
+    await confirmation(page)
+      .getByRole("button", { name: `Unmark ${second.name}` })
+      .click();
+    await expect(panel(page).getByText("Saved.", { exact: true })).toBeVisible();
+    await expect(confirmation(page)).toHaveCount(0);
+    expect(await sharedHolders()).toEqual([]);
+    expect(await auditDetails(second.workspaceId, "setting")).toContain(
+      `subject=${second.workspaceId} library=unmarked`,
+    );
+  });
 
-  await signInWithTotp(page, SITE_ADMIN, siteSecret);
-  await open(page);
-  await expect(panel(page)).toContainText("Archived workspaces are not offered.");
-  await expect(panel(page).getByRole("radio", { name: retiring.name, exact: true })).toHaveCount(0);
-  await expect(panel(page).getByRole("button", { name: "Save" })).toBeDisabled();
+  test("an archived holder is not offered, and saving another hands the library on from it", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    // Archiving refuses the holder, so the fixture archives behind the product's back to
+    // reach the state a holder archived before that refusal existed would leave.
+    await query(`update control."organization" set "isShared" = true where id = $1`, [
+      retiring.workspaceId,
+    ]);
+    await archiveWorkspaceDirectly(retiring.workspaceId);
 
-  await choose(page, first.name);
-  await saveAndConfirm(page, first.name);
-  expect(await sharedHolders()).toEqual([first.workspaceId]);
-  expect(await auditDetails(retiring.workspaceId, "setting")).toContain(
-    `subject=${retiring.workspaceId} library=unmarked`,
-  );
+    await siteAdmin.signIn(page);
+    await open(page);
+    await expect(panel(page)).toContainText("Archived workspaces are not offered.");
+    await expect(panel(page).getByRole("radio", { name: retiring.name, exact: true })).toHaveCount(
+      0,
+    );
+    await expect(panel(page).getByRole("button", { name: "Save" })).toBeDisabled();
+
+    await choose(page, first.name);
+    await saveAndConfirm(page, first.name);
+    expect(await sharedHolders()).toEqual([first.workspaceId]);
+    expect(await auditDetails(retiring.workspaceId, "setting")).toContain(
+      `subject=${retiring.workspaceId} library=unmarked`,
+    );
+  });
 });

@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { rulesNotRun } from "@roonga/qcms-e2e-support/axe";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
@@ -17,8 +18,6 @@ import { waitForHydration } from "./support/hydration.js";
 
 // Each test needs its own browser context to retain the shared console gate.
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("a11y");
 
 let totpSecret = "";
@@ -26,6 +25,13 @@ let totpSecret = "";
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL, { siteAdministrator: true });
 });
+
+/** Enrolls first if this worker has not, then leaves the page signed out as the caller expects. */
+async function enrolledSignedOut(page: Page): Promise<void> {
+  if (totpSecret !== "") return;
+  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await page.context().clearCookies();
+}
 
 test("the signed-out and failure states have zero violations", async ({ page }) => {
   await page.goto("/sign-in");
@@ -117,6 +123,7 @@ test("the account trigger passes label-in-name for an account whose address cann
 });
 
 test("the 2FA challenge and its recovery variant have zero violations", async ({ page }) => {
+  await enrolledSignedOut(page);
   await submitSignIn(page, EMAIL);
   await expect(page).toHaveURL(/\/two-factor\/challenge$/);
   await expectNoViolations(page, "2FA challenge");
@@ -130,6 +137,7 @@ test("the 2FA challenge and its recovery variant have zero violations", async ({
 });
 
 test("the whole auth loop is reachable by keyboard alone", async ({ page }) => {
+  await enrolledSignedOut(page);
   // Keep keyboard typing and Enter: fill would not prove keyboard reachability.
   // Hydration waits protect controlled inputs; toPass also covers dev-server document replacement.
   await expect(async () => {

@@ -5,7 +5,7 @@ import { settleTransitions } from "@roonga/qcms-e2e-support/animations";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import {
   addOption,
@@ -32,11 +32,9 @@ import type { QuestionType } from "../lib/questions/types.js";
 
 // fillStable protects against dev-server route compilation replacing the document after typing.
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("questions");
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 // Ids cannot be reused, and the harness database survives local reruns.
 const RUN = Date.now().toString(36);
@@ -63,14 +61,16 @@ test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
 });
 
+const walked = new Set<string>();
+
 async function walkLifecycle(page: Page, types: readonly { slug: string; type: QuestionType }[]) {
   for (const type of types) {
-    await createDraft(page, slugFor(type.slug), type.type);
+    // A retry can follow a test that already walked this type in the same worker.
+    const name = walked.has(type.slug) ? `${type.slug}-again` : type.slug;
+    await createDraft(page, slugFor(name), type.type);
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { level: 1 })).toHaveText(draftLabel(type.type));
-    await expect(main.getByTestId("qcms-question-head-meta")).toContainText(
-      questionIdFor(type.slug),
-    );
+    await expect(main.getByTestId("qcms-question-head-meta")).toContainText(questionIdFor(name));
 
     await expect(page.locator(".qcms-tag").first()).toHaveText("Draft");
 
@@ -81,30 +81,52 @@ async function walkLifecycle(page: Page, types: readonly { slug: string; type: Q
     await page.waitForURL(/\?v=2$/);
     await expect(page.getByRole("link", { name: /Version 2/ })).toContainText("Draft");
 
-    await page.goto(`/questions/${questionIdFor(type.slug)}?v=1`);
+    await page.goto(`/questions/${questionIdFor(name)}?v=1`);
     await confirmLifecycle(page, /^Deprecate version 1$/, "Deprecate");
     await expect(page.getByRole("link", { name: /Version 1/ })).toContainText("Deprecated");
 
     await expect(page.getByRole("link", { name: /Version 2/ })).toContainText("Draft");
+    walked.add(type.slug);
   }
+}
+
+// A test that reads another test's questions builds them itself when it runs first in its worker.
+async function ensureWalked(page: Page, slugs: readonly string[]): Promise<void> {
+  const missing = TYPES.filter((type) => slugs.includes(type.slug) && !walked.has(type.slug));
+  if (missing.length === 0) return;
+  test.info().setTimeout(test.info().timeout + 120_000 * missing.length);
+  await walkLifecycle(page, missing);
+}
+
+let previewDrafted = false;
+
+async function createPreviewDraft(page: Page): Promise<void> {
+  await createDraft(page, slugFor(previewDrafted ? "preview-again" : "preview"), "longText");
+  previewDrafted = true;
+}
+
+async function ensurePreviewDraft(page: Page): Promise<void> {
+  if (previewDrafted) return;
+  test.info().setTimeout(test.info().timeout + 60_000);
+  await createPreviewDraft(page);
 }
 
 test("the whole lifecycle works for the text, number and date types", async ({ page }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await walkLifecycle(page, TYPES.slice(0, 4));
 });
 
 test("the whole lifecycle works for the boolean and choice types", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await walkLifecycle(page, TYPES.slice(4));
 });
 
 test("Create and publish freezes version 1 in one act, after a confirmation (issue #1405)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto("/questions/new");
   await fillStable(field(page, t("questions.create.slug")), slugFor("publish-on-create"));
   await chooseType(page, "shortText");
@@ -123,7 +145,7 @@ test("Create and publish freezes version 1 in one act, after a confirmation (iss
 
 test("option ids survive a relabel and a reorder (exit criterion 2)", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("options"), "singleChoice");
 
   await openPanel(page, "options");
@@ -161,7 +183,7 @@ test("an abandoned ghost row consumes no option id (the minting ruling, 2026-08-
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("ghost"), "singleChoice");
   await openPanel(page, "options");
 
@@ -201,7 +223,7 @@ test("an abandoned ghost row consumes no option id (the minting ruling, 2026-08-
 
 test("a pasted list becomes one option per line, each with its own id", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("paste"), "singleChoice");
   await openPanel(page, "options");
 
@@ -233,7 +255,7 @@ test("a pasted list becomes one option per line, each with its own id", async ({
 
 test("insert lands an option at the top, between two rows and at the bottom", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("insert"), "singleChoice");
   await openPanel(page, "options");
 
@@ -286,7 +308,7 @@ test("insert lands an option at the top, between two rows and at the bottom", as
 
 test("a real drag reorders to the position the drop indicator marks", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("drag"), "singleChoice");
   await openPanel(page, "options");
   await addOption(page, "Green");
@@ -318,7 +340,7 @@ test("a real drag reorders to the position the drop indicator marks", async ({ p
 
 test("the row menu reorders an option with a single pointer and no dragging", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("nodrag"), "singleChoice");
   await openPanel(page, "options");
   await addOption(page, "Maybe");
@@ -394,7 +416,7 @@ test("the row menu reorders an option with a single pointer and no dragging", as
 
 test("the grid's hidden controls are reachable without a pointer", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("keys"), "singleChoice");
   await openPanel(page, "options");
 
@@ -500,7 +522,7 @@ test("a cleared label renders the grid's error state, joined to its message line
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("blank"), "singleChoice");
   await openPanel(page, "options");
 
@@ -536,7 +558,7 @@ test("the narrow layout folds the ID under the label, keyed off the editor's wid
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("compact"), "singleChoice");
   await openPanel(page, "options");
 
@@ -572,7 +594,7 @@ test("the narrow layout folds the ID under the label, keyed off the editor's wid
 test("a long label-derived option id renders whole at both gate widths", async ({ page }) => {
   test.setTimeout(120_000);
 
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("longid"), "singleChoice");
   await openPanel(page, "options");
 
@@ -606,8 +628,8 @@ test("a long label-derived option id renders whole at both gate widths", async (
 });
 
 test("the version preview renders the real control for the type", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await createDraft(page, slugFor("preview"), "longText");
+  await admin.signIn(page);
+  await createPreviewDraft(page);
   await openPanel(page, "preview");
 
   const preview = page.locator(".qcms-preview");
@@ -619,7 +641,7 @@ test("the version preview renders the real control for the type", async ({ page 
 
 test("a consent draft previews before and after the agreement is written", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("consent"), "boolean");
   await openPanel(page, "content");
@@ -660,7 +682,7 @@ test("a consent draft previews before and after the agreement is written", async
 
 test("a preview control accepts input, and nothing leaves the browser", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("interactive"), "multiChoice");
   await openPanel(page, "preview");
@@ -717,7 +739,7 @@ test("errors from the API are readable, and land on the field that caused them",
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   const alert = page.getByRole("main").getByRole("alert");
 
@@ -759,7 +781,7 @@ test("errors from the API are readable, and land on the field that caused them",
 });
 
 test("the list filters, and says something useful when it finds nothing", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await page.goto("/questions");
   await expect(page.getByRole("heading", { name: "Questions", level: 1 })).toBeVisible();
@@ -779,7 +801,8 @@ test("the list filters, and says something useful when it finds nothing", async 
 });
 
 test("the type column and the type filter narrow the library (issue #218)", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureWalked(page, ["number", "date"]);
 
   await page.goto(`/questions?q=e2e-number-${RUN}`);
   const numberRow = page.getByRole("row").filter({ hasText: questionIdFor("number") });
@@ -799,7 +822,8 @@ test("the type column and the type filter narrow the library (issue #218)", asyn
 });
 
 test("a row opens its question from the keyboard alone", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensurePreviewDraft(page);
   await page.goto(`/questions?q=${slugFor("preview")}`);
 
   const link = page.getByRole("link", { name: `Open question ${questionIdFor("preview")}` });
@@ -821,7 +845,7 @@ test("a row opens its question from the keyboard alone", async ({ page }) => {
 
 test("a frozen number version renders cleanly with its bounds saved", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("frozen-number"), "number");
   await openPanel(page, "constraints");
@@ -845,7 +869,7 @@ test("a frozen number version renders cleanly with its bounds saved", async ({ p
 
 test("a frozen date version renders cleanly with its bounds saved", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("frozen-date"), "date");
   await openPanel(page, "constraints");
@@ -869,7 +893,7 @@ test("a validation message inherits until it is written, then round-trips (048)"
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("messages"), "shortText");
   await openPanel(page, "constraints");
 
@@ -915,7 +939,7 @@ test("a validation message inherits until it is written, then round-trips (048)"
 
 test("each boolean label overrides independently of the other (048, ADR-36)", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("bool-labels"), "boolean");
   await openPanel(page, "booleanLabels");
 
@@ -941,7 +965,8 @@ test("each boolean label overrides independently of the other (048, ADR-36)", as
 });
 
 test("the type picker is locked once the question exists", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensurePreviewDraft(page);
   await page.goto(`/questions/${questionIdFor("preview")}`);
   await expect(page.getByRole("button", { name: /Type$/ })).toHaveCount(0);
 
@@ -962,7 +987,7 @@ test("the stands-alone toggle marks one option, moves it last and reaches the pr
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createDraft(page, slugFor("alone"), "multiChoice");
   await openPanel(page, "options");
 
@@ -1034,7 +1059,7 @@ test("the stands-alone column costs the header no second line and the label no w
 }) => {
   test.setTimeout(180_000);
   const restore = page.viewportSize();
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("alone-plain"), "singleChoice");
   await openPanel(page, "options");

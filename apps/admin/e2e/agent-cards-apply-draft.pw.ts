@@ -16,7 +16,7 @@ import {
   propose,
 } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import {
   addStep,
   createForm,
@@ -28,8 +28,6 @@ import {
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("agentcards083draft");
 
 const RUN = Date.now().toString(36);
@@ -37,12 +35,20 @@ const RUN = Date.now().toString(36);
 const SEEDED_QUESTION = "q_accident_count";
 const NEEDLE = "accident";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 let formId = "";
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
 });
+
+async function draftForm(page: Page): Promise<void> {
+  if (formId !== "") return;
+  formId = await createForm(page, `agent-draft-${RUN}`, "Agent draft");
+  await addStep(page, "Start");
+  await pinQuestion(page, SEEDED_QUESTION, 1);
+  await waitForSaved(page);
+}
 
 async function proposeDraft(page: Page): Promise<void> {
   await propose(
@@ -56,12 +62,8 @@ test("shows the diff and both lists, and accepting saves the draft as assisted",
   page,
 }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  formId = await createForm(page, `agent-draft-${RUN}`, "Agent draft");
-
-  await addStep(page, "Start");
-  await pinQuestion(page, SEEDED_QUESTION, 1);
-  await waitForSaved(page);
+  await admin.signIn(page);
+  await draftForm(page);
 
   await page.goto(`/forms/${formId}`);
   await openPanel(page);
@@ -89,7 +91,8 @@ test("confirms the draft inside a plan, with the builder's own settings behind i
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await draftForm(page);
   await page.goto(`/forms/${formId}`);
   await openPanel(page);
 
@@ -123,7 +126,8 @@ test("confirms a plan whose later step references a publish behind the local ste
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await draftForm(page);
   await page.goto(`/forms/${formId}`);
   await openPanel(page);
 
@@ -150,7 +154,8 @@ test("confirms a plan whose later step references a publish behind the local ste
 
 test("saves nothing when the card is cancelled", async ({ page }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await draftForm(page);
   await page.goto(`/forms/${formId}`);
   await openPanel(page);
 

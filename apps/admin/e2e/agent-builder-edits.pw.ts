@@ -5,11 +5,9 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { card } from "./support/agent-card.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { t } from "../lib/i18n/en.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("builder115");
 const RUN = Date.now().toString(36);
@@ -20,7 +18,7 @@ const PINS_FORM_ID = "frm_unpublished_pins";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 async function axeClean(page: Page, where: string): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -52,7 +50,7 @@ test.beforeAll(async () => {
 
 test("abandoning the New form builder before Confirm leaves no form", async ({ page }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   const word = `gone${RUN}`;
 
@@ -73,7 +71,7 @@ test("creates through the card, edits with no card, undoes twice and reviews the
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   const word = `made${RUN}`;
   const formId = formIdFor(word);
@@ -147,7 +145,7 @@ test("the preview page renders a draft whose pins name unpublished question vers
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.goto(`/forms/${PINS_FORM_ID}/build`);

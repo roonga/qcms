@@ -4,12 +4,11 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { accountIdOf, createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { submitResponse } from "./support/ops.js";
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("measure558");
+const admin = workerAdmin(EMAIL);
 
 const FORM_ID = "frm_auto_quote";
 const SLUG = "auto";
@@ -141,9 +140,18 @@ async function measure(page: Page, screen: Screen): Promise<Measured> {
   });
 }
 
-let totpSecret = "";
 let sessionId = "";
 let accountId = "";
+
+async function answeredSession(): Promise<string> {
+  if (sessionId === "") {
+    sessionId = await submitResponse(SLUG, [
+      [QUESTION_ID, true],
+      [COUNT_ID, 3],
+    ]);
+  }
+  return sessionId;
+}
 
 test.beforeAll(async () => {
   // A Site administrator, or the Site configuration rows measure the denied recovery instead.
@@ -153,12 +161,9 @@ test.beforeAll(async () => {
 
 test("657 caps each screen at the measure its route declares, at 1280", async ({ page }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
 
-  sessionId = await submitResponse(SLUG, [
-    [QUESTION_ID, true],
-    [COUNT_ID, 3],
-  ]);
+  await answeredSession();
 
   await page.setViewportSize({ width: 1280, height: 900 });
   for (const screen of screens(sessionId, accountId)) {
@@ -184,7 +189,7 @@ test("668 renders the three drawn inner elements at their drawn width, at 1280",
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   const inner = [
@@ -245,7 +250,7 @@ test("675 spends one section-padding token on the bar and the column alike, at 1
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await setScreenEnvironment(page, "/webhooks");
   await page.goto("/webhooks");
@@ -277,7 +282,7 @@ test("648 starts the bar and the content column one pad in, with the nav after t
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await setScreenEnvironment(page, "/questions");
@@ -367,11 +372,11 @@ test("657 leaves every screen the same width at 390, because a cap is fluid belo
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 390, height: 900 });
 
   const widths = new Map<string, number>();
-  for (const screen of screens(sessionId, accountId)) {
+  for (const screen of screens(await answeredSession(), accountId)) {
     const measured = await measure(page, screen);
     expect.soft(measured.width, `${screen.path} is fluid at 390`).toBe(measured.available);
     widths.set(screen.path, measured.width);

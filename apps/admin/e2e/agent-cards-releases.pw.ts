@@ -18,12 +18,10 @@ import {
   propose,
 } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { addStep, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("agentcards083releases");
 
@@ -31,7 +29,7 @@ const RUN = Date.now().toString(36);
 
 const SEEDED_QUESTION = "q_accident_count";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 let aloneFormId = "";
 let planFormId = "";
@@ -62,60 +60,64 @@ async function expectServing(
   }
 }
 
-test("confirms a publish and then a promotion, each changing what the screen serves", async ({
-  page,
-}) => {
-  test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  aloneFormId = await buildPublishableForm(page, `agent-rel-${RUN}`);
+test.describe("one form, published then left alone", () => {
+  test.describe.configure({ mode: "serial" });
 
-  await openPanel(page);
-  const before = await auditTally();
-  await propose(page, "propose-form-publish", "freeze this draft and put it in test");
-  await expectWaitingStepStates(page, "Proposed");
-  await expectAxeClean(page, "proposed");
+  test("confirms a publish and then a promotion, each changing what the screen serves", async ({
+    page,
+  }) => {
+    test.setTimeout(600_000);
+    await admin.signIn(page);
+    aloneFormId = await buildPublishableForm(page, `agent-rel-${RUN}`);
 
-  await confirm(page, /^Done\./u);
-  await expectStepChips(page, ["Done"]);
-  await expectAxeClean(page, "done");
+    await openPanel(page);
+    const before = await auditTally();
+    await propose(page, "propose-form-publish", "freeze this draft and put it in test");
+    await expectWaitingStepStates(page, "Proposed");
+    await expectAxeClean(page, "proposed");
 
-  await expectServing(page, aloneFormId, { test: "v1", prod: "None" });
+    await confirm(page, /^Done\./u);
+    await expectStepChips(page, ["Done"]);
+    await expectAxeClean(page, "done");
 
-  await page.goto(`/forms/${aloneFormId}/publish`);
-  await openPanel(page);
-  await propose(page, "propose-form-release", "promote that version to production");
+    await expectServing(page, aloneFormId, { test: "v1", prod: "None" });
 
-  await expect(card(page)).toContainText(t("agent.card.environment.production"));
-  await confirm(page, /^Done\./u);
+    await page.goto(`/forms/${aloneFormId}/publish`);
+    await openPanel(page);
+    await propose(page, "propose-form-release", "promote that version to production");
 
-  await expectServing(page, aloneFormId, { test: "v1", prod: "v1" });
-  expect(auditDelta(before, await auditTally())).toEqual({
-    "form.publish": 1,
-    "form.release": 1,
+    await expect(card(page)).toContainText(t("agent.card.environment.production"));
+    await confirm(page, /^Done\./u);
+
+    await expectServing(page, aloneFormId, { test: "v1", prod: "v1" });
+    expect(auditDelta(before, await auditTally())).toEqual({
+      "form.publish": 1,
+      "form.release": 1,
+    });
   });
-});
 
-test("freezes nothing when the card is cancelled", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.goto(`/forms/${aloneFormId}/publish`);
-  await openPanel(page);
+  test("freezes nothing when the card is cancelled", async ({ page }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await page.goto(`/forms/${aloneFormId}/publish`);
+    await openPanel(page);
 
-  const before = await auditTally();
-  await propose(page, "propose-form-publish", "freeze this draft and put it in test");
-  await cancel(page);
-  await expectAxeClean(page, "cancelled");
+    const before = await auditTally();
+    await propose(page, "propose-form-publish", "freeze this draft and put it in test");
+    await cancel(page);
+    await expectAxeClean(page, "cancelled");
 
-  expect(auditDelta(before, await auditTally())).toEqual({});
+    expect(auditDelta(before, await auditTally())).toEqual({});
 
-  await expectServing(page, aloneFormId, { test: "v1", prod: "v1" });
+    await expectServing(page, aloneFormId, { test: "v1", prod: "v1" });
+  });
 });
 
 test("confirms a publish and a promotion inside one plan, the second step using the first's version", async ({
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   planFormId = await buildPublishableForm(page, `agent-rel-plan-${RUN}`);
 
   await page.goto(`/forms/${planFormId}/publish`);

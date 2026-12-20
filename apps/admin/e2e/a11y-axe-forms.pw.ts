@@ -26,8 +26,6 @@ import {
 import { HELD_LANDING, prepareHeldPublish } from "./support/held-publish.js";
 import { confirmLifecycle, createDraft, optionIds } from "./support/questions.js";
 
-test.describe.configure({ mode: "serial" });
-
 const OPS_FORM_ID = "frm_auto_quote";
 
 let email = "";

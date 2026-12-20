@@ -12,12 +12,10 @@ import { ADMIN_BASE_URL } from "./support/harness-config.js";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { addStep, chooseFromMenu, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { confirmLifecycle, createDraft, draftLabel } from "./support/questions.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("builder114");
 const RUN = Date.now().toString(36);
@@ -44,7 +42,7 @@ const APPEARANCE = {
   pageTint: false,
 } as const;
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 let formId = "";
 
 function surface(page: Page): Locator {
@@ -113,8 +111,34 @@ async function respondentRows(): Promise<Record<string, number>> {
   }
 }
 
+async function buildDraft(page: Page): Promise<void> {
+  await createDraft(page, TEXT_SLUG, "longText", { required: true });
+  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
+  await createDraft(page, CHOICE_SLUG, "singleChoice");
+  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
+  await createDraft(page, SHORT_SLUG, "shortText", { minLength: 5 });
+  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
+
+  formId = await createForm(page, `e2e-preview-${RUN}`, "Builder preview intake");
+  await addStep(page, "About you");
+  await pinQuestion(page, TEXT_ID, 1);
+  await pinQuestion(page, CHOICE_ID, 1);
+  await addStep(page, "Your health");
+  await pinQuestion(page, SHORT_ID, 1);
+  await waitForSaved(page);
+  await setAppearance(APPEARANCE);
+}
+
+async function ensureDraft(page: Page): Promise<void> {
+  if (formId !== "") return;
+  test.info().setTimeout(test.info().timeout + 300_000);
+  await admin.signIn(page);
+  await buildDraft(page);
+}
+
 async function openBuilder(page: Page): Promise<void> {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await ensureDraft(page);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/forms/${formId}/build`);
   await waitForHydration(page);
@@ -220,29 +244,16 @@ test.beforeAll(async () => {
 
 test("builds a two-step draft with an appearance", async ({ page }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  await createDraft(page, TEXT_SLUG, "longText", { required: true });
-  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
-  await createDraft(page, CHOICE_SLUG, "singleChoice");
-  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
-  await createDraft(page, SHORT_SLUG, "shortText", { minLength: 5 });
-  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
-
-  formId = await createForm(page, `e2e-preview-${RUN}`, "Builder preview intake");
-  await addStep(page, "About you");
-  await pinQuestion(page, TEXT_ID, 1);
-  await pinQuestion(page, CHOICE_ID, 1);
-  await addStep(page, "Your health");
-  await pinQuestion(page, SHORT_ID, 1);
-  await waitForSaved(page);
-  await setAppearance(APPEARANCE);
+  await admin.signIn(page);
+  await buildDraft(page);
 });
 
 test("a draft with no steps asks for one rather than reporting an engine issue", async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await ensureDraft(page);
+  await admin.signIn(page);
   const emptyId = await createForm(page, `e2e-preview-empty-${RUN}`, "Builder preview empty");
   await page.goto(`/forms/${emptyId}/build`);
   await waitForHydration(page);
@@ -932,6 +943,7 @@ test("the portal header and step rail frame the step, as the portal shows them",
   page,
 }) => {
   test.setTimeout(300_000);
+  await ensureDraft(page);
   try {
     await setAppearance(null);
     await openBuilder(page);
@@ -1026,6 +1038,7 @@ test("the draft's own logo heads the preview, and one it cannot read leaves noth
   const neverStored = createHash("sha256")
     .update(solidPng([0x6f, 0x6a, 0x2a]))
     .digest("hex");
+  await ensureDraft(page);
   try {
     await setAppearance({ ...APPEARANCE, logo: drafted });
     const served = page.waitForResponse((response) => response.url().includes(`/logos/${drafted}`));

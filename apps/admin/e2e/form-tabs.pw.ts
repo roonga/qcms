@@ -9,8 +9,6 @@ import { stepButtonName } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { t } from "../lib/i18n/en.js";
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("formtabs1479");
 
 const FORM_ID = "frm_auto_quote";

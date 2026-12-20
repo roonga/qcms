@@ -9,16 +9,15 @@ import { readFixtures } from "../../portal/e2e/support/fixtures.js";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, workerAdmin } from "./support/flow.js";
 import { addStep, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { confirmLifecycle, createDraft, draftLabel } from "./support/questions.js";
 import { t } from "../lib/i18n/en.js";
 
-test.describe.configure({ mode: "serial" });
-
 const WORKSPACE_ID = "org_default_workspace";
 const EMAIL = uniqueAdminEmail("appearance116");
+const admin = workerAdmin(EMAIL);
 const ADMIN_ONLY_EMAIL = uniqueAdminEmail("appearance116admin");
 const RUN = Date.now().toString(36);
 const TEXT_SLUG = `e2e-appearance-text-${RUN}`;
@@ -32,8 +31,17 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-let totpSecret = "";
 let formId = "";
+
+async function buildForm(page: Page): Promise<void> {
+  await createDraft(page, TEXT_SLUG, "longText");
+  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
+
+  formId = await createForm(page, `e2e-appearance-${RUN}`, "Appearance intake");
+  await addStep(page, "About you");
+  await pinQuestion(page, TEXT_ID, 1);
+  await waitForSaved(page);
+}
 
 function surface(page: Page): Locator {
   return page.getByTestId("qcms-builder-device").getByTestId("qcms-preview-surface");
@@ -81,8 +89,12 @@ async function seedTheme(): Promise<void> {
   });
 }
 
-async function openBuilder(page: Page, email: string, secret: string): Promise<void> {
-  await signInWithTotp(page, email, secret);
+async function openBuilder(page: Page): Promise<void> {
+  await admin.signIn(page);
+  if (formId === "") {
+    test.info().setTimeout(test.info().timeout + 300_000);
+    await buildForm(page);
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/forms/${formId}/build`);
   await waitForHydration(page);
@@ -124,21 +136,15 @@ test.afterAll(async () => {
 
 test("builds a draft the drawer can dress", async ({ page }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  await createDraft(page, TEXT_SLUG, "longText");
-  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
-
-  formId = await createForm(page, `e2e-appearance-${RUN}`, "Appearance intake");
-  await addStep(page, "About you");
-  await pinQuestion(page, TEXT_ID, 1);
-  await waitForSaved(page);
+  await admin.signIn(page);
+  await buildForm(page);
 });
 
 test("a theme and a text size render at once and are kept without a save step", async ({
   page,
 }) => {
   test.setTimeout(300_000);
-  await openBuilder(page, EMAIL, totpSecret);
+  await openBuilder(page);
   await openDrawer(page);
   await axeClean(page, "the appearance drawer");
 
@@ -182,7 +188,7 @@ test("a brand name typed in the Theme column shows in the preview header before 
   page,
 }) => {
   test.setTimeout(300_000);
-  await openBuilder(page, EMAIL, totpSecret);
+  await openBuilder(page);
   await openDrawer(page);
   await chooseTheme(page, "Plum");
   await drawer(page).getByTestId("qcms-appearance-brand-name").fill("Acme Care");
@@ -201,7 +207,7 @@ test("a locked workspace disables the drawer and attempts no save", async ({ pag
     if (request.method() === "PUT" && request.url().includes("/draft")) drafts.push(request.url());
   });
 
-  await openBuilder(page, EMAIL, totpSecret);
+  await openBuilder(page);
   await openDrawer(page);
   const reason = page.getByTestId("qcms-appearance-locked");
   await expect(reason).toContainText("A Workspace administrator can unlock it in Settings.");
@@ -227,7 +233,7 @@ test("a locked workspace disables the drawer and attempts no save", async ({ pag
 test("Settings renames a theme, takes a raster logo and deletes it", async ({ page }) => {
   test.setTimeout(300_000);
   await seedTheme();
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/workspaces/${WORKSPACE_ID}/settings`);
   await waitForHydration(page);
 

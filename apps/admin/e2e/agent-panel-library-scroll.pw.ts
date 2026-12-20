@@ -5,20 +5,18 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { card, cardChip, openPanel, propose } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 
 // A library screen hosts the same panel as the builder, so a card longer than the panel has to stay
 // inside it there too rather than growing the document behind it.
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("agentpanel083library");
 
 const RUN = Date.now().toString(36);
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 interface Fit {
   readonly pageHeight: number;
@@ -79,7 +77,7 @@ test.beforeAll(async () => {
 
 test("holds a long card inside the panel on the forms library", async ({ page }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1440, height: 640 });
   await page.goto(`/forms?q=fake-new-${RUN}f`);
   await openPanel(page);
@@ -143,7 +141,7 @@ test("brings an arriving card's Confirm and Cancel into view on the forms librar
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   // Tall enough that a one-step card fits the panel, which is the case where its foot has no
   // business being below the fold, and short enough that the turns above it do not.
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -184,7 +182,7 @@ test("brings an arriving card's Confirm and Cancel into view on the forms librar
 
 test("holds a long card inside the panel on the question library", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   // Short enough that the card is several times the panel's own height.
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto(`/questions?q=fake-new-${RUN}q`);
@@ -200,7 +198,7 @@ test("holds a long card inside the panel on the question library", async ({ page
 
 test("pins the decision at the panel's foot for a card taller than the panel", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   // Short enough that a multi-step card cannot fit, which is the case the pinned bar exists for.
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto(`/questions?q=fake-new-${RUN}p`);
