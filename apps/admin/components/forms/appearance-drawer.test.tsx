@@ -296,7 +296,7 @@ describe("a locked workspace", () => {
       expect(isOff(control), control.id).toBe(true);
       expect(control.getAttribute("aria-describedby"), control.id).toContain(reason.id);
     }
-    expect((screen.getByTestId("qcms-appearance-reset") as HTMLButtonElement).disabled).toBe(true);
+    expect(isOff(screen.getByTestId("qcms-appearance-reset"))).toBe(true);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       fireEvent.click(screen.getByRole("button", { name: "Medium" }));

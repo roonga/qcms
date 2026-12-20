@@ -9,12 +9,10 @@ import {
 } from "@roonga/qcms-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { HelpTip } from "@/components/help-tip";
 import { Alert, Button } from "@/components/kit";
 import { PreviewDraftBanner, PreviewRejectedPanel } from "@/components/forms/preview-draft-chrome";
 import { PreviewInstanceCounts } from "@/components/forms/preview-instance-counts";
 import { usePreviewLocale } from "@/components/locale-context";
-import { IssueEntry } from "@/components/forms/validation-panel";
 import type { HeldProposalWire } from "@/lib/agent/held-proposal";
 import { PreviewThemeIsland } from "@/components/preview-theme-island";
 import {

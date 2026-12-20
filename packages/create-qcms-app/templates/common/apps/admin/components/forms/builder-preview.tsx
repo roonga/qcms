@@ -31,6 +31,8 @@ import {
   type PreviewStepNav,
 } from "@/components/forms/preview-portal-chrome";
 import { PreviewErrorSummary } from "@/components/forms/preview-error-summary";
+import { PreviewDraftBanner, PreviewRejectedPanel } from "@/components/forms/preview-draft-chrome";
+import { PreviewInstanceCounts } from "@/components/forms/preview-instance-counts";
 import { PreviewToolbar } from "@/components/forms/preview-toolbar";
 import { usePreviewValidation } from "@/components/forms/use-preview-validation";
 import type { NewWorkspaceTheme, ThemeOption, ThemeSeed } from "@/lib/forms/appearance-edit";
@@ -94,7 +96,7 @@ import {
 } from "@/lib/forms/preview-views";
 import type { DraftForm } from "@/lib/forms/types";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
-import { t } from "@/lib/i18n/en";
+import { t, tPlural } from "@/lib/i18n/en";
 import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
@@ -552,7 +554,9 @@ function PreviewStatus({
   state,
   heldProblem,
   badges,
+  editorChrome,
 }: {
+  readonly editorChrome: boolean;
   readonly inspecting: boolean;
   readonly submitted: boolean;
   readonly announcement: { readonly text: string; readonly count: number };
@@ -562,7 +566,11 @@ function PreviewStatus({
   readonly badges: readonly ProposedMarker[];
 }) {
   return (
-    <div aria-live="polite" className="qcms-builder-preview__status">
+    <div
+      aria-live="polite"
+      className="qcms-builder-preview__status"
+      data-testid={editorChrome ? "qcms-preview-status" : undefined}
+    >
       {inspecting && <p>{t("builder.preview.inspectHint")}</p>}
       {submitted && (
         <p data-testid="qcms-builder-preview-submitted">{t("builder.preview.notStored")}</p>
@@ -591,7 +599,16 @@ function PreviewStatus({
           })}
         </p>
       )}
-      {state.status === "rejected" && (
+      {state.status === "rejected" && editorChrome && (
+        <p className="sr-only">
+          {tPlural(
+            "forms.preview.unavailableAnnounce.one",
+            "forms.preview.unavailableAnnounce.other",
+            (state.issues ?? []).length,
+          )}
+        </p>
+      )}
+      {state.status === "rejected" && !editorChrome && (
         <>
           <p>{t("builder.preview.unavailable")}</p>
           <ul className="qcms-builder-preview__issues" data-testid="qcms-builder-preview-issues">
@@ -658,6 +675,7 @@ export function BuilderPreview({
   source,
   onAppearanceDocked,
   collapseBelow,
+  editorChrome = false,
 }: {
   readonly formId: string;
   /** The form's name where no builder page around the preview has published it. */
@@ -668,6 +686,8 @@ export function BuilderPreview({
   readonly onAppearanceDocked?: (docked: boolean) => void;
   /** Below this box width in pixels the editor stacks above the preview, whatever the viewport. */
   readonly collapseBelow?: number;
+  /** The Editor's Preview tab: the draft banner, instance counts, status panel, step line, notes and stamps. */
+  readonly editorChrome?: boolean;
 }) {
   const { preview, defaultTheme, brand, themes, faces, appearanceLocked, saveAppearance } = source;
   const storedName = useSyncExternalStore(
@@ -680,10 +700,8 @@ export function BuilderPreview({
   const previewLocale = usePreviewLocale();
   const held = useHeldSnapshot();
   const { shown, previewAction, heldProblem, proposed } = useHeldOverlay(draft, held, preview);
-  const { answers, state, handleChange, clearAnswers, validate } = useDraftPreview(
-    shown,
-    previewAction,
-  );
+  const { answers, state, counts, setCounts, groups, handleChange, clearAnswers, validate } =
+    useDraftPreview(shown, previewAction);
   /* The drawer's changes render here before they are saved, which is what makes the preview
      live, and the stored draft re-seeds it when a turn's own edit or its Undo changes it. */
   const stored = useSeededAppearance(source.appearance);
@@ -984,6 +1002,7 @@ export function BuilderPreview({
       data-qcms-layout-fact={facts.layout === undefined ? "" : JSON.stringify(facts.layout)}
       data-appearance={drawerShown ? "open" : "closed"}
     >
+      {editorChrome && <h2 className="qcms-visually-hidden">{t("forms.preview.heading")}</h2>}
       <AppearanceRail
         wide={dockedWidth}
         shown={drawerShown}
@@ -1032,6 +1051,7 @@ export function BuilderPreview({
         />
       </AppearanceRail>
       <div className="qcms-builder-preview__main">
+        {editorChrome && <PreviewDraftBanner />}
         <PreviewToolbar
           frame={frame}
           onFrame={setFrame}
@@ -1052,6 +1072,15 @@ export function BuilderPreview({
           onReset={reset}
         />
 
+        {editorChrome && (
+          <PreviewInstanceCounts
+            groups={groups}
+            draft={shown}
+            counts={counts}
+            setCounts={setCounts}
+          />
+        )}
+
         <PreviewStatus
           inspecting={inspecting}
           submitted={submitted}
@@ -1060,7 +1089,11 @@ export function BuilderPreview({
           state={state}
           heldProblem={heldProblem}
           badges={badges}
+          editorChrome={editorChrome}
         />
+        {editorChrome && state.status === "rejected" && (
+          <PreviewRejectedPanel issues={state.issues ?? []} draft={shown} />
+        )}
 
         <div
           className="qcms-builder-preview__stage"
@@ -1223,6 +1256,19 @@ export function BuilderPreview({
             </div>
           </div>
         </div>
+        {editorChrome && state.preview !== undefined && (
+          <div className="qcms-builder-preview__notes">
+            {state.preview.flow.complete && (
+              <p data-testid="qcms-preview-complete">{t("forms.preview.complete")}</p>
+            )}
+            <p data-testid="qcms-preview-stamps">
+              {t("forms.preview.stamps", {
+                compilerVersion: state.preview.compilerVersion,
+                a2uiSpecVersion: state.preview.a2uiSpecVersion,
+              })}
+            </p>
+          </div>
+        )}
       </div>
       <UnsavedGuard unload={unsavedLook} leave={unsavedLook} subject="appearance" />
     </div>

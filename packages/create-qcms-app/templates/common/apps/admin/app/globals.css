@@ -577,7 +577,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   opacity: 0.55;
 }
 /* Below the compact width Open preview is its icon alone, named by its label. */
-@media (max-width: 39.999rem) {
+@media (width < 40rem) {
   .qcms-builder__action-label {
     position: absolute;
     inline-size: 1px;
@@ -630,12 +630,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 /* A docked appearance editor is part of the preview's column, so the minimum holds both. */
 @variant sidebar {
   .qcms-builder__panes:has(.qcms-builder-preview[data-appearance="open"]) {
-    --qcms-builder-preview-min: 704px;
-  }
-}
-@media (min-width: 80rem) {
-  .qcms-builder__panes:has(.qcms-builder-preview[data-appearance="open"]) {
-    --qcms-builder-preview-min: 800px;
+    --qcms-builder-preview-min: clamp(704px, 100vw - 480px, 800px);
   }
 }
 .qcms-builder__pane {
@@ -6035,7 +6030,7 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
     color: HighlightText;
   }
 }
-@media (max-width: 39.999rem) {
+@media (width < 40rem) {
   .qcms-modeswitch__option {
     min-inline-size: 2.25rem;
     justify-content: center;
@@ -6169,7 +6164,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
     min-block-size: 0;
     border-block-end: none;
     border-inline-end: 1px solid var(--color-border);
-    transition: inline-size 200ms ease-out;
   }
   .qcms-arail:not(.qcms-arail--disclosure) > .qcms-adrawer {
     flex: 1 1 auto;
@@ -6240,11 +6234,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-arail__expand:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .qcms-arail {
-    transition: none;
-  }
 }
 .qcms-adrawer__head {
   display: flex;
@@ -7237,4 +7226,14 @@ input.qcms-aderive__picker[type="color"] {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+.qcms-builder-preview__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.qcms-builder-preview__notes > p {
+  margin: 0;
 }

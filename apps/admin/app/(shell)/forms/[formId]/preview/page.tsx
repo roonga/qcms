@@ -28,7 +28,7 @@ import {
 
 import "../build/preview-fonts.css";
 
-/** Narrower than this the Theme column and a usable preview do not fit side by side (56rem, the width at which the toolbar still fits two rows beside the column). */
+/** Under this box width (56rem) the Theme column and a usable preview do not fit side by side. */
 const EDITOR_PREVIEW_MIN_BOX = 896;
 
 export async function generateMetadata({

@@ -28,8 +28,8 @@ import {
 
 import "../build/preview-fonts.css";
 
-/** Narrower than this the Theme column and a usable preview do not fit side by side (46rem). */
-const EDITOR_PREVIEW_MIN_BOX = 736;
+/** Under this box width (56rem) the Theme column and a usable preview do not fit side by side. */
+const EDITOR_PREVIEW_MIN_BOX = 896;
 
 export async function generateMetadata({
   params,
@@ -80,6 +80,7 @@ export default async function FormPreviewPage({
             formId={form.formId}
             formName={builderFormName(form)}
             collapseBelow={EDITOR_PREVIEW_MIN_BOX}
+            editorChrome
             draft={form.draft}
             source={{
               draft: form.draft,
