@@ -9,6 +9,7 @@ export const ORIGIN_BELT_REFUSED = "origin.belt.refused";
  */
 export type BeltRoute =
   | "/appearance"
+  | "/appearance/rail"
   | "/f/{formSlug}/start"
   | "/l/{token}/start-again"
   | "/s/{sessionId}"
@@ -56,6 +57,11 @@ interface BeltedRoute {
  */
 const BELTED_ROUTES: readonly BeltedRoute[] = [
   { route: "/appearance", pattern: /^\/appearance\/?$/, outcome: "redirect-to-root" },
+  {
+    route: "/appearance/rail",
+    pattern: /^\/appearance\/rail\/?$/,
+    outcome: "redirect-to-root",
+  },
   // The flow page's own path, where the no-JS Add and Remove posts: a Server Action runs
   // against the page that declares it, so this is the one entry here that is not a
   // `route.ts`.

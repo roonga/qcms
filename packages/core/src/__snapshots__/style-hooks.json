@@ -1,0 +1,1564 @@
+{
+  "templateVersion": 1,
+  "hooks": [
+    {
+      "name": "color-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-background-muted",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-surface",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-text",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-text-muted",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-border",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-border-strong",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-primary",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-primary-hover",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-primary-active",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-primary-foreground",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-focus-ring",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-danger",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-danger-foreground",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-danger-subtle",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-danger-fg",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-success-subtle",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-success-fg",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-info-subtle",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-info-fg",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "color-ghost-hover",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "column-width",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 28,
+        "max": 72
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "page-align",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "center",
+          "start"
+        ]
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "page-gutter",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 0.75,
+        "max": 3
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-edge-width",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 4
+      },
+      "sections": [
+        "base",
+        "forcedColors"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-edge-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-padding-block",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 0.5,
+        "max": 2
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-logo-height",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 1.5,
+        "max": 6
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-brand-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-brand-size",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 1,
+        "max": 2
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-brand-weight",
+      "type": {
+        "kind": "number",
+        "min": 400,
+        "max": 800,
+        "integer": true
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-brand-letter-spacing",
+      "type": {
+        "kind": "length",
+        "unit": "em",
+        "min": 0.12,
+        "max": 0.3
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-brand-transform",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "none",
+          "uppercase",
+          "capitalize"
+        ]
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-form-name-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-form-name-size",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 1,
+        "max": 2
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "header-form-name-weight",
+      "type": {
+        "kind": "number",
+        "min": 400,
+        "max": 800,
+        "integer": true
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "progress-text-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "progress-text-size",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 1,
+        "max": 1.25
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "rail-width",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 12,
+        "max": 24
+      },
+      "sections": [
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "rail-marker-size",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 1.5,
+        "max": 2.5
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "rail-marker-done-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "rail-marker-done-text",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "rail-marker-current-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "rail-marker-upcoming-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "rail-row-radius",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 999
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "card-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "card-edge-width",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 4
+      },
+      "sections": [
+        "base",
+        "forcedColors"
+      ],
+      "since": 1
+    },
+    {
+      "name": "card-edge-style",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "solid",
+          "dashed",
+          "dotted"
+        ]
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "card-edge-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "card-radius",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 32
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "card-shadow",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "none",
+          "small",
+          "medium",
+          "large"
+        ],
+        "output": {
+          "small": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+          "medium": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+          "large": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)"
+        }
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "card-padding",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 0.75,
+        "max": 4
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "step-title-size",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 1.25,
+        "max": 2.5
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "step-title-weight",
+      "type": {
+        "kind": "number",
+        "min": 400,
+        "max": 800,
+        "integer": true
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "step-title-line-height",
+      "type": {
+        "kind": "number",
+        "min": 1.2,
+        "max": 1.6,
+        "integer": false
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "step-title-letter-spacing",
+      "type": {
+        "kind": "length",
+        "unit": "em",
+        "min": 0.12,
+        "max": 0.3
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "step-title-transform",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "none",
+          "uppercase",
+          "capitalize"
+        ]
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "step-title-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "step-title-gap",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 0.5,
+        "max": 3
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "label-size",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 1,
+        "max": 1.5
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "label-weight",
+      "type": {
+        "kind": "number",
+        "min": 400,
+        "max": 800,
+        "integer": true
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "label-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "hint-size",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 0.875,
+        "max": 1.25
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "hint-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "required-mark-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "control-height",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 24,
+        "max": 72
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "control-padding-inline",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 0.5,
+        "max": 1.5
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "control-radius",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 999
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "control-edge-width",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 1,
+        "max": 3
+      },
+      "sections": [
+        "base",
+        "forcedColors"
+      ],
+      "since": 1
+    },
+    {
+      "name": "control-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "control-text",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "control-placeholder",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "focus-ring-width",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 2,
+        "max": 4
+      },
+      "sections": [
+        "base",
+        "forcedColors"
+      ],
+      "since": 1
+    },
+    {
+      "name": "focus-ring-offset",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 4
+      },
+      "sections": [
+        "base",
+        "forcedColors"
+      ],
+      "since": 1
+    },
+    {
+      "name": "focus-ring-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "choice-indicator-size",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 1,
+        "max": 1.75
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "choice-checkbox-radius",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 8
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "choice-selected-fill",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "choice-selected-mark",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-radius",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 999
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-padding-inline",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 0.7,
+        "max": 3
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-weight",
+      "type": {
+        "kind": "number",
+        "min": 400,
+        "max": 800,
+        "integer": true
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-transform",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "none",
+          "uppercase",
+          "capitalize"
+        ]
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-shadow",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "none",
+          "small",
+          "medium",
+          "large"
+        ],
+        "output": {
+          "small": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+          "medium": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+          "large": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)"
+        }
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-row-align",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "space-between",
+          "start",
+          "end"
+        ]
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-row-gap",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 0.5,
+        "max": 2
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-primary-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-primary-text",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-primary-hover-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-primary-active-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-primary-edge-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-primary-edge-width",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 3
+      },
+      "sections": [
+        "base",
+        "forcedColors"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-secondary-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-secondary-text",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-secondary-edge-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-secondary-edge-width",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 1,
+        "max": 3
+      },
+      "sections": [
+        "base",
+        "forcedColors"
+      ],
+      "since": 1
+    },
+    {
+      "name": "button-secondary-hover-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "error-summary-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "error-summary-text",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "error-summary-edge-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "field-error-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "group-card-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "group-card-edge-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "group-table-head-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "group-row-divider-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "completion-title-size",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 1.25,
+        "max": 2.5
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "completion-align",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "start",
+          "center"
+        ]
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "receipt-background",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "receipt-edge-color",
+      "type": {
+        "kind": "color"
+      },
+      "sections": [
+        "light",
+        "dark",
+        "lightHighContrast",
+        "darkHighContrast"
+      ],
+      "since": 1
+    },
+    {
+      "name": "receipt-radius",
+      "type": {
+        "kind": "length",
+        "unit": "px",
+        "min": 0,
+        "max": 32
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "space-field-gap",
+      "type": {
+        "kind": "length",
+        "unit": "em",
+        "min": 1,
+        "max": 4
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "space-stack",
+      "type": {
+        "kind": "length",
+        "unit": "rem",
+        "min": 0.25,
+        "max": 1.25
+      },
+      "sections": [
+        "base",
+        "min40rem",
+        "min64rem"
+      ],
+      "since": 1
+    },
+    {
+      "name": "motion-duration",
+      "type": {
+        "kind": "time",
+        "unit": "ms",
+        "min": 0,
+        "max": 300
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    },
+    {
+      "name": "motion-easing",
+      "type": {
+        "kind": "keyword",
+        "values": [
+          "standard",
+          "ease",
+          "ease-in",
+          "ease-out",
+          "linear"
+        ],
+        "output": {
+          "standard": "cubic-bezier(0.4, 0, 0.2, 1)"
+        }
+      },
+      "sections": [
+        "base"
+      ],
+      "since": 1
+    }
+  ]
+}

@@ -150,6 +150,19 @@ This contract covers the deployment's own theme. A form's own look, and the work
 author saves, sit on top of it from the Appearance drawer and change none of these variables.
 :::
 
+## A form's style sheet
+
+A style sheet is a form's own look written as a file: the style template, a CSS file of documented
+`--qcms-*` hooks for colours per mode, spacing, type, edges, corners, shadows and motion. QCMS
+reads each line into a typed value, checks it against the hook's range and the contrast pairs, and
+writes the CSS it serves itself, so nothing an author uploads reaches a browser as written. Every hook
+and its range is in the [style template hooks](/qcms/reference/style-template/) reference.
+
+:::note
+Uploading a style sheet is not built yet. The hook contract is in place; the upload, the preview
+and the portal's reading of the hooks follow.
+:::
+
 ## Source
 
 - [`docs/theming.md`](https://github.com/roonga/qcms/blob/main/docs/theming.md)

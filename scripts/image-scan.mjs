@@ -193,18 +193,10 @@ export function summarizeImage({ image, document, report }, floors) {
 }
 
 /**
- * The advisory ids accepted per id, with a row in the acceptance ledger in
- * `docs/SECURITY_DESIGN.md` section 9. The base watch reads these as the named trigger, so the
- * recorded-risk ids below stay out of it.
+ * The advisory ids accepted per id and still open, each with an "Accepted and open" row in the
+ * acceptance ledger in `docs/SECURITY_DESIGN.md` section 9.
  */
-export const ACCEPTED_IDS = [
-  "CVE-2026-5450",
-  "CVE-2026-8376",
-  "CVE-2026-12087",
-  "CVE-2026-13221",
-  "CVE-2026-42496",
-  "CVE-2026-57433",
-];
+export const ACCEPTED_IDS = ["CVE-2026-151128", "CVE-2026-151129"];
 
 /**
  * The no-fix findings at or above the reporting floor accepted as recorded risk, each with a row
@@ -212,22 +204,26 @@ export const ACCEPTED_IDS = [
  * digest bump that clears one ends its acceptance.
  */
 export const RECORDED_RISK_IDS = [
-  "CVE-2025-13151",
   "CVE-2025-69720",
-  "CVE-2026-5435",
-  "CVE-2026-5928",
   "CVE-2026-9538",
-  "CVE-2026-19499",
-  "CVE-2026-41992",
   "CVE-2026-54369",
   "CVE-2026-54370",
+  "CVE-2026-76642",
+  "CVE-2026-78408",
+  "CVE-2026-78409",
+  "CVE-2026-78410",
   "CVE-2026-82560",
-  "CVE-2026-84243",
   "CVE-2026-95619",
   "CVE-2026-102010",
+  "CVE-2026-119373",
+  "CVE-2026-119374",
+  "CVE-2026-119379",
+  "CVE-2026-119586",
   "CVE-2026-146837",
   "CVE-2026-146838",
   "CVE-2026-148636",
+  "CVE-2026-154739",
+  "CVE-2026-154740",
 ];
 
 /**

@@ -513,12 +513,12 @@ function publishIfDerived(
 async function keepAppearance(
   save: BuilderPreviewSource["saveAppearance"],
   next: Appearance | null,
-  latest: Appearance | null,
+  latest: () => Appearance | null,
   settle: () => void,
 ): ReturnType<BuilderPreviewSource["saveAppearance"]> {
   const saved = await save(next);
   if (saved.status === "saved") {
-    if (sameAppearance(next, latest)) settle();
+    if (sameAppearance(next, latest())) settle();
     forgetLogoFailures();
   }
   return saved;
@@ -646,9 +646,12 @@ function deviceStyles(
   size: { readonly width: number; readonly height: number },
   scale: number,
 ): { readonly frameStyle: CSSProperties; readonly boxStyle: CSSProperties } {
-  if (fills) return { frameStyle: {}, boxStyle: {} };
+  // The respondent's `dvh`, which the portal's chrome sizes against, is the frame's height.
+  const viewport = { "--qcms-frame-dvh": `${String(size.height / 100)}px` } as CSSProperties;
+  if (fills) return { frameStyle: viewport, boxStyle: {} };
   return {
     frameStyle: {
+      ...viewport,
       inlineSize: `${String(size.width)}px`,
       blockSize: `${String(size.height)}px`,
       transform: scale === 1 ? undefined : `scale(${String(scale)})`,
@@ -1047,7 +1050,7 @@ export function BuilderPreview({
             }}
             onPreview={stored.preview}
             onSave={(next) =>
-              keepAppearance(saveAppearance, next, latestLook.current, stored.settle)
+              keepAppearance(saveAppearance, next, () => latestLook.current, stored.settle)
             }
             onClose={closeDrawer}
             previewMode={look.polarity}
@@ -1149,6 +1152,9 @@ export function BuilderPreview({
                   }
                   mode={mode}
                   progress={progress}
+                  position={
+                    step === undefined ? undefined : { current: index + 1, total: views.length }
+                  }
                   steps={rail}
                   nav={nav}
                   onJump={showStep}

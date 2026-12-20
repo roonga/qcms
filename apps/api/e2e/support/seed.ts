@@ -54,6 +54,9 @@ import {
   INSURANCE_GOLDEN,
   KITCHEN_SINK_DEF,
   KITCHEN_SINK_GOLDEN,
+  LONG_RAIL_DEF,
+  LONG_RAIL_GOLDEN,
+  LONG_RAIL_QUESTIONS,
   Q_ACCIDENT_COUNT_DEF,
   Q_ACCIDENT_DEF,
   Q_ANNUAL_KM_DEF,
@@ -399,7 +402,6 @@ export async function seedRailForm(
   opts: { formId: string; slug: string; progress: "side-rail" | "top-indicator" | "none" },
 ): Promise<SeededForm> {
   const definition = KITCHEN_SINK_DEF as { rules: readonly unknown[] };
-  const derived = deriveAppearance({ primary: "#2456c6" });
   await createForm(db, {
     workspaceId: SEED_WORKSPACE_ID,
     formId: FormId.parse(opts.formId),
@@ -420,16 +422,7 @@ export async function seedRailForm(
         },
       ],
     } as unknown as FormVersionInput["definition"],
-    appearance: {
-      palettes: derived.palettes,
-      logo: null,
-      face: derived.face,
-      corners: "subtle",
-      density: "comfortable",
-      textSize: 16,
-      progress: opts.progress,
-      pageTint: derived.pageTint,
-    },
+    appearance: railAppearance(opts.progress),
     compiled: KS_COMPILED,
     compilerVersion: KITCHEN_SINK_GOLDEN.compilerVersion,
     a2uiSpecVersion: KITCHEN_SINK_GOLDEN.a2uiSpecVersion,
@@ -437,6 +430,56 @@ export async function seedRailForm(
   });
   await releaseSeededVersion(db, opts.formId, seeded.version);
   return { formId: opts.formId, slug: opts.slug };
+}
+
+function railAppearance(
+  progress: "side-rail" | "top-indicator" | "none",
+): FormVersionInput["appearance"] {
+  const derived = deriveAppearance({ primary: "#2456c6" });
+  return {
+    palettes: derived.palettes,
+    logo: null,
+    face: derived.face,
+    corners: "subtle",
+    density: "comfortable",
+    textSize: 16,
+    progress,
+    pageTint: derived.pageTint,
+  };
+}
+
+/** {@link LONG_RAIL_DEF} as a side rail: more steps than the rail's box or the fold's list shows. */
+export async function seedLongRailForm(
+  db: Db,
+  opts: { formId?: string; slug?: string } = {},
+): Promise<SeededForm> {
+  const formId = opts.formId ?? "frm_long_rail";
+  const slug = opts.slug ?? "long-rail";
+  for (const question of LONG_RAIL_QUESTIONS) {
+    await seedQuestionVersion(
+      db,
+      question.questionId,
+      question.slug,
+      question.definition as QuestionVersionInput["definition"],
+    );
+  }
+  await createForm(db, {
+    workspaceId: SEED_WORKSPACE_ID,
+    formId: FormId.parse(formId),
+    slug,
+    defaultLocale: "en",
+  });
+  const seeded = await insertFormVersion(db, {
+    formId: FormId.parse(formId),
+    definition: { ...LONG_RAIL_DEF, formId } as unknown as FormVersionInput["definition"],
+    appearance: railAppearance("side-rail"),
+    compiled: LONG_RAIL_GOLDEN as unknown as FormVersionInput["compiled"],
+    compilerVersion: LONG_RAIL_GOLDEN.compilerVersion,
+    a2uiSpecVersion: LONG_RAIL_GOLDEN.a2uiSpecVersion,
+    semanticsVersion: "1",
+  });
+  await releaseSeededVersion(db, formId, seeded.version);
+  return { formId, slug };
 }
 
 /**

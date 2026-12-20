@@ -265,13 +265,18 @@ test("reads a site, previews it unsaved, keeps it as a theme and applies it", as
   await axeClean(page, "the drawer after the theme was kept");
 
   await expect(page.getByTestId("qcms-appearance-status")).toHaveText("Saved to the draft.");
+  // A retry keeps a second theme with this look in the shared workspace, and the menu names
+  // the first by name, so the reload is checked against the theme the menu showed here.
+  const menu = page.getByTestId("qcms-appearance-theme-menu");
+  await expect(menu).toHaveAttribute("data-value", /^workspace:/u);
+  const kept = (await menu.getAttribute("data-value")) ?? "";
 
   await page.reload();
   await waitForHydration(page);
   await expect.poll(() => token(surface(page), "--color-primary")).toBe(SITE_ACCENT);
   await expect(logo).toBeVisible();
   await openDrawer(page);
-  await expect(page.getByTestId("qcms-appearance-theme-menu")).toContainText(THEME_NAME);
+  await expect(menu).toHaveAttribute("data-value", kept);
 
   expect(outbound, "the browser contacted the site itself").toEqual([]);
 });
@@ -312,7 +317,6 @@ test("offers the accents it ranked, previews another, and adjusts one by hand", 
   await useLook(page);
 
   // The change autosaves, and what it saves is the adjusted colour.
-  await page.waitForTimeout(1500);
   await expect(page.getByTestId("qcms-appearance-status")).toHaveText("Saved to the draft.");
   expect(await storedPrimary(page)).toBe(ADJUSTED);
 });
