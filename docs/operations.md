@@ -1323,8 +1323,9 @@ a form navigation from a portal page carries the real origin and **a Fetch-Metad
 browser is admitted by the `Origin` leg**. What is still refused is a request carrying
 `Origin: null` or no `Origin` at all, because an attacker's page can produce either.
 
-So the symptom below is now a narrower population than the figures further down measure:
-browsers that send neither signal. Issue #1024 re-measures it.
+So the symptom below now reaches only browsers that send neither signal: about 0.18% of
+global traffic, a figure derived for issue #1024 rather than measured (see "What is left"
+below).
 
 **Which requests this actually affects.** Only the endpoints a browser reaches by
 submitting an HTML form, and only when that browser sends neither Fetch Metadata nor a
@@ -1384,8 +1385,9 @@ having in front of you when you take the call:
   iOS 16.3 all send nothing. The fix there is an iOS update, not a different browser app.
 - **Internet Explorer 11 never sends it** and never will.
 
-**The measured share.** About **1.6% of global web traffic** comes from browser versions
-that send no Fetch Metadata. That is computed from caniuse's per-version usage data
+**The share without Fetch Metadata, before the `Origin` leg.** About **1.6% of global web
+traffic** came from browser versions that send no Fetch Metadata, derived rather than measured,
+and most of it is now admitted by the `Origin` leg; what is still refused is the 0.18% below. That is computed from caniuse's per-version usage data
 (caniuse-db snapshot dated 2026-08-07, measuring **July 2026**) by summing the usage of
 every tracked version below the thresholds above. Treat it as a **floor, not a point
 estimate**, for three reasons:

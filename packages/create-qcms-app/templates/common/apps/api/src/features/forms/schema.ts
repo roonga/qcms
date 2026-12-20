@@ -112,8 +112,9 @@ export const PutDraftBody = z
     definition: OpaqueDefinition,
     appearance: OpaqueAppearance.optional(),
     /**
-     * A start, not an edit: with a draft already open the save writes nothing and answers with
-     * that draft, so two pages starting one at once cannot overwrite an edit made in between.
+     * A start, not an edit: the draft is inserted only where none is open. A draft already open,
+     * or committed by any other save while this one runs, is kept unchanged and returned, so a
+     * start never overwrites one. Refused alongside an assistant proposal, edit or adopt token.
      */
     ifNoDraft: z.boolean().optional(),
   })

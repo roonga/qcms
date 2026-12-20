@@ -1674,6 +1674,31 @@ describe("bulk erase of selected responses (issue #1386)", () => {
     expect(await tombstoneCount([target])).toBe(0);
   });
 
+  it("erases a session still in progress named beside a submitted one", async () => {
+    const done = await submitted("ses_bulk_done", 6);
+    const open = SessionId.parse("ses_bulk_open");
+    await createSession(testDb.db, {
+      environment: DEFAULT_TEST_ENVIRONMENT,
+      sessionId: open,
+      formId,
+      formVersion: 1,
+      accessMode: "anonymous",
+      expiresAt: new Date(Date.now() + 86_400_000),
+    });
+    const res = await eraseBatch({ sessionIds: [open, done], reason: "subject_request" });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = (await res.json()) as { erased: { sessionId: string }[] };
+    expect(body.erased.map((row) => row.sessionId)).toEqual([open, done]);
+    expect(await tombstoneCount([open, done])).toBe(2);
+  });
+
+  it("refuses a reason outside the closed set", async () => {
+    const target = await submitted("ses_bulk_reason", 7);
+    const res = await eraseBatch({ sessionIds: [target], reason: "because" });
+    expect(res.status).toBe(400);
+    expect(await tombstoneCount([target])).toBe(0);
+  });
+
   it("refuses an empty selection and one over the cap", async () => {
     expect((await eraseBatch({ sessionIds: [], reason: "subject_request" })).status).toBe(400);
     const many = Array.from({ length: 101 }, (_, index) => `ses_bulk_cap_${String(index)}`);

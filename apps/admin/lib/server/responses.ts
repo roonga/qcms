@@ -166,7 +166,6 @@ export async function eraseSessions(
   };
 }
 
-/** Cross-environment erasure is navigation to a fresh confirmation per environment, never an automatic loop. A missing hint must not block this response screen. */
 /** The tombstone through the response read cell, for a caller who may open the response. */
 export async function readTombstone(
   session: AdminSession,
@@ -179,6 +178,7 @@ export async function readTombstone(
   return { ok: true, data: parseTombstone(result.data, sessionId) };
 }
 
+/** Cross-environment erasure is navigation to a fresh confirmation per environment, never an automatic loop. A missing hint must not block this response screen. */
 export async function erasureScope(
   session: AdminSession,
   formId: string,

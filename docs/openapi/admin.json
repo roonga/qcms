@@ -2141,6 +2141,7 @@
           "reason": {
             "type": "string",
             "minLength": 1,
+            "maxLength": 200,
             "example": "subject_request"
           }
         },
@@ -2181,7 +2182,11 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "enum": [
+              "subject_request",
+              "retention_policy",
+              "operator_error"
+            ],
             "example": "subject_request"
           }
         },

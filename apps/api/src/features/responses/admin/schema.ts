@@ -97,8 +97,15 @@ export const ListErasuresQuery = z.object({
     .openapi({ param: { name: "pageSize", in: "query" }, example: "50" }),
 });
 
+/** The reasons the admin offers. The single erase still accepts free text, up to the cap. */
+export const ERASURE_REASONS = ["subject_request", "retention_policy", "operator_error"] as const;
+
+export const ERASE_REASON_MAX = 200;
+
 export const EraseBody = z
-  .strictObject({ reason: z.string().min(1).openapi({ example: "subject_request" }) })
+  .strictObject({
+    reason: z.string().min(1).max(ERASE_REASON_MAX).openapi({ example: "subject_request" }),
+  })
   .openapi("EraseBody");
 
 /** One act over a page's selection, at most a page of it; the API dedupes the list. */
@@ -111,7 +118,7 @@ export const EraseBatchBody = z
       .min(1)
       .max(ERASE_BATCH_MAX)
       .openapi({ example: ["ses_abc123", "ses_def456"] }),
-    reason: z.string().min(1).openapi({ example: "subject_request" }),
+    reason: z.enum(ERASURE_REASONS).openapi({ example: "subject_request" }),
   })
   .openapi("EraseBatchBody");
 

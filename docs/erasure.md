@@ -357,9 +357,13 @@ evidence that a response existed **there** and was erased.
 
 ## Where an operator performs it (task 035)
 
-Erasure has two doors in the app, and both open the same confirmation. The first is on
-the **response detail** - the screen showing the answers that are about to go, so nobody
-erases from a list of ids. The second is the form's **Erase** screen in Operations,
+Erasure of one response has two doors in the app, and both open the same confirmation. The
+first is on the **response detail** - the screen showing the answers that are about to go.
+A selection is erased from the form's **Responses** list instead: the operator ticks rows on
+one page, chooses Erase responses and types the form's identifier, and
+`POST /admin/forms/{id}/responses/erase-batch` erases up to 100 sessions in one transaction,
+one audit row and one tombstone each, refusing the whole act if any id is not the form's.
+The second single-response door is the form's **Erase** screen in Operations,
 `/operations/forms/{formId}/erase`, entered from "More actions" on the form's Responses tab;
 the forms table links it directly for an eraser who may open nothing else. It is the known
 target journey for an eraser who holds no response read: it lists nothing, asks for the
@@ -386,10 +390,11 @@ describes, so a free-text box would invite a data subject's name into an audit r
 
 Afterwards the same URL keeps working and shows the tombstone: an operator with the link
 in a ticket gets "this was erased, here is the record" rather than a 404. The screen is the
-response detail, so it needs View responses, and it reads the tombstone through the
-`erasure-scope` read, so it also needs the erase cell on that form in the selected
-environment; nothing installation-wide is asked. A caller without the erase cell, such as a
-response viewer who may not erase, still gets the 404. Every tombstone is also listed at
+response detail, so it needs View responses, and it reads the tombstone through
+`GET /admin/forms/{id}/responses/{sessionId}/tombstone`, which asks the same response read
+cell; nothing installation-wide is asked. So anyone who could open the response, a response
+viewer who may not erase included, sees the tombstone and its reason. A caller without the
+read cell gets the 404 an unknown id gets. Every tombstone is also listed at
 **/responses/erasures**, a Site administrator screen, which is the compliance evidence - a screen
 that can be shown to whoever asks whether a request was honoured, because it holds no
 answers to leak. Each row names its form when the operator may read that form, and shows

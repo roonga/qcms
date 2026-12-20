@@ -158,9 +158,7 @@ export async function createFormForCardAction(
     {
       slug,
       defaultLocale: input.defaultLocale.trim(),
-      ...(input.title === undefined || input.title.trim() === ""
-        ? {}
-        : { title: input.title.trim() }),
+      ...(input.title === undefined || input.title.trim() === "" ? {} : { title: input.title }),
       ...(input.workspaceId === undefined ? {} : { workspaceId: input.workspaceId }),
     },
     proposal,

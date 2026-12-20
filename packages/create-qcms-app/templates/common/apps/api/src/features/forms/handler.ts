@@ -54,7 +54,7 @@ import {
   findUsersByIds,
   getAppearanceLogo,
   getDraft,
-  getDraftForUpdate,
+  insertDraftIfAbsent,
   getForm,
   getFormVersion,
   getLatestPublishedVersion,
@@ -258,6 +258,13 @@ const fail = {
    * SEC-17: the proposal digest binds the form id and the definition only, so an
    * appearance on a tokened save was never on the card the person confirmed.
    */
+  startNotAgentAct: (): ApiError =>
+    new ApiError(
+      "DRAFT_START_NOT_AGENT_ACT",
+      422,
+      "A draft start (ifNoDraft) may not carry an assistant proposal, edit or adopt token. " +
+        "Start the draft without one, then make the change.",
+    ),
   appearanceNotProposed: (): ApiError =>
     new ApiError(
       "APPEARANCE_NOT_IN_PROPOSAL",
@@ -321,6 +328,18 @@ export async function storeDraftDefinition(
 
   const settled = appearance === undefined ? await currentAppearance(exec, formId) : appearance;
   return upsertDraft(exec, { formId, definition, agentAssisted, appearance: settled });
+}
+
+/** A start: opens the draft only where none is open, and otherwise keeps the open one untouched. */
+async function startDraftDefinition(
+  exec: Executor,
+  formId: FormId,
+  definition: FormDefinition,
+  appearance: Appearance | null | undefined,
+): Promise<{ readonly row: FormDraftRow; readonly kept: boolean }> {
+  if (definition.formId !== formId) throw fail.idMismatch();
+  const settled = appearance === undefined ? await currentAppearance(exec, formId) : appearance;
+  return insertDraftIfAbsent(exec, { formId, definition, appearance: settled });
 }
 
 /**
@@ -930,6 +949,14 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
     const site = agentStepSite(c);
 
     if (site !== undefined && body.appearance !== undefined) throw fail.appearanceNotProposed();
+    if (
+      body.ifNoDraft === true &&
+      (site !== undefined ||
+        c.get("agentEdit") !== undefined ||
+        (c.req.header(ADOPT_HEADER) ?? "") !== "")
+    ) {
+      throw fail.startNotAgentAct();
+    }
 
     const form = await getForm(deps.databases.control, formId);
     if (form === undefined) throw fail.formNotFound();
@@ -946,10 +973,6 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
       throw error;
     };
     const saved = await deps.databases.control.transaction(async (tx) => {
-      if (body.ifNoDraft === true) {
-        const open = await getDraftForUpdate(tx, formId);
-        if (open !== undefined) return { row: open, undoToken: undefined, kept: true };
-      }
       const pre =
         edit === undefined
           ? undefined
@@ -966,6 +989,10 @@ export function makePutDraftHandler(deps: Deps): RouteHandler<typeof putDraftRou
         if (workspace?.appearanceLocked === true && !sameAppearance(appearance, held)) {
           throw fail.appearanceLocked();
         }
+      }
+      if (body.ifNoDraft === true) {
+        const started = await startDraftDefinition(tx, formId, definition, appearance);
+        return { row: started.row, undoToken: undefined, kept: started.kept };
       }
       if (adopt !== undefined) await admitAgentAdopt(tx, adopt);
       const row = await storeDraftDefinition(

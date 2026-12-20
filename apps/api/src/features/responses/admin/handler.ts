@@ -635,11 +635,13 @@ export function makeEraseBatchHandler(deps: Deps): RouteHandler<typeof eraseBatc
     const formId = requireFormId(c.req.valid("param").id);
     const body = c.req.valid("json");
     const sessionIds = [...new Set(body.sessionIds)].map((raw) => requireSessionId(raw));
+    // Locked in one order whatever order the caller sent, so two overlapping batches cannot deadlock.
+    const lockOrder = [...sessionIds].sort();
     const request = deps.databases.forRequest(c.get("requestEnvironment"));
     try {
       const outcomes = await request.exec.transaction(async (tx) => {
-        const erased = [];
-        for (const sessionId of sessionIds) {
+        const erased = new Map<string, Awaited<ReturnType<typeof eraseSession>>>();
+        for (const sessionId of lockOrder) {
           await recordResponseAccess(tx, {
             grant: c.get("grantContext"),
             actorId: c.get("adminPrincipal")?.userId,
@@ -648,11 +650,13 @@ export function makeEraseBatchHandler(deps: Deps): RouteHandler<typeof eraseBatc
             kind: "erasure",
             at: deps.clock.now(),
           });
-          erased.push(await eraseSession(tx, formId, sessionId, body.reason));
+          erased.set(sessionId, await eraseSession(tx, formId, sessionId, body.reason));
         }
-        return erased;
+        return sessionIds.flatMap((sessionId) => {
+          const outcome = erased.get(sessionId);
+          return outcome === undefined ? [] : [outcome];
+        });
       });
-      await writeAgentStep(deps.databases.control, agentStepSite(c), body.reason, deps.clock.now());
       return c.json(
         {
           erased: outcomes.map((outcome) => ({

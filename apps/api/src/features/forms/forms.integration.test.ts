@@ -264,6 +264,90 @@ describe("a start that finds a draft open writes nothing (issue #1579)", () => {
     expect(row?.revision).toBe(2);
     expect((row?.definition as FormDefinition | undefined)?.title).toEqual({ en: "Edited" });
   });
+
+  /** Until the start on the pool waits behind the open transaction's uncommitted draft row. */
+  async function untilStartWaits(): Promise<void> {
+    for (let tries = 0; tries < 200; tries += 1) {
+      const waiting = await testDb.client.query<{ n: number }>(
+        `select count(*)::int as n from pg_stat_activity
+          where wait_event_type = 'Lock' and datname = current_database() and pid <> pg_backend_pid()`,
+      );
+      if ((waiting.rows[0]?.n ?? 0) > 0) return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error("the start never waited on the draft row");
+  }
+
+  async function startRacing(
+    formId: string,
+    slug: string,
+    earlier: (definition: unknown) => Promise<unknown>,
+  ): Promise<void> {
+    await seedPublishedQuestion(`q_${slug.replaceAll("-", "_")}`, "Name");
+    expect((await post("/forms", { formId, slug, defaultLocale: "en" })).status).toBe(201);
+    await deleteDraft(testDb.db, FormId.parse(formId));
+    const base = formDefinition(formId, [["stp_one", [`q_${slug.replaceAll("-", "_")}`]]]);
+    const committedFirst = { ...base, title: { en: "Committed first" } };
+
+    await testDb.client.query("begin");
+    try {
+      await earlier(committedFirst);
+      const starting = put(`/forms/${formId}/draft`, {
+        definition: { ...base, title: { en: "Late start" } },
+        ifNoDraft: true,
+      });
+      await untilStartWaits();
+      await testDb.client.query("commit");
+      const res = await starting;
+      expect(res.status, await res.clone().text()).toBe(200);
+      expect(((await res.json()) as { draft: FormDefinition }).draft.title).toEqual({
+        en: "Committed first",
+      });
+    } finally {
+      await testDb.client.query("rollback").catch(() => undefined);
+    }
+    const row = await getDraft(testDb.db, FormId.parse(formId));
+    expect((row?.definition as FormDefinition | undefined)?.title).toEqual({
+      en: "Committed first",
+    });
+  }
+
+  it("keeps the draft a second, overlapping start committed first", async () => {
+    await startRacing("frm_start_race", "start-race", (definition) =>
+      testDb.client.query(
+        `insert into control.form_drafts (form_id, definition)
+           values ($1, $2::jsonb) on conflict (form_id) do nothing`,
+        ["frm_start_race", JSON.stringify(definition)],
+      ),
+    );
+  });
+
+  it("keeps the first save committed while a start was running", async () => {
+    await startRacing("frm_start_save", "start-save", (definition) =>
+      testDb.client.query(
+        `insert into control.form_drafts (form_id, definition)
+           values ($1, $2::jsonb)
+           on conflict (form_id) do update
+             set definition = excluded.definition, revision = control.form_drafts.revision + 1`,
+        ["frm_start_save", JSON.stringify(definition)],
+      ),
+    );
+  });
+
+  it("refuses a start that carries an assistant token", async () => {
+    const res = await app.request("/admin/forms/frm_start_once/draft", {
+      method: "PUT",
+      headers: authHeaders({ "x-qcms-agent-adopt": "anything" }),
+      body: JSON.stringify({
+        definition: formDefinition("frm_start_once", [["stp_one", ["q_start_once"]]]),
+        ifNoDraft: true,
+      }),
+    });
+    expect(res.status, await res.clone().text()).toBe(422);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "DRAFT_START_NOT_AGENT_ACT",
+    );
+  });
 });
 
 describe("publish copies the draft's appearance and freezes it (D1)", () => {

@@ -244,7 +244,7 @@ async function seedForm(label: string, versions = 1): Promise<{ formId: FormId; 
 async function waitUntilBlockedOnALock(): Promise<void> {
   for (let attempt = 0; attempt < 200; attempt += 1) {
     const res = await testDb.client.query<{ n: string }>(
-      "select count(*) as n from pg_stat_activity where wait_event_type = 'Lock'",
+      "select count(*) as n from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()",
     );
     if (Number(res.rows[0]?.n ?? "0") > 0) return;
     await new Promise((resolve) => setTimeout(resolve, 25));
