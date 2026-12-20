@@ -20,7 +20,7 @@ top of the Theme controls.
 | `--qcms-color-background-muted` | The receipt panel, a disabled field, the row under the pointer in a list. | colour, 6-digit hex | the four mode sections | Theme `background-muted` | under text `color-text` |
 | `--qcms-color-surface` | The header band, the form card, the current row of the step list, a table's head row. | colour, 6-digit hex | the four mode sections | Theme `surface` | under text `color-text`, `color-text-muted`, `progress-text-color`; under edges `color-border-strong`, `color-focus-ring`, `rail-marker-current-color`, `rail-marker-upcoming-color`, `focus-ring-color` |
 | `--qcms-color-text` | Main text: titles, labels, typed answers. | colour, 6-digit hex | the four mode sections | Theme `text` | text on `color-background`, `color-background-muted`, `color-surface`, `color-surface-hover`, `card-background`, `group-card-background`, `header-background`, `control-background`, `group-table-head-background`, `receipt-background`, `color-ghost-hover` |
-| `--qcms-color-text-muted` | Quieter text: hints, placeholders, the progress line, the form name beside a brand name. | colour, 6-digit hex | the four mode sections | Theme `text-muted` | text on `color-background`, `color-surface`, `card-background`, `group-card-background`, `header-background`, `control-background`, `group-table-head-background`, `receipt-background`, `color-ghost-hover` |
+| `--qcms-color-text-muted` | Quieter text: hints, placeholders, the progress line, the form name beside a brand name. | colour, 6-digit hex | the four mode sections | Theme `text-muted` | text on `color-background`, `color-surface`, `card-background`, `group-card-background`, `header-background`, `control-background`, `group-table-head-background`, `receipt-background` |
 | `--qcms-color-border` | Thin edges: fields, table rows, and the card and header unless their own hooks are set. | colour, 6-digit hex | the four mode sections | Theme `border` | none |
 | `--qcms-color-border-strong` | Strong edges: the Back button, the markers of steps not reached, a table's head rule. | colour, 6-digit hex | the four mode sections | Theme `border-strong` | edge on `color-surface`, `color-background` |
 | `--qcms-color-primary` | The brand fill: Continue and Submit, a finished step's tick, a ticked box, the chosen day. | colour, 6-digit hex | the four mode sections | Theme `primary` | under text `color-primary-foreground` |
@@ -36,7 +36,7 @@ top of the Theme controls.
 | `--qcms-color-success-fg` | The tick on the completion page. | colour, 6-digit hex | the four mode sections | Theme `success-fg` | text on `color-success-subtle` |
 | `--qcms-color-info-subtle` | The disc behind the icon of a notice screen inside a session. | colour, 6-digit hex | the four mode sections | Theme `info-subtle` | under text `color-info-fg` |
 | `--qcms-color-info-fg` | The icon of a notice screen inside a session. | colour, 6-digit hex | the four mode sections | Theme `info-fg` | text on `color-info-subtle` |
-| `--qcms-color-ghost-hover` | The background of Back, and of a finished step's row, under the pointer. | colour, 6-digit hex | the four mode sections | Theme `ghost-hover` | under text `color-text`, `color-text-muted` |
+| `--qcms-color-ghost-hover` | The background of Back, and of a finished step's row, under the pointer. | colour, 6-digit hex | the four mode sections | Theme `ghost-hover` | under text `color-text` |
 
 ## Page
 
@@ -50,7 +50,7 @@ top of the Theme controls.
 
 | Hook | What it paints | Type and range | Sections | Default | Contrast |
 | --- | --- | --- | --- | --- | --- |
-| `--qcms-header-background` | The band across the top. | colour, 6-digit hex | the four mode sections | Theme `surface` | under text `header-brand-color`, `header-form-name-color`, `progress-text-color`, `color-text`, `color-text-muted`; under edges `focus-ring-color`, `color-focus-ring`, `rail-marker-upcoming-color` |
+| `--qcms-header-background` | The band across the top. | colour, 6-digit hex | the four mode sections | Theme `surface` | under text `header-brand-color`, `header-form-name-color`, `progress-text-color`, `color-text`, `color-text-muted`; under edges `focus-ring-color`, `color-focus-ring` |
 | `--qcms-header-edge-width` | The line under the header. | length, `0px` to `4px` | all modes, forced colours | `1px` | range |
 | `--qcms-header-edge-color` | The colour of the line under the header. | colour, 6-digit hex | the four mode sections | Theme `border` | none |
 | `--qcms-header-padding-block` | The space above and below the header's content. | length, `0.5rem` to `2rem` | all modes, from 40rem, from 64rem | `0.75rem` | range |
@@ -75,7 +75,7 @@ top of the Theme controls.
 | `--qcms-rail-marker-done-background` | The marker of a finished step. | colour, 6-digit hex | the four mode sections | Theme `primary` | under text `rail-marker-done-text` |
 | `--qcms-rail-marker-done-text` | The tick in a finished step's marker. | colour, 6-digit hex | the four mode sections | Theme `primary-foreground` | text on `rail-marker-done-background` |
 | `--qcms-rail-marker-current-color` | The ring of the current step's marker. | colour, 6-digit hex | the four mode sections | Theme `focus-ring` | edge on `color-surface` |
-| `--qcms-rail-marker-upcoming-color` | The ring of a step not reached yet. | colour, 6-digit hex | the four mode sections | Theme `border-strong` | edge on `color-background`, `color-surface`, `header-background` |
+| `--qcms-rail-marker-upcoming-color` | The ring of a step not reached yet. | colour, 6-digit hex | the four mode sections | Theme `border-strong` | edge on `color-background`, `color-surface` |
 | `--qcms-rail-row-radius` | The corners of a row in the step list. | length, `0px` to `999px` | all modes | Corners: `0px`, `6px`, `10px`, `999px` | range |
 
 ## Form card

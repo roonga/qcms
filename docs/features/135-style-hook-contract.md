@@ -46,6 +46,11 @@ The Code Owner approved the hook table (115 hooks in phase 1) and decision rows 
 - Some contrast pairs name a part whose wiring is slice 1B's (a table's head row and column heads, the phone's step-list fold); they are added now because a pair that never moves is never measured, loosening one later is safe, and a pair added after slice 1C ships would refuse files already accepted.
 - A table's footer (`packages/ui/src/theme-components.css`, the total row) is not the head row: do not paint it with `group-table-head-background`.
 - Date fields read `color-surface` inside the field, not `control-background`.
+- Open: the step list's current row (`apps/portal/components/step-rail.tsx`) is `color-ghost-active` with `color-text` and a 3px `color-focus-ring` edge.
+  `ghost-active` has no hook, so no file can move it, but a file can move `color-text` or the focus ring against it, and no pair can name an unhooked token.
+  Slice 1B either re-points the row to a measured surface or the pair list learns to name an unhooked palette token.
+  Shipped ratios on `color-ghost-active`, from the kernel's own derivation: `color-text` 15.64 to 16.14 in light, 11.56 to 11.67 in dark, 17.14 in light high contrast and 16.10 in dark high contrast.
+  `color-focus-ring` 4.68 to 6.80 in light, 5.72 to 6.80 in light high contrast, 5.37 to 5.39 in dark high contrast except plum at 2.30, and 2.11 to 2.25 in dark: the edge is under 3:1 in every shipped dark theme today.
 
 ## Not in this task
 

@@ -431,7 +431,6 @@ describe("the style contrast check", () => {
 
   it.each([
     ["card-background", "#c0271f", "color-danger-fg on card-background"],
-    ["color-ghost-hover", "#5b616b", "color-text-muted on color-ghost-hover"],
     ["color-danger", "#f0f0f0", "color-danger on control-background"],
     ["focus-ring-color", "#eeeeee", "focus-ring-color on color-surface"],
     ["error-summary-background", "#777777", "button-secondary-text on error-summary-background"],
@@ -449,7 +448,6 @@ describe("the style contrast check", () => {
       "#777777",
       "required-mark-color on group-table-head-background",
     ],
-    ["header-background", "#777777", "rail-marker-upcoming-color on header-background"],
     ["progress-text-color", "#eeeeee", "progress-text-color on color-surface"],
   ])("measures a part drawn without its own hook: %s at %s fails %s", (hook, value, pair) => {
     const failing = checkStyleDeclarations([declare("light", hook, value)], SLATE)

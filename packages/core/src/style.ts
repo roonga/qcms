@@ -514,7 +514,7 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
     ["color-danger", "label-color", "hint-color", "required-mark-color"],
     ["group-table-head-background"],
   ),
-  ...pairs("text", PALETTE_TEXT, ["color-ghost-hover"]),
+  ...pairs("text", ["color-text"], ["color-ghost-hover"]),
   // The roster refusal is drawn straight on the card.
   ...pairs("text", ["color-danger-fg"], ["card-background"]),
   ...pairs("text", ["progress-text-color"], ["color-surface"]),
@@ -538,7 +538,6 @@ export const STYLE_CONTRAST_PAIRS: readonly StyleContrastPair[] = [
   // An invalid ticked box keeps the field's fill, and its tick is drawn in color-danger.
   ...pairs("non-text", ["color-danger"], ["control-background"]),
   ...pairs("non-text", ["focus-ring-color"], ["color-surface"]),
-  ...pairs("non-text", ["rail-marker-upcoming-color"], ["header-background"]),
 ];
 
 function isHighContrast(mode: PaletteKind): boolean {

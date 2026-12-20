@@ -645,12 +645,12 @@ The parser, the store, the routes, the readers in the portal and the preview, an
   `color-focus-ring` as text (links, the select's Clear button, the chosen option and today's date) is held to 3:1 only (Code Owner, 2026-12-21, issue #1588): the shipped dark themes give it 3:1 on the card, as does plum in dark high contrast.
   The focus ring on the error summary's links is not paired: it lands on `color-danger-subtle`, where the shipped dark themes give 2.71:1 to 2.98:1 and plum in dark high contrast 2.71:1, under 3:1. That gap in the shipped themes is with the Code Owner on issue #1588.
   Parts that read the palette directly, or that sit on a background they take no hook for, are held where they sit:
-  - `color-text` and `color-text-muted` on both cards, the header, the receipt, a table's head row, a field's background (the vendored select, date field and number field draw their text, chevron and steppers in them) and `color-ghost-hover` (a finished step's row, and the step list's collapse control, under the pointer);
+  - `color-text` and `color-text-muted` on both cards, the header, the receipt, a table's head row, a field's background (the vendored select, date field and number field draw their text, chevron and steppers in them), and `color-text` also on `color-ghost-hover` (a finished step's row, and the step list's collapse control, under the pointer);
   - `color-danger` as text on both cards and a table's head row (a vendored field's error message and required mark, a table's required mark), and at 3:1 on a field's background (the tick of an invalid ticked box);
   - `color-danger-fg` on the card (the roster refusal, drawn with no fill of its own);
   - `label-color`, `hint-color` and `required-mark-color` on a table's head row (column heads are labels);
   - `button-secondary-text`, and its edge at 3:1, on `error-summary-background` and `color-danger-subtle` (Retry in the flow-failure box);
-  - `progress-text-color` on `color-surface`, and `rail-marker-upcoming-color` at 3:1 on the header (the phone's step-list fold);
+  - `progress-text-color` on `color-surface` (the phone's step-list fold);
   - `color-focus-ring` at 3:1 on both cards and the header, and `focus-ring-color` at 3:1 on `color-surface` (Back and Continue's offset band, the appearance chips, calendar days).
 - **Left unmeasured, as the kernel has it:** a field's thin edge (`border`) and decorative edges (Code Owner, 2026-12-20).
 - **Floors are ranges:** label 1rem, hint 0.875rem, letter spacing 0.12em (kept as a floor, Code Owner, 2026-12-20), control height 24px, focus ring 2px, motion at most 300ms, column at most 72rem.
