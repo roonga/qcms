@@ -252,22 +252,26 @@ function useAutoStart(noDraft: NoDraft | undefined): AutoStart {
   return state;
 }
 
+function draftStatus(noDraft: NoDraft | undefined, autoStart: AutoStart): ReactNode {
+  if (noDraft !== undefined) return <NoDraftBanner noDraft={noDraft} autoStart={autoStart} />;
+  if (autoStart.phase === "started") return <DraftStarted version={autoStart.version} />;
+  return null;
+}
+
 function PreviewPane({
   formId,
   source,
-  noDraft,
-  autoStart,
+  status,
+  appearanceHidden,
   onAppearanceDocked,
 }: {
   readonly formId: string | null;
   readonly source: BuilderPreviewSource | undefined;
-  readonly noDraft: NoDraft | undefined;
-  readonly autoStart: AutoStart;
+  /** The draft's status strip, which the tabbed layout shows above both tabs instead. */
+  readonly status: ReactNode;
+  readonly appearanceHidden: boolean;
   readonly onAppearanceDocked: (docked: boolean) => void;
 }) {
-  let status: ReactNode = null;
-  if (noDraft !== undefined) status = <NoDraftBanner noDraft={noDraft} autoStart={autoStart} />;
-  else if (autoStart.phase === "started") status = <DraftStarted version={autoStart.version} />;
   if (formId !== null && source !== undefined && source.draft !== null) {
     return (
       <div
@@ -280,7 +284,7 @@ function PreviewPane({
           draft={source.draft}
           source={source}
           onAppearanceDocked={onAppearanceDocked}
-          appearanceHidden={noDraft !== undefined}
+          appearanceHidden={appearanceHidden}
         />
       </div>
     );
@@ -372,12 +376,13 @@ function Panes({
       {announcement}
     </p>
   );
+  const status = draftStatus(noDraft, autoStart);
   const preview = (
     <PreviewPane
       formId={formId}
       source={source}
-      noDraft={noDraft}
-      autoStart={autoStart}
+      status={narrow ? null : status}
+      appearanceHidden={noDraft !== undefined}
       onAppearanceDocked={setAppearanceDocked}
     />
   );
@@ -403,30 +408,33 @@ function Panes({
 
   if (narrow) {
     return held(
-      <Tabs
-        className="qcms-builder__tabs"
-        selectedKey={selected}
-        onSelectionChange={(key) => {
-          setSelected(key === "preview" ? "preview" : "assistant");
-        }}
-      >
-        <TabList aria-label={t("builder.panes")} className="qcms-phasetabs qcms-builder__tablist">
-          <Tab id="assistant" className="qcms-phasetab">
-            {t("builder.pane.assistant")}
-          </Tab>
-          <Tab id="preview" className="qcms-phasetab">
-            {t("builder.pane.preview")}
-          </Tab>
-        </TabList>
-        <TabPanel id="assistant" className="qcms-builder__tabpanel">
-          {head(false)}
-          <AssistantPane subject={subject} returnFocusTo={chip} />
-          {live}
-        </TabPanel>
-        <TabPanel id="preview" className="qcms-builder__tabpanel qcms-builder__tabpanel--preview">
-          {preview}
-        </TabPanel>
-      </Tabs>,
+      <>
+        {status}
+        <Tabs
+          className="qcms-builder__tabs"
+          selectedKey={selected}
+          onSelectionChange={(key) => {
+            setSelected(key === "preview" ? "preview" : "assistant");
+          }}
+        >
+          <TabList aria-label={t("builder.panes")} className="qcms-phasetabs qcms-builder__tablist">
+            <Tab id="assistant" className="qcms-phasetab">
+              {t("builder.pane.assistant")}
+            </Tab>
+            <Tab id="preview" className="qcms-phasetab">
+              {t("builder.pane.preview")}
+            </Tab>
+          </TabList>
+          <TabPanel id="assistant" className="qcms-builder__tabpanel">
+            {head(false)}
+            <AssistantPane subject={subject} returnFocusTo={chip} />
+            {live}
+          </TabPanel>
+          <TabPanel id="preview" className="qcms-builder__tabpanel qcms-builder__tabpanel--preview">
+            {preview}
+          </TabPanel>
+        </Tabs>
+      </>,
     );
   }
 
