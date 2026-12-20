@@ -33,13 +33,26 @@ const ARGUMENT_READ = /\bargs\[(?<quote>["'])(?<name>[\w.]+)\k<quote>\]/gu;
 
 const RUNNER_KEY = /^\s{2}"(?<kind>[\w.-]+)":/gmu;
 
-/** Each kind the propose tool advertises, with the arguments a step of it may name. */
+/**
+ * @typedef {{ properties?: { kind?: { const?: unknown }; args?: { properties?: object } };
+ *   anyOf?: StepArm[]; oneOf?: StepArm[] }} StepArm
+ * @typedef {{ name: string; inputSchema?: { properties?: { steps?: { items?: StepArm } } } }} Tool
+ */
+
+/**
+ * Each kind the propose tool advertises, with the arguments a step of it may name.
+ *
+ * @param {string} renderedToolsJson
+ * @returns {Record<string, string[]>}
+ */
 export function advertisedKinds(renderedToolsJson) {
+  /** @type {Tool[]} */
   const tools = JSON.parse(renderedToolsJson);
   const propose = tools.find((tool) => tool.name === "propose_plan");
   if (propose === undefined) return {};
   const items = propose.inputSchema?.properties?.steps?.items ?? {};
   const arms = items.anyOf ?? items.oneOf ?? [items];
+  /** @type {Record<string, string[]>} */
   const kinds = {};
   for (const arm of arms) {
     const kind = arm.properties?.kind?.const;
@@ -49,7 +62,12 @@ export function advertisedKinds(renderedToolsJson) {
   return kinds;
 }
 
-/** What the runner module reads: the kinds it keys on, and the argument names it names. */
+/**
+ * What the runner module reads: the kinds it keys on, and the argument names it names.
+ *
+ * @param {string} source
+ * @returns {{ kinds: string[]; names: string[] }}
+ */
 export function runnerReads(source) {
   return {
     kinds: [...source.matchAll(RUNNER_KEY)].map((match) => match.groups?.kind ?? ""),
@@ -57,14 +75,24 @@ export function runnerReads(source) {
   };
 }
 
+/**
+ * @param {string[]} wanted
+ * @param {string[]} got
+ */
 function missing(wanted, got) {
   return wanted.filter((name) => !got.includes(name));
 }
 
+/**
+ * @param {string} renderedToolsJson
+ * @param {string} source
+ * @returns {string[]}
+ */
 export function checkStepArguments(renderedToolsJson, source) {
   const kinds = advertisedKinds(renderedToolsJson);
   const advertised = Object.keys(kinds);
   const { kinds: runners, names } = runnerReads(source);
+  /** @type {string[]} */
   const problems = [];
 
   if (advertised.length === 0) {
@@ -102,18 +130,18 @@ export function checkStepArguments(renderedToolsJson, source) {
     ...new Set(
       advertised
         .filter((kind) => !HANDED_OFF_KINDS.includes(kind))
-        .flatMap((kind) => kinds[kind])
+        .flatMap((kind) => kinds[kind] ?? [])
         .filter((name) => !STEP_BOUND_ARGUMENTS.includes(name)),
     ),
   ].sort();
   for (const name of missing(everyArgument, names)) {
-    const owners = advertised.filter((kind) => kinds[kind].includes(name));
+    const owners = advertised.filter((kind) => kinds[kind]?.includes(name) === true);
     problems.push(
       `${STEP_ACTIONS} reads no "${name}" argument, which ${owners.join(", ")} advertises` +
         `  - a route body member reached the kind and not the request the browser sends`,
     );
   }
-  const anyArgument = [...new Set(advertised.flatMap((kind) => kinds[kind]))];
+  const anyArgument = [...new Set(advertised.flatMap((kind) => kinds[kind] ?? []))];
   for (const name of missing(names, anyArgument)) {
     problems.push(
       `${STEP_ACTIONS} reads an "${name}" argument no kind advertises` +

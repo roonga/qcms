@@ -49,7 +49,7 @@ const CRC_TABLE = (() => {
 
 function crc32(bytes: Buffer): number {
   let c = 0xffffffff;
-  for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  for (const byte of bytes) c = (CRC_TABLE[(c ^ byte) & 0xff] ?? 0) ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
@@ -87,7 +87,7 @@ function encodePng(spec: PngSpec): Buffer {
   const { width, height, colourType, samples } = spec;
   const bitDepth = spec.bitDepth ?? 8;
   const filter = spec.filter ?? 0;
-  const channels = CHANNELS_FOR[colourType];
+  const channels = CHANNELS_FOR[colourType] ?? 1;
   const stride = width * channels;
 
   const header = Buffer.alloc(13);
@@ -103,10 +103,10 @@ function encodePng(spec: PngSpec): Buffer {
   for (let row = 0; row < height; row += 1) {
     raw[row * (stride + 1)] = filter;
     for (let i = 0; i < stride; i += 1) {
-      const x = samples[row * stride + i];
-      const a = i >= channels ? samples[row * stride + i - channels] : 0;
-      const b = row > 0 ? samples[(row - 1) * stride + i] : 0;
-      const c = row > 0 && i >= channels ? samples[(row - 1) * stride + i - channels] : 0;
+      const x = samples[row * stride + i] ?? 0;
+      const a = i >= channels ? (samples[row * stride + i - channels] ?? 0) : 0;
+      const b = row > 0 ? (samples[(row - 1) * stride + i] ?? 0) : 0;
+      const c = row > 0 && i >= channels ? (samples[(row - 1) * stride + i - channels] ?? 0) : 0;
       let predictor = 0;
       if (filter === 1) predictor = a;
       else if (filter === 2) predictor = b;
@@ -285,7 +285,7 @@ describe("asciiPreview", () => {
       decodePng(encodePng({ width: 8, height: 8, colourType: 0, samples })),
       4,
     );
-    expect(preview.lines).toEqual([RAMP[4].repeat(4), RAMP[4].repeat(4)]);
+    expect(preview.lines).toEqual([RAMP.charAt(4).repeat(4), RAMP.charAt(4).repeat(4)]);
   });
 });
 

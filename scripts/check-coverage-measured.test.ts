@@ -64,7 +64,8 @@ describe("check-coverage-measured", () => {
 
   it("fails when the report reaches only part of the kernel, and names what it missed", () => {
     const sources = kernelSources();
-    const dropped = sources[sources.length - 1];
+    const dropped = sources.at(-1);
+    if (dropped === undefined) throw new Error("the kernel lists no source");
 
     const { code, out } = runGuard(summaryFor(sources.slice(0, -1)));
 

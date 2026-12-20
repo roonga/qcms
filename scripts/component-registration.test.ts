@@ -35,7 +35,7 @@ function between(text: string, open: string, close: string): string {
 function manifestComponents(): readonly string[] {
   const manifest: unknown = JSON.parse(source("packages/ui/a2ra-manifest.json"));
   const components = (manifest as { components?: unknown }).components;
-  return Array.isArray(components) ? [...components].map(String).sort() : [];
+  return Array.isArray(components) ? components.map(String).sort() : [];
 }
 
 function vendoredDirectories(): readonly string[] {
@@ -365,7 +365,7 @@ describe("every vendored component is registered in all eight places (issue #91)
         stale.push(`packages/ui/src/kit.ts re-exports from ${directory}, which is not vendored`);
       }
     }
-    expect(stale.sort((left, right) => left.localeCompare(right))).toEqual([]);
+    expect(stale.toSorted((left, right) => left.localeCompare(right))).toEqual([]);
   });
 });
 
@@ -494,7 +494,7 @@ describe("the ADR-31 commit-moment classification (issue #91)", () => {
         "named it no longer parses",
     ).toEqual([]);
     expect(
-      disagreements.sort((left, right) => left.localeCompare(right)),
+      disagreements.toSorted((left, right) => left.localeCompare(right)),
       "`COMMIT_MOMENT_BY_CONTROL` in `apps/portal/lib/visible.ts` is keyed by CONTROL and " +
         "ADR-31's table is written by QUESTION TYPE; `docs/a2ui-mapping.md` is what pairs " +
         "them. A disagreement is either a wrong row or an ADR-31 amendment that the code " +
@@ -530,7 +530,7 @@ describe("the ADR-31 commit-moment classification (issue #91)", () => {
         );
       }
     }
-    expect(gaps.sort((left, right) => left.localeCompare(right))).toEqual([]);
+    expect(gaps.toSorted((left, right) => left.localeCompare(right))).toEqual([]);
   });
 });
 

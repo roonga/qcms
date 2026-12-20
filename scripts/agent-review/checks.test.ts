@@ -135,10 +135,7 @@ describe("the deterministic review of a transcript", () => {
 
   it("checks the state a scenario says it starts from against an end state read before the run", () => {
     const before = { readAt: "2026-11-16", forms: [] };
-    const findings = checkSeedExpectations(
-      PUBLISH as { seed?: { expect?: readonly Record<string, unknown>[] } },
-      before,
-    );
+    const findings = checkSeedExpectations(PUBLISH, before);
 
     expect(findings.map((entry) => entry.check)).toContain("seed-state.missing-form");
     expect(findings[0]?.where).toContain("before the run");
@@ -578,7 +575,7 @@ describe("the end state, read back rather than taken from the reply", () => {
         },
       ],
     };
-    const findings = checkEndState(PUBLISH as never, twice);
+    const findings = checkEndState(PUBLISH, twice);
 
     expect(findings).toHaveLength(1);
     expect(findings[0]?.check).toBe("end-state.linkCount");

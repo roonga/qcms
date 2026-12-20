@@ -84,10 +84,10 @@ function fakeRun(codes: readonly number[], output: string) {
     get calls() {
       return calls;
     },
-    run: async () => {
+    run: () => {
       const code = codes[Math.min(calls, codes.length - 1)] ?? 0;
       calls += 1;
-      return { code, output: code === 0 ? "ready in 4s" : output };
+      return Promise.resolve({ code, output: code === 0 ? "ready in 4s" : output });
     },
   };
 }
@@ -102,8 +102,9 @@ async function runWait(
     run,
     holders: () => options.holders ?? [],
     log: (line) => lines.push(line),
-    sleep: async (ms) => {
+    sleep: (ms) => {
       clock += ms;
+      return Promise.resolve();
     },
     now: () => clock,
     waitMs: options.waitMs ?? 600_000,
@@ -178,9 +179,9 @@ describe("waiting", () => {
 
   it("does not retry a stop signal that landed beside the lock message", async () => {
     let calls = 0;
-    const result = await runWait(async () => {
+    const result = await runWait(() => {
       calls += 1;
-      return { code: 143, output: CONTENTION_OUTPUT, signal: "SIGTERM" };
+      return Promise.resolve({ code: 143, output: CONTENTION_OUTPUT, signal: "SIGTERM" });
     });
 
     expect(result.code).toBe(143);

@@ -130,13 +130,13 @@ describe("finding the installed package", () => {
   it("refuses to guess when the lockfile resolves a package twice", () => {
     const two = new Map([[MAIN, new Set([VERSION, OLDER])]]);
     expect(pinnedVersion(two, MAIN)).toEqual({
-      error: expect.stringContaining("cannot be read against an ambiguous tree"),
+      error: expect.stringContaining("cannot be read against an ambiguous tree") as string,
     });
     expect(pinnedVersion(new Map([[MAIN, new Set([VERSION])]]), MAIN)).toEqual({
       version: VERSION,
     });
     expect(pinnedVersion(new Map(), MAIN)).toEqual({
-      error: expect.stringContaining("no version"),
+      error: expect.stringContaining("no version") as string,
     });
   });
 });

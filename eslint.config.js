@@ -40,6 +40,9 @@ const competingComponentLibraries = [
   "@shadcn/*",
 ];
 
+/** The files `tsconfig.tooling.json` covers, so type-aware rules can resolve them. */
+const typedToolingFiles = ["scripts/**/*.ts", ".devcontainer/**/*.ts"];
+
 const toolingFiles = [
   "scripts/**/*.{ts,mts,cts,js,mjs,cjs}",
   ".devcontainer/**/*.{ts,mts,cts,js,mjs,cjs}",
@@ -128,11 +131,26 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
   {
+    // The tooling tests: `projectService` looks for a file named `tsconfig.json`, so the
+    // project is named here.
+    files: typedToolingFiles,
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: ["./tsconfig.tooling.json"],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
     // Outside every shipped tsconfig, so type-aware rules have no program to resolve against.
     files: toolingFiles,
+    ignores: typedToolingFiles,
     ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    files: toolingFiles,
     rules: {
-      ...tseslint.configs.disableTypeChecked.rules,
       // Command-line tools and generators: trusted tools on PATH, synthetic secrets and
       // procedural validation are expected here, not smells.
       "sonarjs/assertions-in-tests": "off",

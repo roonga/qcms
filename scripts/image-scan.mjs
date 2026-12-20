@@ -72,7 +72,7 @@ export function purlEcosystems(document) {
     for (const reference of entry.externalRefs ?? []) {
       const locator = reference.referenceLocator;
       if (typeof locator !== "string" || !locator.startsWith("pkg:")) continue;
-      const ecosystem = locator.slice("pkg:".length).split("/")[0];
+      const ecosystem = locator.slice("pkg:".length).split("/")[0] ?? "";
       counts[ecosystem] = (counts[ecosystem] ?? 0) + 1;
       break;
     }
@@ -104,7 +104,10 @@ export function findings(report) {
 export function severityCounts(list) {
   /** @type {Record<string, number>} */
   const counts = Object.fromEntries(SEVERITIES.map((severity) => [severity, 0]));
-  for (const finding of list) counts[SEVERITIES[severityRank(finding.severity)]] += 1;
+  for (const finding of list) {
+    const bucket = SEVERITIES[severityRank(finding.severity)];
+    if (bucket !== undefined) counts[bucket] = (counts[bucket] ?? 0) + 1;
+  }
   return counts;
 }
 
@@ -257,6 +260,7 @@ const UNRENDERABLE = new RegExp(
   "gu",
 );
 
+/** @param {unknown} value */
 export function escapeCell(value) {
   const flattened = String(value)
     // U+2028 and U+2029 are line separators too, and a renderer honouring them ends the
@@ -280,7 +284,7 @@ export function escapeCell(value) {
   // description would push later rows out of a report that is meant to list every id.
   const cut = flattened.slice(0, MAX_CELL_LENGTH - 3);
   // Never end on a lone backslash: it would escape the closing backtick.
-  const trailing = /(\\*)$/.exec(cut)?.[1].length ?? 0;
+  const trailing = /(\\*)$/.exec(cut)?.[1]?.length ?? 0;
   return `\`${trailing % 2 === 1 ? cut.slice(0, -1) : cut}...\``;
 }
 
@@ -288,11 +292,11 @@ export function escapeCell(value) {
  * The images share a base, so an unfiltered listing repeats every operating-system
  * finding once per image.
  *
- * @param {{ image: string }[]} summaries
+ * @param {ReturnType<typeof summarizeImage>[]} summaries
  * @param {"blocking" | "reportedFixable" | "reportedUnfixed"} key
  */
 export function mergeFindings(summaries, key) {
-  /** @type {Map<string, any>} */
+  /** @type {Map<string, MergedFinding>} */
   const rows = new Map();
   for (const summary of summaries) {
     for (const finding of summary[key]) {
@@ -317,6 +321,11 @@ export function mergeFindings(summaries, key) {
   );
 }
 
+/**
+ * @typedef {ReturnType<typeof findings>[number] & { images: string[] }} MergedFinding
+ */
+
+/** @param {MergedFinding} row */
 function findingRow(row) {
   const fix =
     row.fixVersions.length > 0 ? `${row.fixState}: ${row.fixVersions.join(", ")}` : row.fixState;
@@ -426,6 +435,7 @@ export function reportDigest(summaries) {
     .digest("hex");
 }
 
+/** @param {string} word */
 function capitalise(word) {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
@@ -453,6 +463,10 @@ export function runScanner(scanner, sbomPath, reportPath) {
  * @param {Record<string, string | undefined>} [env]
  */
 export function parseArgv(argv, env = process.env) {
+  /**
+   * @param {string} flag
+   * @param {string} fallback
+   */
   const value = (flag, fallback) => {
     const index = argv.indexOf(flag);
     if (index === -1) return fallback;

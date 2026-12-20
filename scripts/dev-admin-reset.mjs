@@ -71,7 +71,7 @@ function withoutComment(line) {
  */
 function unquote(value) {
   const quoted = /^(["'])(.*)\1$/.exec(value.trim());
-  return quoted === null ? value.trim() : quoted[2];
+  return quoted === null ? value.trim() : (quoted[2] ?? "");
 }
 
 /**
@@ -110,14 +110,14 @@ export function declaredVolumes(text) {
     if (indent > keyIndent) {
       const nested = /^(["']?)([A-Za-z0-9][\w.-]*)\1\s*:\s*(.*)$/.exec(line.trim());
       if (nested === null || current === undefined) continue;
-      const value = unquote(nested[3]);
+      const value = unquote(nested[3] ?? "");
       if (nested[2] === "name" && value !== "") current.name = value;
       if (nested[2] === "external") current.external = /^(true|yes|on)$/i.test(value);
       continue;
     }
     const entry = /^(["']?)([A-Za-z0-9][\w.-]*)\1\s*:/.exec(line.trim());
     if (entry === null) break;
-    current = { key: entry[2], external: false };
+    current = { key: entry[2] ?? "", external: false };
     entries.push(current);
   }
   return entries;

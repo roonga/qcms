@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-// @ts-expect-error - plain ESM tooling, deliberately untypechecked.
 import { PLACEHOLDER_SHAPES } from "./check-security-hygiene.mjs";
 import {
   assertNoPlaceholderSecrets as adminAssert,
@@ -28,7 +27,7 @@ function read(path: string): string {
 }
 
 const gateTreatsAsPlaceholder = (value: string): boolean =>
-  (PLACEHOLDER_SHAPES as RegExp[]).some((shape) => shape.test(value));
+  PLACEHOLDER_SHAPES.some((shape) => shape.test(value));
 
 function stemOf(shape: RegExp): string | undefined {
   return /^\^([A-Za-z]+)/.exec(shape.source)?.[1];
@@ -45,7 +44,7 @@ const TAILS = [
 const CANDIDATES: string[] = [
   ...new Set(
     [
-      ...(PLACEHOLDER_SHAPES as RegExp[]).flatMap((shape) => {
+      ...PLACEHOLDER_SHAPES.flatMap((shape) => {
         const stem = stemOf(shape);
         return stem === undefined ? [] : [`${stem}-`, `${stem}_`, stem];
       }),

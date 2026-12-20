@@ -210,6 +210,9 @@ export function scanSql(label, text) {
  * {@link waived} read an allow marker out of the comment above a finding. A lexer
  * rather than a regex because of `//` inside a string and an apostrophe inside
  * prose. Known gap: a regex literal containing a quote or a slash-star.
+ *
+ * @param {string} source
+ * @returns {string}
  */
 export function blankComments(source) {
   const out = source.split("");
@@ -319,10 +322,16 @@ export function envNameConstants(text) {
   return found;
 }
 
+/**
+ * @param {string} label
+ * @param {string} text
+ * @returns {{ file: string; line: number; name: string; what: string }[]}
+ */
 export function scanEnvNamesInBodies(label, text) {
   if (!label.startsWith(BODY_SOURCE_ROOT)) return [];
   const code = blankComments(text);
   const constants = envNameConstants(code);
+  /** @type {{ file: string; line: number; name: string; what: string }[]} */
   const hits = [];
   const seen = new Set();
 

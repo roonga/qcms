@@ -12,6 +12,7 @@ export const MAX_BODY_LINES = 30;
 export const REQUIRED_HEADINGS = ["## Summary", "## Test plan"];
 export const SKIPPED_AUTHORS = ["dependabot[bot]"];
 
+/** @param {string} body */
 export function bodyProblems(body) {
   const lines = body.replace(/\r\n?/g, "\n").trimEnd().split("\n");
   const problems = REQUIRED_HEADINGS.filter(

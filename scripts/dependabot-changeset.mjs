@@ -28,7 +28,7 @@ import {
  * `scope` names the generated app manifest a move came from, and is absent for a move
  * in a package's own manifest.
  *
- * @typedef {{ field: string, name: string, from: string, to: string, scope?: string }} DependencyMove
+ * @typedef {{ field: string, name: string, from: string, to: string, scope?: string | undefined }} DependencyMove
  */
 
 /**
@@ -68,10 +68,18 @@ const DEPENDENCY_FIELDS = [
 
 const CONTRACT_FIELD = "peerDependencies";
 
+/**
+ * @param {string[]} args
+ * @param {string | undefined} cwd
+ */
 function git(args, cwd) {
   return execFileSync("git", args, { encoding: "utf8", cwd, windowsHide: true });
 }
 
+/**
+ * @param {string[]} args
+ * @param {string | undefined} cwd
+ */
 function tryGit(args, cwd) {
   try {
     return git(args, cwd);
@@ -117,6 +125,7 @@ export function manifestDependencyMoves(beforeText, afterText) {
       });
     }
   }
+  /** @param {Record<string, unknown>} manifest */
   const strip = (manifest) => {
     const rest = { ...manifest };
     for (const field of DEPENDENCY_FIELDS) delete rest[field];
@@ -234,6 +243,7 @@ export function renderChangeset(entries) {
     const consumerFacing = entry.moves.filter((move) => move.field !== "devDependencies");
     const development = entry.moves.filter((move) => move.field === "devDependencies");
     const templateMoves = entry.templateMoves ?? [];
+    /** @param {DependencyMove} move */
     const line = (move) =>
       `- \`${move.name}\` ${move.from} to ${move.to} (${move.field}` +
       `${move.scope === undefined ? "" : ` in ${move.scope}`})`;
@@ -291,7 +301,7 @@ export function renderChangeset(entries) {
  * @param {Map<string, string>} templates
  * @param {Map<string, string>} current
  * @param {string[]} committed
- * @returns {{ moves: DependencyMove[], refusal?: string, drift: string[] }}
+ * @returns {{ moves: DependencyMove[], refusal?: string | undefined, drift: string[] }}
  */
 function planTemplates(mergeBase, cwd, templates, current, committed) {
   /** @type {string[]} */
@@ -327,7 +337,7 @@ function planTemplates(mergeBase, cwd, templates, current, committed) {
  * @param {Options} options
  * @returns {{
  *   entries: PackageEntry[],
- *   refusal?: string,
+ *   refusal?: string | undefined,
  *   alreadyCovered: string[],
  *   templateDrift: string[],
  * }}

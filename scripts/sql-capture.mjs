@@ -56,8 +56,9 @@ export function reviveArgs(value) {
   if (Array.isArray(value)) return value.map(reviveArgs);
   if (value === null || typeof value !== "object") return value;
   const entries = Object.entries(value);
-  if (entries.length === 1 && entries[0][0] === "$date") {
-    const raw = entries[0][1];
+  const [only] = entries;
+  if (entries.length === 1 && only?.[0] === "$date") {
+    const raw = only[1];
     const date = typeof raw === "string" ? new Date(raw) : new Date(Number.NaN);
     if (Number.isNaN(date.getTime())) {
       throw new SqlCaptureError(
@@ -105,7 +106,7 @@ export function parseRows(value) {
 
 /**
  * @param {string[]} args
- * @returns {{ name?: string; args: unknown[]; rows: (unknown[][] | null)[]; list: boolean }}
+ * @returns {{ name?: string | undefined; args: unknown[]; rows: (unknown[][] | null)[]; list: boolean }}
  */
 export function parseArgs(args) {
   /** @type {string | undefined} */

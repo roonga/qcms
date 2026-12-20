@@ -13,8 +13,7 @@ import {
 
 type Hit = { line: number; rule: string; detail: string };
 
-const scan = (source: string, path = "packages/x/src/a.ts"): Hit[] =>
-  scanText(path, source) as Hit[];
+const scan = (source: string, path = "packages/x/src/a.ts"): Hit[] => scanText(path, source);
 const rules = (source: string, path?: string): string[] => scan(source, path).map((h) => h.rule);
 
 const lines = (count: number, prefix = " * "): string[] =>

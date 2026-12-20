@@ -93,7 +93,7 @@ export function linkedGitDir(directory) {
     return undefined; // no `.git` file: a plain directory, or a primary checkout
   }
   const match = /^gitdir:\s*(.+)$/m.exec(contents);
-  return match === null ? undefined : match[1].trim();
+  return match?.[1]?.trim();
 }
 
 /**
@@ -186,7 +186,7 @@ export function scan({ repoRoot, root, minAgeHours, now = Date.now() }) {
 export function sizeKb(directory) {
   try {
     const output = execFileSync("du", ["-sk", directory], { encoding: "utf8", windowsHide: true });
-    const value = Number.parseInt(output.split(/\s+/)[0], 10);
+    const value = Number.parseInt(output.split(/\s+/)[0] ?? "", 10);
     return Number.isNaN(value) ? undefined : value;
   } catch {
     return undefined;

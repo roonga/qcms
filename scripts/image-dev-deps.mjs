@@ -74,7 +74,7 @@ export function sbomNpmPackages(document) {
     for (const reference of entry.externalRefs ?? []) {
       const locator = reference.referenceLocator;
       if (typeof locator !== "string" || !locator.startsWith(NPM_PURL)) continue;
-      const purl = decodeURIComponent(locator.slice(NPM_PURL.length)).split("?")[0];
+      const purl = decodeURIComponent(locator.slice(NPM_PURL.length)).split("?")[0] ?? "";
       // A scoped name carries its own `@`, so only a split on the last one works.
       const at = purl.lastIndexOf("@");
       const name = at > 0 ? purl.slice(0, at) : purl;

@@ -12,7 +12,7 @@ import { noUnhandledThen } from "./no-unhandled-then.mjs";
 
 const ruleTester = new RuleTester({
   languageOptions: {
-    parser: tseslint.parser as never,
+    parser: tseslint.parser,
     parserOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
@@ -34,7 +34,7 @@ const THE_352_SHAPE = `
 
 describe("qcms/no-unhandled-then", () => {
   it("reports a discarded chain that ends in .then with no rejection handler", () => {
-    ruleTester.run("no-unhandled-then", noUnhandledThen as never, {
+    ruleTester.run("no-unhandled-then", noUnhandledThen, {
       valid: [],
       invalid: [
         { code: THE_352_SHAPE, errors: [{ messageId: "unhandledThen" }] },
@@ -72,7 +72,7 @@ describe("qcms/no-unhandled-then", () => {
   });
 
   it("is silent on a chain that handles its rejection, and on one nobody discards", () => {
-    ruleTester.run("no-unhandled-then", noUnhandledThen as never, {
+    ruleTester.run("no-unhandled-then", noUnhandledThen, {
       valid: [
         `void publish().then((state) => { setPublished(state); }).catch(() => { setPublished(failed); });`,
         `void Promise.resolve().then(() => navigator.clipboard.writeText(url)).then(() => { announce(copied); }).catch(() => { announce(failed); });`,

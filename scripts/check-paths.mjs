@@ -84,6 +84,7 @@ export function exemption(file, kind, match) {
  * @returns {{ kind: string; match: string; text: string; line: number }[]}
  */
 export function pathsIn(text) {
+  /** @type {{ kind: string; match: string; text: string; line: number }[]} */
   const found = [];
   text.split("\n").forEach((line, index) => {
     for (const pattern of PATTERNS) {

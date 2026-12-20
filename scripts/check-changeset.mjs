@@ -20,10 +20,12 @@ const EXEMPT_PATTERNS = [
   /\.(test|spec|e2e|pw)\.[cm]?[jt]sx?$/,
 ];
 
+/** @param {string[]} args */
 function git(args) {
   return execFileSync("git", args, { encoding: "utf8", windowsHide: true }).trim();
 }
 
+/** @param {string[]} args */
 function tryGit(args) {
   try {
     return git(args);
@@ -93,6 +95,10 @@ export function expandGlobs(root, globs) {
   return dirs;
 }
 
+/**
+ * @param {string} root
+ * @returns {string[]}
+ */
 function readIgnoredPackages(root) {
   const configPath = join(root, ".changeset", "config.json");
   if (!existsSync(configPath)) return [];
@@ -133,6 +139,7 @@ export function isExcludedByFilesNegation(files, relativePath) {
 export function findPublishablePackages(root = process.cwd()) {
   const globs = parseWorkspaceGlobs(readFileSync(join(root, "pnpm-workspace.yaml"), "utf8"));
   const ignored = new Set(readIgnoredPackages(root));
+  /** @type {{ name: string, dir: string, files: string[] }[]} */
   const packages = [];
   for (const dir of expandGlobs(root, globs)) {
     const manifestPath = join(root, dir, "package.json");
@@ -146,6 +153,7 @@ export function findPublishablePackages(root = process.cwd()) {
   return packages.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** @param {string} filePath */
 export function isExemptPath(filePath) {
   return EXEMPT_PATTERNS.some((pattern) => pattern.test(filePath));
 }
@@ -172,7 +180,16 @@ export function parseChangesetPackages(text) {
  * @param {string} raw
  * @returns {{ status: string, paths: string[] }[]}
  */
+/**
+ * @typedef {{ status: string, paths: string[] }} Change
+ */
+
+/**
+ * @param {string} raw
+ * @returns {Change[]}
+ */
 function parseNameStatus(raw) {
+  /** @type {Change[]} */
   const changes = [];
   for (const line of raw.split("\n")) {
     if (line.trim() === "") continue;
@@ -182,6 +199,10 @@ function parseNameStatus(raw) {
   return changes;
 }
 
+/**
+ * @param {Change[]} changes
+ * @param {{ name: string, dir: string, files: string[] }[]} packages
+ */
 function packagesNeedingAChangeset(changes, packages) {
   /** @type {Map<string, string[]>} */
   const needed = new Map();
@@ -202,6 +223,8 @@ function packagesNeedingAChangeset(changes, packages) {
 /**
  * A release diff consumes changesets, so requiring one would fail the single pull request
  * whose whole job is to spend them. No ordinary change deletes a changeset file.
+ *
+ * @param {Change[]} changes
  */
 function isReleaseDiff(changes) {
   return changes.some(
@@ -213,6 +236,8 @@ function isReleaseDiff(changes) {
 /**
  * Added or modified in this diff only: a changeset already sitting on the default branch
  * must not satisfy the requirement for a new change.
+ *
+ * @param {Change[]} changes
  */
 function packagesDeclaredInDiff(changes) {
   const declared = new Set();

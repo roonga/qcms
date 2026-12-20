@@ -36,7 +36,7 @@ for (const file of tracked()) {
   const text = buf.toString("latin1");
   if (!DISALLOWED.test(text)) continue;
   for (let i = 0; i < buf.length; i++) {
-    const code = buf[i];
+    const code = buf[i] ?? 0;
     if ((code <= 0x1f && !ALLOWED.has(code)) || code === 0x7f) {
       const line = text.slice(0, i).split("\n").length;
       violations.push(`${file}:${line}  control char 0x${code.toString(16).padStart(2, "0")}`);

@@ -140,7 +140,7 @@ async function fetchText(url) {
 /**
  * @param {ReturnType<typeof upstreamPin>} pin
  * @param {string[]} files
- * @returns {Promise<object>}
+ * @returns {Promise<{ files: unknown[]; components: string[]; [key: string]: unknown }>}
  */
 async function refreshManifest(pin, files) {
   const components = installedComponents(files);

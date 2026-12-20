@@ -137,7 +137,7 @@ describe("OCI artifact traversal", () => {
   it("finds both attestations and the version label", () => {
     const artifact = ociArtifact(BOTH, { [VERSION_LABEL]: "1.2.3" });
     const { labels, predicates } = inspectOciArtifact(artifact);
-    expect(predicates.sort()).toEqual([...BOTH].sort());
+    expect(predicates.toSorted()).toEqual([...BOTH].sort());
     expect(labels[VERSION_LABEL]).toBe("1.2.3");
   });
 

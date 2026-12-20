@@ -65,7 +65,7 @@ describe("solo compose topology (ADR-20)", () => {
   it("runs migration as its own service rather than on API boot", () => {
     const migrate = (solo as { services: Record<string, { restart?: string }> }).services.migrate;
     expect(migrate).toBeDefined();
-    expect(migrate.restart).toBe("no");
+    expect(migrate?.restart).toBe("no");
   });
 });
 
@@ -140,7 +140,7 @@ describe("least-privilege database roles (SEC-10, issues #492 and #995)", () => 
 
     const dependsOn = (
       solo as { services: Record<string, { depends_on?: Record<string, unknown> }> }
-    ).services.migrate.depends_on;
+    ).services.migrate?.depends_on;
     expect(dependsOn?.["db-roles"]).toMatchObject({
       condition: "service_completed_successfully",
     });
@@ -217,7 +217,7 @@ describe("Caddy ingress overlay", () => {
     const upstreams = [...caddyfile.matchAll(/^\s*reverse_proxy\s+(\S+)/gm)].map(
       (match) => match[1],
     );
-    expect(upstreams.sort()).toEqual(["admin:3000", "portal:3000"]);
+    expect(upstreams.toSorted()).toEqual(["admin:3000", "portal:3000"]);
   });
 
   it("never names the API or the database as an ingress upstream", () => {
@@ -388,7 +388,7 @@ describe("managed portal theme plumbing (ADR-30, issue #499)", () => {
     // Forced empty rather than reusing `solo`: `composeConfig` inherits `process.env` and
     // the browser harness exports this variable, so a developer would otherwise fail here
     // having changed nothing.
-    const unset = composeConfig({
+    const unset: unknown = composeConfig({
       files: ["docker-compose.yml"],
       env: { QCMS_PORTAL_THEME: "" },
     });
@@ -414,7 +414,10 @@ describe("operator locale plumbing (Code Owner ruling 2026-10-19, ADR-27)", () =
   });
 
   it("leaves it empty by default, so each app applies its own en-GB default", () => {
-    const unset = composeConfig({ files: ["docker-compose.yml"], env: { QCMS_LOCALE: "" } });
+    const unset: unknown = composeConfig({
+      files: ["docker-compose.yml"],
+      env: { QCMS_LOCALE: "" },
+    });
     for (const name of ["portal", "admin"]) {
       expect(service(unset, name).environment?.QCMS_LOCALE).toBe("");
     }
@@ -450,7 +453,7 @@ describe("portal appearance-group plumbing (ADR-30, issue #752)", () => {
   });
 
   it("leaves each one empty by default, so the portal applies its own documented fallback", () => {
-    const unset = composeConfig({
+    const unset: unknown = composeConfig({
       files: ["docker-compose.yml"],
       env: Object.fromEntries(appearanceVars.map((name) => [name, ""])),
     });
@@ -494,7 +497,7 @@ describe("admin TOTP policy plumbing (SEC-1)", () => {
   it("defaults to required, so a stack started with nothing set enforces 2FA", () => {
     // Keep authentication enforced by default in every environment; a general-purpose mode must not decide a
     // security control.
-    const unset = composeConfig({
+    const unset: unknown = composeConfig({
       files: ["docker-compose.yml"],
       env: { QCMS_ADMIN_2FA: "" },
     });
@@ -549,7 +552,7 @@ describe("agent-authoring plumbing (task 041, ADR-25, issue #1063)", () => {
   });
 
   it("defaults every one to empty, so a stack started with nothing set keeps the feature off", () => {
-    const unset = composeConfig({
+    const unset: unknown = composeConfig({
       files: ["docker-compose.yml"],
       env: Object.fromEntries(apiVars.map((name) => [name, ""])),
     });
@@ -573,7 +576,7 @@ describe("outbound mail plumbing (task 087)", () => {
   ];
 
   it("forwards every relay setting to the api alone, empty by default", () => {
-    const unset = composeConfig({
+    const unset: unknown = composeConfig({
       files: ["docker-compose.yml"],
       env: Object.fromEntries(smtpVars.map((name) => [name, ""])),
     });
@@ -589,7 +592,7 @@ describe("outbound mail plumbing (task 087)", () => {
   });
 
   it("points the e2e stack at an unpublished Mailpit relay", () => {
-    const e2e = composeConfig({ files: ["docker-compose.yml", "docker-compose.e2e.yml"] });
+    const e2e: unknown = composeConfig({ files: ["docker-compose.yml", "docker-compose.e2e.yml"] });
     expect(publishedPorts(e2e, "mailpit")).toEqual([]);
     expect(service(e2e, "api").environment).toMatchObject({
       QCMS_SMTP_HOST: "mailpit",

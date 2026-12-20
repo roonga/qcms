@@ -75,7 +75,7 @@ function write(line) {
 }
 
 /**
- * @param {{ run?: Runner; environment?: NodeJS.ProcessEnv }} [options]
+ * @param {{ run?: Runner | undefined; environment?: NodeJS.ProcessEnv | undefined }} [options]
  * @returns {void}
  */
 export function installBrowsers({ run = spawnRun, environment = env } = {}) {
@@ -96,7 +96,7 @@ export function installBrowsers({ run = spawnRun, environment = env } = {}) {
  * Install the pinned builds when the shared cache is missing one, so a neighbour's collection
  * surfaces here rather than as a vanished executable six minutes into the suite.
  *
- * @param {{ executablePath?: string; run?: Runner; environment?: NodeJS.ProcessEnv; out?: (line: string) => void }} [options]
+ * @param {{ executablePath?: string | undefined; run?: Runner | undefined; environment?: NodeJS.ProcessEnv | undefined; out?: ((line: string) => void) | undefined }} [options]
  * @returns {{ checked: boolean; installed: boolean; missing: string[] }}
  */
 export function ensureBrowsers({ executablePath, run, environment = env, out = write } = {}) {
@@ -158,7 +158,7 @@ export function parseArgs(args) {
  * `uninstall --all` is Playwright's own documented reclaim and it empties the cache for every
  * checkout on the host, so it stays behind `--apply` and the next gate re-downloads.
  *
- * @param {{ pinned?: PinnedBuilds; apply: boolean; run?: Runner; environment?: NodeJS.ProcessEnv; out?: (line: string) => void }} options
+ * @param {{ pinned?: PinnedBuilds | undefined; apply: boolean; run?: Runner | undefined; environment?: NodeJS.ProcessEnv | undefined; out?: ((line: string) => void) | undefined }} options
  * @returns {number}
  */
 export function prune({ pinned, apply, run = spawnRun, environment = env, out = write }) {
