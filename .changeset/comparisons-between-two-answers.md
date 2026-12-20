@@ -1,6 +1,7 @@
 ---
 "@roonga/qcms-a2ui-compiler": minor
 "@roonga/qcms-core": minor
+"@roonga/qcms-ui": minor
 ---
 
 Comparisons between two answers (ADR-47, task 128).
@@ -27,5 +28,10 @@ document order**, in a QCMS-owned `comparisons` wrapper prop beside `messages`, 
 respondent reads the requirement at the field rather than only at Submit. No version
 constant moves: a form declaring no comparison compiles byte-identically, which the golden
 corpus proves, and `golden/v6/comparisons.a2ui.json` is appended for one that does.
+
+`@roonga/qcms-ui` admits the prop on the three control types a comparison can read, and
+`comparisonFieldErrors` resolves a refused comparison against the rendered document: the
+author's message first, and otherwise the sentence the app's own catalogue words for that
+operator, naming the other question by the label the compiled check carries.
 
 See `docs/DOMAIN_SCHEMA.md` §2.3 and §4.3, and `docs/a2ui-mapping.md`.
