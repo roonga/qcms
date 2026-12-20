@@ -513,12 +513,12 @@ function publishIfDerived(
 async function keepAppearance(
   save: BuilderPreviewSource["saveAppearance"],
   next: Appearance | null,
-  latest: Appearance | null,
+  latest: () => Appearance | null,
   settle: () => void,
 ): ReturnType<BuilderPreviewSource["saveAppearance"]> {
   const saved = await save(next);
   if (saved.status === "saved") {
-    if (sameAppearance(next, latest)) settle();
+    if (sameAppearance(next, latest())) settle();
     forgetLogoFailures();
   }
   return saved;
@@ -1050,7 +1050,7 @@ export function BuilderPreview({
             }}
             onPreview={stored.preview}
             onSave={(next) =>
-              keepAppearance(saveAppearance, next, latestLook.current, stored.settle)
+              keepAppearance(saveAppearance, next, () => latestLook.current, stored.settle)
             }
             onClose={closeDrawer}
             previewMode={look.polarity}
