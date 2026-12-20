@@ -779,6 +779,17 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   border-radius: var(--radius-card);
   background-color: var(--color-background);
 }
+/* Below the side rail the toolbar, the instance rows and the appearance disclosure stack above the
+   stage, so the box grows and the page scrolls rather than the device frame shrinking under them. */
+@variant max-sidebar {
+  .qcms-editor-preview {
+    block-size: auto;
+  }
+  .qcms-editor-preview .qcms-builder-preview__stage {
+    flex: none;
+    block-size: 28rem;
+  }
+}
 .qcms-builder-preview {
   position: relative;
   display: flex;
