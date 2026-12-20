@@ -1342,6 +1342,10 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 .qcms-builder-device [data-qcms-theme-scope].density-spacious {
   --space-section-pad: 1.75rem;
 }
+/* The portal's rail width, read off the frame rather than the viewport. */
+.qcms-builder-device [data-qcms-theme-scope] {
+  --qcms-rail-w: min(18rem, 32cqw);
+}
 
 /* The portal's `sm:` and `lg:` utilities, read off the frame's container instead of the viewport. */
 @container qcms-respondent (min-width: 40rem) {
@@ -1369,6 +1373,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 
   .qcms-cq-lg-hidden {
     display: none;
+  }
+
+  .qcms-cq-lg-block {
+    display: block;
+  }
+
+  .qcms-cq-lg-rail-inset {
+    padding-inline-start: var(--qcms-rail-w);
   }
 }
 
@@ -3373,6 +3385,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-preview-surface[data-qcms-theme-scope] p:last-child {
   margin-block-end: 0;
+}
+/* The portal spaces paragraphs in its content column only, so the rail's head keeps none. */
+.qcms-preview-surface[data-qcms-theme-scope] nav p {
+  margin-block: 0;
 }
 
 /* Set color-scheme inside the preview so native control internals follow its polarity, independently of

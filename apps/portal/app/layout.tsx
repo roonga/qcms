@@ -7,6 +7,7 @@ import { LocaleProvider } from "@/components/locale-context";
 import { currentBasePath } from "@/lib/server/environment";
 import { FONT_COOKIE, MODE_COOKIE, TEXT_SIZE_COOKIE } from "@/lib/appearance";
 import { t } from "@/lib/i18n/en";
+import { RAIL_COOKIE, parseRailSetting } from "@/lib/rail";
 import { brandText, documentTitle } from "@/lib/page-title";
 import { appLocale, secureCookies } from "@/lib/server/config";
 import {
@@ -102,6 +103,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
       // match the bare attribute, and nothing reads the value.
       data-qcms-theme-scope=""
       {...(look === null ? {} : { [FORM_APPEARANCE_ATTRIBUTE]: "" })}
+      data-rail={parseRailSetting(cookieJar.get(RAIL_COOKIE)?.value)}
       className={rootClassName(appearance, corners)}
       suppressHydrationWarning
     >
