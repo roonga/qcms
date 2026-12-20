@@ -25,9 +25,10 @@ const TAILWIND_THEME = readFileSync(
 /** The portal's respondent-menu slot, which the preview toolbar stands in for. */
 const NOT_MIRRORED = new Set(["ms-auto"]);
 
-/** The preview neither collapses its rail nor scrolls a page past it. */
-const COLLAPSE_OR_STICKY = /rail-hidden:|(?<![\w-])sticky(?![\w-])/u;
+/** The preview neither collapses its rail nor scrolls a page past it, so these are the portal's alone. */
 const COLLAPSE_ONLY = ["RailToggle", "RailStrip"];
+const COLLAPSE_OR_STICKY_TOKEN =
+  /^(?:rail-hidden:.+|sticky|top-0|h-full|max-h-dvh|\[contain:size\]|motion-safe:(?:transition-\[width\]|duration-200|ease-out))$/u;
 
 const BREAKPOINTS = { sm: "40rem", lg: "64rem" } as const;
 
@@ -47,7 +48,7 @@ function classLists(source: string): string[] {
   const lists = [
     ...source.matchAll(/className="([^"]+)"/gu),
     ...source.matchAll(/className=\{`([^`]+)`\}/gu),
-    ...source.matchAll(/const (?:MARKER|ROW) =\s*"([^"]+)"/gu),
+    ...source.matchAll(/const (?:MARKER|ROW|LABEL) =\s*"([^"]+)"/gu),
   ].map((match) => match[1] ?? "");
   return lists.filter((list) => !NOT_MIRRORED.has(list));
 }
@@ -61,13 +62,19 @@ function withoutFunction(source: string, name: string): string {
 
 function mirroredRailLists(): string[] {
   const source = COLLAPSE_ONLY.reduce(withoutFunction, PORTAL_RAIL);
-  return classLists(source).filter((list) => !COLLAPSE_OR_STICKY.test(list));
+  return classLists(source).map((list) =>
+    list
+      .split(" ")
+      .filter((token) => !COLLAPSE_OR_STICKY_TOKEN.test(token))
+      .join(" "),
+  );
 }
 
 function inPreview(list: string): string {
   return list
     .replaceAll(/(?<![\w-])(sm|lg):([\w-]+)/gu, "qcms-cq-$1-$2")
-    .replace("min-h-dvh", "min-h-full");
+    .replace("min-h-dvh", "min-h-full")
+    .replaceAll(/(?<!\d)(\d{1,3})dvh/gu, "calc($1*var(--qcms-frame-dvh,1dvh))");
 }
 
 function ruleBody(css: string, selector: string): string {

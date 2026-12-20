@@ -304,7 +304,7 @@ refused move is undone so the press can be tried again (ADR-28, 2026-10-21 and 2
 
 **The side rail scrolls in its own box and collapses** (ADR-28, 2026-12-20, issue #1586).
 At the wide layout it stays in view beside the step, with the current step kept in view
-inside the box and the page left where it is, and it adds no page height of its own; collapsed, it is a strip with the expand
+inside the box and the page left where it is, and it adds no page height of its own; a list with no link in it is a tab stop in the server render and, once scripted, only while it overflows; collapsed, it is a strip with the expand
 control and a compact count, and the step stays centred. The choice is the `qcms-rail`
 cookie (`shown` or `hidden`), read by the layout so the server render matches, and a form
 post to `/appearance/rail` without scripting. Below the breakpoint the fold's list is capped and

@@ -32,6 +32,12 @@ export interface PreviewStepNav {
   readonly onAdvance: () => void;
 }
 
+/** Where the step is among the views the respondent pages through, as the portal counts. */
+export interface PreviewPosition {
+  readonly current: number;
+  readonly total: number;
+}
+
 interface RailNavigation {
   readonly onJump: (cursor: number) => void;
 }
@@ -269,35 +275,39 @@ function StepList({
 function SideRail({
   steps,
   navigation,
+  position,
 }: {
   readonly steps: readonly PreviewRailStep[];
   readonly navigation: RailNavigation;
+  readonly position: PreviewPosition | undefined;
 }) {
-  const counted = steps.filter((step) => step.state !== "notNeeded");
-  const current = counted.findIndex((step) => step.state === "current");
+  const current = steps.findIndex((step) => step.state === "current");
+  const shown = position ?? { current: Math.max(current, 0) + 1, total: steps.length };
   return (
     <div className="hidden w-(--qcms-rail-w) flex-none border-e border-(--color-border) bg-(--color-surface) qcms-cq-lg-block">
       <nav
         aria-label={t("builder.preview.portal.rail")}
         data-testid="qcms-preview-step-rail"
-        className="flex flex-col"
+        className="flex flex-col overflow-hidden"
       >
-        <div className="flex flex-none items-center gap-2 border-b border-(--color-border) py-1.5 ps-5 pe-2">
-          <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-            <span className="text-sm font-semibold whitespace-nowrap text-(--color-text)">
-              {t("builder.preview.portal.rail")}
-            </span>
-            <span
-              className="text-xs whitespace-nowrap text-(--color-text-muted)"
-              data-testid="qcms-preview-rail-count"
-            >
-              {t("builder.preview.portal.step", { current: current + 1, total: counted.length })}
-            </span>
-          </p>
-          {/* The collapse control's place, so the head keeps the portal's height. */}
-          <span aria-hidden="true" className="size-11 flex-none" />
+        <div className="flex min-h-0 w-(--qcms-rail-w) flex-1 flex-col">
+          <div className="flex flex-none items-center gap-2 border-b border-(--color-border) py-1.5 ps-5 pe-2">
+            <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <span className="text-sm font-semibold whitespace-nowrap text-(--color-text)">
+                {t("builder.preview.portal.rail")}
+              </span>
+              <span
+                className="text-xs whitespace-nowrap text-(--color-text-muted)"
+                data-testid="qcms-preview-rail-count"
+              >
+                {t("builder.preview.portal.step", { current: shown.current, total: shown.total })}
+              </span>
+            </p>
+            {/* The collapse control's place, so the head keeps the portal's height. */}
+            <span aria-hidden="true" className="size-11 flex-none" />
+          </div>
+          <StepList steps={steps} navigation={navigation} className="min-h-0 flex-1 p-2" />
         </div>
-        <StepList steps={steps} navigation={navigation} className="min-h-0 flex-1 p-2" />
       </nav>
     </div>
   );
@@ -347,7 +357,7 @@ function RailFold({
         <StepList
           steps={steps}
           navigation={navigation}
-          className="max-h-[min(55dvh,28rem)] overscroll-contain py-1"
+          className="max-h-[min(calc(55*var(--qcms-frame-dvh,1dvh)),28rem)] overscroll-contain py-1"
         />
       </nav>
     </details>
@@ -413,6 +423,7 @@ export function PreviewPortalChrome({
   brand,
   mode,
   progress,
+  position,
   steps,
   nav,
   onJump,
@@ -422,6 +433,8 @@ export function PreviewPortalChrome({
   readonly mode: PreviewProgressMode;
   /** `undefined` while no step is shown. */
   readonly progress: string | undefined;
+  /** `undefined` while no step is shown. */
+  readonly position?: PreviewPosition | undefined;
   readonly steps: readonly PreviewRailStep[];
   /** `undefined` while no step is shown, which is when the form has no actions either. */
   readonly nav: PreviewStepNav | undefined;
@@ -468,7 +481,7 @@ export function PreviewPortalChrome({
             <RailFold key={progress} steps={steps} navigation={navigation} summary={progress} />
           )}
           <div className="flex flex-1">
-            <SideRail steps={steps} navigation={navigation} />
+            <SideRail steps={steps} navigation={navigation} position={position} />
             <div className="min-w-0 flex-1 px-4 py-6 qcms-cq-sm-py-10">
               <StepCard nav={nav}>{children}</StepCard>
             </div>

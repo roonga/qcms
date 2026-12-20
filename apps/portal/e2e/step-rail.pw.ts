@@ -395,6 +395,7 @@ test.describe("side rail on a long form", () => {
     await expectNoAxeViolations(page, "long rail, expanded");
 
     await continueStep(page);
+    await expectLayout(page, "shown");
     await page.getByRole("button", { name: "Hide steps" }).click();
     await expect(root).toHaveAttribute("data-rail", "hidden");
     await expect(list).toBeHidden();
@@ -403,7 +404,7 @@ test.describe("side rail on a long form", () => {
     await expect(expand).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("rail-compact")).toContainText(`2/${String(LONG_STEPS)}`);
     await expect(rail(page).getByRole("link")).toHaveCount(0);
-    await expectCardCentred(page);
+    await expectLayout(page, "hidden");
     await expectNoAxeViolations(page, "long rail, collapsed");
 
     const cookie = (await context.cookies()).find((entry) => entry.name === "qcms-rail");
@@ -418,7 +419,7 @@ test.describe("side rail on a long form", () => {
     await expect(root).toHaveAttribute("data-rail", "shown");
     await expect(list).toBeVisible();
     await expect(page.getByRole("button", { name: "Hide steps" })).toBeFocused();
-    await expectCardCentred(page);
+    await expectLayout(page, "shown");
     await page.reload();
     await expect(list).toBeVisible();
   });
@@ -537,18 +538,38 @@ async function expectTargets(page: Page, fold: Locator, list: Locator): Promise<
   ).toBeLessThanOrEqual(0);
 }
 
-/** Centred in the space the rail leaves, whichever width the rail has. */
-async function expectCardCentred(page: Page): Promise<void> {
+/**
+ * The rail's column takes its own width, the main column takes the rest, and the step and the
+ * header row are centred in it.
+ */
+async function expectLayout(page: Page, rail: "shown" | "hidden"): Promise<void> {
+  const width = page.viewportSize()?.width ?? 0;
+  const column = rail === "shown" ? Math.min(18 * 16, width * 0.32) : 4 * 16;
   await expect
     .poll(async () => {
-      const [main, card] = await Promise.all([
+      const [side, main, card, row] = await Promise.all([
+        page.getByTestId("step-rail-column").boundingBox(),
         page.locator("#portal-main").boundingBox(),
         page.getByTestId("step-card").boundingBox(),
+        page.locator("header > div").boundingBox(),
       ]);
-      if (main === null || card === null) return Number.POSITIVE_INFINITY;
-      return Math.abs(main.x + main.width / 2 - (card.x + card.width / 2));
+      if (side === null || main === null || card === null || row === null) return "unmeasured";
+      const centre = card.x + card.width / 2;
+      return {
+        column: Math.round(side.width),
+        mainStart: Math.round(main.x),
+        mainWidth: Math.round(main.width),
+        cardInMain: Math.abs(main.x + main.width / 2 - centre) <= 1,
+        rowOverCard: Math.abs(row.x + row.width / 2 - centre) <= 1,
+      };
     })
-    .toBeLessThanOrEqual(1);
+    .toEqual({
+      column: Math.round(column),
+      mainStart: Math.round(column),
+      mainWidth: Math.round(width - column),
+      cardInMain: true,
+      rowOverCard: true,
+    });
 }
 
 function railPost(page: Page): Promise<unknown> {

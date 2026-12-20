@@ -353,7 +353,10 @@ export function SideRail({
   useCurrentInView(list, current);
   const position = progress ?? { current: current + 1, total: steps.length };
   return (
-    <div className="hidden flex-none border-e border-(--color-border) bg-(--color-surface) motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-out lg:block lg:w-(--qcms-rail-w) lg:[contain:size] lg:rail-hidden:w-(--qcms-rail-strip-w)">
+    <div
+      data-testid="step-rail-column"
+      className="hidden w-(--qcms-rail-w) flex-none border-e border-(--color-border) bg-(--color-surface) [contain:size] motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-out lg:block rail-hidden:w-(--qcms-rail-strip-w)"
+    >
       <nav
         aria-label={t("rail.label")}
         data-testid="step-rail"
