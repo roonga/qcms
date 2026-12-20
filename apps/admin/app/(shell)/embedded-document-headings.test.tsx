@@ -86,13 +86,11 @@ describe("the version view names a relative date bound as written (issue #1516)"
   };
   const markup = renderToStaticMarkup(
     <VersionView
-      snapshot={
-        {
-          ...SNAPSHOT,
-          a2uiSpecVersion: "1.0.0-preview.7",
-          documents: [DATE_STEP],
-        } as unknown as FormVersionSnapshot
-      }
+      snapshot={{
+        ...SNAPSHOT,
+        a2uiSpecVersion: "1.0.0-preview.7",
+        documents: [DATE_STEP],
+      }}
       defaultTheme="slate"
     />,
   );
