@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 import { AppUpdate } from "@/components/app-update";
+import { CspNonceMeta } from "@/components/csp-nonce-meta";
 import { HydrationMarker } from "@/components/hydration-marker";
 import { LocaleProvider } from "@/components/locale-context";
 import { MODE_COOKIE, appearanceClassName, parseAppearance } from "@/lib/appearance";
@@ -51,9 +52,7 @@ export default async function AdminRootLayout({ children }: { readonly children:
       {...{ [SIDEBAR_ATTRIBUTE]: sidebar }}
     >
       <head>
-        {/* React Aria and the condition JSON editor nonce their run-time `<style>` from this tag's `nonce`
-            property. */}
-        <meta property="csp-nonce" nonce={nonce} />
+        <CspNonceMeta nonce={nonce} />
         <noscript>
           <style nonce={nonce}>{REQUIRES_JS_CSS}</style>
         </noscript>
