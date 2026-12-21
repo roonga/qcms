@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_PORT, PORTAL_PORT } from "./harness-config.js";
 import {
@@ -15,6 +15,7 @@ import {
   isNextDevtoolsStyle,
   styleRefusalFault,
   styleViolationFault,
+  withoutDevtoolsHost,
 } from "./gates.js";
 import type { CspViolation, ExpectedRequestFailure } from "./gates.js";
 
@@ -561,5 +562,50 @@ describe("the style CSP guard (issue 1575)", () => {
 
   it("collapses repeats into one line with a count", () => {
     expect(countDistinct(["a", "b", "a", "a"])).toEqual(["a (x3)", "b"]);
+  });
+});
+
+describe("an axe scan runs without Next's dev tools host", () => {
+  const page = { evaluate: (fn: () => unknown) => Promise.resolve(fn()) } as unknown as Parameters<
+    typeof withoutDevtoolsHost
+  >[0];
+  let body: unknown[];
+  let host: { remove: () => void } | null;
+
+  beforeEach(() => {
+    body = [];
+    host = { remove: () => body.splice(body.indexOf(host), 1) };
+    body.push(host);
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("document", {
+      querySelector: () => (body.includes(host) ? host : null),
+      body: { append: (node: unknown) => body.push(node) },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("takes the host out for the scan and puts it back after", async () => {
+    const during = await withoutDevtoolsHost(page, () => Promise.resolve(body.includes(host)));
+    expect(during).toBe(false);
+    expect(body).toEqual([host]);
+  });
+
+  it("puts the host back when the scan throws", async () => {
+    await expect(
+      withoutDevtoolsHost(page, () => Promise.reject(new Error("axe failed"))),
+    ).rejects.toThrow("axe failed");
+    expect(body).toEqual([host]);
+  });
+
+  it("leaves a page without the host as it was", async () => {
+    host = null;
+    body = [];
+    await expect(withoutDevtoolsHost(page, () => Promise.resolve("scanned"))).resolves.toBe(
+      "scanned",
+    );
+    expect(body).toEqual([]);
   });
 });

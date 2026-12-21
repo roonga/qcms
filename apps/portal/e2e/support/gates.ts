@@ -387,12 +387,13 @@ function nonceStyleTags(page: Page): void {
 /**
  * axe-core copies every shadow root's styles into detached `<style>` elements, whatever a scan includes or
  * excludes, and the guard reports each copy. Next's dev tools host is taken out of the page for the scan,
- * so axe never reads that shadow root (SEC-9). The host exists only under `next dev`.
+ * so axe never reads that shadow root (SEC-9). The host exists only under `next dev`. It is put back even
+ * when the scan throws.
  */
-const analyze = Object.getOwnPropertyDescriptor(AxeBuilder.prototype, "analyze")
-  ?.value as AxeBuilder["analyze"];
-AxeBuilder.prototype.analyze = async function analyzeWithoutDevtools(this: AxeBuilder) {
-  const page = (this as unknown as { page: Page }).page;
+export async function withoutDevtoolsHost<T>(
+  page: Pick<Page, "evaluate">,
+  scan: () => Promise<T>,
+): Promise<T> {
   const detached = await page.evaluate(() => {
     const host = document.querySelector("nextjs-portal");
     if (host === null) return false;
@@ -401,7 +402,7 @@ AxeBuilder.prototype.analyze = async function analyzeWithoutDevtools(this: AxeBu
     return true;
   });
   try {
-    return await analyze.call(this);
+    return await scan();
   } finally {
     if (detached) {
       await page.evaluate(() => {
@@ -411,6 +412,13 @@ AxeBuilder.prototype.analyze = async function analyzeWithoutDevtools(this: AxeBu
       });
     }
   }
+}
+
+const analyze = Object.getOwnPropertyDescriptor(AxeBuilder.prototype, "analyze")
+  ?.value as AxeBuilder["analyze"];
+AxeBuilder.prototype.analyze = function analyzeWithoutDevtools(this: AxeBuilder) {
+  const page = (this as unknown as { page: Page }).page;
+  return withoutDevtoolsHost(page, () => analyze.call(this));
 };
 
 type ContextOptions = Parameters<Browser["newContext"]>[0];
