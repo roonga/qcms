@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "../../portal/e2e/support/gates.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
@@ -408,11 +408,16 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         );
         expect(await page.content()).not.toContain(secret);
 
+        // Rows an earlier run of this test left on the form are not this run's deliveries.
         const deliveries = page.getByTestId("qcms-deliveries-table");
-        const rows = deliveries.locator("tbody tr[data-delivery-id]");
-        const dead = deliveries.locator('[data-status="deadLettered"]');
-        const rowsBefore = await rows.count();
-        const deadBefore = await dead.count();
+        const earlier = await deliveries
+          .locator("tbody tr[data-delivery-id]")
+          .evaluateAll((found) => found.map((row) => row.getAttribute("data-delivery-id") ?? ""));
+        const notEarlier = earlier.map((id) => `:not([data-delivery-id="${id}"])`).join("");
+        const rows = deliveries.locator(`tbody tr[data-delivery-id]${notEarlier}`);
+        const withStatus = (status: string): Locator =>
+          deliveries.locator(`tbody tr[data-delivery-id][data-status="${status}"]${notEarlier}`);
+        const dead = withStatus("deadLettered");
 
         // Drain all queued events: submissions made before endpoint creation fan out too, so counts are not fixed.
         const stuck = await submitResponse(SLUG, [[ACCIDENT, false]]);
@@ -421,11 +426,8 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
         await openWebhooks(page, FORM_ID);
         const deadCount = await dead.count();
-        expect(
-          deadCount - deadBefore,
-          "the broken target dead-lettered every delivery",
-        ).toBeGreaterThan(0);
-        await expect(rows).toHaveCount(rowsBefore + deadCount - deadBefore);
+        expect(deadCount, "the broken target dead-lettered every delivery").toBeGreaterThan(0);
+        await expect(rows).toHaveCount(deadCount);
 
         expect(
           await danglingAriaControls(page),
@@ -554,9 +556,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         expect(consumer.received[0]?.headers["x-qcms-signature"]).toMatch(/^v1=[0-9a-f]{64}$/);
 
         await openWebhooks(page, FORM_ID);
-        const deliveredRow = page
-          .getByTestId("qcms-deliveries-table")
-          .locator('[data-status="delivered"]');
+        const deliveredRow = withStatus("delivered");
         await expect(deliveredRow).toHaveCount(1);
         // Select the delivered row by status: creation order need not put the redelivered row first.
         await expect(deliveredRow.getByTestId("qcms-delivery-attempts")).toHaveText("0");
@@ -591,9 +591,9 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
         await openWebhooks(page, FORM_ID);
         const table = page.getByTestId("qcms-deliveries-table");
-        await expect(table.locator('[data-status="delivered"]')).toHaveCount(queueAfterErasure);
+        await expect(withStatus("delivered")).toHaveCount(queueAfterErasure);
         await expect(
-          table.locator('[data-status="cancelled"]'),
+          withStatus("cancelled"),
           "the erased session's delivery is shown as cancelled, not dropped",
         ).toHaveCount(cancelledCount);
         await expect(
