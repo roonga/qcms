@@ -1,8 +1,10 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import {
   addStep,
   createForm,
@@ -17,8 +19,6 @@ import {
 import { confirmLifecycle, createDraft } from "./support/questions.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("savemodel");
 
@@ -35,20 +35,28 @@ function questionIdFor(slug: string): string {
 // Pin a non-UTC zone without daylight saving: saved-at labels use the operator's clock after hydration.
 test.use({ timezoneId: "Asia/Kolkata", locale: "en-US" });
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
 });
 
+let pinnedPublished = false;
+
+// Every test reads the published question, so whichever runs first in its worker publishes it.
+async function ensurePinnedQuestion(page: Page): Promise<void> {
+  if (pinnedPublished) return;
+  await createDraft(page, PINNED_SLUG, "longText");
+  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
+  pinnedPublished = true;
+}
+
 test("the builder states one save model, in ambient chrome outside the validation panel", async ({
   page,
 }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-
-  await createDraft(page, PINNED_SLUG, "longText");
-  await confirmLifecycle(page, /^Publish version 1$/, "Publish");
+  await admin.signIn(page);
+  await ensurePinnedQuestion(page);
 
   await createForm(page, `e2e-save-model-${RUN}`, "Save model");
   await addStep(page, "Only step");
@@ -96,7 +104,8 @@ test("the builder states one save model, in ambient chrome outside the validatio
 
 test("the rules route states the same one model, and no second one beside it", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensurePinnedQuestion(page);
 
   const slug = `e2e-save-model-rules-${RUN}`;
   const formId = await createForm(page, slug, "Rules save model");
@@ -142,7 +151,8 @@ test("the question editor states its manual model, visibly, with no ambient stri
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensurePinnedQuestion(page);
 
   await page.goto("/questions/new");
   const note = page.getByTestId("qcms-manual-save-note");

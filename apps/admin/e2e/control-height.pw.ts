@@ -3,10 +3,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("controlheight1492");
 
@@ -18,7 +16,7 @@ const FORM_ID = "frm_auto_quote";
 
 const WORKSPACE_ID = "org_default_workspace";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 /** Screens whose controls are the chrome's own, with no respondent rendering and no wrapping label. */
 function screens(): readonly string[] {
@@ -115,7 +113,7 @@ test.beforeAll(async () => {
 
 test("1492 draws every single-line control at the admin control height", async ({ page }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
 
   for (const path of screens()) {
@@ -126,7 +124,7 @@ test("1492 draws every single-line control at the admin control height", async (
 
 test("1492 lines a filter row's controls up on one top and one bottom", async ({ page }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   // Wide enough that every row here is one line; a narrower one wraps, and each line keeps its own.
   await page.setViewportSize({ width: ROOMY, height: 900 });
 

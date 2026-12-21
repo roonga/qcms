@@ -19,15 +19,13 @@ import {
   openPanel,
   propose,
 } from "./support/agent-card.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { t } from "../lib/i18n/en.js";
 
 // Use an existing second account: the two-person rule can refuse a responses self-grant.
 // The fake may fall back to the first visible member when facts reach their row limit.
 // Turning the switch off is held for a second administrator, so the reset clears that hold too.
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("agentcards083workspace");
 
@@ -42,7 +40,7 @@ const ALONE = `${RUN}a`;
 const PLANNED = `${RUN}p`;
 const CANCELLED = `${RUN}c`;
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -121,7 +119,7 @@ test("confirms all six kinds one card at a time, each read back by its own panel
   page,
 }) => {
   test.setTimeout(900_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await openWorkspace(page);
 
   const before = await auditTally();
@@ -166,7 +164,7 @@ test("confirms all six kinds one card at a time, each read back by its own panel
 
 test("creates no group when the card is cancelled", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openWorkspace(page);
 
   const before = await auditTally();
@@ -178,74 +176,80 @@ test("creates no group when the card is cancelled", async ({ page }) => {
   await expect(groups(page)).not.toContainText(CANCELLED);
 });
 
-test("confirms a group's whole life inside one plan, each step naming what the first made", async ({
-  page,
-}) => {
-  test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await openWorkspace(page);
+test.describe("one plan, then its audit", () => {
+  test.describe.configure({ mode: "serial" });
 
-  const before = await auditTally();
-  await propose(page, "plan-workspace", `set a group up and take it down ${naming(PLANNED)}`);
-  await expectWaitingStepStates(page, "Proposed");
+  test("confirms a group's whole life inside one plan, each step naming what the first made", async ({
+    page,
+  }) => {
+    test.setTimeout(600_000);
+    await admin.signIn(page);
+    await openWorkspace(page);
 
-  // The group does not exist yet, so the later steps read it by the name step 1 gives it.
-  const planned = page.locator(".qcms-acard");
-  await expect(planned).toContainText(`Remove the access group Response viewers ${PLANNED}`);
-  await expect(planned).not.toContainText("the access group this access group");
+    const before = await auditTally();
+    await propose(page, "plan-workspace", `set a group up and take it down ${naming(PLANNED)}`);
+    await expectWaitingStepStates(page, "Proposed");
 
-  await confirm(page, /^Done\. All 4 steps ran/u);
-  await expectStepChips(page, ["Done", "Done", "Done", "Done"]);
-  await expectAxeClean(page, "done plan");
-  await expect(groupRow(page, PLANNED)).toHaveCount(0, { timeout: 30_000 });
+    // The group does not exist yet, so the later steps read it by the name step 1 gives it.
+    const planned = page.locator(".qcms-acard");
+    await expect(planned).toContainText(`Remove the access group Response viewers ${PLANNED}`);
+    await expect(planned).not.toContainText("the access group this access group");
 
-  expect(auditDelta(before, await auditTally())).toEqual({
-    "access.groupCreate": 1,
-    "access.grant": 1,
-    "access.revoke": 1,
-    "access.groupRemove": 1,
+    await confirm(page, /^Done\. All 4 steps ran/u);
+    await expectStepChips(page, ["Done", "Done", "Done", "Done"]);
+    await expectAxeClean(page, "done plan");
+    await expect(groupRow(page, PLANNED)).toHaveCount(0, { timeout: 30_000 });
+
+    expect(auditDelta(before, await auditTally())).toEqual({
+      "access.groupCreate": 1,
+      "access.grant": 1,
+      "access.revoke": 1,
+      "access.groupRemove": 1,
+    });
   });
-});
 
-test("Assistant actions reads that plan back in words, grouped and in order", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.goto(`/workspaces/${WORKSPACE_ID}/assistant-actions`);
+  test("Assistant actions reads that plan back in words, grouped and in order", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await page.goto(`/workspaces/${WORKSPACE_ID}/assistant-actions`);
 
-  await expect(
-    page.getByText("confirmed by a person and then succeeded", { exact: false }),
-  ).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Step" })).toHaveCount(0);
+    await expect(
+      page.getByText("confirmed by a person and then succeeded", { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Step" })).toHaveCount(0);
 
-  const table = page.getByRole("table", { name: /assistant/iu });
-  // The four steps ran as one plan, so one row group holds them under one heading. Every
-  // assertion below reads that group, not whichever of the workspace's rows share the page.
-  const plan = table.locator("tbody").filter({
-    hasText: `Plan of 4 steps, confirmed by ${EMAIL}`,
+    const table = page.getByRole("table", { name: /assistant/iu });
+    // The four steps ran as one plan, so one row group holds them under one heading. Every
+    // assertion below reads that group, not whichever of the workspace's rows share the page.
+    const plan = table.locator("tbody").filter({
+      hasText: `Plan of 4 steps, confirmed by ${EMAIL}`,
+    });
+    await expect(plan).toHaveCount(1);
+    await expect(plan.getByTestId("qcms-agent-audit-plan")).toHaveCount(1);
+
+    for (const act of [
+      "Created an access group",
+      "Granted an access group",
+      "Revoked an access group",
+      "Removed an access group",
+    ]) {
+      await expect(plan.getByRole("row").filter({ hasText: act })).toHaveCount(1);
+    }
+    await expect(plan).toContainText("Access groups");
+    // A group this workspace no longer holds still reads as the group it was.
+    await expect(plan).toContainText("Access group:");
+    await expect(plan).toContainText("Removed since");
+    await expect(table).not.toContainText(/\b(tm|frm|q)_[a-z0-9]/u);
+    await expect(table).not.toContainText("access.groupCreate");
+    await expect(table).not.toContainText("/workspaces/[workspaceId]/access-groups");
   });
-  await expect(plan).toHaveCount(1);
-  await expect(plan.getByTestId("qcms-agent-audit-plan")).toHaveCount(1);
-
-  for (const act of [
-    "Created an access group",
-    "Granted an access group",
-    "Revoked an access group",
-    "Removed an access group",
-  ]) {
-    await expect(plan.getByRole("row").filter({ hasText: act })).toHaveCount(1);
-  }
-  await expect(plan).toContainText("Access groups");
-  // A group this workspace no longer holds still reads as the group it was.
-  await expect(plan).toContainText("Access group:");
-  await expect(plan).toContainText("Removed since");
-  await expect(table).not.toContainText(/\b(tm|frm|q)_[a-z0-9]/u);
-  await expect(table).not.toContainText("access.groupCreate");
-  await expect(table).not.toContainText("/workspaces/[workspaceId]/access-groups");
 });
 
 test("confirms the second-approver switch on its own screen", async ({ page }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openWorkspace(page, "settings");
 
   await expect(twoPerson(page)).not.toBeChecked();
@@ -266,7 +270,7 @@ test("confirms the second-approver switch on its own screen", async ({ page }) =
 // that step rather than reporting a switch that has not moved.
 test("holds the card when turning the switch off waits for an Approver", async ({ page }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openWorkspace(page, "settings");
 
   const before = await auditTally();

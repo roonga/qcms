@@ -7,7 +7,7 @@ import { waitForHydration } from "./support/hydration.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
 import { pinProposalClock } from "./support/agent.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import {
   addStep,
   createForm,
@@ -45,11 +45,9 @@ const ASSIST_STORAGE = {
 
 test.use({ storageState: ASSIST_STORAGE });
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("assist");
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 // Mint ids per attempt: retries rerun setup in a persistent database, and ids cannot be reused.
 // Reusing a search tag would also include a previous attempt's questions.
@@ -71,12 +69,16 @@ function questionIdFor(slug: string): string {
   return `q_${slug.replaceAll("-", "_")}`;
 }
 
-test.beforeAll(async () => {
+function newRun(): void {
   attempt += 1;
   RUN = `${Date.now().toString(36)}x${String(attempt)}`;
   FIRST = `e2e-assist-${RUN}-a`;
   SECOND = `e2e-assist-${RUN}-b`;
   NEEDLE = `e2e-assist-${RUN}-`;
+}
+
+test.beforeAll(async () => {
+  newRun();
   await createTestAdmin(EMAIL);
 });
 
@@ -93,17 +95,9 @@ function composer(page: Page) {
   return page.getByTestId("qcms-assistant-composer");
 }
 
-async function send(page: Page, message: string): Promise<void> {
-  await fillStable(composer(page), message);
-  await page.getByTestId("qcms-assistant-send").locator("button").click();
-}
-
-test("proposes a form, accepts it into the draft, and publishes it (exit criterion 3)", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-
+async function buildForm(page: Page): Promise<void> {
+  // A retry can follow a test that already built this in its worker, so each build takes new names.
+  if (formId !== "") newRun();
   await publishQuestion(page, FIRST, "singleChoice");
   await publishQuestion(page, SECOND, "number");
 
@@ -112,96 +106,120 @@ test("proposes a form, accepts it into the draft, and publishes it (exit criteri
   await addStep(page, "Start");
   await pinQuestion(page, questionIdFor(FIRST), 1);
   await waitForSaved(page);
+}
 
-  const panel = page.getByTestId("qcms-assistant-panel");
-  await expect(panel).toBeVisible();
+async function signInWithForm(page: Page): Promise<void> {
+  await admin.signIn(page);
+  if (formId !== "") return;
+  test.info().setTimeout(test.info().timeout + 180_000);
+  await buildForm(page);
+}
 
-  await send(
+async function send(page: Page, message: string): Promise<void> {
+  await fillStable(composer(page), message);
+  await page.getByTestId("qcms-assistant-send").locator("button").click();
+}
+
+test.describe("the accepted proposal", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test("proposes a form, accepts it into the draft, and publishes it (exit criterion 3)", async ({
     page,
-    `a vehicle-insurance quote where an at-fault accident opens a follow-up #qcms-fake-search:${NEEDLE}`,
-  );
+  }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await buildForm(page);
 
-  const proposal = page.getByTestId("qcms-acard-draft");
-  await expect(proposal).toBeVisible({ timeout: 60_000 });
+    const panel = page.getByTestId("qcms-assistant-panel");
+    await expect(panel).toBeVisible();
 
-  const steps = page.getByTestId("qcms-assistant-steps").locator("li");
-  await expect(steps).toHaveCount(3, { timeout: 30_000 });
-  await expect(
-    page.getByTestId("qcms-assistant-steps").locator("li[data-state='done']"),
-  ).toHaveCount(3);
-  await expect(steps.first()).toContainText("Searching the question library");
+    await send(
+      page,
+      `a vehicle-insurance quote where an at-fault accident opens a follow-up #qcms-fake-search:${NEEDLE}`,
+    );
 
-  const diff = page.getByTestId("qcms-acard-diff");
+    const proposal = page.getByTestId("qcms-acard-draft");
+    await expect(proposal).toBeVisible({ timeout: 60_000 });
 
-  await expect(diff.locator("li").filter({ hasText: "Driving history" })).toBeVisible();
-  await expect(diff.locator("li").filter({ hasText: t("forms.assist.kind.rule") })).not.toHaveCount(
-    0,
-  );
-  await expect(
-    diff.locator(".qcms-tag").filter({ hasText: t("forms.assist.outline.added") }),
-  ).not.toHaveCount(0);
-  await expect(diff.locator("details, pre"), "the outline is read, not expanded").toHaveCount(0);
+    const steps = page.getByTestId("qcms-assistant-steps").locator("li");
+    await expect(steps).toHaveCount(3, { timeout: 30_000 });
+    await expect(
+      page.getByTestId("qcms-assistant-steps").locator("li[data-state='done']"),
+    ).toHaveCount(3);
+    await expect(steps.first()).toContainText("Searching the question library");
 
-  await expect(page.getByTestId("qcms-acard-issues")).toContainText("validation passes", {
-    ignoreCase: true,
+    const diff = page.getByTestId("qcms-acard-diff");
+
+    await expect(diff.locator("li").filter({ hasText: "Driving history" })).toBeVisible();
+    await expect(
+      diff.locator("li").filter({ hasText: t("forms.assist.kind.rule") }),
+    ).not.toHaveCount(0);
+    await expect(
+      diff.locator(".qcms-tag").filter({ hasText: t("forms.assist.outline.added") }),
+    ).not.toHaveCount(0);
+    await expect(diff.locator("details, pre"), "the outline is read, not expanded").toHaveCount(0);
+
+    await expect(page.getByTestId("qcms-acard-issues")).toContainText("validation passes", {
+      ignoreCase: true,
+    });
+
+    await expect(panel.getByRole("button", { name: /publish/iu })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: /erase|webhook|link/iu })).toHaveCount(0);
+
+    // Save helpers visit the form screen for its strip and return to the selected step.
+    // Compare saved-at instants: a Last saved sentence can describe an earlier edit.
+    const previousSave = await savedStamp(page);
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+
+    await waitForSaveAfter(page, previousSave);
+
+    await expect(page.getByTestId("qcms-builder-provenance")).toBeVisible();
   });
 
-  await expect(panel.getByRole("button", { name: /publish/iu })).toHaveCount(0);
-  await expect(panel.getByRole("button", { name: /erase|webhook|link/iu })).toHaveCount(0);
+  test("publishes the accepted draft through the unchanged human flow (exit criterion 3)", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await admin.signIn(page);
+    await page.goto(`/forms/${formId}`);
 
-  // Save helpers visit the form screen for its strip and return to the selected step.
-  // Compare saved-at instants: a Last saved sentence can describe an earlier edit.
-  const previousSave = await savedStamp(page);
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(page.getByTestId("qcms-builder-provenance")).toBeVisible({ timeout: 30_000 });
 
-  await waitForSaveAfter(page, previousSave);
+    await openPublishWizard(page, formId);
+    await chooseSource(page, "The shared draft");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    const destinations = page.getByTestId("qcms-publish-destinations");
+    await expect(destinations).toBeVisible();
+    await chooseDestination(destinations, "test");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByTestId("qcms-publish-review")).toBeVisible();
+    await expect(page.getByTestId("qcms-publish-provenance")).toBeVisible();
 
-  await expect(page.getByTestId("qcms-builder-provenance")).toBeVisible();
-});
-
-test("publishes the accepted draft through the unchanged human flow (exit criterion 3)", async ({
-  page,
-}) => {
-  test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.goto(`/forms/${formId}`);
-
-  await expect(page.getByTestId("qcms-builder-provenance")).toBeVisible({ timeout: 30_000 });
-
-  await openPublishWizard(page, formId);
-  await chooseSource(page, "The shared draft");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  const destinations = page.getByTestId("qcms-publish-destinations");
-  await expect(destinations).toBeVisible();
-  await chooseDestination(destinations, "test");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByTestId("qcms-publish-review")).toBeVisible();
-  await expect(page.getByTestId("qcms-publish-provenance")).toBeVisible();
-
-  await page.getByRole("button", { name: /^Publish to /u }).click();
-  await expect(page.getByTestId("qcms-publish-result")).toContainText("Version 1 is published.", {
-    timeout: 60_000,
+    await page.getByRole("button", { name: /^Publish to /u }).click();
+    await expect(page.getByTestId("qcms-publish-result")).toContainText("Version 1 is published.", {
+      timeout: 60_000,
+    });
   });
-});
 
-test("walks the proposed branch in the preview pane (exit criterion 3)", async ({ page }) => {
-  test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.goto(`/forms/${formId}/preview`);
+  test("walks the proposed branch in the preview pane (exit criterion 3)", async ({ page }) => {
+    test.setTimeout(180_000);
+    await admin.signIn(page);
+    await page.goto(`/forms/${formId}/preview`);
 
-  const preview = page.getByTestId("qcms-preview-surface");
-  await expect(preview.getByText(FIRST_LABEL)).toBeVisible({ timeout: 60_000 });
+    const preview = page.getByTestId("qcms-preview-surface");
+    await expect(preview.getByText(FIRST_LABEL)).toBeVisible({ timeout: 60_000 });
 
-  await expect(preview.getByText(SECOND_LABEL)).toHaveCount(0);
-  await preview.getByText(YES_LABEL, { exact: true }).click();
-  await expect(preview.getByText(SECOND_LABEL)).toBeVisible({ timeout: 30_000 });
+    await expect(preview.getByText(SECOND_LABEL)).toHaveCount(0);
+    await preview.getByText(YES_LABEL, { exact: true }).click();
+    await expect(preview.getByText(SECOND_LABEL)).toBeVisible({ timeout: 30_000 });
+  });
 });
 
 test("refuses a scripted rogue tool call and proposes nothing (exit criterion 4)", async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   await page.goto(`/forms/${formId}`);
 
   await expect(page.getByTestId("qcms-assistant-panel")).toBeVisible({ timeout: 30_000 });
@@ -231,7 +249,7 @@ test("header tooltips stay open across the gap and close on Escape from anywhere
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   await page.goto(`/forms/${formId}`);
   await expect(page.getByTestId("qcms-assistant-panel")).toBeVisible({ timeout: 30_000 });
 
@@ -285,7 +303,7 @@ test("streams prose and a running step before the first tool result (exit criter
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   await page.goto(`/forms/${formId}`);
   await expect(page.getByTestId("qcms-assistant-panel")).toBeVisible({ timeout: 30_000 });
 
@@ -326,7 +344,7 @@ test("streams prose and a running step before the first tool result (exit criter
 
 test("Stop ends a running turn with no error shown (exit criterion 5)", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   await page.goto(`/forms/${formId}`);
   await expect(page.getByTestId("qcms-assistant-panel")).toBeVisible({ timeout: 30_000 });
 
@@ -347,7 +365,7 @@ test("Stop ends a running turn with no error shown (exit criterion 5)", async ({
 
 test("Enter sends and Shift+Enter adds a line (exit criterion 5)", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   await page.goto(`/forms/${formId}`);
   await expect(page.getByTestId("qcms-assistant-panel")).toBeVisible({ timeout: 30_000 });
 
@@ -382,7 +400,7 @@ test("shows the thinking disclosure, collapsed and in plain text (081 exit crite
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   await page.goto(`/forms/${formId}`);
   await expect(page.getByTestId("qcms-assistant-panel")).toBeVisible({ timeout: 30_000 });
 
@@ -421,7 +439,7 @@ test("shows the thinking disclosure, collapsed and in plain text (081 exit crite
 test("runs no animation under reduced motion (exit criterion 8)", async ({ page }) => {
   test.setTimeout(180_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   await page.goto(`/forms/${formId}`);
   await expect(page.getByTestId("qcms-assistant-panel")).toBeVisible({ timeout: 30_000 });
 
@@ -473,7 +491,7 @@ test("accepting a proposal creates its new question as an unpublished library dr
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
 
   const newFormId = await createForm(page, `e2e-assist-new-q-${RUN}`, "Onboarding");
 

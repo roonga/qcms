@@ -2,7 +2,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { t } from "../lib/i18n/en.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import {
   boundControlName,
   boundDateGroup,
@@ -17,12 +17,10 @@ import {
 
 import type { Page } from "@playwright/test";
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("date-bounds");
 const RUN = Date.now().toString(36);
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 const EARLIEST = t("questions.constraint.earliest");
 const LATEST = t("questions.constraint.latest");
@@ -41,7 +39,7 @@ function resolvedLine(page: Page) {
 
 test("the three modes are reachable and only a bound from today resolves", async ({ page }) => {
   test.setTimeout(180_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("modes"), "date");
   await openPanel(page, "constraints");
@@ -69,7 +67,7 @@ test("the three modes are reachable and only a bound from today resolves", async
 
 test("a saved draft keeps the mode and the digest names the interval", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("saved"), "date");
   await openPanel(page, "constraints");
@@ -98,7 +96,7 @@ test("a saved draft keeps the mode and the digest names the interval", async ({ 
 
 test("an interval the wrong way round is held as an issue", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("order"), "date");
   await openPanel(page, "constraints");
@@ -140,7 +138,7 @@ test("an interval the wrong way round is held as an issue", async ({ page }) => 
 
 test("a fixed date is still fillable through the same panel", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("fixed"), "date");
   await openPanel(page, "constraints");
@@ -154,7 +152,7 @@ test("a fixed date is still fillable through the same panel", async ({ page }) =
 
 test("the panel holds together either side of the compact breakpoint", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await createDraft(page, slugFor("widths"), "date");
   await openPanel(page, "constraints");

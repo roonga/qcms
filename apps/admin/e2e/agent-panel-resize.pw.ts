@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { createForm } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import {
@@ -13,8 +13,6 @@ import {
   PANEL_CONTENT_MIN_WIDTH,
   PANEL_MAX_WIDTH,
 } from "../lib/agent/panel.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("panelresize");
 
@@ -29,7 +27,7 @@ const WIDE_SIZES = [1025, 1280, 1547, 1920];
 /** Below the breakpoint the dock is a sheet and the builder is two tabs, so no edge is drawn. */
 const NARROW = 800;
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 let formId = "";
 
 async function axeClean(page: Page, where: string): Promise<void> {
@@ -66,7 +64,7 @@ test.beforeAll(async () => {
 
 test("keeps the dock inside the content column at every supported width", async ({ page }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.context().addCookies([
     {
       name: PANEL_COOKIE,
@@ -124,7 +122,7 @@ test("keeps the builder's preview above its own minimum at every supported width
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   formId = await createForm(page, SLUG, TITLE);
 

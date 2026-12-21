@@ -16,8 +16,6 @@ import { suspendHold } from "./support/membership.js";
 
 const PROD_SHOWN = environmentLabel("prod");
 
-test.describe.configure({ mode: "serial" });
-
 const VIEWER = uniqueAdminEmail("states103viewer");
 const LANDING = /\/(questions|forms|me\/access)/u;
 const FORM_ID = "frm_auto_quote";
@@ -128,6 +126,9 @@ test("a workspace holding only a suspended place says so on My access", async ({
 });
 
 test.describe("a held draft publish to prod", () => {
+  // The last test rejects the request the others read as pending.
+  test.describe.configure({ mode: "serial" });
+
   let fixture: HeldPublishFixture;
 
   test.beforeAll(async ({ browser }) => {

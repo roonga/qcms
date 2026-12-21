@@ -4,12 +4,10 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, fillStable, openMenu, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, fillStable, openMenu, workerAdmin } from "./support/flow.js";
 import { createForm } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { t } from "../lib/i18n/en.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("builder113");
 const VIEWER = uniqueAdminEmail("builder113viewer");
@@ -22,7 +20,7 @@ const ENTRY = "Edit with the agent builder";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 let formId = "";
 
 async function axeClean(page: Page, where: string): Promise<void> {
@@ -119,6 +117,11 @@ function exit(page: Page) {
   return page.getByRole("link", { name: t("forms.mode.hand") });
 }
 
+async function signInWithForm(page: Page): Promise<void> {
+  await admin.signIn(page);
+  if (formId === "") formId = await createForm(page, SLUG, TITLE);
+}
+
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
   await createTestAdmin(VIEWER, { grants: ["forms.viewer"], owner: false });
@@ -126,7 +129,7 @@ test.beforeAll(async () => {
 
 test("enters from the New form screen, and Editor returns to it", async ({ page }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.goto("/forms/new");
@@ -149,9 +152,9 @@ test("enters from the New form screen, and Editor returns to it", async ({ page 
 
 test("enters from a form's menu, and Editor opens Form details", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  formId = await createForm(page, SLUG, TITLE);
+  if (formId === "") formId = await createForm(page, SLUG, TITLE);
 
   await page.goto(`/forms?q=${SLUG}`);
   await waitForHydration(page);
@@ -258,7 +261,7 @@ test("enters from a form's menu, and Editor opens Form details", async ({ page }
 
 test("switches both ways from Form details, Rules, Preview and Versions", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   for (const screen of ["", "/rules", "/preview", "/versions"]) {
@@ -286,7 +289,7 @@ test("switches both ways from Form details, Rules, Preview and Versions", async 
 
 test("keeps Editor on screen at a phone width, however long the form's name", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   const longId = await createForm(page, LONG_SLUG, LONG_TITLE);
 
@@ -322,7 +325,7 @@ test("keeps Editor on screen at a phone width, however long the form's name", as
 
 test("puts the assistant pane and the preview on two tabs below 64rem", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   await page.setViewportSize({ width: 800, height: 900 });
   await page.goto(`/forms/${formId}/build`);
   await waitForHydration(page);
@@ -343,7 +346,7 @@ test("puts the assistant pane and the preview on two tabs below 64rem", async ({
 
 test("keeps the assistant composer at the bottom of the pane, empty and full", async ({ page }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
 
   for (const width of [1280, 800]) {
     await page.setViewportSize({ width, height: 900 });
@@ -400,7 +403,7 @@ test("fits every width with the appearance editor open and closed, and never scr
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
 
   for (const width of [375, 639, 641, 1023, 1025, 1280, 1440, 2000]) {
     await page.setViewportSize({ width, height: 900 });
@@ -419,7 +422,7 @@ test("fits every width with the appearance editor open and closed, and never scr
 
 test("hands the publish wizard back to the builder, and nowhere else", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForm(page);
   const build = `/forms/${formId}/build`;
 
   await page.goto(`/forms/${formId}/publish?returnTo=${encodeURIComponent(build)}`);
@@ -431,6 +434,14 @@ test("hands the publish wizard back to the builder, and nowhere else", async ({ 
 
 test("answers 404 on both build routes to a View forms holder", async ({ browser }) => {
   test.setTimeout(300_000);
+  if (formId === "") {
+    const ownContext = await browser.newContext();
+    try {
+      await signInWithForm(await ownContext.newPage());
+    } finally {
+      await ownContext.close();
+    }
+  }
   const context = await browser.newContext();
   const page = await context.newPage();
   try {

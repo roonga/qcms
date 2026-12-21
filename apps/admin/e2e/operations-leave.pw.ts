@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 
 /**
@@ -12,13 +12,11 @@ import { waitForHydration } from "./support/hydration.js";
  * to where they came from.
  */
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("opsleave");
 const FORM_ID = "frm_auto_quote";
 const OUTSIDE = "qcms-e2e-outside-link";
 
-let secret = "";
+const admin = workerAdmin(EMAIL);
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL, { siteAdministrator: true });
@@ -47,7 +45,7 @@ const leaveDialog = (page: Page) => page.getByRole("alertdialog", { name: "Leave
 test("a link out of Operations asks first, and Stay keeps the operator in Operations", async ({
   page,
 }) => {
-  secret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.goto("/operations");
   await waitForHydration(page);
   await plantOutsideLink(page, `/forms/${FORM_ID}`);
@@ -74,7 +72,7 @@ test("a link out of Operations asks first, and Stay keeps the operator in Operat
 });
 
 test("Leave goes, and browser back returns to Operations without asking", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, secret);
+  await admin.signIn(page);
   await page.goto("/operations");
   await waitForHydration(page);
   await plantOutsideLink(page, `/forms/${FORM_ID}`);
@@ -94,7 +92,7 @@ test("Leave goes, and browser back returns to Operations without asking", async 
 test("moving inside Operations, its global queues and the avatar menu asks nothing", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, secret);
+  await admin.signIn(page);
   await page.goto("/operations");
   await waitForHydration(page);
 
@@ -129,7 +127,7 @@ test("moving inside Operations, its global queues and the avatar menu asks nothi
 test("Exit Operations returns to where the operator came from, without the warning", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, secret);
+  await admin.signIn(page);
   await page.goto(`/forms/${FORM_ID}/versions`);
   await waitForHydration(page);
   // Where the editor settled, which is the address Exit should come back to.
@@ -155,7 +153,7 @@ test("Exit Operations returns to where the operator came from, without the warni
 test("Exit Operations falls back to the authoring landing when nothing says where", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, secret);
+  await admin.signIn(page);
   // A tab of its own: where the first tab came from is not this one's.
   const fresh = await page.context().newPage();
   try {

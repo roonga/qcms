@@ -3,18 +3,16 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import { createForm, field as formField, openFormDetails } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { createDraft, draftLabel, field } from "./support/questions.js";
 import { t } from "../lib/i18n/en.js";
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("unsaved");
 const RUN = Date.now().toString(36);
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -41,7 +39,7 @@ async function saveQuestion(page: Page): Promise<void> {
 
 test("1405 heads the question page with its label, the id beside it", async ({ page }) => {
   test.setTimeout(180_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   const slug = `e2e-heading-${RUN}`;
   const questionId = `q_${slug.replaceAll("-", "_")}`;
   await createDraft(page, slug, "shortText");
@@ -69,7 +67,7 @@ test("1087 A16 asks before a link leaves an edited question, and not once it is 
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   const slug = `e2e-unsaved-${RUN}`;
   await createDraft(page, slug, "shortText");
@@ -107,7 +105,7 @@ test("1087 A16 asks before a link leaves an edited question, and not once it is 
 
 test("1087 A16 asks before a link leaves a builder edit no save can store", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   const formId = await createForm(page, `e2e-unsaved-${RUN}`, "Unsaved guard");
 

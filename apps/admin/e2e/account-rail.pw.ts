@@ -6,9 +6,7 @@ import { t } from "../lib/i18n/en.js";
 import { SETTINGS_SECTIONS } from "../lib/settings-sections.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
-
-test.describe.configure({ mode: "serial" });
+import { workerAdmin } from "./support/flow.js";
 
 const EMAIL = uniqueAdminEmail("accountrail1479");
 
@@ -16,7 +14,7 @@ const SIDEBAR = 1024;
 
 const PROSE_CAP = 640;
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 function railRow(page: Page, name: string): Locator {
   return page.getByTestId("qcms-account-rail").getByRole("link", { name, exact: true });
@@ -30,7 +28,7 @@ test("1479 puts the Account rail beside the column at --bp-sidebar, and above it
   page,
 }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
 
   await page.setViewportSize({ width: SIDEBAR, height: 900 });
   await page.goto("/settings");
@@ -69,7 +67,7 @@ test("1479 holds the same two rows on My account and My access, marking the scre
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   for (const [path, current] of [
@@ -93,7 +91,7 @@ test("1479 shows every My account section on the page, each under its own headin
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/settings");
 
@@ -115,7 +113,7 @@ test("1479 shows every My account section on the page, each under its own headin
 
 test("1479 names My access in a visible heading", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/me/access");
 
@@ -126,7 +124,7 @@ test("655 caps My account at 40rem and leaves it against the rail, not centred",
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/settings");
 
@@ -152,7 +150,7 @@ test("655 leaves every other screen without the Account rail, on a hard load and
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.goto("/questions");

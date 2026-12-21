@@ -2,10 +2,8 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { ADMIN_BASE_URL } from "./support/harness-config.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EVERYTHING = uniqueAdminEmail("shellall");
 
@@ -15,8 +13,8 @@ const WORKSPACES_ONLY = uniqueAdminEmail("shellws");
 
 const WORKSPACE_ID = "org_default_workspace";
 
-let everythingSecret = "";
-let workspacesSecret = "";
+const everything = workerAdmin(EVERYTHING);
+const workspacesOnly = workerAdmin(WORKSPACES_ONLY, /\/workspaces\/[^/]+\/members$/);
 
 test.beforeAll(async () => {
   await createTestAdmin(EVERYTHING);
@@ -25,7 +23,7 @@ test.beforeAll(async () => {
 });
 
 test("the application navigation offers the areas the caller holds", async ({ page }) => {
-  everythingSecret = await enrollNewAdmin(page, EVERYTHING);
+  await everything.signIn(page);
 
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav.getByRole("link", { name: "Questions" })).toBeVisible();
@@ -36,7 +34,7 @@ test("the application navigation offers the areas the caller holds", async ({ pa
 });
 
 test("the avatar menu carries My account and My access", async ({ page }) => {
-  await signInWithTotp(page, EVERYTHING, everythingSecret);
+  await everything.signIn(page);
 
   await page.getByTestId("account-menu").getByRole("button").click();
   await expect(page.getByRole("menuitem", { name: "My account" })).toBeVisible();
@@ -50,7 +48,7 @@ test("the avatar menu carries My account and My access", async ({ page }) => {
 test("entering Operations keeps the application navigation and fills its own slots", async ({
   page,
 }) => {
-  await signInWithTotp(page, EVERYTHING, everythingSecret);
+  await everything.signIn(page);
 
   await page
     .getByRole("navigation", { name: "Primary" })
@@ -69,7 +67,7 @@ test("entering Operations keeps the application navigation and fills its own slo
 });
 
 test("Exit leaves Operations for an area the caller holds", async ({ page }) => {
-  await signInWithTotp(page, EVERYTHING, everythingSecret);
+  await everything.signIn(page);
   await page.goto("/operations");
 
   await page.getByTestId("qcms-mode-exit").click();
@@ -80,7 +78,7 @@ test("Exit leaves Operations for an area the caller holds", async ({ page }) => 
 });
 
 test("account settings opened inside Operations keep the mode", async ({ page }) => {
-  await signInWithTotp(page, EVERYTHING, everythingSecret);
+  await everything.signIn(page);
   await page.goto("/operations");
 
   await page.getByTestId("account-menu").getByRole("button").click();
@@ -94,7 +92,7 @@ test("account settings opened inside Operations keep the mode", async ({ page })
 test("Settings opened from normal mode after a focused visit shows no focused header", async ({
   page,
 }) => {
-  await signInWithTotp(page, EVERYTHING, everythingSecret);
+  await everything.signIn(page);
 
   await page.goto("/operations");
   await expect(page.getByTestId("qcms-mode-header")).toHaveAttribute("data-mode", "operations");
@@ -112,7 +110,7 @@ test("Settings opened from normal mode after a focused visit shows no focused he
 test("Workspaces is a section of the application: the navigation stays and there is no Exit", async ({
   page,
 }) => {
-  await signInWithTotp(page, EVERYTHING, everythingSecret);
+  await everything.signIn(page);
 
   const nav = page.getByRole("navigation", { name: "Primary" });
   await nav.getByRole("link", { name: "Workspace", exact: true }).click();
@@ -146,7 +144,7 @@ test("an Operations-only caller lands in Operations and is offered no authoring 
 });
 
 test("a workspace-only caller lands in Workspaces with no Exit at all", async ({ page }) => {
-  workspacesSecret = await enrollNewAdmin(page, WORKSPACES_ONLY, /\/workspaces\/[^/]+\/members$/);
+  await workspacesOnly.signIn(page);
 
   await page.goto("/");
 
@@ -166,7 +164,7 @@ test("a workspace-only caller lands in Workspaces with no Exit at all", async ({
 test("a caller holding only the claim gets the queues, no form rows and no names", async ({
   page,
 }) => {
-  await signInWithTotp(page, WORKSPACES_ONLY, workspacesSecret, /\/workspaces\/[^/]+\/members$/);
+  await workspacesOnly.signIn(page);
 
   await page.goto("/operations");
 
@@ -182,7 +180,7 @@ test("a caller holding only the claim gets the queues, no form rows and no names
 });
 
 test("a rejected workspace bookmark still offers the way to a workspace", async ({ page }) => {
-  await signInWithTotp(page, WORKSPACES_ONLY, workspacesSecret, /\/workspaces\/[^/]+\/members$/);
+  await workspacesOnly.signIn(page);
 
   await page.goto("/workspaces/ws_not_a_workspace");
 
@@ -198,7 +196,7 @@ test("a rejected workspace bookmark still offers the way to a workspace", async 
 test("the root lands an authoring caller in authoring, whatever a mode remembered", async ({
   page,
 }) => {
-  await signInWithTotp(page, EVERYTHING, everythingSecret);
+  await everything.signIn(page);
 
   await page.goto(`/workspaces/${WORKSPACE_ID}/members`);
   await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
@@ -208,7 +206,7 @@ test("the root lands an authoring caller in authoring, whatever a mode remembere
 });
 
 test("the root restores the workspace a workspace-only caller was last on", async ({ page }) => {
-  await signInWithTotp(page, WORKSPACES_ONLY, workspacesSecret, /\/workspaces\/[^/]+\/members$/);
+  await workspacesOnly.signIn(page);
 
   await page.goto(`/workspaces/${WORKSPACE_ID}/audit`);
   await expect(page.getByRole("heading", { level: 1, name: "Audit" })).toBeVisible();
@@ -222,7 +220,7 @@ test("the root restores the workspace a workspace-only caller was last on", asyn
 test("the root falls back to a permitted workspace when the remembered one is not", async ({
   page,
 }) => {
-  await signInWithTotp(page, WORKSPACES_ONLY, workspacesSecret, /\/workspaces\/[^/]+\/members$/);
+  await workspacesOnly.signIn(page);
 
   await page
     .context()
@@ -233,7 +231,7 @@ test("the root falls back to a permitted workspace when the remembered one is no
 });
 
 test("the Operations landing is reached again by re-entering the mode", async ({ page }) => {
-  await signInWithTotp(page, EVERYTHING, everythingSecret);
+  await everything.signIn(page);
 
   await page.goto("/operations");
   await page.getByTestId("qcms-mode-exit").click();

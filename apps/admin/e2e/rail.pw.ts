@@ -4,24 +4,28 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { createRailFixture, RAIL_LONG_STEP_TITLE, RAIL_SHORT_STEP_TITLE } from "./support/rail.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("rail559");
 const RUN = Date.now().toString(36);
 
 const SIDEBAR = 1024;
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 let formId = "";
 
 // Every account has the Account area, so its rail is the frame this spec measures.
 function sectionPath(): string {
   return "/me/access";
+}
+
+async function railForm(page: Page): Promise<void> {
+  if (formId !== "") return;
+  test.info().setTimeout(test.info().timeout + 300_000);
+  formId = (await createRailFixture(page, RUN)).formId;
 }
 
 function formDetailsPath(): string {
@@ -63,9 +67,8 @@ test("559 turns the rail into a 240px column at --bp-sidebar, and not one pixel 
   page,
 }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  const fixture = await createRailFixture(page, RUN);
-  formId = fixture.formId;
+  await admin.signIn(page);
+  await railForm(page);
 
   await page.setViewportSize({ width: SIDEBAR, height: 900 });
   await page.goto(sectionPath());
@@ -96,7 +99,7 @@ test("559 collapses into a disclosure that works from the keyboard and says whic
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(sectionPath());
 
@@ -124,7 +127,7 @@ test("the rail opens by default at --bp-sidebar and stays shut one pixel below i
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   const disclosure = page.locator("details.qcms-rail__disclosure");
 
   await page.setViewportSize({ width: SIDEBAR, height: 900 });
@@ -142,7 +145,7 @@ test("the rail opens by default at --bp-sidebar and stays shut one pixel below i
 
 test("559 names the shut rail Menu and keeps it on one line at 390", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(sectionPath());
 
@@ -171,7 +174,8 @@ test("559 wraps a long step title inside the navigator rather than hiding its en
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await railForm(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(formDetailsPath());
 
@@ -199,7 +203,8 @@ test("559 badges the step whose pin the library deprecated, from the API's own v
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await railForm(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(formDetailsPath());
 
@@ -220,7 +225,7 @@ test("559 badges the step whose pin the library deprecated, from the API's own v
 
 test("559 lets a short screen's rail reach the bottom of the shell (N2)", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await page.setViewportSize({ width: 1280, height: 1600 });
   await page.goto(sectionPath());
@@ -272,7 +277,7 @@ test("559 lets a short screen's rail reach the bottom of the shell (N2)", async 
 
 test("1117 starts the content column where the rail's track ends", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/questions");
 
@@ -301,7 +306,8 @@ test("559 gives every rail row, a form's screens included, a real destination, w
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await railForm(page);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(sectionPath());
 
@@ -377,7 +383,7 @@ test("pins the rail to the viewport below the bar, at the height the token claim
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(sectionPath());
   await expect(page.getByTestId("qcms-account-rail")).toBeVisible();
@@ -395,7 +401,7 @@ test("pins the rail to the viewport below the bar, at the height the token claim
 
 test("gives neither the rail nor the page a scrollbar when both fit", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   // Use a tall viewport to distinguish auto overflow from an always-reserved scrollbar gutter.
   await page.setViewportSize({ width: 1280, height: 1600 });
   await page.goto(sectionPath());
@@ -409,7 +415,7 @@ test("gives neither the rail nor the page a scrollbar when both fit", async ({ p
 
 test("leaves the rail where it is while the screen beside it is scrolled", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   // Overflow both screen and rail to verify that scrolling either leaves the other fixed.
   await page.setViewportSize({ width: 1280, height: 400 });
   await page.goto(sectionPath());
