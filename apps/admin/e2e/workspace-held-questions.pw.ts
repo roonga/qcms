@@ -35,7 +35,6 @@ async function axeInEveryMode(page: Page, where: string): Promise<void> {
     }, classes as string[]);
     await settleTransitions(page);
     const results = await new AxeBuilder({ page })
-      .exclude("nextjs-portal")
       .options({ runOnly: { type: "tag", values: TAGS } })
       .analyze();
     expect(results.violations, `axe on ${where} in [${classes.join(" ")}]`).toEqual([]);

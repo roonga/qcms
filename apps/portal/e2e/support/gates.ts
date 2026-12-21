@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
 
+import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
 import type {
   Browser,
@@ -382,6 +383,35 @@ function nonceStyleTags(page: Page): void {
     return handle.asElement();
   };
 }
+
+/**
+ * axe-core copies every shadow root's styles into detached `<style>` elements, whatever a scan includes or
+ * excludes, and the guard reports each copy. Next's dev tools host is taken out of the page for the scan,
+ * so axe never reads that shadow root (SEC-9). The host exists only under `next dev`.
+ */
+const analyze = Object.getOwnPropertyDescriptor(AxeBuilder.prototype, "analyze")
+  ?.value as AxeBuilder["analyze"];
+AxeBuilder.prototype.analyze = async function analyzeWithoutDevtools(this: AxeBuilder) {
+  const page = (this as unknown as { page: Page }).page;
+  const detached = await page.evaluate(() => {
+    const host = document.querySelector("nextjs-portal");
+    if (host === null) return false;
+    (window as unknown as { __qcmsDevtools?: Element }).__qcmsDevtools = host;
+    host.remove();
+    return true;
+  });
+  try {
+    return await analyze.call(this);
+  } finally {
+    if (detached) {
+      await page.evaluate(() => {
+        const store = window as unknown as { __qcmsDevtools?: Element };
+        if (store.__qcmsDevtools !== undefined) document.body.append(store.__qcmsDevtools);
+        delete store.__qcmsDevtools;
+      });
+    }
+  }
+};
 
 type ContextOptions = Parameters<Browser["newContext"]>[0];
 

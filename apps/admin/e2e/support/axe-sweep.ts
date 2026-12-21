@@ -58,7 +58,6 @@ export async function expectNoViolations(page: Page, state: string): Promise<voi
       });
 
       const results = await new AxeBuilder({ page })
-        .exclude("nextjs-portal")
         .options({ runOnly: { type: "tag", values: TAGS }, rules: EXTRA_RULES })
         .analyze();
 

@@ -164,7 +164,6 @@ async function expectDrawnBoundary(target: Locator, label: string): Promise<void
 async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
   await settleTransitions(page);
   const results = await new AxeBuilder({ page })
-    .exclude("nextjs-portal")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.nodes.length})`).join(", ");

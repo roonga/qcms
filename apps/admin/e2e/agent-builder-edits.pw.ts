@@ -24,7 +24,6 @@ let totpSecret = "";
 
 async function axeClean(page: Page, where: string): Promise<void> {
   const results = await new AxeBuilder({ page })
-    .exclude("nextjs-portal")
     .options({ runOnly: { type: "tag", values: TAGS } })
     .analyze();
   expect(results.violations, `axe violations on ${where}`).toEqual([]);

@@ -29,7 +29,6 @@ const EXTRA_RULES = { "label-content-name-mismatch": { enabled: true } };
  */
 async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
   const results = await new AxeBuilder({ page })
-    .exclude("nextjs-portal")
     .options({ runOnly: { type: "tag", values: TAGS }, rules: EXTRA_RULES })
     .analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.nodes.length})`).join(", ");

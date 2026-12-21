@@ -124,7 +124,6 @@ async function openBuilder(page: Page): Promise<void> {
 async function axeClean(page: Page, where: string): Promise<void> {
   await page.waitForFunction(() => document.getAnimations().length === 0);
   const results = await new AxeBuilder({ page })
-    .exclude("nextjs-portal")
     .options({ runOnly: { type: "tag", values: TAGS } })
     .analyze();
   expect(results.violations, `axe violations on ${where}`).toEqual([]);
