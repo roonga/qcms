@@ -1899,12 +1899,39 @@
                 "confirmedAt": {
                   "type": "string",
                   "example": "2026-08-01T09:00:00.000Z"
+                },
+                "touched": {
+                  "type": "array",
+                  "nullable": true,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "step",
+                          "question",
+                          "rule"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "example": "q_full_name"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id"
+                    ]
+                  }
                 }
               },
               "required": [
                 "kind",
                 "revision",
-                "confirmedAt"
+                "confirmedAt",
+                "touched"
               ]
             }
           }
@@ -9131,7 +9158,7 @@
     "/admin/forms/{id}/draft/agent-changes": {
       "get": {
         "summary": "What the agent changed in the draft since the last publish (admin)",
-        "description": "The cumulative agent change since the last human-reviewed revision, which is the newest published version: that version and the open draft for the publish wizard to diff, and one entry per recorded agent change. Read from `control.agent_actions` alone, never from the draft row's `agentAssisted` flag.",
+        "description": "The cumulative agent change since the last human-reviewed revision, which is the newest published version: that version and the open draft for the publish wizard to diff, and one entry per recorded agent change, naming by id the draft elements it touched (null for a row recorded without them). Read from `control.agent_actions` alone, never from the draft row's `agentAssisted` flag.",
         "tags": [
           "forms"
         ],

@@ -291,7 +291,11 @@ async function agentChanges(caller: Caller, formId: string) {
     base: { version: number } | null;
     draft: { revision: number } | null;
     agentAssisted: boolean;
-    changes: { kind: string; revision: number | null }[];
+    changes: {
+      kind: string;
+      revision: number | null;
+      touched: { kind: string; id: string }[] | null;
+    }[];
   };
 }
 
@@ -1009,3 +1013,112 @@ describe(
     });
   },
 );
+
+describe("the draft elements each row touched", { timeout: TIMEOUT_MS }, () => {
+  async function touchedFor(formId: string): Promise<{ kind: string; touched: string[] | null }[]> {
+    const result = await testDb.client.query<{ kind: string; touched: string[] | null }>(
+      `select kind, touched_elements as touched from control.agent_actions where form_id = $1
+         order by seq`,
+      [formId],
+    );
+    return result.rows;
+  }
+
+  function renamedStep(formId: string): Record<string, unknown> {
+    return {
+      ...definition(formId, "Start"),
+      steps: [
+        {
+          stepId: "stp_one",
+          title: { en: "Renamed by the assistant" },
+          items: [{ questionId: "q_edit_name", version: 1 }],
+        },
+      ],
+    };
+  }
+
+  it("records the ids an edit and its Undo touched, and never what they wrote", async () => {
+    const formId = await seededForm();
+    const [token] = await tokens(owner, formId, [["step", { definition: renamedStep(formId) }]]);
+    const undo = await undoTokenOf(
+      await put(owner, formId, { definition: renamedStep(formId) }, token),
+    );
+    expect(
+      (await put(owner, formId, { definition: definition(formId, "Start") }, undo)).status,
+    ).toBe(200);
+
+    const rows = await touchedFor(formId);
+    expect(rows).toEqual([
+      { kind: "draft.step", touched: ["step:stp_one"] },
+      { kind: "draft.undo", touched: ["step:stp_one"] },
+    ]);
+    expect(JSON.stringify(rows)).not.toContain("Renamed");
+    const read = await agentChanges(owner, formId);
+    expect(read.changes.map((change) => change.touched)).toEqual([
+      [{ kind: "step", id: "stp_one" }],
+      [{ kind: "step", id: "stp_one" }],
+    ]);
+  });
+
+  it("records them for a card's draft save and for a kept proposal", async () => {
+    const formId = await seededForm();
+    const card = { definition: definition(formId, "From a card") };
+    const proposal = await signProposalToken(deps.config.keys.app, {
+      sub: owner.userId,
+      pid: `prp_touch${formId.replaceAll("_", "")}`,
+      steps: [
+        {
+          kind: "form.saveDraft",
+          argsDigest: await argumentsDigest({
+            formId,
+            definition: { ...card.definition, formId: undefined },
+          }),
+          environment: "test",
+        },
+      ],
+      formId,
+      issuedAt: now,
+    });
+    expect(
+      (
+        await put(owner, formId, card, undefined, {
+          [PROPOSAL_HEADER]: proposal,
+          [PROPOSAL_STEP_HEADER]: "0",
+        })
+      ).status,
+    ).toBe(200);
+    const keep = await signAcceptToken(deps.config.keys.app, {
+      sub: owner.userId,
+      formId,
+      pid: `prp_keep${formId.replaceAll("_", "")}`,
+      issuedAt: now,
+    });
+    expect(
+      (
+        await put(owner, formId, { definition: renamedStep(formId) }, undefined, {
+          [ADOPT_HEADER]: keep,
+        })
+      ).status,
+    ).toBe(200);
+
+    expect(await touchedFor(formId)).toEqual([
+      { kind: "form.saveDraft", touched: ["title"] },
+      { kind: "apply-draft.adopted", touched: ["title", "step:stp_one"] },
+    ]);
+  });
+
+  it("reads a row recorded without element ids as null, so the wizard cannot mark it", async () => {
+    const formId = await seededForm();
+    await testDb.client.query(
+      `insert into control.agent_actions
+         (proposal_id, step_index, step_count, actor, workspace_id, form_id, kind, screen,
+          proposed_at, confirmed_at, detail)
+       values ($1, 0, 25, $2, $3, $4, 'draft.copy', '/forms/[formId]/build', $5, $5, '2')`,
+      [`tid_legacy${formId}`, owner.userId, SEED_WORKSPACE_ID, formId, now],
+    );
+    const read = await agentChanges(owner, formId);
+    expect(read.changes).toEqual([
+      expect.objectContaining({ kind: "draft.copy", revision: 2, touched: null }),
+    ]);
+  });
+});
