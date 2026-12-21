@@ -131,10 +131,24 @@ test("creates through the card, edits with no card, undoes twice and reviews the
   await expect(
     changes.getByRole("heading", { name: "Every change since the last publish" }),
   ).toBeVisible();
-  await expect(changes.getByTestId("qcms-publish-change-list")).toContainText("First step");
-  const steps = changes.getByTestId("qcms-publish-assistant-steps").getByRole("listitem");
-  await expect(steps).toHaveCount(5);
-  await expect(steps.filter({ hasText: "Undid an edit" })).toHaveCount(2);
+  const rows = changes.getByTestId("qcms-publish-change-list").getByRole("listitem");
+  const firstStep = rows.filter({ hasText: "First step" });
+  await expect(firstStep).toHaveAttribute("data-assistant", "true");
+  await expect(firstStep.getByTestId("qcms-publish-assistant-mark")).toHaveText(
+    t("forms.publish.changes.mark"),
+  );
+  await expect(
+    rows.filter({ hasText: `${t("forms.publish.changes.kind.question")} ` }),
+    "the question the step pinned is the assistant's too",
+  ).toHaveAttribute("data-assistant", "true");
+  await expect(changes.getByText(t("forms.publish.changes.markNote"))).toBeVisible();
+  const apart = changes.getByTestId("qcms-publish-assistant-steps").getByRole("listitem");
+  await expect(
+    apart,
+    "the form-title edit and its Undo net to no row, so both are listed apart",
+  ).toHaveCount(2);
+  await expect(apart.nth(0)).toHaveAttribute("data-kind", "draft.copy");
+  await expect(apart.nth(1)).toHaveAttribute("data-kind", "draft.undo");
   await axeClean(page, "the wizard's diff");
 
   await Promise.all([
