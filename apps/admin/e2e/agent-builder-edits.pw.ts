@@ -142,10 +142,13 @@ test("creates through the card, edits with no card, undoes twice and reviews the
     "the question the step pinned is the assistant's too",
   ).toHaveAttribute("data-assistant", "true");
   await expect(changes.getByText(t("forms.publish.changes.markNote"))).toBeVisible();
+  const apart = changes.getByTestId("qcms-publish-assistant-steps").getByRole("listitem");
   await expect(
-    changes.getByTestId("qcms-publish-assistant-steps"),
-    "every step names its elements, so none is listed apart",
-  ).toHaveCount(0);
+    apart,
+    "the form-title edit and its Undo net to no row, so both are listed apart",
+  ).toHaveCount(2);
+  await expect(apart.nth(0)).toHaveAttribute("data-kind", "draft.copy");
+  await expect(apart.nth(1)).toHaveAttribute("data-kind", "draft.undo");
   await axeClean(page, "the wizard's diff");
 
   await Promise.all([
