@@ -21,6 +21,8 @@ export interface AgentActionEntry {
   readonly confirmedAt?: Date | undefined;
   /** Must carry no answer value, secret or `LocalizedText` content. */
   readonly detail?: string | undefined;
+  /** Element identifiers alone, in the shape the column states. */
+  readonly touchedElements?: readonly string[] | undefined;
 }
 
 /** One agent step row as it is read back. */
@@ -38,6 +40,7 @@ export interface AgentActionRow {
   readonly proposedAt: Date;
   readonly confirmedAt: Date;
   readonly detail: string | null;
+  readonly touchedElements: readonly string[] | null;
 }
 
 /** Append one agent step row. Never add `RETURNING`: see the note above. */
@@ -55,6 +58,7 @@ export async function writeAgentActionRow(exec: Executor, entry: AgentActionEntr
     proposedAt: entry.proposedAt,
     ...(entry.confirmedAt === undefined ? {} : { confirmedAt: entry.confirmedAt }),
     detail: entry.detail ?? null,
+    touchedElements: entry.touchedElements === undefined ? null : [...entry.touchedElements],
   });
 }
 
@@ -72,6 +76,7 @@ const actionColumns = {
   proposedAt: agentActions.proposedAt,
   confirmedAt: agentActions.confirmedAt,
   detail: agentActions.detail,
+  touchedElements: agentActions.touchedElements,
 } as const;
 
 /**

@@ -312,10 +312,34 @@ export async function readStoredDraft(
   };
 }
 
+/** A draft element an assistant step touched, named as the publish comparison names it. */
+export interface TouchedElement {
+  readonly kind: "title" | "step" | "question" | "rule";
+  readonly id: string;
+}
+
 export interface AgentChange {
   readonly kind: string;
   readonly revision: number | null;
   readonly confirmedAt: string;
+  /** Null for a step recorded without the elements it touched. */
+  readonly touched: readonly TouchedElement[] | null;
+}
+
+const TOUCHED_KINDS: readonly TouchedElement["kind"][] = ["title", "step", "question", "rule"];
+
+function isTouchedKind(value: unknown): value is TouchedElement["kind"] {
+  return TOUCHED_KINDS.some((kind) => kind === value);
+}
+
+function readTouched(raw: unknown): readonly TouchedElement[] | null {
+  if (!Array.isArray(raw)) return null;
+  return raw.flatMap((entry): TouchedElement[] => {
+    if (typeof entry !== "object" || entry === null) return [];
+    const { kind, id } = entry as Record<string, unknown>;
+    if (!isTouchedKind(kind) || typeof id !== "string" || id === "") return [];
+    return [{ kind, id }];
+  });
 }
 
 /** What the publish wizard compares: the newest publish against the draft, and the assistant's steps since. */
@@ -358,6 +382,7 @@ export async function getAgentChanges(
             kind,
             revision: typeof revision === "number" && Number.isInteger(revision) ? revision : null,
             confirmedAt: asString(change["confirmedAt"], ""),
+            touched: readTouched(change["touched"]),
           },
         ];
       }),

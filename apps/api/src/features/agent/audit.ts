@@ -72,14 +72,15 @@ export function agentStepSite(c: Context<ApiEnv>): AgentStepSite | undefined {
 /**
  * Appends one step row, or nothing for a request with no verified proposal. `detail` is
  * the step's non-content detail: a version number, an environment name, a count or a role
- * name. It is the record a later step's reference is checked against, so it must be the
- * value that step would resolve. Never an answer value, a secret or `LocalizedText`.
+ * name, and the value a later step's reference resolves. `touched` is the element ids a
+ * draft-changing step changed. Neither ever carries an answer, a secret or `LocalizedText`.
  */
 export async function writeAgentStep(
   exec: Executor,
   site: AgentStepSite | undefined,
   detail: string | undefined,
   confirmedAt: Date,
+  touched?: readonly string[],
 ): Promise<void> {
   if (site === undefined) return;
   await writeAgentActionRow(exec, {
@@ -95,6 +96,7 @@ export async function writeAgentStep(
     proposedAt: site.proposal.proposedAt,
     confirmedAt,
     detail,
+    touchedElements: touched,
   });
 }
 
@@ -145,6 +147,11 @@ async function heldState(exec: Executor, formId: FormId): Promise<HeldState> {
         },
         base,
       };
+}
+
+/** The definition a save replaces, read inside its transaction: the draft, else the newest version. */
+export async function definitionBefore(exec: Executor, formId: FormId): Promise<unknown> {
+  return (await heldState(exec, formId)).draft?.definition ?? null;
 }
 
 function rowKey(edit: VerifiedEdit): { readonly proposalId: string; readonly stepIndex: number } {
@@ -224,7 +231,12 @@ export async function recordAgentEdit(
   site: AgentEditSite,
   saved: FormDraftRow,
   pre: string | undefined,
-  deps: { readonly appKey: string; readonly now: Date; readonly undoTtlMs: number },
+  deps: {
+    readonly appKey: string;
+    readonly now: Date;
+    readonly undoTtlMs: number;
+    readonly touched: readonly string[];
+  },
 ): Promise<string | null> {
   const { edit } = site;
   const key = rowKey(edit);
@@ -240,6 +252,7 @@ export async function recordAgentEdit(
       proposedAt: new Date(edit.iat),
       confirmedAt: deps.now,
       detail: String(saved.revision),
+      touchedElements: deps.touched,
     });
   } catch (error) {
     // The backstop under the read above: two saves racing on one token.
@@ -328,6 +341,7 @@ export async function recordAgentAccept(
   site: AgentAcceptSite,
   saved: { readonly revision: number },
   confirmedAt: Date,
+  touched: readonly string[],
 ): Promise<void> {
   try {
     await writeAgentActionRow(exec, {
@@ -341,6 +355,7 @@ export async function recordAgentAccept(
       proposedAt: new Date(site.accept.iat),
       confirmedAt,
       detail: String(saved.revision),
+      touchedElements: touched,
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw refuseReplay(site);
@@ -404,6 +419,7 @@ export async function recordAgentAdopt(
   site: AgentAdoptSite,
   saved: { readonly revision: number },
   confirmedAt: Date,
+  touched: readonly string[],
 ): Promise<void> {
   try {
     await writeAgentActionRow(exec, {
@@ -417,6 +433,7 @@ export async function recordAgentAdopt(
       proposedAt: new Date(site.adopt.iat),
       confirmedAt,
       detail: String(saved.revision),
+      touchedElements: touched,
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
