@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buildAdminCsp } from "./csp";
+import { buildAdminCsp, buildStyleReportOnlyCsp } from "./csp";
 
 const PRODUCTION =
   "default-src 'self'; " +
@@ -42,6 +42,16 @@ describe("the admin content security policy", () => {
     expect(buildAdminCsp("n1")).toContain("worker-src 'self'");
     expect(buildAdminCsp("n1")).toContain("manifest-src 'self'");
     expect(buildAdminCsp("n1")).not.toMatch(/(worker|manifest)-src [^;]*(\*|blob:|data:)/);
+  });
+
+  it("reports the target style policy, the same in both modes", () => {
+    for (const mode of ["production", "development"]) {
+      vi.stubEnv("NODE_ENV", mode);
+
+      expect(buildStyleReportOnlyCsp("n1")).toBe(
+        "style-src 'self' 'nonce-n1'; style-src-attr 'unsafe-inline'",
+      );
+    }
   });
 
   it("never grants 'unsafe-inline' to script, in either mode", () => {

@@ -1,8 +1,16 @@
 import { readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
 
+import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
-import type { ConsoleMessage, Page, Request, TestInfo } from "@playwright/test";
+import type {
+  Browser,
+  BrowserContext,
+  ConsoleMessage,
+  Page,
+  Request,
+  TestInfo,
+} from "@playwright/test";
 
 import { SERVER_LOG_FILES } from "./harness-config.js";
 
@@ -229,7 +237,239 @@ function describeExpectation(expected: ExpectedRequestFailure): string {
   return `status ${expected.status} on a request matching ${String(expected.url)}`;
 }
 
-export const test = base.extend<{ browserGuard: BrowserFaultGate; serverGuard: void }>({
+const STYLE_DIRECTIVES: ReadonlySet<string> = new Set([
+  "style-src",
+  "style-src-elem",
+  "style-src-attr",
+]);
+
+/** What a page reports through `securitypolicyviolation`, enforced or report-only. */
+export interface CspViolation {
+  readonly effectiveDirective: string;
+  readonly disposition: string;
+  readonly blockedURI: string;
+  readonly documentURI: string;
+  readonly sourceFile: string;
+  readonly lineNumber: number;
+  readonly sample: string;
+  /**
+   * The event's target as the document sees it: a shadow tree's host stands in for the element inside it,
+   * and `#document` for an element that left the page before the report was dispatched.
+   */
+  readonly target: string;
+}
+
+/**
+ * Next.js's compiled dev tools as `next dev` serves them, which insert `<style>` elements no app code can
+ * nonce (SEC-9). A renamed bundle or shadow host stops matching, so
+ * its styles fail the test rather than pass unseen.
+ */
+const NEXT_DEVTOOLS_CHUNK =
+  /^https?:\/\/[^/]+\/_next\/static\/chunks\/[^/]*next_dist_compiled_next-devtools_index_[^/]*\.js$/;
+
+/**
+ * A dev tools style re-checked when its shadow tree is re-attached comes with no source file, which a
+ * parser-inserted `<style>` (the document's address) or a script's (the script's address) never does. Its
+ * target is the dev tools' shadow host.
+ */
+const NEXT_DEVTOOLS_HOST = "nextjs-portal";
+
+export function isNextDevtoolsStyle(violation: CspViolation, productionBuild: boolean): boolean {
+  if (productionBuild) return false;
+  if (violation.effectiveDirective !== "style-src-elem") return false;
+  if (NEXT_DEVTOOLS_CHUNK.test(violation.sourceFile)) return true;
+  return violation.sourceFile === "" && violation.target === NEXT_DEVTOOLS_HOST;
+}
+
+/**
+ * A style violation fails the test whatever its disposition: the style policy is report-only until it is
+ * enforced (SEC-9), so a report is the only sign of a `<style>` the enforced policy would block.
+ */
+export function styleViolationFault(
+  violation: CspViolation,
+  productionBuild: boolean,
+): string | null {
+  if (!STYLE_DIRECTIVES.has(violation.effectiveDirective)) return null;
+  if (isNextDevtoolsStyle(violation, productionBuild)) return null;
+  const where =
+    violation.sourceFile === ""
+      ? violation.documentURI
+      : `${violation.sourceFile}:${String(violation.lineNumber)}`;
+  const sample = violation.sample === "" ? "" : ` (${violation.sample})`;
+  return `CSP ${violation.disposition} ${violation.effectiveDirective} violation on <${violation.target}>: ${violation.blockedURI || "(no URI)"} at ${where}${sample}`;
+}
+
+/**
+ * Chromium's console line for a style violation, logged at `info` when report-only. It is read only where
+ * JavaScript is off, since no `securitypolicyviolation` listener can run there. Older Chromium wrote
+ * "Refused to ...".
+ */
+const STYLE_REFUSAL =
+  /(?:Refused to (?:apply inline style|load the stylesheet)|Applying inline style|Loading the stylesheet)\b[\s\S]*?directive:? ["'](style-src(?:-elem|-attr)?)\b/;
+
+export function styleRefusalFault(text: string): string | null {
+  const match = STYLE_REFUSAL.exec(text);
+  if (match === null) return null;
+  return `CSP ${match[1] ?? "style-src"} refusal: ${text.split("\n")[0] ?? text}`;
+}
+
+export function countDistinct(lines: readonly string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const line of lines) counts.set(line, (counts.get(line) ?? 0) + 1);
+  return [...counts].map(([line, count]) => (count === 1 ? line : `${line} (x${String(count)})`));
+}
+
+const VIOLATION_BINDING = "__qcmsCspViolation";
+
+const PRODUCTION_BUILD = process.env["QCMS_HARNESS_BUILD"] === "1";
+
+async function watchStylePolicy(
+  context: BrowserContext,
+  scripted: boolean,
+  problems: string[],
+): Promise<void> {
+  if (!scripted) {
+    context.on("console", (msg) => {
+      const fault = styleRefusalFault(msg.text());
+      if (fault !== null) problems.push(fault);
+    });
+    return;
+  }
+  await context.exposeBinding(VIOLATION_BINDING, (_source, violation: CspViolation) => {
+    const fault = styleViolationFault(violation, PRODUCTION_BUILD);
+    if (fault !== null) problems.push(fault);
+  });
+  await context.addInitScript((binding: string) => {
+    document.addEventListener(
+      "securitypolicyviolation",
+      (event) => {
+        const report = (window as unknown as Record<string, (violation: unknown) => void>)[binding];
+        let target = "";
+        if (event.target instanceof Element) target = event.target.localName;
+        else if (event.target instanceof Document) target = "#document";
+        report?.({
+          effectiveDirective: event.effectiveDirective,
+          disposition: event.disposition,
+          blockedURI: event.blockedURI,
+          documentURI: event.documentURI,
+          sourceFile: event.sourceFile,
+          lineNumber: event.lineNumber,
+          sample: event.sample,
+          target,
+        });
+      },
+      true,
+    );
+  }, VIOLATION_BINDING);
+}
+
+/**
+ * A spec's `page.addStyleTag({ content })` gets the document's nonce, as an application `<style>` must,
+ * so the guard judges the application's styles and not a spec's test-only ones.
+ */
+function nonceStyleTags(page: Page): void {
+  const addStyleTag = page.addStyleTag.bind(page);
+  page.addStyleTag = async (options) => {
+    const content: unknown = options?.content;
+    if (typeof content !== "string") return addStyleTag(options);
+    const handle = await page.evaluateHandle((css: string) => {
+      const meta = document.querySelector('meta[property="csp-nonce"]');
+      const style = document.createElement("style");
+      style.nonce = meta instanceof HTMLMetaElement ? meta.nonce : "";
+      style.textContent = css;
+      document.head.append(style);
+      return style;
+    }, content);
+    return handle.asElement();
+  };
+}
+
+type AxeRunOptions = Record<string, unknown>;
+
+/**
+ * axe-core's stylesheet preload copies every shadow root's styles into detached `<style>` elements,
+ * whatever a scan includes or excludes, and the guard reports each copy of the dev tools' styles. Where
+ * Next's dev tools host is on the page, so only under `next dev`, the scan skips that preload (SEC-9).
+ */
+export async function devtoolsSafeAxeOptions(
+  page: Pick<Page, "evaluate">,
+  options: AxeRunOptions,
+): Promise<AxeRunOptions> {
+  const devtools = await page.evaluate(() => document.querySelector("nextjs-portal") !== null);
+  return devtools ? { ...options, preload: false } : options;
+}
+
+const analyze = Object.getOwnPropertyDescriptor(AxeBuilder.prototype, "analyze")
+  ?.value as AxeBuilder["analyze"];
+AxeBuilder.prototype.analyze = async function analyzeWithoutDevtools(this: AxeBuilder) {
+  const builder = this as unknown as { page: Page; option: AxeRunOptions };
+  builder.option = await devtoolsSafeAxeOptions(builder.page, builder.option);
+  return analyze.call(this);
+};
+
+type ContextOptions = Parameters<Browser["newContext"]>[0];
+
+function isScripted(options: ContextOptions): boolean {
+  return options?.javaScriptEnabled !== false;
+}
+
+/**
+ * Every context the test opens is watched, including one a spec makes with `browser.newContext()` or
+ * `browser.newPage()`, so no spec has to opt in.
+ */
+async function watchEveryContext(
+  browser: Browser,
+  context: BrowserContext,
+  scripted: boolean,
+  problems: string[],
+): Promise<() => void> {
+  const watched = new WeakSet<BrowserContext>();
+  const watch = async (target: BrowserContext, targetScripted: boolean): Promise<void> => {
+    if (watched.has(target)) return;
+    watched.add(target);
+    await watchStylePolicy(target, targetScripted, problems);
+    target.pages().forEach(nonceStyleTags);
+    target.on("page", nonceStyleTags);
+  };
+  await watch(context, scripted);
+  const newContext = browser.newContext.bind(browser);
+  const newPage = browser.newPage.bind(browser);
+  browser.newContext = async (options) => {
+    const created = await newContext(options);
+    await watch(created, isScripted(options));
+    return created;
+  };
+  browser.newPage = async (options) => {
+    const page = await newPage(options);
+    await watch(page.context(), isScripted(options));
+    return page;
+  };
+  return () => {
+    browser.newContext = newContext;
+    browser.newPage = newPage;
+  };
+}
+
+export const test = base.extend<{
+  browserGuard: BrowserFaultGate;
+  serverGuard: void;
+  styleCspGuard: void;
+}>({
+  styleCspGuard: [
+    async ({ browser, context, page, javaScriptEnabled }, use) => {
+      const problems: string[] = [];
+      const restore = await watchEveryContext(browser, context, javaScriptEnabled, problems);
+      try {
+        await use();
+        await settleBrowserEvents(page, new Set());
+      } finally {
+        restore();
+      }
+      const distinct = countDistinct(problems);
+      expect(distinct, `style CSP violations during the test:\n${distinct.join("\n")}`).toEqual([]);
+    },
+    { auto: true },
+  ],
   browserGuard: [
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `serverGuard` is declared to order the two auto fixtures, which Playwright has no other way to do
     async ({ page, serverGuard }, use) => {

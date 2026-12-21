@@ -1,12 +1,23 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_PORT, PORTAL_PORT } from "./harness-config.js";
-import { browserConsoleFault, matchExpectedFailure, scanAppended, SPEC_ALLOW } from "./gates.js";
-import type { ExpectedRequestFailure } from "./gates.js";
+import {
+  browserConsoleFault,
+  countDistinct,
+  matchExpectedFailure,
+  scanAppended,
+  SPEC_ALLOW,
+  isNextDevtoolsStyle,
+  styleRefusalFault,
+  styleViolationFault,
+  devtoolsSafeAxeOptions,
+} from "./gates.js";
+import type { CspViolation, ExpectedRequestFailure } from "./gates.js";
 
 let dir: string;
 let counter = 0;
@@ -407,5 +418,180 @@ describe("a declared request failure exempts only itself (issue #166)", () => {
     const wrongStatus: ExpectedRequestFailure = { status: 500, url: /\/answers$/ };
     const two: readonly ExpectedRequestFailure[] = [wrongStatus, EXPECT_422];
     expect(matchExpectedFailure(two, ANSWERS_422, ANSWERS_URL)).toBe(EXPECT_422);
+  });
+});
+
+describe("the style CSP guard (issue 1575)", () => {
+  const INLINE: CspViolation = {
+    effectiveDirective: "style-src-elem",
+    disposition: "report",
+    blockedURI: "inline",
+    documentURI: "http://localhost/f/demo",
+    sourceFile: "",
+    lineNumber: 0,
+    sample: "",
+    target: "style",
+  };
+
+  const DEVTOOLS: CspViolation = {
+    ...INLINE,
+    sourceFile:
+      "http://localhost:17200/_next/static/chunks/0hyh_next_dist_compiled_next-devtools_index_0005puquqhz5d.js",
+    lineNumber: 2642,
+    target: "nextjs-portal",
+  };
+
+  it("fails on every style directive, reported or enforced", () => {
+    for (const effectiveDirective of ["style-src", "style-src-elem", "style-src-attr"]) {
+      for (const disposition of ["report", "enforce"]) {
+        for (const productionBuild of [false, true]) {
+          expect(
+            styleViolationFault({ ...INLINE, effectiveDirective, disposition }, productionBuild),
+          ).not.toBeNull();
+        }
+      }
+    }
+  });
+
+  it("leaves other directives to their own gates", () => {
+    for (const effectiveDirective of ["script-src-elem", "img-src", "font-src", "connect-src"]) {
+      expect(styleViolationFault({ ...INLINE, effectiveDirective }, false)).toBeNull();
+    }
+  });
+
+  it("names the element and the script that inserted the style", () => {
+    const fault = styleViolationFault(
+      {
+        ...INLINE,
+        sourceFile: "http://localhost/_next/static/chunks/app.js",
+        lineNumber: 12,
+        sample: ".x{color:red}",
+      },
+      false,
+    );
+
+    expect(fault).toBe(
+      "CSP report style-src-elem violation on <style>: inline at http://localhost/_next/static/chunks/app.js:12 (.x{color:red})",
+    );
+  });
+
+  describe("Next's dev tools under next dev", () => {
+    it("passes a dev tools style from the bundle, in its shadow tree or in the document", () => {
+      for (const target of ["nextjs-portal", "style", "#document"]) {
+        expect(styleViolationFault({ ...DEVTOOLS, target }, false)).toBeNull();
+      }
+    });
+
+    it("passes a sourceless style only in the dev tools' shadow host", () => {
+      const sourceless = { ...DEVTOOLS, sourceFile: "", lineNumber: 0 };
+      expect(styleViolationFault({ ...sourceless, target: "nextjs-portal" }, false)).toBeNull();
+      for (const target of ["#document", "style", "link", "div", ""]) {
+        expect(styleViolationFault({ ...sourceless, target }, false)).not.toBeNull();
+      }
+    });
+
+    it("fails every one of them from a production build", () => {
+      for (const violation of [
+        DEVTOOLS,
+        { ...DEVTOOLS, sourceFile: "", target: "nextjs-portal" },
+      ]) {
+        expect(isNextDevtoolsStyle(violation, true)).toBe(false);
+        expect(styleViolationFault(violation, true)).not.toBeNull();
+      }
+    });
+
+    it("fails a style a page or any other script inserts, in the shadow host too", () => {
+      for (const sourceFile of [
+        "http://localhost:17200/f/demo",
+        "http://localhost:17200/_next/static/chunks/app_page_abc.js",
+        "http://localhost:17200/_next/static/chunks/next-devtools.js",
+        "http://localhost:17200/_next/static/chunks/next_dist_compiled_next-devtools_index_1.js/x.js",
+      ]) {
+        expect(styleViolationFault({ ...DEVTOOLS, sourceFile }, false)).not.toBeNull();
+      }
+    });
+
+    it("fails a style attribute or a stylesheet even from the dev tools", () => {
+      for (const effectiveDirective of ["style-src-attr", "style-src"]) {
+        expect(styleViolationFault({ ...DEVTOOLS, effectiveDirective }, false)).not.toBeNull();
+      }
+    });
+
+    it("still finds the bundle where the allowance expects it, so an upgrade that moves it fails here", () => {
+      const nextPackage = createRequire(import.meta.url).resolve("next/package.json");
+
+      expect(existsSync(join(dirname(nextPackage), "dist/compiled/next-devtools/index.js"))).toBe(
+        true,
+      );
+    });
+  });
+
+  it("reads Chromium's console line, which also reaches a page without JavaScript", () => {
+    expect(
+      styleRefusalFault(
+        `Applying inline style violates the following Content Security Policy directive 'style-src ` +
+          `'self' 'nonce-abc''. Either the 'unsafe-inline' keyword, a hash ('sha256-x'), or a nonce ` +
+          `('nonce-...') is required to enable inline execution. The policy is report-only, so the ` +
+          `violation has been logged but no further action has been taken.`,
+      ),
+    ).toMatch(/^CSP style-src refusal: Applying inline style/);
+    expect(
+      styleRefusalFault(
+        `Loading the stylesheet 'http://other.test/x.css' violates the following Content Security ` +
+          `Policy directive: "style-src-elem 'self'". The policy is report-only, so the violation has ` +
+          `been logged but no further action has been taken.`,
+      ),
+    ).toMatch(/^CSP style-src-elem refusal/);
+    expect(
+      styleRefusalFault(
+        `Refused to apply inline style because it violates the following Content Security Policy ` +
+          `directive: "style-src-attr 'none'".`,
+      ),
+    ).toMatch(/^CSP style-src-attr refusal/);
+  });
+
+  it("ignores a script refusal and unrelated console text", () => {
+    expect(
+      styleRefusalFault(
+        `Refused to execute inline script because it violates the following Content Security Policy ` +
+          `directive: "script-src 'self'".`,
+      ),
+    ).toBeNull();
+    expect(styleRefusalFault("style-src is mentioned here")).toBeNull();
+  });
+
+  it("collapses repeats into one line with a count", () => {
+    expect(countDistinct(["a", "b", "a", "a"])).toEqual(["a (x3)", "b"]);
+  });
+});
+
+describe("an axe scan skips the stylesheet preload only where Next's dev tools are", () => {
+  let hostTag: string | null;
+  const page = { evaluate: (fn: () => unknown) => Promise.resolve(fn()) } as unknown as Parameters<
+    typeof devtoolsSafeAxeOptions
+  >[0];
+
+  beforeEach(() => {
+    vi.stubGlobal("document", {
+      querySelector: (selector: string) => (selector === hostTag ? {} : null),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("turns the preload off under next dev and keeps the spec's own options", async () => {
+    hostTag = "nextjs-portal";
+    await expect(devtoolsSafeAxeOptions(page, { resultTypes: ["violations"] })).resolves.toEqual({
+      resultTypes: ["violations"],
+      preload: false,
+    });
+  });
+
+  it("leaves a production build's scan with every rule's preload", async () => {
+    hostTag = null;
+    const options = { resultTypes: ["violations"] };
+    await expect(devtoolsSafeAxeOptions(page, options)).resolves.toBe(options);
   });
 });

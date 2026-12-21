@@ -1,9 +1,37 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TURNSTILE_ORIGIN } from "../turnstile";
-import { buildCsp } from "./csp";
+import { buildCsp, buildStyleReportOnlyCsp } from "./csp";
+
+const PRODUCTION =
+  "default-src 'self'; " +
+  "base-uri 'self'; " +
+  "form-action 'self'; " +
+  "frame-ancestors 'none'; " +
+  "object-src 'none'; " +
+  "img-src 'self' data:; " +
+  "style-src 'self' 'unsafe-inline'; " +
+  "script-src 'self' 'nonce-abc123'; " +
+  "connect-src 'self'; " +
+  "frame-src 'none'";
 
 describe("content security policy", () => {
+  it("is byte-identical to the production policy outside development", () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    expect(buildCsp("none", "abc123")).toBe(PRODUCTION);
+  });
+
+  it("reports the target style policy, the same in both modes", () => {
+    for (const mode of ["production", "development"]) {
+      vi.stubEnv("NODE_ENV", mode);
+
+      expect(buildStyleReportOnlyCsp("abc123")).toBe(
+        "style-src 'self' 'nonce-abc123'; style-src-attr 'unsafe-inline'",
+      );
+    }
+  });
+
   it("names no challenge origin when the provider is none", () => {
     const csp = buildCsp("none", "abc123");
     expect(csp).not.toContain(TURNSTILE_ORIGIN);

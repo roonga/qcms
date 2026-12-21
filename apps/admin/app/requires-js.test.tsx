@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({
   cookies: () => Promise.resolve({ get: () => undefined }),
+  headers: () => Promise.resolve(new Headers({ "x-nonce": "n0nce" })),
 }));
 
 const { default: AdminRootLayout } = await import("./layout.tsx");
@@ -35,13 +36,17 @@ describe("the root layout's JavaScript-required gate", () => {
     );
   });
 
-  it("carries the gate as a noscript style block and grants nothing to script-src", async () => {
+  it("carries the gate as a nonced noscript style block and grants nothing to script-src", async () => {
     const html = await markup();
     expect(html).toContain(
-      "<noscript><style>body>:not(.qcms-requires-js){display:none!important}" +
+      '<noscript><style nonce="n0nce">body>:not(.qcms-requires-js){display:none!important}' +
         ".qcms-requires-js{display:flex!important}</style></noscript>",
     );
     expect(html).not.toContain("<script");
+  });
+
+  it("hands React Aria and CodeMirror the request's nonce through the csp-nonce meta tag", async () => {
+    expect(await markup()).toContain('<meta property="csp-nonce" nonce="n0nce"/>');
   });
 
   it("leaves the shell and the skip link in place for a scripted operator", async () => {

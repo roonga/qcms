@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Relative, not the `@/` alias: Vitest resolves no Next path aliases.
 import { challengeProvider } from "./lib/server/challenge";
-import { buildCsp } from "./lib/server/csp";
+import { buildCsp, buildStyleReportOnlyCsp } from "./lib/server/csp";
 import {
   ENVIRONMENT_HEADER,
   PATH_HEADER,
@@ -73,6 +73,7 @@ export function proxy(request: NextRequest): NextResponse {
       : NextResponse.rewrite(rewritten, { request: { headers: requestHeaders } });
   response.headers.set(REQUEST_ID_HEADER, requestId);
   response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("Content-Security-Policy-Report-Only", buildStyleReportOnlyCsp(nonce));
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "same-origin");
   response.headers.set("X-Frame-Options", "DENY");

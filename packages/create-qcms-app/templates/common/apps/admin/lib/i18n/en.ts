@@ -157,6 +157,10 @@ export const messages = {
   "shell.error.body": "QCMS could not be reached, or it answered with an error.",
   "shell.error.retry": "Try again",
 
+  "notFound.title": "This page could not be found",
+  "notFound.body": "The address may be mistyped, or the page may have moved.",
+  "notFound.home": "Go to the start page",
+
   /** Missing grants and missing data must remain indistinguishable in table cells. */
   "operations.table": "Forms you can operate",
   "operations.column.form": "Form",

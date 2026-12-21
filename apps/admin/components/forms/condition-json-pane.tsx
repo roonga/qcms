@@ -4,6 +4,7 @@ import type { Completion, CompletionContext, CompletionResult } from "@codemirro
 import type { EditorView } from "@codemirror/view";
 import { useEffect, useRef, useState } from "react";
 
+import { codeMirrorCspNonce } from "@/lib/csp-nonce";
 import { optionIdsOfVersion, typeOfPinnedVersion } from "@/lib/forms/condition";
 import { draftDocumentOrder } from "@/lib/forms/draft";
 import { CONDITION_OPS, type DraftCondition, type DraftForm } from "@/lib/forms/types";
@@ -74,6 +75,7 @@ export function ConditionJsonPane({
             viewModule.EditorView.lineWrapping,
             viewModule.EditorView.contentAttributes.of({ "aria-label": label }),
             viewModule.EditorView.theme(PANE_THEME),
+            viewModule.EditorView.cspNonce.of(codeMirrorCspNonce()),
             viewModule.EditorView.updateListener.of((change) => {
               if (!change.docChanged) return;
               setProblem(readDocument(change.state.doc.toString(), latest.current.onChange));

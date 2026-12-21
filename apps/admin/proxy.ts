@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { buildAdminCsp } from "./lib/server/csp";
+import { buildAdminCsp, buildStyleReportOnlyCsp } from "./lib/server/csp";
 import { REQUEST_ID_HEADER, normalizeRequestId } from "./lib/server/request-id";
 
 export function proxy(request: NextRequest): NextResponse {
@@ -11,6 +11,7 @@ export function proxy(request: NextRequest): NextResponse {
     normalizeRequestId(request.headers.get(REQUEST_ID_HEADER)) ?? crypto.randomUUID();
 
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
   requestHeaders.set(REQUEST_ID_HEADER, requestId);
 
   requestHeaders.set("Content-Security-Policy", csp);
@@ -18,6 +19,7 @@ export function proxy(request: NextRequest): NextResponse {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set(REQUEST_ID_HEADER, requestId);
   response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("Content-Security-Policy-Report-Only", buildStyleReportOnlyCsp(nonce));
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "no-referrer");
   response.headers.set("X-Frame-Options", "DENY");

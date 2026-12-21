@@ -1,8 +1,9 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 import { AppUpdate } from "@/components/app-update";
+import { CspNonceMeta } from "@/components/csp-nonce-meta";
 import { HydrationMarker } from "@/components/hydration-marker";
 import { LocaleProvider } from "@/components/locale-context";
 import { MODE_COOKIE, appearanceClassName, parseAppearance } from "@/lib/appearance";
@@ -39,7 +40,8 @@ const REQUIRES_JS_CSS =
   ".qcms-requires-js{display:flex!important}";
 
 export default async function AdminRootLayout({ children }: { readonly children: ReactNode }) {
-  const cookieStore = await cookies();
+  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  const nonce = headerList.get("x-nonce") ?? undefined;
   const appearance = parseAppearance(cookieStore.get(MODE_COOKIE)?.value);
   const sidebar = parseSidebarSetting(cookieStore.get(SIDEBAR_COOKIE)?.value);
 
@@ -50,8 +52,9 @@ export default async function AdminRootLayout({ children }: { readonly children:
       {...{ [SIDEBAR_ATTRIBUTE]: sidebar }}
     >
       <head>
+        <CspNonceMeta nonce={nonce} />
         <noscript>
-          <style>{REQUIRES_JS_CSS}</style>
+          <style nonce={nonce}>{REQUIRES_JS_CSS}</style>
         </noscript>
       </head>
       <body>
