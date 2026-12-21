@@ -144,6 +144,8 @@ async function ensureDraft(page: Page): Promise<void> {
   test.info().setTimeout(test.info().timeout + 300_000);
   await admin.signIn(page);
   await buildDraft(page);
+  // Callers sign in again, which the sign-in screen only offers to a signed-out page.
+  await page.context().clearCookies();
 }
 
 async function openBuilder(page: Page): Promise<void> {
