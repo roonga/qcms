@@ -28,7 +28,7 @@ import {
   readAgentAudit,
   readAuditPage,
 } from "@/lib/server/membership";
-import { listQuestions } from "@/lib/server/questions";
+import { listAllQuestions } from "@/lib/server/questions";
 import type { AdminSession } from "@/lib/server/session";
 
 import { decideWorkspaceRequestAction } from "../actions";
@@ -198,7 +198,7 @@ async function AssistantTab({
   const [audit, groups, questions] = await Promise.all([
     readAgentAudit(session, workspaceId),
     listAccessGroups(session, workspaceId),
-    listQuestions(session, { workspaceId }),
+    listAllQuestions(session, workspaceId),
   ]);
   return (
     <AgentAuditPanel

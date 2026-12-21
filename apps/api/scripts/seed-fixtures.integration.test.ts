@@ -25,7 +25,9 @@ import {
   listFormReleases,
   listFormVersions,
   listQuestionVersions,
+  listFormsPage,
   listQuestions,
+  listQuestionsPage,
 } from "@roonga/qcms-db";
 import {
   CONTAINER_BOOT_TIMEOUT_MS,
@@ -36,8 +38,11 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
+  BULK_COUNT,
   ClearRefused,
   FORM_SLUG,
+  bulk,
+  parseMode,
   PublishRefused,
   SEED_ACTOR,
   SEED_ENVIRONMENT,
@@ -369,4 +374,33 @@ describe("a seeded form released nowhere (a stack an earlier seed wrote)", () =>
     expect((await getReleasedVersion(db3, formId, SEED_ENVIRONMENT))?.version).toBe(1);
     expect(await libraryIdsIn(db3)).toEqual(seededIds().questionIds.map(String).sort());
   });
+});
+
+describe("the bulk rows that page the admin lists", () => {
+  it("is a mode of its own", () => {
+    expect(parseMode(["node", "seed-fixtures.ts", "bulk"])).toBe("bulk");
+  });
+
+  it("adds enough drafts to page both lists, once however often it runs", async () => {
+    await bulk(db);
+    await bulk(db);
+
+    const forms = await listFormsPage(db, {
+      environment: SEED_ENVIRONMENT,
+      search: "bulk-form-",
+      sort: "slug-asc",
+      limit: 50,
+      offset: 0,
+    });
+    expect(forms.total).toBe(BULK_COUNT);
+    expect(forms.rows[0]).toMatchObject({
+      slug: "bulk-form-001",
+      availability: "unreleased",
+      hasDraft: true,
+      title: { en: "Bulk form 001" },
+    });
+    const questions = await listQuestionsPage(db, { search: "q_bulk_", limit: 50, offset: 0 });
+    expect(questions.total).toBe(BULK_COUNT);
+    expect(questions.rows[0]).toMatchObject({ latestStatus: "draft", type: "shortText" });
+  }, 120_000);
 });

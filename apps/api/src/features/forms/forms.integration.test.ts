@@ -2126,6 +2126,89 @@ describe("GET /admin/forms - search, status filter and sort", () => {
   });
 });
 
+describe("GET /admin/forms - pages", () => {
+  // Seven forms of this block's own, odd ones titled "Pgf lark" and even ones "Pgf wren".
+  beforeAll(async () => {
+    for (let n = 1; n <= 7; n += 1) {
+      const id = String(n).padStart(2, "0");
+      const created = await post("/forms", {
+        formId: `frm_pgf_${id}`,
+        slug: `pgf-${id}`,
+        defaultLocale: "en",
+        title: n % 2 === 1 ? "Pgf lark" : "Pgf wren",
+        workspaceId: SEED_WORKSPACE_ID,
+      });
+      expect(created.status).toBe(201);
+    }
+  });
+
+  interface Listed {
+    forms: { slug: string }[];
+    page: number;
+    pageSize: number;
+    total: number;
+  }
+
+  async function listed(query: string): Promise<Listed> {
+    const res = await get(`/forms?${query}`);
+    expect(res.status).toBe(200);
+    return (await res.json()) as Listed;
+  }
+
+  it("answers the first page of fifty when the request names none", async () => {
+    const first = await listed("search=pgf-");
+    expect([first.page, first.pageSize, first.total]).toEqual([1, 50, 7]);
+    expect(first.forms).toHaveLength(7);
+  });
+
+  it("cuts the page after the count, and reads empty past the end", async () => {
+    const second = await listed("search=pgf-&page=2&pageSize=3");
+    expect(second.forms.map((form) => form.slug)).toEqual(["pgf-04", "pgf-05", "pgf-06"]);
+    expect(second.total).toBe(7);
+    const past = await listed("search=pgf-&page=4&pageSize=3");
+    expect(past).toEqual({ forms: [], page: 4, pageSize: 3, total: 7 });
+  });
+
+  it("keeps the order across pages, in either direction", async () => {
+    const pages = [];
+    for (let page = 1; page <= 4; page += 1) {
+      pages.push(...(await listed(`search=pgf-&sort=slug-desc&page=${page}&pageSize=2`)).forms);
+    }
+    expect(pages.map((form) => form.slug)).toEqual([
+      "pgf-07",
+      "pgf-06",
+      "pgf-05",
+      "pgf-04",
+      "pgf-03",
+      "pgf-02",
+      "pgf-01",
+    ]);
+  });
+
+  it("searches before the page is cut", async () => {
+    const wren = await listed("search=pgf wren&page=2&pageSize=2");
+    expect(wren.total).toBe(3);
+    expect(wren.forms.map((form) => form.slug)).toEqual(["pgf-06"]);
+  });
+
+  it("serves a page size above the cap at the cap", async () => {
+    expect((await listed("search=pgf-&pageSize=1000")).pageSize).toBe(200);
+  });
+
+  it.each([
+    ["page=0", "page must be a positive integer"],
+    ["page=two", "page must be a positive integer"],
+    ["pageSize=0", "pageSize must be a positive integer"],
+    ["page=9007199254740991&pageSize=50", "page is out of range"],
+  ])("400s %s", async (query, message) => {
+    const res = await get(`/forms?${query}`);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string; message: string } }).error).toEqual(
+      expect.objectContaining({ code: "INVALID_QUERY", message }),
+    );
+  });
+});
+
 describe("POST /admin/forms names the first draft", () => {
   async function draftTitleOf(formId: string): Promise<Record<string, string> | undefined> {
     const stored = await getDraft(testDb.db, FormId.parse(formId));

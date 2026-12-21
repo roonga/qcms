@@ -3,15 +3,15 @@ import {
   getDraft,
   getFormEnvironmentState,
   getLatestPublishedVersion,
+  getQuestion,
   getWorkspace,
-  latestVersionsByForm,
   listAccessGroups,
   listDeadLetterDeliveries,
-  listForms,
+  listFormsPage,
   listFormReleases,
   listFormVersions,
   listQuestionVersions,
-  listQuestions,
+  listQuestionsPage,
   listRecentDeliveries,
   listResponseMetadata,
   listSecureLinks,
@@ -892,9 +892,7 @@ function readQuestionPort(input: ScreenBuildInput): ReadQuestionPort {
     await requireCell(input, { workspaceId, resource: "question", action: "read" });
     const exec = input.deps.databases.control;
     const versions = await listQuestionVersions(exec, questionId);
-    const slug = (await listQuestions(exec, { workspaceIds: [workspaceId] })).find(
-      (summary) => summary.questionId === questionId,
-    )?.slug;
+    const slug = (await getQuestion(exec, questionId))?.slug;
     const chosen =
       asked.version === undefined
         ? versions.at(-1)
@@ -919,18 +917,17 @@ function readQuestionPort(input: ScreenBuildInput): ReadQuestionPort {
 function listQuestionsPort(input: ScreenBuildInput): ListQuestionsPort {
   return async (asked) => {
     const workspaceIds = await workspacesHolding(input, { resource: "question", action: "read" });
-    const all = await listQuestions(input.deps.databases.control, { workspaceIds });
-    const needle = asked.query?.trim().toLowerCase();
-    const matched = all.filter(
-      (question) =>
-        needle === undefined ||
-        needle === "" ||
-        question.slug.toLowerCase().includes(needle) ||
-        question.questionId.toLowerCase().includes(needle),
-    );
+    const limit = Math.min(asked.limit, FACT_ROW_LIMIT);
+    const listed = await listQuestionsPage(input.deps.databases.control, {
+      workspaceIds,
+      ...(asked.query === undefined ? {} : { search: asked.query }),
+      limit,
+      offset: (asked.page - 1) * limit,
+    });
     return {
-      matched: matched.length,
-      questions: matched.slice(0, Math.min(asked.limit, FACT_ROW_LIMIT)).map((question) => ({
+      matched: listed.total,
+      page: asked.page,
+      questions: listed.rows.map((question) => ({
         questionId: question.questionId,
         slug: question.slug,
         latestVersion: question.latestVersion,
@@ -946,32 +943,30 @@ function searchFormsPort(input: ScreenBuildInput): SearchFormsPort {
   return async (asked) => {
     const workspaceIds = await workspacesHolding(input, { resource: "form", action: "read" });
     const exec = input.deps.databases.control;
-    const all = await listForms(exec, { workspaceIds });
-    const needle = asked.query?.trim().toLowerCase();
-    const matched = all.filter(
-      (form) =>
-        needle === undefined ||
-        needle === "" ||
-        form.slug.toLowerCase().includes(needle) ||
-        form.formId.toLowerCase().includes(needle),
+    const limit = Math.min(asked.limit, FACT_ROW_LIMIT);
+    const listed = await listFormsPage(exec, {
+      workspaceIds,
+      environment: input.environment,
+      ...(asked.query === undefined ? {} : { search: asked.query }),
+      sort: "slug-asc",
+      limit,
+      offset: (asked.page - 1) * limit,
+    });
+    const titles = await publishedTitlesByForm(
+      exec,
+      listed.rows.map((form) => form.formId),
     );
-    const shown = matched.slice(0, Math.min(asked.limit, FACT_ROW_LIMIT));
-    const ids = shown.map((form) => form.formId);
-    const [titles, latest, states] = await Promise.all([
-      publishedTitlesByForm(exec, ids),
-      latestVersionsByForm(exec, ids),
-      environmentStatesByForm(exec, input.environment, ids),
-    ]);
     return {
       environment: input.environment,
-      matched: matched.length,
-      forms: shown.map((form) => ({
+      matched: listed.total,
+      page: asked.page,
+      forms: listed.rows.map((form) => ({
         formId: form.formId,
         slug: form.slug,
         title: titleText(titles.get(form.formId), form.defaultLocale),
-        latestVersion: latest.get(form.formId) ?? null,
-        releasedVersion: states.get(form.formId)?.version ?? null,
-        closed: states.get(form.formId)?.closed ?? false,
+        latestVersion: form.latestVersion,
+        releasedVersion: form.releasedVersion,
+        closed: form.availability === "closed",
       })),
     };
   };

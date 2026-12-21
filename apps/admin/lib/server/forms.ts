@@ -22,6 +22,7 @@ import type {
   FormPublishingWorkflow,
   FormIssue,
   FormListItem,
+  FormListPage,
   FormSettings,
   FormSort,
   FormVersionSnapshot,
@@ -33,6 +34,7 @@ import type { QuestionListItem } from "../questions/types.ts";
 import type { HeldProposalWire } from "../agent/held-proposal.ts";
 import { proposalHeaders, type AgentProposalRef } from "./agent-proposal.ts";
 import { adminApiFetch } from "./api.ts";
+import { EVERY_PAGE_SIZE, everyPage } from "./every-page.ts";
 import type { AssistConversationRelay, AssistParamsRelay } from "./assist-request.ts";
 import type { ApiResult } from "./api-result.ts";
 import { HELD, readResult as read } from "./api-result.ts";
@@ -42,7 +44,7 @@ import type { AdminSession } from "./session.ts";
 
 export type { ApiResult };
 
-/** Pass filters and ordering to the API; local filtering would be wrong once the list spans responses. */
+/** Pass filters, ordering and the page to the API, which filters and sorts before it cuts the page. */
 export async function listForms(
   session: AdminSession,
   filters: {
@@ -51,8 +53,10 @@ export async function listForms(
     readonly sort?: FormSort;
     /** The current workspace: a form never belongs to two, so one list never spans two. */
     readonly workspaceId?: string;
+    readonly page?: number;
+    readonly pageSize?: number;
   } = {},
-): Promise<ApiResult<readonly FormListItem[]>> {
+): Promise<ApiResult<FormListPage>> {
   const query = new URLSearchParams();
   if (filters.status !== undefined) query.set("status", filters.status);
   if (filters.workspaceId !== undefined) query.set("workspaceId", filters.workspaceId);
@@ -60,14 +64,13 @@ export async function listForms(
     query.set("search", filters.search.trim());
   }
   if (filters.sort !== undefined) query.set("sort", filters.sort);
+  if (filters.page !== undefined) query.set("page", String(filters.page));
+  if (filters.pageSize !== undefined) query.set("pageSize", String(filters.pageSize));
   const suffix = query.size === 0 ? "" : `?${query.toString()}`;
-  const result = await read<{ forms: FormListItem[] }>(
-    await adminApiFetch(session, `/forms${suffix}`),
-  );
-  return result.ok ? { ok: true, data: result.data.forms } : result;
+  return read<FormListPage>(await adminApiFetch(session, `/forms${suffix}`));
 }
 
-/** Use a separate unfiltered reader because React cache keys filter objects by identity. Page and rail share this request-only read. */
+/** Every form, a page at a time, for callers that name forms by id. React cache keys filter objects by identity, so this takes none; page and rail share it within one request. */
 export const listAllForms: (
   session: AdminSession,
   workspaceId?: string,
@@ -76,7 +79,16 @@ export const listAllForms: (
     session: AdminSession,
     workspaceId?: string,
   ): Promise<ApiResult<readonly FormListItem[]>> =>
-    listForms(session, workspaceId === undefined ? {} : { workspaceId }),
+    everyPage(async (page) => {
+      const result = await listForms(session, {
+        ...(workspaceId === undefined ? {} : { workspaceId }),
+        page,
+        pageSize: EVERY_PAGE_SIZE,
+      });
+      return result.ok
+        ? { ok: true, data: { rows: result.data.forms, total: result.data.total } }
+        : result;
+    }),
 );
 
 export async function createForm(
@@ -699,7 +711,7 @@ export async function setFormStatus(
 }
 
 /**
- * Ask for versions=all in one read: a newer draft must not hide an older published,
+ * Ask for versions=all, a page at a time: a newer draft must not hide an older published,
  * pinnable version. Drop unreadable entries rather than failing a usable library.
  *
  * Scoped to the form's own workspace plus the shared library, which is exactly what may
@@ -709,18 +721,27 @@ export async function loadPinnableQuestions(
   session: AdminSession,
   workspaceId?: string,
 ): Promise<ApiResult<readonly PinnableQuestion[]>> {
-  const query = new URLSearchParams({ versions: "all" });
-  if (workspaceId !== undefined) {
-    query.set("workspaceId", workspaceId);
-    query.set("shared", "include");
-  }
-  const list = await read<{ questions: QuestionListItem[] }>(
-    await adminApiFetch(session, `/questions?${query.toString()}`),
-  );
+  const list = await everyPage(async (page) => {
+    const query = new URLSearchParams({
+      versions: "all",
+      page: String(page),
+      pageSize: String(EVERY_PAGE_SIZE),
+    });
+    if (workspaceId !== undefined) {
+      query.set("workspaceId", workspaceId);
+      query.set("shared", "include");
+    }
+    const result = await read<{ questions: QuestionListItem[]; total: number }>(
+      await adminApiFetch(session, `/questions?${query.toString()}`),
+    );
+    return result.ok
+      ? { ok: true, data: { rows: result.data.questions, total: result.data.total } }
+      : result;
+  });
   if (!list.ok) return list;
 
   const pinnable: PinnableQuestion[] = [];
-  for (const question of list.data.questions) {
+  for (const question of list.data) {
     const versions = question.versions;
     if (versions === undefined) continue;
     pinnable.push({

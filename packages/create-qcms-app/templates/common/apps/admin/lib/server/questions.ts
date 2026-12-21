@@ -7,6 +7,7 @@ import type {
   QuestionDefinitionView,
   QuestionDetail,
   QuestionListItem,
+  QuestionListPage,
   QuestionStatus,
   QuestionType,
   QuestionVersion,
@@ -14,6 +15,7 @@ import type {
 
 import { proposalHeaders, type AgentProposalRef } from "./agent-proposal.ts";
 import { adminApiFetch } from "./api.ts";
+import { EVERY_PAGE_SIZE, everyPage } from "./every-page.ts";
 import type { AdminSession } from "./session.ts";
 
 /** Normalise API answers for presentation only; domain validation and compilation stay in the API. */
@@ -50,8 +52,10 @@ export async function listQuestions(
     readonly type?: QuestionType;
     readonly search?: string;
     readonly workspaceId?: string;
+    readonly page?: number;
+    readonly pageSize?: number;
   } = {},
-): Promise<ApiResult<readonly QuestionListItem[]>> {
+): Promise<ApiResult<QuestionListPage>> {
   const query = new URLSearchParams();
   if (filters.status !== undefined) query.set("status", filters.status);
   if (filters.type !== undefined) query.set("type", filters.type);
@@ -59,11 +63,27 @@ export async function listQuestions(
   if (filters.search !== undefined && filters.search.trim() !== "") {
     query.set("search", filters.search.trim());
   }
+  if (filters.page !== undefined) query.set("page", String(filters.page));
+  if (filters.pageSize !== undefined) query.set("pageSize", String(filters.pageSize));
   const suffix = query.size === 0 ? "" : `?${query.toString()}`;
-  const result = await read<{ questions: QuestionListItem[] }>(
-    await adminApiFetch(session, `/questions${suffix}`),
-  );
-  return result.ok ? { ok: true, data: result.data.questions } : result;
+  return read<QuestionListPage>(await adminApiFetch(session, `/questions${suffix}`));
+}
+
+/** Every question, a page at a time, for callers that name questions by id. */
+export async function listAllQuestions(
+  session: AdminSession,
+  workspaceId?: string,
+): Promise<ApiResult<readonly QuestionListItem[]>> {
+  return everyPage(async (page) => {
+    const result = await listQuestions(session, {
+      ...(workspaceId === undefined ? {} : { workspaceId }),
+      page,
+      pageSize: EVERY_PAGE_SIZE,
+    });
+    return result.ok
+      ? { ok: true, data: { rows: result.data.questions, total: result.data.total } }
+      : result;
+  });
 }
 
 /** React cache deduplicates the page and rail only within the request. Its session argument keys by identity and must come from the memoized session reader. */

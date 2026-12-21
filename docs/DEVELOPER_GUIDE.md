@@ -523,6 +523,12 @@ It is safe to re-run and reports what it skipped (`Seeded 0 question(s); 7 alrea
 
 **The seed publishes the form before it arranges the library's statuses, and that order is forced rather than chosen.** The publish path refuses a form that pins an unpublished question version, and refuses a _new_ pin of a deprecated one, so every question is created and published first, the form goes out over those pins, and only then does the last question get deprecated and the middle ones get a second draft version opened on top. That arrangement is what makes the library list show all three status badges at once.
 
+**Enough rows to page the library lists: the `bulk` mode.** The Forms and Questions lists page at 50 rows, so walking their pagers needs more than two pages of each. `bulk` adds 120 draft questions (`q_bulk_001` onwards) and 120 draft forms (`frm_bulk_001` onwards) to the seed workspace, publishing and releasing nothing. It is additive and idempotent, and `clear` leaves those rows alone, as it leaves anything it does not derive from the fixtures. Point it at the stack's database:
+
+```sh
+DATABASE_URL=<the dev database URL the launcher prints> pnpm qcms:seed-fixtures bulk
+```
+
 To take the sample data away again, leaving anything you authored by hand in that stack alone:
 
 ```sh

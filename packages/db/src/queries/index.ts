@@ -29,6 +29,8 @@ export {
   recordTwoFactorReset,
 } from "./auth.js";
 
+export { type ListPage, type PageWindow } from "./list-page.js";
+
 export { type ConnectedRole, RESET_TABLE_COUNT, readConnectedRole } from "./database-role.js";
 
 export {
@@ -46,6 +48,9 @@ export {
   listVersionsForQuestions,
   updateDraftDefinition,
   listQuestions,
+  listQuestionsPage,
+  type QuestionListRow,
+  type QuestionListQuery,
   listQuestionOwnership,
   moveQuestionToWorkspace,
   isQuestionIdTaken,
@@ -61,6 +66,11 @@ export {
   getFormBySlug,
   getForm,
   listForms,
+  listFormsPage,
+  type FormAvailability,
+  type FormListRow,
+  type FormListQuery,
+  type FormListSort,
   createForm,
   upsertDraft,
   insertDraftIfAbsent,

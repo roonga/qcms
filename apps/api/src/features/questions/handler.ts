@@ -10,7 +10,6 @@ import {
   parseLocaleCode,
   parseQuestionId,
   type LocalizedText,
-  type QuestionDefinition,
   type QuestionId,
 } from "@roonga/qcms-core";
 import {
@@ -20,7 +19,7 @@ import {
   getQuestionVersion,
   listQuestionVersions,
   getSharedWorkspace,
-  listQuestions,
+  listQuestionsPage,
   listVersionsForQuestions,
   publishQuestionVersion,
   updateDraftDefinition,
@@ -33,6 +32,7 @@ import { ApiError } from "../../errors.js";
 import { agentStepSite, writeAgentStep } from "../agent/audit.js";
 import { type GrantContext, workspaceFilterNarrowedTo } from "../membership/context.js";
 import type { ApiEnv } from "../../openapi.js";
+import { pageWindow } from "../../paging.js";
 import {
   requireOpenWorkspaceForShare,
   resolveWorkspaceForNewObject,
@@ -103,13 +103,9 @@ function toVersionView(row: QuestionVersionRow): QuestionVersionView {
   };
 }
 
-function labelOf(definition: QuestionDefinition): unknown {
-  return (definition as { label?: unknown }).label;
-}
-
-/** Read positionally: a stored definition is already kernel-valid, so its `type` is one of the seven. */
-function typeOf(definition: QuestionDefinition): QuestionListItem["type"] {
-  return (definition as { type: QuestionListItem["type"] }).type;
+/** A stored definition is already kernel-valid, so its `type` is one of the seven. */
+function questionTypeOf(type: string | null): QuestionListItem["type"] {
+  return type as QuestionListItem["type"];
 }
 
 export function makeCreateQuestionHandler(
@@ -276,63 +272,46 @@ export function makeListQuestionsHandler(
   deps: Deps,
 ): RouteHandler<typeof listQuestionsRoute, ApiEnv> {
   return async (c) => {
-    const { status, type, search, versions, workspaceId, shared } = c.req.valid("query");
-    const summaries = await listQuestions(
-      deps.databases.control,
-      await readableWorkspaces(deps, c.get("grantContext"), workspaceId, shared),
-    );
+    const query = c.req.valid("query");
+    const { page, pageSize, limit, offset } = pageWindow(query.page, query.pageSize);
+    const listed = await listQuestionsPage(deps.databases.control, {
+      ...(await readableWorkspaces(deps, c.get("grantContext"), query.workspaceId, query.shared)),
+      ...(query.status === undefined ? {} : { status: query.status }),
+      ...(query.type === undefined ? {} : { type: query.type }),
+      ...(query.search === undefined ? {} : { search: query.search }),
+      limit,
+      offset,
+    });
     const library = await getSharedWorkspace(deps.databases.control);
 
-    const byStatus =
-      status === undefined ? summaries : summaries.filter((s) => s.latestStatus === status);
-
     const versionsById =
-      versions === undefined
+      query.versions === undefined
         ? undefined
         : groupByQuestion(
             await listVersionsForQuestions(
               deps.databases.control,
-              byStatus.map((s) => s.questionId),
+              listed.rows.map((row) => row.questionId),
             ),
           );
 
-    // Sequential so the per-row reads never overlap on a shared connection handle.
-    const items = [];
-    for (const s of byStatus) {
-      const all = versionsById?.get(s.questionId);
-      const latest =
-        all === undefined
-          ? await getQuestionVersion(deps.databases.control, s.questionId, s.latestVersion)
-          : all.find((row) => row.version === s.latestVersion);
-      const label = latest === undefined ? null : labelOf(latest.definition);
-      items.push({
-        questionId: s.questionId,
-        slug: s.slug,
-        workspaceId: s.workspaceId,
-        shared: s.workspaceId === library?.id,
-        createdAt: s.createdAt.toISOString(),
-        latestVersion: s.latestVersion,
-        latestStatus: s.latestStatus,
-        publishedAt: s.publishedAt === null ? null : s.publishedAt.toISOString(),
-        label,
-        type: latest === undefined ? null : typeOf(latest.definition),
+    const questions = listed.rows.map((row) => {
+      const all = versionsById?.get(row.questionId);
+      return {
+        questionId: row.questionId,
+        slug: row.slug,
+        workspaceId: row.workspaceId,
+        shared: row.workspaceId === library?.id,
+        createdAt: row.createdAt.toISOString(),
+        latestVersion: row.latestVersion,
+        latestStatus: row.latestStatus,
+        publishedAt: row.publishedAt === null ? null : row.publishedAt.toISOString(),
+        label: row.label,
+        type: questionTypeOf(row.type),
         ...(all === undefined ? {} : { versions: all.map(toVersionView) }),
-      });
-    }
+      };
+    });
 
-    // Filtered here rather than in the query because the type lives in the definition
-    // JSON these reads just fetched, not in the summary row.
-    const byType = type === undefined ? items : items.filter((q) => q.type === type);
-
-    const needle = search?.trim().toLowerCase();
-    const questions =
-      needle === undefined || needle === ""
-        ? byType
-        : byType.filter(
-            (q) => q.slug.toLowerCase().includes(needle) || labelMatches(q.label, needle),
-          );
-
-    return c.json({ questions }, 200);
+    return c.json({ questions, page, pageSize, total: listed.total }, 200);
   };
 }
 
@@ -348,13 +327,6 @@ function groupByQuestion(rows: readonly QuestionVersionRow[]): Map<string, Quest
     else group.push(row);
   }
   return byQuestion;
-}
-
-function labelMatches(label: unknown, needle: string): boolean {
-  if (label === null || typeof label !== "object") return false;
-  return Object.values(label as Record<string, unknown>).some(
-    (v) => typeof v === "string" && v.toLowerCase().includes(needle),
-  );
 }
 
 export function makeGetQuestionHandler(deps: Deps): RouteHandler<typeof getQuestionRoute, ApiEnv> {

@@ -3,18 +3,19 @@ import type { Metadata } from "next";
 
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { EmptyState } from "@/components/empty-state";
+import { ListPager } from "@/components/list-pager";
 import { Alert } from "@/components/kit";
 import { QuestionsTable } from "@/components/questions/questions-table";
-import { t } from "@/lib/i18n/en";
+import { t, tPlural } from "@/lib/i18n/en";
+import { clampedPage } from "@/lib/ops/paging";
 import { pageMetadata } from "@/lib/page-title";
 import { optionalProp } from "@/lib/questions/errors";
-import { readQuestionListFilters } from "@/lib/questions/list-filters";
+import { questionsPageHref, readQuestionListFilters } from "@/lib/questions/list-filters";
 import { listQuestions } from "@/lib/server/questions";
 import { requireAdminSession } from "@/lib/server/session";
 import { currentWorkspaceId } from "@/lib/server/workspace-context";
 
-/* The API exposes no updated timestamp or pagination; show the actual created date rather than inventing
-   either. */
+/* The API exposes no updated timestamp; show the actual created date rather than inventing one. */
 
 export function generateMetadata(): Metadata {
   return pageMetadata(t("questions.title"));
@@ -29,12 +30,20 @@ export default async function QuestionsPage({
   const filters = readQuestionListFilters(await searchParams);
   const { status, type, search, isFiltered } = filters;
 
-  const result = await listQuestions(session, {
+  const request = {
     ...optionalProp("status", status),
     ...optionalProp("type", type),
     ...optionalProp("workspaceId", await currentWorkspaceId(session)),
     search,
-  });
+  };
+  const firstRead = await listQuestions(session, { ...request, page: filters.page });
+  // A page past the end shows the last page; the total is known only after the first read.
+  const clamp = firstRead.ok
+    ? clampedPage(filters.page, firstRead.data.total, firstRead.data.pageSize)
+    : undefined;
+  const listed =
+    clamp === undefined ? firstRead : await listQuestions(session, { ...request, page: clamp });
+  const result = listed.ok ? { ok: true as const, data: listed.data.questions } : listed;
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,7 +91,22 @@ export default async function QuestionsPage({
           />
         ))}
 
-      {result.ok && result.data.length > 0 && <QuestionsTable rows={result.data} />}
+      {listed.ok && listed.data.questions.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-(--color-text-muted)" data-testid="qcms-questions-total">
+            {tPlural("questions.total.one", "questions.total.other", listed.data.total)}
+          </p>
+          <QuestionsTable rows={listed.data.questions} />
+          <ListPager
+            page={listed.data.page}
+            pageSize={listed.data.pageSize}
+            total={listed.data.total}
+            label={t("questions.paging")}
+            href={(target) => questionsPageHref(filters, target)}
+            testId="qcms-questions-paging"
+          />
+        </div>
+      )}
     </div>
   );
 }

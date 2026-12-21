@@ -208,6 +208,14 @@ const WORKSPACE_SUBJECT = {
 
 const Limit = z.number().int().min(1).max(50).default(10);
 
+const Page = z
+  .number()
+  .int()
+  .min(1)
+  .max(10_000)
+  .default(1)
+  .describe("Which run of `limit` matches to read, from 1; `matched` counts them all.");
+
 const SearchInput = z.object({
   query: z
     .string()
@@ -222,8 +230,9 @@ const ListQuestionsInput = z.object({
     .string()
     .max(200)
     .optional()
-    .describe("Case-insensitive substring matched against the question slug and id."),
+    .describe("Case-insensitive substring matched against the question slug, id and label."),
   limit: Limit,
+  page: Page,
 });
 
 const ReadQuestionInput = z.object({
@@ -339,8 +348,9 @@ const SearchFormsInput = z.object({
     .string()
     .max(200)
     .optional()
-    .describe("Case-insensitive substring matched against the form slug and id."),
+    .describe("Case-insensitive substring matched against the form slug, id and title."),
   limit: Limit,
+  page: Page,
 });
 
 const ProjectDraftInput = z.object({
@@ -388,6 +398,7 @@ const Outputs = {
   }),
   list_questions: z.strictObject({
     matched: z.number().int(),
+    page: z.number().int(),
     questions: z.array(
       z.strictObject({
         questionId: z.string(),
@@ -708,6 +719,7 @@ const Outputs = {
   search_forms: z.strictObject({
     environment: z.string(),
     matched: z.number().int(),
+    page: z.number().int(),
     forms: z.array(
       z.strictObject({
         formId: z.string(),

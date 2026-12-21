@@ -528,4 +528,32 @@ describe("the environments a snapshot is read in", () => {
     ]);
     expect(snapshot.forms[0]?.["releases"]).toHaveLength(1);
   });
+
+  it("reads the form list and the question library a page at a time until the total", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (url: string) => {
+      const parsed = new URL(url);
+      asked.push(`${parsed.pathname}${parsed.search}`);
+      const page = Number(parsed.searchParams.get("page"));
+      const body =
+        parsed.pathname === "/admin/forms"
+          ? { forms: [{ formId: `frm_page_${String(page)}` }], total: 2 }
+          : parsed.pathname === "/admin/questions"
+            ? { questions: [], total: 0 }
+            : { links: [], releases: [], draft: null, versions: [] };
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
+    });
+
+    const snapshot = await readSnapshot(
+      { baseUrl: "http://api.invalid", internalToken: "t", session: "s" },
+      ["test"],
+    );
+
+    expect(asked.filter((path) => path.startsWith("/admin/forms?"))).toEqual([
+      "/admin/forms?page=1&pageSize=200",
+      "/admin/forms?page=2&pageSize=200",
+    ]);
+    expect(asked).toContain("/admin/questions?versions=all&page=1&pageSize=200");
+    expect(snapshot.forms).toHaveLength(2);
+  });
 });

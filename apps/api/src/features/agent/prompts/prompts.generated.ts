@@ -93,7 +93,7 @@ export const TOOL_DESCRIPTIONS = {
   list_links:
     "List a form's secure links in the current environment with each one's state, whether it is single-use and when it expires. No link URL or token exists to return.",
   list_questions:
-    "List the question library with each question's latest version and its status, draft and deprecated versions included. Definitions only, never response data.",
+    "List the question library with each question's latest version and its status, draft and deprecated versions included, `limit` at a time. `matched` counts every match; ask for the next `page` to read past the first. Definitions only, never response data.",
   list_releases:
     "Report this deployment's environments, which version of one form stands in each and whether it is closed, plus that form's publish history with who put each version live and who approved.",
   list_responses:
@@ -123,7 +123,7 @@ export const TOOL_DESCRIPTIONS = {
   read_workspace:
     "Read one workspace's members with their roles, and its access groups with the role, environments and forms each group grants.",
   search_forms:
-    "Search the forms this caller may read, by slug or id, and report each one's latest version and the one live in the current environment.",
+    "Search the forms this caller may read, by slug, id or title, and report each one's latest version and the one live in the current environment, `limit` at a time. `matched` counts every match; ask for the next `page` to read past the first.",
   search_question_library:
     "Search the published question library. Returns question definitions only - never response data.",
   test_rule:

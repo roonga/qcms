@@ -3,7 +3,7 @@
 import { displayText } from "@/lib/agent/card-copy";
 import { listAllForms } from "@/lib/server/forms";
 import { listAccessGroups } from "@/lib/server/membership";
-import { listQuestions } from "@/lib/server/questions";
+import { listAllQuestions } from "@/lib/server/questions";
 import { requireAdminSession } from "@/lib/server/session";
 import { currentWorkspaceId } from "@/lib/server/workspace-context";
 
@@ -20,7 +20,7 @@ function formTitles(result: Awaited<ReturnType<typeof listAllForms>>): [string, 
   return result.data.map((form) => [form.formId, displayText(form.title) ?? form.slug]);
 }
 
-function questionTitles(result: Awaited<ReturnType<typeof listQuestions>>): [string, string][] {
+function questionTitles(result: Awaited<ReturnType<typeof listAllQuestions>>): [string, string][] {
   if (!result.ok) return [];
   return result.data.map((question) => [
     question.questionId,
@@ -43,10 +43,9 @@ export async function readSubjectTitlesAction(
   if (wanted.size === 0) return {};
 
   const workspaceId = await currentWorkspaceId(session);
-  const scope = workspaceId === undefined ? {} : { workspaceId };
   const [forms, questions, groups] = await Promise.all([
     listAllForms(session, workspaceId),
-    listQuestions(session, scope),
+    listAllQuestions(session, workspaceId),
     workspaceId === undefined ? undefined : listAccessGroups(session, workspaceId),
   ]);
 

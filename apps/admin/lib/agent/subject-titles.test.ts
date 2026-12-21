@@ -8,14 +8,14 @@ const reads = vi.hoisted(
     questions: unknown;
     groups: unknown;
     listAllForms: Mock<() => Promise<unknown>>;
-    listQuestions: Mock<() => Promise<unknown>>;
+    listAllQuestions: Mock<() => Promise<unknown>>;
     listAccessGroups: Mock<() => Promise<unknown>>;
   } => ({
     forms: { ok: true, data: [] },
     questions: { ok: true, data: [] },
     groups: { ok: true, data: { workspaceId: "org_default_workspace", groups: [] } },
     listAllForms: vi.fn(() => Promise.resolve(reads.forms)),
-    listQuestions: vi.fn(() => Promise.resolve(reads.questions)),
+    listAllQuestions: vi.fn(() => Promise.resolve(reads.questions)),
     listAccessGroups: vi.fn(() => Promise.resolve(reads.groups)),
   }),
 );
@@ -30,7 +30,7 @@ vi.mock("@/lib/server/forms", () => ({
   listAllForms: reads.listAllForms,
 }));
 vi.mock("@/lib/server/questions", () => ({
-  listQuestions: reads.listQuestions,
+  listAllQuestions: reads.listAllQuestions,
 }));
 vi.mock("@/lib/server/membership", () => ({
   listAccessGroups: reads.listAccessGroups,
@@ -100,12 +100,12 @@ describe("the titles a card asks the screen for", () => {
 
   it("makes no read at all for an empty ask", async () => {
     reads.listAllForms.mockClear();
-    reads.listQuestions.mockClear();
+    reads.listAllQuestions.mockClear();
     reads.listAccessGroups.mockClear();
 
     await expect(readSubjectTitlesAction([])).resolves.toEqual({});
     expect(reads.listAllForms).not.toHaveBeenCalled();
-    expect(reads.listQuestions).not.toHaveBeenCalled();
+    expect(reads.listAllQuestions).not.toHaveBeenCalled();
     expect(reads.listAccessGroups).not.toHaveBeenCalled();
   });
 });

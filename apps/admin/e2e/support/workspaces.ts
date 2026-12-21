@@ -1,9 +1,10 @@
-import { FormId } from "@roonga/qcms-core";
+import { FormId, QuestionId } from "@roonga/qcms-core";
 
 import { openDbHandle } from "../../../api/e2e/support/admin-accounts.js";
 import {
   archiveWorkspaceFixture,
   seedFormIdentity,
+  seedDraftQuestion,
   seedFormWithStep,
   seedWorkspace,
   seedWorkspaceAccess,
@@ -67,6 +68,29 @@ export async function createFormWithStep(workspaceId: string, slug: string): Pro
   const formId = FormId.parse(`frm_${slug.replaceAll("-", "_")}`);
   await withDb((handle) => seedFormWithStep(handle.db, { formId, slug, workspaceId }));
   return formId;
+}
+
+/**
+ * `count` form identities and `count` draft questions in one workspace, slugged
+ * `<prefix>-001` onwards, so the library lists have pages to turn.
+ */
+export async function createLibraryRows(
+  workspaceId: string,
+  prefix: string,
+  count: number,
+): Promise<void> {
+  await withDb(async (handle) => {
+    for (let index = 1; index <= count; index += 1) {
+      const slug = `${prefix}-${String(index).padStart(3, "0")}`;
+      const id = slug.replaceAll("-", "_");
+      await seedFormIdentity(handle.db, { formId: FormId.parse(`frm_${id}`), slug, workspaceId });
+      await seedDraftQuestion(handle.db, {
+        questionId: QuestionId.parse(`q_${id}`),
+        slug,
+        workspaceId,
+      });
+    }
+  });
 }
 
 export async function workspaceOf(formId: string): Promise<string | undefined> {

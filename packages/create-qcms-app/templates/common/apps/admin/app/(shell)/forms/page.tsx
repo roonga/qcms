@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { EmptyState } from "@/components/empty-state";
+import { ListPager } from "@/components/list-pager";
 import { Alert } from "@/components/kit";
 import { UnavailableAction } from "@/components/forms/unavailable-action";
 import { holdsEditForms } from "@/lib/forms/build-access";
-import { readFormListFilters } from "@/lib/forms/list-filters";
+import { formsPageHref, readFormListFilters } from "@/lib/forms/list-filters";
 import { formsListStates } from "@/lib/forms/role-states";
-import { t } from "@/lib/i18n/en";
+import { t, tPlural } from "@/lib/i18n/en";
+import { clampedPage } from "@/lib/ops/paging";
 import { pageMetadata } from "@/lib/page-title";
 import { optionalProp } from "@/lib/questions/errors";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
@@ -36,16 +38,24 @@ export default async function FormsPage({
 
   const builder = agentAuthoringEnabled();
   const workspaceId = await currentWorkspaceId(session);
-  const [result, capabilities, access] = await Promise.all([
-    listForms(session, {
-      ...optionalProp("status", status),
-      ...optionalProp("workspaceId", workspaceId),
-      search,
-      sort,
-    }),
+  const request = {
+    ...optionalProp("status", status),
+    ...optionalProp("workspaceId", workspaceId),
+    search,
+    sort,
+  };
+  const [firstRead, capabilities, access] = await Promise.all([
+    listForms(session, { ...request, page: filters.page }),
     shellAccess(session).then(navigableCapabilities),
     readMyAccess(session),
   ]);
+  // A page past the end shows the last page; the total is known only after the first read.
+  const clamp = firstRead.ok
+    ? clampedPage(filters.page, firstRead.data.total, firstRead.data.pageSize)
+    : undefined;
+  const listed =
+    clamp === undefined ? firstRead : await listForms(session, { ...request, page: clamp });
+  const result = listed.ok ? { ok: true as const, data: listed.data.forms } : listed;
   const accessRecord = access.ok ? access.data : undefined;
   const states = formsListStates(accessRecord, workspaceId);
 
@@ -127,13 +137,26 @@ export default async function FormsPage({
         </p>
       )}
 
-      {result.ok && result.data.length > 0 && (
-        <FormsTable
-          rows={result.data}
-          canOperate={permitsMode(capabilities, "operations")}
-          canBuild={(form) => builder && holdsEditForms(accessRecord, form.workspaceId)}
-          readOnly={(form) => states.readOnly(form.workspaceId)}
-        />
+      {listed.ok && listed.data.forms.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-(--color-text-muted)" data-testid="qcms-forms-total">
+            {tPlural("forms.total.one", "forms.total.other", listed.data.total)}
+          </p>
+          <FormsTable
+            rows={listed.data.forms}
+            canOperate={permitsMode(capabilities, "operations")}
+            canBuild={(form) => builder && holdsEditForms(accessRecord, form.workspaceId)}
+            readOnly={(form) => states.readOnly(form.workspaceId)}
+          />
+          <ListPager
+            page={listed.data.page}
+            pageSize={listed.data.pageSize}
+            total={listed.data.total}
+            label={t("forms.paging")}
+            href={(target) => formsPageHref(filters, target)}
+            testId="qcms-forms-paging"
+          />
+        </div>
       )}
     </div>
   );

@@ -140,6 +140,13 @@ export interface QuestionListItem {
   readonly versions?: readonly QuestionVersion[];
 }
 
+export interface QuestionListPage {
+  readonly questions: readonly QuestionListItem[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly total: number;
+}
+
 export interface QuestionDetail {
   readonly questionId: string;
   readonly slug: string;
