@@ -12,7 +12,10 @@ const SESSION = {
 };
 
 let erasuresResult: unknown = { ok: true, data: [] };
-let questionsResult: unknown = { ok: true, data: { questions: [], page: 1, pageSize: 50, total: 0 } };
+let questionsResult: unknown = {
+  ok: true,
+  data: { questions: [], page: 1, pageSize: 50, total: 0 },
+};
 let formsResult: unknown = { ok: true, data: { forms: [], page: 1, pageSize: 50, total: 0 } };
 let deadLettersResult: unknown = { ok: true, data: [] };
 let formDetailResult: unknown = { ok: true, data: undefined };

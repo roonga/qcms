@@ -150,9 +150,9 @@ describe("the form library reads one page at a time", () => {
 
     await renderForms({ page: "9" });
 
-    expect(listForms.mock.calls.map(([, filters]) => (filters as { page: number }).page)).toEqual(
-      [9, 3],
-    );
+    expect(listForms.mock.calls.map(([, filters]) => (filters as { page: number }).page)).toEqual([
+      9, 3,
+    ]);
   });
 
   it("names the whole total and links the next page under the applied filters", async () => {

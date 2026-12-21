@@ -10,7 +10,8 @@ export async function everyPage<T, F extends { readonly ok: false }>(
   readPage: (
     page: number,
   ) => Promise<
-    { readonly ok: true; readonly data: { readonly rows: readonly T[]; readonly total: number } } | F
+    | { readonly ok: true; readonly data: { readonly rows: readonly T[]; readonly total: number } }
+    | F
   >,
 ): Promise<{ readonly ok: true; readonly data: readonly T[] } | F> {
   const rows: T[] = [];

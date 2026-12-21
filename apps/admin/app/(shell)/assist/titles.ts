@@ -20,9 +20,7 @@ function formTitles(result: Awaited<ReturnType<typeof listAllForms>>): [string, 
   return result.data.map((form) => [form.formId, displayText(form.title) ?? form.slug]);
 }
 
-function questionTitles(
-  result: Awaited<ReturnType<typeof listAllQuestions>>,
-): [string, string][] {
+function questionTitles(result: Awaited<ReturnType<typeof listAllQuestions>>): [string, string][] {
   if (!result.ok) return [];
   return result.data.map((question) => [
     question.questionId,
