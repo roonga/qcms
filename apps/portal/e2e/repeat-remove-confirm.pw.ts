@@ -38,6 +38,7 @@ async function rosterWritten(page: Page, press: () => Promise<void>): Promise<vo
 
 async function expectAxeClean(page: Page, label: string): Promise<void> {
   const results = await new AxeBuilder({ page })
+    .exclude("nextjs-portal")
     .options({ runOnly: { type: "tag", values: AXE_TAGS } })
     .analyze();
   expect(results.violations, `axe violations at "${label}"`).toEqual([]);

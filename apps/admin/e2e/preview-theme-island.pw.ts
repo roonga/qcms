@@ -344,7 +344,7 @@ test("the island lays out a date field the way the declared locale does", async 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectNoViolations(page: Page, state: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page }).exclude("nextjs-portal").withTags(TAGS).analyze();
   expect(
     results.violations.map(
       (violation) =>

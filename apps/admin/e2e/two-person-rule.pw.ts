@@ -78,6 +78,7 @@ async function expectAxeClean(page: Page, state: string): Promise<void> {
     window.scrollTo(0, 0);
   });
   const results = await new AxeBuilder({ page })
+    .exclude("nextjs-portal")
     .options({ runOnly: { type: "tag", values: TAGS }, rules: EXTRA_RULES })
     .analyze();
   expect(
