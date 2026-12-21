@@ -138,7 +138,7 @@ export default async function FormsPage({
       )}
 
       {listed.ok && listed.data.forms.length > 0 && (
-        <>
+        <div className="flex flex-col gap-4">
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-forms-total">
             {tPlural("forms.total.one", "forms.total.other", listed.data.total)}
           </p>
@@ -156,7 +156,7 @@ export default async function FormsPage({
             href={(target) => formsPageHref(filters, target)}
             testId="qcms-forms-paging"
           />
-        </>
+        </div>
       )}
     </div>
   );

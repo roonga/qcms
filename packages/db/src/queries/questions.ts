@@ -295,9 +295,13 @@ function questionListWhere(query: QuestionListQuery): SQL {
   if (query.type !== undefined) conds.push(sql`v.definition ->> 'type' = ${query.type}`);
   const needle = query.search?.trim().toLowerCase();
   if (needle !== undefined && needle !== "") {
-    conds.push(sql`(${containsNeedle(sql`q.slug`, needle)}
-      or ${containsNeedle(sql`q.question_id`, needle)}
-      or ${localizedTextContains(sql`(v.definition -> 'label')`, needle)})`);
+    const matches = [
+      containsNeedle(sql`q.slug`, needle),
+      containsNeedle(sql`q.question_id`, needle),
+      localizedTextContains(sql`(v.definition -> 'label')`, needle),
+    ];
+    const anyMatch = sql.join(matches, sql` or `);
+    conds.push(sql`(${anyMatch})`);
   }
   return conds.length === 0 ? sql`true` : sql.join(conds, sql` and `);
 }

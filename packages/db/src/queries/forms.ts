@@ -165,11 +165,21 @@ function formListWhere(query: FormListQuery): SQL {
   if (query.availability === "closed") conds.push(sql`r.closed = true`);
   const needle = query.search?.trim().toLowerCase();
   if (needle !== undefined && needle !== "") {
-    conds.push(sql`(${containsNeedle(sql`f.slug`, needle)}
-      or ${containsNeedle(sql`f.form_id`, needle)}
-      or ${localizedTextContains(sql`(coalesce(d.definition, v.definition) -> 'title')`, needle)})`);
+    const title = sql`(coalesce(d.definition, v.definition) -> 'title')`;
+    const matches = [
+      containsNeedle(sql`f.slug`, needle),
+      containsNeedle(sql`f.form_id`, needle),
+      localizedTextContains(title, needle),
+    ];
+    const anyMatch = sql.join(matches, sql` or `);
+    conds.push(sql`(${anyMatch})`);
   }
   return conds.length === 0 ? sql`true` : sql.join(conds, sql` and `);
+}
+
+function availabilityOf(closed: boolean | null): FormAvailability {
+  if (closed === null) return "unreleased";
+  return closed ? "closed" : "open";
 }
 
 /**
@@ -217,7 +227,7 @@ export async function listFormsPage(
       slug: row.slug,
       workspaceId: row.workspaceId,
       defaultLocale: row.defaultLocale,
-      availability: row.closed === null ? "unreleased" : row.closed ? "closed" : "open",
+      availability: availabilityOf(row.closed),
       releasedVersion: row.releasedVersion,
       hasDraft: row.hasDraft,
       latestVersion: row.latestVersion,
