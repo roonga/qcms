@@ -408,24 +408,33 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         );
         expect(await page.content()).not.toContain(secret);
 
+        const deliveries = page.getByTestId("qcms-deliveries-table");
+        const rows = deliveries.locator("tbody tr[data-delivery-id]");
+        const dead = deliveries.locator('[data-status="deadLettered"]');
+        const rowsBefore = await rows.count();
+        const deadBefore = await dead.count();
+
         // Drain all queued events: submissions made before endpoint creation fan out too, so counts are not fixed.
         const stuck = await submitResponse(SLUG, [[ACCIDENT, false]]);
         expect(stuck).toMatch(/^ses_/);
         await deliverer.drive(11);
 
         await openWebhooks(page, FORM_ID);
-        const deliveries = page.getByTestId("qcms-deliveries-table");
-        const dead = deliveries.locator('[data-status="deadLettered"]');
         const deadCount = await dead.count();
-        expect(deadCount, "the broken target dead-lettered every delivery").toBeGreaterThan(0);
-        await expect(deliveries.locator("tbody tr[data-delivery-id]")).toHaveCount(deadCount);
+        expect(
+          deadCount - deadBefore,
+          "the broken target dead-lettered every delivery",
+        ).toBeGreaterThan(0);
+        await expect(rows).toHaveCount(rowsBefore + deadCount - deadBefore);
 
         expect(
           await danglingAriaControls(page),
           "no collapsed row names a detail panel that is not in the document",
         ).toEqual([]);
 
-        const openedRow = deliveries.locator("tbody tr[data-delivery-id]").first();
+        const openedRow = rows
+          .filter({ has: page.locator('[data-status="deadLettered"]') })
+          .first();
         await openedRow.getByRole("button", { name: /^Show request and response/ }).click();
         const panelId =
           (await openedRow
