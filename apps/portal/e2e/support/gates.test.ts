@@ -15,7 +15,7 @@ import {
   isNextDevtoolsStyle,
   styleRefusalFault,
   styleViolationFault,
-  withoutDevtoolsHost,
+  devtoolsSafeAxeOptions,
 } from "./gates.js";
 import type { CspViolation, ExpectedRequestFailure } from "./gates.js";
 
@@ -565,21 +565,15 @@ describe("the style CSP guard (issue 1575)", () => {
   });
 });
 
-describe("an axe scan runs without Next's dev tools host", () => {
+describe("an axe scan skips the stylesheet preload only where Next's dev tools are", () => {
+  let hostTag: string | null;
   const page = { evaluate: (fn: () => unknown) => Promise.resolve(fn()) } as unknown as Parameters<
-    typeof withoutDevtoolsHost
+    typeof devtoolsSafeAxeOptions
   >[0];
-  let body: unknown[];
-  let host: { remove: () => void } | null;
 
   beforeEach(() => {
-    body = [];
-    host = { remove: () => body.splice(body.indexOf(host), 1) };
-    body.push(host);
-    vi.stubGlobal("window", {});
     vi.stubGlobal("document", {
-      querySelector: () => (body.includes(host) ? host : null),
-      body: { append: (node: unknown) => body.push(node) },
+      querySelector: (selector: string) => (selector === hostTag ? {} : null),
     });
   });
 
@@ -587,25 +581,17 @@ describe("an axe scan runs without Next's dev tools host", () => {
     vi.unstubAllGlobals();
   });
 
-  it("takes the host out for the scan and puts it back after", async () => {
-    const during = await withoutDevtoolsHost(page, () => Promise.resolve(body.includes(host)));
-    expect(during).toBe(false);
-    expect(body).toEqual([host]);
+  it("turns the preload off under next dev and keeps the spec's own options", async () => {
+    hostTag = "nextjs-portal";
+    await expect(devtoolsSafeAxeOptions(page, { resultTypes: ["violations"] })).resolves.toEqual({
+      resultTypes: ["violations"],
+      preload: false,
+    });
   });
 
-  it("puts the host back when the scan throws", async () => {
-    await expect(
-      withoutDevtoolsHost(page, () => Promise.reject(new Error("axe failed"))),
-    ).rejects.toThrow("axe failed");
-    expect(body).toEqual([host]);
-  });
-
-  it("leaves a page without the host as it was", async () => {
-    host = null;
-    body = [];
-    await expect(withoutDevtoolsHost(page, () => Promise.resolve("scanned"))).resolves.toBe(
-      "scanned",
-    );
-    expect(body).toEqual([]);
+  it("leaves a production build's scan with every rule's preload", async () => {
+    hostTag = null;
+    const options = { resultTypes: ["violations"] };
+    await expect(devtoolsSafeAxeOptions(page, options)).resolves.toBe(options);
   });
 });

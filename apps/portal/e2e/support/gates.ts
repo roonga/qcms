@@ -384,41 +384,27 @@ function nonceStyleTags(page: Page): void {
   };
 }
 
+type AxeRunOptions = Record<string, unknown>;
+
 /**
- * axe-core copies every shadow root's styles into detached `<style>` elements, whatever a scan includes or
- * excludes, and the guard reports each copy. Next's dev tools host is taken out of the page for the scan,
- * so axe never reads that shadow root (SEC-9). The host exists only under `next dev`. It is put back even
- * when the scan throws.
+ * axe-core's stylesheet preload copies every shadow root's styles into detached `<style>` elements,
+ * whatever a scan includes or excludes, and the guard reports each copy of the dev tools' styles. Where
+ * Next's dev tools host is on the page, so only under `next dev`, the scan skips that preload (SEC-9).
  */
-export async function withoutDevtoolsHost<T>(
+export async function devtoolsSafeAxeOptions(
   page: Pick<Page, "evaluate">,
-  scan: () => Promise<T>,
-): Promise<T> {
-  const detached = await page.evaluate(() => {
-    const host = document.querySelector("nextjs-portal");
-    if (host === null) return false;
-    (window as unknown as { __qcmsDevtools?: Element }).__qcmsDevtools = host;
-    host.remove();
-    return true;
-  });
-  try {
-    return await scan();
-  } finally {
-    if (detached) {
-      await page.evaluate(() => {
-        const store = window as unknown as { __qcmsDevtools?: Element };
-        if (store.__qcmsDevtools !== undefined) document.body.append(store.__qcmsDevtools);
-        delete store.__qcmsDevtools;
-      });
-    }
-  }
+  options: AxeRunOptions,
+): Promise<AxeRunOptions> {
+  const devtools = await page.evaluate(() => document.querySelector("nextjs-portal") !== null);
+  return devtools ? { ...options, preload: false } : options;
 }
 
 const analyze = Object.getOwnPropertyDescriptor(AxeBuilder.prototype, "analyze")
   ?.value as AxeBuilder["analyze"];
-AxeBuilder.prototype.analyze = function analyzeWithoutDevtools(this: AxeBuilder) {
-  const page = (this as unknown as { page: Page }).page;
-  return withoutDevtoolsHost(page, () => analyze.call(this));
+AxeBuilder.prototype.analyze = async function analyzeWithoutDevtools(this: AxeBuilder) {
+  const builder = this as unknown as { page: Page; option: AxeRunOptions };
+  builder.option = await devtoolsSafeAxeOptions(builder.page, builder.option);
+  return analyze.call(this);
 };
 
 type ContextOptions = Parameters<Browser["newContext"]>[0];
