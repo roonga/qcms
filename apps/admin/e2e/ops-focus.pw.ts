@@ -3,21 +3,19 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { activeElementId, enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { activeElementId, workerAdmin } from "./support/flow.js";
 import { openDeliverer, openEraseDialog, submitResponse } from "./support/ops.js";
 import { t } from "../lib/i18n/en.js";
 
 // These own responses leave no delivery-count side effects: flagged submissions queue no event,
 // and erasure redacts events before fan-out.
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("focus");
 const SLUG = "auto";
 const FORM_ID = "frm_auto_quote";
 const ACCIDENT = "q_at_fault_accident";
 const COUNT = "q_accident_count";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 let flagged = "";
 
@@ -48,7 +46,7 @@ test.beforeAll(async () => {
 test("sending on a withheld event leaves focus on the response, not on the body", async ({
   page,
 }) => {
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
 
   await page.goto(`/operations/forms/${FORM_ID}/responses/${flagged}`);
   await expect(page.getByTestId("qcms-flag-panel")).toBeVisible();
@@ -68,7 +66,7 @@ test("sending on a withheld event leaves focus on the response, not on the body"
 });
 
 test("erasing a response leaves focus on the tombstone, not on the body", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
   await openEraseDialog(page);
@@ -114,7 +112,7 @@ async function heldLiveText(page: Page): Promise<string> {
 test("the erasure outcome is still announced after the revalidation replaces the screen", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   await page.goto(`/operations/forms/${FORM_ID}/responses/${announceable}`);
   await expect(page.getByTestId("qcms-response-detail")).toBeVisible();

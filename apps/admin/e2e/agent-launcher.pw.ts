@@ -5,18 +5,16 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { chooseEnvironment } from "./support/environment.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import { submitResponse } from "./support/ops.js";
 import { waitForHydration } from "./support/hydration.js";
 import { TOPBAR_SELECTOR } from "../lib/topbar.js";
 
 // Each test gets a fresh context; write panel and sidebar cookies per test to avoid ordering dependencies.
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("agentlauncher082");
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 const WIDE = 1280;
 
@@ -145,7 +143,7 @@ test("puts the button first in the trailing group on every shell screen, and on 
   page,
 }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
 
   const sessionId = await submitResponse(SLUG, [
@@ -185,7 +183,7 @@ test("puts the button first in the trailing group on every shell screen, and on 
 test("opens with Alt+Shift+A, and leaves the chord alone while a page input has focus (exit criterion 4)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto("/forms/new");
   await waitForHydration(page);
@@ -214,7 +212,7 @@ test("opens with Alt+Shift+A, and leaves the chord alone while a page input has 
 test("1133 shows the Working text beside the closed button while a turn runs (exit criteria 3, 15)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto("/operations");
   await page.route("**/assist", async (route) => {
@@ -234,7 +232,7 @@ test("1133 shows the Working text beside the closed button while a turn runs (ex
 test("renders an open panel docked on the first paint, with no shift after hydration (exit criterion 3)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await withPanelCookie(page, "open:400");
   await page.goto("/operations");
@@ -254,7 +252,7 @@ test("renders an open panel docked on the first paint, with no shift after hydra
 test("holds the rail hidden between 1024 and 1279 px without touching the operator's setting (exit criterion 3)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: HELD, height: 900 });
   await page.goto("/operations");
   await waitForHydration(page);
@@ -287,7 +285,7 @@ test("holds the rail hidden between 1024 and 1279 px without touching the operat
 test("1133 the rail toggle expands the held rail, closes the panel and says so (ruling O2)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: HELD, height: 900 });
   await page.goto("/operations");
   await open(page);
@@ -306,7 +304,7 @@ test("1133 the rail toggle expands the held rail, closes the panel and says so (
 test("returns focus and the dock state from Escape in all three modes (exit criterion 4)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto("/operations");
   await open(page);
@@ -344,7 +342,7 @@ test("returns focus and the dock state from Escape in all three modes (exit crit
 test("traps focus in the sheet and scrolls nothing sideways at 320 px (exit criteria 3, 5)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/operations");
   await open(page);
@@ -368,7 +366,7 @@ test("traps focus in the sheet and scrolls nothing sideways at 320 px (exit crit
 test("resizes the dock from the keyboard and from the width menu (exit criterion 5)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/operations");
   await open(page);
@@ -404,7 +402,7 @@ test("resizes the dock from the keyboard and from the width menu (exit criterion
 test("drags the dock's edge, and returns it to the default on a double-click (exit criterion 5)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/operations");
   await open(page);
@@ -444,7 +442,7 @@ test("drags the dock's edge, and returns it to the default on a double-click (ex
 test("clamps the remembered width to the space the content column leaves (issue #1444)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await withPanelCookie(page, "open:560");
   await page.setViewportSize({ width: 1025, height: 900 });
   await page.goto("/operations");
@@ -519,7 +517,7 @@ test("keeps the open dock inside the window on every kind of screen (issue #1476
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   // The widest the operator can remember, so each width is checked against a panel asking for
   // more room than it has.
   await withPanelCookie(page, "open:560");
@@ -558,7 +556,7 @@ test("keeps the open dock inside the window on every kind of screen (issue #1476
 test("names the screen in the context chip, and keeps the conversation across a form's subtree (exit criteria 3, 9)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto("/settings");
   await open(page);
@@ -610,7 +608,7 @@ test("names the screen in the context chip, and keeps the conversation across a 
 test("drops the stored conversation when a session ends without the account menu", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto(`/forms/${FORM_ID}`);
   await open(page);
@@ -637,7 +635,7 @@ test("carries one conversation across the form's subtree and out of it, and a re
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto(`/forms/${FORM_ID}`);
 
@@ -677,7 +675,7 @@ test("carries one conversation across the form's subtree and out of it, and a re
 test("prints the shortcut in a dismissible, hoverable, persistent tooltip (SC 1.4.13)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto("/operations");
   await waitForHydration(page);
@@ -697,7 +695,7 @@ test("prints the shortcut in a dismissible, hoverable, persistent tooltip (SC 1.
 });
 
 test("keeps the dock the height of the viewport, with the composer inside it", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 800 });
   await page.goto(`/forms/${FORM_ID}`);
   await chooseEnvironment(page, "test");
@@ -786,7 +784,7 @@ async function expectComposerRingShown(page: Page, where: string): Promise<void>
 test("docks beside a screen that has no rail, and opening it leaves the page where it was", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 700 });
   await page.goto("/forms/new");
   await chooseEnvironment(page, "test");
@@ -822,7 +820,7 @@ test("docks beside a screen that has no rail, and opening it leaves the page whe
 test("gives the panel one scroll container and holds the page still behind it", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 700 });
   await page.goto(`/forms/${FORM_ID}`);
   await chooseEnvironment(page, "test");
@@ -873,7 +871,7 @@ test("gives the panel one scroll container and holds the page still behind it", 
 test("runs no animation on open, close or expand under reduced motion (exit criterion 5)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto("/operations");
@@ -900,7 +898,7 @@ test("runs no animation on open, close or expand under reduced motion (exit crit
 test("leaves no control wholly covered with the panel docked (SC 2.4.11, exit criterion 5)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
 
   for (const path of ["/operations", `/forms/${FORM_ID}`, "/settings"]) {
@@ -936,7 +934,7 @@ test("is axe-green on the button, the dock, the expanded state, the sheet, the e
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
   await page.goto("/operations");
   await waitForHydration(page);

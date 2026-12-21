@@ -21,7 +21,7 @@ import {
   propose,
 } from "./support/agent-card.js";
 import { chooseEnvironment } from "./support/environment.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { addStep, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { openDeliverer, submitResponse, TestConsumer } from "./support/ops.js";
@@ -30,8 +30,6 @@ import { publishDraftThroughWizard, releaseThroughWizard } from "./support/publi
 // Use separate configuration and delivery forms to preserve other specs' exact delivery counts.
 // Keep delivery responses successful and drain after redelivery so the global dead-letter queue stays clean.
 // Respondent submissions require a publish to production; authoring resets selection to test.
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("agentcards083webhooks");
 
@@ -47,7 +45,7 @@ const MOVED_URL = "https://hooks.example.test/qcms?channel=audit";
 
 const REVEALED = "Shown once, here only:";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 let configFormId = "";
 
@@ -68,7 +66,7 @@ test.afterAll(async () => {
   await consumer.stop();
 });
 
-// Reset the shared second-approver switch even after failure: a serial retry and later specs require it off.
+// Reset the shared second-approver switch even after failure: a retry and later specs require it off.
 test.afterAll(async () => {
   const handle = openDbHandle(readFixtures().databaseUrl);
   try {
@@ -139,190 +137,198 @@ async function setSecondApprover(on: boolean): Promise<void> {
   }
 }
 
-test("confirms an endpoint and then a rotation, each revealing its secret once", async ({
-  page,
-}) => {
-  test.setTimeout(900_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  configFormId = await createForm(page, `agent-hooks-${RUN}`, "Agent webhooks");
-  await chooseEnvironment(page, "prod");
-  await openWebhooks(page, configFormId);
+test.describe("one endpoint, worked in turn", () => {
+  test.describe.configure({ mode: "serial" });
 
-  const before = await auditTally();
-  await propose(page, "propose-webhook-create", "add a delivery endpoint here");
-  await expectWaitingStepStates(page, "Proposed");
-  await expectAxeClean(page, "proposed");
+  test("confirms an endpoint and then a rotation, each revealing its secret once", async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    await admin.signIn(page);
+    configFormId = await createForm(page, `agent-hooks-${RUN}`, "Agent webhooks");
+    await chooseEnvironment(page, "prod");
+    await openWebhooks(page, configFormId);
 
-  await confirm(page, /^Done\./u);
-  await expectStepChips(page, ["Done"]);
-  await expect(card(page).locator(".qcms-acard__reveal")).toContainText(REVEALED);
-  await expectAxeClean(page, "done");
-  await expect(endpoints(page)).toContainText(ENDPOINT_URL, { timeout: 30_000 });
+    const before = await auditTally();
+    await propose(page, "propose-webhook-create", "add a delivery endpoint here");
+    await expectWaitingStepStates(page, "Proposed");
+    await expectAxeClean(page, "proposed");
 
-  await propose(page, "propose-webhook-rotate", "rotate its signing secret");
-  await expect(card(page)).toContainText("Rotate the signing secret of endpoint");
-  await confirm(page, /^Done\./u);
-  await expect(card(page).locator(".qcms-acard__reveal")).toContainText(REVEALED);
+    await confirm(page, /^Done\./u);
+    await expectStepChips(page, ["Done"]);
+    await expect(card(page).locator(".qcms-acard__reveal")).toContainText(REVEALED);
+    await expectAxeClean(page, "done");
+    await expect(endpoints(page)).toContainText(ENDPOINT_URL, { timeout: 30_000 });
 
-  expect(auditDelta(before, await auditTally())).toEqual({
-    "webhook.create": 1,
-    "webhook.rotate": 1,
+    await propose(page, "propose-webhook-rotate", "rotate its signing secret");
+    await expect(card(page)).toContainText("Rotate the signing secret of endpoint");
+    await confirm(page, /^Done\./u);
+    await expect(card(page).locator(".qcms-acard__reveal")).toContainText(REVEALED);
+
+    expect(auditDelta(before, await auditTally())).toEqual({
+      "webhook.create": 1,
+      "webhook.rotate": 1,
+    });
+  });
+
+  test("confirms the deactivation, the reactivation and the retarget, each alone", async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    await admin.signIn(page);
+    await openWebhooks(page, configFormId);
+
+    const before = await auditTally();
+    await propose(page, "propose-webhook-deactivate", "stop delivering to that endpoint");
+    await confirm(page, /^Done\./u);
+    await expect(endpointRow(page, ENDPOINT_URL).locator("[data-active]")).toHaveAttribute(
+      "data-active",
+      "false",
+      { timeout: 30_000 },
+    );
+
+    await propose(page, "propose-webhook-reactivate", "put it back in service");
+    await confirm(page, /^Done\./u);
+    await expect(endpointRow(page, ENDPOINT_URL).locator("[data-active]")).toHaveAttribute(
+      "data-active",
+      "true",
+      { timeout: 30_000 },
+    );
+
+    await propose(page, "propose-webhook-retarget", "point it at the audit channel instead");
+    await expect(card(page)).toContainText(MOVED_URL);
+    await confirm(page, /^Done\./u);
+    await expect(endpoints(page)).toContainText(MOVED_URL, { timeout: 30_000 });
+    await expect(endpoints(page)).not.toContainText(ENDPOINT_URL);
+
+    expect(auditDelta(before, await auditTally())).toEqual({
+      "webhook.deactivate": 1,
+      "webhook.reactivate": 1,
+      "webhook.retarget": 1,
+    });
+  });
+
+  test("configures nothing when the card is cancelled", async ({ page }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await openWebhooks(page, configFormId);
+
+    const before = await auditTally();
+    const rows = await endpoints(page).locator("tbody tr").count();
+    await propose(page, "propose-webhook-create", "add a second delivery endpoint");
+    await cancel(page);
+    await expectAxeClean(page, "cancelled");
+
+    expect(auditDelta(before, await auditTally())).toEqual({});
+    await expect(endpoints(page).locator("tbody tr")).toHaveCount(rows);
+    await expect(card(page).locator(".qcms-acard__reveal")).toHaveCount(0);
+
+    await expect(endpoints(page)).toContainText(MOVED_URL);
   });
 });
 
-test("confirms the deactivation, the reactivation and the retarget, each alone", async ({
-  page,
-}) => {
-  test.setTimeout(900_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await openWebhooks(page, configFormId);
+test.describe("the delivery form", () => {
+  test.describe.configure({ mode: "serial" });
 
-  const before = await auditTally();
-  await propose(page, "propose-webhook-deactivate", "stop delivering to that endpoint");
-  await confirm(page, /^Done\./u);
-  await expect(endpointRow(page, ENDPOINT_URL).locator("[data-active]")).toHaveAttribute(
-    "data-active",
-    "false",
-    { timeout: 30_000 },
-  );
+  test("confirms a redelivery alone, and drains the queue again afterwards", async ({ page }) => {
+    test.setTimeout(900_000);
+    const drain = deliverer;
+    expect(drain, "the delivery harness is opened once for this file").toBeDefined();
+    if (drain === undefined) return;
 
-  await propose(page, "propose-webhook-reactivate", "put it back in service");
-  await confirm(page, /^Done\./u);
-  await expect(endpointRow(page, ENDPOINT_URL).locator("[data-active]")).toHaveAttribute(
-    "data-active",
-    "true",
-    { timeout: 30_000 },
-  );
+    await admin.signIn(page);
+    deliverSlug = `agent-hooks-live-${RUN}`;
+    deliverFormId = await buildPublishableForm(page, deliverSlug);
+    // The respondent mount serves production, so publishing in test alone cannot start a session.
+    await publishDraftThroughWizard(page, {
+      formId: deliverFormId,
+      version: 1,
+      environment: "test",
+    });
+    await chooseEnvironment(page, "prod");
+    await releaseThroughWizard(page, { formId: deliverFormId, version: 1, environment: "prod" });
 
-  await propose(page, "propose-webhook-retarget", "point it at the audit channel instead");
-  await expect(card(page)).toContainText(MOVED_URL);
-  await confirm(page, /^Done\./u);
-  await expect(endpoints(page)).toContainText(MOVED_URL, { timeout: 30_000 });
-  await expect(endpoints(page)).not.toContainText(ENDPOINT_URL);
+    await page.goto(`/operations/forms/${deliverFormId}/webhooks`);
+    await waitForHydration(page);
+    await addEndpoint(page, consumer.url());
 
-  expect(auditDelta(before, await auditTally())).toEqual({
-    "webhook.deactivate": 1,
-    "webhook.reactivate": 1,
-    "webhook.retarget": 1,
-  });
-});
+    await submitResponse(deliverSlug, [[SEEDED_QUESTION, 2]]);
+    await drain.sweep();
+    expect(consumer.received.length, "the submission reached this spec's consumer").toBe(1);
 
-test("configures nothing when the card is cancelled", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await openWebhooks(page, configFormId);
+    await openWebhooks(page, deliverFormId);
+    await expect(deliveries(page).locator('[data-status="delivered"]')).toHaveCount(1);
 
-  const before = await auditTally();
-  const rows = await endpoints(page).locator("tbody tr").count();
-  await propose(page, "propose-webhook-create", "add a second delivery endpoint");
-  await cancel(page);
-  await expectAxeClean(page, "cancelled");
+    const before = await auditTally();
+    await propose(page, "propose-webhook-redeliver", "send that delivery again");
+    await expectWaitingStepStates(page, "Proposed");
+    await expectAxeClean(page, "proposed");
+    await confirm(page, /^Done\./u);
+    await expectStepChips(page, ["Done"]);
 
-  expect(auditDelta(before, await auditTally())).toEqual({});
-  await expect(endpoints(page).locator("tbody tr")).toHaveCount(rows);
-  await expect(card(page).locator(".qcms-acard__reveal")).toHaveCount(0);
+    await expect(deliveries(page).locator('[data-status="pending"]')).toHaveCount(1, {
+      timeout: 30_000,
+    });
 
-  await expect(endpoints(page)).toContainText(MOVED_URL);
-});
+    await drain.sweep();
+    expect(consumer.received.length, "the redelivery reached the consumer too").toBe(2);
+    await page.reload();
+    await expect(deliveries(page).locator('[data-status="delivered"]')).toHaveCount(1);
+    await expect(deliveries(page).locator('[data-status="deadLettered"]')).toHaveCount(0);
 
-test("confirms a redelivery alone, and drains the queue again afterwards", async ({ page }) => {
-  test.setTimeout(900_000);
-  const drain = deliverer;
-  expect(drain, "the delivery harness is opened once for this file").toBeDefined();
-  if (drain === undefined) return;
-
-  await signInWithTotp(page, EMAIL, totpSecret);
-  deliverSlug = `agent-hooks-live-${RUN}`;
-  deliverFormId = await buildPublishableForm(page, deliverSlug);
-  // The respondent mount serves production, so publishing in test alone cannot start a session.
-  await publishDraftThroughWizard(page, {
-    formId: deliverFormId,
-    version: 1,
-    environment: "test",
-  });
-  await chooseEnvironment(page, "prod");
-  await releaseThroughWizard(page, { formId: deliverFormId, version: 1, environment: "prod" });
-
-  await page.goto(`/operations/forms/${deliverFormId}/webhooks`);
-  await waitForHydration(page);
-  await addEndpoint(page, consumer.url());
-
-  await submitResponse(deliverSlug, [[SEEDED_QUESTION, 2]]);
-  await drain.sweep();
-  expect(consumer.received.length, "the submission reached this spec's consumer").toBe(1);
-
-  await openWebhooks(page, deliverFormId);
-  await expect(deliveries(page).locator('[data-status="delivered"]')).toHaveCount(1);
-
-  const before = await auditTally();
-  await propose(page, "propose-webhook-redeliver", "send that delivery again");
-  await expectWaitingStepStates(page, "Proposed");
-  await expectAxeClean(page, "proposed");
-  await confirm(page, /^Done\./u);
-  await expectStepChips(page, ["Done"]);
-
-  await expect(deliveries(page).locator('[data-status="pending"]')).toHaveCount(1, {
-    timeout: 30_000,
+    expect(auditDelta(before, await auditTally())).toEqual({ "webhook.redeliver": 1 });
   });
 
-  await drain.sweep();
-  expect(consumer.received.length, "the redelivery reached the consumer too").toBe(2);
-  await page.reload();
-  await expect(deliveries(page).locator('[data-status="delivered"]')).toHaveCount(1);
-  await expect(deliveries(page).locator('[data-status="deadLettered"]')).toHaveCount(0);
+  test("confirms all six kinds inside one plan, every later step naming what the first made", async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    const drain = deliverer;
+    expect(drain, "the delivery harness is opened once for this file").toBeDefined();
+    if (drain === undefined) return;
 
-  expect(auditDelta(before, await auditTally())).toEqual({ "webhook.redeliver": 1 });
-});
+    await admin.signIn(page);
+    await chooseEnvironment(page, "prod");
+    await openWebhooks(page, deliverFormId);
 
-test("confirms all six kinds inside one plan, every later step naming what the first made", async ({
-  page,
-}) => {
-  test.setTimeout(900_000);
-  const drain = deliverer;
-  expect(drain, "the delivery harness is opened once for this file").toBeDefined();
-  if (drain === undefined) return;
+    const before = await auditTally();
+    await propose(page, "plan-webhooks", "set an endpoint up and work the queue");
+    await expectWaitingStepStates(page, "Proposed");
 
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await chooseEnvironment(page, "prod");
-  await openWebhooks(page, deliverFormId);
+    await expect(card(page)).toContainText("step 1's webhookId");
+    await expectAxeClean(page, "proposed plan");
 
-  const before = await auditTally();
-  await propose(page, "plan-webhooks", "set an endpoint up and work the queue");
-  await expectWaitingStepStates(page, "Proposed");
+    await confirm(page, /^Done\. All 6 steps ran/u);
+    await expectStepChips(page, ["Done", "Done", "Done", "Done", "Done", "Done"]);
 
-  await expect(card(page)).toContainText("step 1's webhookId");
-  await expectAxeClean(page, "proposed plan");
+    await expect(card(page).locator(".qcms-acard__reveal").first()).toContainText(REVEALED);
+    await expectAxeClean(page, "done plan");
 
-  await confirm(page, /^Done\. All 6 steps ran/u);
-  await expectStepChips(page, ["Done", "Done", "Done", "Done", "Done", "Done"]);
+    await expect(endpointRow(page, MOVED_URL).locator("[data-active]")).toHaveAttribute(
+      "data-active",
+      "true",
+      { timeout: 30_000 },
+    );
 
-  await expect(card(page).locator(".qcms-acard__reveal").first()).toContainText(REVEALED);
-  await expectAxeClean(page, "done plan");
+    await drain.sweep();
+    await page.reload();
+    await expect(deliveries(page).locator('[data-status="pending"]')).toHaveCount(0);
+    await expect(deliveries(page).locator('[data-status="deadLettered"]')).toHaveCount(0);
 
-  await expect(endpointRow(page, MOVED_URL).locator("[data-active]")).toHaveAttribute(
-    "data-active",
-    "true",
-    { timeout: 30_000 },
-  );
-
-  await drain.sweep();
-  await page.reload();
-  await expect(deliveries(page).locator('[data-status="pending"]')).toHaveCount(0);
-  await expect(deliveries(page).locator('[data-status="deadLettered"]')).toHaveCount(0);
-
-  expect(auditDelta(before, await auditTally())).toEqual({
-    "webhook.create": 1,
-    "webhook.retarget": 1,
-    "webhook.deactivate": 1,
-    "webhook.reactivate": 1,
-    "webhook.rotate": 1,
-    "webhook.redeliver": 1,
+    expect(auditDelta(before, await auditTally())).toEqual({
+      "webhook.create": 1,
+      "webhook.retarget": 1,
+      "webhook.deactivate": 1,
+      "webhook.reactivate": 1,
+      "webhook.rotate": 1,
+      "webhook.redeliver": 1,
+    });
   });
 });
 
 test("ends the plan on Pending approval when production holds the change", async ({ page }) => {
   test.setTimeout(900_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   const prodFormId = await createForm(page, `agent-hooks-prod-${RUN}`, "Agent webhooks");
   await chooseEnvironment(page, "prod");
 

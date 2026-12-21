@@ -1,8 +1,8 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "../../portal/e2e/support/gates.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import {
   TestConsumer,
   deactivateExistingWebhooks,
@@ -18,9 +18,6 @@ import {
 } from "./support/ops.js";
 import { t } from "../lib/i18n/en.js";
 
-// Serial tests advance shared enrollment and response state but get fresh browser contexts.
-// Include enrollment when filtering: later tests need its secret.
-
 const SLUG = "auto";
 const FORM_ID = "frm_auto_quote";
 const ACCIDENT = "q_at_fault_accident";
@@ -30,17 +27,36 @@ const EMAIL = uniqueAdminEmail("ops");
 // The erasure log and the dead-letter queue are installation-wide, so a Site administrator reads them.
 const SITE_ADMIN = uniqueAdminEmail("ops-site");
 const VIEWER = uniqueAdminEmail("ops-viewer");
-let totpSecret = "";
-let siteSecret = "";
-let viewerSecret = "";
+const admin = workerAdmin(EMAIL);
+const siteAdmin = workerAdmin(SITE_ADMIN);
+const viewer = workerAdmin(VIEWER, /\/operations$/u);
 
 let erasable = "";
+// The erasure chain takes its own session, so the browse test still finds `erasable` after it.
+let toErase = "";
 
 let revised = "";
 // Deactivated endpoints remain listed to preserve delivery history; scope row actions to this spec's webhook id.
 let opsWebhookId = "";
 
-test.describe.configure({ mode: "serial" });
+async function collectResponses(): Promise<void> {
+  if (revised !== "") return;
+  erasable = await submitResponse(SLUG, [
+    [ACCIDENT, true],
+    [COUNT, 1],
+  ]);
+  toErase = await submitResponse(SLUG, [
+    [ACCIDENT, true],
+    [COUNT, 1],
+  ]);
+  const session = await startSession(SLUG);
+  await reviseAnswer(session, ACCIDENT, true);
+  await reviseAnswer(session, COUNT, 2);
+  await reviseAnswer(session, COUNT, 3);
+  await submitSession(session);
+  revised = session.sessionId;
+  await submitResponse(SLUG, [[ACCIDENT, false]]);
+}
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -50,19 +66,8 @@ test.beforeAll(async () => {
 
 test.describe("admin operations: responses, erasure, webhooks", () => {
   test("an operator browses the responses a form collected", async ({ page }) => {
-    totpSecret = await enrollNewAdmin(page, EMAIL);
-
-    erasable = await submitResponse(SLUG, [
-      [ACCIDENT, true],
-      [COUNT, 1],
-    ]);
-    const session = await startSession(SLUG);
-    await reviseAnswer(session, ACCIDENT, true);
-    await reviseAnswer(session, COUNT, 2);
-    await reviseAnswer(session, COUNT, 3);
-    await submitSession(session);
-    revised = session.sessionId;
-    await submitResponse(SLUG, [[ACCIDENT, false]]);
+    await admin.signIn(page);
+    await collectResponses();
 
     await openResponses(page, FORM_ID);
 
@@ -78,7 +83,8 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
   test("filters narrow the list, and an empty result says which kind of empty it is", async ({
     page,
   }) => {
-    await signInWithTotp(page, EMAIL, totpSecret);
+    await admin.signIn(page);
+    await collectResponses();
     await openResponses(page, FORM_ID);
 
     await page.goto(`/operations/forms/${FORM_ID}/responses?from=2020-01-01&to=2020-01-02`);
@@ -101,7 +107,8 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
   test("the ledger timeline matches the append-only history for a revised session", async ({
     page,
   }) => {
-    await signInWithTotp(page, EMAIL, totpSecret);
+    await admin.signIn(page);
+    await collectResponses();
     await page.goto(`/operations/forms/${FORM_ID}/responses/${revised}`);
     await expect(page.getByTestId("qcms-response-detail")).toBeVisible();
 
@@ -128,7 +135,8 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
   test("the detail route is headed by the response, with the form left to the rail", async ({
     page,
   }) => {
-    await signInWithTotp(page, EMAIL, totpSecret);
+    await admin.signIn(page);
+    await collectResponses();
 
     await page.goto(`/operations/forms/${FORM_ID}/responses/${revised}`);
     await expect(page.getByTestId("qcms-response-detail")).toBeVisible();
@@ -154,7 +162,8 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
   test("a CSV export downloads with the environment and the version in its name", async ({
     page,
   }) => {
-    await signInWithTotp(page, EMAIL, totpSecret);
+    await admin.signIn(page);
+    await collectResponses();
     await openResponses(page, FORM_ID);
 
     await page.getByRole("button", { name: "Export", exact: true }).click();
@@ -202,98 +211,12 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     expect(text).toContain(revised);
   });
 
-  test("erasing a response is blocked behind a typed confirmation, and is irreversible", async ({
-    page,
-    browserGuard,
-  }) => {
-    // Declare only the expected nonexistent-session 404 so other admin errors still fail the console gate.
-    browserGuard.expectRequestFailure({ status: 404, url: /\/responses\/ses_neverexisted$/ });
-    await signInWithTotp(page, EMAIL, totpSecret);
-    await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
-    await expect(page.getByTestId("qcms-response-detail")).toBeVisible();
-
-    await openEraseDialog(page);
-    const dialog = page.getByTestId("qcms-erase-dialog");
-    await expect(dialog).toBeVisible();
-
-    await expect(dialog).toContainText("There is no undo");
-    await expect(dialog).toContainText("A tombstone remains");
-
-    await expect(dialog).toContainText("An event already delivered stays delivered");
-    await expect(dialog).toContainText(
-      "the consumer's to erase, as an independent data controller",
-    );
-    await expect(dialog).toContainText(
-      "has not been delivered is cancelled and will never be sent",
-    );
-    await expect(dialog).toContainText("QCMS's own stored copy of the answers");
-    await expect(dialog).toContainText("is redacted");
-    const confirm = dialog.getByRole("button", { name: "Erase permanently from Production" });
-    await expect(confirm).toBeDisabled();
-    await expect(dialog.getByTestId("qcms-erase-token").locator("mark")).toHaveText(
-      erasable.slice(-8),
-    );
-    await dialog.getByRole("textbox", { name: /Type the last 8 characters/ }).fill(erasable);
-    await expect(confirm, "the whole id is not the token").toBeDisabled();
-
-    await dialog.getByRole("textbox", { name: /Type the last 8 characters/ }).fill("not-the-id");
-    await expect(confirm).toBeDisabled();
-    await dialog
-      .getByRole("textbox", { name: /Type the last 8 characters/ })
-      .fill(erasable.slice(-8));
-    await expect(confirm).toBeEnabled();
-    await confirm.click();
-
-    const tombstone = page.getByTestId("qcms-tombstone");
-    await expect(tombstone).toBeVisible();
-    await expect(tombstone).toContainText(erasable);
-
-    await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
-
-    await expect(page.getByTestId("qcms-locked-answers")).toBeHidden();
-
-    await expect
-      .poll(async () => headingOutline(page), {
-        message: "the in-place tombstone's heading outline",
-      })
-      .toEqual([`h1: Response ${erasable}`, "h2: Erased"]);
-
-    await openResponses(page, FORM_ID);
-    await expect(
-      page.getByTestId("qcms-responses-table").locator(`[data-session-id="${erasable}"]`),
-    ).toHaveCount(0);
-
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      page
-        .goto(`/operations/forms/${FORM_ID}/export?format=csv&version=1&env=prod`)
-        .catch(() => undefined),
-    ]);
-    const { readFileSync } = await import("node:fs");
-    const exported = readFileSync(await download.path()).toString("utf8");
-    expect(exported, "an erased session must not be exportable").not.toContain(erasable);
-    expect(exported, "the surviving responses are still exported").toContain(revised);
-
-    await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
-    await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
-    await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
-
-    await expect
-      .poll(async () => headingOutline(page), {
-        message: "the tombstone route's heading outline, opened cold",
-      })
-      .toEqual([`h1: Response ${erasable}`, "h2: Erased"]);
-
-    const unknown = await page.goto(`/operations/forms/${FORM_ID}/responses/ses_neverexisted`);
-    expect(unknown?.status()).toBe(404);
-  });
-
   test("a page selection is erased in one act behind the typed identifier (issue #1386)", async ({
     page,
   }) => {
     const first = await submitResponse(SLUG, [[ACCIDENT, false]]);
     const second = await submitResponse(SLUG, [[ACCIDENT, false]]);
-    await signInWithTotp(page, EMAIL, totpSecret);
+    await admin.signIn(page);
     await openResponses(page, FORM_ID);
 
     const table = page.getByTestId("qcms-responses-table");
@@ -322,287 +245,398 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     }
   });
 
-  test("a response viewer who reopens an erased response sees its tombstone", async ({ page }) => {
-    viewerSecret = await enrollNewAdmin(page, VIEWER, /\/operations$/u);
-    await page.goto(`/operations/forms/${FORM_ID}/responses/${erasable}`);
-    await expect(page.getByTestId("qcms-tombstone")).toContainText(erasable);
-    await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
-    await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
-  });
-
   test("a response viewer is offered no selection to erase", async ({ page }) => {
-    await signInWithTotp(page, VIEWER, viewerSecret, /\/operations$/u);
+    await viewer.signIn(page);
     await openResponses(page, FORM_ID);
     await expect(page.getByTestId("qcms-responses-table")).toBeVisible();
     await expect(page.getByRole("checkbox", { name: /^Select / })).toHaveCount(0);
   });
 
-  test("the erasure log lists the tombstone for a Site administrator", async ({ page }) => {
-    siteSecret = await enrollNewAdmin(page, SITE_ADMIN);
-    await page.goto("/responses/erasures");
-    const logged = page
-      .getByTestId("qcms-erasures-table")
-      .locator(`[data-session-id="${erasable}"]`);
-    await expect(logged).toBeVisible();
-    await expect(logged, "the log reads as evidence, not as a database dump").toContainText(
-      "Data subject request",
-    );
-    await expect(logged.getByTestId("qcms-queue-form"), "the row names its form").toHaveText(SLUG);
-  });
+  test.describe("an erasure the later queues and webhooks read", () => {
+    test.describe.configure({ mode: "serial" });
 
-  test("a poisoned webhook target dead-letters, and redelivers once the URL is fixed", async ({
-    page,
-  }) => {
-    await signInWithTotp(page, SITE_ADMIN, siteSecret);
+    test("erasing a response is blocked behind a typed confirmation, and is irreversible", async ({
+      page,
+      browserGuard,
+    }) => {
+      // Declare only the expected nonexistent-session 404 so other admin errors still fail the console gate.
+      browserGuard.expectRequestFailure({ status: 404, url: /\/responses\/ses_neverexisted$/ });
+      await admin.signIn(page);
+      await collectResponses();
+      await page.goto(`/operations/forms/${FORM_ID}/responses/${toErase}`);
+      await expect(page.getByTestId("qcms-response-detail")).toBeVisible();
 
-    const consumer = new TestConsumer();
-    await consumer.start();
-    const deliverer = openDeliverer();
-    try {
-      await deactivateExistingWebhooks(page, FORM_ID);
+      await openEraseDialog(page);
+      const dialog = page.getByTestId("qcms-erase-dialog");
+      await expect(dialog).toBeVisible();
 
-      await expect(page.getByTestId("qcms-webhook-config")).toContainText(t("ops.webhooks.intro"));
-      const broken = await deadUrl();
-      await page.getByRole("button", { name: "Add endpoint" }).click();
-      const create = page.getByTestId("qcms-webhook-url-dialog");
-      await create.getByRole("textbox", { name: "Endpoint URL" }).fill(broken);
-      await create.getByRole("button", { name: "Create endpoint" }).click();
+      await expect(dialog).toContainText("There is no undo");
+      await expect(dialog).toContainText("A tombstone remains");
 
-      const secretPanel = page.getByTestId("qcms-webhook-secret");
-      await expect(secretPanel).toBeVisible();
-      await expect(secretPanel).toContainText("only time this secret is shown");
-      const secret = (await page.getByTestId("qcms-webhook-secret-value").textContent()) ?? "";
-      expect(secret.length, "a secret was revealed").toBeGreaterThan(0);
-      await page.getByRole("button", { name: "I have copied it" }).click();
-
-      opsWebhookId =
-        (await page
-          .getByTestId("qcms-webhooks-table")
-          .locator("tr")
-          .filter({ hasText: broken })
-          .getAttribute("data-webhook-id")) ?? "";
-      expect(opsWebhookId, "the created endpoint owns a row").toMatch(/^whk_/u);
-
-      await page.reload();
-      await expect(page.getByTestId("qcms-webhooks-table")).toContainText(
-        "Stored, not retrievable",
+      await expect(dialog).toContainText("An event already delivered stays delivered");
+      await expect(dialog).toContainText(
+        "the consumer's to erase, as an independent data controller",
       );
-      expect(await page.content()).not.toContain(secret);
+      await expect(dialog).toContainText(
+        "has not been delivered is cancelled and will never be sent",
+      );
+      await expect(dialog).toContainText("QCMS's own stored copy of the answers");
+      await expect(dialog).toContainText("is redacted");
+      const confirm = dialog.getByRole("button", { name: "Erase permanently from Production" });
+      await expect(confirm).toBeDisabled();
+      await expect(dialog.getByTestId("qcms-erase-token").locator("mark")).toHaveText(
+        toErase.slice(-8),
+      );
+      await dialog.getByRole("textbox", { name: /Type the last 8 characters/ }).fill(toErase);
+      await expect(confirm, "the whole id is not the token").toBeDisabled();
 
-      // Drain all queued events: submissions made before endpoint creation fan out too, so counts are not fixed.
-      const stuck = await submitResponse(SLUG, [[ACCIDENT, false]]);
-      expect(stuck).toMatch(/^ses_/);
-      await deliverer.drive(11);
+      await dialog.getByRole("textbox", { name: /Type the last 8 characters/ }).fill("not-the-id");
+      await expect(confirm).toBeDisabled();
+      await dialog
+        .getByRole("textbox", { name: /Type the last 8 characters/ })
+        .fill(toErase.slice(-8));
+      await expect(confirm).toBeEnabled();
+      await confirm.click();
 
-      await openWebhooks(page, FORM_ID);
-      const deliveries = page.getByTestId("qcms-deliveries-table");
-      const dead = deliveries.locator('[data-status="deadLettered"]');
-      const deadCount = await dead.count();
-      expect(deadCount, "the broken target dead-lettered every delivery").toBeGreaterThan(0);
-      await expect(deliveries.locator("tbody tr[data-delivery-id]")).toHaveCount(deadCount);
+      const tombstone = page.getByTestId("qcms-tombstone");
+      await expect(tombstone).toBeVisible();
+      await expect(tombstone).toContainText(toErase);
 
-      expect(
-        await danglingAriaControls(page),
-        "no collapsed row names a detail panel that is not in the document",
-      ).toEqual([]);
+      await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
 
-      const openedRow = deliveries.locator("tbody tr[data-delivery-id]").first();
-      await openedRow.getByRole("button", { name: /^Show request and response/ }).click();
-      const panelId =
-        (await openedRow
-          .getByRole("button", { name: /^Hide request and response/ })
-          .getAttribute("aria-controls")) ?? "";
-      expect(panelId, "the open row names its panel").toMatch(/^qcms-delivery-detail-/);
-      const detail = page.locator(`#${panelId}`);
-      await expect(detail.getByTestId("qcms-delivery-no-response")).toContainText("network_error");
+      await expect(page.getByTestId("qcms-locked-answers")).toBeHidden();
 
-      await expect(detail.getByTestId("qcms-delivery-headers")).toContainText("x-qcms-signature");
-      await expect(detail.getByTestId("qcms-delivery-headers")).toContainText("v1=<masked>");
-      expect(await detail.textContent()).not.toMatch(/v1=[0-9a-f]{64}/);
+      await expect
+        .poll(async () => headingOutline(page), {
+          message: "the in-place tombstone's heading outline",
+        })
+        .toEqual([`h1: Response ${toErase}`, "h2: Erased"]);
 
-      const opened = openedRow.getByRole("button", { name: /^Hide request and response/ });
-      await expect(opened).toHaveAttribute("aria-expanded", "true");
-      await expect(detail).toBeVisible();
-      expect(
-        await danglingAriaControls(page),
-        "and no other row names a panel that is not in the document",
-      ).toEqual([]);
-
-      expect(
-        await detail.evaluate((element) => {
-          const panelRow = element.closest("tr");
-          const summaryRow = panelRow?.previousElementSibling ?? null;
-          return {
-            sameGroup: panelRow?.parentElement === summaryRow?.parentElement,
-            summaryIsDeliveryRow: summaryRow?.hasAttribute("data-delivery-id") ?? false,
-          };
-        }),
-        "the detail sits in a second row of the same row group",
-      ).toEqual({ sameGroup: true, summaryIsDeliveryRow: true });
-
-      await opened.click();
+      await openResponses(page, FORM_ID);
       await expect(
-        openedRow.getByRole("button", { name: /^Show request and response/ }),
-      ).toHaveAttribute("aria-expanded", "false");
-      expect(await danglingAriaControls(page), "collapsing leaves nothing dangling either").toEqual(
-        [],
-      );
-
-      await page.goto("/webhooks");
-      await expect(page.getByTestId("qcms-dead-letters-table").locator("tbody tr")).toHaveCount(
-        deadCount,
-      );
-      await expect(page.getByTestId("qcms-dead-letter-error").first()).toHaveText("network_error");
-      // Each row names its form, and the page is no longer a picker of every form.
-      await expect(
-        page
-          .getByTestId("qcms-dead-letters-table")
-          .locator("tbody tr")
-          .first()
-          .getByTestId("qcms-queue-form"),
-      ).toHaveText(SLUG);
-      await expect(page.locator(`a[href="/operations/forms/${FORM_ID}/webhooks"]`)).toHaveCount(0);
-
-      // Cover both erasure orders: before fan-out no delivery materialises; after dead-lettering the row is cancelled in place.
-      const redactedEarly = await deliverer.outboxPayloadsForSession(erasable);
-      expect(redactedEarly.length, "the erased session's event row survives").toBeGreaterThan(0);
-      expect(
-        redactedEarly[0],
-        "but QCMS's own copy of the answers is gone from it",
-      ).not.toHaveProperty("answers");
-      expect(
-        redactedEarly[0]?.["sessionId"],
-        "the envelope stays, so the row is still the audit record of an event",
-      ).toBe(erasable);
-      expect(
-        (await deliverer.cancelledDeliveries(erasable)).length +
-          (await deliverer.erasedDeliveries()).filter((row) => row.sessionId === erasable).length,
-        "a session erased before fan-out never gets a delivery row at all",
-      ).toBe(0);
-
-      await eraseResponse(page, stuck);
-
-      const cancelled = await deliverer.cancelledDeliveries(stuck);
-      expect(cancelled.length, "the dead-lettered delivery was cancelled").toBeGreaterThan(0);
-      expect(cancelled[0]?.cancelledReason).toBe("session_erased");
-      expect(
-        (await deliverer.outboxPayloadsForSession(stuck))[0],
-        "and its payload was redacted in the same transaction",
-      ).not.toHaveProperty("answers");
-      const cancelledCount = cancelled.length;
-
-      await openWebhooks(page, FORM_ID);
-      await webhookRow(page).getByRole("button", { name: "Change URL" }).click();
-      const retarget = page.getByTestId("qcms-webhook-url-dialog");
-      await retarget.getByRole("textbox", { name: "Endpoint URL" }).fill(consumer.url());
-      await retarget.getByRole("button", { name: "Save the URL" }).click();
-      await expect(webhookRow(page)).toContainText(consumer.url());
-
-      await page.goto("/webhooks");
-      const queue = page.getByTestId("qcms-dead-letters-table");
-
-      const queueAfterErasure = deadCount - cancelledCount;
-      await expect(
-        queue.locator("tr[data-delivery-id]"),
-        "the erased session's delivery left the queue",
-      ).toHaveCount(queueAfterErasure);
-      await queue
-        .locator("tr[data-delivery-id]")
-        .first()
-        .getByRole("button", { name: /^Redeliver response\.submitted to / })
-        .click();
-
-      await expect(page.getByTestId("qcms-redeliver-summary")).toHaveText(
-        "1 delivery is queued for the next pass.",
-      );
-
-      await deliverer.pass();
-      expect(consumer.received.length, "the fixed consumer received the delivery").toBe(1);
-      expect(consumer.received[0]?.headers["x-qcms-signature"]).toMatch(/^v1=[0-9a-f]{64}$/);
-
-      await openWebhooks(page, FORM_ID);
-      const deliveredRow = page
-        .getByTestId("qcms-deliveries-table")
-        .locator('[data-status="delivered"]');
-      await expect(deliveredRow).toHaveCount(1);
-      // Select the delivered row by status: creation order need not put the redelivered row first.
-      await expect(deliveredRow.getByTestId("qcms-delivery-attempts")).toHaveText("0");
-
-      await page.goto("/webhooks");
-      const remaining = queueAfterErasure - 1;
-      await page.getByRole("button", { name: "Redeliver all" }).click();
-      await page
-        .getByRole("alertdialog")
-        .getByRole("button", { name: "Redeliver all of them" })
-        .click();
-      // The backlog depends on earlier specs; derive singular or plural from the remaining count.
-      await expect(page.getByTestId("qcms-redeliver-summary")).toHaveText(
-        remaining === 1
-          ? "1 delivery is queued for the next pass."
-          : `${String(remaining)} deliveries are queued for the next pass.`,
-      );
-
-      await deliverer.pass();
-      expect(consumer.received.length, "every queued redelivery reached the consumer").toBe(
-        queueAfterErasure,
-      );
-
-      for (const request of consumer.received) {
-        for (const erasedSession of [erasable, stuck]) {
-          expect(
-            request.body,
-            "an erased respondent's answers must never reach a consumer",
-          ).not.toContain(erasedSession);
-        }
-      }
-
-      await openWebhooks(page, FORM_ID);
-      const table = page.getByTestId("qcms-deliveries-table");
-      await expect(table.locator('[data-status="delivered"]')).toHaveCount(queueAfterErasure);
-      await expect(
-        table.locator('[data-status="cancelled"]'),
-        "the erased session's delivery is shown as cancelled, not dropped",
-      ).toHaveCount(cancelledCount);
-      await expect(
-        table.locator('[data-status="deadLettered"]'),
-        "and nothing is left dead-lettered",
+        page.getByTestId("qcms-responses-table").locator(`[data-session-id="${toErase}"]`),
       ).toHaveCount(0);
 
-      const cancelledRow = table.locator(
-        `tr[data-delivery-id="${cancelled[0]?.deliveryId ?? ""}"]`,
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page
+          .goto(`/operations/forms/${FORM_ID}/export?format=csv&version=1&env=prod`)
+          .catch(() => undefined),
+      ]);
+      const { readFileSync } = await import("node:fs");
+      const exported = readFileSync(await download.path()).toString("utf8");
+      expect(exported, "an erased session must not be exportable").not.toContain(toErase);
+      expect(exported, "the surviving responses are still exported").toContain(revised);
+
+      await page.goto(`/operations/forms/${FORM_ID}/responses/${toErase}`);
+      await expect(page.getByTestId("qcms-tombstone")).toContainText(toErase);
+      await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
+
+      await expect
+        .poll(async () => headingOutline(page), {
+          message: "the tombstone route's heading outline, opened cold",
+        })
+        .toEqual([`h1: Response ${toErase}`, "h2: Erased"]);
+
+      const unknown = await page.goto(`/operations/forms/${FORM_ID}/responses/ses_neverexisted`);
+      expect(unknown?.status()).toBe(404);
+    });
+
+    test("a response viewer who reopens an erased response sees its tombstone", async ({
+      page,
+    }) => {
+      await viewer.signIn(page);
+      await page.goto(`/operations/forms/${FORM_ID}/responses/${toErase}`);
+      await expect(page.getByTestId("qcms-tombstone")).toContainText(toErase);
+      await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
+      await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
+    });
+
+    test("the erasure log lists the tombstone for a Site administrator", async ({ page }) => {
+      await siteAdmin.signIn(page);
+      await page.goto("/responses/erasures");
+      const logged = page
+        .getByTestId("qcms-erasures-table")
+        .locator(`[data-session-id="${toErase}"]`);
+      await expect(logged).toBeVisible();
+      await expect(logged, "the log reads as evidence, not as a database dump").toContainText(
+        "Data subject request",
       );
-      await cancelledRow.getByRole("button", { name: /^Show request and response/ }).click();
-      await expect(page.getByTestId("qcms-delivery-cancelled")).toContainText(
-        "the respondent's data was erased",
+      await expect(logged.getByTestId("qcms-queue-form"), "the row names its form").toHaveText(
+        SLUG,
       );
-    } finally {
-      await deliverer.close();
-      await consumer.stop();
-    }
-  });
+    });
 
-  test("rotating a secret shows the new one once, and deactivating stops fan-out", async ({
-    page,
-  }) => {
-    await signInWithTotp(page, EMAIL, totpSecret);
-    await openWebhooks(page, FORM_ID);
+    test("a poisoned webhook target dead-letters, and redelivers once the URL is fixed", async ({
+      page,
+    }) => {
+      await siteAdmin.signIn(page);
 
-    await webhookRow(page).getByRole("button", { name: "Rotate secret" }).click();
-    const rotate = page.getByRole("alertdialog");
-    await expect(rotate).toContainText("starts rejecting");
-    await rotate.getByRole("button", { name: "Rotate it" }).click();
+      const consumer = new TestConsumer();
+      await consumer.start();
+      const deliverer = openDeliverer();
+      try {
+        await deactivateExistingWebhooks(page, FORM_ID);
 
-    const rotated = (await page.getByTestId("qcms-webhook-secret-value").textContent()) ?? "";
-    expect(rotated.length).toBeGreaterThan(0);
-    await page.getByRole("button", { name: "I have copied it" }).click();
-    await page.reload();
-    expect(await page.content()).not.toContain(rotated);
+        await expect(page.getByTestId("qcms-webhook-config")).toContainText(
+          t("ops.webhooks.intro"),
+        );
+        const broken = await deadUrl();
+        await page.getByRole("button", { name: "Add endpoint" }).click();
+        const create = page.getByTestId("qcms-webhook-url-dialog");
+        await create.getByRole("textbox", { name: "Endpoint URL" }).fill(broken);
+        await create.getByRole("button", { name: "Create endpoint" }).click();
 
-    await webhookRow(page)
-      .getByRole("button", { name: /^Deactivate /u })
-      .click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Deactivate it" }).click();
-    await expect(webhookRow(page)).toContainText("Inactive");
+        const secretPanel = page.getByTestId("qcms-webhook-secret");
+        await expect(secretPanel).toBeVisible();
+        await expect(secretPanel).toContainText("only time this secret is shown");
+        const secret = (await page.getByTestId("qcms-webhook-secret-value").textContent()) ?? "";
+        expect(secret.length, "a secret was revealed").toBeGreaterThan(0);
+        await page.getByRole("button", { name: "I have copied it" }).click();
+
+        opsWebhookId =
+          (await page
+            .getByTestId("qcms-webhooks-table")
+            .locator("tr")
+            .filter({ hasText: broken })
+            .getAttribute("data-webhook-id")) ?? "";
+        expect(opsWebhookId, "the created endpoint owns a row").toMatch(/^whk_/u);
+
+        await page.reload();
+        await expect(page.getByTestId("qcms-webhooks-table")).toContainText(
+          "Stored, not retrievable",
+        );
+        expect(await page.content()).not.toContain(secret);
+
+        // Rows an earlier run of this test left on the form are not this run's deliveries.
+        const deliveries = page.getByTestId("qcms-deliveries-table");
+        const earlier = await deliveries
+          .locator("tbody tr[data-delivery-id]")
+          .evaluateAll((found) => found.map((row) => row.getAttribute("data-delivery-id") ?? ""));
+        const notEarlier = earlier.map((id) => `:not([data-delivery-id="${id}"])`).join("");
+        const rows = deliveries.locator(`tbody tr[data-delivery-id]${notEarlier}`);
+        const withStatus = (status: string): Locator =>
+          deliveries.locator(`tbody tr[data-delivery-id][data-status="${status}"]${notEarlier}`);
+        const dead = withStatus("deadLettered");
+
+        // Drain all queued events: submissions made before endpoint creation fan out too, so counts are not fixed.
+        const stuck = await submitResponse(SLUG, [[ACCIDENT, false]]);
+        expect(stuck).toMatch(/^ses_/);
+        await deliverer.drive(11);
+
+        await openWebhooks(page, FORM_ID);
+        const deadCount = await dead.count();
+        expect(deadCount, "the broken target dead-lettered every delivery").toBeGreaterThan(0);
+        await expect(rows).toHaveCount(deadCount);
+
+        expect(
+          await danglingAriaControls(page),
+          "no collapsed row names a detail panel that is not in the document",
+        ).toEqual([]);
+
+        const openedRow = dead.first();
+        await openedRow.getByRole("button", { name: /^Show request and response/ }).click();
+        const panelId =
+          (await openedRow
+            .getByRole("button", { name: /^Hide request and response/ })
+            .getAttribute("aria-controls")) ?? "";
+        expect(panelId, "the open row names its panel").toMatch(/^qcms-delivery-detail-/);
+        const detail = page.locator(`#${panelId}`);
+        await expect(detail.getByTestId("qcms-delivery-no-response")).toContainText(
+          "network_error",
+        );
+
+        await expect(detail.getByTestId("qcms-delivery-headers")).toContainText("x-qcms-signature");
+        await expect(detail.getByTestId("qcms-delivery-headers")).toContainText("v1=<masked>");
+        expect(await detail.textContent()).not.toMatch(/v1=[0-9a-f]{64}/);
+
+        const opened = openedRow.getByRole("button", { name: /^Hide request and response/ });
+        await expect(opened).toHaveAttribute("aria-expanded", "true");
+        await expect(detail).toBeVisible();
+        expect(
+          await danglingAriaControls(page),
+          "and no other row names a panel that is not in the document",
+        ).toEqual([]);
+
+        expect(
+          await detail.evaluate((element) => {
+            const panelRow = element.closest("tr");
+            const summaryRow = panelRow?.previousElementSibling ?? null;
+            return {
+              sameGroup: panelRow?.parentElement === summaryRow?.parentElement,
+              summaryIsDeliveryRow: summaryRow?.hasAttribute("data-delivery-id") ?? false,
+            };
+          }),
+          "the detail sits in a second row of the same row group",
+        ).toEqual({ sameGroup: true, summaryIsDeliveryRow: true });
+
+        await opened.click();
+        await expect(
+          openedRow.getByRole("button", { name: /^Show request and response/ }),
+        ).toHaveAttribute("aria-expanded", "false");
+        expect(
+          await danglingAriaControls(page),
+          "collapsing leaves nothing dangling either",
+        ).toEqual([]);
+
+        await page.goto("/webhooks");
+        await expect(page.getByTestId("qcms-dead-letters-table").locator("tbody tr")).toHaveCount(
+          deadCount,
+        );
+        await expect(page.getByTestId("qcms-dead-letter-error").first()).toHaveText(
+          "network_error",
+        );
+        // Each row names its form, and the page is no longer a picker of every form.
+        await expect(
+          page
+            .getByTestId("qcms-dead-letters-table")
+            .locator("tbody tr")
+            .first()
+            .getByTestId("qcms-queue-form"),
+        ).toHaveText(SLUG);
+        await expect(page.locator(`a[href="/operations/forms/${FORM_ID}/webhooks"]`)).toHaveCount(
+          0,
+        );
+
+        // Cover both erasure orders: before fan-out no delivery materialises; after dead-lettering the row is cancelled in place.
+        const redactedEarly = await deliverer.outboxPayloadsForSession(toErase);
+        expect(redactedEarly.length, "the erased session's event row survives").toBeGreaterThan(0);
+        expect(
+          redactedEarly[0],
+          "but QCMS's own copy of the answers is gone from it",
+        ).not.toHaveProperty("answers");
+        expect(
+          redactedEarly[0]?.["sessionId"],
+          "the envelope stays, so the row is still the audit record of an event",
+        ).toBe(toErase);
+        expect(
+          (await deliverer.cancelledDeliveries(toErase)).length +
+            (await deliverer.erasedDeliveries()).filter((row) => row.sessionId === toErase).length,
+          "a session erased before fan-out never gets a delivery row at all",
+        ).toBe(0);
+
+        await eraseResponse(page, stuck);
+
+        const cancelled = await deliverer.cancelledDeliveries(stuck);
+        expect(cancelled.length, "the dead-lettered delivery was cancelled").toBeGreaterThan(0);
+        expect(cancelled[0]?.cancelledReason).toBe("session_erased");
+        expect(
+          (await deliverer.outboxPayloadsForSession(stuck))[0],
+          "and its payload was redacted in the same transaction",
+        ).not.toHaveProperty("answers");
+        const cancelledCount = cancelled.length;
+
+        await openWebhooks(page, FORM_ID);
+        await webhookRow(page).getByRole("button", { name: "Change URL" }).click();
+        const retarget = page.getByTestId("qcms-webhook-url-dialog");
+        await retarget.getByRole("textbox", { name: "Endpoint URL" }).fill(consumer.url());
+        await retarget.getByRole("button", { name: "Save the URL" }).click();
+        await expect(webhookRow(page)).toContainText(consumer.url());
+
+        await page.goto("/webhooks");
+        const queue = page.getByTestId("qcms-dead-letters-table");
+
+        const queueAfterErasure = deadCount - cancelledCount;
+        await expect(
+          queue.locator("tr[data-delivery-id]"),
+          "the erased session's delivery left the queue",
+        ).toHaveCount(queueAfterErasure);
+        await queue
+          .locator("tr[data-delivery-id]")
+          .first()
+          .getByRole("button", { name: /^Redeliver response\.submitted to / })
+          .click();
+
+        await expect(page.getByTestId("qcms-redeliver-summary")).toHaveText(
+          "1 delivery is queued for the next pass.",
+        );
+
+        await deliverer.pass();
+        expect(consumer.received.length, "the fixed consumer received the delivery").toBe(1);
+        expect(consumer.received[0]?.headers["x-qcms-signature"]).toMatch(/^v1=[0-9a-f]{64}$/);
+
+        await openWebhooks(page, FORM_ID);
+        const deliveredRow = withStatus("delivered");
+        await expect(deliveredRow).toHaveCount(1);
+        // Select the delivered row by status: creation order need not put the redelivered row first.
+        await expect(deliveredRow.getByTestId("qcms-delivery-attempts")).toHaveText("0");
+
+        await page.goto("/webhooks");
+        const remaining = queueAfterErasure - 1;
+        await page.getByRole("button", { name: "Redeliver all" }).click();
+        await page
+          .getByRole("alertdialog")
+          .getByRole("button", { name: "Redeliver all of them" })
+          .click();
+        // The backlog depends on earlier specs; derive singular or plural from the remaining count.
+        await expect(page.getByTestId("qcms-redeliver-summary")).toHaveText(
+          remaining === 1
+            ? "1 delivery is queued for the next pass."
+            : `${String(remaining)} deliveries are queued for the next pass.`,
+        );
+
+        await deliverer.pass();
+        expect(consumer.received.length, "every queued redelivery reached the consumer").toBe(
+          queueAfterErasure,
+        );
+
+        for (const request of consumer.received) {
+          for (const erasedSession of [toErase, stuck]) {
+            expect(
+              request.body,
+              "an erased respondent's answers must never reach a consumer",
+            ).not.toContain(erasedSession);
+          }
+        }
+
+        await openWebhooks(page, FORM_ID);
+        const table = page.getByTestId("qcms-deliveries-table");
+        await expect(withStatus("delivered")).toHaveCount(queueAfterErasure);
+        await expect(
+          withStatus("cancelled"),
+          "the erased session's delivery is shown as cancelled, not dropped",
+        ).toHaveCount(cancelledCount);
+        await expect(
+          table.locator('[data-status="deadLettered"]'),
+          "and nothing is left dead-lettered",
+        ).toHaveCount(0);
+
+        const cancelledRow = table.locator(
+          `tr[data-delivery-id="${cancelled[0]?.deliveryId ?? ""}"]`,
+        );
+        await cancelledRow.getByRole("button", { name: /^Show request and response/ }).click();
+        await expect(page.getByTestId("qcms-delivery-cancelled")).toContainText(
+          "the respondent's data was erased",
+        );
+      } finally {
+        await deliverer.close();
+        await consumer.stop();
+      }
+    });
+
+    test("rotating a secret shows the new one once, and deactivating stops fan-out", async ({
+      page,
+    }) => {
+      await admin.signIn(page);
+      await openWebhooks(page, FORM_ID);
+
+      await webhookRow(page).getByRole("button", { name: "Rotate secret" }).click();
+      const rotate = page.getByRole("alertdialog");
+      await expect(rotate).toContainText("starts rejecting");
+      await rotate.getByRole("button", { name: "Rotate it" }).click();
+
+      const rotated = (await page.getByTestId("qcms-webhook-secret-value").textContent()) ?? "";
+      expect(rotated.length).toBeGreaterThan(0);
+      await page.getByRole("button", { name: "I have copied it" }).click();
+      await page.reload();
+      expect(await page.content()).not.toContain(rotated);
+
+      await webhookRow(page)
+        .getByRole("button", { name: /^Deactivate /u })
+        .click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Deactivate it" }).click();
+      await expect(webhookRow(page)).toContainText("Inactive");
+    });
   });
 });
 

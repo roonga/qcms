@@ -9,11 +9,9 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 import { openDbHandle } from "../../api/e2e/support/index.js";
 import { readFixtures } from "../../portal/e2e/support/fixtures.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { chooseSource } from "./support/publish.js";
-
-test.describe.configure({ mode: "serial" });
 
 const PROPOSER = uniqueAdminEmail("twoperson-proposer");
 
@@ -28,8 +26,8 @@ const RUN = randomBytes(4).toString("hex");
 const AGREED_URL = `https://agreed-consumer.example/qcms-hook-${RUN}`;
 const WITHDRAWN_URL = `https://withdrawn-consumer.example/qcms-hook-${RUN}`;
 
-let proposerSecret = "";
-let approverSecret = "";
+const proposer = workerAdmin(PROPOSER);
+const approver = workerAdmin(APPROVER);
 
 let proposalId = "";
 
@@ -169,146 +167,6 @@ test("the sign-in screen is served before anything types into it", async ({ page
   await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
 });
 
-test("the switch is off by default, and an owner turns it on through the panel", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  proposerSecret = await enrollNewAdmin(page, PROPOSER);
-
-  await page.goto(`/workspaces/${WORKSPACE_ID}/settings`);
-
-  await expect(twoPersonControl(page)).not.toBeChecked();
-
-  await setTwoPersonSwitch(page, true);
-
-  await page.reload();
-  await expect(twoPersonControl(page)).toBeChecked();
-});
-
-test("a prod endpoint change is stored waiting, and nothing is live", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, PROPOSER, proposerSecret);
-  await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
-
-  await page.getByRole("button", { name: "Add endpoint" }).click();
-  const dialog = page.getByTestId("qcms-webhook-url-dialog");
-  await dialog.getByRole("textbox", { name: "Endpoint URL" }).fill(AGREED_URL);
-  await dialog.getByRole("button", { name: "Create endpoint" }).click();
-
-  await expect(page.getByTestId("qcms-webhook-pending")).toContainText(
-    "Nothing has changed in Production yet",
-  );
-
-  await expect(page.getByTestId("qcms-webhook-secret")).toBeVisible();
-  await page.getByRole("button", { name: "I have copied it" }).click();
-
-  await expect(pendingPanel(page)).toContainText(AGREED_URL);
-  await expect(pendingPanel(page)).toContainText("Waiting for an Approver");
-  await expect(pendingPanel(page)).toContainText("Add this endpoint");
-
-  // Assert absence by this URL: other specs' deactivated endpoints can still occupy the shared table.
-  await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(0);
-
-  proposalId =
-    (await pendingPanel(page)
-      .locator("tr")
-      .filter({ hasText: AGREED_URL })
-      .getAttribute("data-proposal")) ?? "";
-  expect(proposalId, "the pending change owns a row").toMatch(/^wep_/u);
-
-  await expectAxeClean(page, "pending endpoint change");
-  await expectNoHorizontalScroll(page, "pending endpoint change");
-});
-
-test("the account that proposed it cannot confirm it, and is told why", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, PROPOSER, proposerSecret);
-  await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
-
-  // Scope to the created proposal id so another spec's pending change cannot make Confirm ambiguous.
-  await pendingRow(page).getByRole("button", { name: "Confirm" }).click();
-  const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("You cannot confirm a change you proposed yourself");
-
-  await expect(dialog.getByTestId("qcms-proposal-environment")).toContainText("In Production");
-
-  await expect(dialog).toContainText("A new endpoint in Production starts receiving deliveries");
-
-  await dialog.getByRole("button", { name: "Confirm it in Production" }).click();
-
-  await expect(page.getByTestId("qcms-proposal-status")).toContainText(
-    "You proposed this change, so you cannot confirm it",
-  );
-
-  await expect(pendingPanel(page)).toContainText("Waiting for an Approver");
-  await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(0);
-});
-
-test("an Approver confirms it, and the endpoint goes live", async ({ page }) => {
-  test.setTimeout(300_000);
-  approverSecret = await enrollNewAdmin(page, APPROVER);
-  await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
-
-  await pendingRow(page).getByRole("button", { name: "Confirm" }).click();
-  const dialog = page.getByRole("alertdialog");
-  await dialog.getByRole("button", { name: "Confirm it in Production" }).click();
-
-  await expect(pendingPanel(page)).toHaveCount(0);
-  await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(1);
-});
-
-test("either account can withdraw a waiting change, and the endpoint is untouched", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, APPROVER, approverSecret);
-  await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
-
-  const row = page.getByTestId("qcms-webhooks-table").locator("tr").filter({ hasText: AGREED_URL });
-  await row.getByRole("button", { name: "Change URL" }).click();
-  const retarget = page.getByTestId("qcms-webhook-url-dialog");
-  await retarget.getByRole("textbox", { name: "Endpoint URL" }).fill(WITHDRAWN_URL);
-  await retarget.getByRole("button", { name: "Save the URL" }).click();
-
-  await expect(page.getByTestId("qcms-webhook-pending")).toBeVisible();
-  await expect(pendingPanel(page)).toContainText(WITHDRAWN_URL);
-
-  await expect(page.getByTestId("qcms-webhooks-table")).toContainText(AGREED_URL);
-
-  await pendingPanel(page).getByRole("button", { name: "Withdraw" }).click();
-  const dialog = page.getByRole("alertdialog");
-
-  await expect(dialog).toContainText("left exactly as it is");
-  await dialog.getByRole("button", { name: "Withdraw" }).click();
-
-  await expect(pendingPanel(page)).toHaveCount(0);
-  await expect(page.getByTestId("qcms-webhooks-table")).toContainText(AGREED_URL);
-  expect(await page.content()).not.toContain(WITHDRAWN_URL);
-});
-
-test("the publish wizard carries the rule's notice with the switch on", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, APPROVER, approverSecret);
-  await page.goto(`/forms/${FORM_ID}/publish`);
-
-  await chooseSource(page, "An existing version");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  const destinations = page.getByTestId("qcms-publish-destinations");
-  await expect(destinations).toBeVisible();
-
-  // Seeded versions have no publishing account, so they must show the unknown-author refusal.
-  await expect(destinations.locator('span[data-code="APPROVER_UNKNOWN_AUTHOR"]')).toContainText(
-    "was not recorded",
-  );
-
-  await expect(
-    destinations.getByRole("checkbox", { name: "Production", exact: true }),
-  ).toBeDisabled();
-
-  await expectAxeClean(page, "the publish wizard under the two-person rule");
-  await expectNoHorizontalScroll(page, "the publish wizard under the two-person rule");
-});
-
 // Turning the switch off is held for another administrator's approval, so it is cleared here
 // the way the cleanup does; the held request's screen is the Settings task's.
 async function clearTwoPersonSwitch(): Promise<void> {
@@ -323,53 +181,200 @@ async function clearTwoPersonSwitch(): Promise<void> {
   }
 }
 
-test("the requester's own switch-off waits for an Approver, and they cannot decide it", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, APPROVER, approverSecret);
-  await page.goto(`/workspaces/${WORKSPACE_ID}/settings`);
-  await waitForHydration(page);
-  await expect(twoPersonControl(page)).toBeChecked();
+test.describe("with Second approval on", () => {
+  test.describe.configure({ mode: "serial" });
 
-  await twoPersonLabel(page).click();
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.getByTestId("qcms-second-approval-held")).toContainText(
-    "waiting for an Approver",
-  );
-  await expect(twoPersonControl(page)).toBeChecked();
-  await expect(twoPersonControl(page)).toBeDisabled();
+  test("the switch is off by default, and an owner turns it on through the panel", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await proposer.signIn(page);
 
-  // Reload rather than trust the transition: the hold has to survive as stored state.
-  await page.reload();
-  await waitForHydration(page);
-  const held = page.getByTestId("qcms-second-approval-held");
-  await expect(held).toContainText("Needs an Approver");
-  await expect(held).toContainText("You asked for this, so somebody else decides it.");
-  await expect(twoPersonControl(page)).toBeChecked();
-  await expect(twoPersonControl(page)).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Save settings" })).toBeDisabled();
-  await expect(held.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
+    await page.goto(`/workspaces/${WORKSPACE_ID}/settings`);
 
-  await expectAxeClean(page, "the held switch-off");
-  await expectNoHorizontalScroll(page, "the held switch-off");
+    await expect(twoPersonControl(page)).not.toBeChecked();
 
-  await page.goto(`/workspaces/${WORKSPACE_ID}/audit?tab=requests`);
-  await waitForHydration(page);
-  const requests = page.getByTestId("qcms-workspace-requests");
-  await expect(requests).toContainText("1 pending");
-  await expect(requests).toContainText("asked to turn Second approval off.");
-  await expect(requests).toContainText("You asked for this, so somebody else decides it.");
-  await expect(requests.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
+    await setTwoPersonSwitch(page, true);
 
-  await expectNoHorizontalScroll(page, "the held request on the audit screen");
+    await page.reload();
+    await expect(twoPersonControl(page)).toBeChecked();
+  });
 
-  await clearPendingRequests();
+  test("a prod endpoint change is stored waiting, and nothing is live", async ({ page }) => {
+    test.setTimeout(300_000);
+    await proposer.signIn(page);
+    await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
+
+    await page.getByRole("button", { name: "Add endpoint" }).click();
+    const dialog = page.getByTestId("qcms-webhook-url-dialog");
+    await dialog.getByRole("textbox", { name: "Endpoint URL" }).fill(AGREED_URL);
+    await dialog.getByRole("button", { name: "Create endpoint" }).click();
+
+    await expect(page.getByTestId("qcms-webhook-pending")).toContainText(
+      "Nothing has changed in Production yet",
+    );
+
+    await expect(page.getByTestId("qcms-webhook-secret")).toBeVisible();
+    await page.getByRole("button", { name: "I have copied it" }).click();
+
+    await expect(pendingPanel(page)).toContainText(AGREED_URL);
+    await expect(pendingPanel(page)).toContainText("Waiting for an Approver");
+    await expect(pendingPanel(page)).toContainText("Add this endpoint");
+
+    // Assert absence by this URL: other specs' deactivated endpoints can still occupy the shared table.
+    await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(0);
+
+    proposalId =
+      (await pendingPanel(page)
+        .locator("tr")
+        .filter({ hasText: AGREED_URL })
+        .getAttribute("data-proposal")) ?? "";
+    expect(proposalId, "the pending change owns a row").toMatch(/^wep_/u);
+
+    await expectAxeClean(page, "pending endpoint change");
+    await expectNoHorizontalScroll(page, "pending endpoint change");
+  });
+
+  test("the account that proposed it cannot confirm it, and is told why", async ({ page }) => {
+    test.setTimeout(300_000);
+    await proposer.signIn(page);
+    await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
+
+    // Scope to the created proposal id so another spec's pending change cannot make Confirm ambiguous.
+    await pendingRow(page).getByRole("button", { name: "Confirm" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("You cannot confirm a change you proposed yourself");
+
+    await expect(dialog.getByTestId("qcms-proposal-environment")).toContainText("In Production");
+
+    await expect(dialog).toContainText("A new endpoint in Production starts receiving deliveries");
+
+    await dialog.getByRole("button", { name: "Confirm it in Production" }).click();
+
+    await expect(page.getByTestId("qcms-proposal-status")).toContainText(
+      "You proposed this change, so you cannot confirm it",
+    );
+
+    await expect(pendingPanel(page)).toContainText("Waiting for an Approver");
+    await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(0);
+  });
+
+  test("an Approver confirms it, and the endpoint goes live", async ({ page }) => {
+    test.setTimeout(300_000);
+    await approver.signIn(page);
+    await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
+
+    await pendingRow(page).getByRole("button", { name: "Confirm" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByRole("button", { name: "Confirm it in Production" }).click();
+
+    await expect(pendingPanel(page)).toHaveCount(0);
+    await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(1);
+  });
+
+  test("either account can withdraw a waiting change, and the endpoint is untouched", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await approver.signIn(page);
+    await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
+
+    const row = page
+      .getByTestId("qcms-webhooks-table")
+      .locator("tr")
+      .filter({ hasText: AGREED_URL });
+    await row.getByRole("button", { name: "Change URL" }).click();
+    const retarget = page.getByTestId("qcms-webhook-url-dialog");
+    await retarget.getByRole("textbox", { name: "Endpoint URL" }).fill(WITHDRAWN_URL);
+    await retarget.getByRole("button", { name: "Save the URL" }).click();
+
+    await expect(page.getByTestId("qcms-webhook-pending")).toBeVisible();
+    await expect(pendingPanel(page)).toContainText(WITHDRAWN_URL);
+
+    await expect(page.getByTestId("qcms-webhooks-table")).toContainText(AGREED_URL);
+
+    await pendingPanel(page).getByRole("button", { name: "Withdraw" }).click();
+    const dialog = page.getByRole("alertdialog");
+
+    await expect(dialog).toContainText("left exactly as it is");
+    await dialog.getByRole("button", { name: "Withdraw" }).click();
+
+    await expect(pendingPanel(page)).toHaveCount(0);
+    await expect(page.getByTestId("qcms-webhooks-table")).toContainText(AGREED_URL);
+    expect(await page.content()).not.toContain(WITHDRAWN_URL);
+  });
+
+  test("the publish wizard carries the rule's notice with the switch on", async ({ page }) => {
+    test.setTimeout(300_000);
+    await approver.signIn(page);
+    await page.goto(`/forms/${FORM_ID}/publish`);
+
+    await chooseSource(page, "An existing version");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    const destinations = page.getByTestId("qcms-publish-destinations");
+    await expect(destinations).toBeVisible();
+
+    // Seeded versions have no publishing account, so they must show the unknown-author refusal.
+    await expect(destinations.locator('span[data-code="APPROVER_UNKNOWN_AUTHOR"]')).toContainText(
+      "was not recorded",
+    );
+
+    await expect(
+      destinations.getByRole("checkbox", { name: "Production", exact: true }),
+    ).toBeDisabled();
+
+    await expectAxeClean(page, "the publish wizard under the two-person rule");
+    await expectNoHorizontalScroll(page, "the publish wizard under the two-person rule");
+  });
+
+  test("the requester's own switch-off waits for an Approver, and they cannot decide it", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await approver.signIn(page);
+    await page.goto(`/workspaces/${WORKSPACE_ID}/settings`);
+    await waitForHydration(page);
+    await expect(twoPersonControl(page)).toBeChecked();
+
+    await twoPersonLabel(page).click();
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByTestId("qcms-second-approval-held")).toContainText(
+      "waiting for an Approver",
+    );
+    await expect(twoPersonControl(page)).toBeChecked();
+    await expect(twoPersonControl(page)).toBeDisabled();
+
+    // Reload rather than trust the transition: the hold has to survive as stored state.
+    await page.reload();
+    await waitForHydration(page);
+    const held = page.getByTestId("qcms-second-approval-held");
+    await expect(held).toContainText("Needs an Approver");
+    await expect(held).toContainText("You asked for this, so somebody else decides it.");
+    await expect(twoPersonControl(page)).toBeChecked();
+    await expect(twoPersonControl(page)).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Save settings" })).toBeDisabled();
+    await expect(held.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
+
+    await expectAxeClean(page, "the held switch-off");
+    await expectNoHorizontalScroll(page, "the held switch-off");
+
+    await page.goto(`/workspaces/${WORKSPACE_ID}/audit?tab=requests`);
+    await waitForHydration(page);
+    const requests = page.getByTestId("qcms-workspace-requests");
+    await expect(requests).toContainText("1 pending");
+    await expect(requests).toContainText("asked to turn Second approval off.");
+    await expect(requests).toContainText("You asked for this, so somebody else decides it.");
+    await expect(requests.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
+
+    await expectNoHorizontalScroll(page, "the held request on the audit screen");
+
+    await clearPendingRequests();
+  });
 });
 
 test("archiving is refused inline while the workspace still owns forms", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, APPROVER, approverSecret);
+  await approver.signIn(page);
   await page.goto(`/workspaces/${WORKSPACE_ID}/archive`);
   await waitForHydration(page);
 
@@ -386,7 +391,7 @@ test("archiving is refused inline while the workspace still owns forms", async (
 
 test("the publish wizard says nothing about the rule once the switch is off", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, APPROVER, approverSecret);
+  await approver.signIn(page);
   await clearTwoPersonSwitch();
 
   await page.goto(`/forms/${FORM_ID}/publish`);

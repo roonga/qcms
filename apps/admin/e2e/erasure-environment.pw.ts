@@ -5,17 +5,15 @@ import { environmentLabel } from "../lib/environment.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { chooseEnvironment } from "./support/environment.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { moreActions, openEraseDialog, submitResponse } from "./support/ops.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("erasure-env");
 const SLUG = "auto";
 const FORM_ID = "frm_auto_quote";
 const ACCIDENT = "q_at_fault_accident";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 let prodSession = "";
 
@@ -29,7 +27,7 @@ test("a response's detail offers no other environment when there is nothing else
   page,
 }) => {
   test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
 
   await page.goto(`/operations/forms/${FORM_ID}/responses/${prodSession}`);
   await expect(moreActions(page)).toBeVisible();
@@ -39,7 +37,7 @@ test("a response's detail offers no other environment when there is nothing else
 
 test("the erasure confirmation names the environment it would act in", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/operations/forms/${FORM_ID}/responses/${prodSession}`);
 
   await openEraseDialog(page);
@@ -60,7 +58,7 @@ test("a response read reaches the selected environment and no other", async ({
     status: 404,
     url: new RegExp(`/responses/${prodSession}$`),
   });
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
   await expect(page.getByTestId("qcms-response-browser")).toBeVisible();
 
@@ -76,7 +74,7 @@ test("a response read reaches the selected environment and no other", async ({
 
 test("an export downloads under the environment it was read from (Q8)", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
   await expect(page.getByTestId("qcms-response-browser")).toBeVisible();
 

@@ -24,8 +24,6 @@ import { waitForHydration } from "./support/hydration.js";
 // Discover authenticated routes from disk so adding a route cannot silently bypass this gate sweep.
 // The guard runs before the resource fetch, so placeholder ids are sufficient for redirects.
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("forcedpw");
 
 const CHOSEN_PASSWORD = `e2e-chosen-${Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64url")}`;
@@ -176,39 +174,50 @@ test("the screen is operable from the keyboard alone, with focus visible", async
   expect(outline).not.toMatch(/^none\|/);
 });
 
-test("a successful change opens 2FA enrollment, and the account reaches the shell", async ({
-  page,
-}) => {
-  await submitSignIn(page, EMAIL);
-  await fillChange(page, {
-    current: TEST_PASSWORD,
-    next: CHOSEN_PASSWORD,
-    confirm: CHOSEN_PASSWORD,
+// The change consumes the provisional credential, so it has its own account and the next test reads it.
+test.describe("the change and after", () => {
+  test.describe.configure({ mode: "serial" });
+
+  const CHANGED_EMAIL = uniqueAdminEmail("forcedpw-changed");
+
+  test.beforeAll(async () => {
+    await createTestAdmin(CHANGED_EMAIL, { mustChangePassword: true });
   });
-  await Promise.all([
-    page.waitForURL(/\/two-factor\/enroll$/),
-    page.getByRole("button", { name: "Change password" }).click(),
-  ]);
 
-  const secret = await readSetupKey(page);
-  await submitTotp(page, secret);
-  await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
-  await page.getByRole("button", { name: "I have saved these codes" }).click();
-  await expect(page).toHaveURL(/\/questions$/);
-  await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
-});
+  test("a successful change opens 2FA enrollment, and the account reaches the shell", async ({
+    page,
+  }) => {
+    await submitSignIn(page, CHANGED_EMAIL);
+    await fillChange(page, {
+      current: TEST_PASSWORD,
+      next: CHOSEN_PASSWORD,
+      confirm: CHOSEN_PASSWORD,
+    });
+    await Promise.all([
+      page.waitForURL(/\/two-factor\/enroll$/),
+      page.getByRole("button", { name: "Change password" }).click(),
+    ]);
 
-test("the changed account is unaffected from then on", async ({ page }) => {
-  await page.goto("/sign-in");
+    const secret = await readSetupKey(page);
+    await submitTotp(page, secret);
+    await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
+    await page.getByRole("button", { name: "I have saved these codes" }).click();
+    await expect(page).toHaveURL(/\/questions$/);
+    await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
+  });
 
-  await fillStable(page.getByLabel("Email"), EMAIL);
-  await fillStable(page.getByLabel("Password"), CHOSEN_PASSWORD);
-  await Promise.all([
-    page.waitForURL(/\/two-factor\/challenge$/),
-    page.getByRole("button", { name: "Sign in" }).click(),
-  ]);
+  test("the changed account is unaffected from then on", async ({ page }) => {
+    await page.goto("/sign-in");
 
-  await expect(page).not.toHaveURL(/\/change-password/);
+    await fillStable(page.getByLabel("Email"), CHANGED_EMAIL);
+    await fillStable(page.getByLabel("Password"), CHOSEN_PASSWORD);
+    await Promise.all([
+      page.waitForURL(/\/two-factor\/challenge$/),
+      page.getByRole("button", { name: "Sign in" }).click(),
+    ]);
+
+    await expect(page).not.toHaveURL(/\/change-password/);
+  });
 });
 
 test("the forced screen is not a second change-password surface", async ({ page }) => {

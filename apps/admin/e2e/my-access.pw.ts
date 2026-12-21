@@ -3,8 +3,6 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin } from "./support/flow.js";
 
-test.describe.configure({ mode: "serial" });
-
 const NOTHING = uniqueAdminEmail("myaccessnothing");
 
 const SITE_ADMIN = uniqueAdminEmail("myaccesssite");

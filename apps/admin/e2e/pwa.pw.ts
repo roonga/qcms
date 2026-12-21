@@ -5,8 +5,6 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin } from "./support/flow.js";
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("pwa");
 
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47];

@@ -20,8 +20,6 @@ import { confirmLifecycle, createDraft } from "./support/questions.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("validation625");
 const RUN = Date.now().toString(36);
 

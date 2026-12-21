@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
@@ -13,13 +15,11 @@ import {
   propose,
 } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { addStep, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 import { reopenSeedForm } from "./support/seed-form.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("agentcards083settings");
 
@@ -29,7 +29,7 @@ const SEEDED_QUESTION = "q_accident_count";
 
 const CHALLENGE = "Require a challenge before answering";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 let formId = "";
 
 test.beforeAll(async () => {
@@ -41,9 +41,9 @@ test.afterAll(async () => {
   await reopenSeedForm();
 });
 
-test("confirms a settings change alone, which the screen then reads back", async ({ page }) => {
-  test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+// Leaves the panel open on the builder, where the first test goes on to propose.
+async function publishedForm(page: Page): Promise<void> {
+  if (formId !== "") return;
   formId = await createForm(page, `agent-settings-${RUN}`, "Agent settings");
   await addStep(page, "Start");
   await pinQuestion(page, SEEDED_QUESTION, 1);
@@ -52,6 +52,16 @@ test("confirms a settings change alone, which the screen then reads back", async
   await openPanel(page);
   await propose(page, "propose-form-publish", "freeze this draft and put it in test");
   await confirm(page, /^Done\./u);
+}
+
+test("confirms a settings change alone, which the screen then reads back", async ({ page }) => {
+  test.setTimeout(600_000);
+  await admin.signIn(page);
+  if (formId === "") await publishedForm(page);
+  else {
+    await page.goto(`/forms/${formId}`);
+    await openPanel(page);
+  }
 
   const before = await auditTally();
   await propose(page, "propose-form-settings", "require a challenge and a slower submit");
@@ -72,7 +82,8 @@ test("confirms a settings change alone, which the screen then reads back", async
 
 test("changes nothing when the card is cancelled", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await publishedForm(page);
   await page.goto(`/forms/${formId}`);
   await openPanel(page);
 
@@ -88,7 +99,8 @@ test("confirms the close and the reopen inside one plan, on the Availability scr
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await publishedForm(page);
   await page.goto(`/operations/forms/${formId}/availability`);
   await openPanel(page);
   await expect(page.getByRole("button", { name: /^Close to new responses in/u })).toBeVisible();

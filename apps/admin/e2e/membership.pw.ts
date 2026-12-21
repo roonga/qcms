@@ -4,12 +4,10 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { expectAxeClean } from "./support/agent-card.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { chooseOption, openRail } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { suspendHold } from "./support/membership.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("membership069");
 
@@ -22,8 +20,8 @@ const RUN = Date.now().toString(36);
 const GROUP_NAME = `Response viewers ${RUN}`;
 const RENAMED = `Response readers ${RUN}`;
 
-let totpSecret = "";
-let memberSecret = "";
+const admin = workerAdmin(EMAIL);
+const member = workerAdmin(MEMBER);
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL, { siteAdministrator: true });
@@ -47,7 +45,7 @@ async function chooseEnvironment(page: Page, scope: Locator, name: string): Prom
 }
 
 test("the membership area is reachable from the shell's navigation", async ({ page }) => {
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
 
   // One workspace, so the area names itself in the singular.
   await page
@@ -71,7 +69,7 @@ test("the membership area is reachable from the shell's navigation", async ({ pa
 test("a workspace's old address lands on its first section, and each section is its own screen", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/workspaces/${WORKSPACE_ID}`);
   await expect(page).toHaveURL(new RegExp(`/workspaces/${WORKSPACE_ID}/members$`));
 
@@ -147,7 +145,7 @@ test("the Workspace rail lists its own screens at both widths, and the create ac
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   const rail = page.getByTestId("qcms-workspaces-rail");
 
   for (const width of [375, 1025]) {
@@ -179,7 +177,7 @@ test("the Workspace rail lists its own screens at both widths, and the create ac
 });
 
 test("one workspace draws no switcher and keeps the name in the crumb", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/workspaces/${WORKSPACE_ID}/members`);
 
   // Counted over the workspaces this caller may open: with one there is no choice to offer.
@@ -203,7 +201,7 @@ test("one workspace draws no switcher and keeps the name in the crumb", async ({
 test("the environment picker appears only for a role whose acts are bound to one", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups?new=1`);
   await waitForHydration(page);
 
@@ -245,7 +243,7 @@ test("the environment picker appears only for a role whose acts are bound to one
 });
 
 test("the two-person switch states all three of its effects", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/workspaces/${WORKSPACE_ID}/settings`);
 
   const twoPerson = page.getByLabel("Second approval in production");
@@ -265,7 +263,7 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
   page,
 }) => {
   test.setTimeout(240_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups?new=1`);
   await waitForHydration(page);
 
@@ -367,7 +365,7 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
 });
 
 test("Re-confirm is never offered on your own suspended membership", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups?new=1`);
   await waitForHydration(page);
   const own = `Own hold ${RUN}`;
@@ -410,7 +408,7 @@ test("Re-confirm is never offered on your own suspended membership", async ({ pa
 test("a suspension names its act, and its performer is refused while another could", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   const held = `Reactivated hold ${RUN}`;
   await page.goto(`/workspaces/${WORKSPACE_ID}/access-groups?new=1`);
   await waitForHydration(page);
@@ -475,8 +473,8 @@ test("a suspension names its act, and its performer is refused while another cou
 test("a person who administers nothing is shown the denied recovery, not the lists", async ({
   page,
 }) => {
-  memberSecret = await enrollNewAdmin(page, MEMBER);
-  expect(memberSecret).not.toBe("");
+  await member.signIn(page);
+  expect(member.secret()).not.toBe("");
   for (const section of ["members", "access-groups"]) {
     await page.goto(`/workspaces/${WORKSPACE_ID}/${section}`);
     await expect(page.getByTestId("qcms-denied-recovery")).toBeVisible();

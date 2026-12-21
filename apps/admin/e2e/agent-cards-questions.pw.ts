@@ -18,14 +18,12 @@ import {
   propose,
 } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 
 // Lifecycle actions require fresh draft-v1 fixtures: publish and deprecate refuse incompatible states.
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("agentcards083questions");
 
@@ -35,7 +33,7 @@ const CREATED = `${RUN}c`;
 const LIFECYCLE = `${RUN}l`;
 const PLANNED = `${RUN}p`;
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -60,49 +58,53 @@ async function createAndOpen(page: Page, word: string): Promise<void> {
   await waitForHydration(page);
 }
 
-test("confirms a create alone, listing the new question and linking to it", async ({ page }) => {
-  test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  await page.goto(library(CREATED));
-  await openPanel(page);
-  await expect(page.getByTestId("qcms-questions-table")).toHaveCount(0);
+test.describe("one create, then a cancelled one", () => {
+  test.describe.configure({ mode: "serial" });
 
-  const before = await auditTally();
-  await propose(page, "propose-question-create", `add a question #qcms-fake-new:${CREATED}`);
-  await expectWaitingStepStates(page, "Proposed");
-  await expectAxeClean(page, "proposed");
+  test("confirms a create alone, listing the new question and linking to it", async ({ page }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await page.goto(library(CREATED));
+    await openPanel(page);
+    await expect(page.getByTestId("qcms-questions-table")).toHaveCount(0);
 
-  await confirm(page, /^Done\./u);
-  await expectStepChips(page, ["Done"]);
-  await expect(createdLink(page)).toHaveAttribute("href", /^\/questions\/q_/u);
-  await expectAxeClean(page, "done");
+    const before = await auditTally();
+    await propose(page, "propose-question-create", `add a question #qcms-fake-new:${CREATED}`);
+    await expectWaitingStepStates(page, "Proposed");
+    await expectAxeClean(page, "proposed");
 
-  await expect(
-    page.getByTestId("qcms-questions-table").getByRole("row").filter({ hasText: CREATED }),
-  ).toHaveCount(1, { timeout: 30_000 });
-  expect(auditDelta(before, await auditTally())).toEqual({ "question.create": 1 });
-});
+    await confirm(page, /^Done\./u);
+    await expectStepChips(page, ["Done"]);
+    await expect(createdLink(page)).toHaveAttribute("href", /^\/questions\/q_/u);
+    await expectAxeClean(page, "done");
 
-test("creates nothing when the card is cancelled", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await page.goto(library(CREATED));
-  await openPanel(page);
+    await expect(
+      page.getByTestId("qcms-questions-table").getByRole("row").filter({ hasText: CREATED }),
+    ).toHaveCount(1, { timeout: 30_000 });
+    expect(auditDelta(before, await auditTally())).toEqual({ "question.create": 1 });
+  });
 
-  const before = await auditTally();
-  await propose(page, "propose-question-create", `add another #qcms-fake-new:${CREATED}`);
-  await cancel(page);
-  await expectAxeClean(page, "cancelled");
+  test("creates nothing when the card is cancelled", async ({ page }) => {
+    test.setTimeout(300_000);
+    await admin.signIn(page);
+    await page.goto(library(CREATED));
+    await openPanel(page);
 
-  expect(auditDelta(before, await auditTally())).toEqual({});
-  await expect(
-    page.getByTestId("qcms-questions-table").getByRole("row").filter({ hasText: CREATED }),
-  ).toHaveCount(1);
+    const before = await auditTally();
+    await propose(page, "propose-question-create", `add another #qcms-fake-new:${CREATED}`);
+    await cancel(page);
+    await expectAxeClean(page, "cancelled");
+
+    expect(auditDelta(before, await auditTally())).toEqual({});
+    await expect(
+      page.getByTestId("qcms-questions-table").getByRole("row").filter({ hasText: CREATED }),
+    ).toHaveCount(1);
+  });
 });
 
 test("confirms two creates inside one plan", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto(library(PLANNED));
   await openPanel(page);
 
@@ -123,7 +125,7 @@ test("confirms a save, a publish, a next draft and a deprecation, one card at a 
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createAndOpen(page, LIFECYCLE);
 
   const before = await auditTally();
@@ -166,7 +168,7 @@ test("confirms a save, a publish, a next draft and a deprecation, one card at a 
 
 test("confirms all four lifecycle kinds inside one plan", async ({ page }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await createAndOpen(page, `${RUN}q`);
 
   const before = await auditTally();

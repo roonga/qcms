@@ -6,12 +6,7 @@ import { HARNESS_THEME } from "../../portal/e2e/support/harness-config.js";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import {
-  appearanceTrigger,
-  enrollNewAdmin,
-  openAppearance,
-  signInWithTotp,
-} from "./support/flow.js";
+import { appearanceTrigger, openAppearance, workerAdmin } from "./support/flow.js";
 import { chooseOption } from "./support/forms.js";
 import { createDraft, openPanel } from "./support/questions.js";
 import { t } from "../lib/i18n/en.js";
@@ -20,11 +15,9 @@ import type { QuestionType } from "../lib/questions/types.js";
 // Measure descendant computed styles: carrier classes alone cannot prove that respondent tokens beat authoring styles.
 // Portalled overlays escape the carrier; use descendant controls for the isolation check.
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("island");
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 const RUN = Date.now().toString(36);
 
@@ -71,8 +64,8 @@ test.beforeAll(async () => {
 
 test("enrolls the account the rest of this file signs in with", async ({ page }) => {
   test.setTimeout(120_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  expect(totpSecret).not.toBe("");
+  await admin.signIn(page);
+  expect(admin.secret()).not.toBe("");
 });
 
 function island(page: Page): Locator {
@@ -131,7 +124,7 @@ test("the island paints the deployment's configured theme before anything is tou
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openPreview(page, "first-paint");
 
   expect(HARNESS_THEME).not.toBe("slate");
@@ -168,7 +161,7 @@ test("the island paints the deployment's configured theme before anything is tou
 
 test("switching the island restyles the island only, in both directions", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openPreview(page, "isolation");
 
   const surface = island(page);
@@ -221,7 +214,7 @@ test("every predefined theme and every mode is selectable, high contrast include
   page,
 }) => {
   test.setTimeout(240_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openPreview(page, "matrix");
 
   const surface = island(page);
@@ -253,7 +246,7 @@ test("every predefined theme and every mode is selectable, high contrast include
 
 test("a preview control still accepts input under a switched theme", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openPreview(page, "interactive");
 
   await setIsland(page, "Harbor", "Dark");
@@ -276,7 +269,7 @@ test("a preview control still accepts input under a switched theme", async ({ pa
 
 test("the switcher is localized, keyboard-operable and shows focus", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openPreview(page, "keyboard");
 
   const switcher = page.getByTestId("qcms-preview-switcher");
@@ -321,7 +314,7 @@ test("the switcher is localized, keyboard-operable and shows focus", async ({ pa
 // Leave QCMS_LOCALE unset to exercise the deployment default through segmented date-field ordering.
 test("the island lays out a date field the way the declared locale does", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openPreview(page, "locale", "date");
 
   const surface = island(page);
@@ -358,7 +351,7 @@ async function expectNoViolations(page: Page, state: string): Promise<void> {
 
 test("axe is green with the island and the chrome in opposite modes", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openPreview(page, "axe");
 
   await setIsland(page, "Harbor", "High contrast");

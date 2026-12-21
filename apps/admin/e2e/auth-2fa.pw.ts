@@ -6,6 +6,7 @@ import { TEST_PASSWORD, createTestAdmin, uniqueAdminEmail } from "./support/admi
 import { ADMIN_BASE_URL } from "./support/harness-config.js";
 import {
   accountTrigger,
+  enrollNewAdminReadingCodes,
   fillStable,
   openMenu,
   readSetupKey,
@@ -16,12 +17,10 @@ import {
   submitTotp,
 } from "./support/flow.js";
 
-// Serial order advances the account's factor and recovery-code state; each test still gets a fresh context.
-// Keep enrollment in the selection when filtering tests because later tests need its secret and codes.
-
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("auth2fa");
+// Enrollment and regeneration change an account's factor state, so each drives its own account.
+const ENROLLING = uniqueAdminEmail("auth2fa-enrol");
+const REGENERATING = uniqueAdminEmail("auth2fa-regen");
 
 let totpSecret = "";
 
@@ -34,7 +33,18 @@ function authAlert(page: Page): Locator {
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
+  await createTestAdmin(ENROLLING);
+  await createTestAdmin(REGENERATING);
 });
+
+// Leaves the page signed out, so each test still drives its own sign-in.
+async function enrolled(page: Page): Promise<void> {
+  if (totpSecret !== "") return;
+  const enrollment = await enrollNewAdminReadingCodes(page, EMAIL);
+  totpSecret = enrollment.secret;
+  recoveryCodes = enrollment.codes;
+  await page.context().clearCookies();
+}
 
 // Assert required 2FA before the auth journey: a development .env.local may otherwise weaken the policy under test.
 test("CANARY: the server under test enforces 2FA (QCMS_ADMIN_2FA=required)", async ({ page }) => {
@@ -66,7 +76,7 @@ test("an unauthenticated admin page redirects to sign-in (exit criterion 1)", as
 test("first sign-in is forced into 2FA enrollment, which a wrong code cannot bypass", async ({
   page,
 }) => {
-  await submitSignIn(page, EMAIL);
+  await submitSignIn(page, ENROLLING);
   await expect(page).toHaveURL(/\/two-factor\/enroll$/);
 
   const secret = await readSetupKey(page);
@@ -92,9 +102,8 @@ test("first sign-in is forced into 2FA enrollment, which a wrong code cannot byp
 
   const list = page.getByRole("list", { name: "Recovery codes" });
   await expect(list).toBeVisible();
-  recoveryCodes = await list.getByRole("listitem").allInnerTexts();
-  expect(recoveryCodes.length).toBeGreaterThanOrEqual(5);
-  totpSecret = secret;
+  const codes = await list.getByRole("listitem").allInnerTexts();
+  expect(codes.length).toBeGreaterThanOrEqual(5);
 
   await page.getByRole("button", { name: "I have saved these codes" }).click();
   await expect(page).toHaveURL(/\/questions$/);
@@ -123,6 +132,7 @@ test("a shell route handler applies the enrollment gate, not just cookie validat
 });
 
 test("a later sign-in demands the second factor before any session exists", async ({ page }) => {
+  await enrolled(page);
   await submitSignIn(page, EMAIL);
   await expect(page).toHaveURL(/\/two-factor\/challenge$/);
 
@@ -131,6 +141,7 @@ test("a later sign-in demands the second factor before any session exists", asyn
 });
 
 test("a wrong TOTP code is rejected with the same generic message", async ({ page }) => {
+  await enrolled(page);
   await submitSignIn(page, EMAIL);
   await fillStable(page.getByLabel(/Six-digit code/), "000000");
   await page.getByRole("button", { name: "Verify" }).click();
@@ -141,6 +152,7 @@ test("a wrong TOTP code is rejected with the same generic message", async ({ pag
 test("a real otplib code completes the challenge and the shell nav marks the active area", async ({
   page,
 }) => {
+  await enrolled(page);
   await signInWithTotp(page, EMAIL, totpSecret);
   await expect(page).toHaveURL(/\/questions$/);
 
@@ -162,6 +174,7 @@ test("a real otplib code completes the challenge and the shell nav marks the act
 test("the session persists across navigation and reload, then sign-out ends it", async ({
   page,
 }) => {
+  await enrolled(page);
   await signInWithTotp(page, EMAIL, totpSecret);
   await page.goto("/settings");
 
@@ -176,6 +189,7 @@ test("the session persists across navigation and reload, then sign-out ends it",
 });
 
 test("a recovery code signs in once and then never again", async ({ page }) => {
+  await enrolled(page);
   const code = recoveryCodes[0];
   expect(code, "enrollment should have produced recovery codes").toBeDefined();
 
@@ -195,6 +209,7 @@ test("a recovery code signs in once and then never again", async ({ page }) => {
 });
 
 test("a second recovery code still works, and the TOTP factor is unaffected", async ({ page }) => {
+  await enrolled(page);
   const code = recoveryCodes[1];
   expect(code, "enrollment should have produced several recovery codes").toBeDefined();
 
@@ -210,6 +225,7 @@ test("a second recovery code still works, and the TOTP factor is unaffected", as
 });
 
 test("changing the password reports success and keeps this session signed in", async ({ page }) => {
+  await enrolled(page);
   await signInWithTotp(page, EMAIL, totpSecret);
 
   await page.goto("/settings#change-password");
@@ -226,7 +242,7 @@ test("changing the password reports success and keeps this session signed in", a
 test("regenerating recovery codes needs the password, and retires the old set (issue #319)", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  const { codes: previous } = await enrollNewAdminReadingCodes(page, REGENERATING);
 
   await page.goto("/settings#recovery-codes");
 
@@ -249,7 +265,7 @@ test("regenerating recovery codes needs the password, and retires the old set (i
   const fresh = await list.getByRole("listitem").allInnerTexts();
   expect(fresh.length).toBeGreaterThanOrEqual(5);
 
-  expect(fresh.some((code) => recoveryCodes.includes(code))).toBe(false);
+  expect(fresh.some((code) => previous.includes(code))).toBe(false);
 
   await page.getByRole("button", { name: "I have saved these codes" }).click();
   await expect(page).toHaveURL(/\/questions$/);
@@ -259,9 +275,9 @@ test("regenerating recovery codes needs the password, and retires the old set (i
   await signOut(page);
 
   // Use an unredeemed old code so refusal proves regeneration revoked the set rather than single-use redemption.
-  const retired = recoveryCodes[2];
+  const retired = previous[2];
   expect(retired, "enrollment should have produced several recovery codes").toBeDefined();
-  await submitSignIn(page, EMAIL);
+  await submitSignIn(page, REGENERATING);
   await page.goto("/two-factor/recovery");
   await submitRecoveryCode(page, retired!);
   await expect(page).toHaveURL(/\/two-factor\/recovery\?error=1$/);
@@ -273,6 +289,7 @@ test("regenerating recovery codes needs the password, and retires the old set (i
 });
 
 test("the account menu names the operator and routes to My account", async ({ page }) => {
+  await enrolled(page);
   await signInWithTotp(page, EMAIL, totpSecret);
   const trigger = accountTrigger(page);
   await expect(trigger).toHaveAccessibleName(`EA, account menu for ${EMAIL}`);

@@ -4,7 +4,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import {
   addStep,
   chooseOption,
@@ -18,19 +18,17 @@ import { t } from "../lib/i18n/en.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("forms-list");
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 const RUN = Date.now().toString(36);
 
-const SCOPE = `e2e-list-${RUN}`;
-
-const ALPHA = `${SCOPE}-a`;
-const BRAVO = `${SCOPE}-b`;
-const CHARLIE = `${SCOPE}-c`;
+let builds = 0;
+let SCOPE = "";
+let ALPHA = "";
+let BRAVO = "";
+let CHARLIE = "";
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -71,9 +69,13 @@ async function formIdOf(page: Page, slug: string): Promise<string> {
   return id ?? "";
 }
 
-test("creates the library this spec reads, and closes one of its forms", async ({ page }) => {
-  test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+async function createLibrary(page: Page): Promise<void> {
+  // A retry can follow a test that already created the library in the same worker.
+  builds += 1;
+  SCOPE = builds === 1 ? `e2e-list-${RUN}` : `e2e-list-${RUN}-${String(builds)}`;
+  ALPHA = `${SCOPE}-a`;
+  BRAVO = `${SCOPE}-b`;
+  CHARLIE = `${SCOPE}-c`;
 
   await createForm(page, ALPHA, "Alpha zebra");
 
@@ -101,13 +103,26 @@ test("creates the library this spec reads, and closes one of its forms", async (
 
   await openLibrary(page);
   expect(await listedSlugs(page)).toEqual([ALPHA, BRAVO, CHARLIE]);
+}
+
+async function ensureLibrary(page: Page): Promise<void> {
+  if (SCOPE !== "") return;
+  test.info().setTimeout(test.info().timeout + 300_000);
+  await createLibrary(page);
+}
+
+test("creates the library this spec reads, and closes one of its forms", async ({ page }) => {
+  test.setTimeout(300_000);
+  await admin.signIn(page);
+  await createLibrary(page);
 });
 
 test("names each row by its title, with the address under it and the id to copy", async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureLibrary(page);
   await openLibrary(page);
 
   await expect(page.getByRole("columnheader", { name: "Form ID" })).toHaveCount(0);
@@ -120,7 +135,8 @@ test("names each row by its title, with the address under it and the id to copy"
 
 test("ends each row with a menu of that form's own screens", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureLibrary(page);
   await openLibrary(page);
 
   const formId = await formIdOf(page, ALPHA);
@@ -148,7 +164,8 @@ test("ends each row with a menu of that form's own screens", async ({ page }) =>
 
 test("opens, walks and closes that menu from the keyboard alone", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureLibrary(page);
   await openLibrary(page);
 
   const formId = await formIdOf(page, ALPHA);
@@ -175,7 +192,8 @@ test("opens, walks and closes that menu from the keyboard alone", async ({ page 
 for (const width of [320, 390]) {
   test(`the row menu opens inside a ${String(width)}px viewport`, async ({ page }) => {
     test.setTimeout(120_000);
-    await signInWithTotp(page, EMAIL, totpSecret);
+    await admin.signIn(page);
+    await ensureLibrary(page);
     await page.setViewportSize({ width, height: 900 });
     await openLibrary(page);
 
@@ -193,7 +211,8 @@ for (const width of [320, 390]) {
 
 test("searches the library from the toolbar, and puts the term in the URL", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureLibrary(page);
   await page.goto("/forms");
 
   await fillStable(field(page, "Search"), ALPHA);
@@ -205,7 +224,8 @@ test("searches the library from the toolbar, and puts the term in the URL", asyn
 
 test("filters by status from the toolbar", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureLibrary(page);
   await openLibrary(page);
 
   await chooseOption(page.locator("form.qcms-filters"), "Availability", "Closed");
@@ -219,7 +239,8 @@ test("filters by status from the toolbar", async ({ page }) => {
 
 test("sorts the library from the toolbar", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureLibrary(page);
   await openLibrary(page);
 
   await chooseOption(
@@ -235,7 +256,8 @@ test("sorts the library from the toolbar", async ({ page }) => {
 
 test("reopens a filtered library from its URL alone, controls and all", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureLibrary(page);
 
   await openLibrary(page, "&status=unreleased&sort=slug-desc");
 
@@ -254,7 +276,7 @@ test("says something useful when the filters match nothing, and offers the way b
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.goto("/forms");
 
   await fillStable(field(page, "Search"), `no-such-form-${RUN}`);
@@ -269,7 +291,8 @@ test("says something useful when the filters match nothing, and offers the way b
 
 test("the toolbar is reachable and operable from the keyboard alone", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureLibrary(page);
   await openLibrary(page);
 
   await expect(field(page, "Search")).toBeVisible();

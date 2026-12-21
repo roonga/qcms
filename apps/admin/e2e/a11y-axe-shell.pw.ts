@@ -12,8 +12,6 @@ import {
 import { t } from "../lib/i18n/en.js";
 import { addOption, chooseType, field, grip, openPanel, pendingRow } from "./support/questions.js";
 
-test.describe.configure({ mode: "serial" });
-
 let email = "";
 let totpSecret = "";
 

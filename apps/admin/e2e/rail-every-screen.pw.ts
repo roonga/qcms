@@ -3,9 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
-
-test.describe.configure({ mode: "serial" });
+import { workerAdmin } from "./support/flow.js";
 
 const EMAIL = uniqueAdminEmail("raileveryscreen1117");
 
@@ -19,7 +17,7 @@ const FORM_ID = "frm_auto_quote";
 
 const WORKSPACE_ID = "org_default_workspace";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 function screens(): readonly { readonly path: string; readonly testId: string }[] {
   return [
@@ -154,7 +152,7 @@ test("1117 gives every shell screen one rail, and the content column the same le
   page,
 }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
 
   const measured: Record<string, { readonly left: number; readonly rail: number }> = {};
@@ -195,7 +193,7 @@ test("1479 draws the same rows on every screen of an area, moving only the curre
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
 
   for (const { area, paths } of areas()) {
@@ -230,7 +228,7 @@ test("1492 filters Forms and Questions from the rail, and every other list from 
   page,
 }) => {
   test.setTimeout(600_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
 
   for (const path of filteredScreens()) {
@@ -287,7 +285,7 @@ test("1492 filters Forms and Questions from the rail, and every other list from 
 
 test("1117 applies a filter into the URL, and reloads the URL back into it", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await page.setViewportSize({ width: WIDE, height: 900 });
 
   await page.goto("/questions");
@@ -317,7 +315,7 @@ test("1479 shuts the filter row below --bp-compact and the rail below --bp-sideb
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   const filters = page.locator("details.qcms-list-filters__disclosure");
   const rail = page.locator("details.qcms-rail__disclosure");

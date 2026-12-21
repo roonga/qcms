@@ -7,7 +7,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { fillStable, workerAdmin } from "./support/flow.js";
 import {
   addRule,
   addStep,
@@ -49,17 +49,16 @@ import { waitForHydration } from "./support/hydration.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("forms");
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 const RUN = Date.now().toString(36);
 
-const AT_FAULT = `e2e-at-fault-accident-${RUN}`;
-const ACCIDENT_COUNT = `e2e-accident-count-${RUN}`;
-const CLAIM_NOTES = `e2e-claim-notes-${RUN}`;
+let builds = 0;
+let AT_FAULT = "";
+let ACCIDENT_COUNT = "";
+let CLAIM_NOTES = "";
 const COVER_LEVEL = `e2e-cover-level-${RUN}`;
 
 function questionIdFor(slug: string): string {
@@ -81,11 +80,13 @@ async function publishQuestion(page: Page, slug: string, type: QuestionType): Pr
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 }
 
-test("builds the insurance form through the UI and saves it (exit criterion 1)", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+async function buildInsuranceForm(page: Page): Promise<void> {
+  // A retry can follow a test that already built the form in the same worker.
+  builds += 1;
+  const run = builds === 1 ? RUN : `${RUN}-${String(builds)}`;
+  AT_FAULT = `e2e-at-fault-accident-${run}`;
+  ACCIDENT_COUNT = `e2e-accident-count-${run}`;
+  CLAIM_NOTES = `e2e-claim-notes-${run}`;
 
   await publishQuestion(page, AT_FAULT, "singleChoice");
   const options = await optionIds(page);
@@ -95,7 +96,7 @@ test("builds the insurance form through the UI and saves it (exit criterion 1)",
   await publishQuestion(page, ACCIDENT_COUNT, "number");
   await publishQuestion(page, CLAIM_NOTES, "longText");
 
-  insuranceFormId = await createForm(page, `e2e-vehicle-insurance-${RUN}`, "Vehicle insurance");
+  insuranceFormId = await createForm(page, `e2e-vehicle-insurance-${run}`, "Vehicle insurance");
 
   await addStep(page, "Driving history");
   await pinQuestion(page, questionIdFor(AT_FAULT), 1);
@@ -139,13 +140,29 @@ test("builds the insurance form through the UI and saves it (exit criterion 1)",
   await expect(page.locator("tr[data-rule-id]")).toHaveCount(1);
   await openStep(page, "Driving history");
   await expect(pinLabel(page, questionIdFor(AT_FAULT), 1)).toBeVisible();
+}
+
+// Every later test reads the insurance form, so one that runs first in its worker builds it.
+async function ensureInsuranceForm(page: Page): Promise<void> {
+  if (insuranceFormId !== "") return;
+  test.info().setTimeout(test.info().timeout + 300_000);
+  await buildInsuranceForm(page);
+}
+
+test("builds the insurance form through the UI and saves it (exit criterion 1)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await admin.signIn(page);
+  await buildInsuranceForm(page);
 });
 
 test("the builder's rules card reads, and every way out of it crosses to the rules route", async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await waitForHydration(page);
@@ -193,7 +210,8 @@ test("a backward target is flagged instantly and refused by the engine (exit cri
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await openRules(page);
@@ -244,7 +262,7 @@ test("a backward target is flagged instantly and refused by the engine (exit cri
   await openRuleEditor(page, ruleId);
   await expect(issue(scope, "RULE_BACKWARD_TARGET")).toBeVisible({ timeout: 30_000 });
 
-  // Restore step order: clearing the only target creates a different refusal and breaks later serial tests.
+  // Restore step order: clearing the only target creates a different refusal and breaks later tests.
   await closeRuleEditor(page);
   await waitForSaveAfter(page, beforeReopen);
   await openFormDetails(page);
@@ -262,7 +280,8 @@ test("moving a pin re-runs validation and surfaces the broken option ref (exit c
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
 
   await publishQuestion(page, COVER_LEVEL, "singleChoice");
   const v1Options = await optionIds(page);
@@ -324,7 +343,8 @@ test("the settings panel says a required challenge is unenforceable, and stores 
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await toggleCheckbox(page, "Require a challenge before answering", true);
@@ -346,7 +366,8 @@ test("a settings write the API refuses is said, with no press to have reported i
   page,
 }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await toggleCheckbox(page, "Use the deployment's minimum time", false);
@@ -367,7 +388,8 @@ test("a settings write the API refuses is said, with no press to have reported i
 
 test("the rule test bench answers with the engine's own verdict", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await openRules(page);
@@ -389,7 +411,8 @@ test("the operator picker filters as you type, and keeps the ones that do not ap
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await openRules(page);
@@ -431,7 +454,8 @@ test("Back and Next walk the wizard's phases without gating them (Code Owner, 20
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await openRules(page);
@@ -484,7 +508,8 @@ test("the screen's own bench is expanded under the table, with a picker (Code Ow
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
   await openRules(page);
 
@@ -512,7 +537,8 @@ test("both panels are in the heading outline, with a digest the panel repeats", 
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   const settingsHeading = page.getByRole("heading", { level: 2, name: "Form settings" });
@@ -547,7 +573,8 @@ test("every help tip on the builder opens on hover, dismisses on Escape, and sta
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   const settings = page.locator('section[aria-labelledby="qcms-settings-heading"]');
@@ -595,7 +622,8 @@ test("the rule wizard buffers: Cancel discards, Save commits (Code Owner, 2026-0
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await openRules(page);
@@ -639,7 +667,7 @@ test("the rule wizard buffers: Cancel discards, Save commits (Code Owner, 2026-0
   ).toBeChecked();
   await cancelRuleEditor(page);
 
-  // Restore the shared draft because later serial tests read it.
+  // Restore the shared draft because later tests read it.
   const beforeRestore = await savedStamp(page);
   await openRuleEditor(page, ruleId);
   await toggleTarget(page, ruleId, questionIdFor(ACCIDENT_COUNT), false);
@@ -650,7 +678,8 @@ test("the rule wizard buffers: Cancel discards, Save commits (Code Owner, 2026-0
 
 test("Add rule leaves nothing behind when it is cancelled", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await openRules(page);
@@ -668,7 +697,8 @@ test("the targets are grouped by step, keep the ineligible ones, and can be filt
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
   await openRules(page);
@@ -712,7 +742,8 @@ test("the targets are grouped by step, keep the ineligible ones, and can be filt
 
 test("the form library lists the forms that were built", async ({ page }) => {
   test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureInsuranceForm(page);
   await page.goto("/forms");
   await expect(page.getByRole("table", { name: "Form library" })).toBeVisible();
   // A row leads with the form's title and carries its id on the copy control, not as row text.

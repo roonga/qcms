@@ -8,14 +8,13 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import {
   accountTrigger,
   appearanceTrigger,
+  enrollNewAdmin,
   openAppearance,
   readSetupKey,
   signInWithTotp,
   submitSignIn,
   submitTotp,
 } from "./support/flow.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("appearance");
 
@@ -34,6 +33,19 @@ let totpSecret = "";
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
 });
+
+async function signIn(page: Page): Promise<void> {
+  if (totpSecret === "") totpSecret = await enrollNewAdmin(page, EMAIL);
+  else await signInWithTotp(page, EMAIL, totpSecret);
+}
+
+// A retry runs after the file's later tests, which may already have enrolled EMAIL in its worker.
+async function unenrolledAccount(): Promise<string> {
+  if (totpSecret === "") return EMAIL;
+  const fresh = uniqueAdminEmail("appearance-again");
+  await createTestAdmin(fresh);
+  return fresh;
+}
 
 async function rootClasses(page: Page): Promise<string[]> {
   const className = await page.evaluate(() => document.documentElement.className);
@@ -143,10 +155,12 @@ async function choose(
 }
 
 test("enrolls the account the shell tests sign in with", async ({ page }) => {
-  await submitSignIn(page, EMAIL);
+  const email = await unenrolledAccount();
+  await submitSignIn(page, email);
   await expect(page).toHaveURL(/\/two-factor\/enroll$/);
-  totpSecret = await readSetupKey(page);
-  await submitTotp(page, totpSecret);
+  const secret = await readSetupKey(page);
+  if (email === EMAIL) totpSecret = secret;
+  await submitTotp(page, secret);
   await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
   await page.getByRole("button", { name: "I have saved these codes" }).click();
   await expect(page).toHaveURL(/\/questions$/);
@@ -212,7 +226,7 @@ test("JetBrains Mono is the data face and its file parses", async ({ page }) => 
 
 test("the control reaches all four states and each survives a reload", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
   await expect(appearanceTrigger(page)).toBeVisible();
 
   for (const state of STATES) {
@@ -236,7 +250,7 @@ test("the control reaches all four states and each survives a reload", async ({ 
 
 test("Auto keeps following the machine, at both contrast levels", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
 
   await choose(page, { polarity: "Auto", high: false });
   expect(await rootClasses(page)).toEqual([]);
@@ -260,7 +274,7 @@ test("Auto keeps following the machine, at both contrast levels", async ({ page 
 
 test("a legacy hc cookie still means Light plus high contrast", async ({ page }) => {
   // Seed the legacy cookie directly because the appearance control cannot produce that value.
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
   await page.context().addCookies([{ name: "qcms-app-mode", value: "hc", url: page.url() }]);
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
@@ -278,7 +292,7 @@ test("a legacy hc cookie still means Light plus high contrast", async ({ page })
 
 test("an explicit Light choice outranks a dark-preferring machine", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
   await choose(page, { polarity: "Light", high: false });
   await page.reload();
   expect(await rootClasses(page)).toEqual(["light"]);
@@ -287,7 +301,7 @@ test("an explicit Light choice outranks a dark-preferring machine", async ({ pag
 
 test("choosing the polarity already shown still persists it", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
   expect(await rootClasses(page), "no cookie yet, so no class").toEqual([]);
 
   await choose(page, { polarity: "Light" });
@@ -303,7 +317,7 @@ test("choosing the polarity already shown still persists it", async ({ page }) =
 test("the panel is reachable, navigable and dismissable from the keyboard alone", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
   await choose(page, { polarity: "Light", high: false });
   const trigger = appearanceTrigger(page);
 
@@ -349,7 +363,7 @@ test("the panel is reachable, navigable and dismissable from the keyboard alone"
 });
 
 test("a persisted choice is on screen in the first painted frame", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
   await choose(page, { polarity: "Dark", high: true });
 
   // requestAnimationFrame runs before paint; the first frame containing body is the earliest visible background.
@@ -394,7 +408,7 @@ test("a persisted choice is on screen in the first painted frame", async ({ page
 test("the chosen polarity is distinguishable without colour, in both HC fields", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
 
   for (const dark of [false, true]) {
     await choose(page, { polarity: dark ? "Dark" : "Light", high: true });
@@ -423,7 +437,7 @@ test("the chosen polarity is distinguishable without colour, in both HC fields",
 test("the appearance trigger is borderless at rest and bordered in high contrast", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
   const trigger = appearanceTrigger(page);
 
   await choose(page, { polarity: "Light", high: false });
@@ -441,7 +455,7 @@ test("both topbar triggers are 32px squares, not stretched by the control floor"
   page,
 }) => {
   // Measure the box: min-block-size can override block-size even when the declared dimensions look correct.
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
 
   for (const trigger of [appearanceTrigger(page), accountTrigger(page)]) {
     const box = await trigger.boundingBox();
@@ -452,7 +466,7 @@ test("both topbar triggers are 32px squares, not stretched by the control floor"
 });
 
 test("the appearance panel takes its metrics from the tokens", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
   await choose(page, { polarity: "Light", high: false });
   await openAppearance(page);
 
@@ -470,7 +484,7 @@ test("the appearance panel takes its metrics from the tokens", async ({ page }) 
 test("the appearance panel carries the high-contrast border treatment, in both fields", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
 
   for (const dark of [false, true]) {
     await choose(page, { polarity: dark ? "Dark" : "Light", high: true });
@@ -491,7 +505,7 @@ test("the appearance panel carries the high-contrast border treatment, in both f
 });
 
 test("there is no sideways scroll at 390px", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await openAppearance(page);
   const overflow = await page.evaluate(

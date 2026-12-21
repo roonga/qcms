@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "../../portal/e2e/support/gates.js";
 import { starveScripts } from "../../portal/e2e/support/script-starve.js";
 
@@ -6,18 +8,15 @@ import { HYDRATED_ATTRIBUTE } from "../lib/hydration.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import {
   accountTrigger,
-  enrollNewAdmin,
   freshTotpCode,
   openMenu,
-  signInWithTotp,
   submitSignIn,
+  workerAdmin,
 } from "./support/flow.js";
 import { holdScripts, waitForHydration } from "./support/hydration.js";
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("hydration");
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 const TYPED_PROBE_CODE = "123456";
 
@@ -71,13 +70,22 @@ test("the marker is absent from the served HTML and the wait rejects a page Reac
   await waitForHydration(page, { timeout: RESOLUTION_BUDGET_MS });
 });
 
+/** Enrolls first if this worker has not, then leaves the page signed out as the caller expects. */
+async function enrolledSignedOut(page: Page): Promise<void> {
+  if (admin.secret() !== "") return;
+  await admin.signIn(page);
+  await page.context().clearCookies();
+}
+
 test("enrol this file's account", async ({ page }) => {
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
+  expect(admin.secret()).not.toBe("");
 });
 
 test("a value typed before hydration survives it, and the waited path completes", async ({
   page,
 }) => {
+  await enrolledSignedOut(page);
   await submitSignIn(page, EMAIL);
   await expect(page).toHaveURL(/\/two-factor\/challenge$/);
 
@@ -108,7 +116,7 @@ test("a value typed before hydration survives it, and the waited path completes"
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(page.getByLabel(/Six-digit code/)).toBeFocused();
-  await page.keyboard.type(await freshTotpCode(totpSecret));
+  await page.keyboard.type(await freshTotpCode(admin.secret()));
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Verify" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -122,7 +130,7 @@ const PRE_HYDRATION_PROBE_MS = 1_500;
 test("a menu press waits for the attach rather than landing on an inert trigger", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   const held = holdScripts(page);
   try {
@@ -160,7 +168,7 @@ const RESPONSES_FORM_ID = "frm_auto_quote";
 test("the export trigger is refused rather than inert while React is still in flight", async ({
   page,
 }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
 
   const held = holdScripts(page);
   try {

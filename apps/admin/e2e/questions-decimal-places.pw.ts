@@ -3,10 +3,8 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, fillStable, signInWithTotp, warmSignIn } from "./support/flow.js";
+import { fillStable, warmSignIn, workerAdmin } from "./support/flow.js";
 import { createDraft, field, openPanel } from "./support/questions.js";
-
-test.describe.configure({ mode: "serial" });
 
 const EMAIL = uniqueAdminEmail("decimalplaces");
 const RUN = Date.now().toString(36);
@@ -17,7 +15,7 @@ const SMALLEST = "Smallest value";
 const LARGEST = "Largest value";
 const MESSAGE = "Message when the answer has too many decimal places";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -46,7 +44,7 @@ test("a scale and whole numbers exclude each other, and the scale survives a rel
   page,
 }) => {
   test.setTimeout(180_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+  await admin.signIn(page);
   await openConstraints(page, `e2e-dp-exclusive-${RUN}`);
 
   const whole = page.getByRole("checkbox", { name: WHOLE });
@@ -73,7 +71,7 @@ test("a scale and whole numbers exclude each other, and the scale survives a rel
 
 test("the field holds only a scale the kernel accepts", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openConstraints(page, `e2e-dp-clamp-${RUN}`);
 
   await fillStable(scale(page), "9");
@@ -87,7 +85,7 @@ test("the field holds only a scale the kernel accepts", async ({ page }) => {
 
 test("a bound keeps the places the question's own scale allows", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openConstraints(page, `e2e-dp-bound-${RUN}`);
 
   await fillStable(scale(page), "4");
@@ -100,7 +98,7 @@ test("a bound keeps the places the question's own scale allows", async ({ page }
 
 test("a saved bound is shown in full after the scale beneath it is lowered", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openConstraints(page, `e2e-dp-lowered-${RUN}`);
 
   await fillStable(scale(page), "6");
@@ -121,7 +119,7 @@ test("a saved bound is shown in full after the scale beneath it is lowered", asy
 
 test("setting a scale offers its validation message", async ({ page }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
   await openConstraints(page, `e2e-dp-message-${RUN}`);
 
   await fillStable(scale(page), "2");

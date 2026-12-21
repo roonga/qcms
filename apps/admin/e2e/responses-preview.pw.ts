@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "../../portal/e2e/support/gates.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { openResponses, submitResponse } from "./support/ops.js";
 
 const SLUG = "auto";
@@ -20,13 +20,20 @@ const PHONE = 390;
 
 const EMAIL = uniqueAdminEmail("preview");
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 let both = "";
 
 let single = "";
 
-test.describe.configure({ mode: "serial" });
+async function submitResponses(): Promise<void> {
+  if (both !== "") return;
+  both = await submitResponse(SLUG, [
+    [ACCIDENT, true],
+    [COUNT, 3],
+  ]);
+  single = await submitResponse(SLUG, [[ACCIDENT, false]]);
+}
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
@@ -36,13 +43,8 @@ test.describe("the responses table previews its answers", () => {
   test("shows the screen contract's sixth column, carrying the row's own answers", async ({
     page,
   }) => {
-    totpSecret = await enrollNewAdmin(page, EMAIL);
-
-    both = await submitResponse(SLUG, [
-      [ACCIDENT, true],
-      [COUNT, 3],
-    ]);
-    single = await submitResponse(SLUG, [[ACCIDENT, false]]);
+    await admin.signIn(page);
+    await submitResponses();
 
     await openResponses(page, FORM_ID);
     const table = page.getByTestId("qcms-responses-table");
@@ -63,7 +65,8 @@ test.describe("the responses table previews its answers", () => {
   });
 
   test("never leaves a preview cell blank on a row that has one", async ({ page }) => {
-    await signInWithTotp(page, EMAIL, totpSecret);
+    await admin.signIn(page);
+    await submitResponses();
     await openResponses(page, FORM_ID);
     const previews = page.getByTestId("qcms-responses-table").getByTestId("qcms-answer-preview");
 
@@ -73,7 +76,8 @@ test.describe("the responses table previews its answers", () => {
   });
 
   test("drops the preview, and only the preview, at compact width", async ({ page }) => {
-    await signInWithTotp(page, EMAIL, totpSecret);
+    await admin.signIn(page);
+    await submitResponses();
     await openResponses(page, FORM_ID);
     const table = page.getByTestId("qcms-responses-table");
     // Use a CSS locator for the hidden header; role matching would also pass if the header were deleted.

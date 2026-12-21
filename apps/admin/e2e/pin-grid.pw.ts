@@ -4,7 +4,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
+import { workerAdmin } from "./support/flow.js";
 import { addOption, confirmLifecycle, createDraft, useRowMenu } from "./support/questions.js";
 import {
   addStep,
@@ -23,28 +23,24 @@ import {
   waitForSaveAfter,
 } from "./support/forms.js";
 
-// Serial tests mutate one shared form; wait for each final edit before the next test navigates.
+// The tests share one form; wait for each final edit before the next test navigates.
 // Keep two published versions for the version-pin test. The last unpin pauses autosave instead of saving.
 // The 390px check covers the step screen; route-only reflow tests never open its pin grid.
 
 const EMAIL = uniqueAdminEmail("pingrid");
 const RUN = Date.now().toString(36).slice(-5);
 
-const COVER = `pg-cover-${RUN}`;
-const COUNT = `pg-count-${RUN}`;
-const NOTES = `pg-notes-${RUN}`;
-const EXTRA = `pg-extra-${RUN}`;
-
 function questionIdFor(slug: string): string {
   return `q_${slug.replaceAll("-", "_")}`;
 }
 
-const COVER_ID = questionIdFor(COVER);
-const COUNT_ID = questionIdFor(COUNT);
-const NOTES_ID = questionIdFor(NOTES);
-const EXTRA_ID = questionIdFor(EXTRA);
+let builds = 0;
+let COVER_ID = "";
+let COUNT_ID = "";
+let NOTES_ID = "";
+let EXTRA_ID = "";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 
 let builderPath = "";
 
@@ -55,15 +51,22 @@ async function openBuilder(page: Page): Promise<void> {
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
-test.describe.configure({ mode: "serial" });
-
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
 });
 
-test("authors the library and the step the rest of this file edits", async ({ page }) => {
-  test.setTimeout(300_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
+async function authorFixture(page: Page): Promise<void> {
+  // A retry can follow a test that already authored the fixture in the same worker.
+  builds += 1;
+  const run = builds === 1 ? RUN : `${RUN}-${String(builds)}`;
+  const COVER = `pg-cover-${run}`;
+  const COUNT = `pg-count-${run}`;
+  const NOTES = `pg-notes-${run}`;
+  const EXTRA = `pg-extra-${run}`;
+  COVER_ID = questionIdFor(COVER);
+  COUNT_ID = questionIdFor(COUNT);
+  NOTES_ID = questionIdFor(NOTES);
+  EXTRA_ID = questionIdFor(EXTRA);
 
   await createDraft(page, COVER, "singleChoice");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
@@ -85,7 +88,7 @@ test("authors the library and the step the rest of this file edits", async ({ pa
   await createDraft(page, EXTRA, "shortText");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
-  await createForm(page, `pin-grid-${RUN}`, "Vehicle insurance");
+  await createForm(page, `pin-grid-${run}`, "Vehicle insurance");
   builderPath = new URL(page.url()).pathname;
   await addStep(page, "Driving history");
   await pinQuestion(page, COVER_ID, 1);
@@ -96,13 +99,26 @@ test("authors the library and the step the rest of this file edits", async ({ pa
   await waitForSaveAfter(page, beforeLastPin);
 
   expect(await pinnedOrder(page)).toEqual([COVER_ID, COUNT_ID, NOTES_ID]);
+}
+
+async function ensureFixture(page: Page): Promise<void> {
+  if (builderPath !== "") return;
+  test.info().setTimeout(test.info().timeout + 300_000);
+  await authorFixture(page);
+}
+
+test("authors the library and the step the rest of this file edits", async ({ page }) => {
+  test.setTimeout(300_000);
+  await admin.signIn(page);
+  await authorFixture(page);
 });
 
 test("the grip menu offers insert above, insert below, move up, move down and remove", async ({
   page,
 }) => {
   test.setTimeout(240_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await openBuilder(page);
 
   await pinGrip(page, COUNT_ID).click();
@@ -133,7 +149,8 @@ test("the grip menu offers insert above, insert below, move up, move down and re
 // Those controls must be keyboard reachable, including across disabled items.
 test("the menu's arrow keys skip a disabled item on the first row of a step", async ({ page }) => {
   test.setTimeout(240_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await openBuilder(page);
   expect(await pinnedOrder(page)).toEqual([COVER_ID, COUNT_ID, NOTES_ID]);
 
@@ -167,7 +184,8 @@ test("the menu's arrow keys skip a disabled item on the first row of a step", as
 
 test("keyboard reorder still works, and the grip keeps focus across the move", async ({ page }) => {
   test.setTimeout(240_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await admin.signIn(page);
+  await ensureFixture(page);
   await openBuilder(page);
   expect(await pinnedOrder(page)).toEqual([COVER_ID, COUNT_ID, NOTES_ID]);
 
@@ -190,97 +208,106 @@ test("keyboard reorder still works, and the grip keeps focus across the move", a
   await waitForSaveAfter(page, beforeLastMove);
 });
 
-test("insert below pins into the slot it named, not onto the end", async ({ page }) => {
-  test.setTimeout(240_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await openBuilder(page);
+// Remove takes out the pin insert added, and the single-pin step pins the same question elsewhere.
+test.describe("insert, remove and re-pin", () => {
+  test.describe.configure({ mode: "serial" });
 
-  const beforeInsert = await savedStamp(page);
-  await usePinRowMenu(page, COVER_ID, "insertBelow");
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await pickerChoice(dialog, EXTRA_ID, 1).check();
-  await pickerCommit(dialog, 1).click();
-  await expect(dialog).toBeHidden();
+  test("insert below pins into the slot it named, not onto the end", async ({ page }) => {
+    test.setTimeout(240_000);
+    await admin.signIn(page);
+    await ensureFixture(page);
+    await openBuilder(page);
 
-  await expect
-    .poll(async () => pinnedOrder(page))
-    .toEqual([COVER_ID, EXTRA_ID, COUNT_ID, NOTES_ID]);
+    const beforeInsert = await savedStamp(page);
+    await usePinRowMenu(page, COVER_ID, "insertBelow");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await pickerChoice(dialog, EXTRA_ID, 1).check();
+    await pickerCommit(dialog, 1).click();
+    await expect(dialog).toBeHidden();
 
-  await waitForSaveAfter(page, beforeInsert);
-});
+    await expect
+      .poll(async () => pinnedOrder(page))
+      .toEqual([COVER_ID, EXTRA_ID, COUNT_ID, NOTES_ID]);
 
-test("remove takes the pin out and leaves focus on a neighbouring grip", async ({ page }) => {
-  test.setTimeout(240_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await openBuilder(page);
+    await waitForSaveAfter(page, beforeInsert);
+  });
 
-  const beforeRemove = await savedStamp(page);
-  await usePinRowMenu(page, EXTRA_ID, "remove");
-  await expect.poll(async () => pinnedOrder(page)).toEqual([COVER_ID, COUNT_ID, NOTES_ID]);
+  test("remove takes the pin out and leaves focus on a neighbouring grip", async ({ page }) => {
+    test.setTimeout(240_000);
+    await admin.signIn(page);
+    await ensureFixture(page);
+    await openBuilder(page);
 
-  await expect(pinGrip(page, COVER_ID)).toBeFocused();
-  // Assert focus first: waiting for save visits the form screen and returns, changing focus.
-  await waitForSaveAfter(page, beforeRemove);
-});
+    const beforeRemove = await savedStamp(page);
+    await usePinRowMenu(page, EXTRA_ID, "remove");
+    await expect.poll(async () => pinnedOrder(page)).toEqual([COVER_ID, COUNT_ID, NOTES_ID]);
 
-// This fixture lacks version-state tags, rules and long content; it does not measure that richer grid at 320px.
-test("the version pin is operable at 390, and the page never scrolls sideways", async ({
-  page,
-}) => {
-  test.setTimeout(240_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+    await expect(pinGrip(page, COVER_ID)).toBeFocused();
+    // Assert focus first: waiting for save visits the form screen and returns, changing focus.
+    await waitForSaveAfter(page, beforeRemove);
+  });
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openBuilder(page);
-  await expect(pinLabel(page, COVER_ID, 1)).toBeVisible();
+  // This fixture lacks version-state tags, rules and long content; it does not measure that richer grid at 320px.
+  test("the version pin is operable at 390, and the page never scrolls sideways", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await admin.signIn(page);
+    await ensureFixture(page);
 
-  await expect(page.getByRole("columnheader", { name: "Type" })).toBeHidden();
-  await expect(page.getByRole("columnheader", { name: "Issues" })).toBeHidden();
-  await expect(page.getByRole("columnheader", { name: "Version" })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBuilder(page);
+    await expect(pinLabel(page, COVER_ID, 1)).toBeVisible();
 
-  const beforeVersionMove = await savedStamp(page);
+    await expect(page.getByRole("columnheader", { name: "Type" })).toBeHidden();
+    await expect(page.getByRole("columnheader", { name: "Issues" })).toBeHidden();
+    await expect(page.getByRole("columnheader", { name: "Version" })).toBeVisible();
 
-  const trigger = pinVersionTrigger(page, COVER_ID, 1);
-  await expect(trigger).toBeVisible();
-  await trigger.click();
-  await page.getByRole("menuitem", { name: "Move to v2", exact: true }).click();
-  await expect(pinLabel(page, COVER_ID, 2)).toBeVisible();
-  await waitForSaveAfter(page, beforeVersionMove);
+    const beforeVersionMove = await savedStamp(page);
 
-  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-  expect(scrollWidth, "the builder must not scroll horizontally at 390").toBeLessThanOrEqual(390);
-});
+    const trigger = pinVersionTrigger(page, COVER_ID, 1);
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await page.getByRole("menuitem", { name: "Move to v2", exact: true }).click();
+    await expect(pinLabel(page, COVER_ID, 2)).toBeVisible();
+    await waitForSaveAfter(page, beforeVersionMove);
 
-test("on a single-pin step, Remove is still reachable with both moves disabled", async ({
-  page,
-}) => {
-  test.setTimeout(240_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth, "the builder must not scroll horizontally at 390").toBeLessThanOrEqual(390);
+  });
 
-  await page.goto(builderPath);
-  // Capture the baseline before adding an empty step, which pauses autosave and can cancel the prior save.
-  const beforeExtraPin = await savedStamp(page);
-  await addStep(page, "Excess");
-  await openStep(page, "Excess");
-  await pinQuestion(page, EXTRA_ID, 1);
-  await waitForSaveAfter(page, beforeExtraPin);
-  expect(await pinnedOrder(page)).toEqual([EXTRA_ID]);
+  test("on a single-pin step, Remove is still reachable with both moves disabled", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await admin.signIn(page);
+    await ensureFixture(page);
 
-  await pinGrip(page, EXTRA_ID).click();
-  await expect(pinRowMenuItem(page, "moveUp")).toBeDisabled();
-  await expect(pinRowMenuItem(page, "moveDown")).toBeDisabled();
-  await expect(pinRowMenuItem(page, "insertAbove")).toBeFocused();
+    await page.goto(builderPath);
+    // Capture the baseline before adding an empty step, which pauses autosave and can cancel the prior save.
+    const beforeExtraPin = await savedStamp(page);
+    await addStep(page, "Excess");
+    await openStep(page, "Excess");
+    await pinQuestion(page, EXTRA_ID, 1);
+    await waitForSaveAfter(page, beforeExtraPin);
+    expect(await pinnedOrder(page)).toEqual([EXTRA_ID]);
 
-  await page.keyboard.press("ArrowDown");
-  await expect(pinRowMenuItem(page, "insertBelow")).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(pinRowMenuItem(page, "remove")).toBeFocused();
+    await pinGrip(page, EXTRA_ID).click();
+    await expect(pinRowMenuItem(page, "moveUp")).toBeDisabled();
+    await expect(pinRowMenuItem(page, "moveDown")).toBeDisabled();
+    await expect(pinRowMenuItem(page, "insertAbove")).toBeFocused();
 
-  await page.keyboard.press("Enter");
-  await expect.poll(async () => pinnedOrder(page)).toEqual([]);
+    await page.keyboard.press("ArrowDown");
+    await expect(pinRowMenuItem(page, "insertBelow")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(pinRowMenuItem(page, "remove")).toBeFocused();
 
-  const paused = page.getByTestId("qcms-autosave-paused");
-  await expect(paused).toBeVisible();
-  await expect(paused).toHaveAttribute("data-paused-reason", "emptyStep");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => pinnedOrder(page)).toEqual([]);
+
+    const paused = page.getByTestId("qcms-autosave-paused");
+    await expect(paused).toBeVisible();
+    await expect(paused).toHaveAttribute("data-paused-reason", "emptyStep");
+  });
 });

@@ -4,7 +4,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 import { API_BASE_URL, FIXED_INTERNAL_TOKEN } from "../../portal/e2e/support/harness-config.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
-import { enrollNewAdmin, openMenu, signInWithTotp, warmSignIn } from "./support/flow.js";
+import { enrollNewAdmin, openMenu, warmSignIn, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import {
   auditDetails,
@@ -20,8 +20,6 @@ import {
 
 // Named `workspace-*` so it sorts after every spec that reads the installation's workspace
 // count: this one adds workspaces, and no earlier spec may meet them.
-
-test.describe.configure({ mode: "serial" });
 
 const RUN = Date.now().toString(36);
 
@@ -44,8 +42,8 @@ let source: SeededWorkspace;
 let destination: SeededWorkspace;
 let elsewhere: SeededWorkspace;
 
-let moverSecret = "";
-let approverSecret = "";
+const mover = workerAdmin(MOVER);
+const approver = workerAdmin(APPROVER);
 
 let previewForm = "";
 let appliedForm = "";
@@ -144,7 +142,7 @@ test("More actions offers Move form, and the preview names the affected people b
   page,
 }) => {
   test.setTimeout(300_000);
-  moverSecret = await enrollNewAdmin(page, MOVER);
+  await mover.signIn(page);
   await page.goto(`/forms/${previewForm}`);
   await waitForHydration(page);
   await page
@@ -205,7 +203,7 @@ test("the switcher follows the open form's workspace, not the last workspace scr
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, MOVER, moverSecret);
+  await mover.signIn(page);
   const switcher = page.getByTestId("qcms-workspace-switcher");
 
   await page.goto(`/workspaces/${destination.workspaceId}/members`);
@@ -220,7 +218,7 @@ test("a Workspace administrator of both moves the form, and the destination's li
   page,
 }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, MOVER, moverSecret);
+  await mover.signIn(page);
   await openMove(page, appliedForm, destination.workspaceId);
 
   await panel(page)
@@ -248,114 +246,124 @@ test("a Workspace administrator of both moves the form, and the destination's li
   await expect(page.locator(`[data-form-id="${appliedForm}"]`)).toHaveCount(0);
 });
 
-test("with Second approval on, the move waits for an Approver and the mover cannot decide it", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  await setWorkspaceSecondApproval(source.workspaceId, true);
-  await signInWithTotp(page, MOVER, moverSecret);
-  await openMove(page, heldForm, destination.workspaceId);
+test.describe("a held move", () => {
+  test.describe.configure({ mode: "serial" });
 
-  const approval = page.getByTestId("qcms-move-approval");
-  await expect(approval).toContainText("Needs an Approver");
-  await expect(approval).toContainText(
-    `Second approval is on in ${source.name}, so every move waits for someone other than the person moving it.`,
-  );
-  await expect(approval).toContainText(
-    `a Workspace administrator of ${source.name} or a Site administrator`,
-  );
+  test("with Second approval on, the move waits for an Approver and the mover cannot decide it", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await setWorkspaceSecondApproval(source.workspaceId, true);
+    await mover.signIn(page);
+    await openMove(page, heldForm, destination.workspaceId);
 
-  await panel(page).getByRole("button", { name: "Request move" }).click();
-  await expect(panel(page).getByText("Waiting for an approver")).toBeVisible();
-  expect(await workspaceOf(heldForm)).toBe(source.workspaceId);
+    const approval = page.getByTestId("qcms-move-approval");
+    await expect(approval).toContainText("Needs an Approver");
+    await expect(approval).toContainText(
+      `Second approval is on in ${source.name}, so every move waits for someone other than the person moving it.`,
+    );
+    await expect(approval).toContainText(
+      `a Workspace administrator of ${source.name} or a Site administrator`,
+    );
 
-  const held = await moveRequestFor(heldForm);
-  expect(held.status).toBe("pending");
+    await panel(page).getByRole("button", { name: "Request move" }).click();
+    await expect(panel(page).getByText("Waiting for an approver")).toBeVisible();
+    expect(await workspaceOf(heldForm)).toBe(source.workspaceId);
 
-  await openWorkspaceAudit(page, source.workspaceId);
-  const card = requestCard(page, held.requestId);
-  await expect(card).toContainText(`${MOVER} asked to move a form out of this workspace.`);
-  await expect(card).toContainText("You asked for this, so somebody else decides it.");
-  await expect(card.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
+    const held = await moveRequestFor(heldForm);
+    expect(held.status).toBe("pending");
+
+    await openWorkspaceAudit(page, source.workspaceId);
+    const card = requestCard(page, held.requestId);
+    await expect(card).toContainText(`${MOVER} asked to move a form out of this workspace.`);
+    await expect(card).toContainText("You asked for this, so somebody else decides it.");
+    await expect(card.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
+  });
+
+  test("an Approver of the source applies the held move", async ({ page }) => {
+    test.setTimeout(300_000);
+    await approver.signIn(page);
+    const held = await moveRequestFor(heldForm);
+
+    await openWorkspaceAudit(page, source.workspaceId);
+    const card = requestCard(page, held.requestId);
+    await expect(card).toContainText("Needs an Approver");
+    await card.getByRole("button", { name: /^Approve/u }).click();
+
+    await expect(
+      page
+        .getByTestId("qcms-workspace-requests")
+        .getByText("The request was approved and applied."),
+    ).toBeVisible();
+    expect(await workspaceOf(heldForm)).toBe(destination.workspaceId);
+    await setWorkspaceSecondApproval(source.workspaceId, false);
+  });
 });
 
-test("an Approver of the source applies the held move", async ({ page }) => {
-  test.setTimeout(300_000);
-  approverSecret = await enrollNewAdmin(page, APPROVER);
-  const held = await moveRequestFor(heldForm);
+test.describe("a move the form outran", () => {
+  test.describe.configure({ mode: "serial" });
 
-  await openWorkspaceAudit(page, source.workspaceId);
-  const card = requestCard(page, held.requestId);
-  await expect(card).toContainText("Needs an Approver");
-  await card.getByRole("button", { name: /^Approve/u }).click();
+  test("a mover who administers neither workspace waits for an Approver", async ({ page }) => {
+    test.setTimeout(300_000);
+    await enrollNewAdmin(page, EDITOR);
+    await openMove(page, lapsedForm, destination.workspaceId);
 
-  await expect(
-    page.getByTestId("qcms-workspace-requests").getByText("The request was approved and applied."),
-  ).toBeVisible();
-  expect(await workspaceOf(heldForm)).toBe(destination.workspaceId);
-  await setWorkspaceSecondApproval(source.workspaceId, false);
-});
+    // The rule is off again, so this move waits only because the mover administers neither.
+    await expect(page.getByTestId("qcms-move-approval")).toContainText(
+      `You are not a Workspace administrator of ${source.name}, so this move waits for one.`,
+    );
+    await panel(page).getByRole("button", { name: "Request move" }).click();
+    await expect(panel(page).getByText("Waiting for an approver")).toBeVisible();
 
-test("a mover who administers neither workspace waits for an Approver", async ({ page }) => {
-  test.setTimeout(300_000);
-  await enrollNewAdmin(page, EDITOR);
-  await openMove(page, lapsedForm, destination.workspaceId);
+    expect((await moveRequestFor(lapsedForm)).status).toBe("pending");
+    expect(await workspaceOf(lapsedForm)).toBe(source.workspaceId);
+  });
 
-  // The rule is off again, so this move waits only because the mover administers neither.
-  await expect(page.getByTestId("qcms-move-approval")).toContainText(
-    `You are not a Workspace administrator of ${source.name}, so this move waits for one.`,
-  );
-  await panel(page).getByRole("button", { name: "Request move" }).click();
-  await expect(panel(page).getByText("Waiting for an approver")).toBeVisible();
+  test("the form leaves the source while that request is still waiting", async ({ page }) => {
+    test.setTimeout(300_000);
+    await mover.signIn(page);
+    await openMove(page, lapsedForm, elsewhere.workspaceId);
+    await panel(page)
+      .getByRole("button", { name: `Move to ${elsewhere.name}` })
+      .click();
+    await expect(panel(page).getByText(`This form moved to ${elsewhere.name}`)).toBeVisible();
 
-  expect((await moveRequestFor(lapsedForm)).status).toBe("pending");
-  expect(await workspaceOf(lapsedForm)).toBe(source.workspaceId);
-});
+    expect(await workspaceOf(lapsedForm)).toBe(elsewhere.workspaceId);
+    expect((await moveRequestFor(lapsedForm)).status).toBe("pending");
+  });
 
-test("the form leaves the source while that request is still waiting", async ({ page }) => {
-  test.setTimeout(300_000);
-  await signInWithTotp(page, MOVER, moverSecret);
-  await openMove(page, lapsedForm, elsewhere.workspaceId);
-  await panel(page)
-    .getByRole("button", { name: `Move to ${elsewhere.name}` })
-    .click();
-  await expect(panel(page).getByText(`This form moved to ${elsewhere.name}`)).toBeVisible();
+  test("the Approver's decision lapses the move the form outran", async ({ page }) => {
+    test.setTimeout(300_000);
+    const held = await moveRequestFor(lapsedForm);
+    await approver.signIn(page);
+    await openWorkspaceAudit(page, source.workspaceId);
+    await requestCard(page, held.requestId)
+      .getByRole("button", { name: /^Approve/u })
+      .click();
+    const requests = page.getByTestId("qcms-workspace-requests");
+    await expect(requests).toContainText(
+      "The request was not approved: The form had already moved out of the workspace this move " +
+        "was asked from, so nothing was applied. It can be moved again from where it is now.",
+    );
+    await expect(requests).not.toContainText("MOVE_FORM_LEFT_SOURCE");
 
-  expect(await workspaceOf(lapsedForm)).toBe(elsewhere.workspaceId);
-  expect((await moveRequestFor(lapsedForm)).status).toBe("pending");
-});
+    // Stored, not only reported: the request ends undecided and the form stays where it went.
+    expect((await moveRequestFor(lapsedForm)).status).toBe("lapsed");
+    expect(await workspaceOf(lapsedForm)).toBe(elsewhere.workspaceId);
 
-test("the Approver's decision lapses the move the form outran", async ({ page }) => {
-  test.setTimeout(300_000);
-  const held = await moveRequestFor(lapsedForm);
-  await signInWithTotp(page, APPROVER, approverSecret);
-  await openWorkspaceAudit(page, source.workspaceId);
-  await requestCard(page, held.requestId)
-    .getByRole("button", { name: /^Approve/u })
-    .click();
-  const requests = page.getByTestId("qcms-workspace-requests");
-  await expect(requests).toContainText(
-    "The request was not approved: The form had already moved out of the workspace this move " +
-      "was asked from, so nothing was applied. It can be moved again from where it is now.",
-  );
-  await expect(requests).not.toContainText("MOVE_FORM_LEFT_SOURCE");
-
-  // Stored, not only reported: the request ends undecided and the form stays where it went.
-  expect((await moveRequestFor(lapsedForm)).status).toBe("lapsed");
-  expect(await workspaceOf(lapsedForm)).toBe(elsewhere.workspaceId);
-
-  await page.reload();
-  await waitForHydration(page);
-  const decided = requestCard(page, held.requestId);
-  await expect(decided).toContainText(
-    "what the request asked for had moved, so nothing was applied",
-  );
-  await expect(decided.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
+    await page.reload();
+    await waitForHydration(page);
+    const decided = requestCard(page, held.requestId);
+    await expect(decided).toContainText(
+      "what the request asked for had moved, so nothing was applied",
+    );
+    await expect(decided.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
+  });
 });
 
 test("the route refuses a move to the form's own workspace", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, MOVER, moverSecret);
+  await mover.signIn(page);
   await openMove(page, ownWorkspaceForm);
   await expect(panel(page)).toContainText("Only workspaces where you hold Edit forms are listed.");
 
@@ -372,7 +380,7 @@ test("the route refuses a move to the form's own workspace", async ({ page }) =>
 
 test("a panel the form moved out from under reads the refusal as a sentence", async ({ page }) => {
   test.setTimeout(300_000);
-  await signInWithTotp(page, MOVER, moverSecret);
+  await mover.signIn(page);
   await openMove(page, staleForm, destination.workspaceId);
   const confirm = panel(page).getByRole("button", { name: `Move to ${destination.name}` });
   await expect(confirm).toBeEnabled();

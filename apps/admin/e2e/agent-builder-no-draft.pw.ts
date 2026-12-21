@@ -9,7 +9,7 @@ import { t } from "../lib/i18n/en.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { auditTally, confirm, propose } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
-import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
+import { enrollNewAdmin, fillStable, workerAdmin } from "./support/flow.js";
 import { addStep, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { publishDraftThroughWizard } from "./support/publish.js";
@@ -22,14 +22,12 @@ import { publishDraftThroughWizard } from "./support/publish.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 
-test.describe.configure({ mode: "serial" });
-
 const EMAIL = uniqueAdminEmail("buildernodraft");
 const VIEWER = uniqueAdminEmail("buildernodraftview");
 const RUN = Date.now().toString(36);
 const SEEDED_QUESTION = "q_accident_count";
 
-let totpSecret = "";
+const admin = workerAdmin(EMAIL);
 let openedId = "";
 let fetchedId = "";
 let keptOpenId = "";
@@ -63,6 +61,28 @@ async function openBuilder(page: Page, formId: string): Promise<void> {
   await waitForHydration(page);
 }
 
+let builds = 0;
+
+async function buildForms(page: Page): Promise<void> {
+  // A retry can follow a test that already built this in its worker, so each build takes new names.
+  builds += 1;
+  const run = builds === 1 ? RUN : `${RUN}-${String(builds)}`;
+  openedId = await publishedForm(page, `e2e-nodraft-open-${run}`);
+  fetchedId = await publishedForm(page, `e2e-nodraft-get-${run}`);
+
+  keptOpenId = await createForm(page, `e2e-nodraft-kept-${run}`, "Kept open");
+  await addStep(page, "Start");
+  await pinQuestion(page, SEEDED_QUESTION, 1);
+  await waitForSaved(page);
+}
+
+async function signInWithForms(page: Page): Promise<void> {
+  await admin.signIn(page);
+  if (keptOpenId !== "") return;
+  test.info().setTimeout(test.info().timeout + 600_000);
+  await buildForms(page);
+}
+
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
   await createTestAdmin(VIEWER, { grants: ["forms.viewer"], owner: false });
@@ -70,63 +90,70 @@ test.beforeAll(async () => {
 
 test("publishes the forms, which leaves each with no open draft", async ({ page }) => {
   test.setTimeout(600_000);
-  totpSecret = await enrollNewAdmin(page, EMAIL);
-  openedId = await publishedForm(page, `e2e-nodraft-open-${RUN}`);
-  fetchedId = await publishedForm(page, `e2e-nodraft-get-${RUN}`);
-
-  keptOpenId = await createForm(page, `e2e-nodraft-kept-${RUN}`, "Kept open");
-  await addStep(page, "Start");
-  await pinQuestion(page, SEEDED_QUESTION, 1);
-  await waitForSaved(page);
+  await admin.signIn(page);
+  await buildForms(page);
 
   expect(await draftRow(openedId)).toBeUndefined();
   expect(await draftRow(fetchedId)).toBeUndefined();
 });
 
 test("a plain GET of the page starts nothing", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForms(page);
   const response = await page.request.get(`/forms/${fetchedId}/build`);
   expect(response.status()).toBe(200);
   expect(await draftRow(fetchedId)).toBeUndefined();
 });
 
-test("opening the page starts one draft from the newest version, and opening again adds none", async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
-  const before = await auditTally();
-  await openBuilder(page, openedId);
+// Publish reads the draft that opening started, so a retry of either runs both again.
+test.describe("one opened form", () => {
+  test.describe.configure({ mode: "serial" });
 
-  await expect(page.getByTestId("qcms-builder-draft-started")).toHaveText(
-    t("builder.noDraft.started", { version: 1 }),
-    { timeout: 30_000 },
-  );
-  await expect(page.getByTestId("qcms-builder-nodraft")).toHaveCount(0);
-  await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
-  const started = await draftRow(openedId);
-  expect(started).toBeDefined();
+  test("opening the page starts one draft from the newest version, and opening again adds none", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await signInWithForms(page);
+    const before = await auditTally();
+    await openBuilder(page, openedId);
 
-  await openBuilder(page, openedId);
-  await expect(page.getByTestId("qcms-builder-assistant")).toBeVisible();
-  await expect(page.getByTestId("qcms-builder-draft-started")).toHaveCount(0);
-  expect(await draftRow(openedId)).toEqual(started);
-  expect(await auditTally()).toEqual(before);
+    await expect(page.getByTestId("qcms-builder-draft-started")).toHaveText(
+      t("builder.noDraft.started", { version: 1 }),
+      { timeout: 30_000 },
+    );
+    await expect(page.getByTestId("qcms-builder-nodraft")).toHaveCount(0);
+    await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+    const started = await draftRow(openedId);
+    expect(started).toBeDefined();
+
+    await openBuilder(page, openedId);
+    await expect(page.getByTestId("qcms-builder-assistant")).toBeVisible();
+    await expect(page.getByTestId("qcms-builder-draft-started")).toHaveCount(0);
+    expect(await draftRow(openedId)).toEqual(started);
+    expect(await auditTally()).toEqual(before);
+  });
+
+  test("Publish starts from the newest version while the draft matches it", async ({ page }) => {
+    await signInWithForms(page);
+    await openBuilder(page, openedId);
+    await page.getByRole("link", { name: t("forms.versions.publishEntry") }).click();
+    const source = page.getByTestId("qcms-publish-source");
+    await expect(
+      source.getByRole("radio", { name: new RegExp(t("forms.publish.source.version"), "u") }),
+    ).toBeChecked();
+    await expect(page.getByText(t("forms.publish.changes.none"))).toBeVisible();
+  });
 });
 
-test("Publish starts from the newest version while the draft matches it", async ({ page }) => {
-  await signInWithTotp(page, EMAIL, totpSecret);
-  await openBuilder(page, openedId);
-  await page.getByRole("link", { name: t("forms.versions.publishEntry") }).click();
-  const source = page.getByTestId("qcms-publish-source");
-  await expect(
-    source.getByRole("radio", { name: new RegExp(t("forms.publish.source.version"), "u") }),
-  ).toBeChecked();
-  await expect(page.getByText(t("forms.publish.changes.none"))).toBeVisible();
-});
-
-test("a caller who may not change the form starts no draft", async ({ page }) => {
+test("a caller who may not change the form starts no draft", async ({ browser, page }) => {
   test.setTimeout(120_000);
+  if (keptOpenId === "") {
+    const ownContext = await browser.newContext({ storageState: TEST_ENVIRONMENT_STORAGE });
+    try {
+      await signInWithForms(await ownContext.newPage());
+    } finally {
+      await ownContext.close();
+    }
+  }
   await enrollNewAdmin(page, VIEWER);
   const response = await page.request.get(`/forms/${fetchedId}/build`);
   expect(response.status()).toBe(404);
@@ -137,7 +164,7 @@ test("a publish from the page starts no draft; the next change asked for does", 
   page,
 }) => {
   test.setTimeout(180_000);
-  await signInWithTotp(page, EMAIL, totpSecret);
+  await signInWithForms(page);
   await openBuilder(page, keptOpenId);
 
   await propose(page, "propose-form-publish", "freeze this draft and put it in test");
