@@ -95,8 +95,6 @@ function baseControlProps(
     name: question.questionId,
     isRequired: question.required ? true : undefined,
     messages: authorMessages(question, resolve),
-    // Beside `messages` rather than inside it: a comparison message is keyed by
-    // `comparisonId`, which a fixed key set cannot admit (ADR-47).
     comparisons: comparisons === undefined || comparisons.length === 0 ? undefined : comparisons,
   };
 }

@@ -111,9 +111,10 @@ authority.
   rule.
 
 - **Comparisons between two answers (ADR-47, task 128):** a comparison is form-level, sits
-  beside `steps` and `rules`, and the submission sweep is the only place it is enforced; the
-  compiled document carries it so the respondent reads the requirement at the control rather
-  than only at Submit. Every vendored control props object is `.strict()` and an authored
+  beside `steps` and `rules`, and the submission sweep is the only place it is enforced. The
+  compiled document carries it so the refusal can be shown at the control: the renderer reads
+  the author's message and the other side's label from the prop rather than fetching either,
+  and nothing renders it before a refusal. Every vendored control props object is `.strict()` and an authored
   comparison message is keyed by `comparisonId`, which the fixed `messages` key set cannot
   admit, so the check travels in a QCMS-owned wrapper prop, `comparisons`, **beside**
   `messages`. It lands on the control of whichever side is **later in document order** -

@@ -8,6 +8,7 @@ import {
   type AnswerMap,
   documentOrder,
   type FormDefinition,
+  laterInOrder,
   type FrozenSnapshot,
   type InstanceId,
   parseSessionId,
@@ -158,8 +159,11 @@ export function stepOfRefusal(
     case "INVALID_ANSWER":
       return positions.find((position) => position.questionId === error.questionId)?.stepId;
     case "COMPARISON_FAILED":
-      return positions.find((position) => position.questionId === laterSideOf(positions, error))
-        ?.stepId;
+      return positions.find(
+        (position) =>
+          position.questionId ===
+          laterInOrder(positions, error.leftQuestionId, error.rightQuestionId),
+      )?.stepId;
     case "UNKNOWN_QUESTION":
     case "FLOW_EVALUATION_FAILED":
     case "TODAY_NOT_SUPPLIED":
@@ -167,21 +171,6 @@ export function stepOfRefusal(
       // nothing at all. None moves the respondent.
       return undefined;
   }
-}
-
-/**
- * The side a comparison's message is shown against: whichever of the two is later in
- * document order, which is the control the compiler put the check on (ADR-47), so the
- * respondent is told at the field they filled in last rather than sent back.
- */
-function laterSideOf(
-  positions: ReturnType<typeof documentOrder>,
-  error: Extract<SubmissionError, { code: "COMPARISON_FAILED" }>,
-): QuestionId | undefined {
-  const left = positions.findIndex((position) => position.questionId === error.leftQuestionId);
-  const right = positions.findIndex((position) => position.questionId === error.rightQuestionId);
-  if (left < 0 || right < 0) return undefined;
-  return left > right ? error.leftQuestionId : error.rightQuestionId;
 }
 
 /**
@@ -223,7 +212,11 @@ function refusedFieldOf(
     return { questionId: error.questionId, ...wholeInstance(error.instanceId) };
   }
   if (error.code !== "COMPARISON_FAILED") return undefined;
-  const questionId = laterSideOf(documentOrder(definition), error);
+  const questionId = laterInOrder(
+    documentOrder(definition),
+    error.leftQuestionId,
+    error.rightQuestionId,
+  );
   return questionId === undefined ? undefined : { questionId, ...wholeInstance(error.instanceId) };
 }
 

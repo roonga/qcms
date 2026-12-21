@@ -25,8 +25,9 @@ inside a repeating group, the instance it failed in. Inside a group the check ru
 instance and never across two.
 
 The compiled document carries each check on the control of whichever side is **later in
-document order**, in a QCMS-owned `comparisons` wrapper prop beside `messages`, so the
-respondent reads the requirement at the field rather than only at Submit. No version
+document order**, in a QCMS-owned `comparisons` wrapper prop beside `messages`. That is
+where the portal finds the author's message and the other side's label when the submit
+sweep refuses the pair; nothing renders it before then. No version
 constant moves: a form declaring no comparison compiles byte-identically, which the golden
 corpus proves, and `golden/v6/comparisons.a2ui.json` is appended for one that does.
 

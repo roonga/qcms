@@ -58,7 +58,6 @@ export {
   comparisonFieldErrors,
   comparisonsOf,
   readingOperator,
-  withComparisons,
 } from "./comparisons.ts";
 export type { ComparisonFailure, ComparisonOperator, CompiledComparison } from "./comparisons.ts";
 

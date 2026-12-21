@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { qcmsPropOf, withQcmsProps } from "./qcms-props.ts";
+import { qcmsPropOf } from "./qcms-props.ts";
 import type { A2UIStepDocument } from "./A2UIStepRenderer.tsx";
 import { INSTANCE_NAME_SEPARATOR } from "./repeat/repeat-node.ts";
 
@@ -34,11 +34,6 @@ export const ComparisonsSchema = z.array(CompiledComparisonSchema).min(1);
 /** The `comparisons` prop of a compiled control node, or `undefined`. */
 export function comparisonsOf(props: unknown): readonly CompiledComparison[] | undefined {
   return qcmsPropOf(props, COMPARISONS_PROP, ComparisonsSchema);
-}
-
-/** Wraps a vendored control schema so it also accepts the `comparisons` prop. */
-export function withComparisons(vendored: z.ZodType): z.ZodType<unknown> {
-  return withQcmsProps(vendored, { [COMPARISONS_PROP]: ComparisonsSchema });
 }
 
 const INVERSE: Readonly<Record<ComparisonOperator, ComparisonOperator>> = {

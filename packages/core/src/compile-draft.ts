@@ -1,6 +1,7 @@
 import {
   comparisonScopeName,
   isComparisonOperatorAllowed,
+  laterInOrder,
   type ComparisonScope,
 } from "./comparison.js";
 import { isRelativeDateBound } from "./date-bound.js";
@@ -329,8 +330,10 @@ function checkComparisons(
     } else {
       seen.add(comparisonId);
     }
+    let unpinned = false;
     for (const side of left === right ? [left] : [left, right]) {
       if (!pinned.has(side)) {
+        unpinned = true;
         errors.push({
           code: "COMPARISON_QUESTION_NOT_PINNED",
           message: `Comparison "${comparisonId}" reads question "${side}", which the form does not pin; a comparison compares two of this form's own answers`,
@@ -347,6 +350,9 @@ function checkComparisons(
       });
       continue;
     }
+    // Scope and type are read off questions this form does not have, so an unpinned
+    // side would add a second, misleading refusal to the one just reported.
+    if (unpinned) continue;
     const leftScope = scopeOf(left);
     const rightScope = scopeOf(right);
     if (leftScope !== rightScope) {
@@ -358,7 +364,7 @@ function checkComparisons(
     }
     const leftType = resolved.get(left)?.definition.type;
     const rightType = resolved.get(right)?.definition.type;
-    // An unpinned or unresolved side is reported above and by `resolvePins`.
+    // A pinned side whose version does not resolve is reported by `resolvePins`.
     if (leftType === undefined || rightType === undefined) continue;
     if (leftType !== rightType) {
       errors.push({
@@ -554,12 +560,16 @@ function textSites(
       });
     }
   }
+  const order = documentOrder(definition);
   for (const comparison of definition.comparisons ?? []) {
     if (comparison.message !== undefined) {
+      // The side the message is shown against, so a locale refusal names the question
+      // the respondent would have read it under.
+      const shownAgainst = laterInOrder(order, comparison.left, comparison.right);
       sites.push({
         text: comparison.message,
         subject: `Comparison "${comparison.comparisonId}" message`,
-        path: { question: comparison.left },
+        path: { question: shownAgainst ?? comparison.left },
       });
     }
   }

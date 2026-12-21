@@ -132,8 +132,9 @@ export function readSubmitRefusal(details: unknown): SubmitRefusal {
   const entries = entriesOf(details);
   if (entries.length === 0) return NOTHING;
 
-  // The first routable refusal wins, which is the earliest in document order, because
-  // that is the order the sweep reports in.
+  // The first entry naming a place wins. The sweep reports its per-question pass
+  // before its comparison pass, so a missing answer outranks a failed comparison
+  // wherever each sits.
   const place = entries.map(placeOf).find((at) => at !== undefined);
   const counts = entries.filter((entry) => entry.code === "REPEAT_COUNT_OUT_OF_RANGE");
   const countGroupId = counts.map(groupIdOf).find((groupId) => groupId !== undefined);

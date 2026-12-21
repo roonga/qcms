@@ -1,4 +1,4 @@
-import { documentOrder } from "@roonga/qcms-core";
+import { documentOrder, laterInOrder } from "@roonga/qcms-core";
 import type {
   Comparison,
   ComparisonOperator,
@@ -47,12 +47,7 @@ export function compiledComparisons(
   if (comparisons === undefined || comparisons.length === 0) {
     return new Map();
   }
-  const positions = new Map<QuestionId, number>();
-  documentOrder(snapshot.definition).forEach((entry, index) => {
-    if (!positions.has(entry.questionId)) {
-      positions.set(entry.questionId, index);
-    }
-  });
+  const order = documentOrder(snapshot.definition);
   const labels = new Map<QuestionId, LocalizedText>();
   for (const record of snapshot.questions) {
     if (!labels.has(record.questionId)) {
@@ -62,9 +57,8 @@ export function compiledComparisons(
 
   const byQuestion = new Map<QuestionId, CompiledComparison[]>();
   for (const comparison of comparisons) {
-    const laterIsLeft =
-      positionOf(positions, comparison.left) > positionOf(positions, comparison.right);
-    const carrier = laterIsLeft ? comparison.left : comparison.right;
+    const carrier = carrierOf(order, comparison);
+    const laterIsLeft = carrier === comparison.left;
     const other = laterIsLeft ? comparison.right : comparison.left;
     const carried = byQuestion.get(carrier) ?? [];
     carried.push(compile(comparison, laterIsLeft, labelOf(labels, other), resolveText));
@@ -91,15 +85,18 @@ function compile(
 
 // Publish refuses a comparison naming a question the form does not pin, so a
 // snapshot reaching here always resolves both sides (publish invariant I2).
-function positionOf(positions: ReadonlyMap<QuestionId, number>, questionId: QuestionId): number {
-  const position = positions.get(questionId);
+function carrierOf(
+  order: readonly { readonly questionId: QuestionId }[],
+  comparison: Comparison,
+): QuestionId {
+  const carrier = laterInOrder(order, comparison.left, comparison.right);
   /* v8 ignore next 5 -- unreachable on a published snapshot */
-  if (position === undefined) {
+  if (carrier === undefined) {
     throw new Error(
-      `compileForm: comparison reads question "${questionId}", which the form does not pin - the snapshot is not publish-valid (COMPARISON_QUESTION_NOT_PINNED)`,
+      `compileForm: comparison "${comparison.comparisonId}" reads a question the form does not pin - the snapshot is not publish-valid (COMPARISON_QUESTION_NOT_PINNED)`,
     );
   }
-  return position;
+  return carrier;
 }
 
 function labelOf(

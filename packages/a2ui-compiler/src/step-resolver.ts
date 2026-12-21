@@ -53,8 +53,6 @@ function heading(as: "h1" | "h2", text: string): A2UINode {
 /** The launch resolver: a pure, deterministic projection. */
 export const staticStepResolver: StepResolver = {
   resolveStep(step, context) {
-    // Derived from the snapshot the context already carries, so a form-level list
-    // reaches a control without widening the seam (ADR-14, ADR-47).
     const comparisons = compiledComparisons(context.snapshot, context.resolveText);
     const children: A2UINode[] = [];
     children.push(heading("h2", context.resolveText(step.title)));

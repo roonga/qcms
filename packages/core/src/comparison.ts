@@ -18,6 +18,24 @@ export const COMPARISON_OPERATORS = ["equals", "lt", "lte", "gt", "gte"] as cons
 export const ComparisonOperator = z.enum(COMPARISON_OPERATORS);
 export type ComparisonOperator = z.infer<typeof ComparisonOperator>;
 
+/**
+ * The side a comparison is shown against: whichever of the two comes later in
+ * `order`, by first occurrence. The compiler carries the check there, publish
+ * reports a locale refusal there and the API routes a failed submit there.
+ */
+export function laterInOrder(
+  order: readonly { readonly questionId: QuestionId }[],
+  left: QuestionId,
+  right: QuestionId,
+): QuestionId | undefined {
+  const at = (questionId: QuestionId): number =>
+    order.findIndex((entry) => entry.questionId === questionId);
+  const leftAt = at(left);
+  const rightAt = at(right);
+  if (leftAt < 0 || rightAt < 0) return undefined;
+  return leftAt > rightAt ? left : right;
+}
+
 /** Reads "left operator right": `q_end_date gte q_start_date`. */
 export const Comparison = z.object({
   comparisonId: ComparisonId,

@@ -233,6 +233,20 @@ describe("comparisonHolds reuses the engine's one comparison semantics", () => {
     expect(holds(operator, left, right)).toBe(expected);
   });
 
+  it.each([
+    ["lt", -5, -4, true],
+    ["lt", -4, -5, false],
+    ["gt", 0, -1, true],
+    ["gte", 0, 0, true],
+    ["lt", -1, 0, true],
+    ["lt", 1.05, 1.1, true],
+    ["lte", 1.1, 1.05, false],
+    ["equals", 1.1, 1.1, true],
+    ["equals", 0, -0, true],
+  ] as const)("reads numbers as numbers: %s over %s and %s is %s", (op, left, right, expected) => {
+    expect(holds(op, left, right)).toBe(expected);
+  });
+
   it("is exact on text, so a difference of case is a difference", () => {
     expect(holds("equals", "renee@qcms.test", "renee@qcms.test")).toBe(true);
     expect(holds("equals", "renee@qcms.test", "Renee@qcms.test")).toBe(false);
@@ -305,6 +319,19 @@ describe("publish refuses a comparison it could never judge", () => {
       comparison: "cmp_end_after_start",
       question: "q_end",
     });
+  });
+
+  it("says only that a side is unpinned, not what scope a question it lacks is in", () => {
+    const errors = refusals(
+      oneStepForm(
+        [group("grp_trips", ["q_start"])],
+        [comparison("cmp_end_after_start", "q_end", "gte", "q_start")],
+      ),
+      dates,
+    );
+    // Scope is read off questions the form does not have, so reporting it here would
+    // tell the author to fix a pair that does not exist yet.
+    expect(errors.map((error) => error.code)).toEqual(["COMPARISON_QUESTION_NOT_PINNED"]);
   });
 
   it("refuses two different types (COMPARISON_TYPE_MISMATCH), naming both", () => {
@@ -490,6 +517,19 @@ describe("publish refuses a comparison it could never judge", () => {
       dates,
     );
     expect(blank.map((error) => error.code)).toEqual(["BLANK_LOCALIZED_TEXT"]);
+  });
+
+  it("names the side the message is shown against, not the side written first", () => {
+    const errors = refusals(
+      oneStepForm(
+        [pin("q_start"), pin("q_end")],
+        // Written left-first, so the later side is the RIGHT one here.
+        [comparison("cmp_start_before_end", "q_start", "lte", "q_end", { fr: "Trop tot" })],
+      ),
+      dates,
+    );
+    expect(errors.map((error) => error.code)).toEqual(["LOCALE_INCOMPLETE"]);
+    expect(errors[0]?.path).toMatchObject({ question: "q_end" });
   });
 });
 
@@ -772,7 +812,31 @@ describe("a comparison is not a second rule engine", () => {
     }
   });
 
-  it("keys an answer by question alone, so nothing new enters the ledger", () => {
-    expect(answerKey(asQuestionId("q_end"))).toBe("q_end");
+  it("names a refused side by the key the ledger already uses", async () => {
+    const snapshot = snapshotOf(
+      oneStepForm(
+        [group("grp_trips", ["q_start", "q_end"])],
+        [comparison("cmp_end_after_start", "q_end", "gte", "q_start")],
+      ),
+      [dateQuestion("q_start", "Start date"), dateQuestion("q_end", "End date")],
+    );
+    const result = await prepareSubmission(
+      snapshot,
+      answerMap([
+        { questionId: "ins_one/q_start", value: "2026-03-01" },
+        { questionId: "ins_one/q_end", value: "2026-02-01" },
+      ]),
+      rosterMap([{ groupId: "grp_trips", instances: ["ins_one"] }]),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      const [error] = result.error;
+      expect(error).toMatchObject({ code: "COMPARISON_FAILED", instanceId: "ins_one" });
+      // The pair it names is `answerKey`'s pair: a comparison introduces no second
+      // way to name an answer, so nothing new enters the ledger.
+      if (error?.code === "COMPARISON_FAILED") {
+        expect(answerKey(error.leftQuestionId, error.instanceId)).toBe("ins_one/q_end");
+      }
+    }
   });
 });

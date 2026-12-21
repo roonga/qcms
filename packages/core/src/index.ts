@@ -148,6 +148,7 @@ export {
   comparisonScopeName,
   isComparison,
   isComparisonOperatorAllowed,
+  laterInOrder,
 } from "./comparison.js";
 
 export {

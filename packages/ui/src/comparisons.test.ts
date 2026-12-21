@@ -3,13 +3,15 @@ import { z } from "zod";
 
 import {
   COMPARISON_OPERATORS,
+  COMPARISONS_PROP,
   comparisonFieldErrors,
   comparisonsOf,
+  ComparisonsSchema,
   readingOperator,
-  withComparisons,
   type ComparisonOperator,
   type CompiledComparison,
 } from "./comparisons.ts";
+import { withQcmsProps } from "./qcms-props.ts";
 import type { A2UIStepDocument } from "./A2UIStepRenderer.tsx";
 
 // The compiler owns which control carries a comparison; this file owns what the
@@ -20,7 +22,8 @@ const VendoredSchema = z.strictObject({
   props: z.strictObject({ name: z.string(), label: z.string() }).optional(),
 });
 
-const wrapped = withComparisons(VendoredSchema);
+// The registry's own wrapping, so the schema is tested as the renderer admits it.
+const wrapped = withQcmsProps(VendoredSchema, { [COMPARISONS_PROP]: ComparisonsSchema });
 
 const entry = (over: Partial<CompiledComparison> = {}): CompiledComparison => ({
   comparisonId: "cmp_end_after_start",
