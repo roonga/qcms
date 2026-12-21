@@ -39,8 +39,14 @@ import { decideAccess, type Resource } from "../membership/policy.js";
 import { PRODUCTION_ENVIRONMENT } from "../membership/policy.js";
 import { holdsInstallationClaim, type ResolvedMembership } from "../membership/resolver.js";
 import { ACCEPT_HEADER, ACCEPT_KIND, ADOPT_KIND, type AcceptRefusalCode } from "./accept-token.js";
-import { admitAgentAccept, recordAgentAccept, verifyAgentAccept } from "./audit.js";
+import {
+  admitAgentAccept,
+  definitionBefore,
+  recordAgentAccept,
+  verifyAgentAccept,
+} from "./audit.js";
 import { savedDraftPins } from "./draft-pins.js";
+import { readTouchedElements, touchedElements } from "./touched.js";
 import {
   enabledActionKindFlags,
   mergeOffers,
@@ -1132,8 +1138,9 @@ export function makeAcceptProposalHandler(
           throw error;
         }
       }
+      const touched = touchedElements(await definitionBefore(tx, formId), definition);
       const draft = await storeDraftDefinition(tx, formId, definition, true);
-      await recordAgentAccept(tx, site, draft, deps.clock.now());
+      await recordAgentAccept(tx, site, draft, deps.clock.now(), touched);
       return { created, draft };
     });
 
@@ -1332,6 +1339,7 @@ export function makeAgentChangesHandler(
           kind: row.kind,
           revision: revisionOf(row.kind, row.detail),
           confirmedAt: row.confirmedAt.toISOString(),
+          touched: readTouchedElements(row.touchedElements),
         })),
       },
       200,

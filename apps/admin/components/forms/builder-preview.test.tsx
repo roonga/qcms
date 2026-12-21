@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -118,6 +118,38 @@ describe("a confirmed derive card handed to the builder preview", () => {
     expect(await screen.findByTestId("qcms-appearance-drawer")).toBeTruthy();
     expect(screen.queryByTestId("qcms-appearance-derive-url")).toBeNull();
     expect(deriveTheme).not.toHaveBeenCalled();
+  });
+});
+
+describe("the appearance autosave", () => {
+  it("saves a look changed while an earlier save was away, rather than settling on that one", async () => {
+    const answers: ((state: SaveAppearanceState) => void)[] = [];
+    const saveAppearance = vi.fn<(next: unknown) => Promise<SaveAppearanceState>>(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    render(host({ saveAppearance }));
+    const density = await screen.findByRole("group", { name: t("appearance.density") });
+    const pick = (key: "compact" | "spacious") =>
+      userEvent.click(
+        within(density).getByRole("button", { name: t(`appearance.density.${key}`) }),
+      );
+
+    await pick("compact");
+    await waitFor(() => {
+      expect(saveAppearance).toHaveBeenCalledTimes(1);
+    });
+    await pick("spacious");
+    answers[0]?.(SAVED);
+
+    await waitFor(() => {
+      expect(saveAppearance).toHaveBeenCalledTimes(2);
+    });
+    expect(saveAppearance).toHaveBeenLastCalledWith(
+      expect.objectContaining({ density: "spacious" }),
+    );
   });
 });
 

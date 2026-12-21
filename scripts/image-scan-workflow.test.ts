@@ -28,10 +28,10 @@ describe("the issue body stays renderable and postable", () => {
     expect(workflow).toMatch(/awk -v limit="\$1"/);
   });
 
-  it("bounds the whole body, not only the halves it is built from", () => {
+  it("bounds the whole body, not only the report it is built from", () => {
     const limits = [...workflow.matchAll(/clip (\d+) <+/g)].map((match) => Number(match[1]));
-    expect(limits.length).toBeGreaterThanOrEqual(3);
-    // Every part bounded, their sum bounded again, and the total below GitHub's 65,536.
+    expect(limits.length).toBeGreaterThanOrEqual(2);
+    // The report bounded, the body bounded again, and the total below GitHub's 65,536.
     expect(Math.max(...limits)).toBeLessThan(65_536);
     expect(workflow).toMatch(/body=\$\(clip \d+ <<< "\$\{body\}"\)/);
   });
@@ -52,27 +52,5 @@ describe("the scanner pin", () => {
   it("is defined once, so two jobs cannot drift apart", () => {
     expect(workflow.match(/^ *GRYPE_VERSION:/gm)).toHaveLength(1);
     expect(workflow.match(/^ *GRYPE_SHA256:/gm)).toHaveLength(1);
-  });
-});
-
-describe("the trixie trigger is observed", () => {
-  it("runs its own job, so the scan job keeps contacting no registry", () => {
-    expect(workflow).toMatch(/^ {2}base-watch:$/m);
-    expect(workflow).toContain("needs: [scan, base-watch]");
-    const scanJob = workflow.slice(
-      workflow.indexOf("\n  scan:\n"),
-      workflow.indexOf("\n  base-watch:\n"),
-    );
-    expect(scanJob).not.toContain("image-base-watch.mjs");
-  });
-
-  it("folds its verdict into the marker, so a trixie-only change still reports", () => {
-    expect(workflow).toContain("jq -er '.digest' \"${watch}/summary.json\"");
-    expect(workflow).toContain("sha256sum");
-  });
-
-  it("reports a failing watch every week it fails, rather than once", () => {
-    // A fixed token would match the previous marker from the second week and be suppressed.
-    expect(workflow).toMatch(/watch-absent %s' "\$\{digest\}" "\$\(date -u \+%G-W%V\)"/);
   });
 });

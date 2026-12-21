@@ -79,7 +79,8 @@ The helper that works beside you on an admin screen. It reads what you can read,
 could do yourself, and changes nothing until you confirm a [card](#card).
 
 The assistant never publishes on its own and never sees respondent answers, and a change it made to a
-[draft](#draft) is yours to undo.
+[draft](#draft) is yours to undo. Before you [publish](#publish), the comparison of every change since
+the last publish marks **Assistant** the rows whose element the assistant changed.
 
 ## Audit
 
@@ -553,6 +554,21 @@ They are ordinary groups. Rename them, change them or delete them as the workspa
 One page of a form: a title and the [questions](#question) on it. A respondent moves through steps
 with Continue and Back, and the step list down the side shows which are done and which are
 [not needed](#not-needed).
+
+## Style sheet
+
+A form's own look written as a file, on top of its [theme](#theme): colours for each
+[mode](#mode), spacing, type sizes, edges, corners, shadows and motion. QCMS keeps the values the
+file sets, not the file, and checks every one of them before it is used: each value must fall in
+its hook's range, which holds sizes and spacing at or above their accessibility floors, and each
+colour the file changes is measured against the colours it is shown with, at the same contrast
+minimums as a theme.
+
+## Style template
+
+The file a [style sheet](#style-sheet) is written in: every setting QCMS accepts, each on its own
+line, ready to fill in. A blank template sets nothing until a line is changed; a template of the
+current look shows what the form uses now.
 
 ## Submit
 

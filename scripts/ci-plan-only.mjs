@@ -25,6 +25,9 @@ export const PLAN_PREFIX = "plan/";
  */
 export const FAST_LANE_PREFIXES = [PLAN_PREFIX, ".claude/", "apps/site/", ".changeset/"];
 
+/** A core test rebuilds this page from the style hook registry and compares it, so it is code. */
+export const SITE_OFF_LANE = ["apps/site/src/content/docs/reference/style-template.mdx"];
+
 /**
  * Matched by equality, not prefix: as a prefix `CLAUDE.md` would admit `CLAUDE.md.bak`,
  * and equality keeps `apps/api/CONTRIBUTING.md` code rather than prose.
@@ -100,6 +103,7 @@ const LOG_LIMIT = 40;
  * @returns {boolean}
  */
 export function isFastLanePath(path) {
+  if (SITE_OFF_LANE.includes(path)) return false;
   if (FAST_LANE_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
   if (isDocsLanePath(path) || isGithubLanePath(path)) return true;
   return FAST_LANE_FILES.includes(path);

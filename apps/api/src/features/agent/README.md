@@ -662,7 +662,11 @@ an Undo applies only while nothing has changed since and restores exactly the
 state before; Undos therefore run latest first. A library write is never an
 edit (Q22): the token is refused on every route but the draft save. The
 wizard's read takes provenance from these rows alone, never from the draft's
-`agentAssisted` flag, which no request body sets.
+`agentAssisted` flag, which no request body sets. Every draft-changing row (an
+edit, an Undo, an accept, a keep and a `form.saveDraft` step) also records the
+ids of the draft elements it touched, diffed in its own transaction against the
+state it replaced (`touched.ts`), so the wizard marks those comparison rows; a
+row written before migration 0021 carries none.
 
 ## The builder's tools
 

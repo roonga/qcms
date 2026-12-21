@@ -67,9 +67,9 @@ const SBOM = {
     spdxPackage("pkg:npm/%40roonga/qcms-core@1.0.0", "@roonga/qcms-core", "1.0.0"),
     spdxPackage("pkg:npm/brace-expansion@5.0.7", "brace-expansion", "5.0.7"),
     spdxPackage(
-      "pkg:deb/debian/libc6@2.36-9+deb12u14?arch=amd64&distro=debian-12.15",
-      "libc6",
-      "2.36-9+deb12u14",
+      "pkg:deb/debian/perl-base@5.40.1-6+deb13u1?arch=amd64&distro=debian-13.8",
+      "perl-base",
+      "5.40.1-6+deb13u1",
     ),
     // No purl at all: an SPDX file entry, which must not be counted as a package.
     { name: "a-file", versionInfo: "", externalRefs: [] },
@@ -98,7 +98,7 @@ function match(
  */
 const REPORT = {
   matches: [
-    match("CVE-2026-5450", "Critical", "deb", "libc6", "2.36-9+deb12u14", {
+    match("CVE-2026-151128", "Critical", "deb", "perl-base", "5.40.1-6+deb13u1", {
       state: "wont-fix",
       versions: [],
     }),
@@ -111,7 +111,7 @@ const REPORT = {
       versions: ["5.0.9"],
     }),
   ],
-  distro: { name: "debian", version: "12.15", idLike: [] },
+  distro: { name: "debian", version: "13.8", idLike: [] },
   descriptor: {
     name: "grype",
     version: "0.119.0",
@@ -169,13 +169,13 @@ describe("what a floor selects", () => {
 
   it("includes it when the run is asked to fail on findings with no fix", () => {
     expect(atOrAbove(findings(REPORT), "critical", true).map((finding) => finding.id)).toEqual([
-      "CVE-2026-5450",
+      "CVE-2026-151128",
     ]);
   });
 
   it("selects at or above the floor, not only at it", () => {
     const ids = atOrAbove(findings(REPORT), "medium", true).map((finding) => finding.id);
-    expect(ids).toEqual(["CVE-2026-5450", "GHSA-rgw5-rvv9-x895", "GHSA-0000-medium"]);
+    expect(ids).toEqual(["CVE-2026-151128", "GHSA-rgw5-rvv9-x895", "GHSA-0000-medium"]);
   });
 });
 
@@ -237,14 +237,14 @@ describe("the two axes are decoupled", () => {
   it("keeps the published-fix filter on blocking and not on reporting", () => {
     expect(summary.blocking).toEqual([]);
     expect(summary.reportedFixable.map((finding) => finding.id)).toEqual(["GHSA-rgw5-rvv9-x895"]);
-    expect(summary.reportedUnfixed.map((finding) => finding.id)).toEqual(["CVE-2026-5450"]);
+    expect(summary.reportedUnfixed.map((finding) => finding.id)).toEqual(["CVE-2026-151128"]);
   });
 
   it("NAMES an unfixed critical by id in the rendered report", () => {
     const markdown = renderReport([summary], FLOORS);
-    expect(markdown).toContain("CVE-2026-5450");
+    expect(markdown).toContain("CVE-2026-151128");
     expect(markdown).toContain("no fix in this distribution");
-    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?CVE-2026-5450[\s\S]*?wont-fix/);
+    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?CVE-2026-151128[\s\S]*?wont-fix/);
     expect(markdown).toMatch(/### Blocking:[\s\S]*?None\./);
   });
 
@@ -254,8 +254,8 @@ describe("the two axes are decoupled", () => {
     const notAccepted = markdown.indexOf("NOT accepted");
     expect(accepted).toBeGreaterThan(-1);
     expect(notAccepted).toBeGreaterThan(accepted);
-    // CVE-2026-5450 has a ledger row, so it belongs above the NOT accepted heading.
-    expect(markdown.indexOf("CVE-2026-5450", accepted)).toBeLessThan(notAccepted);
+    // CVE-2026-151128 has a ledger row, so it belongs above the NOT accepted heading.
+    expect(markdown.indexOf("CVE-2026-151128", accepted)).toBeLessThan(notAccepted);
     expect(markdown.slice(notAccepted)).toContain("None.");
     expect(markdown).toContain("acceptance ledger in `docs/SECURITY_DESIGN.md` section 9");
     expect(markdown).not.toContain("recorded rather than accepted");
@@ -276,20 +276,38 @@ describe("the two axes are decoupled", () => {
   });
 
   it("drives the split from the one accepted-id source, so it cannot drift from the ledger", () => {
-    expect(ACCEPTED_IDS).toContain("CVE-2026-5450");
-    expect(isAccepted("CVE-2026-5450")).toBe(true);
+    expect(ACCEPTED_IDS).toContain("CVE-2026-151128");
+    expect(isAccepted("CVE-2026-151128")).toBe(true);
     expect(isAccepted("CVE-2099-00001")).toBe(false);
   });
 
-  it("accepts every recorded-risk id and keeps them out of the base watch's named trigger", () => {
+  it("accepts every recorded-risk id and keeps the two lists disjoint", () => {
     expect(RECORDED_RISK_IDS.length).toBeGreaterThan(0);
     for (const id of RECORDED_RISK_IDS) expect(isAccepted(id)).toBe(true);
     for (const id of RECORDED_RISK_IDS) expect(ACCEPTED_IDS).not.toContain(id);
   });
 
+  it("keeps both lists in step with the section 9 ledger tables", () => {
+    const design = readFileSync(new URL("../docs/SECURITY_DESIGN.md", import.meta.url), "utf8");
+    const section = design.slice(design.indexOf("\n## 9. "), design.indexOf("\n## 10. "));
+    const rowIds = (text: string) =>
+      [
+        ...text.matchAll(
+          /^\| \[`(CVE-[\d-]+)`\]\(https:\/\/security-tracker\.debian\.org\/tracker\/\1\)/gm,
+        ),
+      ].map((match) => match[1]);
+    const open = section
+      .split("\n")
+      .filter((line) => line.includes("Accepted and open"))
+      .flatMap(rowIds);
+    expect([...open].sort()).toEqual([...ACCEPTED_IDS].sort());
+    const recorded = section.slice(section.indexOf("accepted as recorded risk (Code Owner"));
+    expect([...rowIds(recorded)].sort()).toEqual([...RECORDED_RISK_IDS].sort());
+  });
+
   it("summarises the image and keeps every finding in the counts", () => {
     expect(summary.packages).toBe(3);
-    expect(summary.distro).toBe("debian 12.15");
+    expect(summary.distro).toBe("debian 13.8");
     expect(summary.unfixed).toBe(1);
     expect(summary.counts.critical).toBe(1);
   });
@@ -307,8 +325,8 @@ describe("the two axes are decoupled", () => {
       [summarizeImage({ image: "qcms-api", document: STATEMENT, report: REPORT }, widened)],
       widened,
     );
-    expect(markdown).toMatch(/### Blocking:[\s\S]*?CVE-2026-5450/);
-    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?CVE-2026-5450/);
+    expect(markdown).toMatch(/### Blocking:[\s\S]*?CVE-2026-151128/);
+    expect(markdown).toMatch(/ACCEPTED per id[\s\S]*?CVE-2026-151128/);
   });
 });
 
@@ -320,7 +338,7 @@ describe("merging the three images into one listing", () => {
   it("collapses the same base-image finding into one row naming every image", () => {
     const rows = mergeFindings(summaries, "reportedUnfixed");
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.id).toBe("CVE-2026-5450");
+    expect(rows[0]?.id).toBe("CVE-2026-151128");
     expect(rows[0]?.images).toEqual(["qcms-api", "qcms-portal", "qcms-admin"]);
   });
 
@@ -372,10 +390,10 @@ describe("the digest that decides whether the weekly issue changes", () => {
     const fixed = {
       ...REPORT,
       matches: REPORT.matches.map((entry) =>
-        entry.vulnerability.id === "CVE-2026-5450"
-          ? match("CVE-2026-5450", "Critical", "deb", "libc6", "2.36-9+deb12u14", {
+        entry.vulnerability.id === "CVE-2026-151128"
+          ? match("CVE-2026-151128", "Critical", "deb", "perl-base", "5.40.1-6+deb13u1", {
               state: "fixed",
-              versions: ["2.36-9+deb12u15"],
+              versions: ["5.40.1-6+deb13u2"],
             })
           : entry,
       ),
@@ -576,7 +594,7 @@ describe("end to end, with a stub scanner", () => {
     expect(summary.digest).toMatch(/^[0-9a-f]{64}$/);
     const markdown = readFileSync(join(reportRoot, "summary.md"), "utf8");
     expect(markdown).toContain("## Image vulnerability scan");
-    expect(markdown).toContain("CVE-2026-5450");
+    expect(markdown).toContain("CVE-2026-151128");
   });
 
   it("exits with the blocking code when a finding at the blocking floor has a published fix", () => {

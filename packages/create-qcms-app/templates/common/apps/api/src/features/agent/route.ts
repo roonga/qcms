@@ -139,7 +139,8 @@ export const agentChangesRoute = createRoute({
   description:
     "The cumulative agent change since the last human-reviewed revision, which is the " +
     "newest published version: that version and the open draft for the publish wizard to " +
-    "diff, and one entry per recorded agent change. Read from `control.agent_actions` " +
+    "diff, and one entry per recorded agent change, naming by id the draft elements it " +
+    "touched (null for a row recorded without them). Read from `control.agent_actions` " +
     "alone, never from the draft row's `agentAssisted` flag.",
   tags,
   request: { params: FormIdParam },

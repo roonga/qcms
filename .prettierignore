@@ -46,3 +46,6 @@ C:*
 
 # Lint fixtures deliberately contain violations; cover runs that die before cleanup.
 .lint-cwd-fixture-*/
+
+# Written by a core test from the style hook registry; reviewed as a diff.
+apps/site/src/content/docs/reference/style-template.mdx
