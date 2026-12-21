@@ -19,6 +19,7 @@ import {
   HARNESS_SCRIPTS,
   KERNEL_PREFIX,
   PLAN_PREFIX,
+  SITE_OFF_LANE,
   changedFiles,
   diffBase,
   isAdminOnly,
@@ -257,6 +258,16 @@ describe("plan-only classification: the docs/ tree", () => {
 
   it("keeps the prefix anchored", () => {
     expect(DOCS_PREFIX).toBe("docs/");
+  });
+
+  it("holds back the generated style template page, which a core test rebuilds and compares", () => {
+    expect(SITE_OFF_LANE).toEqual(["apps/site/src/content/docs/reference/style-template.mdx"]);
+    for (const held of SITE_OFF_LANE) {
+      expect(isFastLanePath(held)).toBe(false);
+      expect(isPlanOnly([held])).toBe(false);
+      expect(isPlanOnly(["apps/site/src/content/docs/build/theming.mdx", held])).toBe(false);
+    }
+    expect(isPlanOnly(["apps/site/src/content/docs/build/theming.mdx"])).toBe(true);
   });
 
   it("holds back the one docs document a full-lane context reads", () => {
@@ -531,6 +542,11 @@ describe("no reader of a lane path lives where the lane cannot see it", () => {
       file: "packages/create-qcms-app/scripts/sync-templates.test.ts",
       line: '"CLAUDE.md",',
       why: "asserts the same app-relative strip rule",
+    },
+    {
+      file: "packages/core/src/style-css.test.ts",
+      line: '"../../../apps/site/src/content/docs/reference/style-template.mdx",',
+      why: "writes and compares the generated hook reference, which SITE_OFF_LANE keeps off the lane",
     },
     {
       file: "apps/site/astro.config.mjs",

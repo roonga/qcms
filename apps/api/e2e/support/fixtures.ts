@@ -433,6 +433,75 @@ export const TWO_STEP_REPEAT_COMPILED_PATH =
 
 export const TWO_STEP_REPEAT_GOLDEN = readFixture(TWO_STEP_REPEAT_COMPILED_PATH) as CompiledForm;
 
+const LONG_RAIL_TITLES = [
+  "About you",
+  "Contact details",
+  "Your address",
+  "Previous addresses in the last five years",
+  "Other drivers",
+  "Licence details",
+  "Driving history",
+  "Vehicle details",
+  "Registration and ownership",
+  "Modifications and accessories, including aftermarket wheels, audio, performance parts and body kits",
+  "Security devices",
+  "Where the vehicle is kept overnight",
+  "Annual distance",
+  "Business use",
+  "Commuting",
+  "Previous claims",
+  "Previous insurers",
+  "Traffic offences",
+  "Finance and lease",
+  "Cover level",
+  "Optional extras",
+  "Excess",
+  "Roadside assistance",
+  "Billing preferences",
+  "Communication preferences",
+  "Declaration and review",
+] as const;
+
+function longRailId(index: number): string {
+  return String(index + 1).padStart(2, "0");
+}
+
+/**
+ * Twenty-six steps of one optional short answer each, so Continue passes every step
+ * unanswered and the rail and its fold hold more steps than any screen shows at once.
+ */
+export const LONG_RAIL_QUESTIONS: readonly {
+  readonly questionId: string;
+  readonly slug: string;
+  readonly definition: unknown;
+}[] = LONG_RAIL_TITLES.map((title, index) => ({
+  questionId: `q_lr_${longRailId(index)}`,
+  slug: `lr-${longRailId(index)}`,
+  definition: {
+    type: "shortText",
+    questionId: `q_lr_${longRailId(index)}`,
+    label: { en: `${title}: anything to add?` },
+    required: false,
+    constraints: { maxLength: 200 },
+  },
+}));
+
+export const LONG_RAIL_DEF = {
+  formId: "frm_long_rail",
+  defaultLocale: "en",
+  title: { en: "Long rail" },
+  steps: LONG_RAIL_TITLES.map((title, index) => ({
+    stepId: `stp_lr_${longRailId(index)}`,
+    title: { en: title },
+    items: [{ questionId: `q_lr_${longRailId(index)}`, version: 1 }],
+  })),
+  rules: [],
+};
+
+export const LONG_RAIL_COMPILED_PATH = "apps/api/e2e/support/fixtures/long-rail.a2ui.json";
+
+export const LONG_RAIL_GOLDEN = readFixture(LONG_RAIL_COMPILED_PATH) as CompiledForm;
+
 /**
  * The one form `pnpm dev:seed` publishes, pinning every question that seed writes. Not
  * `kitchen-sink.json`, whose id and slug `pnpm dev:portal` publishes a different form under.
@@ -538,6 +607,13 @@ export const COMPILED_FIXTURES: readonly CompiledFixture[] = [
     regenerable: true,
     form: TWO_STEP_REPEAT_DEF,
     questions: TWO_STEP_REPEAT_QUESTIONS.map((question) => question.definition),
+  },
+  {
+    name: "long-rail",
+    path: LONG_RAIL_COMPILED_PATH,
+    regenerable: true,
+    form: LONG_RAIL_DEF,
+    questions: LONG_RAIL_QUESTIONS.map((question) => question.definition),
   },
   {
     name: "sample-library",

@@ -29,7 +29,8 @@ above the card reflow, which is the layout the phone project never sees) and
 `apps/portal/e2e/no-js-per-instance.pw.ts` (a group whose presentation paginates a step
 into one page per instance: three views, one button, no Back), and the no-JS block of
 `apps/portal/e2e/step-rail.pw.ts` (the side rail's completed steps as plain links, a refused
-post returning to the step it came from, and the narrow fold as a native disclosure). Read
+post returning to the step it came from, the narrow fold as a native disclosure, and the
+rail's collapse as a form post back to the same step). Read
 those twelve as the definition of the claim.
 
 **All four of its qualifiers are gone, and each one was a control whose form value the
@@ -300,6 +301,14 @@ jump. The rail lists steps and nothing else: no question links under the current
 Owner, 2026-11-30). Browser Back and Forward are the flow's own Back and Continue: each view
 is a history entry at `?step=N`, Forward takes the Continue gate and never submits, and a
 refused move is undone so the press can be tried again (ADR-28, 2026-10-21 and 2026-12-19).
+
+**The side rail scrolls in its own box and collapses** (ADR-28, 2026-12-20, issue #1586).
+At the wide layout it stays in view beside the step, with the current step kept in view
+inside the box and the page left where it is, and it adds no page height of its own; a list with no link in it is a tab stop in the server render and, once scripted, only while it overflows; collapsed, it is a strip with the expand
+control and a compact count, and the step stays centred. The choice is the `qcms-rail`
+cookie (`shown` or `hidden`), read by the layout so the server render matches, and a form
+post to `/appearance/rail` without scripting. Below the breakpoint the fold's list is capped and
+scrolls on its own.
 
 **ADR-31.** Answer commitment semantics: each control commits at its decided moment, and an
 emptied control reports **absence** rather than an empty string or an empty array.

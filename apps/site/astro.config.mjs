@@ -78,6 +78,7 @@ export default defineConfig({
             { slug: "reference/packages" },
             { slug: "reference/http-api" },
             { slug: "reference/configuration" },
+            { slug: "reference/style-template" },
           ],
         },
       ],

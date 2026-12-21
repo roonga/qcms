@@ -8,6 +8,7 @@ import {
   TEXT_SCALES,
   type AppearanceChoice,
 } from "../appearance";
+import { RAIL_ROUTE } from "../rail";
 
 export const DEFAULT_RETURN = "/";
 
@@ -32,7 +33,8 @@ function internalPath(candidate: string | undefined): string | undefined {
   if (resolved.origin !== PROBE_ORIGIN) return undefined;
   // After normalisation, not before: this is the dot-segment escape above.
   if (resolved.pathname.startsWith("//")) return undefined;
-  if (resolved.pathname === APPEARANCE_ROUTE) return undefined;
+  // Both post-only, so a redirect to either is a 405 rather than a page.
+  if (resolved.pathname === APPEARANCE_ROUTE || resolved.pathname === RAIL_ROUTE) return undefined;
   return `${resolved.pathname}${resolved.search}`;
 }
 

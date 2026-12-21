@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import {
   hasLogoFailed,
@@ -30,6 +30,12 @@ export interface PreviewStepNav {
   readonly isFinalStep: boolean;
   readonly onBack: () => void;
   readonly onAdvance: () => void;
+}
+
+/** Where the step is among the views the respondent pages through, as the portal counts. */
+export interface PreviewPosition {
+  readonly current: number;
+  readonly total: number;
 }
 
 interface RailNavigation {
@@ -70,23 +76,25 @@ function BrandLogo({ src }: { readonly src: string }) {
 }
 
 const MARKER =
-  "flex size-6 flex-none items-center justify-center rounded-full border-2 text-xs font-semibold";
+  "flex size-7 flex-none items-center justify-center rounded-full border-2 text-xs font-semibold tracking-normal tabular-nums";
 
 function Marker({ step, position }: { readonly step: PreviewRailStep; readonly position: number }) {
   switch (step.state) {
     case "completed":
       return (
         <span
-          aria-hidden="true"
+          data-rail-marker=""
           className={`${MARKER} border-(--color-primary) bg-(--color-primary) text-(--color-primary-foreground)`}
         >
-          ✓
+          <svg viewBox="0 0 16 16" className="size-3.5 fill-none stroke-current stroke-[2.5]">
+            <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </span>
       );
     case "current":
       return (
         <span
-          aria-hidden="true"
+          data-rail-marker=""
           className={`${MARKER} border-(--color-focus-ring) bg-(--color-surface) text-(--color-text)`}
         >
           {position}
@@ -95,8 +103,8 @@ function Marker({ step, position }: { readonly step: PreviewRailStep; readonly p
     case "notNeeded":
       return (
         <span
-          aria-hidden="true"
-          className={`${MARKER} border-dashed border-(--color-border-strong) text-(--color-text-muted)`}
+          data-rail-marker=""
+          className={`${MARKER} border-dashed border-(--color-border-strong) bg-(--color-surface) text-(--color-text-muted)`}
         >
           {position}
         </span>
@@ -104,8 +112,8 @@ function Marker({ step, position }: { readonly step: PreviewRailStep; readonly p
     default:
       return (
         <span
-          aria-hidden="true"
-          className={`${MARKER} border-(--color-border-strong) text-(--color-text-muted)`}
+          data-rail-marker=""
+          className={`${MARKER} border-(--color-border-strong) bg-(--color-surface) text-(--color-text-muted)`}
         >
           {position}
         </span>
@@ -113,7 +121,36 @@ function Marker({ step, position }: { readonly step: PreviewRailStep; readonly p
   }
 }
 
-const ROW = "flex min-h-11 items-center gap-3 rounded-(--radius-control) px-3 py-2 text-sm";
+function connector(from: PreviewRailStep | undefined): string {
+  if (from === undefined) return "invisible";
+  return from.state === "completed" ? "bg-(--color-primary)" : "bg-(--color-border)";
+}
+
+function Track({
+  step,
+  previous,
+  isLast,
+  position,
+}: {
+  readonly step: PreviewRailStep;
+  readonly previous: PreviewRailStep | undefined;
+  readonly isLast: boolean;
+  readonly position: number;
+}) {
+  return (
+    <span aria-hidden="true" className="flex w-7 flex-none flex-col items-center">
+      <span
+        className={`h-[max(0px,calc(0.75rem+0.5lh-0.875rem))] w-0.5 flex-none ${connector(previous)}`}
+      />
+      <Marker step={step} position={position} />
+      <span className={`w-0.5 flex-1 ${isLast ? "invisible" : connector(step)}`} />
+    </span>
+  );
+}
+
+const ROW =
+  "relative flex min-h-11 items-stretch gap-3 rounded-(--radius-control) px-3 text-sm focus-visible:outline-offset-[-2px]";
+const LABEL = "min-w-0 flex-1 py-3 [overflow-wrap:break-word]";
 
 const BUTTON_RESET = "w-full cursor-pointer text-start";
 
@@ -126,29 +163,33 @@ const ACTION_PRIMARY = `${ACTION} bg-(--color-primary) text-(--color-primary-for
 
 function RailItem({
   step,
+  previous,
+  isLast,
   position,
   navigation,
 }: {
   readonly step: PreviewRailStep;
+  readonly previous: PreviewRailStep | undefined;
+  readonly isLast: boolean;
   readonly position: number;
   readonly navigation: RailNavigation;
 }) {
-  const marker = <Marker step={step} position={position} />;
+  const track = <Track step={step} previous={previous} isLast={isLast} position={position} />;
   if (step.state === "completed" && step.cursor !== null) {
     const cursor = step.cursor;
     return (
       <button
         type="button"
         data-rail-state="completed"
-        className={`${ROW} text-(--color-text) underline-offset-4 hover:bg-(--color-ghost-hover) hover:underline ${BUTTON_RESET}`}
+        className={`${ROW} group/row text-(--color-text) hover:bg-(--color-ghost-hover) ${BUTTON_RESET}`}
         onClick={() => {
           navigation.onJump(cursor);
         }}
       >
-        {marker}
-        <span className="min-w-0 flex-1">{step.label}</span>
-        <span className="text-xs text-(--color-text-muted)">
-          {t("builder.preview.portal.done")}
+        {track}
+        <span className={`${LABEL} underline-offset-4 group-hover/row:underline`}>
+          {step.label}
+          <span className="sr-only">{`, ${t("builder.preview.portal.done")}`}</span>
         </span>
       </button>
     );
@@ -158,57 +199,117 @@ function RailItem({
       <div
         aria-current="step"
         data-rail-state="current"
-        className={`${ROW} border border-(--color-border) bg-(--color-surface) font-semibold text-(--color-text)`}
+        className={`${ROW} bg-(--color-ghost-active) font-semibold text-(--color-text) before:absolute before:inset-y-2 before:start-0 before:border-s-[3px] before:border-(--color-focus-ring)`}
       >
-        {marker}
-        <span className="min-w-0 flex-1">{step.label}</span>
+        {track}
+        <span className={LABEL}>{step.label}</span>
       </div>
     );
   }
   return (
     <div data-rail-state={step.state} className={`${ROW} text-(--color-text-muted)`}>
-      {marker}
-      <span className="min-w-0 flex-1">{step.label}</span>
-      {step.state === "notNeeded" ? (
-        <span className="text-xs">{t("builder.preview.portal.notNeeded")}</span>
-      ) : null}
+      {track}
+      <span className={LABEL}>
+        {step.label}
+        {step.state === "notNeeded" ? (
+          <span className="block text-xs">{t("builder.preview.portal.notNeeded")}</span>
+        ) : null}
+      </span>
     </div>
   );
+}
+
+/** A list with nothing to scroll is no tab stop, as on the portal once its script runs. */
+function useOverflows(steps: readonly PreviewRailStep[]) {
+  const list = useRef<HTMLOListElement>(null);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const element = list.current;
+    if (element === null) return;
+    const measure = (): void => {
+      setOverflows(element.scrollHeight > element.clientHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [steps]);
+  return { list, overflows };
 }
 
 function StepList({
   steps,
   navigation,
+  className,
 }: {
   readonly steps: readonly PreviewRailStep[];
   readonly navigation: RailNavigation;
+  readonly className: string;
 }) {
+  const linked = steps.some((step) => step.state === "completed" && step.cursor !== null);
+  const { list, overflows } = useOverflows(steps);
   return (
-    <ol className="flex flex-col gap-1">
+    <ol
+      ref={list}
+      tabIndex={linked || !overflows ? undefined : 0}
+      className={`overflow-y-auto [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-width:thin] focus-visible:outline-offset-[-2px] ${className}`}
+    >
       {steps.map((step, index) => (
         <li key={step.stepId}>
-          <RailItem step={step} position={index + 1} navigation={navigation} />
+          <RailItem
+            step={step}
+            previous={steps[index - 1]}
+            isLast={index === steps.length - 1}
+            position={index + 1}
+            navigation={navigation}
+          />
         </li>
       ))}
     </ol>
   );
 }
 
+/** The portal's expanded rail and its head, without the collapse or the column that stays in view. */
 function SideRail({
   steps,
   navigation,
+  position,
 }: {
   readonly steps: readonly PreviewRailStep[];
   readonly navigation: RailNavigation;
+  readonly position: PreviewPosition | undefined;
 }) {
+  const current = steps.findIndex((step) => step.state === "current");
+  const shown = position ?? { current: Math.max(current, 0) + 1, total: steps.length };
   return (
-    <nav
-      aria-label={t("builder.preview.portal.rail")}
-      data-testid="qcms-preview-step-rail"
-      className="hidden w-72 flex-none flex-col gap-4 qcms-cq-lg-flex"
-    >
-      <StepList steps={steps} navigation={navigation} />
-    </nav>
+    <div className="hidden w-(--qcms-rail-w) flex-none border-e border-(--color-border) bg-(--color-surface) qcms-cq-lg-block">
+      <nav
+        aria-label={t("builder.preview.portal.rail")}
+        data-testid="qcms-preview-step-rail"
+        className="flex flex-col overflow-hidden"
+      >
+        <div className="flex min-h-0 w-(--qcms-rail-w) flex-1 flex-col">
+          <div className="flex flex-none items-center gap-2 border-b border-(--color-border) py-1.5 ps-5 pe-2">
+            <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <span className="text-sm font-semibold whitespace-nowrap text-(--color-text)">
+                {t("builder.preview.portal.rail")}
+              </span>
+              <span
+                className="text-xs whitespace-nowrap text-(--color-text-muted)"
+                data-testid="qcms-preview-rail-count"
+              >
+                {t("builder.preview.portal.step", { current: shown.current, total: shown.total })}
+              </span>
+            </p>
+            {/* The collapse control's place, so the head keeps the portal's height. */}
+            <span aria-hidden="true" className="size-11 flex-none" />
+          </div>
+          <StepList steps={steps} navigation={navigation} className="min-h-0 flex-1 p-2" />
+        </div>
+      </nav>
+    </div>
   );
 }
 
@@ -227,35 +328,43 @@ function RailFold({
       data-testid="qcms-preview-step-rail-fold"
       className="group border-b border-(--color-border) bg-(--color-surface) qcms-cq-lg-hidden"
     >
-      <summary className="mx-auto flex min-h-14 w-full max-w-2xl cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
-        <span className="flex min-w-0 flex-1 flex-col">
+      <summary className="mx-auto flex min-h-14 w-full max-w-2xl cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-[min(100%,10rem)] flex-1 flex-col">
           <span className="text-xs text-(--color-text-muted)">{summary}</span>
           {current === undefined ? null : (
-            <span className="truncate text-sm font-semibold text-(--color-text)">
+            <span className="text-sm font-semibold text-(--color-text) [overflow-wrap:break-word]">
               {current.label}
             </span>
           )}
         </span>
-        <span className="text-xs text-(--color-text-muted)">
-          {t("builder.preview.portal.toggle")}
+        <span className="ms-auto flex items-center gap-3">
+          <span className="text-xs text-(--color-text-muted)">
+            {t("builder.preview.portal.toggle")}
+          </span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5 flex-none fill-none stroke-current stroke-2 text-(--color-text-muted) group-open:rotate-180 motion-safe:transition-transform"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         </span>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className="size-5 flex-none fill-none stroke-current stroke-2 text-(--color-text-muted) group-open:rotate-180 motion-safe:transition-transform"
-        >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
       </summary>
       <nav
         aria-label={t("builder.preview.portal.rail")}
-        className="mx-auto w-full max-w-2xl px-2 pb-3"
+        className="mx-auto w-full max-w-2xl px-1 pb-3"
       >
-        <StepList steps={steps} navigation={navigation} />
+        <StepList
+          steps={steps}
+          navigation={navigation}
+          className="max-h-[min(calc(55*var(--qcms-frame-dvh,1dvh)),28rem)] overscroll-contain py-1"
+        />
       </nav>
     </details>
   );
 }
+
+const SHIFTED_HEADER = "qcms-cq-lg-rail-inset";
 
 function StepActions({ nav }: { readonly nav: PreviewStepNav }) {
   return (
@@ -314,6 +423,7 @@ export function PreviewPortalChrome({
   brand,
   mode,
   progress,
+  position,
   steps,
   nav,
   onJump,
@@ -323,6 +433,8 @@ export function PreviewPortalChrome({
   readonly mode: PreviewProgressMode;
   /** `undefined` while no step is shown. */
   readonly progress: string | undefined;
+  /** `undefined` while no step is shown. */
+  readonly position?: PreviewPosition | undefined;
   readonly steps: readonly PreviewRailStep[];
   /** `undefined` while no step is shown, which is when the form has no actions either. */
   readonly nav: PreviewStepNav | undefined;
@@ -333,7 +445,9 @@ export function PreviewPortalChrome({
   const navigation = { onJump };
   return (
     <div className="flex min-h-full flex-col" data-testid="qcms-preview-portal">
-      <div className="border-b border-(--color-border) bg-(--color-surface)">
+      <div
+        className={`border-b border-(--color-border) bg-(--color-surface) ${sideRail ? SHIFTED_HEADER : ""}`}
+      >
         <div className="relative mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <span className="qcms-brand" data-testid="qcms-preview-brand">
             {brand.logoSrc === undefined ? null : (
@@ -366,9 +480,9 @@ export function PreviewPortalChrome({
           {progress === undefined ? null : (
             <RailFold key={progress} steps={steps} navigation={navigation} summary={progress} />
           )}
-          <div className="mx-auto flex w-full max-w-6xl flex-1 gap-8 px-4 py-6 qcms-cq-sm-py-10">
-            <SideRail steps={steps} navigation={navigation} />
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-1">
+            <SideRail steps={steps} navigation={navigation} position={position} />
+            <div className="min-w-0 flex-1 px-4 py-6 qcms-cq-sm-py-10">
               <StepCard nav={nav}>{children}</StepCard>
             </div>
           </div>

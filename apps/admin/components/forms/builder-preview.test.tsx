@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -118,6 +118,38 @@ describe("a confirmed derive card handed to the builder preview", () => {
     expect(await screen.findByTestId("qcms-appearance-drawer")).toBeTruthy();
     expect(screen.queryByTestId("qcms-appearance-derive-url")).toBeNull();
     expect(deriveTheme).not.toHaveBeenCalled();
+  });
+});
+
+describe("the appearance autosave", () => {
+  it("saves a look changed while an earlier save was away, rather than settling on that one", async () => {
+    const answers: ((state: SaveAppearanceState) => void)[] = [];
+    const saveAppearance = vi.fn<(next: unknown) => Promise<SaveAppearanceState>>(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    render(host({ saveAppearance }));
+    const density = await screen.findByRole("group", { name: t("appearance.density") });
+    const pick = (key: "compact" | "spacious") =>
+      userEvent.click(
+        within(density).getByRole("button", { name: t(`appearance.density.${key}`) }),
+      );
+
+    await pick("compact");
+    await waitFor(() => {
+      expect(saveAppearance).toHaveBeenCalledTimes(1);
+    });
+    await pick("spacious");
+    answers[0]?.(SAVED);
+
+    await waitFor(() => {
+      expect(saveAppearance).toHaveBeenCalledTimes(2);
+    });
+    expect(saveAppearance).toHaveBeenLastCalledWith(
+      expect.objectContaining({ density: "spacious" }),
+    );
   });
 });
 
@@ -428,5 +460,92 @@ describe("the instance counts of a repeating group", () => {
   it("shows no instance row on the Assistant builder page", () => {
     renderGrouped(false);
     expect(screen.queryByTestId("qcms-preview-instances")).toBeNull();
+  });
+});
+
+describe("the preview rail's count with a group paged one instance per view", () => {
+  const TRIP: DraftForm = {
+    formId: "frm_trip",
+    defaultLocale: "en",
+    title: { en: "Trip" },
+    steps: [
+      {
+        stepId: "stp_pax",
+        title: { en: "Passengers" },
+        items: [
+          {
+            groupId: "grp_pax",
+            label: { en: "Passengers" },
+            instanceLabel: { en: "Passenger {n}" },
+            items: [{ questionId: "q_pax_name", version: 1 }],
+            count: { source: "fixed", count: 3 },
+            presentation: "perInstanceStep",
+          },
+        ],
+      },
+    ],
+    rules: [],
+  };
+  const ROSTER = ["ins_p1", "ins_p2", "ins_p3"];
+  const PAGED = {
+    documents: [
+      {
+        stepId: "stp_pax",
+        root: {
+          type: "Form",
+          children: [
+            { type: "Text", props: { as: "h2" }, children: "Passengers" },
+            {
+              type: "RepeatGroup",
+              props: {
+                groupId: "grp_pax",
+                label: "Passengers",
+                instanceLabel: "Passenger {n}",
+                presentation: "perInstanceStep",
+                countSource: "fixed",
+                min: 3,
+                max: 3,
+              },
+              children: [{ type: "TextField", props: { label: "Full name", name: "q_pax_name" } }],
+            },
+          ],
+        },
+      },
+    ],
+    compilerVersion: "0.1.0",
+    a2uiSpecVersion: "1.0.0",
+    today: "2026-12-20",
+    flow: {
+      visibleSteps: ["stp_pax"],
+      visibleQuestions: ROSTER.map((instanceId) => `${instanceId}/q_pax_name`),
+      complete: false,
+      rosters: [{ groupId: "grp_pax", instances: ROSTER }],
+      visibleStepViews: ROSTER.map((instanceId) => ({ stepId: "stp_pax", instanceId })),
+    },
+  } as unknown as DraftPreview;
+
+  it("counts views in the head, as the fold and the portal do", async () => {
+    render(
+      <ProposalSeamProvider onReview={() => undefined}>
+        <BuilderPreview
+          formId="frm_trip"
+          draft={TRIP}
+          source={source({
+            draft: TRIP,
+            preview: () => Promise.resolve({ status: "ok", preview: PAGED }),
+            appearance: { ...appearanceFromTheme(PLUM, null), progress: "side-rail" },
+          })}
+        />
+      </ProposalSeamProvider>,
+    );
+
+    const views = t("builder.preview.portal.step", { current: 1, total: 3 });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("qcms-preview-rail-count").textContent).toBe(views);
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.getByTestId("qcms-preview-step-rail-fold").textContent).toContain(views);
   });
 });

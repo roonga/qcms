@@ -14,7 +14,7 @@
 
 ### ADR-28 - Explicit portal navigation
 
-**Status:** implemented; amended 2026-08-31 (issue #725) and 2026-09-29 (the cursor indexes step views, built by task 076); amended 2026-10-21 (browser history, issue #1081); amended 2026-11-08 (the step rail, decided, not built).
+**Status:** implemented; amended 2026-08-31 (issue #725) and 2026-09-29 (the cursor indexes step views, built by task 076); amended 2026-10-21 (browser history, issue #1081); amended 2026-11-08 (the step rail, decided, not built); amended 2026-12-20 (the rail's own scroll and its collapse, issue #1586).
 
 **Decision.** Continue advances only after current-step validation, Back returns to the previous visible step and is hidden on the first step, and Submit appears only on the last visible step. Answering never changes the rendered step by itself.
 
@@ -57,9 +57,18 @@ Nothing else in this decision moves. Continue advances one **view**, Back return
 - On load, an address whose `?step` names a view other than the one served is replaced with the served view's, so the address never names a view that is not shown.
 - The no-JS path is unchanged: each step is already its own document.
 
+**Amendment - the rail scrolls in its own box and collapses (Code Owner, 2026-12-20, issue #1586). Built.** A form with many steps ran the side rail far past the screen, and the rail always took its full width beside the step.
+
+- At the wide layout the rail is a column on the page's start edge. It stays in view once the header has scrolled away (the header itself is not pinned) and scrolls in its own box under a head holding its name, the step count and the collapse control. The current step is brought into view inside that box on load and on every step change, and the page does not move. The rail adds no height of its own to the page, so a step that fits the screen leaves nothing to scroll and the list alone reaches its last row. The server render makes a list with no link in it a tab stop (`tabindex="0"`), so the long list stays reachable without scripting; once scripted, the list keeps that stop only while it overflows with no link in it. It draws a thin scrollbar in the theme's border colour.
+- Collapsed, the rail is a narrow strip holding the expand control and a compact count; everything else in it leaves the tab order and the accessibility tree. The step stays centred in the space left.
+- The choice is a presentation cookie, `qcms-rail`, holding only `shown` or `hidden` and written with the appearance cookies' attributes. The layout reads it onto `<html>`, so the server render already matches. Scripted, the toggle sets the attribute and the cookie at once; without scripting it is a form post to `/appearance/rail` that returns to the page through `returnTo`, with the environment prefix, and the origin belt covers it like every state-changing route (SEC-9).
+- Below the breakpoint the fold stays a native disclosure, and its list is capped and scrolls in its own box without carrying a swipe on into the page.
+- The form builder's preview copies the expanded rail and the fold, without the collapse or the column that stays in view.
+- Nothing about navigation moves: completed steps link, nothing else does, the rail names no question, a hidden step stays listed as "Not needed", and the API refuses a forward jump.
+
 ### ADR-30 - Portal theming
 
-**Status:** implemented; amended 2026-11-08 (per-form appearance, per-theme high contrast, respondent controls and text size, decided, not built).
+**Status:** implemented; amended 2026-11-08 (per-form appearance, per-theme high contrast, respondent controls and text size, decided, not built); amended 2026-12-20 (the style layer and its hook contract, issue #1574; the kernel contract built in task 135, the rest not built).
 
 **Decision.** Launch includes predefined deployment themes, brand configuration, a four-group token contract (color, typography, spacing, radius), and respondent choices for mode, font, and density. High contrast is a shared mode layer rather than a per-theme palette. The admin editor for creating and saving named custom themes is Phase 4 (task 049).
 
@@ -79,6 +88,29 @@ Nothing else in this decision moves. Continue advances one **view**, Back return
 - **The brand beside a form name is the form's own, else the deployment's.** `Appearance` carries an optional `brandName`, 1 to 60 characters, validated by the kernel and frozen with the version like the rest of the look. Where a form sets one it is the brand; where it sets none, `QCMS_PORTAL_BRAND_NAME` stands in exactly as it does today, and only where the deployment set one, so the catalogue's generic default never sits beside a form name. Pages with no form, the entry page, the home page and the 404, are unchanged and still show the deployment's name.
 - **The name travels by value.** The session status answers the pinned version's own name beside its appearance, so the layout reads both in one call and evaluates no flow. The completion page holds no session token, so its cookie copy of the look carries the two names with it.
 - **A brand fill is measured against its own label and nothing else.** `primary` against `background` and against `surface` leave `NON_TEXT_PAIRS` in the kernel: a button fill no longer has to reach 3:1 against the page or a card, so a dark accent an author declares is kept rather than lightened, and the label on it still has to reach 4.5:1 (7:1 in high contrast). Outlines, marks and link text moved from `--color-primary` to `--color-focus-ring`, which is still measured, so the controls that depend on a visible edge keep one.
+
+**Amendment - the style layer and its hook contract (Code Owner, 2026-12-20, issue #1574). The kernel contract is built (task 135); the store, the routes, the readers and the admin are not.**
+
+- **A form may carry a style sheet on top of its Theme controls.**
+  A style sheet is a file of typed hooks, the style template, that an author with Edit forms uploads.
+  It sets values the Theme controls do not reach (spacing, type sizes, edges, corners, shadows, motion and the colours of individual parts) and overrides the controls' values where it sets the same thing.
+  A mode the file leaves out keeps the Theme's palette, and a hook it leaves out keeps the value the Theme controls give.
+  The respondent's mode, face, text size and Standard look win over it.
+- **Typed hooks only, never free CSS (decision 2).**
+  The file may hold only `--qcms-*` custom properties from a closed registry, in fixed sections: all modes, the four mode sections, the 40rem and 64rem breakpoints and forced colours.
+  QCMS reads it into typed values and generates the CSS it serves, so no byte of an upload reaches a browser and a parser's misreading cannot.
+  Selectors, ordinary properties, other at-rules, functions and `!important` are not expressible.
+- **The hook contract (decision 31).**
+  The registry, `TEMPLATE_VERSION` and the value validators live in `@roonga/qcms-core`.
+  Adding a hook is free; a rename keeps the old name as an alias; narrowing a range or removing a hook needs a new template version after a deprecating release.
+  A snapshot of the registry is pinned, and a test compares the registry with that snapshot at the merge base with the default branch, failing a removal, a retyping, a narrowing or a lost section within one template version, and across a version bump unless the baseline deprecated the hook in an earlier version and its row is kept; where no such history exists, the reviewed diff of the snapshot is the control.
+  Version 1 is the 115 hooks of the table approved on 2026-12-20; shadows are four presets, the 0.12em letter-spacing floor is kept, and 13 palette tokens no respondent page paints have no hook.
+- **The static checks block (decision 21, static half; decision 22).**
+  Values are held to their ranges, which carry the WCAG floors.
+  Colours are laid over the form's Theme palette mode by mode; the kernel's `CONTRAST_PAIRS` run on the result unchanged, so no stored appearance changes verdict, and the part hooks add their own pairs in a separate list.
+  A pair is measured in a mode only where the file moves one of its colours there. Both high-contrast sections are allowed and held to 7:1; the forced-colours section takes widths and offsets only.
+- **Faces stay in the registry (Q11) for phase 1.** A style sheet declares no font until phase 2 amends Q11 as ruled: the registry stays the default and the fallback, and custom fonts are an opt-in layer on top.
+- **By value, like the rest of the appearance.** The style sheet is frozen with the version it is published in (ADR-07); its storage and delivery are slice 1C of issue #1574.
 
 ### ADR-31 - Answer commitment
 

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.20
 # check=skip=SecretsUsedInArgOrEnv
 # The action key is recoverable from the server manifest; published images must receive no shared key.
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS build
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS build
 
 WORKDIR /workspace
 # Node 26 images ship no Corepack, so install the exact pnpm that packageManager pins.
@@ -26,7 +26,7 @@ ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=""
 RUN NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY}" \
     pnpm --filter qcms-portal... build
 
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS runtime
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runtime
 
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="qcms-portal" \
