@@ -269,15 +269,15 @@ const NEXT_DEVTOOLS_CHUNK =
 /**
  * A dev tools style re-checked when its shadow tree is re-attached comes with no source file, which a
  * parser-inserted `<style>` (the document's address) or a script's (the script's address) never does. Its
- * target is the dev tools' shadow host, or the document once that host has left the page.
+ * target is the dev tools' shadow host.
  */
-const SOURCELESS_DEVTOOLS_TARGETS: ReadonlySet<string> = new Set(["nextjs-portal", "#document"]);
+const NEXT_DEVTOOLS_HOST = "nextjs-portal";
 
 export function isNextDevtoolsStyle(violation: CspViolation, productionBuild: boolean): boolean {
   if (productionBuild) return false;
   if (violation.effectiveDirective !== "style-src-elem") return false;
   if (NEXT_DEVTOOLS_CHUNK.test(violation.sourceFile)) return true;
-  return violation.sourceFile === "" && SOURCELESS_DEVTOOLS_TARGETS.has(violation.target);
+  return violation.sourceFile === "" && violation.target === NEXT_DEVTOOLS_HOST;
 }
 
 /**

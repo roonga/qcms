@@ -16,7 +16,7 @@ export function buildCsp(provider: ChallengeProvider, nonce: string): string {
     `object-src 'none'`,
     `img-src 'self' data:`,
     // The compiled CSS is a linked same-origin file. `'unsafe-inline'` covers the inline `<style>` elements
-    // and `style` attributes until `buildStyleReportOnlyCsp` replaces it (issue 1575).
+    // and `style` attributes until `buildStyleReportOnlyCsp` replaces it (SEC-9).
     `style-src 'self' 'unsafe-inline'`,
     `script-src 'self' 'nonce-${nonce}'${turnstile}${devScriptSrc()}`,
     `connect-src 'self'${turnstile}`,

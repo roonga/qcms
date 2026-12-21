@@ -1,12 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AuthScreen } from "@/components/auth-screen";
 import { t } from "@/lib/i18n/en";
+import { pageMetadata } from "@/lib/page-title";
 
-export const metadata: Metadata = {
-  title: t("app.pageTitle", { page: t("notFound.title") }),
-};
+export const metadata = pageMetadata(t("notFound.title"));
 
 /** Replaces Next's built-in page, whose un-nonced `<style>` the style policy refuses (SEC-9). */
 export default function NotFound() {

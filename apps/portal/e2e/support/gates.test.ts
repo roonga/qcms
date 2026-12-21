@@ -474,25 +474,26 @@ describe("the style CSP guard (issue 1575)", () => {
     );
   });
 
-  describe("Next's dev tools under next dev (Code Owner ruling, 2026-12-21)", () => {
+  describe("Next's dev tools under next dev", () => {
     it("passes a dev tools style from the bundle, in its shadow tree or in the document", () => {
       for (const target of ["nextjs-portal", "style", "#document"]) {
         expect(styleViolationFault({ ...DEVTOOLS, target }, false)).toBeNull();
       }
     });
 
-    it("passes a sourceless style only in the dev tools' shadow host or a document it has left", () => {
+    it("passes a sourceless style only in the dev tools' shadow host", () => {
       const sourceless = { ...DEVTOOLS, sourceFile: "", lineNumber: 0 };
-      for (const target of ["nextjs-portal", "#document"]) {
-        expect(styleViolationFault({ ...sourceless, target }, false)).toBeNull();
-      }
-      for (const target of ["style", "link", "div", ""]) {
+      expect(styleViolationFault({ ...sourceless, target: "nextjs-portal" }, false)).toBeNull();
+      for (const target of ["#document", "style", "link", "div", ""]) {
         expect(styleViolationFault({ ...sourceless, target }, false)).not.toBeNull();
       }
     });
 
     it("fails every one of them from a production build", () => {
-      for (const violation of [DEVTOOLS, { ...DEVTOOLS, sourceFile: "", target: "#document" }]) {
+      for (const violation of [
+        DEVTOOLS,
+        { ...DEVTOOLS, sourceFile: "", target: "nextjs-portal" },
+      ]) {
         expect(isNextDevtoolsStyle(violation, true)).toBe(false);
         expect(styleViolationFault(violation, true)).not.toBeNull();
       }
