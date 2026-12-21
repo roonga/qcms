@@ -6,6 +6,7 @@ import {
 } from "@roonga/qcms-core";
 import type { DateBound, LocaleCode, LocalizedText, QuestionDefinition } from "@roonga/qcms-core";
 
+import type { CompiledComparison } from "./comparisons.js";
 import type { A2UINode } from "./types.js";
 
 /**
@@ -86,6 +87,7 @@ function authorMessages(
 function baseControlProps(
   question: QuestionDefinition,
   resolve: TextResolver,
+  comparisons: readonly CompiledComparison[] | undefined,
 ): Record<string, unknown> {
   return {
     label: resolve(question.label),
@@ -93,6 +95,7 @@ function baseControlProps(
     name: question.questionId,
     isRequired: question.required ? true : undefined,
     messages: authorMessages(question, resolve),
+    comparisons: comparisons === undefined || comparisons.length === 0 ? undefined : comparisons,
   };
 }
 
@@ -138,13 +141,18 @@ function checkboxChild(value: string, label: string): A2UINode {
   return { type: "Checkbox", props: { value, label } };
 }
 
-/** Compile one pinned question to its A2UI control node. */
+/**
+ * Compile one pinned question to its A2UI control node. `comparisons` is the
+ * compiled list this question's control carries, absent for all but the later
+ * side of a comparison (ADR-47), so a form with none compiles as it always did.
+ */
 export function questionToNode(
   question: QuestionDefinition,
   resolve: TextResolver,
   locale: LocaleCode,
+  comparisons?: readonly CompiledComparison[],
 ): A2UINode {
-  const base = baseControlProps(question, resolve);
+  const base = baseControlProps(question, resolve, comparisons);
   switch (question.type) {
     case "shortText":
       return {

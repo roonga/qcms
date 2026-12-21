@@ -1,3 +1,4 @@
+import type { ComparisonFailure } from "@roonga/qcms-ui/step-errors";
 import { INSTANCE_NAME_SEPARATOR } from "@roonga/qcms-ui/repeat-node";
 
 import type { ApiRailStep } from "./server/api";
@@ -21,6 +22,12 @@ export interface SubmitRefusal {
   readonly invalid: readonly RefusedField[];
   /** Fields the sweep reported as unanswered. */
   readonly missing: readonly string[];
+  /**
+   * Comparisons the sweep refused (ADR-47). Named by id rather than by field: the
+   * control carrying the check is the one the compiled step document names, so the
+   * message is resolved by the re-render that holds it.
+   */
+  readonly comparisons: readonly ComparisonFailure[];
   /** The step holding the first routable refusal, or `undefined`. */
   readonly stepId?: string;
   /**
@@ -39,6 +46,7 @@ const NOTHING: SubmitRefusal = Object.freeze({
   refused: false,
   invalid: Object.freeze([]),
   missing: Object.freeze([]),
+  comparisons: Object.freeze([]),
   countRefused: false,
 });
 
@@ -61,6 +69,16 @@ function firstNested(entry: Record<string, unknown>): {
   return {
     ...(typeof constraint === "string" && constraint !== "" ? { constraint } : {}),
     ...(typeof message === "string" && message !== "" ? { message } : {}),
+  };
+}
+
+/** A comparison refusal as the API sent it, or `undefined` when it names no id. */
+function comparisonOf(entry: Record<string, unknown>): ComparisonFailure | undefined {
+  const { comparisonId, instanceId } = entry;
+  if (typeof comparisonId !== "string" || comparisonId === "") return undefined;
+  return {
+    comparisonId,
+    ...(typeof instanceId === "string" && instanceId !== "" ? { instanceId } : {}),
   };
 }
 
@@ -87,39 +105,53 @@ function placeOf(
   return { stepId: entry.stepId, ...(usable ? { viewOffset: offset } : {}) };
 }
 
+/** The entries of one code, each paired with the field key it names. */
+function fieldsOf(
+  entries: readonly Record<string, unknown>[],
+  code: string,
+): readonly { readonly field: string; readonly entry: Record<string, unknown> }[] {
+  return entries
+    .filter((entry) => entry.code === code)
+    .map((entry) => ({ field: fieldKeyOf(entry), entry }))
+    .filter((named): named is { field: string; entry: Record<string, unknown> } => {
+      return named.field !== undefined;
+    });
+}
+
+function groupIdOf(entry: Record<string, unknown>): string | undefined {
+  const { groupId } = entry;
+  return typeof groupId === "string" && groupId !== "" ? groupId : undefined;
+}
+
+/**
+ * A list per code rather than one pass with a branch each: a code this build does not
+ * know - UNKNOWN_QUESTION, FLOW_EVALUATION_FAILED, one a later API adds - is then
+ * refused with nothing to show by falling into no list at all.
+ */
 export function readSubmitRefusal(details: unknown): SubmitRefusal {
   const entries = entriesOf(details);
   if (entries.length === 0) return NOTHING;
 
-  const invalid: RefusedField[] = [];
-  const missing: string[] = [];
-  let place: { stepId: string; viewOffset?: number } | undefined;
-  let countRefused = false;
-  let countGroupId: string | undefined;
-
-  for (const entry of entries) {
-    // The first routable refusal wins, which is the earliest in document order,
-    // because that is the order the sweep reports in.
-    place ??= placeOf(entry);
-    const field = fieldKeyOf(entry);
-    if (entry.code === "REPEAT_COUNT_OUT_OF_RANGE") {
-      countRefused = true;
-      if (typeof entry.groupId === "string" && entry.groupId !== "") countGroupId ??= entry.groupId;
-    } else if (field !== undefined && entry.code === "INVALID_ANSWER") {
-      invalid.push({ field, ...firstNested(entry) });
-    } else if (field !== undefined && entry.code === "MISSING_REQUIRED") {
-      missing.push(field);
-    }
-    // Anything else - UNKNOWN_QUESTION, FLOW_EVALUATION_FAILED, a code a later API
-    // adds - is refused with nothing this build knows how to show.
-  }
+  // The first entry naming a place wins. The sweep reports its per-question pass
+  // before its comparison pass, so a missing answer outranks a failed comparison
+  // wherever each sits.
+  const place = entries.map(placeOf).find((at) => at !== undefined);
+  const counts = entries.filter((entry) => entry.code === "REPEAT_COUNT_OUT_OF_RANGE");
+  const countGroupId = counts.map(groupIdOf).find((groupId) => groupId !== undefined);
 
   return {
     refused: true,
-    invalid,
-    missing,
+    invalid: fieldsOf(entries, "INVALID_ANSWER").map((named) => ({
+      field: named.field,
+      ...firstNested(named.entry),
+    })),
+    missing: fieldsOf(entries, "MISSING_REQUIRED").map((named) => named.field),
+    comparisons: entries
+      .filter((entry) => entry.code === "COMPARISON_FAILED")
+      .map(comparisonOf)
+      .filter((failure): failure is ComparisonFailure => failure !== undefined),
     ...place,
-    countRefused,
+    countRefused: counts.length > 0,
     ...(countGroupId === undefined ? {} : { countGroupId }),
   };
 }

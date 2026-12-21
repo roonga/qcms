@@ -111,6 +111,27 @@ Cancelled, Expired. Above the card the assistant also lists the steps it took to
 are its own work rather than the card's: those read In progress, Done, Failed, Tried again or
 Did not finish.
 
+## Check
+
+A comparison between **two answers**: the end date on or after the start date, the confirmed email
+address the same as the first one. You name the two [questions](#question) and one of _the same as_,
+_less than_, _no more than_, _more than_ or _no less than_, and you may write the message the
+respondent reads.
+
+A check is tested when the respondent submits, and nowhere else: until then neither answer is
+finished. It is skipped rather than failed where either side is unanswered, hidden by a
+[rule](#rule), or already showing its own [validation message](#validation-message) - the
+respondent is told about one thing at a time. The message appears on whichever of the two questions
+comes second in the form, and naming the first one, because that is the answer they have just
+given. Inside a [repeating group](#repeating-group) a check is tested within each [instance](#instance), never
+across two.
+
+A check never hides anything and nothing can read its result: that is a [rule](#rule)'s work. Both
+questions have to be the same type, and a check compares two answers only, never an answer with a
+value you type into the check itself.
+
+See also [Rule](#rule), [Validation message](#validation-message).
+
 ## Condition
 
 The **When** half of a [rule](#rule): a test over earlier answers, such as a question being answered
@@ -489,6 +510,9 @@ its condition is met.
 
 A rule can only show something that comes after every question its condition reads, which is what
 makes a form's path predictable.
+
+A rule decides what a respondent is shown. It never compares two of their answers with each other,
+and nothing it shows depends on a comparison holding: that is a [check](#check).
 
 ## Second approval
 

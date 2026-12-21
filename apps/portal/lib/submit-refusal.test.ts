@@ -109,6 +109,51 @@ describe("readSubmitRefusal", () => {
     expect(refusal.missing).toEqual(["q_a", "q_b"]);
   });
 
+  it("reads a refused comparison, with the instance when it names one", () => {
+    const refusal = readSubmitRefusal(
+      detail([
+        {
+          code: "COMPARISON_FAILED",
+          comparisonId: "cmp_end_after_start",
+          leftQuestionId: "q_end",
+          rightQuestionId: "q_start",
+          stepId: "stp_dates",
+        },
+        {
+          code: "COMPARISON_FAILED",
+          comparisonId: "cmp_within_budget",
+          leftQuestionId: "q_spend",
+          rightQuestionId: "q_budget",
+          instanceId: "ins_t2",
+          stepId: "stp_trips",
+        },
+      ]),
+    );
+    expect(refusal.comparisons).toEqual([
+      { comparisonId: "cmp_end_after_start" },
+      { comparisonId: "cmp_within_budget", instanceId: "ins_t2" },
+    ]);
+    expect(refusal.stepId).toBe("stp_dates");
+    expect(refusal.missing).toEqual([]);
+  });
+
+  it("drops a malformed comparison entry rather than throwing on it", () => {
+    const refusal = readSubmitRefusal(
+      detail([
+        { code: "COMPARISON_FAILED" },
+        { code: "COMPARISON_FAILED", comparisonId: "" },
+        { code: "COMPARISON_FAILED", comparisonId: 7 },
+        { code: "COMPARISON_FAILED", comparisonId: "cmp_ok", instanceId: 7 },
+        { code: "COMPARISON_FAILED", comparisonId: "cmp_kept", instanceId: "ins_one" },
+      ]),
+    );
+    expect(refusal.refused).toBe(true);
+    expect(refusal.comparisons).toEqual([
+      { comparisonId: "cmp_ok" },
+      { comparisonId: "cmp_kept", instanceId: "ins_one" },
+    ]);
+  });
+
   it("stays total over entries that are not the shape it expects", () => {
     const refusal = readSubmitRefusal(
       detail([

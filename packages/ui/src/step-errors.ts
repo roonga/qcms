@@ -1,4 +1,5 @@
 import { authorMessagesOf } from "./author-messages.ts";
+import { comparisonFieldErrors, readingOperator } from "./comparisons.ts";
 import type { AuthorMessages } from "./author-messages.ts";
 import type { A2UIStepDocument } from "./A2UIStepRenderer.tsx";
 import type { A2UIErrors } from "./field-context.tsx";
@@ -8,6 +9,9 @@ import { REPEAT_ROW_NODE_TYPE } from "./repeat/repeat-table-node.ts";
 
 /* The respondent-facing validation messages and error summary, shared by the portal and the admin's
    builder preview so a refusal reads the same in both. Wording is injected: each app owns its catalogue. */
+
+export { comparisonFieldErrors, readingOperator };
+export type { ComparisonFailure, ComparisonOperator, CompiledComparison } from "./comparisons.ts";
 
 interface MutableNode {
   type: string;

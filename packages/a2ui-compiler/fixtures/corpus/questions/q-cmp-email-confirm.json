@@ -1,0 +1,6 @@
+{
+  "type": "shortText",
+  "questionId": "q_cmp_email_confirm",
+  "label": { "en": "Confirm email address" },
+  "constraints": { "maxLength": 200 }
+}

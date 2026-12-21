@@ -7,6 +7,14 @@
 
 Authoring for 128's comparisons. A check belongs to the form, not to a question, so it gets its own list in the form builder rather than a row in the question editor. It is authored as a sentence with the same structured editing the rule editor has, which is what keeps it from becoming free text the kernel then argues with.
 
+## Accepted before this task starts
+
+- `propose_draft` takes `comparisons` before the admin models them, accepted by the Code
+  Owner on 2026-12-21 against SEC-17 section 8d: the act it feeds, applying a draft, has a
+  screen, and publish validates the content. So the assistant can already author a check,
+  and this task must confirm that a builder save keeps a `comparisons` key the admin does
+  not yet model rather than dropping it.
+
 ## Deliverables
 
 - A **Checks** list in the form builder: add, edit, reorder and remove a check on the draft, each read back as a sentence ("End date must be on or after Start date").

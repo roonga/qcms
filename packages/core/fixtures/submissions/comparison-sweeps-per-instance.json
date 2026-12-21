@@ -1,0 +1,73 @@
+{
+  "description": "A comparison between two members of one repeating group (ADR-47): checked once per live instance, within that instance. The values are chosen so that any pairing across two instances would fail as well, so exactly one failure naming the second instance is what proves the check never crosses instances.",
+  "definition": {
+    "formId": "frm_trip_dates",
+    "defaultLocale": "en",
+    "title": { "en": "Trips" },
+    "steps": [
+      {
+        "stepId": "stp_trips",
+        "title": { "en": "Trips" },
+        "items": [
+          {
+            "groupId": "grp_trips",
+            "label": { "en": "Trips" },
+            "instanceLabel": { "en": "Trip {n}" },
+            "items": [
+              { "questionId": "q_trip_start", "version": 1 },
+              { "questionId": "q_trip_end", "version": 1 }
+            ],
+            "count": { "source": "open", "min": 0, "max": 5 },
+            "presentation": "stacked"
+          }
+        ]
+      }
+    ],
+    "rules": [],
+    "comparisons": [
+      {
+        "comparisonId": "cmp_trip_end_after_start",
+        "left": "q_trip_end",
+        "operator": "gte",
+        "right": "q_trip_start",
+        "message": { "en": "Return date must be on or after Departure date" }
+      }
+    ]
+  },
+  "questions": [
+    {
+      "type": "date",
+      "questionId": "q_trip_start",
+      "label": { "en": "Departure date" }
+    },
+    {
+      "type": "date",
+      "questionId": "q_trip_end",
+      "label": { "en": "Return date" }
+    }
+  ],
+  "cases": [
+    {
+      "description": "Per instance: the first trip holds, the second does not, and the one failure names the second instance",
+      "answers": [
+        { "questionId": "ins_trip_one/q_trip_start", "value": "2026-01-01" },
+        { "questionId": "ins_trip_one/q_trip_end", "value": "2026-01-05" },
+        { "questionId": "ins_trip_two/q_trip_start", "value": "2026-02-10" },
+        { "questionId": "ins_trip_two/q_trip_end", "value": "2026-02-01" }
+      ],
+      "rosters": [{ "groupId": "grp_trips", "instances": ["ins_trip_one", "ins_trip_two"] }],
+      "expected": {
+        "ok": false,
+        "errors": [
+          {
+            "code": "COMPARISON_FAILED",
+            "comparisonId": "cmp_trip_end_after_start",
+            "leftQuestionId": "q_trip_end",
+            "rightQuestionId": "q_trip_start",
+            "instanceId": "ins_trip_two"
+          }
+        ]
+      }
+    }
+  ]
+}

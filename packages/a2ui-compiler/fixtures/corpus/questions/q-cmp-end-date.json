@@ -1,0 +1,7 @@
+{
+  "type": "date",
+  "questionId": "q_cmp_end_date",
+  "label": { "en": "End date" },
+  "help": { "en": "The last day the policy runs." },
+  "required": true
+}

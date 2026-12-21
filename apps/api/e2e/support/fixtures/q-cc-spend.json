@@ -1,0 +1,7 @@
+{
+  "type": "number",
+  "questionId": "q_cc_spend",
+  "label": { "en": "Planned spend" },
+  "required": true,
+  "constraints": { "min": 0 }
+}

@@ -1,0 +1,5 @@
+{
+  "type": "date",
+  "questionId": "q_cmp_trip_start",
+  "label": { "en": "Departure date" }
+}

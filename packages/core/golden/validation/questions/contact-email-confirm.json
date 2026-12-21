@@ -1,0 +1,6 @@
+{
+  "type": "shortText",
+  "questionId": "q_contact_email_confirm",
+  "label": { "en": "Confirm email address" },
+  "constraints": { "maxLength": 200 }
+}

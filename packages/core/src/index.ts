@@ -11,6 +11,7 @@ export {
   StepId,
   OptionId,
   RuleId,
+  ComparisonId,
   SessionId,
   LinkId,
   GroupId,
@@ -25,6 +26,7 @@ export {
   parseStepId,
   parseOptionId,
   parseRuleId,
+  parseComparisonId,
   parseSessionId,
   parseLinkId,
   isQuestionId,
@@ -32,6 +34,7 @@ export {
   isStepId,
   isOptionId,
   isRuleId,
+  isComparisonId,
   isSessionId,
   isLinkId,
   parseGroupId,
@@ -134,6 +137,19 @@ export {
   isCondition,
   isVisibilityRule,
 } from "./visibility-rule.js";
+
+export {
+  COMPARISON_OPERATORS,
+  COMPARISON_OPERATOR_TYPES,
+  Comparison,
+  ComparisonOperator,
+  ComparisonScope,
+  comparisonHolds,
+  comparisonScopeName,
+  isComparison,
+  isComparisonOperatorAllowed,
+  laterInOrder,
+} from "./comparison.js";
 
 export {
   type DocumentPosition,

@@ -8,7 +8,9 @@ import {
   type AnswerMap,
   documentOrder,
   type FormDefinition,
+  laterInOrder,
   type FrozenSnapshot,
+  type InstanceId,
   parseSessionId,
   prepareSubmission,
   type QuestionId,
@@ -156,6 +158,12 @@ export function stepOfRefusal(
     case "MISSING_REQUIRED":
     case "INVALID_ANSWER":
       return positions.find((position) => position.questionId === error.questionId)?.stepId;
+    case "COMPARISON_FAILED":
+      return positions.find(
+        (position) =>
+          position.questionId ===
+          laterInOrder(positions, error.leftQuestionId, error.rightQuestionId),
+      )?.stepId;
     case "UNKNOWN_QUESTION":
     case "FLOW_EVALUATION_FAILED":
     case "TODAY_NOT_SUPPLIED":
@@ -176,10 +184,10 @@ export function viewOffsetOfRefusal(
   rosters: RosterMap,
   error: SubmissionError,
 ): number | undefined {
-  if (error.code !== "MISSING_REQUIRED" && error.code !== "INVALID_ANSWER") return undefined;
-  const { instanceId } = error;
-  if (instanceId === undefined) return undefined;
-  const groupId = questionGroups(definition.steps).get(error.questionId);
+  const refused = refusedFieldOf(definition, error);
+  if (refused === undefined || refused.instanceId === undefined) return undefined;
+  const { instanceId } = refused;
+  const groupId = questionGroups(definition.steps).get(refused.questionId);
   if (groupId === undefined) return undefined;
   // Exactly one group paginates a step, the first `perInstanceStep` item in it, so an
   // instance of any other group sits on a view no offset from this roster can name.
@@ -193,6 +201,27 @@ export function viewOffsetOfRefusal(
   if (paginating.groupId !== groupId) return undefined;
   const index = rosters.get(groupId)?.indexOf(instanceId) ?? -1;
   return index < 0 ? undefined : index;
+}
+
+/** The field a refusal is shown against, for the three codes that have one. */
+function refusedFieldOf(
+  definition: FormDefinition,
+  error: SubmissionError,
+): { questionId: QuestionId; instanceId?: InstanceId } | undefined {
+  if (error.code === "MISSING_REQUIRED" || error.code === "INVALID_ANSWER") {
+    return { questionId: error.questionId, ...wholeInstance(error.instanceId) };
+  }
+  if (error.code !== "COMPARISON_FAILED") return undefined;
+  const questionId = laterInOrder(
+    documentOrder(definition),
+    error.leftQuestionId,
+    error.rightQuestionId,
+  );
+  return questionId === undefined ? undefined : { questionId, ...wholeInstance(error.instanceId) };
+}
+
+function wholeInstance(instanceId: InstanceId | undefined): { instanceId?: InstanceId } {
+  return instanceId === undefined ? {} : { instanceId };
 }
 
 /** The 422 detail carries question ids, step ids and view offsets, never answer content. */

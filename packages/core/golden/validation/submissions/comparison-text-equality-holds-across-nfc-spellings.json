@@ -1,0 +1,15 @@
+{
+  "description": "The same name typed decomposed and precomposed is one canonical answer, so the comparison holds and both sides lock in NFC",
+  "form": "golden/validation/forms/comparisons-text.json",
+  "answers": [
+    { "questionId": "q_contact_email", "value": "renée@qcms.test" },
+    { "questionId": "q_contact_email_confirm", "value": "renée@qcms.test" }
+  ],
+  "expected": {
+    "ok": true,
+    "answers": [
+      { "questionId": "q_contact_email", "value": "renée@qcms.test" },
+      { "questionId": "q_contact_email_confirm", "value": "renée@qcms.test" }
+    ]
+  }
+}

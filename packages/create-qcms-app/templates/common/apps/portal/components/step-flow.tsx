@@ -1,7 +1,13 @@
 "use client";
 
 import { A2UIStepRenderer, expandRepeatGroups } from "@roonga/qcms-ui";
-import type { A2UIAnswerValue, A2UIErrors, A2UIStepDocument, A2UIValues } from "@roonga/qcms-ui";
+import type {
+  A2UIAnswerValue,
+  A2UIErrors,
+  A2UIStepDocument,
+  A2UIValues,
+  ComparisonFailure,
+} from "@roonga/qcms-ui";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, RefObject } from "react";
 
@@ -37,6 +43,7 @@ import {
   type RejectedAnswers,
 } from "@/lib/answer-record";
 import {
+  comparisonFieldErrors,
   missingOnStep,
   refusalsOnStep,
   requiredFieldErrors,
@@ -411,6 +418,8 @@ export function StepFlow({
    * which fields it refused rather than leaving them to be re-derived.
    */
   const [submitMissing, setSubmitMissing] = useState<readonly string[]>([]);
+  /** The comparisons the last sweep refused (ADR-47), by id until a render resolves them. */
+  const [submitComparisons, setSubmitComparisons] = useState<readonly ComparisonFailure[]>([]);
   const prevReadyRef = useRef<boolean>(initial.flowState.readyToSubmit);
   const prevTotalRef = useRef<number>(initial.progress.totalVisibleSteps);
   const titleBrand = useAppearance()?.titleBrand;
@@ -453,8 +462,12 @@ export function StepFlow({
       );
       updateCountRefused((previous) => countRefusalAfterSuccess(previous, success));
       // An answer makes the sweep's set stale wholesale: whatever is still missing is in
-      // the fresh flow state that answer came back with.
-      if (success.kind === "answer") setSubmitMissing([]);
+      // the fresh flow state that answer came back with. A comparison reads two answers,
+      // so either side moving retires it, which is the same moment.
+      if (success.kind === "answer") {
+        setSubmitMissing([]);
+        setSubmitComparisons([]);
+      }
     },
     [updateCountRefused, updateFailure],
   );
@@ -789,6 +802,7 @@ export function StepFlow({
         updateCountRefused(() => refusal.countRefused);
         setCountGroupId(refusal.countGroupId);
         setSubmitMissing(refusal.missing);
+        setSubmitComparisons(refusal.comparisons);
         forgetMissing(refusal.missing);
         showRefusedFields(refusal);
         requestSummary();
@@ -1062,7 +1076,10 @@ export function StepFlow({
   const pendingAttr = intentPending ? true : undefined;
 
   const stepVisibleQuestions = snapshot.flowState.visibleQuestions;
-  const stepRefusals = refusalsOnStep(errors, stepVisibleQuestions);
+  // Resolved here rather than where the refusal arrived: the message rides on the
+  // expanded document, which names a group's instances apart (ADR-47).
+  const comparisonErrors = comparisonFieldErrors(expandedStep, submitComparisons);
+  const stepRefusals = refusalsOnStep({ ...errors, ...comparisonErrors }, stepVisibleQuestions);
   // `missingOnStep` narrows to the rendered view, so a field the sweep named on another
   // step or another instance drops out here rather than being reported where it is not.
   const missingReported = [...new Set([...snapshot.flowState.missingRequired, ...submitMissing])];
@@ -1073,10 +1090,11 @@ export function StepFlow({
     ? stepSummaryEntries(expandedStep, stepRefusals, missingShown, stepVisibleQuestions)
     : [];
   // The field carries the summary's message too, as on the no-JS path (WCAG 3.3.1).
-  const fieldErrors: A2UIErrors =
-    missingShown.length === 0
-      ? errors
-      : { ...errors, ...requiredFieldErrors(expandedStep, missingShown) };
+  const fieldErrors: A2UIErrors = {
+    ...errors,
+    ...comparisonErrors,
+    ...(missingShown.length === 0 ? {} : requiredFieldErrors(expandedStep, missingShown)),
+  };
   const summaryCountRef = useRef(0);
   summaryCountRef.current = summaryEntries.length;
 

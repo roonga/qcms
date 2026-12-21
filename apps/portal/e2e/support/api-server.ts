@@ -14,6 +14,7 @@ import {
   seedAuthorMessagesForm,
   seedRelativeDateForm,
   seedConsentForm,
+  seedComparisonsForm,
   seedExclusiveOptionForm,
   seedInsuranceForm,
   seedKitchenSinkForm,
@@ -124,6 +125,8 @@ export interface PortalFixtures {
   readonly relativeDateSlug: string;
   readonly consentSlug: string;
   readonly exclusiveOptionSlug: string;
+  /** Two comparisons over three steps, one authored message and one portal default. */
+  readonly comparisonsSlug: string;
   readonly repeatFleetSlug: string;
   readonly repeatTourSlug: string;
   readonly twoStepRepeatSlug: string;
@@ -269,6 +272,7 @@ export async function startApiServer(): Promise<void> {
   const { slug: relativeDateSlug } = await seedRelativeDateForm(testDb.db);
   const { slug: consentSlug } = await seedConsentForm(testDb.db);
   const { slug: exclusiveOptionSlug } = await seedExclusiveOptionForm(testDb.db);
+  const { slug: comparisonsSlug } = await seedComparisonsForm(testDb.db);
   const { slug: repeatFleetSlug } = await seedRepeatFleetForm(testDb.db);
   const { slug: repeatTourSlug } = await seedRepeatTourForm(testDb.db);
   const { slug: twoStepRepeatSlug } = await seedTwoStepRepeatForm(testDb.db);
@@ -379,6 +383,7 @@ export async function startApiServer(): Promise<void> {
     relativeDateSlug,
     consentSlug,
     exclusiveOptionSlug,
+    comparisonsSlug,
     repeatFleetSlug,
     repeatTourSlug,
     twoStepRepeatSlug,

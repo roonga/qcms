@@ -50,6 +50,17 @@ export {
 } from "./date-bounds.ts";
 export type { DateBounds, RelativeDateBound } from "./date-bounds.ts";
 
+export {
+  COMPARISONS_PROP,
+  COMPARISON_OPERATORS,
+  ComparisonsSchema,
+  CompiledComparisonSchema,
+  comparisonFieldErrors,
+  comparisonsOf,
+  readingOperator,
+} from "./comparisons.ts";
+export type { ComparisonFailure, ComparisonOperator, CompiledComparison } from "./comparisons.ts";
+
 export { qcmsPropOf, withQcmsProps } from "./qcms-props.ts";
 export type { QcmsPropSchemas } from "./qcms-props.ts";
 

@@ -1,4 +1,5 @@
 import {
+  ComparisonId,
   documentOrder,
   GroupId,
   InstanceId,
@@ -97,6 +98,58 @@ const missing = (questionId: string, instanceId?: string): SubmissionError => ({
   ...(instanceId === undefined ? {} : { instanceId: instance(instanceId) }),
 });
 
+/** Two steps, each holding a pair, so a later side can sit on either of them. */
+function definitionWithPairs(): FormDefinition {
+  const parsed = parseFormDefinition({
+    formId: "frm_pairs",
+    defaultLocale: "en",
+    title: { en: "Pairs" },
+    steps: [
+      {
+        stepId: "stp_dates",
+        title: { en: "Dates" },
+        items: [
+          { questionId: "q_start", version: 1 },
+          { questionId: "q_end", version: 1 },
+        ],
+      },
+      {
+        stepId: "stp_trips",
+        title: { en: "Trips" },
+        items: [
+          {
+            groupId: "grp_trips",
+            label: { en: "Trips" },
+            instanceLabel: { en: "Trip {n}" },
+            presentation: "perInstanceStep",
+            count: { source: "open", min: 1, max: 3 },
+            items: [
+              { questionId: "q_from", version: 1 },
+              { questionId: "q_to", version: 1 },
+            ],
+          },
+        ],
+      },
+    ],
+    rules: [],
+  });
+  if (!parsed.ok) throw new Error(`fixture did not parse: ${JSON.stringify(parsed.error)}`);
+  return parsed.value;
+}
+
+const comparisonFailed = (left: string, right: string, instanceId?: string): SubmissionError => ({
+  code: "COMPARISON_FAILED",
+  message: "does not hold",
+  comparisonId: ComparisonId.parse("cmp_pair"),
+  leftQuestionId: q(left),
+  rightQuestionId: q(right),
+  ...(instanceId === undefined ? {} : { instanceId: instance(instanceId) }),
+});
+
+const TRIP_ROSTER: RosterMap = new Map([
+  [group("grp_trips"), [instance("ins_t1"), instance("ins_t2"), instance("ins_t3")]],
+]);
+
 describe("stepOfRefusal", () => {
   const definition = definitionWith("perInstanceStep");
   const positions = documentOrder(definition);
@@ -141,6 +194,22 @@ describe("stepOfRefusal", () => {
         count: 0,
       }),
     ).toBeUndefined();
+  });
+
+  it("names the later side's step for a comparison, whichever side that is", () => {
+    const pairs = definitionWithPairs();
+    const order = documentOrder(pairs);
+    // `q_to` is later than `q_start` either way round, so a reading that took the
+    // left side would send a respondent to the dates step in the second case.
+    expect(stepOfRefusal(order, comparisonFailed("q_to", "q_start"))).toBe("stp_trips");
+    expect(stepOfRefusal(order, comparisonFailed("q_start", "q_to"))).toBe("stp_trips");
+    expect(stepOfRefusal(order, comparisonFailed("q_start", "q_end"))).toBe("stp_dates");
+    expect(stepOfRefusal(order, comparisonFailed("q_end", "q_start"))).toBe("stp_dates");
+  });
+
+  it("names nothing for a comparison reading a question the form does not pin", () => {
+    const order = documentOrder(definitionWithPairs());
+    expect(stepOfRefusal(order, comparisonFailed("q_start", "q_gone"))).toBeUndefined();
   });
 
   it("names nothing for the two codes that name nothing routable", () => {
@@ -190,6 +259,26 @@ describe("viewOffsetOfRefusal", () => {
     // from `grp_second`'s roster would have named `grp_first`'s third instance.
     expect(
       viewOffsetOfRefusal(definition, TWO_ROSTER, missing("q_second", "ins_s3")),
+    ).toBeUndefined();
+  });
+
+  it("gives the instance's position for a comparison inside a paginated group", () => {
+    const pairs = definitionWithPairs();
+    expect(
+      viewOffsetOfRefusal(pairs, TRIP_ROSTER, comparisonFailed("q_from", "q_to", "ins_t2")),
+    ).toBe(1);
+    expect(
+      viewOffsetOfRefusal(pairs, TRIP_ROSTER, comparisonFailed("q_to", "q_from", "ins_t3")),
+    ).toBe(2);
+  });
+
+  it("gives nothing for a comparison outside every group, instance or not", () => {
+    const pairs = definitionWithPairs();
+    expect(
+      viewOffsetOfRefusal(pairs, TRIP_ROSTER, comparisonFailed("q_start", "q_end")),
+    ).toBeUndefined();
+    expect(
+      viewOffsetOfRefusal(pairs, TRIP_ROSTER, comparisonFailed("q_start", "q_end", "ins_t2")),
     ).toBeUndefined();
   });
 

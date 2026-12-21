@@ -7,6 +7,7 @@ import {
   type RepeatGroup,
 } from "@roonga/qcms-core";
 
+import type { CompiledComparisons } from "./comparisons.js";
 import { questionToNode, type TextResolver } from "./mapping.js";
 import type { A2UINode } from "./types.js";
 
@@ -69,6 +70,7 @@ export function repeatGroupNode(
   resolveQuestion: (ref: QuestionRef) => QuestionDefinition,
   resolveText: TextResolver,
   locale: LocaleCode,
+  comparisons?: CompiledComparisons,
 ): A2UINode {
   const instanceLabel = resolveText(group.instanceLabel);
   const bounds = countBounds(group.count);
@@ -89,6 +91,9 @@ export function repeatGroupNode(
   return {
     type: REPEAT_GROUP_NODE_TYPE,
     props,
-    children: group.items.map((item) => questionToNode(resolveQuestion(item), resolveText, locale)),
+    children: group.items.map((item) => {
+      const member = resolveQuestion(item);
+      return questionToNode(member, resolveText, locale, comparisons?.get(member.questionId));
+    }),
   };
 }

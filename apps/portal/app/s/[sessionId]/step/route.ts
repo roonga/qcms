@@ -279,6 +279,7 @@ async function backToRefusedStep(
     errors,
     constraints,
     missingRequired: refusal.missing,
+    comparisons: refusal.comparisons,
     ...(refusal.countRefused ? { notice: "step.countOutOfRange" } : {}),
     ...(refusal.countRefused && refusal.countGroupId !== undefined
       ? { noticeGroup: refusal.countGroupId }

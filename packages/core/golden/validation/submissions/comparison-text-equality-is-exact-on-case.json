@@ -1,0 +1,19 @@
+{
+  "description": "Text equality is exact on the canonical NFC string, so a difference of case is a difference and the confirm box does not match",
+  "form": "golden/validation/forms/comparisons-text.json",
+  "answers": [
+    { "questionId": "q_contact_email", "value": "renee@qcms.test" },
+    { "questionId": "q_contact_email_confirm", "value": "Renee@qcms.test" }
+  ],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "COMPARISON_FAILED",
+        "comparisonId": "cmp_contact_email_confirmed",
+        "leftQuestionId": "q_contact_email_confirm",
+        "rightQuestionId": "q_contact_email"
+      }
+    ]
+  }
+}

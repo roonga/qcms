@@ -1,0 +1,5 @@
+{
+  "type": "boolean",
+  "questionId": "q_cover_extends",
+  "label": { "en": "Does the cover run past the start date?" }
+}

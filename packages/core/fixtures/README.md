@@ -91,6 +91,18 @@ they need a question repository to resolve against and belong to task 008's
 
 ## Submissions (`submissions/`, task 009)
 
-| File                    | What it pins                                                                                                                                                                                                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `insurance-golden.json` | The `contentHash` of the DOMAIN_SCHEMA §6 complete insurance submission (`q_at_fault_accident=true, q_accident_count=2`). Guards the canonical-JSON hashing contract across machines and Node versions - a mismatch is canonicalization drift, never re-record casually. |
+| File                                  | What it pins                                                                                                                                                                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `insurance-golden.json`               | The `contentHash` of the DOMAIN_SCHEMA §6 complete insurance submission (`q_at_fault_accident=true, q_accident_count=2`). Guards the canonical-JSON hashing contract across machines and Node versions - a mismatch is canonicalization drift, never re-record casually. |
+| `comparison-sweeps.json`              | The comparison half of the I9 sweep outside every repeating group (task 128, ADR-47): a pass, a failure, and the three skips - one side hidden, one unanswered, one individually invalid.                                                                                |
+| `comparison-sweeps-per-instance.json` | The same check between two members of one repeating group: once per live instance, within that instance, with values chosen so that a pairing across instances would fail too.                                                                                           |
+
+**The two comparison files are self-contained**, carrying their own `definition`
+and `questions` beside a `cases` array rather than a `form` path into
+`forms/valid/`. A comparison reads **two questions of one type**, and
+`questions/valid/` holds exactly one question per type by contract (asserted in
+`question-definition.test.ts`), so no form built from the canonical set can carry
+one. Forking that set to make it possible would be a breaking change to every
+consumer above, which this directory's first rule forbids. The runner is
+`packages/core/src/comparison.test.ts`, and `packages/core/golden/validation/submissions/`
+pins the same sweeps as frozen, append-only scenarios.

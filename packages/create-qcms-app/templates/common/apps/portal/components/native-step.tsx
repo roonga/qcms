@@ -6,7 +6,12 @@ import { useAppLocale } from "@/components/locale-context";
 import { stepHref } from "@/components/portal-shell";
 import { rosterOperation } from "@/app/s/[sessionId]/roster-action";
 import { groupLabel, viewNarrowing, NO_ROSTER_ACTION, SESSION_FIELD } from "@/lib/repeat";
-import { missingOnStep, requiredFieldErrors, stepSummaryEntries } from "@/lib/error-summary";
+import {
+  comparisonFieldErrors,
+  missingOnStep,
+  requiredFieldErrors,
+  stepSummaryEntries,
+} from "@/lib/error-summary";
 import { t } from "@/lib/i18n/en";
 import { withoutLegacyFormTitle } from "@/lib/legacy-form-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
@@ -123,10 +128,14 @@ export function NativeStep({
       ? null
       : { stepId: stepDocument.stepId, root: expanded };
 
-  // The expanded document, so an authored required message on a question inside a group
-  // is found: `missing` names those fields by their qualified name, which only the
-  // expanded tree carries.
-  const errors: A2UIErrors = { ...refused, ...requiredFieldErrors(expandedDocument, missing) };
+  // The expanded document throughout: `missing` and a refused comparison both name
+  // their fields by the qualified name only the expanded tree carries.
+  const comparisons = comparisonFieldErrors(expandedDocument, context?.comparisons ?? []);
+  const errors: A2UIErrors = {
+    ...refused,
+    ...comparisons,
+    ...requiredFieldErrors(expandedDocument, missing),
+  };
   const values: A2UIValues = {
     ...mergeStepValues(initial.values, context?.values),
     ...rosterState.values,
@@ -136,7 +145,7 @@ export function NativeStep({
   // the labels and the rendered ids stay one set of strings.
   const errorEntries = stepSummaryEntries(
     expandedDocument,
-    refused,
+    { ...refused, ...comparisons },
     missing,
     initial.flowState.visibleQuestions,
   );

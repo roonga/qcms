@@ -1,0 +1,19 @@
+{
+  "description": "One side individually invalid: its own bound is reported once and the comparison is skipped, so one wrong answer is not reported twice",
+  "form": "golden/validation/forms/comparisons.json",
+  "answers": [
+    { "questionId": "q_cover_extends", "value": true },
+    { "questionId": "q_cover_start", "value": "2026-01-31" },
+    { "questionId": "q_cover_end", "value": "2027-06-01" }
+  ],
+  "expected": {
+    "ok": false,
+    "errors": [
+      {
+        "code": "INVALID_ANSWER",
+        "questionId": "q_cover_end",
+        "codes": ["VALUE_ABOVE_MAX"]
+      }
+    ]
+  }
+}

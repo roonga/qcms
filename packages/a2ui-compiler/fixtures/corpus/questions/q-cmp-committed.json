@@ -1,0 +1,6 @@
+{
+  "type": "number",
+  "questionId": "q_cmp_committed",
+  "label": { "en": "Committed spend" },
+  "constraints": { "min": 0 }
+}

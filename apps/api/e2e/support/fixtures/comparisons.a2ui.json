@@ -1,0 +1,172 @@
+{
+  "documents": [
+    {
+      "stepId": "stp_cc_start",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "When cover starts"
+              },
+              {
+                "type": "DatePicker",
+                "props": {
+                  "label": "Start date",
+                  "name": "q_cc_start",
+                  "isRequired": true,
+                  "granularity": "day"
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stepId": "stp_cc_end",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "When cover ends"
+              },
+              {
+                "type": "DatePicker",
+                "props": {
+                  "label": "End date",
+                  "name": "q_cc_end",
+                  "isRequired": true,
+                  "comparisons": [
+                    {
+                      "comparisonId": "cmp_cc_end_after_start",
+                      "role": "left",
+                      "operator": "gte",
+                      "otherLabel": "Start date",
+                      "message": "The end date must be on or after the start date."
+                    }
+                  ],
+                  "granularity": "day"
+                }
+              },
+              {
+                "type": "NumberField",
+                "props": {
+                  "label": "Budget",
+                  "name": "q_cc_budget",
+                  "isRequired": true,
+                  "minValue": 0
+                }
+              },
+              {
+                "type": "NumberField",
+                "props": {
+                  "label": "Planned spend",
+                  "name": "q_cc_spend",
+                  "isRequired": true,
+                  "comparisons": [
+                    {
+                      "comparisonId": "cmp_cc_spend_within_budget",
+                      "role": "left",
+                      "operator": "lte",
+                      "otherLabel": "Budget"
+                    }
+                  ],
+                  "minValue": 0
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stepId": "stp_cc_notes",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Anything else"
+              },
+              {
+                "type": "TextField",
+                "props": {
+                  "label": "Anything else about your cover?",
+                  "name": "q_cc_notes",
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "compilerVersion": "0.5.0",
+  "a2uiSpecVersion": "1.0.0-preview.7"
+}

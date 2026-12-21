@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { AnswerValue, DateAnswerValue, isBlankAnswerValue } from "./answer-value.js";
+import { comparisonHolds } from "./comparison.js";
 import { isRelativeDateBound } from "./date-bound.js";
 import { err, ok, type Result } from "./errors.js";
 import {
@@ -10,11 +11,19 @@ import {
   type AnswerMap,
   type RosterMap,
 } from "./evaluate-rules.js";
-import { answerKey, answerKeyParts, GroupId, InstanceId, QuestionId } from "./ids.js";
+import {
+  answerKey,
+  answerKeyParts,
+  ComparisonId,
+  GroupId,
+  InstanceId,
+  QuestionId,
+  type AnswerKey,
+} from "./ids.js";
 import type { FrozenSnapshot } from "./publish-error.js";
 import type { QuestionDefinition } from "./question-definition.js";
 import { documentOrder } from "./rule-graph.js";
-import { countBounds, repeatGroups } from "./step.js";
+import { countBounds, questionGroups, repeatGroups } from "./step.js";
 import {
   suppliedToday,
   validateAnswer,
@@ -38,6 +47,9 @@ export const SubmissionErrorCode = z.enum([
   // The snapshot holds a relative date bound and the caller passed no day, so
   // the sweep cannot judge it (ADR-45). Names no question and is not routable.
   "TODAY_NOT_SUPPLIED",
+  // Two answers the form requires to agree do not (ADR-47). Names a pair of
+  // questions rather than one, so it carries both ids.
+  "COMPARISON_FAILED",
 ]);
 export type SubmissionErrorCode = z.infer<typeof SubmissionErrorCode>;
 
@@ -79,6 +91,16 @@ export const SubmissionError = z.discriminatedUnion("code", [
   // the sweep stays total.
   z.object({ code: z.literal("FLOW_EVALUATION_FAILED"), message, cause: EvalError }),
   z.object({ code: z.literal("TODAY_NOT_SUPPLIED"), message }),
+  // One entry per live instance inside a group: the check is per instance and
+  // never across instances.
+  z.object({
+    code: z.literal("COMPARISON_FAILED"),
+    message,
+    comparisonId: ComparisonId,
+    leftQuestionId: QuestionId,
+    rightQuestionId: QuestionId,
+    instanceId: InstanceId.optional(),
+  }),
 ]);
 export type SubmissionError = z.infer<typeof SubmissionError>;
 
@@ -196,6 +218,9 @@ export async function prepareSubmission(
 
   const errors: SubmissionError[] = [];
   const locked: LockedAnswer[] = [];
+  // The cells a comparison may read: visible, answered and individually valid,
+  // which is exactly what the per-question pass locks (ADR-47).
+  const accepted = new Map<AnswerKey, AnswerValue>();
   for (const { questionId, instanceId } of flowState.visible) {
     const definition = definitions.get(questionId);
     /* v8 ignore next 3 -- evaluateRules already failed UNRESOLVED_QUESTION_PIN
@@ -227,6 +252,7 @@ export async function prepareSubmission(
         ...(instanceId === undefined ? {} : { instanceId }),
         value: validated.value,
       });
+      accepted.set(answerKey(questionId, instanceId), validated.value);
     } else {
       errors.push({
         code: "INVALID_ANSWER",
@@ -237,6 +263,7 @@ export async function prepareSubmission(
       });
     }
   }
+  errors.push(...checkComparisons(snapshot, rosters, accepted));
   errors.push(...checkRepeatCounts(snapshot, rosters));
   errors.push(...unknown.map((parts) => unknownQuestionError(parts.questionId, parts.instanceId)));
 
@@ -265,6 +292,49 @@ function holdsRelativeDateBound(snapshot: FrozenSnapshot): boolean {
       (max !== undefined && isRelativeDateBound(max))
     );
   });
+}
+
+/**
+ * The comparison pass (ADR-47), after the per-question one: checked only where both
+ * sides were accepted above, and inside a group once per live instance, within that
+ * instance. Publish fixes both sides in one scope, so the left side names it.
+ */
+function checkComparisons(
+  snapshot: FrozenSnapshot,
+  rosters: RosterMap | undefined,
+  accepted: ReadonlyMap<AnswerKey, AnswerValue>,
+): SubmissionError[] {
+  const { comparisons } = snapshot.definition;
+  if (comparisons === undefined) return [];
+  const groups = questionGroups(snapshot.definition.steps);
+  const errors: SubmissionError[] = [];
+  for (const { comparisonId, left, right, operator } of comparisons) {
+    const groupId = groups.get(left);
+    const instances: readonly (InstanceId | undefined)[] =
+      groupId === undefined ? [undefined] : (rosters?.get(groupId) ?? []);
+    for (const instanceId of instances) {
+      const leftValue = accepted.get(answerKey(left, instanceId));
+      const rightValue = accepted.get(answerKey(right, instanceId));
+      if (leftValue === undefined || rightValue === undefined) continue;
+      const held = comparisonHolds(operator, leftValue, rightValue);
+      /* v8 ignore next 3 -- publish refuses a type pair `compareValues` cannot
+         order, so an unorderable pair cannot reach a published snapshot */
+      if (!held.ok) {
+        continue;
+      }
+      if (held.value) continue;
+      const named = instanceId === undefined ? "" : ` in instance "${instanceId}"`;
+      errors.push({
+        code: "COMPARISON_FAILED",
+        message: `Comparison "${comparisonId}" between question "${left}" and question "${right}"${named} does not hold`,
+        comparisonId,
+        leftQuestionId: left,
+        rightQuestionId: right,
+        ...(instanceId === undefined ? {} : { instanceId }),
+      });
+    }
+  }
+  return errors;
 }
 
 // The count comes from the roster rather than the answers, an instance with no

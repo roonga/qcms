@@ -1,0 +1,7 @@
+{
+  "type": "date",
+  "questionId": "q_cc_end",
+  "label": { "en": "End date" },
+  "required": true,
+  "constraints": {}
+}

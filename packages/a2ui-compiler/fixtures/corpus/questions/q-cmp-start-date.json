@@ -1,0 +1,6 @@
+{
+  "type": "date",
+  "questionId": "q_cmp_start_date",
+  "label": { "en": "Start date" },
+  "required": true
+}

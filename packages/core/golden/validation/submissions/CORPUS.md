@@ -15,8 +15,11 @@ save. It also carries the append-only rule, the no-supersession rule and the
 
 For a refusal, the `SubmissionError` **codes and the ids each one names**, in the
 order the sweep reports them: the visible pass in document then roster order,
-then the repeat-count refusals, then the unknown-question drift. For an
-`INVALID_ANSWER` entry the nested validation codes travel as `codes`.
+then the comparison pass in list then roster order, then the repeat-count
+refusals, then the unknown-question drift. For an `INVALID_ANSWER` entry the
+nested validation codes travel as `codes`; a `COMPARISON_FAILED` entry names no
+single question, so it travels as `comparisonId`, `leftQuestionId`,
+`rightQuestionId` and, inside a group, `instanceId`.
 
 For an acceptance, the **locked answers** in order, with `instanceId` present only
 inside a repeating group. The `contentHash` is asserted to be a well-formed
@@ -61,6 +64,10 @@ sweep stays total rather than throwing.
   may appear once.
 - `rosters` - **optional, and absent from every scenario whose form has no
   group.** The live roster, already derived, exactly as the API hands it over.
+- `comparisons` on a form are checked only where the per-question pass accepted
+  both sides, so a scenario that pins a skip pins an **acceptance**: the three
+  skip scenarios differ from `comparison-fails-at-the-sweep` only in why one side
+  was not available to compare.
 - `expected` - either `{ "ok": true, "answers": [...] }` or
   `{ "ok": false, "errors": [...] }`.
 
@@ -76,6 +83,10 @@ sweep stays total rather than throwing.
 | Required means required in each live instance                   | `missing-required-names-its-instance`                                               |
 | A locked answer inside a group carries its instance             | `locked-answer-carries-its-instance`                                                |
 | The standalone option, combined and alone, at the second moment | `exclusive-option-combined-at-the-sweep`, `exclusive-option-alone-passes-the-sweep` |
+| A comparison that holds, and one that fails at Submit (ADR-47)  | `comparison-holds-at-the-sweep`, `comparison-fails-at-the-sweep`                    |
+| Skipped when one side is hidden, unanswered or invalid          | `comparison-skipped-when-one-side-is-hidden`, `...-unanswered`, `...-invalid`       |
+| Per live instance inside a group, and never across instances    | `comparison-per-instance-names-its-instance`                                        |
+| Text equality exact on case, and one across NFC spellings       | `comparison-text-equality-is-exact-on-case`, `...-holds-across-nfc-spellings`       |
 
 ## Layout
 

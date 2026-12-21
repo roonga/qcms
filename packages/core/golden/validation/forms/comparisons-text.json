@@ -1,0 +1,24 @@
+{
+  "formId": "frm_contact_email",
+  "defaultLocale": "en",
+  "title": { "en": "Contact details" },
+  "steps": [
+    {
+      "stepId": "stp_contact",
+      "title": { "en": "Contact details" },
+      "items": [
+        { "questionId": "q_contact_email", "version": 1 },
+        { "questionId": "q_contact_email_confirm", "version": 1 }
+      ]
+    }
+  ],
+  "rules": [],
+  "comparisons": [
+    {
+      "comparisonId": "cmp_contact_email_confirmed",
+      "left": "q_contact_email_confirm",
+      "operator": "equals",
+      "right": "q_contact_email"
+    }
+  ]
+}

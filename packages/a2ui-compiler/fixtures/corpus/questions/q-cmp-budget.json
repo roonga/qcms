@@ -1,0 +1,6 @@
+{
+  "type": "number",
+  "questionId": "q_cmp_budget",
+  "label": { "en": "Budget" },
+  "constraints": { "min": 0 }
+}

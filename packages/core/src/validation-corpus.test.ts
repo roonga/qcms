@@ -17,6 +17,7 @@ import { z } from "zod";
 import {
   AnswerValue,
   compileDraft,
+  ComparisonId,
   DateAnswerValue,
   GroupId,
   InstanceAnswerKey,
@@ -75,6 +76,14 @@ const ExpectedSubmissionError = z.strictObject({
   instanceId: InstanceId.optional(),
   groupId: GroupId.optional(),
   count: z.number().int().min(0).optional(),
+  /**
+   * The pair a COMPARISON_FAILED entry names (ADR-47). It carries no single
+   * `questionId`, so without these three a wrong expectation would compare equal
+   * on the code alone.
+   */
+  comparisonId: ComparisonId.optional(),
+  leftQuestionId: QuestionId.optional(),
+  rightQuestionId: QuestionId.optional(),
   /** The validation codes an INVALID_ANSWER entry carries, in order. */
   codes: z.array(ValidationErrorCode).optional(),
 });
@@ -263,6 +272,9 @@ async function checkSubmissionScenario(
         : {}),
       ...("groupId" in error ? { groupId: error.groupId } : {}),
       ...("count" in error ? { count: error.count } : {}),
+      ...("comparisonId" in error ? { comparisonId: error.comparisonId } : {}),
+      ...("leftQuestionId" in error ? { leftQuestionId: error.leftQuestionId } : {}),
+      ...("rightQuestionId" in error ? { rightQuestionId: error.rightQuestionId } : {}),
       ...("errors" in error ? { codes: error.errors.map((entry) => entry.code) } : {}),
     })),
   ).toEqual(scenario.expected.errors);
@@ -449,6 +461,26 @@ describe("the corpus runner refuses a wrong expectation", () => {
           ok: false,
           errors: [
             { code: "MISSING_REQUIRED", questionId: QuestionId.parse("q_at_fault_accident") },
+          ],
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects a comparison failure attributed to the wrong pair", async () => {
+    const scenario = submissionScenario("comparison-fails-at-the-sweep.json");
+    await expect(
+      checkSubmissionScenario("mutated", {
+        ...scenario,
+        expected: {
+          ok: false,
+          errors: [
+            {
+              code: "COMPARISON_FAILED",
+              comparisonId: ComparisonId.parse("cmp_cover_end_after_start"),
+              leftQuestionId: QuestionId.parse("q_cover_start"),
+              rightQuestionId: QuestionId.parse("q_cover_end"),
+            },
           ],
         },
       }),

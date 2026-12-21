@@ -1,0 +1,278 @@
+{
+  "documents": [
+    {
+      "stepId": "stp_cmp_dates",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Policy dates"
+              },
+              {
+                "type": "DatePicker",
+                "props": {
+                  "label": "Start date",
+                  "name": "q_cmp_start_date",
+                  "isRequired": true,
+                  "granularity": "day"
+                }
+              },
+              {
+                "type": "DatePicker",
+                "props": {
+                  "label": "End date",
+                  "description": "The last day the policy runs.",
+                  "name": "q_cmp_end_date",
+                  "isRequired": true,
+                  "comparisons": [
+                    {
+                      "comparisonId": "cmp_end_after_start",
+                      "role": "left",
+                      "operator": "gte",
+                      "otherLabel": "Start date",
+                      "message": "The end date must be on or after the start date."
+                    }
+                  ],
+                  "granularity": "day"
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stepId": "stp_cmp_contact",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Contact details"
+              },
+              {
+                "type": "TextField",
+                "props": {
+                  "label": "Email address",
+                  "name": "q_cmp_email",
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "TextField",
+                "props": {
+                  "label": "Confirm email address",
+                  "name": "q_cmp_email_confirm",
+                  "comparisons": [
+                    {
+                      "comparisonId": "cmp_email_confirmed",
+                      "role": "right",
+                      "operator": "equals",
+                      "otherLabel": "Email address"
+                    }
+                  ],
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stepId": "stp_cmp_amounts",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Amounts"
+              },
+              {
+                "type": "NumberField",
+                "props": {
+                  "label": "Budget",
+                  "name": "q_cmp_budget",
+                  "minValue": 0
+                }
+              },
+              {
+                "type": "NumberField",
+                "props": {
+                  "label": "Committed spend",
+                  "name": "q_cmp_committed",
+                  "minValue": 0
+                }
+              },
+              {
+                "type": "NumberField",
+                "props": {
+                  "label": "Planned spend",
+                  "name": "q_cmp_spend",
+                  "comparisons": [
+                    {
+                      "comparisonId": "cmp_spend_within_budget",
+                      "role": "left",
+                      "operator": "lte",
+                      "otherLabel": "Budget",
+                      "message": "Planned spend must not exceed the budget."
+                    },
+                    {
+                      "comparisonId": "cmp_spend_covers_committed",
+                      "role": "left",
+                      "operator": "gte",
+                      "otherLabel": "Committed spend"
+                    }
+                  ],
+                  "minValue": 0
+                }
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stepId": "stp_cmp_trips",
+      "root": {
+        "type": "Form",
+        "children": [
+          {
+            "type": "Flex",
+            "props": {
+              "direction": "column",
+              "gap": "md"
+            },
+            "children": [
+              {
+                "type": "Text",
+                "props": {
+                  "as": "h2",
+                  "size": "xl",
+                  "weight": "semibold"
+                },
+                "children": "Trips"
+              },
+              {
+                "type": "RepeatGroup",
+                "props": {
+                  "groupId": "grp_cmp_trips",
+                  "label": "Trips",
+                  "instanceLabel": "Trip {n}",
+                  "presentation": "stacked",
+                  "countSource": "open",
+                  "min": 0,
+                  "max": 4,
+                  "addLabel": "Add Trip",
+                  "removeLabel": "Remove {label}"
+                },
+                "children": [
+                  {
+                    "type": "DatePicker",
+                    "props": {
+                      "label": "Departure date",
+                      "name": "q_cmp_trip_start",
+                      "granularity": "day"
+                    }
+                  },
+                  {
+                    "type": "DatePicker",
+                    "props": {
+                      "label": "Return date",
+                      "name": "q_cmp_trip_end",
+                      "comparisons": [
+                        {
+                          "comparisonId": "cmp_trip_end_after_start",
+                          "role": "left",
+                          "operator": "gte",
+                          "otherLabel": "Departure date",
+                          "message": "The return date must be on or after the departure date."
+                        }
+                      ],
+                      "granularity": "day"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Honeypot",
+                "props": {
+                  "name": "website",
+                  "autoComplete": "off",
+                  "ariaHidden": true,
+                  "tabIndex": -1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "compilerVersion": "0.5.0",
+  "a2uiSpecVersion": "1.0.0-preview.7"
+}

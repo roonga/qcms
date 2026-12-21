@@ -42,6 +42,7 @@ describe("readStepContext", () => {
       errors: { q_plate: "That does not look like a plate." },
       constraints: { q_plate: "pattern" },
       missingRequired: ["q_odometer"],
+      comparisons: [{ comparisonId: "cmp_end_after_start", instanceId: "ins_one" }],
     };
     await expect(readCookie(JSON.stringify(written))).resolves.toEqual(written);
   });
@@ -54,13 +55,35 @@ describe("readStepContext", () => {
       errors: {},
       constraints: {},
       missingRequired: [],
+      comparisons: [],
     });
     await expect(readCookie("{}")).resolves.toEqual({
       values: {},
       errors: {},
       constraints: {},
       missingRequired: [],
+      comparisons: [],
     });
+  });
+
+  it("drops a comparison refusal that names no id, and keeps the rest", async () => {
+    const context = await readCookie(
+      JSON.stringify({
+        comparisons: [
+          { comparisonId: "cmp_end_after_start" },
+          { instanceId: "ins_one" },
+          "cmp_end_after_start",
+          { comparisonId: "" },
+        ],
+      }),
+    );
+    expect(context?.comparisons).toEqual([{ comparisonId: "cmp_end_after_start" }]);
+  });
+
+  it("refuses a comparisons member that is not a list at all", async () => {
+    await expect(
+      readCookie(JSON.stringify({ comparisons: { comparisonId: "cmp_end_after_start" } })),
+    ).resolves.toBeUndefined();
   });
 
   it("drops a hand-forged errors or constraints entry, and keeps the rest", async () => {
@@ -145,7 +168,13 @@ describe("readStepContext", () => {
   it("ignores unknown top-level members instead of forwarding them", async () => {
     await expect(
       readCookie(JSON.stringify({ errors: {}, sessionToken: "stolen", admin: true })),
-    ).resolves.toEqual({ values: {}, errors: {}, constraints: {}, missingRequired: [] });
+    ).resolves.toEqual({
+      values: {},
+      errors: {},
+      constraints: {},
+      missingRequired: [],
+      comparisons: [],
+    });
   });
 });
 
