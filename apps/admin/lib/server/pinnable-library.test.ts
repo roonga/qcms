@@ -61,13 +61,15 @@ describe("loadPinnableQuestions", () => {
   it("makes one request for the whole library, not one per question", async () => {
     await loadLibrary();
 
-    expect(requested).toEqual(["/questions?versions=all"]);
+    expect(requested).toEqual(["/questions?versions=all&page=1&pageSize=200"]);
   });
 
   it("asks for the form's own workspace and the shared library beside it", async () => {
     await loadLibrary("org_home");
 
-    expect(requested).toEqual(["/questions?versions=all&workspaceId=org_home&shared=include"]);
+    expect(requested).toEqual([
+      "/questions?versions=all&page=1&pageSize=200&workspaceId=org_home&shared=include",
+    ]);
   });
 
   it("tags the rows the shared library owns, and only those", async () => {
