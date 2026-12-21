@@ -2,7 +2,8 @@
 export const EVERY_PAGE_SIZE = 200;
 
 /**
- * Every row of a paged list, read a page at a time until the total is reached. Rows added
+ * Every row of a paged list, read `EVERY_PAGE_SIZE` at a time until a short page or the
+ * total. A short page ends it too, so an answer with no usable total cannot loop. Rows added
  * or removed between two reads can shift a row across a boundary; a caller naming things
  * by id tolerates that.
  */
@@ -19,7 +20,8 @@ export async function everyPage<T, F extends { readonly ok: false }>(
     const result = await readPage(page);
     if (!result.ok) return result;
     rows.push(...result.data.rows);
-    if (result.data.rows.length === 0 || rows.length >= result.data.total) {
+    const { rows: read, total } = result.data;
+    if (read.length < EVERY_PAGE_SIZE || !Number.isFinite(total) || rows.length >= total) {
       return { ok: true, data: rows };
     }
   }
