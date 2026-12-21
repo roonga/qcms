@@ -362,6 +362,27 @@ async function watchStylePolicy(
   }, VIOLATION_BINDING);
 }
 
+/**
+ * A spec's `page.addStyleTag({ content })` gets the document's nonce, as an application `<style>` must,
+ * so the guard judges the application's styles and not a spec's test-only ones.
+ */
+function nonceStyleTags(page: Page): void {
+  const addStyleTag = page.addStyleTag.bind(page);
+  page.addStyleTag = async (options) => {
+    const content: unknown = options?.content;
+    if (typeof content !== "string") return addStyleTag(options);
+    const handle = await page.evaluateHandle((css: string) => {
+      const meta = document.querySelector('meta[property="csp-nonce"]');
+      const style = document.createElement("style");
+      style.nonce = meta instanceof HTMLMetaElement ? meta.nonce : "";
+      style.textContent = css;
+      document.head.append(style);
+      return style;
+    }, content);
+    return handle.asElement();
+  };
+}
+
 type ContextOptions = Parameters<Browser["newContext"]>[0];
 
 function isScripted(options: ContextOptions): boolean {
@@ -383,6 +404,8 @@ async function watchEveryContext(
     if (watched.has(target)) return;
     watched.add(target);
     await watchStylePolicy(target, targetScripted, problems);
+    target.pages().forEach(nonceStyleTags);
+    target.on("page", nonceStyleTags);
   };
   await watch(context, scripted);
   const newContext = browser.newContext.bind(browser);
