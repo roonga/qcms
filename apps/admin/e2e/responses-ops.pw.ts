@@ -432,9 +432,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
           "no collapsed row names a detail panel that is not in the document",
         ).toEqual([]);
 
-        const openedRow = rows
-          .filter({ has: page.locator('[data-status="deadLettered"]') })
-          .first();
+        const openedRow = dead.first();
         await openedRow.getByRole("button", { name: /^Show request and response/ }).click();
         const panelId =
           (await openedRow
