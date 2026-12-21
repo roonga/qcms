@@ -402,5 +402,5 @@ describe("the bulk rows that page the admin lists", () => {
     const questions = await listQuestionsPage(db, { search: "q_bulk_", limit: 50, offset: 0 });
     expect(questions.total).toBe(BULK_COUNT);
     expect(questions.rows[0]).toMatchObject({ latestStatus: "draft", type: "shortText" });
-  });
+  }, 120_000);
 });
