@@ -37,17 +37,23 @@ const NEEDLE = "accident";
 
 const admin = workerAdmin(EMAIL);
 let formId = "";
+let builds = 0;
 
 test.beforeAll(async () => {
   await createTestAdmin(EMAIL);
 });
 
-async function draftForm(page: Page): Promise<void> {
-  if (formId !== "") return;
-  formId = await createForm(page, `agent-draft-${RUN}`, "Agent draft");
+async function buildDraftForm(page: Page): Promise<void> {
+  builds += 1;
+  const run = builds === 1 ? RUN : `${RUN}-${String(builds)}`;
+  formId = await createForm(page, `agent-draft-${run}`, "Agent draft");
   await addStep(page, "Start");
   await pinQuestion(page, SEEDED_QUESTION, 1);
   await waitForSaved(page);
+}
+
+async function draftForm(page: Page): Promise<void> {
+  if (formId === "") await buildDraftForm(page);
 }
 
 async function proposeDraft(page: Page): Promise<void> {
@@ -63,7 +69,8 @@ test("shows the diff and both lists, and accepting saves the draft as assisted",
 }) => {
   test.setTimeout(600_000);
   await admin.signIn(page);
-  await draftForm(page);
+  // A retry can follow the tests that applied a proposal to this form, so it always starts on a new one.
+  await buildDraftForm(page);
 
   await page.goto(`/forms/${formId}`);
   await openPanel(page);

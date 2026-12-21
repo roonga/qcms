@@ -80,13 +80,24 @@ test("an unknown token is refused with the same answer", async ({ page }) => {
 test("the screen refuses two passwords that differ, without spending the link", async ({
   page,
 }) => {
-  await page.goto(`/claim?token=${encodeURIComponent(token)}`);
+  // Its own link: the proof that the link survived is that it still claims the account.
+  const email = uniqueAdminEmail("claimmismatch");
+  await createTestAdmin(email, { claimed: false });
+  const link = `/claim?token=${encodeURIComponent(await signInLinkFor(email))}`;
+  await page.goto(link);
   await fillClaim(page, CHOSEN_PASSWORD, `${CHOSEN_PASSWORD}x`);
   await Promise.all([
     page.waitForURL(/mismatch=1/),
     page.getByRole("button", { name: "Continue" }).click(),
   ]);
   await expect(alertText(page)).toContainText("did not match");
+
+  await page.goto(link);
+  await fillClaim(page, CHOSEN_PASSWORD, CHOSEN_PASSWORD);
+  await Promise.all([
+    page.waitForURL(/\/two-factor\/enroll$/),
+    page.getByRole("button", { name: "Continue" }).click(),
+  ]);
 });
 
 test("the screen is operable from the keyboard alone, with focus visible", async ({ page }) => {

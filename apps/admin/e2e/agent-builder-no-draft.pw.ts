@@ -104,39 +104,44 @@ test("a plain GET of the page starts nothing", async ({ page }) => {
   expect(await draftRow(fetchedId)).toBeUndefined();
 });
 
-test("opening the page starts one draft from the newest version, and opening again adds none", async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await signInWithForms(page);
-  const before = await auditTally();
-  await openBuilder(page, openedId);
+// Publish reads the draft that opening started, so a retry of either runs both again.
+test.describe("one opened form", () => {
+  test.describe.configure({ mode: "serial" });
 
-  await expect(page.getByTestId("qcms-builder-draft-started")).toHaveText(
-    t("builder.noDraft.started", { version: 1 }),
-    { timeout: 30_000 },
-  );
-  await expect(page.getByTestId("qcms-builder-nodraft")).toHaveCount(0);
-  await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
-  const started = await draftRow(openedId);
-  expect(started).toBeDefined();
+  test("opening the page starts one draft from the newest version, and opening again adds none", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await signInWithForms(page);
+    const before = await auditTally();
+    await openBuilder(page, openedId);
 
-  await openBuilder(page, openedId);
-  await expect(page.getByTestId("qcms-builder-assistant")).toBeVisible();
-  await expect(page.getByTestId("qcms-builder-draft-started")).toHaveCount(0);
-  expect(await draftRow(openedId)).toEqual(started);
-  expect(await auditTally()).toEqual(before);
-});
+    await expect(page.getByTestId("qcms-builder-draft-started")).toHaveText(
+      t("builder.noDraft.started", { version: 1 }),
+      { timeout: 30_000 },
+    );
+    await expect(page.getByTestId("qcms-builder-nodraft")).toHaveCount(0);
+    await expect(page.getByTestId("qcms-appearance-drawer")).toBeVisible();
+    const started = await draftRow(openedId);
+    expect(started).toBeDefined();
 
-test("Publish starts from the newest version while the draft matches it", async ({ page }) => {
-  await signInWithForms(page);
-  await openBuilder(page, openedId);
-  await page.getByRole("link", { name: t("forms.versions.publishEntry") }).click();
-  const source = page.getByTestId("qcms-publish-source");
-  await expect(
-    source.getByRole("radio", { name: new RegExp(t("forms.publish.source.version"), "u") }),
-  ).toBeChecked();
-  await expect(page.getByText(t("forms.publish.changes.none"))).toBeVisible();
+    await openBuilder(page, openedId);
+    await expect(page.getByTestId("qcms-builder-assistant")).toBeVisible();
+    await expect(page.getByTestId("qcms-builder-draft-started")).toHaveCount(0);
+    expect(await draftRow(openedId)).toEqual(started);
+    expect(await auditTally()).toEqual(before);
+  });
+
+  test("Publish starts from the newest version while the draft matches it", async ({ page }) => {
+    await signInWithForms(page);
+    await openBuilder(page, openedId);
+    await page.getByRole("link", { name: t("forms.versions.publishEntry") }).click();
+    const source = page.getByTestId("qcms-publish-source");
+    await expect(
+      source.getByRole("radio", { name: new RegExp(t("forms.publish.source.version"), "u") }),
+    ).toBeChecked();
+    await expect(page.getByText(t("forms.publish.changes.none"))).toBeVisible();
+  });
 });
 
 test("a caller who may not change the form starts no draft", async ({ browser, page }) => {
