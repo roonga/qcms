@@ -36,7 +36,7 @@
     "@roonga/qcms-db": "^0.0.0",
     "@roonga/qcms-observability": "^0.0.0",
     "ai": "^7.0.171",
-    "better-auth": "1.7.14",
+    "better-auth": "1.7.16",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.16",
     "ipaddr.js": "^2.5.0",
