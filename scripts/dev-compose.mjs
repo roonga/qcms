@@ -279,6 +279,17 @@ export function seatPorts(seat) {
 }
 
 /**
+ * An address rather than `localhost`, which can resolve to `::1`: Compose publishes on
+ * IPv4 loopback only, and macOS AirPlay Receiver answers on port 7000 over IPv6.
+ *
+ * @param {number} port
+ * @returns {string}
+ */
+function loopbackUrl(port) {
+  return `http://127.0.0.1:${String(port)}`;
+}
+
+/**
  * better-auth trusts the admin origin only, so a base URL that disagrees with the published port
  * redirects forever. The bind address is forced to loopback: this stack prints a plaintext
  * administrator credential and runs a Grafana with `admin`/`admin`.
@@ -294,8 +305,8 @@ export function devStackEnvironmentOverrides({ ports, adminAuthSecret }) {
     QCMS_ADMIN_PORT: String(ports.admin),
     QCMS_OBSERVABILITY_PORT: String(ports.observability),
     QCMS_DB_VIEWER_PORT: String(ports.dbViewer),
-    QCMS_PORTAL_BASE_URL: `http://localhost:${String(ports.portal)}`,
-    QCMS_ADMIN_BASE_URL: `http://localhost:${String(ports.admin)}`,
+    QCMS_PORTAL_BASE_URL: loopbackUrl(ports.portal),
+    QCMS_ADMIN_BASE_URL: loopbackUrl(ports.admin),
     QCMS_BIND_ADDRESS: "127.0.0.1",
     QCMS_ADMIN_AUTH_SECRET: adminAuthSecret,
   };
@@ -325,16 +336,15 @@ export function devStackBannerLines({
   portalEnvironments = "",
 }) {
   const down = `QCMS_PORT_SEAT=${String(seat)} pnpm dev:down`;
-  const url = (/** @type {number} */ port) => `http://localhost:${String(port)}`;
   const lines = [
     "",
     "==================================================================",
     `  The stack is up (Compose project ${project}).`,
     "",
-    `      Admin      ${url(ports.admin)}`,
-    `      Portal     ${url(ports.portal)}`,
-    `      Grafana    ${url(ports.observability)}`,
-    `      pgweb      ${url(ports.dbViewer)}`,
+    `      Admin      ${loopbackUrl(ports.admin)}`,
+    `      Portal     ${loopbackUrl(ports.portal)}`,
+    `      Grafana    ${loopbackUrl(ports.observability)}`,
+    `      pgweb      ${loopbackUrl(ports.dbViewer)}`,
     "",
   ];
 
@@ -353,7 +363,7 @@ export function devStackBannerLines({
       "",
     );
   } else {
-    const signInUrl = new URL("/sign-in", url(ports.admin));
+    const signInUrl = new URL("/sign-in", loopbackUrl(ports.admin));
     signInUrl.search = new URLSearchParams(credentials).toString();
     lines.push(
       "  Sign in to the admin with the account this run created:",
