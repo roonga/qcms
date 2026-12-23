@@ -91,8 +91,8 @@ describe("devStackEnvironmentOverrides", () => {
   const overrides = devStackEnvironmentOverrides({ ports, adminAuthSecret: "pinned-secret" });
 
   it("keeps each base URL on the port that service is actually published on", () => {
-    expect(overrides.QCMS_ADMIN_BASE_URL).toBe(`http://localhost:${String(ports.admin)}`);
-    expect(overrides.QCMS_PORTAL_BASE_URL).toBe(`http://localhost:${String(ports.portal)}`);
+    expect(overrides.QCMS_ADMIN_BASE_URL).toBe(`http://127.0.0.1:${String(ports.admin)}`);
+    expect(overrides.QCMS_PORTAL_BASE_URL).toBe(`http://127.0.0.1:${String(ports.portal)}`);
     expect(overrides.QCMS_ADMIN_PORT).toBe(String(ports.admin));
     expect(overrides.QCMS_PORTAL_PORT).toBe(String(ports.portal));
   });
@@ -305,7 +305,8 @@ describe("devStackBannerLines", () => {
   const created = banner({ email: "dev@qcms.test", password: "dev-secret-value" });
 
   it("prints all four URLs a person can open", () => {
-    for (const port of Object.values(ports)) expect(created).toContain(`localhost:${String(port)}`);
+    for (const port of Object.values(ports))
+      expect(created).toContain(`http://127.0.0.1:${String(port)}`);
   });
 
   it("names the Compose project, which is what dev:down addresses", () => {
