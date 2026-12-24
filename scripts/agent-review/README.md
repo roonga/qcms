@@ -17,6 +17,7 @@ Not the agent builder eval: this layer drives the whole assistant through a runn
 
 ```sh
 # One scenario, against a running admin with a model key on its API.
+# For a `next dev` admin, add --base-url http://localhost:<admin port>.
 pnpm agent:converse --script scripts/agent-review/scenarios/02-publish-and-test-link.json
 
 # What the run left behind, and the checks over both.
