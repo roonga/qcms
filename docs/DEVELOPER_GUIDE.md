@@ -594,7 +594,7 @@ The service is behind a Compose `seed` profile, so `dev:up` neither builds nor r
 - **It pins `QCMS_ADMIN_AUTH_SECRET`** in `.env.dev-admin` (gitignored), generating one on first use. Unpinned, the API mints a fresh secret every boot, which makes an existing TOTP enrolment permanently unverifiable and burns a recovery code per restart - see the pinning note earlier in this guide. An exported value wins; `.env` is deliberately not consulted, so re-copying the operator template cannot silently replace a pinned secret with its placeholder. The file is made **owner-only on every run**, not just when it is created: if you already have one that other users on the machine can read, `dev:up` tightens it and prints one line saying so. (`writeFileSync`'s `mode` option applies only when the call creates the file, so setting it at creation would have protected the one case that needs it least.)
 - **It derives the seat's ports and Compose project name** from `scripts/ports.mjs` (R8). Seat 0's project is `qcms-local-stack`, so `docker compose ls` shows one named group; another seat gets `qcms-local-stack-s<N>`, its own containers and its own volume. Neither collides with the dev database (`qcms-dev`) or the full-stack e2e stack. From a linked worktree, `QCMS_PORT_SEAT` is refused rather than defaulted (issue #296): `dev:down` removes volumes, so an adopted seat would delete another lane's stack rather than read it.
 - **It pins the publish to loopback**, whatever `QCMS_BIND_ADDRESS` says in `.env`. That variable is legitimately `0.0.0.0` for an operator with a separate ingress host, but this stack prints a plaintext credential and runs a Grafana logged in with `admin`/`admin`.
-- **Inside the dev container** these ports are published on the **host's** loopback (Compose drives the host daemon, ADR-29), so open them in a browser on the host. They are not reachable from the container's own `localhost`.
+- **Inside the dev container** these ports are published on the **host's** loopback (Compose drives the host daemon, ADR-29), so open them in a browser on the host. They are not reachable from the container's own loopback.
 
 Four things worth knowing before you go looking for something that is missing:
 
@@ -678,7 +678,7 @@ What the access model adds to that, and the part a developer meets first:
 It is a development tool, not a gate: it needs a real model key on the API (`QCMS_AGENT_API_KEY`, `QCMS_AGENT_MODEL`) and it is deliberately absent from CI.
 
 It drives whatever admin is already listening, so start one first: the composed stack from `pnpm dev:up`, or a `next dev` admin pointed at that stack's API.
-The default address is the `dev:up` one; for a `next dev` admin, pass `--base-url http://localhost:7040`.
+The default address is the `dev:up` one; for a `next dev` admin, pass `--base-url http://localhost:<admin port>`.
 
 ```sh
 # Credentials come from the environment only. Never put them in a flag (argv is
@@ -809,6 +809,7 @@ The pieces, all under `scripts/agent-review/`:
 
 ```sh
 # One scenario, against an admin that already has a model key on its API.
+# For a `next dev` admin, add --base-url http://localhost:<admin port>.
 pnpm agent:converse --script scripts/agent-review/scenarios/02-publish-and-test-link.json
 
 # What it left behind, then the checks over the transcript and that end state.
