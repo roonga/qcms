@@ -407,7 +407,7 @@ export function devStackBannerLines({
     lines.push(
       "  You are inside the dev container, so these ports are published on the HOST's",
       "  loopback (Compose drives the host daemon, ADR-29). Open them in a browser on",
-      "  the host; they are not reachable from this container's own localhost.",
+      "  the host; they are not reachable from this container's own loopback.",
       "",
     );
   }

@@ -678,6 +678,7 @@ What the access model adds to that, and the part a developer meets first:
 It is a development tool, not a gate: it needs a real model key on the API (`QCMS_AGENT_API_KEY`, `QCMS_AGENT_MODEL`) and it is deliberately absent from CI.
 
 It drives whatever admin is already listening, so start one first: the composed stack from `pnpm dev:up`, or a `next dev` admin pointed at that stack's API.
+The default address is the `dev:up` one; for a `next dev` admin, pass `--base-url http://localhost:7040`.
 
 ```sh
 # Credentials come from the environment only. Never put them in a flag (argv is
@@ -712,7 +713,7 @@ The flags, all optional:
 
 | Flag                      | What it does                                                                                                                                                         |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--base-url <url>`        | Which admin to drive. Defaults to `QCMS_AGENT_CONVERSE_BASE_URL`, then `QCMS_ADMIN_BASE_URL`, then `http://localhost:7040`.                                          |
+| `--base-url <url>`        | Which admin to drive. Defaults to `QCMS_AGENT_CONVERSE_BASE_URL`, then `QCMS_ADMIN_BASE_URL`, then `http://127.0.0.1:7040`.                                          |
 | `--form <formId>`         | Opens that form's Form details with the docked assistant. `--screen /forms/<formId>/build` drives the agent builder's own pane instead.                              |
 | `--screen <path>`         | Any other admin route, for the library-level assistant. Defaults to `/questions`.                                                                                    |
 | `--ask <text>`            | One user message. Repeatable; replaces a script file's messages.                                                                                                     |

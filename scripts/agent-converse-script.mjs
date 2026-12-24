@@ -9,7 +9,7 @@ export const DIRECTIVES = ["confirm", "decline", "leave"];
 
 export const DEFAULT_DIRECTIVE = "leave";
 
-export const DEFAULT_BASE_URL = "http://localhost:7040";
+export const DEFAULT_BASE_URL = "http://127.0.0.1:7040";
 
 export const DEFAULT_SCREEN = "/questions";
 
