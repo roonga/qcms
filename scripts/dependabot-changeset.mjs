@@ -234,6 +234,23 @@ export function changesetFileName(branch) {
 }
 
 /**
+ * A name already held by the merge base or a commit on the branch is a pending changeset
+ * someone else wrote, and overwriting it would drop its unreleased entries. Only an
+ * uncommitted file of the same name, an earlier run's own output, is rewritten.
+ *
+ * @param {string} preferred
+ * @param {(name: string) => boolean} taken
+ * @returns {string}
+ */
+export function availableChangesetName(preferred, taken) {
+  const stem = preferred.replace(/\.md$/, "");
+  for (let n = 1; ; n += 1) {
+    const name = n === 1 ? preferred : `${stem}-${String(n)}.md`;
+    if (!taken(name)) return name;
+  }
+}
+
+/**
  * @param {PackageEntry[]} entries
  * @returns {string}
  */
@@ -520,7 +537,12 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const named =
     process.env.GITHUB_HEAD_REF ?? tryGit(["rev-parse", "--abbrev-ref", "HEAD"], cwd) ?? "";
   const branch = named.trim() === "" || named.trim() === "HEAD" ? "deps" : named.trim();
-  const fileName = changesetFileName(branch);
+  const fileName = availableChangesetName(changesetFileName(branch), (name) =>
+    [mergeBase, "HEAD"].some(
+      (rev) =>
+        (tryGit(["ls-tree", "--name-only", rev, "--", `.changeset/${name}`], cwd) ?? "") !== "",
+    ),
+  );
   const body = renderChangeset(entries);
 
   if (!write) {

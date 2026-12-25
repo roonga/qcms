@@ -159,10 +159,10 @@ process.
 **Pin `QCMS_ADMIN_AUTH_SECRET` in your environment before you enrol, though.** It is the
 key better-auth encrypts the stored TOTP secret under, so changing it does not just
 invalidate cookies - it makes an existing enrolment permanently unverifiable. Checked
-against the source of better-auth 1.7.14, the pinned version, rather than inferred:
+against the source of better-auth 1.7.16, the pinned version, rather than inferred:
 `two-factor/enable` stores
 the secret with `symmetricEncrypt({ key: ctx.context.secretConfig, ... })`
-(`dist/plugins/two-factor/index.mjs:135-138`) and every verification decrypts with the
+(`dist/plugins/two-factor/index.mjs:190-193`) and every verification decrypts with the
 _current_ key (`dist/plugins/two-factor/totp/index.mjs:188`, and `:122` for the URI
 reveal). `pnpm dev:portal` and `pnpm dev:admin` generate a fresh secret when the variable
 is unset, so an unpinned restart leaves your authenticator's codes rejected for good.
@@ -171,7 +171,7 @@ is unset, so an unpinned restart leaves your authenticator's codes rejected for 
 **Nothing is left in that state, including the recovery codes.** This guide used to say
 the ten recovery codes survive an unpinned restart because better-auth stores them as
 plain JSON - that was wrong (issue #319). The plugin defaults `storeBackupCodes` to
-`"encrypted"` (`dist/plugins/two-factor/index.mjs:25-27`; the decoder
+`"encrypted"` (`dist/plugins/two-factor/index.mjs:59-61`; the decoder
 `getBackupCodes` at `.../backup-codes/index.mjs:44` takes its encrypted branch on `:45`
 and falls through to the plain-JSON `return safeJSONParse(backupCodes)` on `:56` <!-- expect: return safeJSONParse(backupCodes) --> only
 when a caller _overrides_ the default), so
@@ -1294,7 +1294,7 @@ Sources: GitHub Docs, "Managing a merge queue" and "Events that trigger workflow
 
 ### Triaging a Dependabot pull request
 
-Dependabot opens security-update PRs only (`open-pull-requests-limit: 0` on every version-update entry; `CONTRIBUTING.md`, "Dependency updates"). Treat one as a seed: an executor rebuilds it on its own branch with the steps below, and routine bumps arrive in the periodic sweep PR instead.
+Dependabot raises alerts and opens no pull requests (`CONTRIBUTING.md`, "Dependency updates"). An agent fixes the open alerts in one batched PR on its own branch, with the steps below; a bot PR opened before that change is only a seed.
 
 A bump arrives red, and none of the red is about the bump: the bot edits manifests and writes neither the changeset `check:changeset` wants nor the scaffolding template re-sync `check:templates` wants. For an **npm** bump, one command from the bot's branch fixes both (issues #421 and #834); a `docker/` base-image digest bump is the exception, and its own recipe is at the end of this section.
 

@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import {
+  availableChangesetName,
   bumpFor,
   changesetFileName,
   main,
@@ -69,6 +70,19 @@ describe("changesetFileName", () => {
 
   it("still produces a name for a branch with nothing usable in it", () => {
     expect(changesetFileName("///")).toBe("dependabot-deps.md");
+  });
+});
+
+describe("availableChangesetName", () => {
+  it("keeps the preferred name when nothing holds it", () => {
+    expect(availableChangesetName("dependabot-deps.md", () => false)).toBe("dependabot-deps.md");
+  });
+
+  it("steps past every taken name instead of overwriting one", () => {
+    const taken = new Set(["dependabot-deps.md", "dependabot-deps-2.md"]);
+    expect(availableChangesetName("dependabot-deps.md", (name) => taken.has(name))).toBe(
+      "dependabot-deps-3.md",
+    );
   });
 });
 
@@ -249,7 +263,7 @@ function commit(root: string, message: string): void {
   run(root, ["git", ...identity, "commit", "-q", "-m", message]);
 }
 
-function makeBumpedRepo(): string {
+function makeBumpedRepo(baseFiles: Record<string, string> = {}): string {
   const root = mkdtempSync(join(tmpdir(), "dependabot-templates-"));
   repos.push(root);
   run(root, ["git", "init", "-q", "-b", "main"]);
@@ -263,6 +277,7 @@ function makeBumpedRepo(): string {
   write(root, "packages/create-qcms-app/package.json", JSON.stringify({ name: "create-qcms-app" }));
   write(root, "apps/portal/package.json", TEMPLATE_BEFORE);
   write(root, PORTAL_TEMPLATE, TEMPLATE_BEFORE);
+  for (const [path, contents] of Object.entries(baseFiles)) write(root, path, contents);
   commit(root, "base");
 
   run(root, ["git", "checkout", "-q", "-b", "dependabot/npm_and_yarn/minor-and-patch-abc123"]);
@@ -358,5 +373,71 @@ describe("the one command a Dependabot bump needs (issue #834)", () => {
     expect(status).toBe(1);
     expect(said).toContain("common/apps/portal/app/page.tsx");
     expect(readdirSync(join(root, ".changeset"))).toStrictEqual(["config.json"]);
+  });
+
+  describe("a pending changeset of the same name", () => {
+    const PENDING = [
+      "---",
+      '"@roonga/qcms-ui": patch',
+      '"create-qcms-app": patch',
+      "---",
+      "",
+      "Dependency maintenance from an earlier bump, not yet released.",
+      "",
+    ].join("\n");
+    const generated = new Map([["common/apps/portal/package.json", TEMPLATE_AFTER]]);
+
+    async function runDetached(root: string): Promise<number> {
+      run(root, ["git", "checkout", "-q", "--detach"]);
+      const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+      // A detached checkout with no GITHUB_HEAD_REF names the file `dependabot-deps.md`.
+      vi.stubEnv("GITHUB_HEAD_REF", undefined);
+      const status = await main(["--write"], {
+        cwd: root,
+        templates: generated,
+        current: generated,
+        syncTemplates: () => undefined,
+      });
+      log.mockRestore();
+      vi.unstubAllEnvs();
+      return status;
+    }
+
+    function pendingChangesets(root: string): string[] {
+      return readdirSync(join(root, ".changeset"))
+        .filter((name) => name.startsWith("dependabot-"))
+        .sort();
+    }
+
+    it("leaves one that main already holds untouched and writes beside it", async () => {
+      const root = makeBumpedRepo({ ".changeset/dependabot-deps.md": PENDING });
+
+      expect(await runDetached(root)).toBe(0);
+
+      expect(pendingChangesets(root)).toStrictEqual(["dependabot-deps-2.md", "dependabot-deps.md"]);
+      expect(readFileSync(join(root, ".changeset/dependabot-deps.md"), "utf8")).toBe(PENDING);
+      const body = readFileSync(join(root, ".changeset/dependabot-deps-2.md"), "utf8");
+      expect(parseChangesetPackages(body)).toStrictEqual(["@roonga/qcms-db", "create-qcms-app"]);
+    });
+
+    it("leaves one committed on the branch untouched", async () => {
+      const root = makeBumpedRepo();
+      write(root, ".changeset/dependabot-deps.md", PENDING);
+      commit(root, "chore: hand-written changeset");
+
+      expect(await runDetached(root)).toBe(0);
+
+      expect(readFileSync(join(root, ".changeset/dependabot-deps.md"), "utf8")).toBe(PENDING);
+      expect(pendingChangesets(root)).toStrictEqual(["dependabot-deps-2.md", "dependabot-deps.md"]);
+    });
+
+    it("rewrites its own uncommitted output on a second run rather than adding a file", async () => {
+      const root = makeBumpedRepo();
+
+      expect(await runDetached(root)).toBe(0);
+      expect(await runDetached(root)).toBe(0);
+
+      expect(pendingChangesets(root)).toStrictEqual(["dependabot-deps.md"]);
+    });
   });
 });

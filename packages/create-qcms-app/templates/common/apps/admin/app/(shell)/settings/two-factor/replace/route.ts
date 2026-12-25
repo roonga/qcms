@@ -30,11 +30,11 @@ async function refusalCode(response: Response): Promise<string | undefined> {
 
 /**
  * The enrolment call is the password check, and the only one made here: the vendor judges the
- * password (`dist/plugins/two-factor/index.mjs:109` <!-- expect: if (!await validatePassword(ctx, { -->)
- * before the enrolled factor (`:133` <!-- expect: TWO_FACTOR_ERROR_CODES.TOTP_ALREADY_ENABLED -->),
+ * password (`dist/plugins/two-factor/index.mjs:164` <!-- expect: if (!await validatePassword(ctx, { -->)
+ * before the enrolled factor (`:188` <!-- expect: TWO_FACTOR_ERROR_CODES.TOTP_ALREADY_ENABLED -->),
  * and writes nothing on the way to that refusal. One call rather than two keeps a replacement
  * inside the vendor's limit of three requests per ten seconds on `/two-factor/*`
- * (`dist/plugins/two-factor/index.mjs:341-347` <!-- expect: path.startsWith("/two-factor/") -->).
+ * (`dist/plugins/two-factor/index.mjs:388-394` <!-- expect: path.startsWith("/two-factor/") -->).
  */
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOriginPost(request))

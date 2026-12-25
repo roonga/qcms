@@ -48,7 +48,7 @@ export const SESSION_READ_PATH = "/get-session";
 /**
  * A literal in the library rather than a configurable name: `findCredentialAccount` looks
  * the row up with `value: "credential"`
- * (`dist/db/internal-adapter.mjs:667-684`) <!-- expect: value: "credential" -->, so the
+ * (`dist/db/internal-adapter.mjs:685-702`) <!-- expect: value: "credential" -->, so the
  * `account.update.after` hook below needs it to tell that row from an OAuth account.
  */
 export const CREDENTIAL_PROVIDER_ID = "credential";
@@ -136,7 +136,7 @@ export function warnIfBreachCheckDisabled(
  * `@better-auth/core/dist/utils/ip.mjs:206` <!-- expect: ipAddressHeaders || DEFAULT_IP_HEADERS -->
  * The vendor's numbers are module-private, so they are not reported as an observation:
  * `dist/api/rate-limiter/index.mjs:305-311` <!-- expect: window: 10, max: 3 -->
- * `dist/plugins/two-factor/index.mjs:338-344` <!-- expect: path.startsWith("/two-factor/") -->
+ * `dist/plugins/two-factor/index.mjs:385-391` <!-- expect: path.startsWith("/two-factor/") -->
  */
 export interface SignInThrottleState {
   readonly enabled: boolean;
@@ -418,7 +418,7 @@ export function createAdminAuth(input: AdminAuthInput) {
         create: {
           /**
            * Every sign-in shape mints the session here, the challenge one included:
-           * `dist/plugins/two-factor/index.mjs:291` <!-- expect: internalAdapter.deleteSession(data.session.token) -->
+           * `dist/plugins/two-factor/index.mjs:338` <!-- expect: internalAdapter.deleteSession(data.session.token) -->
            * Only a password sign-in opens a session from nothing, so an unspent link refusing every path covers the rest.
            */
           before: async (session, context) => {
@@ -460,7 +460,7 @@ export function createAdminAuth(input: AdminAuthInput) {
            * Clearing the flag is ours : the hash write follows the password verify:
            * `dist/api/routes/update-user.mjs:175` <!-- expect: internalAdapter.updateAccount(account.id, { password: passwordHash }) -->
            * `dist/api/routes/update-user.mjs:169` <!-- expect: password.verify -->
-           * `dist/db/internal-adapter.mjs:711` <!-- expect: updateWithHooks -->
+           * `dist/db/internal-adapter.mjs:729` <!-- expect: updateWithHooks -->
            * The `providerId` guard keeps an OAuth token refresh from clearing the flag. Hooks drain on commit:
            * `@better-auth/core/dist/context/transaction.mjs:139` <!-- expect: if (!store?.isTransactionActive) return executeHook(); -->
            * `@better-auth/core/dist/context/transaction.mjs:90,109` <!-- expect: for (const hook of pendingHooks) -->
@@ -499,7 +499,7 @@ export function createAdminAuth(input: AdminAuthInput) {
         skipVerificationOnEnable: false,
         backupCodeOptions: {
           // Pin encrypted recovery-code storage so a vendor default change cannot weaken key protection.
-          // `dist/plugins/two-factor/index.mjs:25-27` <!-- expect: storeBackupCodes: "encrypted" -->
+          // `dist/plugins/two-factor/index.mjs:59-61` <!-- expect: storeBackupCodes: "encrypted" -->
           storeBackupCodes: "encrypted",
           // Verification is an exact string match, so the vendor's mixed-case alphabet would
           // refuse a correctly read code.
