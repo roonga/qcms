@@ -24,6 +24,7 @@ overrides:
   glob@14: ^14.0.6
   brace-expansion@5: ^5.0.12
   css-what@7: ^8.1.0
+  domutils@3: ^4.1.0
   esbuild@0.18.20: ^0.25.12
 
 allowBuilds:
