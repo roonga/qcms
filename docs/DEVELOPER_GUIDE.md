@@ -1294,7 +1294,7 @@ Sources: GitHub Docs, "Managing a merge queue" and "Events that trigger workflow
 
 ### Triaging a Dependabot pull request
 
-Dependabot opens security-update PRs only (`open-pull-requests-limit: 0` on every version-update entry; `CONTRIBUTING.md`, "Dependency updates"). Treat one as a seed: an executor rebuilds it on its own branch with the steps below, and routine bumps arrive in the periodic sweep PR instead.
+Dependabot raises alerts and opens no pull requests (`CONTRIBUTING.md`, "Dependency updates"). An agent fixes the open alerts in one batched PR on its own branch, with the steps below; a bot PR opened before that change is only a seed.
 
 A bump arrives red, and none of the red is about the bump: the bot edits manifests and writes neither the changeset `check:changeset` wants nor the scaffolding template re-sync `check:templates` wants. For an **npm** bump, one command from the bot's branch fixes both (issues #421 and #834); a `docker/` base-image digest bump is the exception, and its own recipe is at the end of this section.
 

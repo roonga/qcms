@@ -1,6 +1,7 @@
 # Trace alert scope with `pnpm why -r`; lockfile labels cannot identify the importing workspace.
 # Refresh the lockfile before adding an override; see CONTRIBUTING.md for triage policy.
-# Version-update PRs are off (limit 0); security updates are unaffected. Routine updates come from a batched sweep.
+# Version-update PRs are off (limit 0) and security-update PRs are off in repository settings: only alerts remain.
+# An agent fixes open alerts, and makes routine updates, in batched PRs; see CONTRIBUTING.md.
 version: 2
 updates:
   - package-ecosystem: github-actions
