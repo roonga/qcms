@@ -1225,9 +1225,9 @@ export const messages = {
   "forms.rule.issues": "Issues with this rule",
 
   /** Scope is derived, not authored; show the instance scope because condition syntax alone does not reveal it. */
-  "forms.rule.scopePerInstance": "checked for each {noun}",
+  "forms.rule.scopePerInstance": "checked for each {noun} entry",
   "forms.rule.scopeNote":
-    "This rule is checked separately for each {noun}. A question it reads from the same group uses that {noun}'s own answer.",
+    "This rule is checked separately for each {noun} entry. A question it reads from the same group uses that entry's own answer.",
 
   "forms.rule.scopeSpanning":
     "A rule can only show things in one place: outside repeating groups, or inside one group. Split it into two rules.",
