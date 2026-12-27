@@ -236,7 +236,7 @@ test.describe.serial("conditional form journey", () => {
         formId,
         version: 1,
         environment: "test",
-        freezeSummary: "Freezes 2 steps, 7 pinned questions, 4 rules.",
+        freezeSummary: "Publishes 2 steps, 7 questions, 4 rules.",
       });
     });
 

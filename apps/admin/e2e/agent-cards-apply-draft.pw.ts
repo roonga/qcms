@@ -122,7 +122,7 @@ test("confirms the draft inside a plan, with the builder's own settings behind i
   await waitForSaveAfter(page, previousSave);
   await page.goto(`/forms/${formId}`);
   await expect(
-    page.getByRole("checkbox", { name: "Require a challenge before answering" }),
+    page.getByRole("checkbox", { name: "Require a bot check before answering" }),
   ).toBeChecked();
   expect(auditDelta(before, await auditTally())).toEqual({ "apply-draft": 1, "form.settings": 1 });
 });

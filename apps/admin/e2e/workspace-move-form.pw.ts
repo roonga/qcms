@@ -310,7 +310,7 @@ test.describe("a move the form outran", () => {
 
     // The rule is off again, so this move waits only because the mover administers neither.
     await expect(page.getByTestId("qcms-move-approval")).toContainText(
-      `You are not a Workspace administrator of ${source.name}, so this move waits for one.`,
+      `You're not a Workspace administrator of ${source.name}, so this move waits for one.`,
     );
     await panel(page).getByRole("button", { name: "Request move" }).click();
     await expect(panel(page).getByText("Waiting for an approver")).toBeVisible();
@@ -342,8 +342,8 @@ test.describe("a move the form outran", () => {
       .click();
     const requests = page.getByTestId("qcms-workspace-requests");
     await expect(requests).toContainText(
-      "The request was not approved: The form had already moved out of the workspace this move " +
-        "was asked from, so nothing was applied. It can be moved again from where it is now.",
+      "The request was not approved: This form had already left the workspace it was moving " +
+        "from, so nothing was applied. You can move it again from where it is now.",
     );
     await expect(requests).not.toContainText("MOVE_FORM_LEFT_SOURCE");
 
@@ -393,7 +393,7 @@ test("a panel the form moved out from under reads the refusal as a sentence", as
 
   await confirm.click();
   await expect(panel(page)).toContainText(
-    "The form was not moved. This form is already in that workspace, so there is nothing to move.",
+    "Couldn't move the form. This form is already in that workspace, so there is nothing to move.",
   );
   await expect(panel(page)).not.toContainText("MOVE_SAME_WORKSPACE");
 });

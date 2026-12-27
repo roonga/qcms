@@ -78,7 +78,7 @@ describe("HeldPublishPanel", () => {
     expect(decide).toHaveBeenCalledWith("apr_1", "approve");
     expect(
       await screen.findByText(
-        "v5 frozen by Grace Mensah, approved by Luis Ortega, live in Production.",
+        "Version 5 is live in Production. Requested by Grace Mensah, approved by Luis Ortega.",
       ),
     ).toBeTruthy();
     expect(refresh).toHaveBeenCalled();
@@ -110,7 +110,8 @@ describe("HeldPublishPanel", () => {
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: t("forms.publish.requests.approve") }));
-    const sentence = "v5 frozen by Grace Mensah, approved by Luis Ortega, live in Production.";
+    const sentence =
+      "Version 5 is live in Production. Requested by Grace Mensah, approved by Luis Ortega.";
     expect(await screen.findByText(sentence)).toBeTruthy();
 
     rerender(<HeldPublishPanel views={[]} summaries={{}} environment="prod" decide={decide} />);

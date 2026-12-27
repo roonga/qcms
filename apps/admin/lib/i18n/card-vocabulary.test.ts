@@ -151,3 +151,55 @@ describe("the words the form builder and question library use", () => {
     );
   });
 });
+
+/* Publishing, versions, links and form settings, held to the same plain words plus their own. */
+const PUBLISH_COPY_PREFIXES: readonly string[] = [
+  "forms.history.",
+  "forms.lifecycle.",
+  "forms.links.",
+  "forms.move.",
+  "forms.publicLink.",
+  "forms.publish.",
+  "forms.releases.",
+  "forms.settings.",
+  "forms.versions.",
+  "forms.workflow.",
+];
+
+/* The build stamps on a version stay as they are until their own ruling. */
+const PUBLISH_COPY_EXEMPT: readonly string[] = ["forms.history.build", "forms.history.column.build"];
+
+const PUBLISH_BANNED: readonly (readonly [string, RegExp])[] = [
+  ...PLAIN_BANNED,
+  ["immutable", /\bimmutable\b/iu],
+  ["deployment", /\bdeployments?\b/iu],
+  ["seeded", /\bseeded\b/iu],
+  ["committed", /\bcommit(ted|s)?\b/iu],
+  ["session", /\bsessions?\b/iu],
+  ["token", /\btokens?\b/iu],
+  ["the server", /\bthe server\b/iu],
+  ["challenge", /\bchallenges?\b/iu],
+  ["a capitalised approver mid-sentence", /\S\s+Approver\b/u],
+];
+
+function publishCopy(): readonly (readonly [string, string])[] {
+  return Object.entries(messages)
+    .filter(([key]) => PUBLISH_COPY_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .filter(([key]) => !PUBLISH_COPY_EXEMPT.includes(key))
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
+}
+
+describe("the words publishing, versions and links use", () => {
+  it("covers the publishing catalogue", () => {
+    expect(publishCopy().length).toBeGreaterThan(350);
+  });
+
+  for (const [word, pattern] of PUBLISH_BANNED) {
+    it(`never says ${word}`, () => {
+      const offenders = publishCopy()
+        .filter(([, text]) => pattern.test(text))
+        .map(([key]) => key);
+      expect(offenders).toEqual([]);
+    });
+  }
+});

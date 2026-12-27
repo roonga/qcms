@@ -102,7 +102,7 @@ function blockerSentence(
     case "APPROVER_UNKNOWN_AUTHOR":
       return t("forms.publish.blocked.approverUnknownAuthor");
     default:
-      return t("forms.publish.blocked.other", { code: blocker.code });
+      return t("forms.publish.blocked.other");
   }
 }
 
@@ -734,7 +734,7 @@ export function PublishWizard({
           </legend>
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-publish-workflow">
             {review.workflowSource === "configured"
-              ? t("forms.publish.workflow.configured", { revision: review.workflowRevision ?? 0 })
+              ? t("forms.publish.workflow.configured")
               : t("forms.publish.workflow.default")}
           </p>
           {targets.length === 0 && <p>{t("forms.publish.destinations.none")}</p>}

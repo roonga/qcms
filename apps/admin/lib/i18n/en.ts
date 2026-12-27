@@ -1349,24 +1349,25 @@ export const messages = {
   "forms.bench.digest.questionOther": "{count} questions",
 
   "forms.settings.title": "Form settings",
-  "forms.settings.note": "Abuse controls for this form. They apply the next time it is published.",
-  "forms.settings.challengeRequired": "Require a challenge before answering",
+  "forms.settings.note":
+    "Spam protection for this form. Changes take effect straight away, without publishing.",
+  "forms.settings.challengeRequired": "Require a bot check before answering",
   "forms.settings.challengeHint":
-    "Starting a session has to pass this deployment's challenge check first.",
+    "Respondents must pass this site's bot check before they can start the form.",
   /** Describe deployment behavior without exposing provider flags. */
   "forms.settings.challengeUnenforceable":
-    "This deployment cannot check a challenge, so requiring one here enforces nothing until an operator configures a challenge provider.",
-  "forms.settings.minSubmitDefault": "Use the deployment's minimum time",
-  "forms.settings.minSubmit": "Minimum time before a submit is accepted (milliseconds)",
+    "This site has no bot check set up, so this setting does nothing until one is.",
+  "forms.settings.minSubmitDefault": "Use this site's minimum time",
+  "forms.settings.minSubmit": "Minimum time from start to submit (milliseconds)",
   "forms.settings.minSubmitHint":
-    "A submit that arrives faster than this is refused. It exists to make an instant automated post fail, so keep it well under the time a person needs.",
+    "A response submitted faster than this is flagged as possible spam. Keep it well under the time a person needs.",
 
-  "forms.settings.failed": "The settings could not be saved. {message}",
+  "forms.settings.failed": "Couldn't save the settings. {message}",
 
   "forms.settings.digest": "{challenge}, {minSubmit}",
-  "forms.settings.digest.challengeOn": "Challenge required",
-  "forms.settings.digest.challengeOff": "No challenge",
-  "forms.settings.digest.minSubmitDefault": "deployment minimum time",
+  "forms.settings.digest.challengeOn": "Bot check on",
+  "forms.settings.digest.challengeOff": "No bot check",
+  "forms.settings.digest.minSubmitDefault": "site minimum time",
   "forms.settings.digest.minSubmitValue": "minimum time {ms} ms",
 
   "forms.action.cancel": "Cancel",
@@ -1469,12 +1470,12 @@ export const messages = {
     "The proposed questions no longer fit the question library or the draft, so nothing was saved. Ask the assistant to propose them again.",
 
   "forms.error.sourceNotServing":
-    "This version is no longer live in the environment named as where it came from. Review again and publish from where it is live now.",
+    "This version is no longer live in the environment it was coming from. Refresh and publish from where it's live now.",
   "forms.error.alreadyLive": "This version is already live there. Nothing changed.",
   "forms.error.approverIsAuthor":
-    "You froze this version, so another person with Publish forms in production publishes it.",
+    "You created this version, so someone else with Publish forms in production has to publish it.",
   "forms.error.approverUnknownAuthor":
-    "Who froze this version was not recorded, so Second approval cannot be checked against it. Publish the draft again and use that version.",
+    "This version doesn't record who created it, so second approval can't be checked. Publish the draft again and use the new version.",
   "forms.error.unknownCreate": "The form could not be created. Try again.",
   "forms.error.listFailed": "The form library could not be loaded. {message}",
   "forms.error.libraryFailed": "The question library could not be loaded. {message}",
@@ -1501,7 +1502,7 @@ export const messages = {
   "forms.move.summary":
     "This form moves from {source} to {destination} with its versions and its responses. {destination}'s access groups will apply.",
   "forms.move.appearance":
-    "The form keeps the appearance it has now, on its draft and on every version. If {destination} has set an appearance lock, later changes to that appearance are refused there.",
+    "The form keeps its current appearance. If {destination} has an appearance lock, later changes to the appearance are refused there.",
   "forms.move.gainsOne": "Gains access: 1 person",
   "forms.move.gains": "Gains access: {count} people",
   "forms.move.losesOne": "Loses access: 1 person",
@@ -1514,7 +1515,7 @@ export const messages = {
   "forms.move.noChange": "Nobody gains or loses access.",
   "forms.move.actIn": "{act} in {environments}",
   "forms.move.heldByRole":
-    "You are not a Workspace administrator of {source}, so this move waits for one.",
+    "You're not a Workspace administrator of {source}, so this move waits for one.",
   "forms.move.heldBySetting":
     "Second approval is on in {source}, so every move waits for someone other than the person moving it.",
   "forms.move.approvers": "a Workspace administrator of {source} or a Site administrator",
@@ -1522,12 +1523,12 @@ export const messages = {
   "forms.move.request": "Request move",
   "forms.move.moved": "This form moved to {destination}. Recorded in both workspaces' audit.",
   "forms.move.held":
-    "Waiting for an approver. The request expires in 7 days; the approver acts from the workspace's Requests row.",
-  "forms.move.failed": "The form was not moved. {message}",
+    "Waiting for an approver. The request expires in 7 days, and an approver acts on it under Requests on the workspace's Audit screen.",
+  "forms.move.failed": "Couldn't move the form. {message}",
   "forms.move.error.sameWorkspace":
     "This form is already in that workspace, so there is nothing to move.",
   "forms.move.error.leftSource":
-    "The form had already moved out of the workspace this move was asked from, so nothing was applied. It can be moved again from where it is now.",
+    "This form had already left the workspace it was moving from, so nothing was applied. You can move it again from where it is now.",
   "forms.move.error.moverLostEditForms":
     "The person who asked no longer holds Edit forms in both workspaces, so nothing was applied and the request has ended.",
   "forms.move.error.destinationArchived":
@@ -1538,7 +1539,7 @@ export const messages = {
   "forms.tab.erase": "Erase",
 
   /** Pluralize each count separately; a single sentence cannot choose the correct form for three independent numbers. */
-  "forms.publish.freezes": "Freezes {steps}, {pins}, {rules}.",
+  "forms.publish.freezes": "Publishes {steps}, {pins}, {rules}.",
   "forms.publish.changes.heading": "Every change since the last publish",
   "forms.publish.changes.none": "The draft matches the last publish.",
   "forms.publish.changes.added": "Added",
@@ -1550,31 +1551,30 @@ export const messages = {
   "forms.publish.changes.kind.rule": "Rule",
   "forms.publish.changes.mark": "Assistant",
   "forms.publish.changes.markNote":
-    "The comparison covers every change, by anyone. Assistant marks the rows whose element the assistant changed.",
-  "forms.publish.changes.assistant": "Other steps the assistant made",
+    "Shows every change, by anyone. Rows marked Assistant are changes the assistant made.",
+  "forms.publish.changes.assistant": "Other changes the assistant made",
   "forms.publish.changes.assistantNote":
-    "No row above is marked for these steps: they changed nothing the comparison lists, such as the appearance, or were recorded before marks existed.",
-  "forms.publish.changes.atRevision": "{kind}, draft revision {revision}",
-  "forms.publish.changes.unread": "The changes since the last publish could not be read.",
+    "These aren't in the list above: they changed something it doesn't show, such as the appearance, or were made before changes were marked.",
+  "forms.publish.changes.unread": "Couldn't load the changes since the last publish.",
   "forms.publish.changes.step.draft.question": "Changed a question",
   "forms.publish.changes.step.draft.step": "Changed a step",
   "forms.publish.changes.step.draft.rule": "Changed a rule",
   "forms.publish.changes.step.draft.copy": "Changed the wording",
   "forms.publish.changes.step.draft.appearance": "Changed the appearance",
   "forms.publish.changes.step.draft.undo": "Undid an edit",
-  "forms.publish.changes.step.form.saveDraft": "Saved a whole draft from a card",
+  "forms.publish.changes.step.form.saveDraft": "Saved the whole draft",
   "forms.publish.changes.step.apply-draft": "Applied a proposed draft",
-  "forms.publish.changes.step.apply-draft.adopted": "Kept a proposed draft as an own edit",
+  "forms.publish.changes.step.apply-draft.adopted": "Kept the assistant's draft as your own edit",
   "forms.publish.changes.step.other": "Changed the draft",
   "forms.publish.freezes.steps.one": "1 step",
   "forms.publish.freezes.steps.other": "{count} steps",
-  "forms.publish.freezes.pins.one": "1 pinned question",
-  "forms.publish.freezes.pins.other": "{count} pinned questions",
+  "forms.publish.freezes.pins.one": "1 question",
+  "forms.publish.freezes.pins.other": "{count} questions",
   "forms.publish.freezes.rules.one": "1 rule",
   "forms.publish.freezes.rules.other": "{count} rules",
   "forms.publish.immutable":
-    "A version is never edited. Your next change starts a fresh draft, seeded from this one.",
-  "forms.publish.blocked": "This draft cannot be published yet.",
+    "A version never changes. Your next edit starts a new draft from this one.",
+  "forms.publish.blocked": "This draft can't be published yet.",
   "forms.publish.blockedCount": "{count} issues block publishing. Each one links to its cause.",
 
   "forms.publish.blockedAnnounce.one": "Publish blocked: 1 issue to fix, listed below.",
@@ -1585,23 +1585,21 @@ export const messages = {
   "forms.lifecycle.reopen": "Reopen in {environment}",
   "forms.lifecycle.closeTitle": "Close {slug} to new responses in {environment}?",
   "forms.lifecycle.closeBody":
-    "No one can start a new response to this form in {environment} after it closes. Every other environment is unaffected: a test run keeps going if one is under way. Responses already in progress here keep going too and finish on the version they started on; their answers are unaffected.",
+    "No one new can start this form in {environment}. People already filling it in can finish, on the version they started. Other environments aren't affected.",
   "forms.lifecycle.reopenTitle": "Reopen {slug} in {environment}?",
   "forms.lifecycle.reopenBody":
     "New responses can start in {environment} again, on the version live there.",
   "forms.lifecycle.confirmClose": "Close it in {environment}",
   "forms.lifecycle.confirmReopen": "Reopen it in {environment}",
   "forms.lifecycle.cancel": "Cancel",
-  "forms.lifecycle.pending": "Working...",
-  "forms.lifecycle.failed": "The availability did not change. {message}",
+  "forms.lifecycle.pending": "Working…",
+  "forms.lifecycle.failed": "Couldn't change the availability. {message}",
   "forms.lifecycle.closedNote":
-    "This form is closed in {environment}. It is not accepting new responses there; responses already in progress finish normally, and other environments are unaffected.",
+    "Closed to new responses in {environment}. People already filling it in can finish, and other environments aren't affected.",
   "forms.lifecycle.notReleasedHere":
-    "Nothing is live in this environment, so there is nothing to close or reopen there. Publish a version here first.",
-  "forms.lifecycle.alreadyClosedHere":
-    "This form is already closed in this environment. Nothing changed, and nothing was recorded.",
-  "forms.lifecycle.alreadyOpenHere":
-    "This form is already open in this environment. Nothing changed, and nothing was recorded.",
+    "Nothing is live in this environment, so there's nothing to close or reopen. Publish a version here first.",
+  "forms.lifecycle.alreadyClosedHere": "This form is already closed here. Nothing changed.",
+  "forms.lifecycle.alreadyOpenHere": "This form is already open here. Nothing changed.",
 
   "forms.releases.currentHeading": "Live now",
   "forms.releases.currentTable": "The version live in each environment",
@@ -1612,9 +1610,9 @@ export const messages = {
   "forms.releases.column.fromEnvironment": "Published from",
   "forms.releases.column.approvedBy": "Approved by",
   "forms.releases.column.actions": "Actions",
-  "forms.releases.unread": "Could not be read",
+  "forms.releases.unread": "Couldn't load",
   "forms.releases.historyUnread":
-    "The publish history could not be read, so what is live where is not shown. Reload to try again.",
+    "Couldn't load the publish history, so what's live where isn't shown. Reload to try again.",
   "forms.releases.none": "None",
   "forms.releases.noSource": "Published directly",
   "forms.releases.noApproval": "No approval recorded",
@@ -1622,9 +1620,9 @@ export const messages = {
   "forms.releases.historyTable": "Every publish of this form",
   "forms.releases.emptyTitle": "Not live anywhere",
   "forms.releases.empty":
-    "This form is not live anywhere yet. Publish it to an environment to put it in front of respondents.",
+    "This form isn't live anywhere yet. Publish it to an environment to put it in front of respondents.",
   "forms.releases.notPublished":
-    "There is no frozen version yet. Publish the draft, and that version can then go to another environment.",
+    "Nothing is published yet. Publish the draft first, then that version can go to other environments.",
 
   "forms.releases.rollback": "Earlier version",
   "forms.releases.rollbackFrom": "Back from v{replaced}",
@@ -1633,16 +1631,16 @@ export const messages = {
   "forms.releases.action": "Publish a version…",
   "forms.releases.dialogTitle": "Publish v{version} to {environment}?",
   "forms.releases.dialogBody":
-    "Respondents starting in {environment} from now get this version. Sessions already under way stay on the version they pinned, and every earlier publish stays in the history.",
+    "Respondents who start in {environment} from now on get this version. People already filling it in stay on the version they started, and every earlier publish stays in the history.",
   "forms.releases.rollbackWarning":
-    "This goes back: {environment} was on v{version} before and is on v{current} now.",
+    "This goes back: {environment} had version {version} before and has version {current} now.",
   /** Second approval compares two accounts, not job titles. */
   "forms.releases.twoPersonSelf":
-    "You froze v{version}, so another person with Publish forms in {environment} publishes it.",
+    "You created version {version}, so someone else with Publish forms in {environment} has to publish it.",
   "forms.releases.twoPersonSecond":
-    "Second approval is on for {environment}. You did not freeze this version, so you can publish it, and you are recorded as the Approver.",
+    "Second approval is on for {environment}. You didn't create this version, so you can publish it, and you'll be recorded as the approver.",
   "forms.releases.twoPersonUnknown":
-    "Who froze v{version} was not recorded, so Second approval cannot be checked against it. Publish the draft again and use that version.",
+    "Version {version} doesn't record who created it, so second approval can't be checked. Publish the draft again and use the new version.",
   "forms.releases.version": "Version to publish",
   "forms.releases.fromEnvironment": "Published from (optional)",
   "forms.releases.fromNone": "Nowhere: publish it directly",
@@ -1656,103 +1654,97 @@ export const messages = {
   /** Live in means serving now; historical destinations must not appear live. */
   "forms.versions.availableIn": "Live in",
   "forms.versions.availableNowhere": "Nowhere",
-  "forms.versions.publishedBy": "Frozen by",
+  "forms.versions.publishedBy": "Created by",
   "forms.versions.publisherUnknown": "Not recorded",
   "forms.versions.review": "Review",
 
   "forms.versions.reviewVersion": "Review version {version}",
-  "forms.versions.summaryHeading": "What each environment is serving",
+  "forms.versions.summaryHeading": "Live in each environment",
   "forms.versions.column.intake": "Availability",
   "forms.versions.publishEntry": "Publish…",
 
   "forms.publish.intro":
-    "Choose what to publish and where it goes. Nothing is written until you confirm, and a " +
-    "confirmation publishes to every destination or to none of them.",
+    "Choose what to publish and where. Nothing changes until you confirm, and then it publishes to every destination or to none of them.",
   "forms.publish.step.source": "What to publish",
   "forms.publish.step.destinations": "Where it goes",
   "forms.publish.step.review": "Review and confirm",
   "forms.publish.step.announce": "Step: {step}",
   "forms.publish.source.draft": "The shared draft",
-  "forms.publish.source.draftHint":
-    "Freezes the draft as the next version and makes it live, in one act.",
+  "forms.publish.source.draftHint": "Turns the draft into the next version and makes it live.",
   "forms.publish.source.version": "An existing version",
   "forms.publish.source.versionLabel": "Version to publish",
-  "forms.publish.source.noDraft": "There is no saved draft to publish.",
+  "forms.publish.source.noDraft": "There's no saved draft to publish.",
   "forms.publish.source.noVersions": "No version of this form has been published yet.",
-  "forms.publish.source.publishedBy": "Frozen by {publisher}.",
+  "forms.publish.source.publishedBy": "Created by {publisher}.",
   "forms.publish.destinations.hint":
     "Only the environments you may publish this form to are listed.",
-  "forms.publish.destinations.none": "You hold Publish forms for this form in no environment.",
+  "forms.publish.destinations.none":
+    "You don't have Publish forms for this form in any environment.",
   "forms.publish.destinations.serving": "Live: v{version}",
   "forms.publish.destinations.unreleased": "Nothing live here",
   "forms.publish.destinations.closedNote":
     "This form is closed here, and publishing leaves it closed.",
   "forms.publish.destinations.protected": "Production",
   "forms.publish.destinations.prodFloor":
-    "Production accepts only a version already live in a non-production environment. This is fixed, not a setting.",
+    "Production only takes a version that has already been live in another environment. This can't be turned off.",
   "forms.publish.destinations.prodOnly":
-    "Production is the only environment this deployment serves, so a draft is published straight to production.",
+    "This site only has Production, so a draft is published straight to it.",
   "forms.publish.destinations.rollbackNote": "This moves {environment} back from v{current}.",
   "forms.publish.destinations.evidence":
-    "Satisfied by v{version} having been live in {environment}.",
+    "Allowed: version {version} has been live in {environment}.",
   "forms.publish.review.source":
-    "Recorded as published from {environment}, where v{version} is live now.",
+    "Published from {environment}, where version {version} is live now.",
   "forms.publish.review.otherEnvironment":
-    "You are working in {current}, and this publishes to {environments}.",
+    "You're working in {current}, and this publishes to {environments}.",
   "forms.publish.destinations.pickOne": "Choose at least one destination.",
-  "forms.publish.workflow.default":
-    "No publishing workflow is configured, so this deployment's default rules apply.",
-  "forms.publish.workflow.configured": "Publishing workflow revision {revision}.",
+  "forms.publish.workflow.default": "This site uses the standard publishing rules.",
+  "forms.publish.workflow.configured": "This site uses its own publishing rules.",
   "forms.publish.blocked.priorRelease":
     "Not yet: this version has to be live in {environments} first.",
   "forms.publish.blocked.draftNotAllowedProd":
-    "A draft is never published straight to {environment}. Publish it to a non-production environment first, then publish that version here.",
+    "A draft can't go straight to {environment}. Publish it to another environment first, then publish that version here.",
   "forms.publish.blocked.draftNotAllowed":
-    "The publishing workflow does not let a draft go straight to {environment}. Publish it to another environment first, then publish that version here.",
+    "This site's publishing rules don't let a draft go straight to {environment}. Publish it to another environment first, then publish that version here.",
   "forms.publish.blocked.draftNotAllowedOnly":
-    "The publishing workflow does not let a draft go straight to {environment}, and this deployment serves no other environment. Ask a Site administrator to change the publishing workflow.",
+    "This site's publishing rules don't let a draft go straight to {environment}, and there's no other environment to publish it to first. Ask a Site administrator to change the rules.",
   "forms.publish.blocked.alreadyReleased": "Already live here.",
   "forms.publish.blocked.approverIsAuthor":
-    "You froze this version, so another person with Publish forms in {environment} publishes it.",
+    "You created this version, so someone else with Publish forms in {environment} has to publish it.",
   /** Only where a draft publish to production is refused under second approval; on a production-only site it is held instead. */
   "forms.publish.blocked.draftSecondApproval":
-    "Second approval is on for production, so a draft cannot be published there: publish an existing version instead.",
+    "Second approval is on for production, so a draft can't be published there. Publish an existing version instead.",
   "forms.publish.blocked.approverUnknownAuthor":
-    "Who froze this version was not recorded, so Second approval cannot be checked against it.",
-  "forms.publish.blocked.other": "Not eligible here: {code}.",
-  "forms.publish.review.sourceDraft": "The shared draft becomes a new immutable version.",
-  "forms.publish.review.sourceVersion": "v{version} goes live, and nothing is frozen.",
+    "This version doesn't record who created it, so second approval can't be checked.",
+  "forms.publish.blocked.other": "Can't publish here.",
+  "forms.publish.review.sourceDraft": "The shared draft becomes a new version.",
+  "forms.publish.review.sourceVersion": "Version {version} goes live. No new version is created.",
   "forms.publish.review.transition": "{environment}: v{current} becomes v{version}",
   "forms.publish.review.transitionFirst": "{environment}: nothing live becomes v{version}",
   "forms.publish.review.transitionDraft": "{environment}: v{current} becomes the new version",
   "forms.publish.review.transitionDraftFirst":
     "{environment}: nothing live becomes the new version",
   "forms.publish.review.secondPerson":
-    "Second approval is on for {environment}: you are recorded as the Approver.",
+    "Second approval is on for {environment}. You'll be recorded as the approver.",
   "forms.publish.wizardConfirm": "Publish to {environments}",
   "forms.publish.wizardPending": "Publishing...",
   "forms.publish.next": "Continue",
   "forms.publish.back": "Back",
   "forms.publish.wizardCancel": "Cancel",
-  "forms.publish.refresh": "Read the review again",
-  "forms.publish.reviewing": "Reading the review...",
-  "forms.publish.reviewFailed":
-    "The review could not be read, so nothing can be confirmed. Try again.",
+  "forms.publish.refresh": "Refresh",
+  "forms.publish.reviewing": "Refreshing…",
+  "forms.publish.reviewFailed": "Couldn't load the review, so nothing can be confirmed. Try again.",
   "forms.publish.stale":
-    "Nothing was written: this form changed while you were reviewing. Read the review again " +
-    "and confirm the new one.",
+    "Nothing was published: this form changed while you were reviewing. Refresh and confirm again.",
   "forms.publish.uncertain":
-    "The confirmation was sent and no answer arrived, so it may or may not have committed. " +
-    "Look the result up before trying anything else: retrying would never create a second " +
-    "version, but the answer is already recorded if it committed.",
-  "forms.publish.held": "Nothing is frozen until it is approved.",
-  "forms.publish.held.waiting": "Waiting for an Approver",
+    "No reply came back, so it may have published. Check the result before trying again. Trying again never creates a second version.",
+  "forms.publish.held": "Nothing is published until it's approved.",
+  "forms.publish.held.waiting": "Waiting for an approver",
   "forms.publish.held.expiresIn.one": "Expires in 1 day.",
   "forms.publish.held.expiresIn.other": "Expires in {count} days.",
   "forms.publish.held.expiresToday": "Expires today.",
   "forms.publish.held.requestHeading": "Publish draft to {environment}",
   "forms.publish.held.requestNote":
-    "Another person with Publish forms in {environment} approves. Nothing is frozen until it is approved.",
+    "Someone else with Publish forms in {environment} approves it. Nothing is published until then.",
   "forms.publish.held.request": "Request publish to {environment}",
   "forms.publish.held.requesting": "Requesting...",
   "forms.publish.requests.label": "Draft publish to {environment}",
@@ -1766,7 +1758,7 @@ export const messages = {
   "forms.publish.requests.questions.other": "{count} questions",
   "forms.publish.requests.summaryUnread": "Requested {time}",
   "forms.publish.requests.own":
-    "You asked for this, so another person with Publish forms in {environment} approves.",
+    "You asked for this, so someone else with Publish forms in {environment} has to approve it.",
   "forms.publish.requests.approve": "Approve and publish",
   "forms.publish.requests.reject": "Reject",
   "forms.publish.requests.approving": "Approving...",
@@ -1777,48 +1769,45 @@ export const messages = {
   "forms.publish.requests.requesterCannot":
     "Not applied: {person} no longer holds Edit forms and Publish forms for {environment} in {workspace}.",
   "forms.publish.requests.someone": "the person who asked",
-  "forms.publish.requests.badDecision":
-    "Nothing was published: that is not a decision this screen offers.",
+  "forms.publish.requests.badDecision": "Something went wrong. Nothing was published.",
   "forms.publish.requests.you": "you",
   "forms.publish.requests.leftWorkspace":
-    "Not applied: the form is no longer in the workspace this publish was asked in.",
+    "Not applied: the form has moved out of the workspace this publish was requested in.",
   "forms.publish.requests.decided":
     "That request has already been decided. Reload the screen to see where it stands.",
   "forms.publish.requests.failed": "Nothing was published. {message}",
   "forms.publish.requests.approved":
-    "v{version} frozen by {requester}, approved by {approver}, live in {environment}.",
-  "forms.publish.requests.approvedUnread": "Approved: frozen and live in {environment}.",
-  "forms.publish.requests.rejected": "Rejected. Nothing was frozen or published.",
-  "forms.publish.lookup": "Look the result up",
-  "forms.publish.lookupNothing":
-    "Nothing was committed under that confirmation. You can confirm again.",
-  "forms.publish.result.heading": "Recorded",
+    "Version {version} is live in {environment}. Requested by {requester}, approved by {approver}.",
+  "forms.publish.requests.approvedUnread": "Approved and live in {environment}.",
+  "forms.publish.requests.rejected": "Rejected. Nothing was published.",
+  "forms.publish.lookup": "Check the result",
+  "forms.publish.lookupNothing": "It didn't publish. You can confirm again.",
+  "forms.publish.result.heading": "Done",
   "forms.publish.result.version": "Version {version} is published.",
   "forms.publish.result.released": "Version {version} is live.",
   "forms.publish.result.replayed":
-    "This is the recorded result of the confirmation you already sent, not a second one.",
+    "This is the result of the confirmation you already sent. Nothing was published twice.",
   "forms.publish.result.releasedIn": "Live in {environment}",
   "forms.publish.result.rolledBackIn": "Live in {environment} again",
-  "forms.publish.result.noRelease": "Live nowhere.",
+  "forms.publish.result.noRelease": "Not live anywhere.",
   "forms.publish.result.unserved":
-    "Secure links in {environment} do not open yet: the portal is not set to serve {environment}. An operator can add it to the environments the portal serves.",
+    "Links for {environment} won't open yet, because the portal doesn't serve {environment}. Ask whoever runs your site to add it.",
   "forms.publish.result.operations": "Open {environment} operations",
   "forms.publish.result.versions": "Back to versions",
   "forms.publish.result.backToBuilder": "Back to the assistant",
   "forms.publish.result.backToForm": "Back to the form",
   "forms.publish.wizardFailed": "Nothing was published. {message}",
   "forms.publish.wizardBlockedCount.one":
-    "1 issue blocks publishing. It is listed in the builder, linking to its cause.",
+    "1 issue to fix before publishing. It's listed on Form details.",
   "forms.publish.wizardBlockedCount.other":
-    "{count} issues block publishing. They are listed in the builder, each one linking to " +
-    "its cause.",
-  "forms.publish.wizardBlockedLink": "Open the builder",
+    "{count} issues to fix before publishing. They're listed on Form details.",
+  "forms.publish.wizardBlockedLink": "Fix issues",
   "forms.publish.blockers.heading.one": "1 issue blocks publishing the draft",
   "forms.publish.blockers.heading.other": "{count} issues block publishing the draft",
   "forms.publish.blockers.questions.one":
-    "The draft pins 1 question version that is not published. A form can only pin a version that is published.",
+    "1 question on the draft isn't published yet. A form can only use published questions.",
   "forms.publish.blockers.questions.other":
-    "The draft pins {count} question versions that are not published. A form can only pin a version that is published.",
+    "{count} questions on the draft aren't published yet. A form can only use published questions.",
   "forms.publish.blockers.question": "{label}, v{version}",
   "forms.publish.blockers.publishQuestions.one": "Publish this question",
   "forms.publish.blockers.publishQuestions.other": "Publish these {count} questions",
@@ -1826,35 +1815,34 @@ export const messages = {
   "forms.publish.blockers.confirmTitle.one": "Publish 1 question?",
   "forms.publish.blockers.confirmTitle.other": "Publish {count} questions?",
   "forms.publish.blockers.confirmBody":
-    "Publishing freezes each version's content for good, so a form can use it. To change a question afterwards you create a new version of it.",
+    "Once a question is published, it can't be edited. To change it later, you create a new version.",
   "forms.publish.blockers.failed": "{published} published before one was refused. {message}",
-  "forms.publish.blockers.builderLink": "Fix these in the builder",
+  "forms.publish.blockers.builderLink": "Fix issues",
   "forms.publish.blockers.next":
-    "The draft can be published once nothing blocks it. An existing version can still be published now.",
+    "You can publish the draft once nothing blocks it. You can still publish an existing version now.",
 
   "forms.workflow.release": "Publish v{version} to {environment}",
   "forms.workflow.publishedForm": "Published form",
   "forms.workflow.sourceCandidate":
-    "Recorded as published from {environment}, where v{version} is live now.",
+    "Published from {environment}, where version {version} is live now.",
   "forms.workflow.firstRelease": "v{version} will be the first version live in {environment}.",
   "forms.workflow.replacesVersion": "v{version} will replace v{current} in {environment}.",
-  "forms.workflow.reviewLoading": "Loading the stored content of v{version}...",
-  "forms.workflow.reviewFailed":
-    "The version could not be loaded. Close this confirmation and try again.",
+  "forms.workflow.reviewLoading": "Loading version {version}…",
+  "forms.workflow.reviewFailed": "Couldn't load the version. Close this and try again.",
   "forms.workflow.alreadyReleased": "v{version} is already live in {environment}.",
   "forms.workflow.noPublishPermission":
     "Publishing a draft needs Edit forms and Publish forms in this workspace.",
   "forms.workflow.noReleasePermission":
     "Needs Publish forms in {environment}. The Publishers group carries it; ask a Workspace administrator.",
   "forms.workflow.noCandidate":
-    "No version can go to {environment} yet. Publish a version to a non-production environment first.",
+    "No version can go to {environment} yet. Publish a version to another environment first.",
   "forms.workflow.reviewVersion": "Review v{version}",
   "forms.workflow.testRequired":
-    "Publish this version to a non-production environment first, then switch to production and publish that version.",
+    "Publish this version to another environment first, then switch to production and publish it there.",
   "forms.workflow.noEditPermission":
-    "You do not have permission to edit form drafts in this workspace.",
+    "You don't have permission to edit form drafts in this workspace.",
   "forms.workflow.noReleasedVersion":
-    "Nothing is live in this environment yet. Pick a frozen version on Versions to review and publish it.",
+    "Nothing is live in this environment yet. Pick a version on Versions to review and publish it.",
   "forms.workflow.reviewCurrent": "Live now: v{version}",
 
   "forms.preview.heading": "Preview",
@@ -1884,8 +1872,7 @@ export const messages = {
   "forms.preview.complete": "Every required question on every visible step is answered.",
   "forms.preview.stamps": "Compiler {compilerVersion} · A2UI spec {a2uiSpecVersion}",
 
-  "forms.history.intro":
-    "Every version, frozen exactly as it was. Viewing one renders the compiled documents stored at publish time, which is what respondents on that version saw (ADR-18).",
+  "forms.history.intro": "Every version, exactly as respondents saw it.",
   "forms.history.emptyTitle": "Not published yet",
   "forms.history.empty": "This form has never been published.",
   "forms.history.table": "Versions",
@@ -1905,40 +1892,38 @@ export const messages = {
     "Compiler {compilerVersion} · A2UI spec {a2uiSpecVersion} · semantics {semanticsVersion}",
   "forms.history.view": "View v{version}",
   "forms.history.versionHeading": "Version {version}",
-  "forms.history.stored":
-    "Rendered from the compiled documents stored with v{version}. Nothing was recompiled.",
-  "forms.history.readOnly": "Read only: a version is never edited (R1).",
+  "forms.history.stored": "Exactly as respondents on version {version} saw it.",
+  "forms.history.readOnly": "Read only. A version never changes.",
 
-  "forms.history.frame": "Respondent view, as stored at publish",
+  "forms.history.frame": "Respondent view",
   "forms.history.backToHistory": "Back to version history",
   "forms.history.stepOf": "Step {index} of {total}: {title}",
   "forms.history.dateBoundsAsWritten": "Allowed dates, as written: {bounds}.",
-  "forms.history.failed": "That version could not be loaded. {message}",
+  "forms.history.failed": "Couldn't load that version. {message}",
   "forms.history.compare": "Compare",
   "forms.history.clearCompare": "Clear comparison",
   "forms.history.olderLabel": "Older version",
   "forms.history.newerLabel": "Newer version",
-  "forms.history.compareNone": "Pick two versions to compare their definitions.",
+  "forms.history.compareNone": "Pick two versions to compare.",
   "forms.history.compareHeading": "v{older} compared with v{newer}",
-  "forms.history.compareIdentical": "These two definitions are identical.",
+  "forms.history.compareIdentical": "No differences.",
   "forms.history.compareCounts": "{added} lines added, {removed} lines removed.",
-  "forms.history.compareTooLarge":
-    "These definitions are too large to compare line by line on screen.",
+  "forms.history.compareTooLarge": "Too many changes to show here.",
   "forms.history.compareRowAdded": "Added",
   "forms.history.compareRowRemoved": "Removed",
   "forms.history.compareRowSame": "Unchanged",
 
   "forms.links.heading": "Secure links",
   "forms.links.needsPublish":
-    "Publish this form before creating links: a link opens the version live in its environment, and there is none yet.",
+    "Publish this form before creating links. A link opens the version that's live in its environment, and there isn't one yet.",
   /** Also the screen and card copy for the API's FORM_NOT_RELEASED, so it has to stand alone. */
   "forms.links.notLiveHere":
-    "This form is not live in this environment, so a link here would lead nowhere. Publish a version to this environment first.",
+    "This form isn't live in this environment, so a link here would lead nowhere. Publish a version here first.",
   "forms.links.mint": "Create links",
   /** Restate the environment in title and confirmation because links determine where respondent answers land. */
   "forms.links.mintTitle": "Create secure links for {environment}",
   "forms.links.mintEnvironment":
-    "These links will start sessions in {environment}, and nowhere else. A non-production link carries the environment's name in its address.",
+    "These links open the form in {environment} only. A link for any environment other than Production shows the environment's name in its address.",
   "forms.links.expiresAt": "Expires",
   /** Link expiry is end-of-day UTC; operator-local table display must not change that promise. */
   "forms.links.expiresAtHint": "The link stops working at the end of this day, UTC, used or not.",
@@ -1951,8 +1936,7 @@ export const messages = {
   "forms.links.mintFailed": "No links were created. {message}",
   "forms.links.mintedTitle.one": "1 link created",
   "forms.links.mintedTitle.other": "{count} links created",
-  "forms.links.mintedOnce":
-    "Copy these now. The server stores a link's state, never its token, so these URLs cannot be shown again.",
+  "forms.links.mintedOnce": "Copy these now. You won't be able to see them again.",
   "forms.links.mintedEnvironment": "These links are for {environment}.",
   /** Never announce bearer URLs aloud; announce success and the one-time opportunity to copy them. */
   "forms.links.mintedAnnounce.one":
@@ -1967,11 +1951,11 @@ export const messages = {
   "forms.publicLink.helpLabel": "What is this link?",
 
   "forms.publicLink.hintOpen":
-    "Anyone with this link can start a response while this form stays published and open. It never expires and it is never used up, which is what makes it different from the secure links below.",
+    "Anyone with this link can start a response while the form is published and open. It never expires and can be used any number of times, unlike the secure links below.",
   "forms.publicLink.hintClosed":
-    "This form is closed, so anyone opening this link is told so rather than starting a response. The address never changes and works again if the form is reopened, which is what makes it different from the secure links below.",
+    "This form is closed, so anyone opening this link is told so. The address stays the same and works again if you reopen the form.",
   "forms.links.copied": "Link copied to the clipboard.",
-  "forms.links.copyFailed": "The link could not be copied. Select the text and copy it manually.",
+  "forms.links.copyFailed": "Couldn't copy the link. Select the text and copy it yourself.",
   "forms.links.exportCsv": "Download as CSV",
   "forms.links.dismissMinted": "Done",
   "forms.links.table": "Secure links",
@@ -1994,15 +1978,15 @@ export const messages = {
   "forms.links.revokeTitle": "Revoke link {linkId} in {environment}?",
   "forms.links.revokeRow": "Revoke link {linkId}",
   "forms.links.revokeBody":
-    "The link stops working immediately and cannot be restored. A session already started with it finishes normally (R1).",
+    "The link stops working straight away and can't be restored. Anyone who already started with it can finish.",
   "forms.links.confirmRevoke": "Revoke it in {environment}",
   "forms.links.revoked": "That link is revoked.",
-  "forms.links.revokeFailed": "The link was not revoked. {message}",
+  "forms.links.revokeFailed": "Couldn't revoke the link. {message}",
   "forms.links.noPublicAddress":
-    "{environment} has no public form address. A non-production environment is reached through secure links only, which is what keeps a non-production version off the open internet.",
+    "{environment} has no public form link. It's reached through secure links only, which keeps its versions off the open internet.",
   "forms.links.environmentScope":
-    "This table lists {environment}'s links. A link created for another environment is listed, and revocable, under that environment.",
-  "forms.links.listFailed": "The links could not be loaded. {message}",
+    "Showing links for {environment}. A link for another environment is listed, and can be revoked, under that environment.",
+  "forms.links.listFailed": "Couldn't load the links. {message}",
 
   "forms.error.invalidLinkId": "That is not a valid link.",
   "forms.error.linkNotFound": "That link no longer exists, or it is already revoked.",

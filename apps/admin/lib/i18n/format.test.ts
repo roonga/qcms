@@ -112,13 +112,13 @@ describe("grammatical number", () => {
     );
   });
 
-  it("composes the freeze summary without a mismatched noun anywhere in it", () => {
+  it("composes the publish summary without a mismatched noun anywhere in it", () => {
     const summary = t("forms.publish.freezes", {
       steps: tPlural("forms.publish.freezes.steps.one", "forms.publish.freezes.steps.other", 1),
       pins: tPlural("forms.publish.freezes.pins.one", "forms.publish.freezes.pins.other", 1),
       rules: tPlural("forms.publish.freezes.rules.one", "forms.publish.freezes.rules.other", 1),
     });
-    expect(summary).toBe("Freezes 1 step, 1 pinned question, 1 rule.");
+    expect(summary).toBe("Publishes 1 step, 1 question, 1 rule.");
   });
 });
 

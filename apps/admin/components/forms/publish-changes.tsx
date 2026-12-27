@@ -167,12 +167,7 @@ export function PublishChanges({ read }: { readonly read: PublishChangesRead }) 
                 className="flex min-h-5.5 items-center"
                 data-kind={step.kind}
               >
-                {step.revision === null
-                  ? stepLabel(step.kind)
-                  : t("forms.publish.changes.atRevision", {
-                      kind: stepLabel(step.kind),
-                      revision: String(step.revision),
-                    })}
+                {stepLabel(step.kind)}
               </li>
             ))}
           </ol>

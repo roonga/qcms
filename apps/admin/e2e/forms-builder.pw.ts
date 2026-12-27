@@ -347,7 +347,7 @@ test("the settings panel says a required challenge is unenforceable, and stores 
   await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
-  await toggleCheckbox(page, "Require a challenge before answering", true);
+  await toggleCheckbox(page, "Require a bot check before answering", true);
   await expect(page.getByTestId("qcms-challenge-unenforceable")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Save settings", exact: true }),
@@ -358,7 +358,7 @@ test("the settings panel says a required challenge is unenforceable, and stores 
 
   await page.reload();
   await expect(
-    page.getByRole("checkbox", { name: "Require a challenge before answering" }),
+    page.getByRole("checkbox", { name: "Require a bot check before answering" }),
   ).toBeChecked();
 });
 
@@ -370,16 +370,19 @@ test("a settings write the API refuses is said, with no press to have reported i
   await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
-  await toggleCheckbox(page, "Use the deployment's minimum time", false);
-  const minSubmit = field(page, "Minimum time before a submit is accepted (milliseconds)");
+  await toggleCheckbox(page, "Use this site's minimum time", false);
+  const minSubmit = field(page, "Minimum time from start to submit (milliseconds)");
   await minSubmit.click();
   await minSubmit.fill("7200000");
 
   await minSubmit.blur();
 
-  await expect(page.getByTestId("qcms-settings-state")).toContainText("could not be saved", {
-    timeout: 30_000,
-  });
+  await expect(page.getByTestId("qcms-settings-state")).toContainText(
+    "Couldn't save the settings",
+    {
+      timeout: 30_000,
+    },
+  );
 
   await expect(saveState(page)).toHaveText("The last save failed.");
 
@@ -545,9 +548,9 @@ test("both panels are in the heading outline, with a digest the panel repeats", 
   await expect(settingsHeading).toBeVisible();
 
   const settingsDigest = await page.getByTestId("qcms-settings-digest").innerText();
-  const challenge = page.getByRole("checkbox", { name: "Require a challenge before answering" });
+  const challenge = page.getByRole("checkbox", { name: "Require a bot check before answering" });
   expect(
-    settingsDigest.includes("Challenge required"),
+    settingsDigest.includes("Bot check on"),
     "the settings digest agrees with the checkbox inside the panel",
   ).toBe(await challenge.isChecked());
 

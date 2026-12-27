@@ -144,7 +144,7 @@ test("the form builder and the condition editor have zero violations", async ({ 
 
   await openFormDetails(page);
 
-  await toggleCheckbox(page, "Require a challenge before answering", true);
+  await toggleCheckbox(page, "Require a bot check before answering", true);
   const settingsStatus = page.getByTestId("qcms-form-settings-status");
   await expect(settingsStatus).toBeAttached();
   await expect(settingsStatus).toHaveAttribute("aria-live", "polite");

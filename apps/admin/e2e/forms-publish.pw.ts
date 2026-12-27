@@ -159,7 +159,7 @@ test("publishes a draft and reports what it froze (exit criterion 1)", async ({ 
   const review = page.getByTestId("qcms-publish-review");
   await expect(review).toBeVisible();
   await expect(page.getByTestId("qcms-freeze-summary")).toHaveText(
-    "Freezes 2 steps, 3 pinned questions, 1 rule.",
+    "Publishes 2 steps, 3 questions, 1 rule.",
   );
   await expect(review).toContainText("test");
 
@@ -408,9 +408,10 @@ test("a refused publish lists every issue and each one moves focus (exit criteri
     "A rule can only show things that come after the questions it checks",
   );
 
-  await expect(
-    blockers.getByRole("link", { name: "Fix these in the builder", exact: true }),
-  ).toHaveAttribute("href", `/forms/${formId}`);
+  await expect(blockers.getByRole("link", { name: "Fix issues", exact: true })).toHaveAttribute(
+    "href",
+    `/forms/${formId}`,
+  );
 
   await page.goto(`/forms/${formId}/versions`);
   await expect(page.getByRole("link", { name: "View v2" })).toHaveCount(0);
@@ -469,7 +470,7 @@ test("creates, copies, exports and revokes a secure link (exit criterion 1)", as
   await expect(
     minted.getByRole("heading", { name: t("forms.links.mintedTitle.other", { count: 2 }) }),
   ).toBeVisible();
-  await expect(minted).toContainText("cannot be shown again");
+  await expect(minted).toContainText("You won't be able to see them again.");
 
   // Poll focus after the create-links dialog closes: React Aria restores focus a frame after the panel mounts.
   // The one-time URLs must remain reachable after that restoration.

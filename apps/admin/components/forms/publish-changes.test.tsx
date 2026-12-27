@@ -127,12 +127,7 @@ describe("PublishChanges", () => {
       "listitem",
     );
     expect(steps.map((step) => step.dataset["kind"])).toEqual(["draft.appearance", "draft.undo"]);
-    expect(steps[0]?.textContent).toBe(
-      t("forms.publish.changes.atRevision", {
-        kind: t("forms.publish.changes.step.draft.appearance"),
-        revision: "2",
-      }),
-    );
+    expect(steps[0]?.textContent).toBe(t("forms.publish.changes.step.draft.appearance"));
   });
 
   it("lists an edit and its Undo when the draft is back where it was published", () => {
@@ -191,11 +186,6 @@ describe("PublishChanges", () => {
       "listitem",
     );
     expect(steps).toHaveLength(1);
-    expect(steps[0]?.textContent).toBe(
-      t("forms.publish.changes.atRevision", {
-        kind: t("forms.publish.changes.step.draft.copy"),
-        revision: "4",
-      }),
-    );
+    expect(steps[0]?.textContent).toBe(t("forms.publish.changes.step.draft.copy"));
   });
 });

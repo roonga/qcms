@@ -126,6 +126,15 @@ way through finish normally.
 
 A form that has never been [published](#publish) to that environment shows **Not live** instead.
 
+## Bot check
+
+A check that somebody opening a form is a person and not an automated script. It is turned on per
+form under **Form settings**, takes effect straight away without a publish, and does nothing until a
+bot check is set up for the site.
+
+The same panel sets the form's **minimum time**: a response submitted faster than that is
+[flagged](#flagged) rather than refused.
+
 ## Card
 
 What the [assistant](#assistant) hands you instead of acting: a list of every step and every value,
@@ -500,7 +509,7 @@ A [workspace](#workspace) setting, off by default, that requires a second person
 matter most in production: publishing a version, and changing a
 [webhook](#webhook) endpoint. It also means nobody can give themselves access to responses.
 
-The second person is the [Approver](#approver), and is never the person who asked. Turning the
+The second person is the [approver](#approver), and is never the person who asked. Turning the
 setting off needs an approver too. See [Approval request](#approval-request).
 
 ## Secure link
