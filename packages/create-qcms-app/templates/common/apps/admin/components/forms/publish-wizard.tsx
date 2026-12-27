@@ -102,7 +102,7 @@ function blockerSentence(
     case "APPROVER_UNKNOWN_AUTHOR":
       return t("forms.publish.blocked.approverUnknownAuthor");
     default:
-      return t("forms.publish.blocked.other");
+      return t("forms.publish.blocked.other", { code: blocker.code });
   }
 }
 

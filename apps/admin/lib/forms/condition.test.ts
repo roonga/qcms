@@ -1,7 +1,6 @@
 import {
   CONDITION_MAX_DEPTH,
   parseVisibilityRule,
-  REPEAT_EVALUATION_BUDGET as KERNEL_REPEAT_EVALUATION_BUDGET,
 } from "@roonga/qcms-core";
 import { describe, expect, it } from "vitest";
 
@@ -21,7 +20,6 @@ import {
   removeBranch,
   replaceAt,
   operandKind,
-  REPEAT_EVALUATION_BUDGET,
   withGroupId,
   withInstanceCount,
 } from "./condition.ts";
@@ -314,10 +312,6 @@ describe("whole-group operators", () => {
 describe("the kernel constants this app restates", () => {
   it("pins the condition depth cap", () => {
     expect(MAX_CONDITION_DEPTH).toBe(CONDITION_MAX_DEPTH);
-  });
-
-  it("pins the evaluator's cross-group cost budget", () => {
-    expect(REPEAT_EVALUATION_BUDGET).toBe(KERNEL_REPEAT_EVALUATION_BUDGET);
   });
 });
 

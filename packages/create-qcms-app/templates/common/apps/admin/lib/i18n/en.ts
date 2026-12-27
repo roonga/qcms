@@ -425,16 +425,17 @@ export const messages = {
   "questions.constraint.patternUnreadable": "This is not a readable expression yet.",
   /** HTML pattern compilation has stricter syntax; offer equivalent normalized text before persistence. */
   "questions.constraint.patternVSuggestion":
-    "Some browsers won't check this pattern as it's typed. Use {suggestion} instead.",
+    "Browsers read a pattern more strictly than this and ignore this one, so it isn't checked while typing. Written as {suggestion}, it works in every browser.",
   "questions.constraint.patternVUnsafe":
-    "Answers are still checked on submit, but not while typing.",
+    "Browsers read a pattern more strictly than this and ignore this one, so answers aren't checked while typing. They are still checked when the step is submitted.",
   "questions.constraint.format": "Checked format",
   "questions.constraint.formatHint":
     "Sets the pattern, length and message for you. You can edit them after.",
   "questions.constraint.formatPlaceholder": "Choose a format",
   "questions.constraint.formatExample": "Accepts values like {example}.",
   "questions.constraint.formatApply": "Use this format",
-  "questions.constraint.formatApplied": "{label} format applied.",
+  "questions.constraint.formatApplied":
+    "{label} applied: Pattern and Most characters are filled in, and its message is under Validation messages.",
   "questions.format.email": "Email address",
   "questions.format.phone": "Phone number, any country",
   "questions.format.postcode-au": "Postcode, Australia",
@@ -1201,7 +1202,7 @@ export const messages = {
   "forms.rule.branchAdd": "Add condition",
   "forms.rule.branchRemove": "Remove condition {position}",
   "forms.rule.branchHeading": "Condition {position}",
-  "forms.rule.depthReached": "You can't add more levels here.",
+  "forms.rule.depthReached": "Conditions can be nested {max} levels deep, and this one has reached the limit.",
   "forms.rule.targetsEligible": "Comes after this condition",
   "forms.rule.targetsIneligible": "Comes before this condition",
   "forms.rule.targetsNone": "There's nothing after these questions to show.",
@@ -1224,7 +1225,8 @@ export const messages = {
 
   /** Scope is derived, not authored; show the instance scope because condition syntax alone does not reveal it. */
   "forms.rule.scopePerInstance": "checked for each {noun}",
-  "forms.rule.scopeNote": "This rule is checked separately for each {noun}.",
+  "forms.rule.scopeNote":
+    "This rule is checked separately for each {noun}. A question it reads from the same group uses that {noun}'s own answer.",
 
   "forms.rule.scopeSpanning":
     "A rule can only show things in one place: outside repeating groups, or inside one group. Split it into two rules.",
@@ -1389,7 +1391,7 @@ export const messages = {
   "forms.issue.duplicateQuestion": "This question is on the form twice. Remove one.",
   "forms.issue.duplicateStep": "Two steps have the same ID.",
   "forms.issue.deprecatedPin":
-    "This question version is retired. It still works here, but can't be added anywhere new.",
+    "This question version is retired, so it can't be added or moved here. Choose a version that isn't retired.",
   /** Existing pins keep working; only new pins are subject to the workspace rule. */
   "forms.issue.foreignWorkspacePin":
     "This question belongs to another workspace. Use one from this workspace or the shared library.",
@@ -1475,7 +1477,7 @@ export const messages = {
   "forms.error.approverIsAuthor":
     "You created this version, so someone else with Publish forms in production has to publish it.",
   "forms.error.approverUnknownAuthor":
-    "This version doesn't record who created it, so second approval can't be checked. Publish the draft again and use the new version.",
+    "This version doesn't record who created it, so Second approval can't be checked. Publish the draft again and use the new version.",
   "forms.error.unknownCreate": "The form could not be created. Try again.",
   "forms.error.listFailed": "The form library could not be loaded. {message}",
   "forms.error.libraryFailed": "The question library could not be loaded. {message}",
@@ -1640,7 +1642,7 @@ export const messages = {
   "forms.releases.twoPersonSecond":
     "Second approval is on for {environment}. You didn't create this version, so you can publish it, and you'll be recorded as the approver.",
   "forms.releases.twoPersonUnknown":
-    "Version {version} doesn't record who created it, so second approval can't be checked. Publish the draft again and use the new version.",
+    "Version {version} doesn't record who created it, so Second approval can't be checked. Publish the draft again and use the new version.",
   "forms.releases.version": "Version to publish",
   "forms.releases.fromEnvironment": "Published from (optional)",
   "forms.releases.fromNone": "Nowhere: publish it directly",
@@ -1710,12 +1712,12 @@ export const messages = {
   "forms.publish.blocked.alreadyReleased": "Already live here.",
   "forms.publish.blocked.approverIsAuthor":
     "You created this version, so someone else with Publish forms in {environment} has to publish it.",
-  /** Only where a draft publish to production is refused under second approval; on a production-only site it is held instead. */
+  /** Only where a draft publish to production is refused under Second approval; on a production-only site it is held instead. */
   "forms.publish.blocked.draftSecondApproval":
     "Second approval is on for production, so a draft can't be published there. Publish an existing version instead.",
   "forms.publish.blocked.approverUnknownAuthor":
-    "This version doesn't record who created it, so second approval can't be checked.",
-  "forms.publish.blocked.other": "Can't publish here.",
+    "This version doesn't record who created it, so Second approval can't be checked.",
+  "forms.publish.blocked.other": "Can't publish here: {code}.",
   "forms.publish.review.sourceDraft": "The shared draft becomes a new version.",
   "forms.publish.review.sourceVersion": "Version {version} goes live. No new version is created.",
   "forms.publish.review.transition": "{environment}: v{current} becomes v{version}",
@@ -1731,7 +1733,7 @@ export const messages = {
   "forms.publish.back": "Back",
   "forms.publish.wizardCancel": "Cancel",
   "forms.publish.refresh": "Refresh",
-  "forms.publish.reviewing": "Refreshing…",
+  "forms.publish.reviewing": "Loading the review…",
   "forms.publish.reviewFailed": "Couldn't load the review, so nothing can be confirmed. Try again.",
   "forms.publish.stale":
     "Nothing was published: this form changed while you were reviewing. Refresh and confirm again.",
@@ -2158,9 +2160,9 @@ export const messages = {
   /** A constraint and the message beside it are named for the reader, never by their field. */
   "forms.assist.definition.field.minLength": "Fewest characters",
   "forms.assist.definition.field.maxLength": "Most characters",
-  "forms.assist.definition.field.pattern": "Format",
+  "forms.assist.definition.field.pattern": "Pattern",
   /** The shape itself is a regular expression, which is not a thing to read and confirm, so the card only says one is set. */
-  "forms.assist.definition.patternSet": "Checked against a set format",
+  "forms.assist.definition.patternSet": "Checked against a pattern",
   "forms.assist.definition.field.integer": "Whole numbers only",
   "forms.assist.definition.field.decimalPlaces": "Decimal places",
   "forms.assist.definition.field.min": "Smallest value",
@@ -3494,7 +3496,7 @@ export const messages = {
   "site.library.confirmMark":
     "Everyone with Edit forms in any workspace can see and use {workspace}'s questions.",
   "site.library.confirmUnmark":
-    "Other workspaces can't add these questions any more. Forms already using them aren't affected.",
+    "Other workspaces can't add these questions any more. A form keeps one only where the version it last published already has it; adding or moving one blocks the next publish.",
   "site.library.recorded": "Recorded in the site audit and in {workspace}'s audit.",
   "site.library.oneWorkspace": "You need two or more workspaces to share questions.",
   "site.library.save": "Save",

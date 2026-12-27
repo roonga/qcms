@@ -41,7 +41,8 @@ latest date, a checked format such as an email address or a postcode, or how man
 selected.
 
 A length is counted in characters everywhere it is shown, and each limit has the same name on the
-editor and on an [assistant](#assistant) [card](#card), so the two read the same.
+editor and on an [assistant](#assistant) [card](#card), so the two read the same. A checked format
+fills in the question's **Pattern** and **Most characters**, so a card shows it under those two names.
 
 An earliest or latest date is either a fixed date or set **from today**: today itself, or an
 interval before or after it in days, months or years. A bound set from today moves with the day,
@@ -337,8 +338,8 @@ one-time can be opened again until it expires or is [revoked](#revoke).
 ## Option
 
 One of the choices offered by a **Choose one** or **Choose several**
-[question](#question). Options are ordered, and each one keeps its
-[short name](#short-name) when it is renamed, so a [rule](#rule) that reads it keeps working.
+[question](#question). Options are ordered, and each one keeps its **ID**, its
+[short name](#short-name), when its label changes, so a [rule](#rule) that reads it keeps working.
 
 On a **Choose several** question one option may be marked as the **only answer**, such as "None of these".
 A respondent who picks it cannot pick any other: the screen clears the rest, and the server refuses
@@ -551,7 +552,8 @@ The short, fixed name a [question](#question), [form](#form), [option](#option) 
 [workspace](#workspace) is known by for life. It is set when the thing is created and never changes,
 even when the name people read does, which is what lets an [export](#export) or a
 [rule](#rule) keep pointing at the same thing. The question and form editors call it
-**Short name**, and the ID shown beside it is made from it.
+**Short name**, and the ID shown beside it is made from it. The options table shows an option's as
+its **ID**, made from the label when the option is first named.
 
 Workspace settings shows it as **Stored identifier**, and says it cannot change. An
 assistant [card](#card) names things by their titles, because those are what you read the

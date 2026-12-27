@@ -140,6 +140,11 @@ describe("the words the form builder and question library use", () => {
       ["max", "max"],
       ["minSelected", "minSelected"],
       ["maxSelected", "maxSelected"],
+      ["pattern", "pattern"],
+      ["integer", "integer"],
+      ["decimalPlaces", "decimalPlaces"],
+      ["dateMin", "earliest"],
+      ["dateMax", "latest"],
     ] as const;
     for (const [card, editor] of pairs) {
       expect(messages[`forms.assist.definition.field.${card}`]).toBe(
@@ -166,7 +171,7 @@ const PUBLISH_COPY_PREFIXES: readonly string[] = [
   "forms.workflow.",
 ];
 
-/* The build stamps on a version stay as they are until their own ruling. */
+/* The build stamps on a version name the tools that built it, so they keep those tools' words. */
 const PUBLISH_COPY_EXEMPT: readonly string[] = [
   "forms.history.build",
   "forms.history.column.build",

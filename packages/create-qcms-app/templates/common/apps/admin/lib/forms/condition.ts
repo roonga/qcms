@@ -17,9 +17,6 @@ import type {
 // Mirror kernel limits without a value import; condition tests pin the declarations together.
 export const MAX_CONDITION_DEPTH = 8;
 
-// Mirror the evaluation budget only to explain the limit; the kernel enforces it.
-export const REPEAT_EVALUATION_BUDGET = 10_000;
-
 // The type-level gate makes new kernel operators fail here until the closed editor vocabulary is updated.
 const OP_ARITY = {
   answered: "leaf",

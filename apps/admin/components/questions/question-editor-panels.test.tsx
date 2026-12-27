@@ -154,7 +154,7 @@ describe("the preview panel", () => {
     withPreview("content");
     const labels = screen.getAllByRole("link").map((node) => node.textContent ?? "");
     const rows = labels.filter((text) =>
-      /^(Content|Constraints|Validation messages|Preview)/u.test(text),
+      /^(Content|Answer limits|Validation messages|Preview)/u.test(text),
     );
     expect(rows[rows.length - 1]).toContain("Preview");
   });
