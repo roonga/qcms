@@ -317,7 +317,7 @@ export async function toggleTarget(
 }
 
 export function targetFilter(page: Page): Locator {
-  return field(page, "Filter targets");
+  return field(page, "Search what to show");
 }
 
 export async function toggleCheckbox(
@@ -342,7 +342,7 @@ export async function movePin(page: Page, questionId: string, version: number): 
     .getByRole("button", { name: `move pin for ${questionId}` })
     .first()
     .click();
-  await page.getByRole("menuitem", { name: `Move to v${String(version)}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: `Use version ${String(version)}`, exact: true }).click();
   await expect(pinLabel(page, questionId, version)).toBeVisible();
 }
 
@@ -500,7 +500,7 @@ export async function chooseRadio(page: Page, label: string): Promise<void> {
 // Reopening a valued combobox filters to that value; replace its text to expose the requested operator.
 export async function chooseConditionOperator(scope: Locator, label: string): Promise<void> {
   await waitForHydration(scope.page());
-  const combobox = scope.getByRole("combobox", { name: "Operator", exact: true }).first();
+  const combobox = scope.getByRole("combobox", { name: "Condition type", exact: true }).first();
   await combobox.click();
   await fillStable(combobox, label);
   await scope.page().getByRole("option", { name: label, exact: true }).click();

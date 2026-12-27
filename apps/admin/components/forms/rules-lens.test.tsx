@@ -143,7 +143,7 @@ describe("the builder's rules lens", () => {
     const markup = await render({ ...DRAFT, steps: [], rules: [] });
 
     expect(hrefs(markup)).not.toContain(`${rulesHref(FORM_ID)}#new-rule`);
-    expect(markup).toContain("Pin a question first");
+    expect(markup).toContain("Add a question to the form first");
     expect(hrefs(markup)).toContain(rulesHref(FORM_ID));
   });
 });

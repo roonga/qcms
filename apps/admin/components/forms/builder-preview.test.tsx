@@ -454,7 +454,7 @@ describe("the instance counts of a repeating group", () => {
   it("offers one field per group on the Editor's Preview tab", () => {
     renderGrouped(true);
     expect(screen.getByTestId("qcms-preview-instances")).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Instances of Passengers" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Entries in Passengers" })).toBeTruthy();
   });
 
   it("shows no instance row on the Assistant builder page", () => {

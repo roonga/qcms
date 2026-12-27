@@ -61,3 +61,93 @@ describe("the words a card uses", () => {
     });
   }
 });
+
+/*
+ * Data-model words the form builder, the question library and the shared library no longer say.
+ * Other areas still use some of them until their own wording pass, so the scan is by prefix.
+ */
+const PLAIN_PREFIXES: readonly string[] = [
+  "forms.bench.",
+  "forms.builder.",
+  "forms.columns.",
+  "forms.create.",
+  "forms.empty.",
+  "forms.filter.",
+  "forms.group.",
+  "forms.issue.",
+  "forms.json.",
+  "forms.op.",
+  "forms.operand.",
+  "forms.picker.",
+  "forms.rule.",
+  "forms.rules.",
+  "forms.save.",
+  "forms.sentence.",
+  "forms.step.",
+  "forms.steps.",
+  "forms.validation.",
+  "forms.warning.",
+  "questions.",
+  "site.library.",
+];
+
+const PLAIN_BANNED: readonly (readonly [string, RegExp])[] = [
+  ["pin", /\b(un|re)?pin(s|ned|ning|nable)?\b/iu],
+  ["freeze", /\b(freez\w*|froze\w*)/iu],
+  ["deprecate", /deprecat/iu],
+  ["identifier", /\bidentifiers?\b/iu],
+  ["slug", /\bslugs?\b/iu],
+  ["instance", /\binstances?\b/iu],
+  ["engine", /\bengine\b/iu],
+  ["compile", /\bcompil\w*/iu],
+  ["render", /\brender\w*/iu],
+  ["scope", /\bscopes?\b/iu],
+  ["evaluate", /\bevaluat\w*/iu],
+  ["locale", /\blocales?\b/iu],
+  ["stands alone", /\bstands? alone\b|\bstandalone\b/iu],
+  ["branch", /\bbranch(es)?\b/iu],
+  ["operator", /\boperators?\b/iu],
+  ["dangling", /\bdangling\b/iu],
+  ["an internal rule number", /\bR[0-9]\b/u],
+  ["an ADR number", /\bADR-/u],
+];
+
+function plainCopy(): readonly (readonly [string, string])[] {
+  return Object.entries(messages)
+    .filter(([key]) => PLAIN_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .map(([key, text]) => [key, text.replaceAll(/\{[^}]*\}/gu, "")] as const);
+}
+
+describe("the words the form builder and question library use", () => {
+  it("covers the builder and library catalogue", () => {
+    expect(plainCopy().length).toBeGreaterThan(400);
+  });
+
+  for (const [word, pattern] of PLAIN_BANNED) {
+    it(`never says ${word}`, () => {
+      const offenders = plainCopy()
+        .filter(([, text]) => pattern.test(text))
+        .map(([key]) => key);
+      expect(offenders).toEqual([]);
+    });
+  }
+
+  it("names each answer limit on a card as the question editor does", () => {
+    const pairs = [
+      ["minLength", "minLength"],
+      ["maxLength", "maxLength"],
+      ["min", "min"],
+      ["max", "max"],
+      ["minSelected", "minSelected"],
+      ["maxSelected", "maxSelected"],
+    ] as const;
+    for (const [card, editor] of pairs) {
+      expect(messages[`forms.assist.definition.field.${card}`]).toBe(
+        messages[`questions.constraint.${editor}`],
+      );
+    }
+    expect(messages["forms.assist.definition.constraints"]).toBe(
+      messages["questions.editor.constraints"],
+    );
+  });
+});

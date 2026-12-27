@@ -64,7 +64,7 @@ describe("which panel the column shows", () => {
         <SaveStandIn />
       </>,
     );
-    expect(screen.getByRole("group", { name: "Constraints" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Answer limits" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Smallest value" })).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Label" })).toBeNull();
   });
@@ -161,7 +161,7 @@ describe("the preview panel", () => {
 
   it("says nothing about being behind until the editor is actually holding an edit", async () => {
     withPreview("preview");
-    expect(screen.queryByText(/last saved/u)).toBeNull();
+    expect(screen.queryByText(/latest changes here/u)).toBeNull();
 
     fireEvent.click(screen.getByRole("link", { name: /^Content/u }));
     const label = await screen.findByRole("textbox", { name: "Label" });
@@ -169,7 +169,7 @@ describe("the preview panel", () => {
     fireEvent.click(screen.getByRole("link", { name: /^Preview/u }));
 
     await waitFor(() => {
-      expect(screen.getByText(/last saved/u)).toBeTruthy();
+      expect(screen.getByText(/latest changes here/u)).toBeTruthy();
     });
     expect(screen.getByTestId("stub-preview")).toBeTruthy();
   });
@@ -203,7 +203,7 @@ describe("the preview panel", () => {
     await waitFor(() => {
       expect(screen.getByTestId("stub-preview")).toBeTruthy();
     });
-    expect(screen.queryByText(/last saved/u)).toBeNull();
+    expect(screen.queryByText(/latest changes here/u)).toBeNull();
 
     fireEvent.click(screen.getByRole("link", { name: /^Content/u }));
     const label = await screen.findByRole("textbox", { name: "Label" });
@@ -222,7 +222,7 @@ describe("the preview panel", () => {
     fireEvent.click(screen.getByRole("link", { name: /^Preview/u }));
     await waitFor(() => {
       expect(
-        screen.getByText(/last saved/u),
+        screen.getByText(/latest changes here/u),
         "the preview is behind by the edit made during the save, and must say so",
       ).toBeTruthy();
     });
@@ -267,20 +267,20 @@ describe("the rail row and the column, in two React trees", () => {
     bothTrees();
     expect(screen.getByRole("textbox", { name: "Label" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("link", { name: /^Constraints/u }));
+    fireEvent.click(screen.getByRole("link", { name: /^Answer limits/u }));
 
     await waitFor(() => {
       expect(screen.getByRole("textbox", { name: "Smallest value" })).toBeTruthy();
     });
     expect(screen.queryByRole("textbox", { name: "Label" })).toBeNull();
-    expect(screen.getByRole("link", { name: /^Constraints/u }).getAttribute("aria-current")).toBe(
+    expect(screen.getByRole("link", { name: /^Answer limits/u }).getAttribute("aria-current")).toBe(
       "page",
     );
   });
 
   it("writes the chosen panel into the address, so a reload keeps it", () => {
     bothTrees();
-    fireEvent.click(screen.getByRole("link", { name: /^Constraints/u }));
+    fireEvent.click(screen.getByRole("link", { name: /^Answer limits/u }));
     expect(window.location.search).toBe("?panel=constraints");
     expect(window.location.pathname).toBe("/questions/q_accident_count");
   });
@@ -417,7 +417,7 @@ describe("where a refused save puts the author", () => {
       ).toBe("1 issue");
     });
     expect(
-      screen.getByRole("link", { name: /^Constraints/u }).querySelector("[data-issues]")
+      screen.getByRole("link", { name: /^Answer limits/u }).querySelector("[data-issues]")
         ?.textContent,
     ).toBe("2 issues");
     expect(

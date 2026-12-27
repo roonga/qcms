@@ -27,9 +27,9 @@ const TWO_WARNINGS: readonly FormIssue[] = [
   { code: "PATTERN_CLASS_SET_AMBIGUOUS", message: "pattern class reads two ways" },
 ];
 
-const ALL_CLEAR = "Everything here would pass a publish";
+const ALL_CLEAR = "No issues. Ready to publish.";
 
-const UNCHECKED = "The draft could not be checked";
+const UNCHECKED = "Couldn&#x27;t check the draft";
 
 const NOT_CHECKED = "Not checked yet";
 
@@ -62,7 +62,7 @@ describe("the validation panel states what it knows", () => {
     const html = await render("error", TWO_ISSUES);
 
     expect(html, "a number the panel could not refresh is not reported as a count").not.toContain(
-      "issues would block a publish",
+      "issues to fix before publishing",
     );
     expect(html).toContain(UNCHECKED);
     expect(html).toContain('data-issue-code="RULE_CYCLE"');
@@ -97,8 +97,8 @@ describe("the validation panel states what it knows", () => {
 
   it("still counts normally while a check is in flight and after one lands", async () => {
     expect(await render("validating", TWO_ISSUES)).toContain("Checking the draft");
-    expect(await render("saved", TWO_ISSUES)).toContain("2 issues would block a publish");
-    expect(await render("saved", ONE_ISSUE)).toContain("1 issue would block a publish");
+    expect(await render("saved", TWO_ISSUES)).toContain("2 issues to fix before publishing");
+    expect(await render("saved", ONE_ISSUE)).toContain("1 issue to fix before publishing");
   });
 
   it("renders a warning below the issues, in its own list", async () => {
@@ -106,7 +106,7 @@ describe("the validation panel states what it knows", () => {
 
     expect(html).toContain('data-testid="qcms-validation-warnings"');
     expect(html).toContain('data-issue-code="MULTICHOICE_SAME_STEP_TARGET"');
-    expect(html).toContain("1 thing would publish but may not behave as written");
+    expect(html).toContain("1 thing to check.");
   });
 
   it("a warning is not counted as something that would block a publish", async () => {
@@ -114,7 +114,7 @@ describe("the validation panel states what it knows", () => {
 
     expect(html).toContain(ALL_CLEAR);
     expect(html, "a warning must not be counted into the blocking total").not.toContain(
-      "1 issue would block a publish",
+      "1 issue to fix before publishing",
     );
   });
 
@@ -122,7 +122,7 @@ describe("the validation panel states what it knows", () => {
     const html = await render("saved", [], ONE_WARNING);
 
     const live = html.slice(0, html.indexOf('data-testid="qcms-validation-warnings"'));
-    expect(live).not.toContain("may not behave as written");
+    expect(live).not.toContain("thing to check");
   });
 
   it("renders nothing at all when there are no warnings", async () => {
@@ -135,7 +135,7 @@ describe("the validation panel states what it knows", () => {
   it("counts more than one warning", async () => {
     const html = await render("saved", [], TWO_WARNINGS);
 
-    expect(html).toContain("2 things would publish but may not behave as written");
+    expect(html).toContain("2 things to check.");
   });
 
   it("explains a pair of date bounds the day decides, rather than showing its code", async () => {
@@ -152,7 +152,7 @@ describe("the validation panel states what it knows", () => {
     );
 
     expect(html).toContain('data-issue-code="DATE_BOUNDS_NOT_COMPARABLE"');
-    expect(html).toContain("cannot be compared until the day they are judged on is known");
+    expect(html).toContain("can&#x27;t be compared until the day of answering");
     expect(html).not.toContain("DATE_BOUNDS_NOT_COMPARABLE is not a problem this build");
   });
 });

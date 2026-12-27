@@ -229,7 +229,7 @@ describe("the form library table", () => {
 
   it("states which columns drop at compact width", () => {
     const markup = formsMarkup();
-    expect(markup).toContain('<th scope="col" class="qcms-cell--drop">Locale</th>');
+    expect(markup).toContain('<th scope="col" class="qcms-cell--drop">Language</th>');
     expect(markup).not.toMatch(/qcms-cell--drop[^>]*>Published</);
   });
 });
@@ -274,7 +274,7 @@ describe("the library picker", () => {
   it("offers no control at all on a version that cannot be pinned", () => {
     const markup = pickerMarkup();
     expect(markup).not.toContain("Add q_free version 1");
-    expect(markup).toContain("Deprecated");
+    expect(markup).toContain("Retired");
   });
 
   it("names its commit control with the count, and cannot be pressed at zero", () => {

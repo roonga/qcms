@@ -526,7 +526,7 @@ test("accepting a proposal creates its new question as an unpublished library dr
 
   await openStep(page, "About you");
   await expect(pinLabel(page, proposedId, 1)).toContainText("Preferred name");
-  await expect(pinLabel(page, proposedId, 1)).toContainText("Unpublished version");
+  await expect(pinLabel(page, proposedId, 1)).toContainText("Not published yet");
 
   await page.goto(`/questions/${proposedId}`);
   await expect(page.getByTestId("qcms-question-head-meta")).toContainText(proposedId, {
@@ -536,7 +536,7 @@ test("accepting a proposal creates its new question as an unpublished library dr
 
   await page.goto(`/forms/${newFormId}`);
   await openStep(page, "About you");
-  await expect(pinLabel(page, proposedId, 1)).not.toContainText("Unpublished version", {
+  await expect(pinLabel(page, proposedId, 1)).not.toContainText("Not published yet", {
     timeout: 30_000,
   });
 });

@@ -129,7 +129,7 @@ test("cancelling the confirmation leaves the library where it was", async ({ pag
   await choose(page, second.name);
   await panel(page).getByRole("button", { name: "Save" }).click();
   await expect(confirmation(page)).toContainText(
-    `Everyone with Edit forms in any workspace will be able to see and pin ${second.name}'s questions.`,
+    `Everyone with Edit forms in any workspace can see and use ${second.name}'s questions.`,
   );
   await expect(confirmation(page)).toContainText(
     `Recorded in the site audit and in ${second.name}'s audit.`,
@@ -192,7 +192,7 @@ test.describe("the shared library handed from holder to holder", () => {
     await choose(page, "None");
     await panel(page).getByRole("button", { name: "Save" }).click();
     await expect(confirmation(page)).toContainText(
-      "Question lists stop showing the Shared tag. Pins in other workspaces stay.",
+      "Other workspaces can't add these questions any more. Forms already using them aren't affected.",
     );
     await expect(confirmation(page)).not.toContainText("Recorded in the site audit");
     await confirmation(page)

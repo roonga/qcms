@@ -28,7 +28,7 @@ export async function createQuestionRailFixture(
   await page.waitForURL(/\?v=3$/);
 
   await page.goto(`/questions/${questionId}?v=1`);
-  await confirmLifecycle(page, /^Deprecate version 1$/, "Deprecate");
+  await confirmLifecycle(page, /^Retire version 1$/, "Retire");
   await page.goto(`/questions/${questionId}`);
 
   return { questionId, draftVersion: 3, publishedVersion: 2, deprecatedVersion: 1 };

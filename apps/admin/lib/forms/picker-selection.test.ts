@@ -86,7 +86,7 @@ describe("what the picker lists", () => {
   it("refuses a deprecated version and a question already in the form, with a reason", () => {
     const rows = withChoices(ROWS, []);
     expect(find(rows, "q_systolic", 1)?.choosable).toBe(false);
-    expect(find(rows, "q_systolic", 1)?.state).toBe("Deprecated");
+    expect(find(rows, "q_systolic", 1)?.state).toBe("Retired");
     expect(find(rows, "q_smoker", 1)?.choosable).toBe(false);
     expect(find(rows, "q_smoker", 1)?.state).toBe("Already in this form");
   });
@@ -124,7 +124,7 @@ describe("choosing several versions", () => {
     expect(chosen).toEqual([]);
     const rows = withChoices(ROWS, chosen);
     expect(find(rows, "q_systolic", 2)?.choosable).toBe(true);
-    expect(find(rows, "q_systolic", 2)?.state).toBe("Pinnable");
+    expect(find(rows, "q_systolic", 2)?.state).toBe("Can be added");
   });
 });
 

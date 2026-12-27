@@ -250,7 +250,7 @@ describe("a library that did not answer", () => {
     const sentence = read(ANSWERED, ["q_age"], FAILED);
 
     expect(sentence).toBe("When Label not known is answered, show Label not known");
-    expect(sentence).not.toContain("No label in the library");
+    expect(sentence).not.toContain("No question text");
   });
 
   it("still names every step, because a step is form-owned", () => {
@@ -280,13 +280,13 @@ describe("a library that did not answer", () => {
 describe("a library that answered", () => {
   it("reports a question it does not hold as missing from the library", () => {
     expect(read({ op: "answered", questionId: "q_gone" })).toContain(
-      "When No label in the library is answered",
+      "When No question text is answered",
     );
   });
 
   it("reports a question it holds without a label the same way", () => {
     expect(read({ op: "answered", questionId: "q_nameless" })).toContain(
-      "When No label in the library is answered",
+      "When No question text is answered",
     );
   });
 });
@@ -361,7 +361,7 @@ describe("combinators", () => {
 
   it("says so when a group carries no branch at all", () => {
     expect(read({ op: "and", conditions: [] })).toBe(
-      "When a group with no branches, show the step Extra cover",
+      "When a group with no conditions, show the step Extra cover",
     );
   });
 });
@@ -423,9 +423,7 @@ describe("leaf operators", () => {
       value: "Mel",
     } as unknown as DraftCondition);
 
-    expect(sentence).toBe(
-      "When a condition this build cannot describe (startsWith), show the step Extra cover",
-    );
+    expect(sentence).toBe("When a condition that can't be shown here, show the step Extra cover");
   });
 });
 

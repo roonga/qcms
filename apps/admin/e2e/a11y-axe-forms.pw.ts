@@ -95,14 +95,14 @@ test("the form builder and the condition editor have zero violations", async ({ 
 
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
-  await chooseOption(scope, "Operator", "equals (the whole answer)");
+  await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
   await chooseOption(scope, "Value", choiceOption);
   await expectNoViolations(page, "rule wizard, the When phase");
 
   await toggleTarget(page, ruleId, textId, true);
   await expectNoViolations(page, "rule wizard, the Then show phase");
 
-  await page.getByRole("button", { name: "Why these cannot be shown" }).click();
+  await page.getByRole("button", { name: "Why can't I pick these?" }).click();
   await expectNoViolations(page, "rule wizard, the target ordering help open");
 
   await closeRuleEditor(page);

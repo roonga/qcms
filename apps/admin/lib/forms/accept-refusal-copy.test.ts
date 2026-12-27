@@ -34,11 +34,11 @@ describe("an accept refusal, as the builder renders it", () => {
     expect(message).not.toContain("INVALID_QUESTION_DEFINITION");
   });
 
-  it("names the question whose id was already used, and cites the rule", async () => {
+  it("names the question whose id was already used", async () => {
     const message = await messageFor("QUESTION_ID_REUSED", { questionId: "q_first_name" });
     expect(message).toContain("Nothing was saved");
     expect(message).toContain("q_first_name");
-    expect(message).toContain("R6");
+    expect(message).not.toContain("R6");
   });
 
   it("names the question whose slug collided", async () => {

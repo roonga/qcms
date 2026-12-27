@@ -103,7 +103,7 @@ test("publish, preview, history and secure links have zero violations", async ({
   const beforeRule = await savedStamp(page);
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
-  await chooseOption(scope, "Operator", "equals (the whole answer)");
+  await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
   await chooseOption(scope, "Value", choiceOption);
   await toggleTarget(page, ruleId, countId, true);
   // Close the modal before reading the save strip behind its overlay.

@@ -29,7 +29,7 @@ function seededForm(): string {
 }
 
 const NOT_CHECKED = "Not checked yet.";
-const ALL_CLEAR = "No issues. Everything here would pass a publish.";
+const ALL_CLEAR = "No issues. Ready to publish.";
 
 let totpSecret = "";
 

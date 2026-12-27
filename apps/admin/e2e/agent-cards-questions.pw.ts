@@ -156,7 +156,7 @@ test("confirms a save, a publish, a next draft and a deprecation, one card at a 
 
   await propose(page, "propose-question-deprecate", "retire the published one");
   await confirm(page, /^Done\./u);
-  await expect(versionLink(page, 1)).toContainText("Deprecated", { timeout: 30_000 });
+  await expect(versionLink(page, 1)).toContainText("Retired", { timeout: 30_000 });
 
   expect(auditDelta(before, await auditTally())).toEqual({
     "question.saveDraft": 1,
@@ -180,7 +180,7 @@ test("confirms all four lifecycle kinds inside one plan", async ({ page }) => {
   await expectStepChips(page, ["Done", "Done", "Done", "Done"]);
   await expectAxeClean(page, "done plan");
 
-  await expect(versionLink(page, 1)).toContainText("Deprecated", { timeout: 30_000 });
+  await expect(versionLink(page, 1)).toContainText("Retired", { timeout: 30_000 });
   await expect(versionLink(page, 2)).toContainText("Draft");
   expect(auditDelta(before, await auditTally())).toEqual({
     "question.saveDraft": 1,

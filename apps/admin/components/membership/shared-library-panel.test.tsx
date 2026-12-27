@@ -27,7 +27,7 @@ describe("the shared question library screen (criterion 109)", () => {
 
     const confirm = screen.getByTestId("qcms-shared-library-confirm");
     expect(confirm.textContent).toContain(
-      "Everyone with Edit forms in any workspace will be able to see and pin Question library's questions.",
+      "Everyone with Edit forms in any workspace can see and use Question library's questions.",
     );
     expect(confirm.textContent).toContain(
       "Recorded in the site audit and in Question library's audit.",

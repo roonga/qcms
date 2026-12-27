@@ -211,7 +211,7 @@ test("1116 offers Publish and Deprecate from the screen's heading row, beside Sa
 
   await page.goto(detailPath(`?v=${String(fixture.publishedVersion)}`));
   await expect(
-    head.getByRole("button", { name: `Deprecate version ${String(fixture.publishedVersion)}` }),
+    head.getByRole("button", { name: `Retire version ${String(fixture.publishedVersion)}` }),
   ).toBeVisible();
 
   await expect(head.getByRole("button", { name: "Save draft" })).toHaveCount(0);

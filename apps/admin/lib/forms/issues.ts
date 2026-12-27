@@ -1,7 +1,6 @@
 import { t, type MessageKey } from "../i18n/en.ts";
 import { textOf } from "../questions/definition.ts";
 
-import { REPEAT_EVALUATION_BUDGET } from "./condition.ts";
 import { findGroup, stepPins } from "./draft.ts";
 import { isDraftGroup, type DraftForm, type FormIssue, type IssuePath } from "./types.ts";
 
@@ -108,32 +107,10 @@ function spanScopesMessage(issue: FormIssue, draft: DraftForm | undefined): stri
 }
 
 function budgetMessage(issue: FormIssue, draft: DraftForm | undefined): string {
-  const path = issue.path;
-  const targetGroup = path?.targetGroup ?? "";
-  const readGroup = path?.readGroup ?? "";
-  const targetMax = declaredMax(targetGroup, draft);
-  const readMax = declaredMax(readGroup, draft);
   return t("forms.issue.budgetExceeded", {
-    targetGroup: groupName(targetGroup, draft),
-    readGroup: groupName(readGroup, draft),
-    targetMax: maxLabel(targetMax),
-    readMax: maxLabel(readMax),
-    product: targetMax === undefined || readMax === undefined ? "?" : String(targetMax * readMax),
-    budget: REPEAT_EVALUATION_BUDGET,
+    targetGroup: groupName(issue.path?.targetGroup ?? "", draft),
+    readGroup: groupName(issue.path?.readGroup ?? "", draft),
   });
-}
-
-function declaredMax(groupId: string, draft: DraftForm | undefined): number | undefined {
-  if (draft === undefined || groupId === "") return undefined;
-  const found = findGroup(draft, groupId);
-  if (found === undefined) return undefined;
-  const count = found.group.count;
-  return count.source === "fixed" ? count.count : count.max;
-}
-
-// An unreadable or unset maximum is unknown, not zero; never invent a ceiling.
-function maxLabel(max: number | undefined): string {
-  return max === undefined ? "?" : String(max);
 }
 
 /** Where an issue is in the author's own words; nothing a reader cannot place on the screen. */

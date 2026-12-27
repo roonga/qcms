@@ -217,10 +217,10 @@ describe("the two refusals the admin composes rather than quotes", () => {
 
     expect(sentence).toContain("Passengers");
     expect(sentence).toContain("outside every repeating group");
-    expect(sentence).toContain("split it into two");
+    expect(sentence).toContain("Split it into two rules");
   });
 
-  it("names both groups, both maxima and the product - and what the refusal is NOT about", () => {
+  it("names both groups and the way out", () => {
     const draft: DraftForm = {
       ...draftWith(9),
       steps: [
@@ -251,16 +251,11 @@ describe("the two refusals the admin composes rather than quotes", () => {
     );
 
     expect(sentence).toContain("Bags");
-    expect(sentence).toContain("5000");
     expect(sentence).toContain("Passengers");
-    expect(sentence).toContain("9");
-    expect(sentence, "the product of the two declared maxima").toContain("45000");
-    expect(sentence).toContain("10000");
-
-    expect(sentence).toContain("not about either group's size");
+    expect(sentence).toContain("Show it outside Bags");
   });
 
-  it("renders with ids and a stand-in when no draft is to hand", () => {
+  it("renders with ids when no draft is to hand", () => {
     const sentence = messageForIssue({
       code: "REPEAT_EVALUATION_BUDGET_EXCEEDED",
       message: "from the kernel",
@@ -268,7 +263,7 @@ describe("the two refusals the admin composes rather than quotes", () => {
     });
 
     expect(sentence).toContain("grp_bags");
-    expect(sentence).toContain("?");
+    expect(sentence).toContain("grp_passengers");
   });
 
   it("has a sentence for every repeating-group code, rather than the unknown fallback", () => {

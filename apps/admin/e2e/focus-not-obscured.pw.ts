@@ -223,7 +223,7 @@ test("1011 following a validation issue lands the pin row clear of the top bar a
   await waitForSaved(page);
 
   await page.goto(`/questions/${questionId}`);
-  await confirmLifecycle(page, /^Deprecate version 1$/, "Deprecate");
+  await confirmLifecycle(page, /^Retire version 1$/, "Retire");
 
   await page.setViewportSize(NARROW);
   await page.goto(`/forms/${formId}`);

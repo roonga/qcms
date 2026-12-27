@@ -204,7 +204,7 @@ test.describe.serial("conditional form journey", () => {
         const ruleId = await addRule(page);
         const scope = rule(page, ruleId);
         await chooseOption(scope, "Question", `${QUESTION_IDS.boolean}@1`);
-        await chooseOption(scope, "Operator", "equals (the whole answer)");
+        await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
         await chooseOption(scope, "Value", "Yes");
         await toggleTarget(page, ruleId, target, true);
         // Save each rule before starting the next: the editor is a buffering modal, so
@@ -221,7 +221,7 @@ test.describe.serial("conditional form journey", () => {
         const ruleId = await addRule(page);
         const scope = rule(page, ruleId);
         await chooseOption(scope, "Question", `${QUESTION_IDS.boolean}@1`);
-        await chooseOption(scope, "Operator", "equals (the whole answer)");
+        await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
         await chooseOption(scope, "Value", "No");
         await toggleTarget(page, ruleId, target, true);
         await closeRuleEditor(page);

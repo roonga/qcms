@@ -269,7 +269,7 @@ test.describe("insert, remove and re-pin", () => {
     const trigger = pinVersionTrigger(page, COVER_ID, 1);
     await expect(trigger).toBeVisible();
     await trigger.click();
-    await page.getByRole("menuitem", { name: "Move to v2", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Use version 2", exact: true }).click();
     await expect(pinLabel(page, COVER_ID, 2)).toBeVisible();
     await waitForSaveAfter(page, beforeVersionMove);
 

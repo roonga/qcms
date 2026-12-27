@@ -58,7 +58,7 @@ export async function createRailFixture(page: Page, run: string): Promise<RailFi
   await confirmLifecycle(page, /^New version$/, "Create draft");
   await page.waitForURL(/\?v=2$/);
   await page.goto(`/questions/${questionId}?v=1`);
-  await confirmLifecycle(page, /^Deprecate version 1$/, "Deprecate");
+  await confirmLifecycle(page, /^Retire version 1$/, "Retire");
 
   return { formId, slug, badgedStepTitle: RAIL_LONG_STEP_TITLE };
 }

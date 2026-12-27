@@ -161,8 +161,8 @@ describe("pinRowMenuItems", () => {
 describe("pinStateLabel", () => {
   it("says nothing for the ordinary case, and one word for each case worth flagging", () => {
     expect(pinStateLabel("published")).toBeUndefined();
-    expect(pinStateLabel("deprecated")).toBe("Deprecated version");
-    expect(pinStateLabel("draft")).toBe("Unpublished version");
+    expect(pinStateLabel("deprecated")).toBe("Retired version");
+    expect(pinStateLabel("draft")).toBe("Not published yet");
     expect(pinStateLabel(undefined)).toBe("Version not found");
   });
 });
@@ -176,7 +176,7 @@ describe("pinRows when the library read failed (issues 572, 544)", () => {
     expect(rows[0]?.label).toBe("");
     expect(rows[0]?.labelFallback).toBe("Label not known");
 
-    expect(pinRows(STEP, ok([COUNT]), [])[0]?.labelFallback).toBe("No label in the library");
+    expect(pinRows(STEP, ok([COUNT]), [])[0]?.labelFallback).toBe("No question text");
   });
 
   it("offers no version tag, because an unread library has found nothing", () => {

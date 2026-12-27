@@ -140,7 +140,7 @@ test("publishes a draft and reports what it froze (exit criterion 1)", async ({ 
   const beforeRule = await savedStamp(page);
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
-  await chooseOption(scope, "Operator", "equals (the whole answer)");
+  await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
   await chooseOption(scope, "Value", atFaultYesOption);
   await toggleTarget(page, ruleId, questionIdFor(ACCIDENT_COUNT), true);
 
@@ -405,7 +405,7 @@ test("a refused publish lists every issue and each one moves focus (exit criteri
   await refuseDraftThroughWizard(page, { formId, environment: "test" });
   const blockers = page.getByTestId("qcms-publish-blockers");
   await expect(blockers.getByTestId("qcms-publish-blockers-issues")).toContainText(
-    "A rule can only show something that comes after every question its condition reads",
+    "A rule can only show things that come after the questions it checks",
   );
 
   await expect(
@@ -429,7 +429,7 @@ test("a refused publish lists every issue and each one moves focus (exit criteri
   await usePinRowMenu(page, questionIdFor(AT_FAULT), "moveUp");
   await waitForSaveAfter(page, beforeFix);
   await openFormDetails(page);
-  await expect(issueSummary(page)).toHaveText("No issues. Everything here would pass a publish.", {
+  await expect(issueSummary(page)).toHaveText("No issues. Ready to publish.", {
     timeout: 30_000,
   });
 });

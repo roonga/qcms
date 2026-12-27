@@ -26,7 +26,7 @@ describe("the pattern field surfaces the v-safe spelling (issue #53)", () => {
     const html = render({ pattern: V_INVALID });
 
     expect(html).toContain('data-testid="qcms-pattern-v-note"');
-    expect(html).toContain("A browser reads the pattern attribute more strictly");
+    expect(html).toContain("Some browsers won&#x27;t check this pattern as it&#x27;s typed");
     expect(html).toContain("[A-Za-z .,&#x27;\\-]");
   });
 
@@ -44,7 +44,7 @@ describe("the pattern field surfaces the v-safe spelling (issue #53)", () => {
     const html = render({ pattern: "^[a-z-A]+$" });
 
     expect(html).toContain('data-testid="qcms-pattern-v-note"');
-    expect(html).toContain("the in-page hint is lost");
+    expect(html).toContain("Answers are still checked on submit, but not while typing");
   });
 
   it("says nothing on a frozen version, which cannot be edited anyway", () => {

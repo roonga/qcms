@@ -92,7 +92,7 @@ test("the builder states one save model, in ambient chrome outside the validatio
   expect(sentence, "no seconds: HH:MM only").not.toMatch(/\d{1,2}:\d{2}:\d{2}/u);
 
   await expect(panel).toHaveAttribute("aria-live", "polite");
-  await expect(issueSummary(page)).toHaveText("No issues. Everything here would pass a publish.");
+  await expect(issueSummary(page)).toHaveText("No issues. Ready to publish.");
   await expect(strip).not.toContainText(/issue/iu);
 
   // Wait on the machine instant because the displayed sentence has only minute precision.
@@ -158,9 +158,9 @@ test("the question editor states its manual model, visibly, with no ambient stri
   const note = page.getByTestId("qcms-manual-save-note");
   await expect(note).toHaveCount(1);
   await expect(note).toBeVisible();
-  await expect(note).toContainText("This editor does not save automatically.");
+  await expect(note).toContainText("This page doesn't save automatically.");
 
-  await expect(note).toContainText("discards what you have written");
+  await expect(note).toContainText("discards what you've written");
   await expect(
     page.getByRole("main").getByRole("button", { name: "Create draft" }),
     "and the control it is about is beside it",
@@ -174,7 +174,7 @@ test("the question editor states its manual model, visibly, with no ambient stri
   await createDraft(page, DRAFT_SLUG, "longText");
   await expect(page).toHaveURL(new RegExp(`/questions/${questionIdFor(DRAFT_SLUG)}`, "u"));
   await expect(page.getByTestId("qcms-manual-save-note")).toContainText(
-    "This editor does not save automatically.",
+    "This page doesn't save automatically.",
   );
   await expect(page.getByTestId("qcms-manual-save-note")).toContainText("discards unsaved changes");
   await expect(
