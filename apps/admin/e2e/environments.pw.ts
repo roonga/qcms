@@ -272,7 +272,7 @@ test("a destructive confirmation names the environment it is about", async ({ pa
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId("qcms-lifecycle-environment")).toContainText("test");
-  await expect(dialog).toContainText("Every other environment is unaffected");
+  await expect(dialog).toContainText("Other environments aren't affected");
   await expect(dialog.getByRole("button", { name: "Close it in test" })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
 

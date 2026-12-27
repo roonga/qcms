@@ -361,7 +361,9 @@ test("history renders the stored compiled document and never previews (exit crit
 
   await expect(page.getByRole("heading", { name: /^Version 1$|^Viewing v1$/u })).toHaveCount(1);
 
-  await expect(page.getByTestId("qcms-version-stored")).toContainText("stored with v1");
+  await expect(page.getByTestId("qcms-version-stored")).toContainText(
+    "respondents on version 1 saw it",
+  );
   await expect(page.getByTestId("qcms-version-view").getByText(AT_FAULT_LABEL)).toBeVisible();
 
   expect(previewCalls, "history must not compile anything").toEqual([]);
@@ -522,7 +524,7 @@ test("creates, copies, exports and revokes a secure link (exit criterion 1)", as
 
   await table.getByRole("button", { name: "Revoke" }).first().click();
   const confirm = page.getByRole("alertdialog");
-  await expect(confirm).toContainText("finishes normally");
+  await expect(confirm).toContainText("already started with it can finish");
   await confirm.getByRole("button", { name: "Revoke it" }).click();
   await expect(page.getByText("That link is revoked.")).toBeVisible({ timeout: 30_000 });
 
@@ -543,9 +545,9 @@ test("closes the form to new sessions and reopens it (deliverable: close/reopen)
   await page.getByRole("button", { name: "Close to new responses in Production" }).click();
   const dialog = page.getByRole("alertdialog");
 
-  await expect(dialog).toContainText("finish on the version they started on");
+  await expect(dialog).toContainText("can finish, on the version they started");
 
-  await expect(dialog).toContainText("Every other environment is unaffected");
+  await expect(dialog).toContainText("Other environments aren't affected");
   await dialog.getByRole("button", { name: "Close it in Production" }).click();
 
   await expect(page.getByTestId("qcms-form-closed")).toBeVisible({ timeout: 30_000 });
