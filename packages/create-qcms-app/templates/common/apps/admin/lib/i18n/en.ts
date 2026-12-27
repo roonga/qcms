@@ -1202,7 +1202,8 @@ export const messages = {
   "forms.rule.branchAdd": "Add condition",
   "forms.rule.branchRemove": "Remove condition {position}",
   "forms.rule.branchHeading": "Condition {position}",
-  "forms.rule.depthReached": "Conditions can be nested {max} levels deep, and this one has reached the limit.",
+  "forms.rule.depthReached":
+    "Conditions can be nested {max} levels deep, and this one has reached the limit.",
   "forms.rule.targetsEligible": "Comes after this condition",
   "forms.rule.targetsIneligible": "Comes before this condition",
   "forms.rule.targetsNone": "There's nothing after these questions to show.",
