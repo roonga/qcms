@@ -215,13 +215,17 @@ test("states the scope on a per-instance rule, and offers all three group operat
   await chooseOption(scoped, "Question", `${questionIdFor(PASSPORT)}@1`);
   await openRulePhase(page, "then");
   await scoped.getByText(questionIdFor(FARE), { exact: true }).click();
-  await expect(page.getByTestId("qcms-rule-scope")).toContainText("checked for each Passenger");
-  await expect(page.getByTestId("qcms-rule-scope")).toContainText("separately for each Passenger");
+  await expect(page.getByTestId("qcms-rule-scope")).toContainText(
+    "checked for each Passenger entry",
+  );
+  await expect(page.getByTestId("qcms-rule-scope")).toContainText(
+    "separately for each Passenger entry. A question it reads from the same group uses that entry's own answer.",
+  );
   await closeRuleEditor(page);
   await waitForSaveAfter(page, beforeScoped);
 
   await expect(page.locator(`[data-rule-scope="${perInstanceRuleId}"]`)).toContainText(
-    "checked for each Passenger",
+    "checked for each Passenger entry",
   );
 
   const beforeGroupRule = await savedStamp(page);
