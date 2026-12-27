@@ -167,7 +167,10 @@ const PUBLISH_COPY_PREFIXES: readonly string[] = [
 ];
 
 /* The build stamps on a version stay as they are until their own ruling. */
-const PUBLISH_COPY_EXEMPT: readonly string[] = ["forms.history.build", "forms.history.column.build"];
+const PUBLISH_COPY_EXEMPT: readonly string[] = [
+  "forms.history.build",
+  "forms.history.column.build",
+];
 
 const PUBLISH_BANNED: readonly (readonly [string, RegExp])[] = [
   ...PLAIN_BANNED,
