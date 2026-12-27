@@ -118,7 +118,7 @@ describe("reviewing a release candidate", () => {
       />,
     );
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("could not be loaded"),
+      expect(screen.getByRole("alert").textContent).toContain("Couldn't load the version"),
     );
     expect(ready).not.toHaveBeenCalledWith(2);
   });

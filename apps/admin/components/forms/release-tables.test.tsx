@@ -59,7 +59,7 @@ describe("a release read that failed", () => {
     const markup = renderToStaticMarkup(
       <EnvironmentSummary releases={{ ok: false }} environments={["test", "prod"]} />,
     );
-    expect(markup).toContain(t("forms.releases.unread"));
+    expect(markup).toContain(t("forms.releases.unread").replaceAll("'", "&#x27;"));
     expect(markup).toContain('data-availability="unknown"');
     expect(markup).not.toContain(">Not live<");
     expect(markup).not.toContain(`>${t("forms.releases.none")}<`);
