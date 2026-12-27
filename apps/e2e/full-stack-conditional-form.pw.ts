@@ -165,7 +165,7 @@ test.describe.serial("conditional form journey", () => {
 
     await page.getByRole("button", { name: "I have saved these codes" }).click();
     await expect(page).toHaveURL(/\/questions$/);
-    await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Questions", exact: true })).toBeVisible();
     await page.context().addCookies([{ name: "qcms-environment", value: "test", url: ADMIN_URL }]);
     await page.context().storageState({ path: authStatePath });
   });

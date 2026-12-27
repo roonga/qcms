@@ -203,7 +203,7 @@ test.describe("the change and after", () => {
     await expect(page).toHaveURL(/\/two-factor\/recovery-codes$/);
     await page.getByRole("button", { name: "I have saved these codes" }).click();
     await expect(page).toHaveURL(/\/questions$/);
-    await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Questions", exact: true })).toBeVisible();
   });
 
   test("the changed account is unaffected from then on", async ({ page }) => {
