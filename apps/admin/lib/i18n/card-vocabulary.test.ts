@@ -108,14 +108,14 @@ const PLAIN_BANNED: readonly (readonly [string, RegExp])[] = [
   ["branch", /\bbranch(es)?\b/iu],
   ["operator", /\boperators?\b/iu],
   ["dangling", /\bdangling\b/iu],
-  ["an internal rule number", /\bR[0-9]\b/u],
+  ["an internal rule number", /\bR\d\b/u],
   ["an ADR number", /\bADR-/u],
 ];
 
 function plainCopy(): readonly (readonly [string, string])[] {
   return Object.entries(messages)
     .filter(([key]) => PLAIN_PREFIXES.some((prefix) => key.startsWith(prefix)))
-    .map(([key, text]) => [key, text.replaceAll(/\{[^}]*\}/gu, "")] as const);
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
 }
 
 describe("the words the form builder and question library use", () => {
