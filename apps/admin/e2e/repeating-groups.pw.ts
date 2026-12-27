@@ -216,7 +216,7 @@ test("states the scope on a per-instance rule, and offers all three group operat
   await openRulePhase(page, "then");
   await scoped.getByText(questionIdFor(FARE), { exact: true }).click();
   await expect(page.getByTestId("qcms-rule-scope")).toContainText("checked for each Passenger");
-  await expect(page.getByTestId("qcms-rule-scope")).toContainText("once for each Passenger");
+  await expect(page.getByTestId("qcms-rule-scope")).toContainText("separately for each Passenger");
   await closeRuleEditor(page);
   await waitForSaveAfter(page, beforeScoped);
 
@@ -286,7 +286,7 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
   await expect(prompts).toHaveCount(2);
 
   await fillStable(
-    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (instance 1)` }),
+    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (entry 1)` }),
     "PA1",
   );
   await bench.getByRole("button", { name: "Try it" }).click();
@@ -295,7 +295,7 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
   });
 
   await fillStable(
-    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (instance 2)` }),
+    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (entry 2)` }),
     "PA2",
   );
   await bench.getByRole("button", { name: "Try it" }).click();
@@ -307,7 +307,7 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
   const perInstanceCount = bench.getByRole("textbox", { name: `Entries in ${GROUP}` });
   await setInstanceCount(perInstanceCount, "2");
   await fillStable(
-    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (instance 2)` }),
+    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (entry 2)` }),
     "PA2",
   );
   await bench.getByRole("button", { name: "Try it" }).click();
