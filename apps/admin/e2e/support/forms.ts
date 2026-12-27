@@ -167,7 +167,7 @@ export function pinLabel(page: Page, questionId: string, version: number): Locat
 // The accessible name must start with the visible version so speech input can target the control.
 export function pinVersionTrigger(page: Page, questionId: string, version: number): Locator {
   return page.getByRole("button", {
-    name: `v${String(version)}, move pin for ${questionId}`,
+    name: `v${String(version)}, change version of ${questionId}`,
     exact: true,
   });
 }
@@ -339,7 +339,7 @@ export async function movePin(page: Page, questionId: string, version: number): 
   await waitForHydration(page);
   // Match the stable suffix because the visible prefix names the current version, which the caller does not supply.
   await page
-    .getByRole("button", { name: `move pin for ${questionId}` })
+    .getByRole("button", { name: `change version of ${questionId}` })
     .first()
     .click();
   await page.getByRole("menuitem", { name: `Use version ${String(version)}`, exact: true }).click();

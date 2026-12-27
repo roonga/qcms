@@ -750,7 +750,7 @@ test("errors from the API are readable, and land on the field that caused them",
 
   await expect(page.locator('[data-nav-panel="messages"]')).toBeVisible();
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(alert).toContainText("The engine rejected this draft");
+  await expect(alert).toContainText("This draft has problems");
 
   await expect(field(page, t("questions.constraint.minLength"))).toHaveAttribute(
     "aria-invalid",
@@ -765,7 +765,7 @@ test("errors from the API are readable, and land on the field that caused them",
   );
   await fillStable(field(page, "Label"), "Duplicate id");
   await page.getByRole("button", { name: "Create draft" }).click();
-  await expect(alert).toContainText("never reused");
+  await expect(alert).toContainText("used before");
 
   await createDraft(page, slugFor("immutable"), "shortText");
   const stale = page.url();
@@ -776,7 +776,7 @@ test("errors from the API are readable, and land on the field that caused them",
 
   await fillStable(field(page, "Label"), "Edited after publish");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(alert).toContainText("frozen");
+  await expect(alert).toContainText("can't be edited");
   await expect(alert).toContainText("new version");
 });
 

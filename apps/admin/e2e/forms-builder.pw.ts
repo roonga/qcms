@@ -237,7 +237,7 @@ test("a backward target is flagged instantly and refused by the engine (exit cri
     "Claim details",
   );
 
-  await expect(issueSummary(page)).toContainText("would block a publish", { timeout: 30_000 });
+  await expect(issueSummary(page)).toContainText("to fix before publishing", { timeout: 30_000 });
   await openRuleEditor(page, ruleId);
   await openRulePhase(page, "then");
 
@@ -406,7 +406,7 @@ test("the rule test bench answers with the engine's own verdict", async ({ page 
   await chooseOption(rule(page, ruleId), `${questionIdFor(AT_FAULT)}@1`, atFaultYesOption);
   await wizardBench.getByRole("button", { name: "Try it", exact: true }).click();
   await expect(bench).toHaveAttribute("data-outcome", "match", { timeout: 30_000 });
-  await expect(bench).toContainText("Matches.");
+  await expect(bench).toContainText("Matches:");
   await cancelRuleEditor(page);
 });
 
@@ -439,11 +439,8 @@ test("the operator picker filters as you type, and keeps the ones that do not ap
   await expect(page.getByRole("option", { name: "is exactly (the whole answer)" })).toBeEnabled();
 
   await operator.fill("at le");
-  await expect(page.getByRole("option")).toHaveCount(2);
+  await expect(page.getByRole("option")).toHaveCount(1);
   await expect(page.getByRole("option", { name: "is at least", exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("option", { name: "any entry in a group", exact: true }),
-  ).toBeVisible();
 
   await operator.fill("zzzz");
   await expect(page.getByText("No match.")).toBeVisible();
@@ -727,7 +724,7 @@ test("the targets are grouped by step, keep the ineligible ones, and can be filt
   ).toBeVisible();
 
   const count = page.getByTestId("qcms-targets-count");
-  const total = Number(/of (\d+) targets/.exec(await count.innerText())?.[1] ?? "-1");
+  const total = Number(/of (\d+)\./.exec(await count.innerText())?.[1] ?? "-1");
   expect(total, "the count states the whole list before anything is typed").toBeGreaterThan(1);
 
   await fillStable(targetFilter(page), "Claim details");

@@ -511,7 +511,7 @@ test("accepting a proposal creates its new question as an unpublished library dr
     "Preferred name is a new question. Accepting adds it to the question library, not published yet.",
     { timeout: 30_000 },
   );
-  await expect(proposalValidation).not.toContainText("Pin it, or change the reference");
+  await expect(proposalValidation).not.toContainText("Add it, or change this");
 
   const previousSave = await savedStamp(page);
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
@@ -521,7 +521,7 @@ test("accepting a proposal creates its new question as an unpublished library dr
   await expect(validation.getByTestId("qcms-issue-summary")).toContainText("1 issue", {
     timeout: 30_000,
   });
-  await expect(validation).toContainText("can only pin a version that is published");
+  await expect(validation).toContainText("version isn't published yet");
   await expect(validation).not.toContainText("does not resolve");
 
   await openStep(page, "About you");

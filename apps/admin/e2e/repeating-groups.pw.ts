@@ -153,7 +153,7 @@ test("defines a group, walks all three count sources, and round-trips through sa
   await openFormDetails(page);
   const rejected = validationPanel(page);
   await expect(issue(rejected, "REPEAT_MAX_MISSING")).toBeVisible({ timeout: 30_000 });
-  await expect(rejected).toContainText("only limit on how many entries");
+  await expect(rejected).toContainText("Set the most entries for this group");
 
   await refuseDraftThroughWizard(page, { formId, environment: "test" });
   await page.goto(`/forms/${formId}`);
@@ -241,9 +241,8 @@ test("states the scope on a per-instance rule, and offers all three group operat
 
   await chooseOption(groupRule, "Question", `${questionIdFor(PASSPORT)}@1`);
   await expect(groupRule.getByTestId("qcms-every-reading")).toContainText(
-    "With no instances at all this is false",
+    "If there are no entries, this is false",
   );
-  await expect(groupRule.getByTestId("qcms-every-reading")).toContainText("Negating it");
 
   await openRulePhase(page, "then");
   await expect(
@@ -319,7 +318,7 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
 
   await setInstanceCount(perInstanceCount, "0");
   await bench.getByRole("button", { name: "Try it" }).click();
-  await expect(outcomes).toContainText("there are no instances", { timeout: 30_000 });
+  await expect(outcomes).toContainText("There are no entries", { timeout: 30_000 });
 });
 
 test("expands a group through the portal's own renderer (case 61)", async ({ page, context }) => {
