@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messages } from "./en.ts";
+import { messages, PRODUCT_NAME, t } from "./en.ts";
 
 /*
  * The assistant's own prose is held to this vocabulary by the API's system prompt. A card is
@@ -210,4 +210,18 @@ describe("the words publishing, versions and links use", () => {
       expect(offenders).toEqual([]);
     });
   }
+});
+
+describe("the product name", () => {
+  it("is never written into a value, so renaming it is one edit", () => {
+    const literal = Object.entries(messages)
+      .filter(([, text]) => /\bQCMS\b/u.test(text))
+      .map(([key]) => key);
+    expect(literal).toEqual([]);
+  });
+
+  it("fills every {product} placeholder, with or without other values", () => {
+    expect(t("signIn.title")).toBe(`Sign in to ${PRODUCT_NAME}`);
+    expect(t("app.pageTitle", { page: "Forms" })).toBe(`Forms - ${PRODUCT_NAME}`);
+  });
 });

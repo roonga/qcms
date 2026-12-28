@@ -7,7 +7,7 @@ vi.mock("next/headers", () => ({
 }));
 
 const { default: AdminRootLayout } = await import("./layout.tsx");
-const { messages } = await import("../lib/i18n/en.ts");
+const { t } = await import("../lib/i18n/en.ts");
 
 async function markup(): Promise<string> {
   return renderToStaticMarkup(
@@ -18,8 +18,8 @@ async function markup(): Promise<string> {
 describe("the root layout's JavaScript-required gate", () => {
   it("renders the catalogued message on every route", async () => {
     const html = await markup();
-    expect(html).toContain(messages["requiresJs.title"]);
-    expect(html).toContain(messages["requiresJs.body"]);
+    expect(html).toContain(t("requiresJs.title"));
+    expect(html).toContain(t("requiresJs.body"));
   });
 
   it("announces the message and heads it, so it is reachable and not a bare sentence", async () => {

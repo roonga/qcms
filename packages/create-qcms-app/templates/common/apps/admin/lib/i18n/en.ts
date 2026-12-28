@@ -20,11 +20,11 @@ export const messages = {
 
   "breadcrumb.label": "Breadcrumb",
 
-  "app.title": "QCMS",
+  "app.title": "{product}",
   "app.description": "Author questionnaires, publish forms, and review responses.",
 
   /** Put the page name first because tab strips truncate the right; keep the product name for bookmarks and history. */
-  "app.pageTitle": "{page} - QCMS",
+  "app.pageTitle": "{page} - {product}",
   /** Name the form, not its id: the read behind the name is the one the screen already makes. */
   "title.formSection": "{section}: {subject}",
   "title.workspaceSection": "{section}: {workspace}",
@@ -33,10 +33,10 @@ export const messages = {
   /** The admin requires JavaScript; name enabling it and reloading as the actionable remedy. */
   "requiresJs.title": "JavaScript is required",
   "requiresJs.body":
-    "QCMS needs JavaScript to run. Turn on JavaScript in your browser settings, then reload this page.",
+    "{product} needs JavaScript to run. Turn on JavaScript in your browser settings, then reload this page.",
 
   /** Offer the reload rather than taking it: a replacement worker must not interrupt an edit in progress. */
-  "appUpdate.available": "A new version of QCMS is available.",
+  "appUpdate.available": "A new version of {product} is available.",
   "appUpdate.reload": "Reload",
 
   "action.skipToContent": "Skip to content",
@@ -94,7 +94,7 @@ export const messages = {
   "environment.switched":
     "This tab was showing {shown}; you have since switched to {current}. Nothing was changed. Reload to continue.",
   "environment.unconfirmed":
-    "QCMS could not confirm which environment this tab is showing, so nothing was changed. Reload to try again.",
+    "{product} couldn't confirm which environment this tab is showing, so nothing changed. Reload to try again.",
 
   /** Include the visible initials in the accessible name for speech input, with email to distinguish the acting account. */
   "account.trigger": "{initials}, account menu for {email}",
@@ -131,7 +131,7 @@ export const messages = {
     "The {environment} environment you selected in Operations does not apply there.",
   "shell.leave.environmentUnknown":
     "The environment you selected in Operations does not apply there.",
-  "shell.leave.area.elsewhere": "another part of QCMS",
+  "shell.leave.area.elsewhere": "another part of {product}",
   "shell.leave.stay": "Stay in Operations",
   "shell.leave.leave": "Leave",
   "unsaved.title": "Leave without saving?",
@@ -154,7 +154,7 @@ export const messages = {
 
   /** The boundary's own copy: name no cause the screen cannot know, and offer the one act that clears it. */
   "shell.error.title": "This screen could not be loaded",
-  "shell.error.body": "QCMS could not be reached, or it answered with an error.",
+  "shell.error.body": "{product} couldn't be reached, or it answered with an error.",
   "shell.error.retry": "Try again",
 
   "notFound.title": "This page could not be found",
@@ -179,8 +179,7 @@ export const messages = {
   "operations.loading": "Loading the forms you can operate.",
 
   "operations.environmentUnknown":
-    "QCMS could not read the environment list, so it cannot say which environment to show " +
-    "these forms for. Reload to try again.",
+    "{product} could not read the environment list, so it cannot say which environment to show these forms for. Reload to try again.",
   "operations.loadFailed": "The forms could not be loaded: {message}",
   "operations.empty.title": "No forms to operate here",
   "operations.empty.body":
@@ -210,7 +209,7 @@ export const messages = {
 
   "access.title": "My access",
 
-  "signIn.title": "Sign in to QCMS",
+  "signIn.title": "Sign in to {product}",
   "signIn.email": "Email",
   "signIn.password": "Password",
   /** Wrong password, unknown email, wrong TOTP and wrong recovery code must share one failure message. */
@@ -2284,7 +2283,7 @@ export const messages = {
     "Confirm opens the export dialog with these filters. You press Export, and no part of the file is returned to the assistant.",
   "agent.card.theme.derive.title": "Read a website for a theme",
   "agent.card.theme.derive.consequence":
-    "QCMS reads that one page once and takes its colours, heading font and logo. No theme is saved and the form does not change.",
+    "{product} reads that one page once and takes its colours, heading font and logo. No theme is saved and the form does not change.",
   "agent.card.theme.derive.stored":
     "Only those values and the logo are kept. Colours too faint to read are adjusted, and you are told which.",
   "agent.card.theme.derive.handOff":
@@ -2296,7 +2295,7 @@ export const messages = {
     "Every form in this workspace can then pick it. Forms already using a copy of it keep what they have.",
   "agent.card.typedInput.url": "Website address",
   "agent.card.typedInput.url.hint":
-    "The address QCMS will read, in full. It must start with https://",
+    "The address {product} will read, in full. It must start with https://",
   "agent.card.typedInput.echo": "Confirm reads this address:",
   "agent.card.access.groupCreate.title": "Create the access group {name} with the roles {roles}",
   "agent.card.access.groupCreate.consequence":
@@ -2648,7 +2647,7 @@ export const messages = {
     "A tombstone remains - the session id, the form, the version, when it was erased and why. That is the compliance record, and it holds no answers.",
   /** Delivered events belong to the consumer. Erasure cancels undelivered events and redacts retained outbox answers; copy must not imply they may still send. */
   "ops.erase.consumersUnaffected":
-    "An event already delivered stays delivered: that copy is the consumer's to erase, as an independent data controller. An event for this session that has not been delivered is cancelled and will never be sent. QCMS's own stored copy of the answers, in the queued event, is redacted.",
+    "An event already delivered stays delivered: that copy is the consumer's to erase, as an independent data controller. An event for this session that has not been delivered is cancelled and will never be sent. {product}'s own stored copy of the answers, in the queued event, is redacted.",
   "ops.erase.reason": "Reason",
   "ops.erase.reason.subject_request": "Data subject request",
   "ops.erase.reason.retention_policy": "Retention policy",
@@ -3595,13 +3594,13 @@ export const messages = {
   "site.accounts.create.nameHint":
     "Shown in member lists and the audit. Left empty, the address is used.",
   "site.accounts.create.note":
-    "QCMS emails a single-use sign-in link that lasts 72 hours. You never see it. At first sign-in the person sets a password and enrols a second factor. The account starts with no access.",
+    "{product} emails a single-use sign-in link that lasts 72 hours. You never see it. At first sign-in the person sets a password and enrols a second factor. The account starts with no access.",
   "site.accounts.create.act": "Create account",
   "site.accounts.create.working": "Creating",
   "site.accounts.create.sent":
     "Sign-in link sent to {email}. It lasts 72 hours; you can resend it from the account page.",
   "site.accounts.create.undeliverable":
-    "QCMS could not deliver the sign-in link to {email}. The account was created. Resend the link.",
+    "{product} could not deliver the sign-in link to {email}. The account was created. Resend the link.",
   "site.accounts.create.mailNotConfigured":
     "Accounts cannot be created until email is set up for this site. The first account, made at install, is the only exception.",
   "site.accounts.create.open": "Open the account page for {name}",
@@ -3644,7 +3643,7 @@ export const messages = {
   "site.accounts.act.held":
     "Request sent. Waiting for another Site administrator. The request lasts 7 days.",
   "site.accounts.act.undeliverable":
-    "Done, but QCMS could not deliver the sign-in link. Resend the link from this page.",
+    "Done, but {product} could not deliver the sign-in link. Resend the link from this page.",
   "site.accounts.act.working": "Working",
   "site.accounts.blocked.lastDisable":
     "{person} is the last active Site administrator, who cannot be disabled.",
@@ -4034,11 +4033,14 @@ export function tPlural(
   return t(count === 1 ? one : other, { ...params, count });
 }
 
+/** The product name every `{product}` placeholder reads, so renaming the admin is one edit. */
+export const PRODUCT_NAME = "QCMS";
+
 export function t(key: MessageKey, params?: Readonly<Record<string, string | number>>): string {
   const template: string = messages[key];
-  if (params === undefined) return template;
+  const values: Readonly<Record<string, string | number>> = { product: PRODUCT_NAME, ...params };
   return template.replace(/\{(\w+)\}/g, (match, name: string) => {
-    const value = params[name];
+    const value = values[name];
     return value === undefined ? match : String(value);
   });
 }
