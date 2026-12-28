@@ -401,7 +401,7 @@ function project(
     // three (ADR-28).
     progress: { stepIndex, totalVisibleSteps: stepViewsOf(flow).length },
     steps: stepRail(snapshot, flow, stepIndex, unopened),
-    progressMode: snapshot.appearance?.progress ?? "top-indicator",
+    progressMode: snapshot.appearance?.progress ?? "side-rail",
   };
 }
 

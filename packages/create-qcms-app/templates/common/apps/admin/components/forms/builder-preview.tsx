@@ -785,7 +785,7 @@ export function BuilderPreview({
   );
   const validation = usePreviewValidation({ state, views, narrowings, index, served, validate });
   const rail = useMemo(() => previewRail(shown, views, index), [shown, views, index]);
-  const mode: PreviewProgressMode = appearance?.progress ?? "top-indicator";
+  const mode: PreviewProgressMode = appearance?.progress ?? "side-rail";
   const progress =
     step === undefined ? undefined : progressText(index + 1, views.length, instanceLabel);
 

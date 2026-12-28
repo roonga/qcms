@@ -285,7 +285,7 @@
               "top-indicator",
               "none"
             ],
-            "description": "How the portal shows progress, from the pinned version's appearance; top-indicator where the version carries none."
+            "description": "How the portal shows progress, from the pinned version's appearance; side-rail where the version carries none."
           }
         },
         "required": [
@@ -557,7 +557,7 @@
               "top-indicator",
               "none"
             ],
-            "description": "How the portal shows progress, from the pinned version's appearance; top-indicator where the version carries none."
+            "description": "How the portal shows progress, from the pinned version's appearance; side-rail where the version carries none."
           },
           "rejected": {
             "type": "array",
@@ -698,7 +698,7 @@
               "top-indicator",
               "none"
             ],
-            "description": "How the portal shows progress, from the pinned version's appearance; top-indicator where the version carries none."
+            "description": "How the portal shows progress, from the pinned version's appearance; side-rail where the version carries none."
           },
           "replayed": {
             "type": "boolean"

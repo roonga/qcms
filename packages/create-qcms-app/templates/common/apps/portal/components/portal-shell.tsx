@@ -57,7 +57,7 @@ export function PortalShell({
   readonly formNameIsHeading?: boolean;
   readonly children: ReactNode;
 }) {
-  const mode = rail?.mode ?? "top-indicator";
+  const mode = rail?.mode ?? "side-rail";
   const sideRail = mode === "side-rail" && rail !== undefined && rail.steps.length > 0;
   return (
     <div className="flex min-h-dvh flex-col">
