@@ -84,7 +84,7 @@ const ExportArgs = z.strictObject({
   formId: FormIdArg,
   format: stated(ExportQuery.shape.format).describe("The file format the download produces."),
   shape: stated(ExportQuery.shape.shape).describe(
-    "One row per answer, or one row per submission. CSV only.",
+    "Where repeating groups go. Both give one row per response. long: each group in its own file, one row per entry. wide: each group as numbered columns in the one file. CSV only.",
   ),
   // A number rather than the query string's own text, because the card displays it.
   version: z

@@ -14,6 +14,7 @@ import {
 import type { Appearance } from "@roonga/qcms-core";
 
 import { FieldHelp } from "@/components/help-tip";
+import { useAppLocale } from "@/components/locale-context";
 import { base64Of, uploadableLogo } from "@/lib/forms/logo-svg";
 import { Alert, Dialog } from "@/components/kit";
 import {
@@ -565,6 +566,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
   const { locked, enabled, describedBy, faces, handedOff, handedOffName } = props;
   const { onDerive, onPalette, onApply, onRefine, onTaken, onNameTaken } = props;
   const names = useId();
+  const locale = useAppLocale();
   const untilHydrated = useUntilHydrated();
   const [typed, setTyped] = useState("");
   const [state, setState] = useState<DeriveThemeState | undefined>(undefined);
@@ -1026,7 +1028,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
                     <FieldHelp
                       help={t("appearance.import.logo.help", {
                         limit: LOGO_MAX_LABEL,
-                        side: LOGO_MAX_SIDE.toLocaleString("en-AU"),
+                        side: LOGO_MAX_SIDE.toLocaleString(locale),
                       })}
                       label={t("appearance.derive.logo")}
                       helpId={`${names}-logo-help`}

@@ -13,7 +13,7 @@ import type { MouseEvent, RefObject } from "react";
 
 import { HydrationMarker } from "@/components/hydration-marker";
 import { useAppLocale } from "@/components/locale-context";
-import { useAppearance } from "@/components/appearance-context";
+import { useAppearance, useFormLanguage } from "@/components/appearance-context";
 import { stepChrome, stepHref, type ShellChrome } from "@/components/portal-shell";
 import {
   diffFlow,
@@ -320,6 +320,7 @@ export function StepFlow({
   // stay the API's (R2).
   const [values, setValues] = useState<A2UIValues>(initial.values);
   const locale = useAppLocale();
+  const formLanguage = useFormLanguage();
   // Which value the API refused per question. The displayed errors are derived from that
   // plus the values on screen, so a message lives exactly as long as the value it
   // describes.
@@ -1241,7 +1242,7 @@ export function StepFlow({
         ) : null}
 
         {snapshot.step !== null ? (
-          <div ref={fieldsRef}>
+          <div ref={fieldsRef} {...formLanguage}>
             <A2UIStepRenderer
               document={documentForVisible(
                 expandedStep as A2UIStepDocument,

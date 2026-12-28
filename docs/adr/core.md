@@ -757,9 +757,13 @@ An a2ra upgrade or a markup change therefore cannot break an uploaded file, and 
 
 ### ADR-27 - Internationalization in both apps
 
-**Status:** implemented.
+**Status:** implemented for one language; see the Note on the translation machinery.
 
 **Decision.** User-facing chrome comes from app catalogs; authored content comes from `LocalizedText`. Dates, numbers, and currency use `Intl`. Additional translations and a runtime locale switcher are Phase 4, but the localization machinery is launch scope.
+
+**Note - what one language at launch means (Code Owner, 2026-12-28).** The chrome is extracted, but a second language is not yet a drop-in catalog.
+What exists: every app string is a catalog key, dates and numbers go through `Intl`, and the respondent's step content carries the form's own `lang`.
+What a second language still needs, all Phase 4 under R7: a copy-language setting (`QCMS_LOCALE` stays formatting only, see the amendment below), the translated catalogs themselves, email copy keyed by recipient language, a right-to-left review of the few physical CSS properties and glyphs left, and the strings the vendored `a2-react-aria` components and react-aria bundle, which follow `QCMS_LOCALE` rather than the catalog.
 
 **Note.** Both apps now carry a locale constant and a format module: `apps/admin/lib/i18n/format.ts` exports `ADMIN_LOCALE` and `apps/portal/lib/i18n/format.ts` exports `PORTAL_LOCALE`, and both are `en` (issue #729). The portal used to inline `toLocaleString("en-US", ...)` in `components/completion-view.tsx` and to let its A2UI step views inherit the renderer package's own `en-US` default for react-aria, so a second portal locale meant editing components; both resolve `PORTAL_LOCALE` now. The respondent-facing strings are unchanged: for every value the portal renders, `en` and `en-US` resolve to the same CLDR data, which `apps/portal/lib/i18n/format.test.ts` asserts. No currency value exists in the domain yet; that clause is forward-looking. A runtime locale switcher stays Phase 4 (issue #732).
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { fontClass } from "@roonga/qcms-ui/fonts";
+import { fontClass, SYSTEM_FONT_KEY, type FontGroup } from "@roonga/qcms-ui/fonts";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { useAppearance, type FontChoice } from "@/components/appearance-context";
@@ -20,7 +20,7 @@ import {
   type AppearanceMode,
   type TextScale,
 } from "@/lib/appearance";
-import { t } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n/en";
 
 const SELECTED_MARK = "✓";
 
@@ -97,6 +97,29 @@ function changedRadio<T extends string>(
   const checked = form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`);
   const value = values.find((candidate) => candidate === checked?.value);
   return value === rendered ? undefined : value;
+}
+
+/** The registry names its groups in English, so the respondent reads the catalog's words instead. */
+const FONT_GROUP_LABELS: Readonly<Record<FontGroup, MessageKey>> = {
+  System: "appearance.font.group.system",
+  Accessibility: "appearance.font.group.accessibility",
+  Popular: "appearance.font.group.popular",
+  "Playful & Kids": "appearance.font.group.playful",
+  "Traditional & Corporate": "appearance.font.group.traditional",
+  Monospace: "appearance.font.group.monospace",
+};
+
+function fontGroupLabel(group: string): string {
+  const key = Object.hasOwn(FONT_GROUP_LABELS, group)
+    ? // `hasOwn` has just shown the string is one of the registry's groups.
+      FONT_GROUP_LABELS[group as FontGroup]
+    : undefined;
+  return key === undefined ? group : t(key);
+}
+
+/** A family name is a proper noun and stays as published; only the system entry is a phrase. */
+function fontLabel(font: FontChoice): string {
+  return font.key === SYSTEM_FONT_KEY ? t("appearance.font.system") : font.label;
 }
 
 // Keeps the registry's own group order.
@@ -263,10 +286,10 @@ export function AppearanceControls() {
             onChange={(event) => chooseFont(event.target.value)}
           >
             {fontGroups(state.fonts).map(([group, entries]) => (
-              <optgroup key={group} label={group}>
+              <optgroup key={group} label={fontGroupLabel(group)}>
                 {entries.map((entry) => (
                   <option key={entry.key} value={entry.key}>
-                    {entry.label}
+                    {fontLabel(entry)}
                   </option>
                 ))}
               </optgroup>

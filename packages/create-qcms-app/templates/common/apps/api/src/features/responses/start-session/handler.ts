@@ -478,6 +478,7 @@ export function makeGetSessionHandler(deps: Deps): RouteHandler<typeof getSessio
         position: null,
         appearance: await servedAppearance(request, version?.appearance ?? null),
         formTitle: pinnedFormTitle(version?.definition),
+        formLocale: version?.definition.defaultLocale ?? null,
       },
       200,
     );

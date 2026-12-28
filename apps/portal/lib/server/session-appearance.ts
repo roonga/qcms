@@ -1,6 +1,8 @@
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 
+import { contentLanguage } from "../content-language";
+
 import { getSessionStatus } from "./api";
 import { secureCookies } from "./config";
 import { PATH_HEADER } from "./environment";
@@ -36,9 +38,11 @@ export const sessionPortalForm = cache(async (): Promise<PortalForm> => {
   if (token === undefined) return NO_PORTAL_FORM;
   try {
     const status = await getSessionStatus(sessionId, token);
+    const language = contentLanguage(status.formLocale);
     return {
       appearance: parseFormAppearance(status.appearance),
       name: status.formTitle ?? undefined,
+      ...(language === undefined ? {} : { language }),
     };
   } catch {
     return NO_PORTAL_FORM;

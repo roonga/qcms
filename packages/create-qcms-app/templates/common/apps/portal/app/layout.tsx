@@ -88,6 +88,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
     })),
     brandName: names.brandName,
     formName: names.formName,
+    ...(form.language === undefined ? {} : { formLanguage: form.language }),
     titleBrand: brandText(names.brandName, names.formName, brand.name),
     // A form with an appearance shows its own logo or none, never the deployment's.
     brandLogoSrc: look === null ? brand.logoSrc : formLogoSrc(look, basePath),

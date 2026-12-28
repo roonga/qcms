@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import type { AppearanceMode, TextScale } from "@/lib/appearance";
+import type { ContentLanguage } from "@/lib/content-language";
 
 export interface FontChoice {
   readonly key: string;
@@ -27,6 +28,8 @@ export interface AppearanceState {
   readonly brandName: string | undefined;
   /** The form's own name, which the header makes the page heading on a flow page. */
   readonly formName: string | undefined;
+  /** The language the form's own text is written in, which may differ from the chrome's. */
+  readonly formLanguage?: ContentLanguage;
   /** The header's names as the document title's trailing segment. Never empty. */
   readonly titleBrand: string;
   readonly brandLogoSrc: string | undefined;
@@ -56,4 +59,9 @@ export function AppearanceProvider({
  */
 export function useAppearance(): AppearanceState | null {
   return useContext(AppearanceContext);
+}
+
+/** Spread on the element holding the form's own text, so it is announced in its language. */
+export function useFormLanguage(): ContentLanguage | Record<string, never> {
+  return useContext(AppearanceContext)?.formLanguage ?? {};
 }
