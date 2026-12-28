@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n/en.ts";
+import type { MessageKey } from "../i18n/index.ts";
 
 import type { AssistEvent } from "./assist-stream.ts";
 

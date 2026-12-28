@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /**
  * What a failed screen shows in place of the framework's own error page: the reason in the

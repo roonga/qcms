@@ -12,7 +12,7 @@ import { FormBuilder } from "@/components/forms/form-builder";
 import { availabilityText } from "@/lib/forms/availability";
 import { mayBuildForm } from "@/lib/forms/build-access";
 import type { FormDetail } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";

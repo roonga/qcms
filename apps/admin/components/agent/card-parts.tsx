@@ -36,7 +36,7 @@ import {
   type ReportedResults,
   type StepReveal,
 } from "@/lib/agent/plan-state";
-import { t, tPlural, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 import { ApplyDraftDetail } from "./apply-draft-detail";
 import { DefinitionDetail } from "./definition-detail";
@@ -211,7 +211,7 @@ function RevealBlock({
     >
       <p className="qcms-acard__label" id={`${base}-title`}>
         {secret === undefined
-          ? tPlural("agent.card.reveal.links.one", "agent.card.reveal.links.other", links.length)
+          ? t("agent.card.reveal.links", { count: links.length })
           : t("agent.card.revealOnce")}
       </p>
 
@@ -249,7 +249,7 @@ function RevealBlock({
 
       {!asking ? null : (
         <p className="qcms-acard__label" data-testid="qcms-acard-reveal-ask">
-          {tPlural("agent.card.reveal.dismissAsk.one", "agent.card.reveal.dismissAsk.other", count)}
+          {t("agent.card.reveal.dismissAsk", { count: count })}
         </p>
       )}
 
@@ -262,7 +262,7 @@ function RevealBlock({
               downloadMintedLinks(formId, links);
             }}
           >
-            {tPlural("agent.card.reveal.csv.one", "agent.card.reveal.csv.other", links.length)}
+            {t("agent.card.reveal.csv", { count: links.length })}
           </Button>
         )}
         {onDismiss === undefined || asking ? null : (
@@ -299,13 +299,7 @@ function RevealBlock({
       </div>
 
       {onDismiss === undefined || asking ? null : (
-        <p>
-          {tPlural(
-            "agent.card.reveal.dismissHint.one",
-            "agent.card.reveal.dismissHint.other",
-            count,
-          )}
-        </p>
+        <p>{t("agent.card.reveal.dismissHint", { count: count })}</p>
       )}
 
       <p aria-live="polite" data-testid="qcms-acard-reveal-note">
@@ -925,7 +919,7 @@ export function CardFooter(props: CardFooterProps): React.ReactElement {
 
       {waiting ? (
         <span className="qcms-acard__expiry">
-          {tPlural("agent.card.expiresIn.one", "agent.card.expiresIn.other", props.minutes)}
+          {t("agent.card.expiresIn", { count: props.minutes })}
         </span>
       ) : null}
 

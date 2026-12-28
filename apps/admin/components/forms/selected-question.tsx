@@ -4,7 +4,7 @@ import type { RefObject } from "react";
 
 import { Button } from "@/components/kit";
 import { publishSelection, useBuilderFacts } from "@/lib/agent/builder-facts-store";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** The question picked in the preview's inspect mode, which the next builder turn is about. */
 export function SelectedQuestion({

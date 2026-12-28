@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/forms/frm_intake/rules",

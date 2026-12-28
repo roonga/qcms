@@ -12,6 +12,8 @@ const ALLOWED = new Set([
   "react-aria-components",
   "@internationalized/date",
   "zod",
+  // Message formatting, not a component library: the catalogs' ICU templates.
+  "intl-messageformat",
 ]);
 
 // Vitest may run from the repo root or the package dir.

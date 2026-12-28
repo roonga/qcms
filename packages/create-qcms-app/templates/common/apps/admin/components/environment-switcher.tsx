@@ -8,7 +8,7 @@ import { Menu, MenuItemText } from "@/components/kit";
 import type { MenuClassNames } from "@/components/kit";
 import { MENU_SURFACE } from "@/components/menu-slots";
 import { environmentCookie, environmentKind, environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* Refresh server-rendered rows after switching; changing a cookie alone leaves the displayed environment
    stale. */

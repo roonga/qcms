@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { t } from "../../../lib/i18n/en.ts";
+import { t } from "../../../lib/i18n/index.ts";
 
 import { FormRowMenu } from "./form-row-menu.tsx";
 

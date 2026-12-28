@@ -6,7 +6,7 @@ import { OperationsFormsTable } from "@/components/ops/operations-forms-table";
 import { OperationsListFilters } from "@/components/ops/operations-list-filters";
 import { DeniedRecovery } from "@/components/shell/denied-recovery";
 import { shownEnvironment } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   operationsApiQuery,
   operationsClearHref,

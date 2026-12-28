@@ -7,7 +7,7 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { card } from "./support/agent-card.js";
 import { enrollNewAdmin, fillStable, signInWithTotp } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 test.describe.configure({ mode: "serial" });
 

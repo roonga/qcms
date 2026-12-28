@@ -33,7 +33,7 @@ import type {
 import type { ImagePalette } from "@/lib/forms/image-palette";
 import { LOGO_ACCEPT, LOGO_MAX_LABEL, LOGO_MAX_SIDE, logoSizeRefusal } from "@/lib/forms/logo";
 import { useUntilHydrated } from "@/lib/hydrated";
-import { t, tPlural, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 import { AppearanceImage } from "./appearance-image";
 
@@ -145,13 +145,7 @@ function Corrections({
     <div className="qcms-aderive__corrections" data-testid="qcms-appearance-derive-corrections">
       {moved.length > 0 && (
         <details>
-          <summary>
-            {tPlural(
-              "appearance.derive.corrections.one",
-              "appearance.derive.corrections.other",
-              moved.length,
-            )}
-          </summary>
+          <summary>{t("appearance.derive.corrections", { count: moved.length })}</summary>
           <ul>
             {moved.map((correction) => (
               <li key={`${correction.palette}:${correction.token}:${correction.to}`}>

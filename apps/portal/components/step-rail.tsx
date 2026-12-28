@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "re
 import { useAppearance } from "@/components/appearance-context";
 import { useReturnTo } from "@/components/use-return-to";
 import { RETURN_FIELD } from "@/lib/appearance";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { StepProgress } from "@/lib/page-title";
 import {
   RAIL_ATTRIBUTE,

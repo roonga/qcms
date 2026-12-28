@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { adminLink, signInLinkMessage, type SignInLinkPurpose } from "./templates.js";
+import {
+  adminLink,
+  EMAIL_CATALOG,
+  signInLinkMessage,
+  type SignInLinkPurpose,
+} from "./templates.js";
 
 const PURPOSES: readonly SignInLinkPurpose[] = ["account-created", "reactivated", "reset"];
 const ADDRESS = "someone@example.test";
@@ -48,6 +53,38 @@ describe("sign-in link templates", () => {
       .replaceAll(LINK, "")
       .replaceAll(LINK.replaceAll("&", "&amp;"), "");
     expect(withoutLink).not.toMatch(/https?:\/\//);
+  });
+
+  it("words an account's first sign-in exactly as it always has", () => {
+    const message = signInLinkMessage(ADDRESS, "account-created", LINK);
+    expect(message.subject).toBe("Your QCMS account");
+    expect(message.text).toBe(
+      [
+        "An account has been created for you on QCMS.",
+        "",
+        "Sign in to set your password and set up two-step verification:",
+        LINK,
+        "",
+        "This link works once and expires in 72 hours.",
+        "If you did not expect this message, you can ignore it.",
+        "",
+      ].join("\n"),
+    );
+    expect(message.html).toContain('<html lang="en">');
+  });
+
+  it("takes its words and its language from the catalog it is handed", () => {
+    const welsh = {
+      language: "cy",
+      messages: {
+        ...EMAIL_CATALOG.messages,
+        "signIn.expiry":
+          "Mae'r ddolen yn dod i ben mewn {hours, plural, zero {{hours} awr} one {{hours} awr} two {{hours} awr} few {{hours} awr} many {{hours} awr} other {{hours} awr}}.",
+      },
+    };
+    const message = signInLinkMessage(ADDRESS, "reset", LINK, welsh);
+    expect(message.html).toContain('<html lang="cy">');
+    expect(message.text).toContain("Mae'r ddolen yn dod i ben mewn 72 awr.");
   });
 
   it("escapes markup in the link rather than letting it into the HTML", () => {

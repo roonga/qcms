@@ -7,7 +7,7 @@ import { EntityId } from "@/components/entity-id";
 import { QueueFormCell } from "@/components/ops/queue-form-cell";
 import { OperatorDateTime } from "@/components/operator-time";
 import { environmentLabel, shownEnvironment } from "@/lib/environment";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formContextHref } from "@/lib/ops/form-contexts";
 import { queueFormNames } from "@/lib/ops/queue-forms";
 import { pageMetadata } from "@/lib/page-title";
@@ -51,7 +51,7 @@ export default async function ErasureLogPage() {
       {erasures.ok && erasures.data.length > 0 && (
         <>
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-erasures-total">
-            {tPlural("ops.erasures.total.one", "ops.erasures.total.other", erasures.data.length)}
+            {t("ops.erasures.total", { count: erasures.data.length })}
           </p>
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-erasures-scope">
             {t("ops.erasures.environmentScope", { environment: environmentLabel(environment) })}

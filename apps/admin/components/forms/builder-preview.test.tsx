@@ -15,7 +15,7 @@ import type {
   SaveAppearanceState,
 } from "@/lib/forms/builder-state";
 import type { DraftForm, DraftPreview } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { shippedThemeOptions } from "@/lib/server/appearance-options";
 
 import { BuilderPreview, type BuilderPreviewSource } from "./builder-preview";

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { SHARED_LIBRARY_PATH } from "@/lib/membership/site";
 import { setSharedWorkspace } from "@/lib/server/site";
 import { requireAdminSession } from "@/lib/server/session";

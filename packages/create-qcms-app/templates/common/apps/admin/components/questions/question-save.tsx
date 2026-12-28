@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Button, Dialog } from "@/components/kit";
 import { ManualSaveNote } from "@/components/save-model";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { QUESTION_FORM_ID, useQuestionSave } from "@/lib/questions/editor-bridge";
 import { PUBLISH_ON_CREATE } from "@/lib/questions/editor-state";
 

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { WebhookConfig } from "./webhook-config.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import type { WebhookSummary } from "../../lib/ops/types.ts";
 
 function hook(url: string): WebhookSummary {

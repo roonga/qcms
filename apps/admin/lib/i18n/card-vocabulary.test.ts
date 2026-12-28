@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messages, PRODUCT_NAME, t } from "./en.ts";
+import { messages, PRODUCT_NAME, t } from "./index.ts";
 
 /*
  * The assistant's own prose is held to this vocabulary by the API's system prompt. A card is

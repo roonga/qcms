@@ -4,7 +4,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 
 import { openDbHandle } from "../../api/e2e/support/index.js";
 import { readFixtures } from "../../portal/e2e/support/fixtures.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import {
   auditDelta,

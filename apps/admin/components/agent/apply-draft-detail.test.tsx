@@ -6,7 +6,7 @@ import type { AgentDraftProposal } from "@/lib/forms/assist-stream";
 import { acceptedDraft } from "@/lib/forms/assist-diff";
 import { ruleSentence, sentenceText } from "@/lib/forms/rule-sentence";
 import type { DraftForm, PinnableQuestion } from "@/lib/forms/types";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ReadState } from "@/lib/read-state";
 
 import { ApplyDraftDetail } from "./apply-draft-detail";
@@ -211,14 +211,10 @@ describe("the apply-draft step's detail", () => {
       />,
     );
     expect(screen.queryByText(t("forms.assist.validationClean"))).toBeNull();
-    expect(
-      screen.getByText(tPlural("forms.validation.countOne", "forms.validation.count", 1)),
-    ).toBeTruthy();
+    expect(screen.getByText(t("forms.validation.count", { count: 1 }))).toBeTruthy();
     const warnings = screen.getByTestId("qcms-acard-warnings");
     expect(warnings.textContent).toContain(t("forms.warning.heading"));
-    expect(warnings.textContent).toContain(
-      tPlural("forms.warning.countOne", "forms.warning.count", 1),
-    );
+    expect(warnings.textContent).toContain(t("forms.warning.count", { count: 1 }));
   });
 
   it("explains a pin on a question the draft itself invents", () => {
@@ -292,14 +288,12 @@ describe("the apply-draft step's detail", () => {
     );
     const note = screen.getByTestId("qcms-acard-new-questions");
     expect(note.textContent).toBe(
-      `${t("forms.assist.beforePublish")} ${t("forms.assist.newQuestionsGroup.other", { count: 2 })} Any accidents`,
+      `${t("forms.assist.beforePublish")} ${t("forms.assist.newQuestionsGroup", { count: 2 })} Any accidents`,
     );
     const issues = screen.getByTestId("qcms-acard-issues");
     expect(issues.getAttribute("data-clean")).toBe("false");
     expect(issues.querySelectorAll(".qcms-acard__advisory > li")).toHaveLength(1);
-    expect(issues.textContent).toContain(
-      tPlural("forms.validation.countOne", "forms.validation.count", 1),
-    );
+    expect(issues.textContent).toContain(t("forms.validation.count", { count: 1 }));
   });
 
   it("names one question in the singular when two issues are about it", () => {
@@ -334,14 +328,12 @@ describe("the apply-draft step's detail", () => {
     );
     const note = screen.getByTestId("qcms-acard-new-questions");
     expect(note.textContent).toBe(
-      `${t("forms.assist.beforePublish")} ${t("forms.assist.newQuestionsGroup.one")} Any accidents`,
+      `${t("forms.assist.beforePublish")} ${t("forms.assist.newQuestionsGroup", { count: 1 })} Any accidents`,
     );
     const issues = screen.getByTestId("qcms-acard-issues");
     expect(issues.getAttribute("data-clean")).toBe("false");
     expect(issues.querySelectorAll(".qcms-acard__advisory > li")).toHaveLength(1);
-    expect(issues.textContent).toContain(
-      tPlural("forms.validation.countOne", "forms.validation.count", 1),
-    );
+    expect(issues.textContent).toContain(t("forms.validation.count", { count: 1 }));
   });
 
   it("still shows both lists with no builder mounted, and no diff it cannot compute", () => {

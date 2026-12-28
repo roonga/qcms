@@ -20,7 +20,7 @@ import {
 } from "./support/forms.js";
 import { chooseDestination, chooseSource, openPublishWizard } from "./support/publish.js";
 import { confirmLifecycle, createDraft, draftLabel } from "./support/questions.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import type { QuestionType } from "../lib/questions/types.js";
 
 // The fake provider retains production dispatch, validation and SSE relay.

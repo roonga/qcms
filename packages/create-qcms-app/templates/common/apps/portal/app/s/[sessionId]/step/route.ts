@@ -3,7 +3,7 @@ import { INSTANCE_NAME_SEPARATOR } from "@roonga/qcms-ui/repeat-node";
 import { NextResponse } from "next/server";
 
 import { splitFieldKey } from "../../../../lib/repeat";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { currentBasePath } from "@/lib/server/environment";
 import {
   ApiError,

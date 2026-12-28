@@ -21,7 +21,7 @@ import {
 import { waitForHydration } from "./support/hydration.js";
 import { draftLabel } from "./support/questions.js";
 import { environmentLabel } from "../lib/environment.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import { TestConsumer, openDeliverer, openEraseDialog, submitResponse } from "./support/ops.js";
 import { chooseDestination, chooseSource, publishDraftThroughWizard } from "./support/publish.js";
 import { confirmLifecycle, createDraft, field, fillDate, optionIds } from "./support/questions.js";

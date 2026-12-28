@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { workspaceAreaLabel } from "@/lib/membership/sections";
 import {
   AUTHORING_PATH,

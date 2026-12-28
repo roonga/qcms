@@ -1,5 +1,5 @@
 import type { AgentPlanStep, AgentProposal } from "../forms/assist-stream.ts";
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 import { settleStep, startStep, type AgentCardView, type AgentStepResult } from "./plan-state.ts";
 

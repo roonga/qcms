@@ -14,7 +14,7 @@ import { usePathname } from "next/navigation";
 
 import { useAssistant } from "@/lib/agent/panel-context";
 import { announce } from "@/lib/announce";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { valueStore, type ValueStore } from "@/lib/value-store";
 import {
   isRailShortcut,

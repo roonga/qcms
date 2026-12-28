@@ -7,7 +7,7 @@ import {
   builderConversationKey,
 } from "../../lib/agent/conversation-state.ts";
 import { BUILDER_ACTIONS_SLOT_ID } from "../../lib/forms/build-return.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { builderSubjectName } from "../../lib/shell/builder-subject.ts";
 
 import { BuilderShell } from "./builder-shell.tsx";

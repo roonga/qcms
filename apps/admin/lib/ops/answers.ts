@@ -1,6 +1,6 @@
 /** Render canonical stored values structurally; unresolved choice IDs stay IDs rather than guessed labels. */
 
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { DEFAULT_LOCALE, formatDay } from "../i18n/format.ts";
 import type { AnswerFormat, QuestionPin } from "./labels.ts";
 import { orderedAnswerKeys } from "./labels.ts";

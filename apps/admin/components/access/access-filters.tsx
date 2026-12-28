@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Select, TextField } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { roleName } from "@/lib/membership/access-group-form";
 import { environmentLabel } from "@/lib/environment";
 import {

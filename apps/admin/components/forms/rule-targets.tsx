@@ -8,7 +8,7 @@ import { countTargets, filterTargets, targetGroups } from "@/lib/forms/rule-targ
 import type { TargetStepGroup } from "@/lib/forms/rule-targets";
 import type { DraftForm, DraftRule } from "@/lib/forms/types";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function RuleTargets({
   draft,

@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 import { WORKSPACES_LIST_PATH } from "../site/workspaces.ts";
 import {
   WORKSPACE_SECTION_LABELS,

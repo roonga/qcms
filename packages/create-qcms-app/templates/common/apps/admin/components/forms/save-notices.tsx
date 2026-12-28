@@ -2,7 +2,7 @@
 
 import { Alert } from "@/components/kit";
 import type { UnsaveableReason } from "@/lib/forms/draft";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 export function SaveNotices({
   paused,

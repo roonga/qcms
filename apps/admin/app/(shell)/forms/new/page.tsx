@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { Card } from "@/components/kit";
 import { holdsEditForms } from "@/lib/forms/build-access";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
 import { readMyAccess } from "@/lib/server/membership";

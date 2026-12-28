@@ -1,7 +1,7 @@
 // A row's `capabilities` are the cells the API decided for that form and environment, so
 // the links below are the policy's answer and never a role name read on this side.
 
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 import type { OperationsFormRow } from "./operations-forms.ts";
 

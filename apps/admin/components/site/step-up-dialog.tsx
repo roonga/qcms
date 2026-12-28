@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 
 import { Alert, Button, Dialog, TextField } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export interface StepUpCredentials {
   readonly password: string;

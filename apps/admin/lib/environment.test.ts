@@ -11,7 +11,7 @@ import {
   selectionFromCookies,
   shownEnvironment,
 } from "./environment.ts";
-import { t } from "./i18n/en.ts";
+import { t } from "./i18n/index.ts";
 
 const SET = ["prod", "test"] as const;
 

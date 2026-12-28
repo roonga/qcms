@@ -11,7 +11,7 @@ import {
   type PublishBlockers,
   type PublishQuestionsState,
 } from "@/lib/forms/publish-blockers";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { unexpected } from "@/lib/ops/unexpected";
 
 /* Shown on the wizard's first step: the stored draft's refusals are known before any destination is chosen. */
@@ -56,20 +56,12 @@ export function PublishBlockersPanel({
         id="qcms-publish-blockers-heading"
         className="text-base font-semibold text-(--color-text)"
       >
-        {tPlural(
-          "forms.publish.blockers.heading.one",
-          "forms.publish.blockers.heading.other",
-          blockerCount(blockers),
-        )}
+        {t("forms.publish.blockers.heading", { count: blockerCount(blockers) })}
       </h2>
       {questions.length > 0 && (
         <div className="flex flex-col gap-2" data-testid="qcms-publish-blockers-questions">
           <p className="text-sm text-(--color-text)">
-            {tPlural(
-              "forms.publish.blockers.questions.one",
-              "forms.publish.blockers.questions.other",
-              questions.length,
-            )}
+            {t("forms.publish.blockers.questions", { count: questions.length })}
           </p>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
             {questions.map((question) => (
@@ -93,11 +85,7 @@ export function PublishBlockersPanel({
                   setConfirming(true);
                 }}
               >
-                {tPlural(
-                  "forms.publish.blockers.publishQuestions.one",
-                  "forms.publish.blockers.publishQuestions.other",
-                  questions.length,
-                )}
+                {t("forms.publish.blockers.publishQuestions", { count: questions.length })}
               </Button>
             </div>
           )}
@@ -137,11 +125,7 @@ export function PublishBlockersPanel({
         <Dialog
           isOpen
           role="alertdialog"
-          title={tPlural(
-            "forms.publish.blockers.confirmTitle.one",
-            "forms.publish.blockers.confirmTitle.other",
-            questions.length,
-          )}
+          title={t("forms.publish.blockers.confirmTitle", { count: questions.length })}
           description={t("forms.publish.blockers.confirmBody")}
           isDismissable={!isPending}
           onOpenChange={(isOpen) => {
@@ -163,11 +147,7 @@ export function PublishBlockersPanel({
               <Button variant="primary" size="md" isDisabled={isPending} onPress={run}>
                 {isPending
                   ? t("forms.publish.blockers.publishing")
-                  : tPlural(
-                      "forms.publish.blockers.publishQuestions.one",
-                      "forms.publish.blockers.publishQuestions.other",
-                      questions.length,
-                    )}
+                  : t("forms.publish.blockers.publishQuestions", { count: questions.length })}
               </Button>
               <Button
                 variant="ghost"

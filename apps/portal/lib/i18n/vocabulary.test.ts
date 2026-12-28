@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messages } from "./en";
+import { messages } from "./index";
 
 /* What a respondent reads: no system words, and no contractions. A possessive 's is not one. */
 const CONTRACTION = new RegExp(

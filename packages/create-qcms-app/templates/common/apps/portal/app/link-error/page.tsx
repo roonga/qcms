@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { MessageScreen } from "@/components/message-screen";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import type { LinkErrorKind } from "@/lib/link-error";
 
 interface ErrorCopy {

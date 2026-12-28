@@ -9,7 +9,7 @@ vi.mock(
   "@/components/preview-theme-island",
   () => import("../../components/preview-theme-island.tsx"),
 );
-vi.mock("@/lib/i18n/en", () => import("../../lib/i18n/en.ts"));
+vi.mock("@/lib/i18n", () => import("../../lib/i18n/index.ts"));
 vi.mock("@/lib/page-headings", () => import("../../lib/page-headings.ts"));
 vi.mock("@/lib/preview-theme", () => import("../../lib/preview-theme.ts"));
 

@@ -1,5 +1,5 @@
 import { OperatorDay } from "@/components/operator-time";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { QuestionVersion } from "@/lib/questions/types";
 import { latestPublishedVersion } from "@/lib/questions/version-rail";
 
@@ -17,10 +17,8 @@ export function QuestionFacts({
   const published = latestPublishedVersion(versions);
   const digest =
     published === null
-      ? tPlural("questions.rail.digestNoneOne", "questions.rail.digestNone", versions.length)
-      : tPlural("questions.rail.digestOne", "questions.rail.digest", versions.length, {
-          version: published,
-        });
+      ? t("questions.rail.digestNone", { count: versions.length })
+      : t("questions.rail.digest", { version: published, count: versions.length });
   const type = versions.find((version) => version.version === selected)?.definition.type;
 
   return (

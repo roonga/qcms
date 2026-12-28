@@ -29,7 +29,7 @@ import {
   orderedAnswerKeys,
   pinsOf,
 } from "./labels.ts";
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import type { QuestionDetail } from "../questions/types.ts";
 
 const choice = (overrides: Partial<ExportChoice> = {}): ExportChoice => ({

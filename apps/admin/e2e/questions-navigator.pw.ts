@@ -6,7 +6,7 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { field, openPanel, setNumericConstraint, typeLabel } from "./support/questions.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import { createQuestionRailFixture, type QuestionRailFixture } from "./support/question-rail.js";
 
 const EMAIL = uniqueAdminEmail("qrail650");

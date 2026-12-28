@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { EnvironmentSwitcher } from "./environment-switcher.tsx";
 import { ENVIRONMENT_COOKIE, environmentKind, environmentLabel } from "../lib/environment.ts";
-import { t } from "../lib/i18n/en.ts";
+import { t } from "../lib/i18n/index.ts";
 
 const refresh = vi.hoisted(() => vi.fn());
 

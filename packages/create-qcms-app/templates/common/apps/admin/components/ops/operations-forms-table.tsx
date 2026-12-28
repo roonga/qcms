@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { OperatorDateTime } from "@/components/operator-time";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formContextLinks, primaryFormContext } from "@/lib/ops/form-contexts";
 import { intakeOf, type OperationsFormRow } from "@/lib/ops/operations-forms";
 

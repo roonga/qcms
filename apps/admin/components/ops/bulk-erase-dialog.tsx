@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Alert, Button, Dialog, Select, TextField } from "@/components/kit";
 import { environmentLabel } from "@/lib/environment";
-import { tPlural, t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { isBulkEraseConfirmed } from "@/lib/ops/bulk-selection";
 import type { ErasureReason } from "@/lib/ops/erasure";
 import { DEFAULT_ERASURE_REASON, ERASURE_REASONS } from "@/lib/ops/erasure";
@@ -36,9 +36,7 @@ export function BulkEraseDialog({
     <Dialog
       isOpen
       role="alertdialog"
-      title={tPlural("ops.bulkErase.title.one", "ops.bulkErase.title.other", count, {
-        environment: environmentLabel(environment),
-      })}
+      title={t("ops.bulkErase.title", { environment: environmentLabel(environment), count: count })}
       isDismissable={!isPending}
       isKeyboardDismissDisabled={isPending}
       onOpenChange={(isOpen) => {
@@ -82,8 +80,9 @@ export function BulkEraseDialog({
           >
             {isPending
               ? t("ops.common.working")
-              : tPlural("ops.bulkErase.confirm.one", "ops.bulkErase.confirm.other", count, {
+              : t("ops.bulkErase.confirm", {
                   environment: environmentLabel(environment),
+                  count: count,
                 })}
           </Button>
           <Button variant="ghost" size="md" isDisabled={isPending} onPress={onClose}>

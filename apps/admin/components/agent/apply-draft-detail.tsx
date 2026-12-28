@@ -22,7 +22,7 @@ import {
   type FormIssue,
   type PinnableQuestion,
 } from "@/lib/forms/types";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { IssueEntry } from "@/components/forms/validation-panel";
 
@@ -73,11 +73,7 @@ export function ApplyDraftDetail({
             {grouped.length === 0 ? null : (
               <p data-testid="qcms-acard-new-questions">
                 <span className="qcms-acard__label">{t("forms.assist.beforePublish")}</span>{" "}
-                {tPlural(
-                  "forms.assist.newQuestionsGroup.one",
-                  "forms.assist.newQuestionsGroup.other",
-                  unpublished.size,
-                )}
+                {t("forms.assist.newQuestionsGroup", { count: unpublished.size })}
                 {alreadyHeld.length === 0 ? null : (
                   <span className="qcms-acard__outline-body">
                     {" "}
@@ -90,7 +86,7 @@ export function ApplyDraftDetail({
             )}
             {rest.length === 0 ? null : (
               <p className="qcms-acard__label">
-                {tPlural("forms.validation.countOne", "forms.validation.count", rest.length)}
+                {t("forms.validation.count", { count: rest.length })}
               </p>
             )}
             {rest.length === 0 ? null : (
@@ -116,7 +112,7 @@ export function ApplyDraftDetail({
         <div data-testid="qcms-acard-warnings" id={`${id}-warnings`}>
           <h3 className="qcms-acard__subhead">{t("forms.warning.heading")}</h3>
           <p className="qcms-acard__label">
-            {tPlural("forms.warning.countOne", "forms.warning.count", draft.warnings.length)}
+            {t("forms.warning.count", { count: draft.warnings.length })}
           </p>
           <ul className="qcms-acard__advisory">
             {draft.warnings.map((warning, index) => (

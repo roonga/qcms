@@ -5,7 +5,7 @@ import { AppearanceProvider, type AppearanceState } from "@/components/appearanc
 import { LocaleProvider } from "@/components/locale-context";
 import { NativeStep } from "@/components/native-step";
 import { PortalShell, initialChrome } from "@/components/portal-shell";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { DEFAULT_LOCALE } from "@/lib/i18n/format";
 import type { ApiStepDocument, StepResponse } from "@/lib/server/api";
 import { STEP_INTENT_FIELD } from "@/lib/step-intent";

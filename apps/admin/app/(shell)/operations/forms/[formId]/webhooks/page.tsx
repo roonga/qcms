@@ -6,7 +6,7 @@ import { FormPageHeader } from "@/components/forms/form-page-header";
 import { DeliveryDashboard } from "@/components/ops/delivery-dashboard";
 import { EndpointProposals } from "@/components/ops/endpoint-proposals";
 import { WebhookConfig } from "@/components/ops/webhook-config";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { operationsTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";

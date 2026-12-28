@@ -6,7 +6,7 @@
 
 import { environmentLabel } from "../environment.ts";
 import { formatList } from "../i18n/format.ts";
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 import { roleName } from "./access-group-form.ts";
 import { readAuditDetail } from "./audit-detail.ts";

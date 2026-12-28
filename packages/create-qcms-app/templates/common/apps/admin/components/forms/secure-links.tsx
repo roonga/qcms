@@ -16,7 +16,7 @@ import { focusPostAction } from "@/lib/ops/post-action-focus";
 import { EntityId } from "@/components/entity-id";
 import { OperatorDateTime } from "@/components/operator-time";
 import { environmentLabel } from "@/lib/environment";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { unexpected } from "@/lib/ops/unexpected";
 
@@ -142,11 +142,7 @@ export function SecureLinks({
         {/* Announce only the mint summary, never signed URLs or bearer tokens. */}
         {minted.status === "minted" && minted.links !== undefined && (
           <p className="qcms-visually-hidden">
-            {tPlural(
-              "forms.links.mintedAnnounce.one",
-              "forms.links.mintedAnnounce.other",
-              minted.links.length,
-            )}
+            {t("forms.links.mintedAnnounce", { count: minted.links.length })}
           </p>
         )}
         {minted.status === "error" && (
@@ -334,7 +330,7 @@ function MintedPanel({
         tabIndex={-1}
         className="text-base font-semibold text-(--color-text)"
       >
-        {tPlural("forms.links.mintedTitle.one", "forms.links.mintedTitle.other", links.length)}
+        {t("forms.links.mintedTitle", { count: links.length })}
       </h3>
       <p className="text-sm text-(--color-text-muted)">{t("forms.links.mintedOnce")}</p>
       {links[0] !== undefined && links[0].environment !== "" && (

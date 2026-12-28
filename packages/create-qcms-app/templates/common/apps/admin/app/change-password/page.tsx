@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AuthScreen } from "@/components/auth-screen";
 import { Alert, Button, TextField } from "@/components/kit";
 import { authFailureMessage } from "@/lib/auth-failure-message";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { MIN_PASSWORD_LENGTH } from "@/lib/server/config";
 import { requirePasswordChangeSession } from "@/lib/server/session";

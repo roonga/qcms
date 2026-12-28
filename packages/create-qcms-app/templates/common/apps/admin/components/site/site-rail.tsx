@@ -1,6 +1,6 @@
 import { RailFrame, RailTree } from "@/components/rail-frame";
 import type { RailIconName } from "@/components/rail-icon";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { SHARED_LIBRARY_PATH } from "@/lib/membership/site";
 import { ACCOUNTS_PATH } from "@/lib/site/accounts";
 import { SITE_ADMINISTRATORS_PATH } from "@/lib/site/administrators";

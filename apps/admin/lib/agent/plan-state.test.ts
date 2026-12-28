@@ -139,7 +139,7 @@ describe("one plan, one Confirm, stopping at the first failure (criterion 4)", (
     expect(card.state).toBe("done");
     expect(card.steps.map((view) => view.state)).toEqual(["done", "done", "done"]);
     expect(resultLine(card)).toEqual({
-      key: "agent.card.result.done.other",
+      key: "agent.card.result.done",
       params: { count: 3 },
     });
   });
@@ -154,7 +154,7 @@ describe("one plan, one Confirm, stopping at the first failure (criterion 4)", (
       { outcome: "done", result: { count: 1 } },
       PROPOSED_AT,
     );
-    expect(resultLine(card)).toEqual({ key: "agent.card.result.done.one", params: { count: 1 } });
+    expect(resultLine(card)).toEqual({ key: "agent.card.result.done", params: { count: 1 } });
   });
 
   it("stops at step 2, leaves step 3 Not run and never retries", () => {

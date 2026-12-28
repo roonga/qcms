@@ -17,7 +17,7 @@ import {
   type ChoiceRow,
 } from "@/lib/forms/picker-selection";
 import type { DraftForm, DraftPin, PinnableQuestion } from "@/lib/forms/types";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ReadState } from "@/lib/read-state";
 
 export function LibraryPicker({
@@ -249,11 +249,7 @@ export function LibraryPicker({
             >
               {chosenRows.length === 0
                 ? t("forms.picker.commitNone")
-                : tPlural(
-                    "forms.picker.commit.one",
-                    "forms.picker.commit.other",
-                    chosenRows.length,
-                  )}
+                : t("forms.picker.commit", { count: chosenRows.length })}
             </Button>
           )}
           <Button variant="ghost" size="md" onPress={dismiss}>

@@ -128,9 +128,8 @@ vi.mock("@/lib/server/operations", () => ({
     return Promise.resolve(listResult);
   },
 }));
-vi.mock("@/lib/i18n/en", () => ({
+vi.mock("@/lib/i18n", () => ({
   t: (key: string) => key,
-  tPlural: (one: string) => one,
 }));
 vi.mock("@/components/kit", () => ({
   Alert: ({ variant, children }: { variant?: string; children?: ReactNode }) => (

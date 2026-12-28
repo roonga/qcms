@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { NO_ACCESS_CAPABILITIES, type AccessCapabilities } from "@/lib/membership/access-patterns";
 
 import { AdministratorRemoval } from "./last-administrator";

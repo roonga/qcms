@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { HelpDisc } from "@/components/help-tip";
 import { useOperatorDateTimeFormat } from "@/components/operator-time";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { formatUtcDateTimeForTests } from "@/lib/i18n/format";
 
 /* Track storage separately from validation; a failed second round trip must not report a save that already

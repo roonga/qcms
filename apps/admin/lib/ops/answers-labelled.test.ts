@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { labelledAnswerText } from "./answers.ts";
 import { answerFormatsForPins, type AnswerFormat } from "./labels.ts";
 import type { QuestionDetail } from "../questions/types.ts";

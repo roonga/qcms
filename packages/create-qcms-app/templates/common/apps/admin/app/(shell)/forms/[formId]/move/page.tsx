@@ -5,7 +5,7 @@ import { FormPageHeader } from "@/components/forms/form-page-header";
 import { MoveFormPanel } from "@/components/forms/move-form-panel";
 import { Alert } from "@/components/kit";
 import { moveDestinations } from "@/lib/forms/move";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
 import { getForm } from "@/lib/server/forms";

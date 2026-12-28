@@ -1,6 +1,6 @@
 import { linkStateKey } from "@/lib/forms/links";
 import type { LinkState } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function LinkStateTag({ state }: { readonly state: LinkState }) {
   return (

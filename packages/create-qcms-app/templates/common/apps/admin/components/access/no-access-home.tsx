@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formatList } from "@/lib/i18n/format";
 import { MY_ACCESS_PATH } from "@/lib/shell/modes";
 
@@ -29,12 +29,10 @@ export function NoAccessHome({
   const who =
     siteAdministrators.length === 0
       ? t("access.noAccess.administrator.none")
-      : tPlural(
-          "access.noAccess.administrator.one",
-          "access.noAccess.administrator.other",
-          siteAdministrators.length,
-          { administrators: named },
-        );
+      : t("access.noAccess.administrator", {
+          administrators: named,
+          count: siteAdministrators.length,
+        });
 
   return (
     <section

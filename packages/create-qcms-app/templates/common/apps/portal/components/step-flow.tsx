@@ -59,7 +59,7 @@ import {
   type FlowSuccess,
   type RefusalOutcome,
 } from "@/lib/flow-outcome";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { withoutLegacyFormTitle } from "@/lib/legacy-form-title";
 import { documentTitle, stepHeading, stepTitle, type StepProgress } from "@/lib/page-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
@@ -127,14 +127,10 @@ type Outstanding = { readonly op: FlowFailure; readonly seq: number } | undefine
 
 function branchAnnouncement(added: readonly string[], removed: readonly string[]): string {
   if (added.length > 0) {
-    return added.length === 1
-      ? t("announce.branchAdded.one")
-      : t("announce.branchAdded.other", { count: added.length });
+    return t("announce.branchAdded", { count: added.length });
   }
   if (removed.length > 0) {
-    return removed.length === 1
-      ? t("announce.branchRemoved.one")
-      : t("announce.branchRemoved.other", { count: removed.length });
+    return t("announce.branchRemoved", { count: removed.length });
   }
   return "";
 }
@@ -151,7 +147,7 @@ const flowViewOf = (snapshot: StepResponse): FlowView => ({
 });
 
 function totalAnnouncement(total: number): string {
-  return total === 1 ? t("announce.totalChanged.one") : t("announce.totalChanged.other", { total });
+  return t("announce.totalChanged", { total });
 }
 
 /**

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErasureElsewhereOffer } from "./erasure-elsewhere.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { ENVIRONMENT_COOKIE } from "../../lib/environment.ts";
 
 const refresh = vi.fn();

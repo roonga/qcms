@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { AccessCapabilities } from "@/lib/membership/access-patterns";
 
 /** Remove a Workspace administrator, or demote a Site administrator; disabled with the reason while they are the last one. */

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 import type { AssistEvent } from "./assist-stream.ts";
 import {

@@ -10,7 +10,7 @@ import { responsesUnavailable } from "@/lib/forms/role-states";
 import type { FormDetail } from "@/lib/forms/types";
 import { ResponseBrowser } from "@/components/ops/response-browser";
 import { formatList } from "@/lib/i18n/format";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   EXPORT_ENVIRONMENT_NOTICE,
   EXPORT_UNCONFIRMED_NOTICE,
@@ -172,17 +172,13 @@ export default async function FormResponsesPage({
   const ignoredNotice = ignored.length > 0 && (
     <Alert variant="warning">
       <span data-testid="qcms-responses-ignored-filters">
-        {tPlural(
-          "ops.responses.filter.ignored.one",
-          "ops.responses.filter.ignored.other",
-          ignored.length,
-          {
-            fields: formatList(
-              ignored.map((field) => t(`ops.responses.filter.${field}`)),
-              appLocale(),
-            ),
-          },
-        )}
+        {t("ops.responses.filter.ignored", {
+          fields: formatList(
+            ignored.map((field) => t(`ops.responses.filter.${field}`)),
+            appLocale(),
+          ),
+          count: ignored.length,
+        })}
       </span>
     </Alert>
   );

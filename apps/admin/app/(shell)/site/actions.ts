@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { WORKSPACES_LIST_PATH } from "@/lib/site/workspaces";
 import { demoteAccount, promoteAccount, stepUp, type ActOutcome } from "@/lib/server/accounts";
 import type { ApiResult } from "@/lib/server/api-result";

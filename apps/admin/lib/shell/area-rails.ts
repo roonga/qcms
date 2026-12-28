@@ -1,4 +1,4 @@
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { OPERATIONS_PATH } from "./modes.ts";
 
 export interface AreaRailItem {

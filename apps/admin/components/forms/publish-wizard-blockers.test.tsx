@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PublishWizard } from "./publish-wizard.tsx";
 import type { PublishBlockers } from "../../lib/forms/publish-blockers.ts";
 import type { DraftForm } from "../../lib/forms/types.ts";
-import { t, tPlural } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 
 const refresh = vi.fn();
@@ -61,7 +61,7 @@ describe("the first step of a draft the kernel refuses", () => {
     expect(screen.getByTestId("qcms-publish-wizard").dataset["step"]).toBe("source");
     const panel = screen.getByTestId("qcms-publish-blockers");
     expect(within(panel).getByRole("heading").textContent).toBe(
-      t("forms.publish.blockers.heading.other", { count: 2 }),
+      t("forms.publish.blockers.heading", { count: 2 }),
     );
     expect(
       within(panel)
@@ -132,11 +132,7 @@ describe("the first step of a draft the kernel refuses", () => {
 });
 
 describe("publishing the blocking questions from the wizard", () => {
-  const act = tPlural(
-    "forms.publish.blockers.publishQuestions.one",
-    "forms.publish.blockers.publishQuestions.other",
-    2,
-  );
+  const act = t("forms.publish.blockers.publishQuestions", { count: 2 });
 
   it("offers no act where the page supplies none", () => {
     wizard({ blockers: QUESTIONS });
@@ -154,9 +150,7 @@ describe("publishing the blocking questions from the wizard", () => {
     await user.click(screen.getByRole("button", { name: act }));
 
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog.textContent).toContain(
-      t("forms.publish.blockers.confirmTitle.other", { count: 2 }),
-    );
+    expect(dialog.textContent).toContain(t("forms.publish.blockers.confirmTitle", { count: 2 }));
     expect(dialog.textContent).toContain("Email address");
     expect(dialog.textContent).toContain("Days you can help");
     expect(publishQuestions).not.toHaveBeenCalled();

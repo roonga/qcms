@@ -10,7 +10,7 @@ import { AppearanceProvider, type AppearanceState } from "@/components/appearanc
 import { LocaleProvider } from "@/components/locale-context";
 import { ProgressiveStep } from "@/components/progressive-step";
 import { FONT_COOKIE, MODE_COOKIE, TEXT_SIZE_COOKIE } from "@/lib/appearance";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { DEFAULT_LOCALE } from "@/lib/i18n/format";
 import type { StepResponse } from "@/lib/server/api";
 

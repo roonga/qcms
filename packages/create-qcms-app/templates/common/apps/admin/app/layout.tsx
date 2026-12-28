@@ -7,7 +7,7 @@ import { CspNonceMeta } from "@/components/csp-nonce-meta";
 import { HydrationMarker } from "@/components/hydration-marker";
 import { LocaleProvider } from "@/components/locale-context";
 import { MODE_COOKIE, appearanceClassName, parseAppearance } from "@/lib/appearance";
-import { t } from "@/lib/i18n/en";
+import { CATALOG, t } from "@/lib/i18n";
 import { PWA_PAGE_COLOR_DARK, PWA_PAGE_COLOR_LIGHT } from "@/lib/pwa/brand";
 import { appLocale } from "@/lib/server/config";
 import { SIDEBAR_ATTRIBUTE, SIDEBAR_COOKIE, parseSidebarSetting } from "@/lib/sidebar";
@@ -47,7 +47,7 @@ export default async function AdminRootLayout({ children }: { readonly children:
 
   return (
     <html
-      lang="en"
+      lang={CATALOG.language}
       className={appearanceClassName(appearance)}
       {...{ [SIDEBAR_ATTRIBUTE]: sidebar }}
     >

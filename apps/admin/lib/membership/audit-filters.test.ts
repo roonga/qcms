@@ -7,7 +7,7 @@ import {
   auditHref,
   readAuditFilters,
 } from "./audit-filters.ts";
-import { messages } from "../i18n/en.ts";
+import { messages } from "../i18n/index.ts";
 
 describe("the audit filters", () => {
   it("offers every stored kind, each from the catalog", () => {

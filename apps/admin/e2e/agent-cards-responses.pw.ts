@@ -22,7 +22,7 @@ import {
 import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { openDeliverer, openResponses, submitResponse } from "./support/ops.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 // Erasure is irreversible and unflagging consumes a disposition; use a fresh session per path.
 // Export hand-off holds Running while its dialog remains open, giving axe a stable measurement.

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { EnvironmentSummary, ReleaseHistory, promoteHref } from "./release-tables.tsx";
 import { environmentLabel } from "../../lib/environment.ts";
 import type { ReleaseRecord } from "../../lib/forms/releases.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 function release(environment: string, closed: boolean): ReleaseRecord {
   return {

@@ -25,7 +25,7 @@ import {
   waitForSaveAfter,
 } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import {
   chooseDestination,
   chooseSource,

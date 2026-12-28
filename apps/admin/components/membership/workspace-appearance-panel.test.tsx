@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { LOGO_MAX_BYTES } from "@/lib/forms/logo";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { MembershipActionState } from "@/lib/membership/types";
 import { shippedThemeOptions } from "@/lib/server/appearance-options";
 

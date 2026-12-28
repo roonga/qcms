@@ -9,7 +9,7 @@ import { newRule, removeRule, stepPins, upsertRule } from "@/lib/forms/draft";
 import { NEW_RULE_HASH, ruleAnchorId } from "@/lib/forms/issues";
 import { ruleSentence, sentenceText } from "@/lib/forms/rule-sentence";
 import type { DraftForm, DraftRule, FormIssue, PinnableQuestion } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { sectionHeadingId } from "@/lib/page-headings";
 import type { ReadState } from "@/lib/read-state";
 

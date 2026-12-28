@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 import {
   fieldError,

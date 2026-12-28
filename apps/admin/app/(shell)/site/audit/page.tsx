@@ -6,7 +6,7 @@ import { Alert } from "@/components/kit";
 import { AuditLine } from "@/components/membership/audit-line";
 import { SiteAuditFilters } from "@/components/site/site-filters";
 import { loadSiteScreen } from "@/components/site/site-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { appLocale } from "@/lib/server/config";
 import { listWorkspaces } from "@/lib/server/membership";

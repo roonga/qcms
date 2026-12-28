@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { IDLE_MUTATION, type MutationState } from "@/lib/questions/editor-state";
 import { formatPatternNamed } from "@/lib/questions/format-patterns";
 import type { ConstraintsView, QuestionDefinitionView, QuestionType } from "@/lib/questions/types";

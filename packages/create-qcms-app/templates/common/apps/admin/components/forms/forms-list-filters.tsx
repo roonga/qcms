@@ -3,7 +3,7 @@ import { Select, TextField } from "@/components/kit";
 import { RailFilters } from "@/components/rail-filters";
 import type { FormListFilters } from "@/lib/forms/list-filters";
 import { FORM_AVAILABILITIES, FORM_SORTS } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { LIBRARY_SEARCH_MAX_LENGTH } from "@/lib/library-search";
 
 export function FormsListFilters({ filters }: { readonly filters: FormListFilters }) {

@@ -5,7 +5,7 @@ import {
 } from "../forms/release-candidate.ts";
 import { parseHeldPublishes, type HeldPublishRequest } from "../forms/held-publish.ts";
 import { parseReleases, type ReleaseRecord } from "../forms/releases.ts";
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 import { proposalHeaders, type AgentProposalRef } from "./agent-proposal.ts";
 import { adminApiFetch } from "./api.ts";

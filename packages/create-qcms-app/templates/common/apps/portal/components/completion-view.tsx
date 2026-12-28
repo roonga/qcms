@@ -1,7 +1,7 @@
 import { HydrationMarker } from "@/components/hydration-marker";
 import { LocalDateTime } from "@/components/local-time";
 import { PortalShell } from "@/components/portal-shell";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function CompletionView({
   submittedAt,

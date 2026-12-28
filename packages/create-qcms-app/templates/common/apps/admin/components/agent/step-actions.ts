@@ -45,7 +45,7 @@ import type { AgentPlanStep } from "@/lib/forms/assist-stream";
 import type { DraftForm } from "@/lib/forms/types";
 import type { RunStepRequest } from "@/lib/agent/runner";
 import { environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 function text(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;

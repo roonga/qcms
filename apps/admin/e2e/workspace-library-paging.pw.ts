@@ -9,7 +9,7 @@ import { enrollNewAdmin, fillStable } from "./support/flow.js";
 import { field } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { createLibraryRows, createWorkspace, grantInWorkspace } from "./support/workspaces.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 // Named `workspace-*` because it adds a workspace, which no earlier spec may meet. Its rows
 // live there, so no other spec's list gains a page.

@@ -7,7 +7,7 @@ import { useBuilderRail } from "@/lib/forms/builder-bridge";
 import { issueCountLabel } from "@/lib/forms/form-name";
 import { FORM_TABS, formTabHref, formTabOf, type FormTab } from "@/lib/forms/form-tabs";
 import { groupAnchorId, stepAnchorId } from "@/lib/forms/issues";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { StepNavigator } from "./step-navigator";
 

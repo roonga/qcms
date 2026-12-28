@@ -9,7 +9,7 @@ import { UnavailableAction } from "@/components/forms/unavailable-action";
 import { holdsEditForms } from "@/lib/forms/build-access";
 import { formsPageHref, readFormListFilters } from "@/lib/forms/list-filters";
 import { formsListStates } from "@/lib/forms/role-states";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { clampedPage } from "@/lib/ops/paging";
 import { pageMetadata } from "@/lib/page-title";
 import { optionalProp } from "@/lib/questions/errors";
@@ -140,7 +140,7 @@ export default async function FormsPage({
       {listed.ok && listed.data.forms.length > 0 && (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-forms-total">
-            {tPlural("forms.total.one", "forms.total.other", listed.data.total)}
+            {t("forms.total", { count: listed.data.total })}
           </p>
           <FormsTable
             rows={listed.data.forms}

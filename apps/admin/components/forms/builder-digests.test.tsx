@@ -7,7 +7,7 @@ import { stripTags } from "../test-support/markup.ts";
 /* Facts in a disclosure summary must also exist inside its panel; collapsed content leaves the
    accessibility tree. */
 
-const { t } = await import("../../lib/i18n/en.ts");
+const { t } = await import("../../lib/i18n/index.ts");
 const { FormSettingsPanel } = await import("./form-settings-panel.tsx");
 const { RuleTestBench } = await import("./rule-test-bench.tsx");
 
@@ -223,7 +223,7 @@ describe("the rule test bench's summary (issue 519)", () => {
     const digest = textOfTestId(html, "qcms-bench-digest");
 
     expect(digest).toContain("rul_two_reads");
-    expect(digest).toContain(t("forms.bench.digest.questionOther", { count: 2 }));
+    expect(digest).toContain(t("forms.bench.digest.question", { count: 2 }));
     expect(countTestId(html, "qcms-bench-reference")).toBe(2);
   });
 

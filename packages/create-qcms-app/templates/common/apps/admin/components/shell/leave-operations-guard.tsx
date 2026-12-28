@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button, Dialog } from "@/components/kit";
 import { environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { workspaceAreaLabel } from "@/lib/membership/sections";
 import {
   LEAVE_EXEMPT_ATTRIBUTE,

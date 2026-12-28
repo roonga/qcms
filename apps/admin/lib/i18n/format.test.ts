@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { t, tPlural } from "./en.ts";
+import { t } from "./index.ts";
 import { DEFAULT_LOCALE, formatDateTime, formatDay, formatList, isInstant } from "./format.ts";
 
 const UTC_DEFAULT = { locale: DEFAULT_LOCALE, timeZone: "UTC" } as const;
@@ -95,28 +95,20 @@ describe("shape and fallbacks", () => {
 
 describe("grammatical number", () => {
   it("picks the singular for exactly one", () => {
-    expect(tPlural("forms.publish.freezes.steps.one", "forms.publish.freezes.steps.other", 1)).toBe(
-      "1 step",
-    );
-    expect(tPlural("forms.links.mintedTitle.one", "forms.links.mintedTitle.other", 1)).toBe(
-      "1 link created",
-    );
+    expect(t("forms.publish.freezes.steps", { count: 1 })).toBe("1 step");
+    expect(t("forms.links.mintedTitle", { count: 1 })).toBe("1 link created");
   });
 
   it("picks the plural for none and for many", () => {
-    expect(tPlural("forms.publish.freezes.steps.one", "forms.publish.freezes.steps.other", 0)).toBe(
-      "0 steps",
-    );
-    expect(tPlural("forms.publish.freezes.rules.one", "forms.publish.freezes.rules.other", 4)).toBe(
-      "4 rules",
-    );
+    expect(t("forms.publish.freezes.steps", { count: 0 })).toBe("0 steps");
+    expect(t("forms.publish.freezes.rules", { count: 4 })).toBe("4 rules");
   });
 
   it("composes the publish summary without a mismatched noun anywhere in it", () => {
     const summary = t("forms.publish.freezes", {
-      steps: tPlural("forms.publish.freezes.steps.one", "forms.publish.freezes.steps.other", 1),
-      pins: tPlural("forms.publish.freezes.pins.one", "forms.publish.freezes.pins.other", 1),
-      rules: tPlural("forms.publish.freezes.rules.one", "forms.publish.freezes.rules.other", 1),
+      steps: t("forms.publish.freezes.steps", { count: 1 }),
+      pins: t("forms.publish.freezes.pins", { count: 1 }),
+      rules: t("forms.publish.freezes.rules", { count: 1 }),
     });
     expect(summary).toBe("Publishes 1 step, 1 question, 1 rule.");
   });

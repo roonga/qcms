@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentTurnRecord, ConversationHandle } from "@/lib/agent/conversation";
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
 import type { ResolvedScreen } from "@/lib/agent/screens";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 type ActionDouble = (...args: readonly unknown[]) => Promise<unknown>;
 
@@ -166,7 +166,7 @@ describe("a card the assistant said another has to follow", () => {
 
     const kept = document.querySelector(".qcms-acard[data-kept]");
     expect(kept?.querySelector(".qcms-acard__result")?.textContent).toBe(
-      t("agent.card.result.done.one", { count: 1 }),
+      t("agent.card.result.done", { count: 1 }),
     );
     expect(
       document.querySelector(".qcms-acard:not([data-kept]) .qcms-acard__result"),
@@ -177,9 +177,9 @@ describe("a card the assistant said another has to follow", () => {
   it("waits to be asked where the plan promised nothing", async () => {
     const fetchMock = await confirmThePublish(false);
     await vi.waitFor(() => {
-      expect(screen.getAllByText(t("agent.card.result.done.one", { count: 1 }))).not.toHaveLength(
-        0,
-      );
+      expect(
+        screen.getAllByText(t("agent.card.result.done", { count: 1 })),
+      ).not.toHaveLength(0);
     });
     // A turn would be posted a tick after the card settles, so give it that tick to appear.
     await new Promise((resolve) => setTimeout(resolve, 50));

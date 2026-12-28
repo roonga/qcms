@@ -1,6 +1,6 @@
 import { RailFrame, RailTree } from "@/components/rail-frame";
 import type { RailIconName } from "@/components/rail-icon";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import {
   workspaceAreaLabel,
   WORKSPACE_SECTION_LABELS,

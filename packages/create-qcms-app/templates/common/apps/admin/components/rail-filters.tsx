@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/kit";
 import { activeFilterCount } from "@/components/list-filters";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* The Forms and Questions list filters are the primary controls of those areas, so they sit in the
    rail rather than in a row above the list. Use prose labels: the rail precedes main, where a

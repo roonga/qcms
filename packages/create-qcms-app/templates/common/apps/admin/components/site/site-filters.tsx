@@ -1,6 +1,6 @@
 import { Checkbox, Select, TextField } from "@/components/kit";
 import { ListFilters } from "@/components/list-filters";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { APPROVAL_STATUSES } from "@/lib/membership/types";
 import {
   ACCOUNT_SEARCH_MAX_LENGTH,

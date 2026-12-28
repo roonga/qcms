@@ -18,7 +18,7 @@ import {
   type FrameState,
   type Size,
 } from "@/lib/forms/preview-devices";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 const CONTROL = "qcms-builder-preview__control";
 const ICON_ONLY = `${CONTROL} qcms-builder-preview__control--icon`;

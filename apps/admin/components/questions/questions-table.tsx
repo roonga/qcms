@@ -1,6 +1,6 @@
 import { EntityId } from "@/components/entity-id";
 import { OperatorDay } from "@/components/operator-time";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { textOf } from "@/lib/questions/definition";
 import type { QuestionListItem } from "@/lib/questions/types";
 

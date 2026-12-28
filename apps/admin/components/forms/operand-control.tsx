@@ -3,7 +3,7 @@
 import { Button, Checkbox, DatePicker, NumberField, Select, TextField } from "@/components/kit";
 import { DATE_OPERAND_PLACEHOLDER, type OperandKind } from "@/lib/forms/condition";
 import type { DraftAnswerValue } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { QuestionType } from "@/lib/questions/types";
 
 export type OperandValue = DraftAnswerValue | readonly DraftAnswerValue[];

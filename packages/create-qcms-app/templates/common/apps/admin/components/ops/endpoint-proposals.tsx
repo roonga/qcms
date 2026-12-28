@@ -7,7 +7,7 @@ import { EntityId } from "@/components/entity-id";
 import { Alert, Button, Dialog } from "@/components/kit";
 import { OperatorDateTime } from "@/components/operator-time";
 import { environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { EndpointProposal } from "@/lib/ops/types";
 import { unexpected } from "@/lib/ops/unexpected";
 import type { ReadState } from "@/lib/read-state";

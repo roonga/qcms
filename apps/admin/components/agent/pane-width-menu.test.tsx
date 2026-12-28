@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { PANEL_MAX_WIDTH } from "@/lib/agent/panel";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { PaneWidthMenu } from "./pane-width-menu";
 

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { QuestionSave } from "./question-save.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { usePublishQuestionSave } from "../../lib/questions/editor-bridge.ts";
 
 const IDLE = { isPending: false };

@@ -5,7 +5,7 @@ import { Alert } from "@/components/kit";
 import { OperatorDay } from "@/components/operator-time";
 import { AccountActions } from "@/components/site/account-actions";
 import { AccountStatusTag, loadSiteScreen } from "@/components/site/site-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formatList } from "@/lib/i18n/format";
 import { workspaceSectionHref } from "@/lib/membership/sections";
 import { pageMetadata } from "@/lib/page-title";

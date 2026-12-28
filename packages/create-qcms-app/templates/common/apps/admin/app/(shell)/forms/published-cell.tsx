@@ -2,7 +2,7 @@
 
 import { useOperatorDayFormat } from "@/components/operator-time";
 import type { FormListItem } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function PublishedCell({ form }: { readonly form: FormListItem }) {
   // Use UTC for server and first client render to avoid a hydration mismatch; use the operator's zone

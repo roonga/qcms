@@ -7,7 +7,7 @@ import { issuesForRule, NEW_RULE_HASH, ruleHref, rulesHref } from "@/lib/forms/i
 import { ruleSentence, type RuleSentenceSegment } from "@/lib/forms/rule-sentence";
 import { issueCountLabel } from "@/lib/forms/form-name";
 import type { DraftForm, FormIssue, PinnableQuestion } from "@/lib/forms/types";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ReadState } from "@/lib/read-state";
 
 export function RulesLens({
@@ -36,7 +36,7 @@ export function RulesLens({
           <HelpTip>{t("forms.rules.lensNote")}</HelpTip>
         </div>
         <span className="text-sm text-(--color-text-muted)" data-rule-count={draft.rules.length}>
-          {tPlural("forms.rules.lensCountOne", "forms.rules.lensCount", draft.rules.length)}
+          {t("forms.rules.lensCount", { count: draft.rules.length })}
         </span>
       </div>
 

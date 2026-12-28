@@ -1,7 +1,7 @@
 import { FieldHelp } from "@/components/help-tip";
 import { Select, TextField } from "@/components/kit";
 import { ListFilters } from "@/components/list-filters";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { LIBRARY_SEARCH_MAX_LENGTH } from "@/lib/library-search";
 import {
   OPERATIONS_INTAKES,

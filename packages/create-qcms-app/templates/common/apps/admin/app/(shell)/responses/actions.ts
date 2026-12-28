@@ -6,7 +6,7 @@ import type { ErasureReason } from "@/lib/ops/erasure";
 import { isErasureReason } from "@/lib/ops/erasure";
 import type { KnownTargetLookup } from "@/lib/ops/known-target";
 import type { EraseOutcome } from "@/lib/ops/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { confirmShownEnvironment } from "@/lib/server/environments";
 import type { AgentProposalRef } from "@/lib/server/agent-proposal";
 import { eraseSession, eraseSessions, erasureScope, unflagResponse } from "@/lib/server/responses";

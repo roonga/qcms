@@ -120,16 +120,16 @@ export const messages = {
   // disappeared, so it is perceivable to someone who cannot see the layout shift.
   "announce.stepChange": "Step {current} of {total}: {title}",
   "announce.stepChangeNoTitle": "Step {current} of {total}",
-  "announce.branchAdded.one": "1 question was added below.",
-  "announce.branchAdded.other": "{count} questions were added below.",
-  "announce.branchRemoved.one": "1 question was removed.",
-  "announce.branchRemoved.other": "{count} questions were removed.",
+  "announce.branchAdded":
+    "{count, plural, one {{count} question was added below.} other {{count} questions were added below.}}",
+  "announce.branchRemoved":
+    "{count, plural, one {{count} question was removed.} other {{count} questions were removed.}}",
 
   "announce.ready": "You have answered everything. You can now submit.",
   // Appended to a within-step announcement when an answer changes how many steps there
   // are: the indicator shows the new count, and nothing else would say it.
-  "announce.totalChanged.one": "This form now has 1 step.",
-  "announce.totalChanged.other": "This form now has {total} steps.",
+  "announce.totalChanged":
+    "{total, plural, one {This form now has {total} step.} other {This form now has {total} steps.}}",
 
   // The step page's own title, which `title.page` then follows with the brand.
   "title.step": "{heading} - {progress}",
@@ -207,13 +207,3 @@ export const messages = {
 } as const;
 
 export type MessageKey = keyof typeof messages;
-
-// A missing param is left as its literal placeholder, so it is visible in review.
-export function t(key: MessageKey, params?: Readonly<Record<string, string | number>>): string {
-  const template = messages[key];
-  if (params === undefined) return template;
-  return template.replace(/\{(\w+)\}/g, (match, name: string) => {
-    const value = params[name];
-    return value === undefined ? match : String(value);
-  });
-}

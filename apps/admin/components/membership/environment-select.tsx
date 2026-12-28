@@ -4,7 +4,7 @@ import { Menu } from "@/components/kit";
 import { MENU_SURFACE } from "@/components/menu-slots";
 import { environmentLabel } from "@/lib/environment";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /**
  * A group's environment set: the chosen names as chips, and a menu of every environment the

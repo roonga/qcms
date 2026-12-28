@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { Menu } from "@/components/kit";
 import { menuClasses } from "@/components/menu-slots";
 import { clearStoredConversation } from "@/lib/agent/conversation";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { initialsFor } from "@/lib/initials";
 import { MY_ACCESS_PATH, SETTINGS_PATH } from "@/lib/shell/modes";
 

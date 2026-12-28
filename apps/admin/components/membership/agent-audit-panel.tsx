@@ -1,6 +1,6 @@
 import { Alert } from "@/components/kit";
 import { OperatorDateTime } from "@/components/operator-time";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   agentActionPlans,
   agentActLabel,
@@ -49,11 +49,7 @@ export function AgentAuditPanel({
               {t("membership.agentAudit.confirmedOnly")}
             </p>
             <p className="text-xs text-(--color-text-muted)">
-              {tPlural(
-                "membership.agentAudit.total.one",
-                "membership.agentAudit.total.other",
-                audit.total,
-              )}
+              {t("membership.agentAudit.total", { count: audit.total })}
             </p>
             <div className="qcms-table qcms-table--wide min-w-0">
               <table>

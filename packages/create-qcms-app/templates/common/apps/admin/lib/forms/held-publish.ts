@@ -1,5 +1,5 @@
 import { environmentLabel } from "../environment.ts";
-import { t, tPlural } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { APPROVAL_STATUSES, type ApprovalStatus } from "../membership/types.ts";
 
 /** A draft publish to `prod` the API holds for another holder of Publish forms there. */
@@ -103,7 +103,7 @@ export function heldPublishViews(
 
 export function expirySentence(days: number): string {
   if (days <= 0) return t("forms.publish.held.expiresToday");
-  return tPlural("forms.publish.held.expiresIn.one", "forms.publish.held.expiresIn.other", days);
+  return t("forms.publish.held.expiresIn", { count: days });
 }
 
 export function blockSentence(block: HeldPublishBlock): string {

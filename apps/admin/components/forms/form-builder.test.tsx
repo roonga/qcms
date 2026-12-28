@@ -7,7 +7,7 @@ import { AUTOSAVE_DEBOUNCE_MS } from "@/lib/forms/autosave";
 import type { SaveDraftState } from "@/lib/forms/builder-state";
 import type { FormDetail, PinnableQuestion } from "@/lib/forms/types";
 import type { ReadState } from "@/lib/read-state";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { useBuilderRail } from "@/lib/forms/builder-bridge";
 

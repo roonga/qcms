@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { DraftPreviewState } from "../../lib/forms/builder-state.ts";
 import type { DraftForm } from "../../lib/forms/types.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 let wireBody: Record<string, unknown> = {};
 

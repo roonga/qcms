@@ -59,12 +59,11 @@ vi.mock("@/lib/server/shell", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   shellAccess: () => Promise.resolve({ status: "unknown" }),
 }));
-vi.mock("@/lib/i18n/en", async (importOriginal) => {
+vi.mock("@/lib/i18n", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
     t: (key: string) => key,
-    tPlural: (one: string, other: string, count: number) => (count === 1 ? one : other),
   };
 });
 
@@ -162,7 +161,7 @@ describe("the form library reads one page at a time", () => {
 
     const markup = await renderForms({ q: "vehicle", status: "open" });
 
-    expect(markup).toContain("forms.total.other");
+    expect(markup).toContain("forms.total");
     expect(markup).toMatch(/data-testid="qcms-forms-paging"/u);
     expect(markup).toContain('href="/forms?q=vehicle&amp;status=open&amp;page=2"');
   });
@@ -217,7 +216,7 @@ describe("the rail's Filters form is a native GET form whose values come back fr
 
   it("counts the filters in force, and does not count the sort among them", async () => {
     expect(await renderRail({ sort: "published-asc" })).not.toContain("filters.active");
-    expect(await renderRail({ q: "vehicle" })).toContain("filters.activeOne");
+    expect(await renderRail({ q: "vehicle" })).toContain("filters.active");
     expect(await renderRail({ q: "vehicle", status: "open" })).toContain("filters.active");
   });
 

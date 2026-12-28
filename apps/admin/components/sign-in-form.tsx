@@ -3,7 +3,7 @@
 import { useCallback, useState, type SubmitEvent } from "react";
 
 import { Alert, Button, TextField } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /**
  * A real `method="post"` form with uncontrolled fields, which is what a submit made before

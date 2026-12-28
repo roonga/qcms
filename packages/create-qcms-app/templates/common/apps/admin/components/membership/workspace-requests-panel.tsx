@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 
 import { HelpTip } from "@/components/help-tip";
 import { Alert, Button } from "@/components/kit";
-import { t, tPlural, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import {
   askedSentence,
   decidedSentence,
@@ -77,11 +77,7 @@ export function WorkspaceRequestsPanel({
         </h2>
         {waiting.length > 0 && (
           <span className="qcms-tag qcms-tag--deprecated">
-            {tPlural(
-              "membership.requests.pendingOne",
-              "membership.requests.pending",
-              waiting.length,
-            )}
+            {t("membership.requests.pending", { count: waiting.length })}
           </span>
         )}
         <HelpTip>{t("membership.requests.intro")}</HelpTip>

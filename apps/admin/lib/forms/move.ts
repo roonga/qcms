@@ -1,6 +1,6 @@
 import { formatList } from "../i18n/format.ts";
 import { environmentLabel } from "../environment.ts";
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { roleName } from "../membership/access-group-form.ts";
 import type { MyAccessWorkspace } from "../membership/types.ts";
 

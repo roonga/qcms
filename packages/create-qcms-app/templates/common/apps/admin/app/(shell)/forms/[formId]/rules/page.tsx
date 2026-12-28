@@ -9,7 +9,7 @@ import { resolvedEnvironment } from "@/lib/server/environments";
 import { readMyAccess } from "@/lib/server/membership";
 import { RulesScreen } from "@/components/forms/rules-screen";
 import { Alert } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";

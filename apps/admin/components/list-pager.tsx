@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageCount } from "@/lib/ops/paging";
 
 /** Previous, "Page N of M" and Next for a paged list; nothing when one page holds every row. */

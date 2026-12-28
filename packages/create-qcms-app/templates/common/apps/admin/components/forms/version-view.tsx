@@ -13,7 +13,7 @@ import { usePreviewLocale } from "@/components/locale-context";
 import { PreviewThemeIsland } from "@/components/preview-theme-island";
 import { snapshotStepTitle } from "@/lib/forms/snapshot-steps";
 import type { FormVersionSnapshot } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { relativeBoundsAsWritten } from "@/lib/questions/date-bounds";
 import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import { VERSION_HEADING_ID } from "@/lib/page-headings";

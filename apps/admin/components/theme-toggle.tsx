@@ -12,7 +12,7 @@ import {
   appearanceClasses,
   modeCookie,
 } from "@/lib/appearance";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* Use a custom panel: react-aria Popover closes on the trigger's zero-delta focus scroll, producing a
    flicker on open. */

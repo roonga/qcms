@@ -6,7 +6,7 @@ import { erasureReasonText } from "@/components/ops/ops-tags";
 import { claimPostActionFocus, TOMBSTONE_HEADING_ID } from "@/lib/ops/post-action-focus";
 import type { Tombstone } from "@/lib/ops/types";
 import { OperatorDateTime } from "@/components/operator-time";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* Keep tombstones at the original response URL as existence without answer content, rather than replacing
    evidence with 404. */

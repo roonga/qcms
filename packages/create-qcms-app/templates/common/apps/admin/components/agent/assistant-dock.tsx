@@ -46,7 +46,7 @@ import {
 import { screenForPath } from "@/lib/agent/screens";
 import { isBuilderPath } from "@/lib/shell/modes";
 import { ProposalSeamProvider } from "@/lib/agent/waiting";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { valueStore } from "@/lib/value-store";
 
 function modeFor(sheet: boolean, expanded: boolean): AssistantMode {

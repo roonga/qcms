@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { HelpTip } from "@/components/help-tip";
 import { Alert } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { EMPTY_DRAFT, type GroupPayload } from "@/lib/membership/group-edit";
 import type { MembershipActionState } from "@/lib/membership/types";
 

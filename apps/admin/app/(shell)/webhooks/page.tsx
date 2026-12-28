@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Alert } from "@/components/kit";
 import { DeadLetters } from "@/components/ops/dead-letters";
 import { WebhookListFilters } from "@/components/ops/webhook-list-filters";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { readState } from "@/lib/read-state";
 import { shownEnvironment } from "@/lib/environment";

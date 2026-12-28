@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 
 import { HelpDisc } from "@/components/help-tip";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 const COPIED_MS = 2000;
 

@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 import { LOGO_MAX_LABEL, LOGO_MAX_SIDE } from "./logo.ts";
 
 // Map API codes to catalog copy naming the violated rule; never render upstream developer prose.

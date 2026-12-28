@@ -1,6 +1,9 @@
+import { formatMessage } from "./messages.ts";
+
 /**
  * The renderer's own chrome: words no stored document carries because they belong to a
- * control rather than to a question. A host passes its catalog's wording (ADR-27).
+ * control rather than to a question. A host passes its catalog's wording (ADR-27), as ICU
+ * MessageFormat templates.
  */
 export interface RendererMessages {
   /** The single-choice Select's empty option, in both renderings. */
@@ -28,7 +31,7 @@ export const DEFAULT_RENDERER_MESSAGES: RendererMessages = Object.freeze({
   numberDecimalComma: "Use a full stop for the decimal point",
 });
 
-/** Fills `{label}` without exposing the value to `$` expansion. */
+/** Fills `{label}`; the template is ICU MessageFormat like the host's own catalog. */
 export function withLabel(template: string, label: string): string {
-  return template.replaceAll("{label}", () => label);
+  return formatMessage(template, "en", { label });
 }

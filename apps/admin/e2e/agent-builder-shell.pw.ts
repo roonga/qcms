@@ -7,7 +7,7 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, fillStable, openMenu, workerAdmin } from "./support/flow.js";
 import { createForm } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 const EMAIL = uniqueAdminEmail("builder113");
 const VIEWER = uniqueAdminEmail("builder113viewer");

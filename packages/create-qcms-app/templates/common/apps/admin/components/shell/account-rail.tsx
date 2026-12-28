@@ -1,5 +1,5 @@
 import { RailFrame, RailTree } from "@/components/rail-frame";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { MY_ACCESS_PATH, SETTINGS_PATH } from "@/lib/shell/modes";
 
 export type AccountScreen = "account" | "access";

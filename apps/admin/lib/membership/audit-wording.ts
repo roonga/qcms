@@ -6,7 +6,7 @@
 
 import type { AgentScreen } from "../agent/screens.ts";
 import { environmentLabel } from "../environment.ts";
-import { t, tPlural, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 import type { AgentAuditRow } from "./types.ts";
 
@@ -309,12 +309,7 @@ export function agentActionPlans(rows: readonly AgentAuditRow[]): readonly Agent
       heading:
         first === undefined
           ? proposalId
-          : tPlural(
-              "membership.agentAudit.plan.one",
-              "membership.agentAudit.plan.other",
-              first.stepCount,
-              { actor: actorOf(first) },
-            ),
+          : t("membership.agentAudit.plan", { actor: actorOf(first), count: first.stepCount }),
       steps,
     };
   });

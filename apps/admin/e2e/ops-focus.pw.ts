@@ -5,7 +5,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { activeElementId, workerAdmin } from "./support/flow.js";
 import { openDeliverer, openEraseDialog, submitResponse } from "./support/ops.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 // These own responses leave no delivery-count side effects: flagged submissions queue no event,
 // and erasure redacts events before fan-out.

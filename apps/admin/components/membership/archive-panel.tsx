@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 
 import { HelpTip } from "@/components/help-tip";
 import { Alert, Button, TextField } from "@/components/kit";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { MembershipActionState } from "@/lib/membership/types";
 
 /* The API refuses an archive that still has forms or the shared library; naming the blockers here
@@ -32,9 +32,7 @@ export function ArchivePanel({
 
   const blockers: string[] = [];
   if (forms !== undefined && forms > 0) {
-    blockers.push(
-      tPlural("membership.archive.blocker.formsOne", "membership.archive.blocker.forms", forms),
-    );
+    blockers.push(t("membership.archive.blocker.forms", { count: forms }));
   }
   if (isShared === true) blockers.push(t("membership.archive.blocker.shared"));
   const done = state.status === "done";

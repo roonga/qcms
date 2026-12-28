@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { NewAccountForm } from "@/components/site/new-account-form";
 import { loadSiteScreen } from "@/components/site/site-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { mailConfigured } from "@/lib/server/accounts";
 

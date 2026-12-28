@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { messages } from "../i18n/en.ts";
+import { messages } from "../i18n/index.ts";
 
 import {
   WORKSPACE_SECTION_LABELS,

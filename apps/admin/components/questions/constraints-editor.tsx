@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 
 import { FieldHelp } from "@/components/help-tip";
 import { Button, Checkbox, DatePicker, NumberField, Select, TextField } from "@/components/kit";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { DEFAULT_LOCALE, formatDay } from "@/lib/i18n/format";
 import {
   DATE_BOUND_MODES,

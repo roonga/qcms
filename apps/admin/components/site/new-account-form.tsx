@@ -5,7 +5,7 @@ import { useActionState, useState, useTransition } from "react";
 
 import { Alert, Button, TextField } from "@/components/kit";
 import { useIsHydrated } from "@/lib/hydrated";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   ACCOUNTS_PATH,
   accountHref,

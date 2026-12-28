@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { initialCard, startRun } from "@/lib/agent/plan-state";
 import { runPlan } from "@/lib/agent/runner";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
 
 import { runStepAction } from "./step-actions";

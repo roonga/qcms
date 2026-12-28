@@ -13,7 +13,7 @@ import {
   requiredFieldErrors,
   stepSummaryEntries,
 } from "@/lib/error-summary";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { withoutLegacyFormTitle } from "@/lib/legacy-form-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { mergeStepValues } from "@/lib/step-values";

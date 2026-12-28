@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 import { relativeBoundOf, relativeBoundPhrase } from "./date-bounds.ts";
 import {

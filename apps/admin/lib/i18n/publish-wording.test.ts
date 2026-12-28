@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messages } from "./en.ts";
+import { messages } from "./index.ts";
 
 /**
  * Keys, API paths and refusal codes still say release; what a reader sees does not. The

@@ -27,7 +27,7 @@ import {
   draftLabel,
   useRowMenu,
 } from "./support/questions.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import type { QuestionType } from "../lib/questions/types.js";
 
 // fillStable protects against dev-server route compilation replacing the document after typing.

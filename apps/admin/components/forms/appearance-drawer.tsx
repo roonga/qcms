@@ -47,7 +47,7 @@ import {
   type TextSizeEntry,
 } from "@/lib/forms/text-size";
 import { useUntilHydrated } from "@/lib/hydrated";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 import { AppearanceDerive } from "./appearance-derive";
 

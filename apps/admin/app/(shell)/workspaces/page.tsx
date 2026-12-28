@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { Alert } from "@/components/kit";
 import { DeniedRecovery } from "@/components/shell/denied-recovery";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { workspaceAreaLabel, workspaceHref } from "@/lib/membership/sections";
 import { pageMetadata } from "@/lib/page-title";
 import { listWorkspaces } from "@/lib/server/membership";

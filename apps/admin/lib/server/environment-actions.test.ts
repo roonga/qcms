@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { environmentLabel, type ResolvedEnvironment } from "../environment.ts";
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 /** What the request resolves to; set before each test. Hoisted, so it cannot name the type. */
 const current = vi.hoisted((): { value: unknown } => ({ value: undefined }));

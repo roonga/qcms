@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ReleasePanel } from "./release-panel.tsx";
 import type { ReleaseRecord } from "../../lib/forms/releases.ts";
 import { environmentLabel } from "../../lib/environment.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 
 const HISTORY: readonly ReleaseRecord[] = [

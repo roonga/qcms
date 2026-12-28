@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import { Alert, Button, TextField } from "@/components/kit";
 import { useAppLocale } from "@/components/locale-context";
 import { useIsHydrated } from "@/lib/hydrated";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { workspaceSectionHref } from "@/lib/membership/sections";
 import {
   IDLE_CREATE_WORKSPACE,

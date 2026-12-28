@@ -6,7 +6,7 @@ import { AccessExplanation } from "@/components/access/access-explanation";
 import { AdministratorRemoval } from "@/components/access/last-administrator";
 import { Button } from "@/components/kit";
 import { SideSheet } from "@/components/side-sheet";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { groupScope, roleDescription } from "@/lib/membership/access-group-form";
 import type { AccessCapabilities } from "@/lib/membership/access-patterns";
 import {

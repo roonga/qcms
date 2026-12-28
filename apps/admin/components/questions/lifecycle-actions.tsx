@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 
 import { Alert, Button, Dialog } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { IDLE_MUTATION, type MutationState } from "@/lib/questions/editor-state";
 import type { QuestionStatus } from "@/lib/questions/types";
 

@@ -5,7 +5,7 @@ import type { BuilderAssistSnapshot } from "@/lib/agent/builder-assist-bridge";
 import type { ConversationHandle } from "@/lib/agent/conversation";
 import type { DraftForm } from "@/lib/forms/types";
 import type { ResolvedScreen } from "@/lib/agent/screens";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { AssistantConversation } from "./assistant-conversation";
 

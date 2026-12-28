@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentTurnRecord, ConversationHandle } from "@/lib/agent/conversation";
 import type { DraftForm } from "@/lib/forms/types";
 import type { ResolvedScreen } from "@/lib/agent/screens";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 const DRAFT = {
   formId: "frm_quote",
@@ -178,9 +178,9 @@ describe("the turn the panel posts after an accept settles", () => {
     nextDraftSaved.mockResolvedValue(undefined);
     const fetchMock = await confirmTheAccept();
     await vi.waitFor(() => {
-      expect(screen.getAllByText(t("agent.card.result.done.one", { count: 1 }))).not.toHaveLength(
-        0,
-      );
+      expect(
+        screen.getAllByText(t("agent.card.result.done", { count: 1 })),
+      ).not.toHaveLength(0);
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

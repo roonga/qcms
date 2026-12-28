@@ -9,7 +9,7 @@ import { ErasureElsewhereOffer } from "@/components/ops/erasure-elsewhere";
 import { TombstoneCard } from "@/components/ops/tombstone-card";
 import { announce } from "@/lib/announce";
 import { environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ErasureReason } from "@/lib/ops/erasure";
 import { knownTargetStep, type KnownTargetLookup } from "@/lib/ops/known-target";
 import { requestPostActionFocus, TOMBSTONE_HEADING_ID } from "@/lib/ops/post-action-focus";

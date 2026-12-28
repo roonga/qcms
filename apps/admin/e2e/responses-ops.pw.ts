@@ -16,7 +16,7 @@ import {
   submitResponse,
   submitSession,
 } from "./support/ops.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 const SLUG = "auto";
 const FORM_ID = "frm_auto_quote";

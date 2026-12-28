@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { landingPath, MY_ACCESS_PATH, type ShellCapabilities } from "@/lib/shell/modes";
 
 export function DeniedRecovery({ capabilities }: { readonly capabilities: ShellCapabilities }) {

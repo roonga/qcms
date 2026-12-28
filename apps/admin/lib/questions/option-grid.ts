@@ -1,4 +1,4 @@
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 import { addOption, moveOption, relabelOption, textOf } from "./definition.ts";
 

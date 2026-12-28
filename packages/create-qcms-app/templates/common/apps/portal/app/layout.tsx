@@ -6,7 +6,7 @@ import { AppearanceProvider, type AppearanceState } from "@/components/appearanc
 import { LocaleProvider } from "@/components/locale-context";
 import { currentBasePath } from "@/lib/server/environment";
 import { FONT_COOKIE, MODE_COOKIE, TEXT_SIZE_COOKIE } from "@/lib/appearance";
-import { t } from "@/lib/i18n/en";
+import { CATALOG, t } from "@/lib/i18n";
 import { RAIL_COOKIE, parseRailSetting } from "@/lib/rail";
 import { brandText, documentTitle } from "@/lib/page-title";
 import { appLocale, secureCookies } from "@/lib/server/config";
@@ -98,7 +98,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
 
   return (
     <html
-      lang="en"
+      lang={CATALOG.language}
       data-theme={theme}
       // The token contract's scope carrier (ADR-38), presence-only: the stylesheets
       // match the bare attribute, and nothing reads the value.

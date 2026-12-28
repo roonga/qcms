@@ -9,7 +9,7 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { appearanceTrigger, openAppearance, workerAdmin } from "./support/flow.js";
 import { chooseOption } from "./support/forms.js";
 import { createDraft, openPanel } from "./support/questions.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import type { QuestionType } from "../lib/questions/types.js";
 
 // Measure descendant computed styles: carrier classes alone cannot prove that respondent tokens beat authoring styles.

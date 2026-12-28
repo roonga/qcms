@@ -1,6 +1,6 @@
 import { QuestionNavigator } from "@/components/questions/question-navigator";
 import { RailCrumbsOnly, RailFrame } from "@/components/rail-frame";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { questionPanelState } from "@/lib/questions/panels";
 import { selectVersion } from "@/lib/questions/version-rail";
 import { appLocale } from "@/lib/server/config";

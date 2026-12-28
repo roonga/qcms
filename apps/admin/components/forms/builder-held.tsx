@@ -33,7 +33,7 @@ import type { AgentCardView } from "@/lib/agent/plan-state";
 import type { BuilderEdits } from "@/lib/forms/assist-stream";
 import type { HeldCardState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
-import { t, tPlural, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { unexpected } from "@/lib/ops/unexpected";
 import { plainNavigation } from "@/lib/shell/leave-operations";
 
@@ -96,18 +96,12 @@ function placedOutcomes(settled: AgentCardView) {
 function headline(held: HeldState, draft: DraftForm | null): string {
   const summary = heldHeadline(held, draft);
   if (summary.kind === "add-to-step") {
-    return tPlural("builder.held.card.place.one", "builder.held.card.place.other", summary.count, {
-      step: summary.step,
-    });
+    return t("builder.held.card.place", { step: summary.step, count: summary.count });
   }
   if (summary.kind === "add-to-steps") {
-    return tPlural(
-      "builder.held.card.placeSteps.one",
-      "builder.held.card.placeSteps.other",
-      summary.count,
-    );
+    return t("builder.held.card.placeSteps", { count: summary.count });
   }
-  return tPlural("builder.held.cardTitle.one", "builder.held.cardTitle.other", summary.count);
+  return t("builder.held.cardTitle", { count: summary.count });
 }
 
 interface PendingLeave {
@@ -415,7 +409,7 @@ function HeldLeaveDialog({
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" size="md" isDisabled={!saveable} onPress={onSave}>
-            {tPlural("builder.held.save.one", "builder.held.save.other", count)}
+            {t("builder.held.save", { count: count })}
           </Button>
           {!publishing && (
             <Button variant="secondary" size="md" onPress={onKeep}>
@@ -581,7 +575,7 @@ export function HeldStatus(): ReactNode {
     <>
       {notPlaced > 0 && (
         <p className="qcms-builder-held__note" data-testid="qcms-builder-not-placed">
-          {tPlural("builder.held.notPlaced.one", "builder.held.notPlaced.other", notPlaced)}
+          {t("builder.held.notPlaced", { count: notPlaced })}
         </p>
       )}
       <p className="sr-only" aria-live="polite" data-testid="qcms-builder-held-announce">

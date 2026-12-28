@@ -1,7 +1,7 @@
 import type { AgentPlanStep } from "../forms/assist-stream.ts";
 import { environmentLabel, PROD_ENVIRONMENT } from "../environment.ts";
 import { erasureToken } from "../ops/erasure.ts";
-import { t, tPlural, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 import type { ReportedResults, StepResultFields } from "./plan-state.ts";
 import { adminPageHref } from "./screens.ts";
@@ -446,15 +446,9 @@ export function stepQuestionName(
 }
 
 /** Title templates whose subject is counted, so the card reads "1 test link" rather than "1 links". */
-const PLURAL_TITLES: Readonly<Record<string, readonly [MessageKey, MessageKey]>> = {
-  "agent.card.link.mint.title": [
-    "agent.card.link.mint.title.one",
-    "agent.card.link.mint.title.other",
-  ],
-  "agent.card.link.mint.title.prod": [
-    "agent.card.link.mint.title.prod.one",
-    "agent.card.link.mint.title.prod.other",
-  ],
+const PLURAL_TITLES: Readonly<Record<string, MessageKey>> = {
+  "agent.card.link.mint.title": "agent.card.link.mint.title.counted",
+  "agent.card.link.mint.title.prod": "agent.card.link.mint.title.prod.counted",
 };
 
 /* A link minted outside production is for trying a form out; one minted in production is for the people
@@ -476,7 +470,7 @@ export function stepTitle(
   const plural = PLURAL_TITLES[key];
   const count = step.args["count"];
   return plural !== undefined && typeof count === "number"
-    ? tPlural(plural[0], plural[1], count, params)
+    ? t(plural, { ...params, count })
     : t(key as MessageKey, params);
 }
 

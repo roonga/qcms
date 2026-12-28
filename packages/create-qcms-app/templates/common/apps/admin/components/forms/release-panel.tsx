@@ -19,7 +19,7 @@ import {
   servingSources,
   type ReleaseRecord,
 } from "@/lib/forms/releases";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { unexpected } from "@/lib/ops/unexpected";
 

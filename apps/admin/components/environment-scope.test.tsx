@@ -10,7 +10,7 @@ import { ResponseActions } from "./ops/response-actions.tsx";
 import { ResponseDetail } from "./ops/response-detail.tsx";
 import { ENVIRONMENT_COOKIE } from "../lib/environment.ts";
 import { environmentLabel } from "../lib/environment.ts";
-import { t } from "../lib/i18n/en.ts";
+import { t } from "../lib/i18n/index.ts";
 import type { ResponseDetail as ResponseDetailData } from "../lib/ops/types.ts";
 
 const refresh = vi.hoisted(() => vi.fn());

@@ -1,4 +1,4 @@
-import { t, tPlural } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { textOf } from "../questions/definition.ts";
 
 import type { ReadState } from "../read-state.ts";
@@ -151,11 +151,7 @@ function groupBoundary(
     groupId: group.groupId,
     label: label === "" ? t("forms.group.untitled") : label,
     members: group.items.length,
-    memberSummary: tPlural(
-      "forms.group.memberCountOne",
-      "forms.group.memberCount",
-      group.items.length,
-    ),
+    memberSummary: t("forms.group.memberCount", { count: group.items.length }),
     countSummary: countSummary(group),
     presentation: group.presentation,
     presentationLabel: t(`forms.group.presentation.${group.presentation}`),

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { Alert, Button, TextField } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { accountHref, type Account } from "@/lib/site/accounts";
 import {
   IDLE_ROLE_ACT,

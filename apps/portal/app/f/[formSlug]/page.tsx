@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { EntryView } from "@/components/entry-view";
 import { MessageScreen } from "@/components/message-screen";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { resumableSession } from "@/lib/server/resumable-session";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

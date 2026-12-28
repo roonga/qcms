@@ -1,6 +1,6 @@
 import { Select } from "@/components/kit";
 import { ListFilters } from "@/components/list-filters";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   AUDIT_FILTER_KINDS,
   AUDIT_FILTER_KIND_LABELS,

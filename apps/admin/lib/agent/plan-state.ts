@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n/en.ts";
+import type { MessageKey } from "../i18n/index.ts";
 
 import type { AgentPlanStep, AgentProposal } from "../forms/assist-stream.ts";
 import type { MintedLink } from "../forms/types.ts";
@@ -308,7 +308,7 @@ export function resultLine(card: AgentCardView): CatalogLine | undefined {
   switch (card.state) {
     case "done":
       return {
-        key: count === 1 ? "agent.card.result.done.one" : "agent.card.result.done.other",
+        key: "agent.card.result.done",
         params: { count },
       };
     case "stopped": {

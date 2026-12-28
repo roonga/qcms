@@ -7,7 +7,7 @@ import { AccessPreview } from "@/components/access/access-preview";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { HelpTip } from "@/components/help-tip";
 import { Alert, Button, Select, TextField } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { groupScope } from "@/lib/membership/access-group-form";
 import { accessDelta } from "@/lib/membership/access-patterns";
 import { holdsForApproval } from "@/lib/membership/group-edit";

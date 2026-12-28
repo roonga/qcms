@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { WebhookActionState } from "@/components/ops/webhook-config";
 import type { RedeliverState } from "@/components/ops/dead-letters";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   confirmEndpointProposal,
   createWebhook,

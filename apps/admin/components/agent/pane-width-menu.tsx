@@ -6,7 +6,7 @@ import { Menu } from "@/components/kit";
 import { AssistTip, useAssistTip } from "@/components/forms/assist-tip";
 import { menuClasses } from "@/components/menu-slots";
 import { PANEL_WIDTH_CHOICES } from "@/lib/agent/panel";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 const WIDTH_MENU = menuClasses("qcms-assist-iconbtn__button");
 

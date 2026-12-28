@@ -1,5 +1,5 @@
 import { MessageScreen } from "@/components/message-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { portalBrand } from "@/lib/server/theme";
 
 export default function Home() {

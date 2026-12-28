@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import type { DraftForm, DraftPin, PinnableQuestion } from "../../lib/forms/types.ts";
 import { LibraryPicker } from "./library-picker.tsx";
 import { TableColumnView } from "./table-column-view.tsx";

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { MessageScreen } from "@/components/message-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { documentTitle } from "@/lib/page-title";
 import { portalBrand } from "@/lib/server/theme";
 

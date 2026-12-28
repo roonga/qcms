@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { chooseEnvironment } from "./environment.js";
 import { fillStable } from "./flow.js";
 import { waitForHydration } from "./hydration.js";
-import { t } from "../../lib/i18n/en.js";
+import { t } from "../../lib/i18n/index.js";
 import { chooseDestination, chooseSource, openPublishWizard } from "./publish.js";
 import { revealRail } from "./rail-disclosure.js";
 

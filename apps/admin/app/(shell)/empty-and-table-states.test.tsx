@@ -119,9 +119,8 @@ vi.mock("@/lib/server/webhook-ops", () => ({
   listDeadLetters: () => Promise.resolve(deadLettersResult),
 }));
 
-vi.mock("@/lib/i18n/en", () => ({
+vi.mock("@/lib/i18n", () => ({
   t: (key: string) => key,
-  tPlural: (one: string) => one,
 }));
 
 /* The real Dialog portals; static rendering a tree containing it produces empty markup. */
@@ -311,7 +310,7 @@ describe("the dead-letter queue's three states (issue 543)", () => {
     expect(html).toContain('<div class="qcms-table"><table');
     expect(html).not.toMatch(RETIRED_TABLE_CLASSES);
     expect(html).not.toMatch(EMPTY_PANEL);
-    expect(html).toContain("ops.deadLetters.total.one");
+    expect(html).toContain("ops.deadLetters.total");
   });
 });
 
@@ -353,7 +352,7 @@ describe("the response browser's read states (issues 521, 572)", () => {
     expect(html).toContain('<div class="qcms-table"><table');
     expect(html).not.toMatch(RETIRED_TABLE_CLASSES);
     expect(html).not.toMatch(EMPTY_PANEL);
-    expect(html).toContain("ops.responses.total.one");
+    expect(html).toContain("ops.responses.total");
   });
 
   it("renders the browser for a caller who holds the responses and not the form (Q87)", async () => {
@@ -366,7 +365,7 @@ describe("the response browser's read states (issues 521, 572)", () => {
     const html = await renderResponses();
 
     expect(html).toContain('data-testid="qcms-response-browser"');
-    expect(html).toContain("ops.responses.total.one");
+    expect(html).toContain("ops.responses.total");
     // The refusal is not an error on this screen: the list it came for is here.
     expect(html).not.toContain('data-testid="qcms-alert"');
   });

@@ -10,7 +10,7 @@ import {
   type MovePreview,
   type MovePreviewPerson,
 } from "@/lib/forms/move";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import type { MoveState } from "@/app/(shell)/forms/[formId]/move/actions";
 
@@ -83,14 +83,14 @@ export function MoveFormPanel({
             {t("forms.move.appearance", { destination: chosen.name })}
           </p>
           <People
-            label={tPlural("forms.move.gainsOne", "forms.move.gains", preview.gains.length)}
+            label={t("forms.move.gains", { count: preview.gains.length })}
             showAll={t("forms.move.showAllGains", { count: preview.gains.length })}
             people={preview.gains}
             locale={locale}
             testId="qcms-move-gains"
           />
           <People
-            label={tPlural("forms.move.losesOne", "forms.move.loses", preview.losses.length)}
+            label={t("forms.move.loses", { count: preview.losses.length })}
             showAll={t("forms.move.showAllLosses", { count: preview.losses.length })}
             people={preview.losses}
             locale={locale}

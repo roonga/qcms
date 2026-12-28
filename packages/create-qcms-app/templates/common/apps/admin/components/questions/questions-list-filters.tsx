@@ -1,7 +1,7 @@
 import { FieldHelp } from "@/components/help-tip";
 import { Select, TextField } from "@/components/kit";
 import { RailFilters } from "@/components/rail-filters";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { LIBRARY_SEARCH_MAX_LENGTH } from "@/lib/library-search";
 import type { QuestionListFilters } from "@/lib/questions/list-filters";
 import { QUESTION_TYPES } from "@/lib/questions/types";

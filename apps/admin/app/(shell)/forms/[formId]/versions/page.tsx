@@ -7,7 +7,7 @@ import { FormPageHeader } from "@/components/forms/form-page-header";
 import { builderHrefFor } from "@/lib/server/builder-entry";
 import { EnvironmentSummary, ReleaseHistory } from "@/components/forms/release-tables";
 import { VersionHistory } from "@/components/forms/version-history";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
 import {

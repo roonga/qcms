@@ -7,7 +7,7 @@ vi.mock("next/headers", () => ({
 }));
 
 const { default: AdminRootLayout } = await import("./layout.tsx");
-const { t } = await import("../lib/i18n/en.ts");
+const { t } = await import("../lib/i18n/index.ts");
 
 async function markup(): Promise<string> {
   return renderToStaticMarkup(

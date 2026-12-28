@@ -8,7 +8,7 @@ import type { BuilderRailSnapshot } from "@/lib/forms/builder-bridge";
 import { issueCountLabel } from "@/lib/forms/form-name";
 import { groupAnchorId, stepAnchorId } from "@/lib/forms/issues";
 import { isDraftGroup, type DraftGroup, type DraftStep } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { textOf } from "@/lib/questions/definition";
 
 import { AddStepAction } from "./add-step-action";

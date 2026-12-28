@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 
 import { Button } from "@/components/kit";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { copyText } from "@/lib/recovery-copy";
 
 /** Copies `value` and says what happened, because a clipboard write can be refused silently. */

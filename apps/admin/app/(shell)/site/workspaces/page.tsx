@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/kit";
 import { loadSiteScreen } from "@/components/site/site-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { workspaceHref } from "@/lib/membership/sections";
 import { pageMetadata } from "@/lib/page-title";
 import { appLocale } from "@/lib/server/config";

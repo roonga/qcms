@@ -9,7 +9,7 @@ import {
   subscribeLogoFailures,
 } from "@/lib/forms/logo-failures";
 import type { PreviewRailStep } from "@/lib/forms/preview-rail";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* The portal shell's header, rail, card and step actions with its classes (pinned by the test
    beside this file); `qcms-cq-*` classes read the frame's container for the portal's breakpoints,

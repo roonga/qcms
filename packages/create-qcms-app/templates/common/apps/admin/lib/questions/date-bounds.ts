@@ -1,4 +1,4 @@
-import { t, tPlural, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 import {
   isRelativeDateBoundView,
@@ -58,19 +58,10 @@ export function offsetFromDraft(draft: OffsetDraft): DateOffsetView | undefined 
   };
 }
 
-const UNIT_INTERVAL: Readonly<Record<DateOffsetUnit, { one: MessageKey; other: MessageKey }>> = {
-  days: {
-    one: "questions.panel.constraintUnitDays.one",
-    other: "questions.panel.constraintUnitDays.other",
-  },
-  months: {
-    one: "questions.panel.constraintUnitMonths.one",
-    other: "questions.panel.constraintUnitMonths.other",
-  },
-  years: {
-    one: "questions.panel.constraintUnitYears.one",
-    other: "questions.panel.constraintUnitYears.other",
-  },
+const UNIT_INTERVAL: Readonly<Record<DateOffsetUnit, MessageKey>> = {
+  days: "questions.panel.constraintUnitDays",
+  months: "questions.panel.constraintUnitMonths",
+  years: "questions.panel.constraintUnitYears",
 };
 
 /**
@@ -81,8 +72,7 @@ const UNIT_INTERVAL: Readonly<Record<DateOffsetUnit, { one: MessageKey; other: M
 export function relativeBoundPhrase(bound: RelativeDateBoundView): string {
   const { offset } = bound;
   if (offset === undefined) return t("questions.panel.constraintBoundToday");
-  const words = UNIT_INTERVAL[offset.unit];
-  const interval = tPlural(words.one, words.other, Math.abs(offset.amount));
+  const interval = t(UNIT_INTERVAL[offset.unit], { count: Math.abs(offset.amount) });
   return t(
     offset.amount < 0
       ? "questions.panel.constraintBoundBefore"

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { WebhookConfig, type WebhookActionState } from "./webhook-config.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { readResult } from "../../lib/server/api-result.ts";
 import type { WebhookSummary } from "../../lib/ops/types.ts";
 

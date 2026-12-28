@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { Account } from "@/lib/site/accounts";
 import { demoteControl, promoteControl, type RoleActState } from "@/lib/site/administrators";
 import { decisionControl, type SiteApprovalRequest } from "@/lib/site/approvals";

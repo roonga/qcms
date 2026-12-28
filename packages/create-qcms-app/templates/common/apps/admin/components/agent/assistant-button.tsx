@@ -2,7 +2,7 @@
 
 import { AssistMark } from "@/components/forms/assist-mark";
 import { AssistTip, useAssistTip } from "@/components/forms/assist-tip";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { ASSISTANT_BUTTON_ID, PANEL_ID } from "@/lib/agent/panel";
 
 export function AssistantButton({

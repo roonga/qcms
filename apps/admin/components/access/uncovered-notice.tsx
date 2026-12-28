@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { roleName } from "@/lib/membership/access-group-form";
 import type { AccessCapabilities, UncoveredScope } from "@/lib/membership/access-patterns";
 

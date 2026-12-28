@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { draftDayZone, type AppliedFilters } from "../../lib/ops/browse.ts";
 import { parseResponseQuery } from "../../lib/ops/response-filters.ts";
 

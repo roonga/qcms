@@ -20,7 +20,7 @@ import {
   type AppearanceMode,
   type TextScale,
 } from "@/lib/appearance";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 const SELECTED_MARK = "✓";
 

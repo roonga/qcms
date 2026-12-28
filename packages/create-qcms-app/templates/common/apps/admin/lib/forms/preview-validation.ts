@@ -13,7 +13,7 @@ import {
   type ErrorSummaryText,
 } from "@roonga/qcms-ui/step-errors";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import type { PreviewView, PreviewViewNarrowing } from "./preview-views.ts";
 import type { PreviewFlow } from "./types.ts";

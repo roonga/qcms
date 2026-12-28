@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 const DESKTOP_GUTTER = 8;
 const PHONE_GUTTER = 16;

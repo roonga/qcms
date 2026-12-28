@@ -8,7 +8,7 @@ import { ConfirmAct } from "@/components/access/confirm-act";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { HelpTip } from "@/components/help-tip";
 import { Alert, Button } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { accessDelta, type AccessCapabilities } from "@/lib/membership/access-patterns";
 import { grantOf, liveGrants, type PersonRow } from "@/lib/membership/people";
 import { workspaceSectionHref } from "@/lib/membership/sections";

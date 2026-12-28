@@ -12,7 +12,7 @@ import type { EndpointProposal, RevealedWebhook, WebhookSummary } from "@/lib/op
 import { unexpected } from "@/lib/ops/unexpected";
 import { OperatorDateTime } from "@/components/operator-time";
 import { environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { MASKED_QUERY } from "@/lib/ops/webhook-mask";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 

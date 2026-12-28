@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { PWA_ACCENT_COLOR, PWA_GROUND_COLOR } from "./brand";
 

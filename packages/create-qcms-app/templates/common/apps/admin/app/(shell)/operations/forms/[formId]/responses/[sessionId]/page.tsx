@@ -19,7 +19,7 @@ import {
 } from "@/lib/ops/labels";
 import { pageMetadata } from "@/lib/page-title";
 import type { QuestionDetail } from "@/lib/questions/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { RESPONSE_HEADING_ID } from "@/lib/page-headings";
 import { getForm, getFormVersion } from "@/lib/server/forms";
 import { getQuestion } from "@/lib/server/questions";

@@ -9,7 +9,7 @@ import {
   startRun,
   type AgentCardView,
 } from "@/lib/agent/plan-state";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { ActionCard } from "./action-card";
 

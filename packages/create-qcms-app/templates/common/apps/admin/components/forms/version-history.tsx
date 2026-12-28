@@ -10,7 +10,7 @@ import { diffDefinitions, type DiffRow } from "@/lib/forms/version-diff";
 import type { FormVersionSummary } from "@/lib/forms/types";
 import { environmentLabel } from "@/lib/environment";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* History renders stored compiled documents; recompilation would produce different audit evidence. */
 type Filter = "all" | "released";
@@ -220,16 +220,8 @@ function diffSummary(diff: ReturnType<typeof diffDefinitions>): string {
   if (diff.tooLarge) return t("forms.history.compareTooLarge");
   if (diff.identical) return t("forms.history.compareIdentical");
   return t("forms.history.compareCounts", {
-    added: tPlural(
-      "forms.history.compareAdded.one",
-      "forms.history.compareAdded.other",
-      diff.added,
-    ),
-    removed: tPlural(
-      "forms.history.compareRemoved.one",
-      "forms.history.compareRemoved.other",
-      diff.removed,
-    ),
+    added: t("forms.history.compareAdded", { count: diff.added }),
+    removed: t("forms.history.compareRemoved", { count: diff.removed }),
   });
 }
 

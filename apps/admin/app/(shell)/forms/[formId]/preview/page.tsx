@@ -6,7 +6,7 @@ import { BuilderPreview } from "@/components/forms/builder-preview";
 import { DraftPreview } from "@/components/forms/draft-preview";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { builderHrefFor } from "@/lib/server/builder-entry";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
 import { builderFormName, mayBuildForm } from "@/lib/forms/build-access";
