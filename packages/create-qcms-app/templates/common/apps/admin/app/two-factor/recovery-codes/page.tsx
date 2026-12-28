@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { AuthScreen } from "@/components/auth-screen";
 import { Button } from "@/components/kit";
 import { RecoveryCodes } from "@/components/recovery-codes";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { owedRecoveryCodes } from "@/lib/server/enrollment";
 import { currentAdminSession, SHELL_HOME_PATH, SIGN_IN_PATH } from "@/lib/server/session";

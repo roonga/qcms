@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { t } from "./i18n/en.ts";
+import { t } from "./i18n/index.ts";
 
 /** A screen whose entity read was refused still needs an identifying tab title, so the route id stands in for the name. */
 

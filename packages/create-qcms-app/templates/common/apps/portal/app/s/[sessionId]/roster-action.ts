@@ -3,7 +3,7 @@
 import type { A2UIAnswerValue } from "@roonga/qcms-ui";
 import { headers } from "next/headers";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { rosterPress } from "@/lib/remove-confirm";
 import { focusAfterAdd, focusAfterRemoval, type RosterActionState } from "@/lib/repeat";
 import { ApiError, getStep, rosterOp } from "@/lib/server/api";

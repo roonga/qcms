@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/kit";
 import { PinnedDisclosure } from "@/components/pinned-disclosure";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* Use prose labels: this row sits between the heading row and the list, where a heading would break the
    page outline. */
@@ -63,5 +63,5 @@ export function ListFilters({
 }
 
 export function activeFilterCount(count: number): string {
-  return tPlural("filters.activeOne", "filters.active", count);
+  return t("filters.active", { count: count });
 }

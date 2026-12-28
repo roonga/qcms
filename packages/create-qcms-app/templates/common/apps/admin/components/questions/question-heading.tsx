@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { textOf } from "@/lib/questions/definition";
 import type { LocalizedText, QuestionStatus } from "@/lib/questions/types";
 

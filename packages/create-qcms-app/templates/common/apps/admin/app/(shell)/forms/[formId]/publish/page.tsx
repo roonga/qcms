@@ -13,7 +13,7 @@ import { heldPublishViews } from "@/lib/forms/held-publish";
 import { canFreezeDraft, freezeSummary } from "@/lib/forms/publish";
 import { changesSincePublish } from "@/lib/forms/assist-diff";
 import type { DraftForm, FormDetail } from "@/lib/forms/types";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { formTitleSubject } from "@/lib/server/form-title";
 import { agentAuthoringEnabled } from "@/lib/server/agent";
@@ -40,11 +40,9 @@ const PROD = "prod";
 
 /* The stored draft is the one a request still bound to it would publish. */
 function draftSubject(form: FormDetail, base: DraftForm | null | undefined): string {
-  const questions = tPlural(
-    "forms.publish.requests.questions.one",
-    "forms.publish.requests.questions.other",
-    freezeSummary(form.draft).pins,
-  );
+  const questions = t("forms.publish.requests.questions", {
+    count: freezeSummary(form.draft).pins,
+  });
   const latest = Math.max(0, ...form.versions.map((version) => version.version));
   // A failed read of the last publish names no count rather than a wrong one.
   if (latest === 0 || base === undefined || form.draft === null) {
@@ -53,12 +51,10 @@ function draftSubject(form: FormDetail, base: DraftForm | null | undefined): str
   return t("forms.publish.requests.subject", {
     form: builderFormName(form),
     questions,
-    changes: tPlural(
-      "forms.publish.requests.changes.one",
-      "forms.publish.requests.changes.other",
-      changesSincePublish(base, form.draft).length,
-      { version: latest },
-    ),
+    changes: t("forms.publish.requests.changes", {
+      version: latest,
+      count: changesSincePublish(base, form.draft).length,
+    }),
   });
 }
 

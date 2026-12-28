@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { environmentLabel } from "../environment.ts";
 import type { AgentPlanStep } from "../forms/assist-stream.ts";
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 import {
   isTypedConfirmed,

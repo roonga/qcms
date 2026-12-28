@@ -1,6 +1,6 @@
 import type { A2UIStepDocument } from "@roonga/qcms-ui";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { instanceLabelTemplates, viewInstanceLabel } from "@/lib/repeat";
 import type { StepResponse } from "@/lib/server/api";
 

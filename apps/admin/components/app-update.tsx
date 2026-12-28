@@ -3,7 +3,7 @@
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { SERVICE_WORKER_PATH, SKIP_WAITING } from "@/lib/pwa/service-worker";
 
 /**

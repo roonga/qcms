@@ -7,7 +7,7 @@ import { environmentLabel } from "../../lib/environment.ts";
 import { ENVIRONMENT_COOKIE } from "../../lib/environment.ts";
 import type { ReleaseReview } from "../../lib/forms/release-candidate.ts";
 import type { DraftForm } from "../../lib/forms/types.ts";
-import { t, tPlural } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -107,9 +107,9 @@ describe("the review step of a draft publish", () => {
 
     expect(screen.getByTestId("qcms-freeze-summary").textContent).toBe(
       t("forms.publish.freezes", {
-        steps: tPlural("forms.publish.freezes.steps.one", "forms.publish.freezes.steps.other", 2),
-        pins: tPlural("forms.publish.freezes.pins.one", "forms.publish.freezes.pins.other", 0),
-        rules: tPlural("forms.publish.freezes.rules.one", "forms.publish.freezes.rules.other", 0),
+        steps: t("forms.publish.freezes.steps", { count: 2 }),
+        pins: t("forms.publish.freezes.pins", { count: 0 }),
+        rules: t("forms.publish.freezes.rules", { count: 0 }),
       }),
     );
     expect(screen.getByText(t("forms.publish.immutable"))).toBeTruthy();
@@ -169,9 +169,7 @@ describe("the review step of a draft publish", () => {
     await user.click(screen.getByRole("button", { name: /^Publish to /u }));
 
     const rejected = await screen.findByTestId("qcms-publish-rejected");
-    expect(rejected.textContent).toContain(
-      t("forms.publish.wizardBlockedCount.other", { count: 2 }),
-    );
+    expect(rejected.textContent).toContain(t("forms.publish.wizardBlockedCount", { count: 2 }));
     expect(
       screen.getByRole("link", { name: t("forms.publish.wizardBlockedLink") }).getAttribute("href"),
     ).toBe("/forms/frm_intake");

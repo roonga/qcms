@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { Alert, Button, RadioButton, RadioField, RadioGroup } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { NO_LIBRARY } from "@/lib/membership/site";
 
 import type { LibraryState, SharedLibraryChoice } from "@/app/(shell)/site/shared-library/actions";

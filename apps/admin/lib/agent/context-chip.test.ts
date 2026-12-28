@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 import { contextChipKey, contextChipLabel } from "./context-chip.ts";
 import { AGENT_SCREENS, screenForPath } from "./screens.ts";

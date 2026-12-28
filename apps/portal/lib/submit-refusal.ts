@@ -1,4 +1,5 @@
-import type { ComparisonFailure } from "@roonga/qcms-ui/step-errors";
+import { codedRejectionOf } from "@roonga/qcms-ui/step-errors";
+import type { AnswerRejection, ComparisonFailure } from "@roonga/qcms-ui/step-errors";
 import { INSTANCE_NAME_SEPARATOR } from "@roonga/qcms-ui/repeat-node";
 
 import type { ApiRailStep } from "./server/api";
@@ -6,13 +7,12 @@ import type { ApiRailStep } from "./server/api";
 // The API's Submit refusal, forwarded rather than interpreted (R2), and total over
 // hostile input: the detail crosses the BFF boundary as `unknown`.
 
-/** One refused field, keyed as the renderer names it (ADR-42's qualified name). */
-export interface RefusedField {
+/**
+ * One refused field, keyed as the renderer names it (ADR-42's qualified name), with the
+ * engine's code and parameters and the ADR-32 constraint that selects an author's message.
+ */
+export interface RefusedField extends AnswerRejection {
   readonly field: string;
-  /** The ADR-32 constraint, so the re-render can prefer the author's message. */
-  readonly constraint?: string;
-  /** The kernel's built-in message, quoting bounds but never the value. */
-  readonly message?: string;
 }
 
 export interface SubmitRefusal {
@@ -58,17 +58,16 @@ function fieldKeyOf(entry: Record<string, unknown>): string | undefined {
     : questionId;
 }
 
-function firstNested(entry: Record<string, unknown>): {
-  constraint?: string;
-  message?: string;
-} {
+function firstNested(entry: Record<string, unknown>): AnswerRejection {
   const errors = entry.errors;
-  const first: unknown = Array.isArray(errors) ? errors[0] : undefined;
-  if (typeof first !== "object" || first === null) return {};
-  const { constraint, message } = first as { constraint?: unknown; message?: unknown };
+  const coded = codedRejectionOf(Array.isArray(errors) ? errors[0] : undefined);
+  if (coded === undefined) return {};
   return {
-    ...(typeof constraint === "string" && constraint !== "" ? { constraint } : {}),
-    ...(typeof message === "string" && message !== "" ? { message } : {}),
+    ...(coded.constraint !== undefined && coded.constraint !== ""
+      ? { constraint: coded.constraint }
+      : {}),
+    ...(coded.code === undefined ? {} : { code: coded.code }),
+    ...(coded.params === undefined ? {} : { params: coded.params }),
   };
 }
 

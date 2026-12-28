@@ -5,7 +5,7 @@ import { ScreenSubject } from "@/components/agent/screen-subject";
 import { Alert } from "@/components/kit";
 import { DeniedRecovery } from "@/components/shell/denied-recovery";
 import { RememberWorkspace } from "@/components/shell/shell-chrome";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { WORKSPACE_SECTION_LABELS, type WorkspaceSection } from "@/lib/membership/sections";
 import type { WorkspaceListItem } from "@/lib/membership/types";
 import type { WorkspaceSubView } from "@/lib/membership/workspace-views";

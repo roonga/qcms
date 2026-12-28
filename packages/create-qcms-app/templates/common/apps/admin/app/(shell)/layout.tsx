@@ -20,7 +20,7 @@ import { TopbarHeight } from "@/components/topbar-height";
 import { MODE_COOKIE, parseAppearance } from "@/lib/appearance";
 import { secureCookies } from "@/lib/server/config";
 import { resolvedEnvironment } from "@/lib/server/environments";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { navigableCapabilities, rememberedMode, shellAccess } from "@/lib/server/shell";
 import { requireAdminSession } from "@/lib/server/session";
 import { currentWorkspaceContext } from "@/lib/server/workspace-context";

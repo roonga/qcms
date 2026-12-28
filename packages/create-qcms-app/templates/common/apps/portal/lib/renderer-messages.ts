@@ -1,6 +1,6 @@
 import type { RendererMessages } from "@roonga/qcms-ui";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** The renderer's control chrome, from this app's catalog; `{label}` stays for the renderer. */
 export const RENDERER_MESSAGES: RendererMessages = {

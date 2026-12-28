@@ -1,4 +1,4 @@
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { textOf } from "../questions/definition.ts";
 import type { QuestionType } from "../questions/types.ts";
 

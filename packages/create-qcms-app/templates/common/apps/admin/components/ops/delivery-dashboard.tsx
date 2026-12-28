@@ -9,7 +9,7 @@ import { OperatorDateTime, useOperatorDateTimeFormat } from "@/components/operat
 import type { ReadState } from "@/lib/read-state";
 import type { DeliveryItem } from "@/lib/ops/types";
 import { formatUtcDateTimeForTests } from "@/lib/i18n/format";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function DeliveryDashboard({
   deliveries,
@@ -103,11 +103,7 @@ function latencyText(latencyMs: number | null): string {
 
 function deliveryDigest(row: DeliveryItem): string {
   const status = t(`ops.deliveries.status.${row.status}`);
-  const attempts = tPlural(
-    "ops.deliveries.digest.attemptOne",
-    "ops.deliveries.digest.attemptOther",
-    row.attempts,
-  );
+  const attempts = t("ops.deliveries.digest.attempt", { count: row.attempts });
   if (row.latencyMs === null) return t("ops.deliveries.digest", { status, attempts });
   return t("ops.deliveries.digest.withLatency", {
     status,

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { ListFilters } from "@/components/list-filters";
 import { environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { readAccessFilters } from "@/lib/membership/access-patterns";
 
 import { AccessFilterFields, ResultPager } from "./access-filters";

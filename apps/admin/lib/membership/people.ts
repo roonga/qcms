@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 import { ACCESS_SEARCH_MAX_LENGTH, type AccessStatus, type GroupGrant } from "./access-patterns.ts";
 import type { AccessGroup, SuspensionReason, WorkspaceMember } from "./types.ts";

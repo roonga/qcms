@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { AuthScreen } from "@/components/auth-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 
 export const metadata = pageMetadata(t("notFound.title"));

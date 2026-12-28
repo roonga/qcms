@@ -2,7 +2,7 @@ import { AccessExplanation } from "@/components/access/access-explanation";
 import { HelpTip } from "@/components/help-tip";
 import { Alert } from "@/components/kit";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { NO_ACCESS_CAPABILITIES } from "@/lib/membership/access-patterns";
 import { heldGroups, isWorkspaceAdministrator } from "@/lib/membership/my-access";
 import type { MyAccess, MyAccessWorkspace } from "@/lib/membership/types";

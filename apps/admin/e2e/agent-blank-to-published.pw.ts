@@ -17,7 +17,7 @@ import {
   propose,
 } from "./support/agent-card.js";
 import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import {
   createForm,

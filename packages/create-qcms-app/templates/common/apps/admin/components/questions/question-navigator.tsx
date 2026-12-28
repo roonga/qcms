@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PublishedOnDay } from "@/components/questions/published-on-day";
 import { QuestionPanelRows } from "@/components/questions/question-panel-rows";
 import { StatusTag } from "@/components/questions/status-tag";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { QuestionPanel, QuestionPanelId } from "@/lib/questions/panels";
 import type { QuestionVersion } from "@/lib/questions/types";
 import { versionRailItems } from "@/lib/questions/version-rail";

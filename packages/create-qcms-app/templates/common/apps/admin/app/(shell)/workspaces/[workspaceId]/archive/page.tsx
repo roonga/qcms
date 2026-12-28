@@ -6,7 +6,7 @@ import {
   workspaceSectionTitle,
   WorkspaceScreenFrame,
 } from "@/components/membership/workspace-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 
 import { archiveWorkspaceAction } from "../actions";

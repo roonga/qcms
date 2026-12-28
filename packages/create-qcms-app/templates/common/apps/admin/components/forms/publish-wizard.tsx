@@ -43,7 +43,7 @@ import {
 } from "@/lib/forms/publish-blockers";
 import type { PublishPrefill } from "@/lib/forms/publish-prefill";
 import type { ReadState } from "@/lib/read-state";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { unexpected } from "@/lib/ops/unexpected";
 
 /* Confirm all destinations in one transaction; a client loop could leave partial releases. Reuse the key
@@ -285,21 +285,9 @@ function FreezeSummary({
       )}
       <p className="text-sm text-(--color-text)" data-testid="qcms-freeze-summary">
         {t("forms.publish.freezes", {
-          steps: tPlural(
-            "forms.publish.freezes.steps.one",
-            "forms.publish.freezes.steps.other",
-            summary.steps,
-          ),
-          pins: tPlural(
-            "forms.publish.freezes.pins.one",
-            "forms.publish.freezes.pins.other",
-            summary.pins,
-          ),
-          rules: tPlural(
-            "forms.publish.freezes.rules.one",
-            "forms.publish.freezes.rules.other",
-            summary.rules,
-          ),
+          steps: t("forms.publish.freezes.steps", { count: summary.steps }),
+          pins: t("forms.publish.freezes.pins", { count: summary.pins }),
+          rules: t("forms.publish.freezes.rules", { count: summary.rules }),
         })}
       </p>
       <p className="text-sm text-(--color-text-muted)">{t("forms.publish.immutable")}</p>
@@ -321,11 +309,7 @@ function PublishRejected({ formId, count }: { readonly formId: string; readonly 
         {t("forms.publish.blocked")}
       </h2>
       <p className="text-sm text-(--color-text-muted)">
-        {tPlural(
-          "forms.publish.wizardBlockedCount.one",
-          "forms.publish.wizardBlockedCount.other",
-          count,
-        )}
+        {t("forms.publish.wizardBlockedCount", { count: count })}
       </p>
       <div>
         <Link className="qcms-text-link" href={`/forms/${encodeURIComponent(formId)}`}>

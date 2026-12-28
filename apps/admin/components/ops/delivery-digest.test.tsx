@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { DeliveryItem } from "../../lib/ops/types.ts";
 import { stripTags } from "../test-support/markup.ts";
 
-const { t, tPlural } = await import("../../lib/i18n/en.ts");
+const { t } = await import("../../lib/i18n/index.ts");
 const { DeliveryRows } = await import("./delivery-dashboard.tsx");
 
 const FAILED: DeliveryItem = {
@@ -76,9 +76,7 @@ describe("the delivery row trigger's digest (issue 519)", () => {
     const digest = textOfTestId(render(FAILED, false), "qcms-delivery-digest");
 
     expect(digest).toContain(t("ops.deliveries.status.deadLettered"));
-    expect(digest).toContain(
-      tPlural("ops.deliveries.digest.attemptOne", "ops.deliveries.digest.attemptOther", 4),
-    );
+    expect(digest).toContain(t("ops.deliveries.digest.attempt", { count: 4 }));
     expect(digest).toContain(t("ops.deliveries.latency", { ms: 1240 }));
   });
 
@@ -86,9 +84,7 @@ describe("the delivery row trigger's digest (issue 519)", () => {
     const digest = textOfTestId(render(UNATTEMPTED, false), "qcms-delivery-digest");
 
     expect(digest).toContain(t("ops.deliveries.status.pending"));
-    expect(digest).toContain(
-      tPlural("ops.deliveries.digest.attemptOne", "ops.deliveries.digest.attemptOther", 0),
-    );
+    expect(digest).toContain(t("ops.deliveries.digest.attempt", { count: 0 }));
     expect(digest).not.toContain(t("ops.common.none"));
   });
 

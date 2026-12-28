@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ListPager } from "@/components/list-pager";
 import { Alert } from "@/components/kit";
 import { QuestionsTable } from "@/components/questions/questions-table";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { clampedPage } from "@/lib/ops/paging";
 import { pageMetadata } from "@/lib/page-title";
 import { optionalProp } from "@/lib/questions/errors";
@@ -94,7 +94,7 @@ export default async function QuestionsPage({
       {listed.ok && listed.data.questions.length > 0 && (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-questions-total">
-            {tPlural("questions.total.one", "questions.total.other", listed.data.total)}
+            {t("questions.total", { count: listed.data.total })}
           </p>
           <QuestionsTable rows={listed.data.questions} />
           <ListPager

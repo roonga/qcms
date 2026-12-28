@@ -1,5 +1,6 @@
 import { cache } from "react";
 
+import { codedRejectionOf } from "@roonga/qcms-ui/step-errors";
 import type {
   InstanceOutcome,
   PreviewOutcome,
@@ -630,10 +631,13 @@ function parseRefusals(raw: unknown): Record<string, PreviewRefusal> {
   const refused: Record<string, PreviewRefusal> = {};
   if (typeof raw !== "object" || raw === null) return refused;
   for (const [key, entry] of Object.entries(raw)) {
-    const { constraint, message } = (entry ?? {}) as { constraint?: unknown; message?: unknown };
-    if (typeof constraint === "string" && typeof message === "string") {
-      refused[key] = { constraint, message };
-    }
+    const coded = codedRejectionOf(entry);
+    if (coded?.constraint === undefined || coded.code === undefined) continue;
+    refused[key] = {
+      constraint: coded.constraint,
+      code: coded.code,
+      ...(coded.params === undefined ? {} : { params: coded.params }),
+    };
   }
   return refused;
 }

@@ -5,7 +5,7 @@ import { AuthScreen } from "@/components/auth-screen";
 import { ClearStoredConversation } from "@/components/clear-conversation";
 import { SignInForm } from "@/components/sign-in-form";
 import { authFailureMessage } from "@/lib/auth-failure-message";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { currentAdminSession, SHELL_HOME_PATH } from "@/lib/server/session";
 

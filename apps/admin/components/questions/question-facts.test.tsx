@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import type {
   QuestionDefinitionView,
   QuestionStatus,

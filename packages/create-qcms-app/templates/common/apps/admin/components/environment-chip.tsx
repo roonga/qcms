@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { environmentKind, environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /**
  * The environment's name as a chip. Colour carries location and the written name carries it

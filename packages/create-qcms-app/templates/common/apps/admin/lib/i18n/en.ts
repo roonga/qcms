@@ -5,8 +5,7 @@ export const messages = {
   "rail.sections": "{subject} sections",
 
   "filters.title": "Filters",
-  "filters.activeOne": "1 active",
-  "filters.active": "{count} active",
+  "filters.active": "{count, plural, one {{count} active} other {{count} active}}",
   "filters.apply": "Apply",
   "filters.clear": "Clear filters",
 
@@ -349,8 +348,7 @@ export const messages = {
 
   "questions.table.label": "Question library",
   "questions.paging": "Question library pages",
-  "questions.total.one": "1 question",
-  "questions.total.other": "{count} questions",
+  "questions.total": "{count, plural, one {{count} question} other {{count} questions}}",
   "questions.open": "Open question {questionId}",
   "questions.column.id": "Question ID",
   "questions.column.label": "Label",
@@ -546,10 +544,9 @@ export const messages = {
   "questions.panel.contentRequired": "Required",
   "questions.panel.contentConsent": "Must be agreed to",
   "questions.panel.contentOptional": "Optional",
-  "questions.panel.optionsDigestOne": "{count} option",
-  "questions.panel.optionsDigest": "{count} options",
-  "questions.panel.messagesDigestOne": "{count} message",
-  "questions.panel.messagesDigest": "{count} messages",
+  "questions.panel.optionsDigest": "{count, plural, one {{count} option} other {{count} options}}",
+  "questions.panel.messagesDigest":
+    "{count, plural, one {{count} message} other {{count} messages}}",
   "questions.panel.constraintsNone": "None set",
   "questions.panel.consentLabelNone": "Not written yet",
   "questions.panel.constraintMin": "min {value}",
@@ -560,16 +557,15 @@ export const messages = {
   "questions.panel.constraintBoundToday": "today",
   "questions.panel.constraintBoundBefore": "{interval} before today",
   "questions.panel.constraintBoundAfter": "{interval} after today",
-  "questions.panel.constraintUnitDays.one": "1 day",
-  "questions.panel.constraintUnitDays.other": "{count} days",
-  "questions.panel.constraintUnitMonths.one": "1 month",
-  "questions.panel.constraintUnitMonths.other": "{count} months",
-  "questions.panel.constraintUnitYears.one": "1 year",
-  "questions.panel.constraintUnitYears.other": "{count} years",
+  "questions.panel.constraintUnitDays": "{count, plural, one {{count} day} other {{count} days}}",
+  "questions.panel.constraintUnitMonths":
+    "{count, plural, one {{count} month} other {{count} months}}",
+  "questions.panel.constraintUnitYears":
+    "{count, plural, one {{count} year} other {{count} years}}",
   "questions.panel.constraintPattern": "pattern",
   "questions.panel.constraintInteger": "whole numbers",
-  "questions.panel.constraintDecimalPlacesOne": "{count} decimal place",
-  "questions.panel.constraintDecimalPlaces": "{count} decimal places",
+  "questions.panel.constraintDecimalPlaces":
+    "{count, plural, one {{count} decimal place} other {{count} decimal places}}",
 
   "questions.panel.previewDigest": "As a respondent sees it",
 
@@ -592,8 +588,8 @@ export const messages = {
   "questions.options.remove": "Remove option {row}",
   "questions.options.add": "Add option",
   "questions.options.moved": "{row} moved to position {position} of {total}.",
-  "questions.options.pasted.one": "1 option added from the pasted list.",
-  "questions.options.pasted.other": "{count} options added from the pasted list.",
+  "questions.options.pasted":
+    "{count, plural, one {{count} option added from the pasted list.} other {{count} options added from the pasted list.}}",
   "questions.options.errorFor": "Option {position}: {message}",
 
   "questions.options.headStandsAlone": "Only answer",
@@ -639,15 +635,14 @@ export const messages = {
   "questions.detail.deprecatedNote":
     "This version is retired. Published forms keep it in the steps where they have it, but no form can add it anywhere new, including a draft that has not published it yet.",
 
-  "questions.rail.digestOne": "{count} version, v{version} published",
-  "questions.rail.digest": "{count} versions, v{version} published",
-  "questions.rail.digestNoneOne": "{count} version, none published",
-  "questions.rail.digestNone": "{count} versions, none published",
+  "questions.rail.digest":
+    "{count, plural, one {{count} version, v{version} published} other {{count} versions, v{version} published}}",
+  "questions.rail.digestNone":
+    "{count, plural, one {{count} version, none published} other {{count} versions, none published}}",
 
   "questions.rail.panels": "Editor panels",
   "questions.rail.question": "Question",
-  "questions.rail.issuesOne": "1 issue",
-  "questions.rail.issues": "{count} issues",
+  "questions.rail.issues": "{count, plural, one {{count} issue} other {{count} issues}}",
 
   "questions.action.publish": "Publish version {version}",
   "questions.action.newVersion": "New version",
@@ -728,14 +723,10 @@ export const messages = {
   "builder.edit.announce.undone": "The edit is undone.",
   "builder.held.badge": "Proposed",
   "builder.held.listLabel": "Proposed questions",
-  "builder.held.card.place.one":
-    "Add 1 question to the question library and place it in step {step}",
-  "builder.held.card.place.other":
-    "Add {count} questions to the question library and place them in step {step}",
-  "builder.held.card.placeSteps.one":
-    "Add 1 question to the question library and place it on its step",
-  "builder.held.card.placeSteps.other":
-    "Add {count} questions to the question library and place them on their steps",
+  "builder.held.card.place":
+    "{count, plural, one {Add {count} question to the question library and place it in step {step}} other {Add {count} questions to the question library and place them in step {step}}}",
+  "builder.held.card.placeSteps":
+    "{count, plural, one {Add {count} question to the question library and place it on its step} other {Add {count} questions to the question library and place them on their steps}}",
   "builder.held.card.note":
     "Nothing is saved until you confirm. The preview shows each one marked Proposed.",
   "builder.held.row.step": "Goes in step {step}",
@@ -753,18 +744,16 @@ export const messages = {
     "A proposed question's step is no longer in the draft. Discard it to save the rest.",
   "builder.held.refused":
     "These proposed questions can no longer be saved. Discard them and ask the assistant again.",
-  "builder.held.save.one": "Save 1 question to the library",
-  "builder.held.save.other": "Save {count} questions to the library",
+  "builder.held.save":
+    "{count, plural, one {Save {count} question to the library} other {Save {count} questions to the library}}",
   "builder.held.preparing": "Preparing the card",
   "builder.held.discardAll": "Discard all",
   "builder.held.keep": "Keep in this tab",
   "builder.held.cancel": "Cancel",
-  "builder.held.cardTitle.one": "Save 1 question to the question library",
-  "builder.held.cardTitle.other": "Save {count} questions to the question library",
-  "builder.held.notPlaced.one":
-    "1 question is in the question library but was not placed on the form. Ask the assistant to place it.",
-  "builder.held.notPlaced.other":
-    "{count} questions are in the question library but were not placed on the form. Ask the assistant to place them.",
+  "builder.held.cardTitle":
+    "{count, plural, one {Save {count} question to the question library} other {Save {count} questions to the question library}}",
+  "builder.held.notPlaced":
+    "{count, plural, one {{count} question is in the question library but was not placed on the form. Ask the assistant to place it.} other {{count} questions are in the question library but were not placed on the form. Ask the assistant to place them.}}",
   "builder.held.publish.title": "Save the proposed questions first?",
   "builder.held.publish.body":
     "Proposed questions are not in the question library yet, so the publish screen does not include them. Save them first, or discard them and publish the draft as it is.",
@@ -839,6 +828,28 @@ export const messages = {
   "builder.preview.validation.namedCustom": "{label}: {message}",
   "builder.preview.validation.inInstance": "{instance}: {message}",
   "builder.preview.validation.invalid": "That answer is not valid.",
+  /** The portal's wording for a refused answer, so the preview reads as a respondent would see it. */
+  "builder.preview.answer.invalidNumber": "Answer must be a finite number",
+  "builder.preview.answer.invalidDate": "Answer must be a real calendar date in YYYY-MM-DD form",
+  "builder.preview.answer.lengthBelowMin":
+    "Answer must be at least {limit, plural, one {{limit} character} other {{limit} characters}}",
+  "builder.preview.answer.lengthAboveMax":
+    "Answer must be at most {limit, plural, one {{limit} character} other {{limit} characters}}",
+  "builder.preview.answer.patternMismatch": "Answer does not match the required format",
+  "builder.preview.answer.valueBelowMin": "Answer must be at least {limit}",
+  "builder.preview.answer.valueAboveMax": "Answer must be at most {limit}",
+  "builder.preview.answer.dayBelowMin": "Answer must be no earlier than {day}",
+  "builder.preview.answer.dayAboveMax": "Answer must be no later than {day}",
+  "builder.preview.answer.notAnInteger": "Answer must be a whole number",
+  "builder.preview.answer.tooManyDecimalPlaces":
+    "Answer must have at most {limit, plural, one {{limit} decimal place} other {{limit} decimal places}}",
+  "builder.preview.answer.mustBeTrue": "You must agree to continue.",
+  "builder.preview.answer.tooFewSelected":
+    "Select at least {limit, plural, one {{limit} option} other {{limit} options}}",
+  "builder.preview.answer.tooManySelected":
+    "Select at most {limit, plural, one {{limit} option} other {{limit} options}}",
+  "builder.preview.answer.exclusiveCombined": "That option has to be selected on its own",
+  "builder.preview.answer.exclusiveCombinedNamed": '"{option}" has to be selected on its own',
   "builder.preview.notStored": "This is a preview: nothing was submitted and no answer is stored.",
   "builder.preview.portal.step": "Step {current} of {total}",
   "builder.preview.portal.stepNamed": "Step {current} of {total}: {label}",
@@ -864,8 +875,7 @@ export const messages = {
 
   "forms.table.label": "Form library",
   "forms.paging": "Form library pages",
-  "forms.total.one": "1 form",
-  "forms.total.other": "{count} forms",
+  "forms.total": "{count, plural, one {{count} form} other {{count} forms}}",
   /** Built from the painted name so speech input can activate the text the operator sees. */
   "forms.open": "Open form {name}",
   /** Name the row's own form: a column of triggers is otherwise a column of identical names. */
@@ -970,8 +980,8 @@ export const messages = {
 
   "forms.validation.title": "Validation",
   "forms.validation.none": "No issues. Ready to publish.",
-  "forms.validation.countOne": "1 issue to fix before publishing.",
-  "forms.validation.count": "{count} issues to fix before publishing.",
+  "forms.validation.count":
+    "{count, plural, one {{count} issue to fix before publishing.} other {{count} issues to fix before publishing.}}",
   "forms.validation.checking": "Checking the draft…",
   /** A failed check must not fall through to an all-clear. */
   "forms.validation.unchecked": "Could not check the draft. This count may be out of date.",
@@ -989,8 +999,7 @@ export const messages = {
   "forms.steps.moveUp": "Move up",
   "forms.steps.moveDown": "Move down",
   "forms.steps.remove": "Remove",
-  "forms.steps.issuesOne": "1 issue",
-  "forms.steps.issues": "{count} issues",
+  "forms.steps.issues": "{count, plural, one {{count} issue} other {{count} issues}}",
   "forms.steps.untitled": "Untitled step",
   "forms.steps.confirmRemoveTitle": "Remove step {title}?",
   "forms.steps.confirmRemoveBody":
@@ -1054,8 +1063,7 @@ export const messages = {
   "forms.group.membersEmpty": "No questions in this group yet.",
   "forms.group.membersEmptyBody": "Add at least one question from the library.",
   "forms.group.addQuestion": "Add question from library",
-  "forms.group.memberCountOne": "1 question",
-  "forms.group.memberCount": "{count} questions",
+  "forms.group.memberCount": "{count, plural, one {{count} question} other {{count} questions}}",
 
   "forms.group.countLegend": "How many entries",
   "forms.group.count.fixed": "Always the same number",
@@ -1133,8 +1141,8 @@ export const messages = {
   "forms.picker.chosenEmpty": "Nothing chosen yet.",
   /** Choose a plural form with substitution; zero has its own disabled-action message. */
   "forms.picker.commitNone": "Add questions to step",
-  "forms.picker.commit.one": "Add 1 question to step",
-  "forms.picker.commit.other": "Add {count} questions to step",
+  "forms.picker.commit":
+    "{count, plural, one {Add {count} question to step} other {Add {count} questions to step}}",
   "forms.picker.empty": "No published question version matches this search.",
   "forms.picker.loadFailed": "Could not load the question library. Reload the page to try again.",
   "forms.picker.cancel": "Cancel",
@@ -1159,8 +1167,7 @@ export const messages = {
   "forms.rules.empty": "No rules yet. A rule shows questions or steps when its condition matches.",
 
   "forms.rules.lensNote": "Rules that use questions on this form.",
-  "forms.rules.lensCountOne": "1 rule",
-  "forms.rules.lensCount": "{count} rules",
+  "forms.rules.lensCount": "{count, plural, one {{count} rule} other {{count} rules}}",
 
   "forms.rules.editAll": "Edit rules",
   "forms.rules.needPin": "Add a question to the form first.",
@@ -1348,8 +1355,8 @@ export const messages = {
 
   "forms.bench.digest.noRules": "No rules to try",
   "forms.bench.digest": "{rule}, reads {questions}",
-  "forms.bench.digest.questionOne": "1 question",
-  "forms.bench.digest.questionOther": "{count} questions",
+  "forms.bench.digest.question":
+    "{count, plural, one {{count} question} other {{count} questions}}",
 
   "forms.settings.title": "Form settings",
   "forms.settings.note":
@@ -1435,8 +1442,8 @@ export const messages = {
 
   /** Warnings do not block publication; keep that distinction from refusal issues. */
   "forms.warning.heading": "Worth a look",
-  "forms.warning.countOne": "1 thing to check.",
-  "forms.warning.count": "{count} things to check.",
+  "forms.warning.count":
+    "{count, plural, one {{count} thing to check.} other {{count} things to check.}}",
   "forms.warning.multiChoiceSameStep":
     "Questions this answer shows on the same step appear once the respondent moves past it, not as they tick.",
   "forms.warning.patternClassSet":
@@ -1506,10 +1513,10 @@ export const messages = {
     "This form moves from {source} to {destination} with its versions and its responses. {destination}'s access groups will apply.",
   "forms.move.appearance":
     "The form keeps its current appearance. If {destination} has an appearance lock, later changes to the appearance are refused there.",
-  "forms.move.gainsOne": "Gains access: 1 person",
-  "forms.move.gains": "Gains access: {count} people",
-  "forms.move.losesOne": "Loses access: 1 person",
-  "forms.move.loses": "Loses access: {count} people",
+  "forms.move.gains":
+    "{count, plural, one {Gains access: {count} person} other {Gains access: {count} people}}",
+  "forms.move.loses":
+    "{count, plural, one {Loses access: {count} person} other {Loses access: {count} people}}",
   "forms.move.more": "and {count} more",
   "forms.move.showAll": "Show all",
   "forms.move.showAllGains": "Show all {count} people who gain access",
@@ -1569,19 +1576,16 @@ export const messages = {
   "forms.publish.changes.step.apply-draft": "Applied a proposed draft",
   "forms.publish.changes.step.apply-draft.adopted": "Kept the assistant's draft as your own edit",
   "forms.publish.changes.step.other": "Changed the draft",
-  "forms.publish.freezes.steps.one": "1 step",
-  "forms.publish.freezes.steps.other": "{count} steps",
-  "forms.publish.freezes.pins.one": "1 question",
-  "forms.publish.freezes.pins.other": "{count} questions",
-  "forms.publish.freezes.rules.one": "1 rule",
-  "forms.publish.freezes.rules.other": "{count} rules",
+  "forms.publish.freezes.steps": "{count, plural, one {{count} step} other {{count} steps}}",
+  "forms.publish.freezes.pins": "{count, plural, one {{count} question} other {{count} questions}}",
+  "forms.publish.freezes.rules": "{count, plural, one {{count} rule} other {{count} rules}}",
   "forms.publish.immutable":
     "A version never changes. Your next edit starts a new draft from this one.",
   "forms.publish.blocked": "This draft cannot be published yet.",
   "forms.publish.blockedCount": "{count} issues block publishing. Each one links to its cause.",
 
-  "forms.publish.blockedAnnounce.one": "Publish blocked: 1 issue to fix, listed below.",
-  "forms.publish.blockedAnnounce.other": "Publish blocked: {count} issues to fix, listed below.",
+  "forms.publish.blockedAnnounce":
+    "{count, plural, one {Publish blocked: {count} issue to fix, listed below.} other {Publish blocked: {count} issues to fix, listed below.}}",
 
   /** Closing targets one environment; title, body and confirm control must not imply a global stop. */
   "forms.lifecycle.close": "Close to new responses in {environment}",
@@ -1743,8 +1747,8 @@ export const messages = {
     "No reply came back, so it may have published. Check the result before trying again. Trying again never creates a second version.",
   "forms.publish.held": "Nothing is published until it is approved.",
   "forms.publish.held.waiting": "Waiting for an approver",
-  "forms.publish.held.expiresIn.one": "Expires in 1 day.",
-  "forms.publish.held.expiresIn.other": "Expires in {count} days.",
+  "forms.publish.held.expiresIn":
+    "{count, plural, one {Expires in {count} day.} other {Expires in {count} days.}}",
   "forms.publish.held.expiresToday": "Expires today.",
   "forms.publish.held.requestHeading": "Publish draft to {environment}",
   "forms.publish.held.requestNote":
@@ -1756,10 +1760,10 @@ export const messages = {
   "forms.publish.requests.summary": "{subject}, requested {time}",
   "forms.publish.requests.subject": "{form}, {questions}, {changes}",
   "forms.publish.requests.subjectFirst": "{form}, {questions}",
-  "forms.publish.requests.changes.one": "1 change since version {version}",
-  "forms.publish.requests.changes.other": "{count} changes since version {version}",
-  "forms.publish.requests.questions.one": "1 question",
-  "forms.publish.requests.questions.other": "{count} questions",
+  "forms.publish.requests.changes":
+    "{count, plural, one {{count} change since version {version}} other {{count} changes since version {version}}}",
+  "forms.publish.requests.questions":
+    "{count, plural, one {{count} question} other {{count} questions}}",
   "forms.publish.requests.summaryUnread": "Requested {time}",
   "forms.publish.requests.own":
     "You asked for this, so someone else with Publish forms in {environment} has to approve it.",
@@ -1801,23 +1805,19 @@ export const messages = {
   "forms.publish.result.backToBuilder": "Back to the assistant",
   "forms.publish.result.backToForm": "Back to the form",
   "forms.publish.wizardFailed": "Nothing was published. {message}",
-  "forms.publish.wizardBlockedCount.one":
-    "1 issue to fix before publishing. It is listed on Form details.",
-  "forms.publish.wizardBlockedCount.other":
-    "{count} issues to fix before publishing. They are listed on Form details.",
+  "forms.publish.wizardBlockedCount":
+    "{count, plural, one {{count} issue to fix before publishing. It is listed on Form details.} other {{count} issues to fix before publishing. They are listed on Form details.}}",
   "forms.publish.wizardBlockedLink": "Fix issues",
-  "forms.publish.blockers.heading.one": "1 issue blocks publishing the draft",
-  "forms.publish.blockers.heading.other": "{count} issues block publishing the draft",
-  "forms.publish.blockers.questions.one":
-    "1 question on the draft is not published yet. A form can only use published questions.",
-  "forms.publish.blockers.questions.other":
-    "{count} questions on the draft are not published yet. A form can only use published questions.",
+  "forms.publish.blockers.heading":
+    "{count, plural, one {{count} issue blocks publishing the draft} other {{count} issues block publishing the draft}}",
+  "forms.publish.blockers.questions":
+    "{count, plural, one {{count} question on the draft is not published yet. A form can only use published questions.} other {{count} questions on the draft are not published yet. A form can only use published questions.}}",
   "forms.publish.blockers.question": "{label}, v{version}",
-  "forms.publish.blockers.publishQuestions.one": "Publish this question",
-  "forms.publish.blockers.publishQuestions.other": "Publish these {count} questions",
+  "forms.publish.blockers.publishQuestions":
+    "{count, plural, one {Publish this question} other {Publish these {count} questions}}",
   "forms.publish.blockers.publishing": "Publishing…",
-  "forms.publish.blockers.confirmTitle.one": "Publish 1 question?",
-  "forms.publish.blockers.confirmTitle.other": "Publish {count} questions?",
+  "forms.publish.blockers.confirmTitle":
+    "{count, plural, one {Publish {count} question?} other {Publish {count} questions?}}",
   "forms.publish.blockers.confirmBody":
     "Once a question is published, it cannot be edited. To change it later, you create a new version.",
   "forms.publish.blockers.failed": "{published} published before one was refused. {message}",
@@ -1869,9 +1869,8 @@ export const messages = {
   "forms.preview.unavailable": "This draft cannot be previewed yet.",
   "forms.preview.unavailableHint": "Fix these to see the preview.",
 
-  "forms.preview.unavailableAnnounce.one": "Preview unavailable: 1 issue to fix, listed below.",
-  "forms.preview.unavailableAnnounce.other":
-    "Preview unavailable: {count} issues to fix, listed below.",
+  "forms.preview.unavailableAnnounce":
+    "{count, plural, one {Preview unavailable: {count} issue to fix, listed below.} other {Preview unavailable: {count} issues to fix, listed below.}}",
   "forms.preview.failed": "Could not load the preview. {message}",
   "forms.preview.emptyStep": "Nothing on this step is visible for the answers so far.",
   "forms.preview.noSteps": "This draft has no steps to preview yet.",
@@ -1914,10 +1913,10 @@ export const messages = {
   "forms.history.compareHeading": "v{older} compared with v{newer}",
   "forms.history.compareIdentical": "No differences.",
   "forms.history.compareCounts": "{added}, {removed}.",
-  "forms.history.compareAdded.one": "1 line added",
-  "forms.history.compareAdded.other": "{count} lines added",
-  "forms.history.compareRemoved.one": "1 line removed",
-  "forms.history.compareRemoved.other": "{count} lines removed",
+  "forms.history.compareAdded":
+    "{count, plural, one {{count} line added} other {{count} lines added}}",
+  "forms.history.compareRemoved":
+    "{count, plural, one {{count} line removed} other {{count} lines removed}}",
   "forms.history.compareTooLarge": "Too many changes to show here.",
   "forms.history.compareRowAdded": "Added",
   "forms.history.compareRowRemoved": "Removed",
@@ -1944,15 +1943,13 @@ export const messages = {
   "forms.links.pending": "Creating…",
   "forms.links.cancel": "Cancel",
   "forms.links.mintFailed": "No links were created. {message}",
-  "forms.links.mintedTitle.one": "1 link created",
-  "forms.links.mintedTitle.other": "{count} links created",
+  "forms.links.mintedTitle":
+    "{count, plural, one {{count} link created} other {{count} links created}}",
   "forms.links.mintedOnce": "Copy these now. You will not be able to see them again.",
   "forms.links.mintedEnvironment": "These links are for {environment}.",
   /** Never announce bearer URLs aloud; announce success and the one-time opportunity to copy them. */
-  "forms.links.mintedAnnounce.one":
-    "1 secure link created. It is listed below and cannot be shown again.",
-  "forms.links.mintedAnnounce.other":
-    "{count} secure links created. They are listed below and cannot be shown again.",
+  "forms.links.mintedAnnounce":
+    "{count, plural, one {{count} secure link created. It is listed below and cannot be shown again.} other {{count} secure links created. They are listed below and cannot be shown again.}}",
   "forms.links.copy": "Copy link",
   "forms.links.copyNumbered": "Copy link {number}",
   "forms.publicLink.heading": "Public form link",
@@ -2152,10 +2149,8 @@ export const messages = {
   "forms.assist.newQuestionPending":
     "{question} is a new question. Accepting adds it to the question library, not published yet. Publish it there before you publish this form.",
   "forms.assist.beforePublish": "Before you publish:",
-  "forms.assist.newQuestionsGroup.one":
-    "publish the question that is not published yet, from the question library.",
-  "forms.assist.newQuestionsGroup.other":
-    "publish the {count} questions that are not published yet, from the question library.",
+  "forms.assist.newQuestionsGroup":
+    "{count, plural, one {publish the question that is not published yet, from the question library.} other {publish the {count} questions that are not published yet, from the question library.}}",
   "forms.assist.definition.type": "Type",
   "forms.assist.definition.label": "Label",
   "forms.assist.definition.help": "Help text",
@@ -2190,8 +2185,8 @@ export const messages = {
     "{question} is a new question, added to the library by step {step} of this plan and not published yet. Publish it from the question library before you publish this form.",
 
   /** Action-card consequences must mirror ordinary dialog consequences and come only from registered catalog templates, never model prose. */
-  "agent.card.planTitle.one": "{subject}: 1 step",
-  "agent.card.planTitle.other": "{subject}: {count} steps",
+  "agent.card.planTitle":
+    "{count, plural, one {{subject}: {count} step} other {{subject}: {count} steps}}",
   "agent.card.stepsLabel": "The steps this plan runs, in order",
   /** A step naming no title of its own still has to read as a sentence about something. */
   "agent.card.subject.form": "this form",
@@ -2270,11 +2265,11 @@ export const messages = {
   "agent.card.webhook.redeliver.consequence":
     "The delivery is queued again and tried on the next delivery round.",
   "agent.card.link.mint.title": "Create test links for {form}",
-  "agent.card.link.mint.title.one": "Create 1 test link for {form}",
-  "agent.card.link.mint.title.other": "Create {count} test links for {form}",
+  "agent.card.link.mint.title.counted":
+    "{count, plural, one {Create {count} test link for {form}} other {Create {count} test links for {form}}}",
   "agent.card.link.mint.title.prod": "Create secure links for {form}",
-  "agent.card.link.mint.title.prod.one": "Create 1 secure link for {form}",
-  "agent.card.link.mint.title.prod.other": "Create {count} secure links for {form}",
+  "agent.card.link.mint.title.prod.counted":
+    "{count, plural, one {Create {count} secure link for {form}} other {Create {count} secure links for {form}}}",
   "agent.card.link.mint.consequence":
     "Anyone holding a link can open this form and answer it. The addresses are shown once, on this card.",
   "agent.card.response.erase.title": "Erase response {sessionId}",
@@ -2400,22 +2395,20 @@ export const messages = {
   "agent.card.band.irreversible":
     "This cannot be undone. Nothing here is archived and nothing can be restored.",
   "agent.card.revealOnce": "Shown once, here only:",
-  "agent.card.reveal.links.one": "1 address, shown once",
-  "agent.card.reveal.links.other": "{count} addresses, shown once",
+  "agent.card.reveal.links":
+    "{count, plural, one {{count} address, shown once} other {{count} addresses, shown once}}",
   "agent.card.reveal.links.note":
     "Copy or download these now. Only a link's state is stored, never its address, so they cannot be shown again.",
   /** Number the control, never name the address: this label is read aloud and a bearer address must not be. */
   "agent.card.reveal.copy": "Copy link",
   "agent.card.reveal.copyNumbered": "Copy link {number}",
-  "agent.card.reveal.csv.one": "Download the link as CSV",
-  "agent.card.reveal.csv.other": "Download all as CSV",
+  "agent.card.reveal.csv":
+    "{count, plural, one {Download the link as CSV} other {Download all as CSV}}",
   "agent.card.reveal.dismiss": "Hide",
-  "agent.card.reveal.dismissHint.one":
-    "Hiding this clears it from the card, and it cannot be shown again.",
-  "agent.card.reveal.dismissHint.other":
-    "Hiding these clears them from the card, and they cannot be shown again.",
-  "agent.card.reveal.dismissAsk.one": "Hide this? It cannot be shown again.",
-  "agent.card.reveal.dismissAsk.other": "Hide these? They cannot be shown again.",
+  "agent.card.reveal.dismissHint":
+    "{count, plural, one {Hiding this clears it from the card, and it cannot be shown again.} other {Hiding these clears them from the card, and they cannot be shown again.}}",
+  "agent.card.reveal.dismissAsk":
+    "{count, plural, one {Hide this? It cannot be shown again.} other {Hide these? They cannot be shown again.}}",
   "agent.card.reveal.dismissKeep": "Keep showing",
   "agent.card.reveal.dismissFinal": "Hide for good",
   "agent.card.typed.label": "Type the last 8 characters of the response ID to confirm",
@@ -2434,14 +2427,14 @@ export const messages = {
   "agent.card.wizard.reviewTitle": "Review all {count} steps",
   "agent.card.wizard.back": "Back",
   "agent.card.wizard.next": "Next",
-  "agent.card.expiresIn.one": "This card expires in 1 minute",
-  "agent.card.expiresIn.other": "This card expires in {count} minutes",
+  "agent.card.expiresIn":
+    "{count, plural, one {This card expires in {count} minute} other {This card expires in {count} minutes}}",
   "agent.card.expiredAsk": "This card expired - ask again",
   "agent.card.handOffHint":
     "This step finishes on the screen itself. Confirm opens that control with these values filled in.",
 
-  "agent.card.result.done.one": "Done. The step ran, confirmed by you.",
-  "agent.card.result.done.other": "Done. All {count} steps ran, confirmed by you.",
+  "agent.card.result.done":
+    "{count, plural, one {Done. The step ran, confirmed by you.} other {Done. All {count} steps ran, confirmed by you.}}",
   "agent.card.result.stopped": "Stopped at step {step}. {ran} of {count} ran; nothing was retried.",
   "agent.card.result.stoppedByYou": "Stopped by you. {ran} of {count} ran.",
   "agent.card.result.held": "Held at step {step} for an approver. {ran} of {count} ran.",
@@ -2533,10 +2526,8 @@ export const messages = {
 
   "ops.responses.filter.dayHint": "Whole days, in {zone}.",
   /** Name ignored malformed filters so an unfiltered total cannot masquerade as the requested date range. */
-  "ops.responses.filter.ignored.one":
-    "1 filter in the address was not applied, because {fields} has a value it does not accept.",
-  "ops.responses.filter.ignored.other":
-    "{count} filters in the address were not applied, because {fields} have values they do not accept.",
+  "ops.responses.filter.ignored":
+    "{count, plural, one {{count} filter in the address was not applied, because {fields} has a value it does not accept.} other {{count} filters in the address were not applied, because {fields} have values they do not accept.}}",
   "ops.responses.table": "Submitted responses",
   "ops.responses.column.sessionId": "Response ID",
   "ops.responses.column.version": "Version",
@@ -2564,8 +2555,7 @@ export const messages = {
   "ops.responses.environmentScope":
     "Showing responses submitted in {environment}. Responses from another environment are listed under that environment.",
   "ops.responses.filteredEmpty": "No responses match these filters.",
-  "ops.responses.total.one": "1 response",
-  "ops.responses.total.other": "{count} responses",
+  "ops.responses.total": "{count, plural, one {{count} response} other {{count} responses}}",
   /** The accessible name must include the painted abbreviation for speech input and the complete ID for unambiguous identification. */
   "ops.responses.open": "{shownId}, open response {sessionId}",
   "ops.responses.listFailed": "Could not load the responses. {message}",
@@ -2671,12 +2661,12 @@ export const messages = {
   "ops.erase.failed": "Nothing was erased. {message}",
   "ops.bulkErase.select": "Select {sessionId}",
   "ops.bulkErase.selectPage": "Select every response on this page",
-  "ops.bulkErase.selected.one": "1 response selected",
-  "ops.bulkErase.selected.other": "{count} responses selected",
+  "ops.bulkErase.selected":
+    "{count, plural, one {{count} response selected} other {{count} responses selected}}",
   "ops.bulkErase.open": "Erase responses…",
   "ops.bulkErase.clear": "Clear selection",
-  "ops.bulkErase.title.one": "Erase 1 response from {environment}?",
-  "ops.bulkErase.title.other": "Erase {count} responses from {environment}?",
+  "ops.bulkErase.title":
+    "{count, plural, one {Erase {count} response from {environment}?} other {Erase {count} responses from {environment}?}}",
   "ops.bulkErase.irreversible":
     "Every answer in each selected response and its submission are deleted. This cannot be undone, and nothing on this screen can restore them.",
   "ops.bulkErase.tombstonesStay":
@@ -2686,10 +2676,10 @@ export const messages = {
   "ops.bulkErase.confirmLabel": "Type the form's short name, {name}, to confirm",
   "ops.bulkErase.mismatch":
     "That does not match the form's short name, so they cannot be erased yet.",
-  "ops.bulkErase.confirm.one": "Erase 1 response permanently from {environment}",
-  "ops.bulkErase.confirm.other": "Erase {count} responses permanently from {environment}",
-  "ops.bulkErase.done.one": "1 response was erased.",
-  "ops.bulkErase.done.other": "{count} responses were erased.",
+  "ops.bulkErase.confirm":
+    "{count, plural, one {Erase {count} response permanently from {environment}} other {Erase {count} responses permanently from {environment}}}",
+  "ops.bulkErase.done":
+    "{count, plural, one {{count} response was erased.} other {{count} responses were erased.}}",
 
   /** Cross-environment erasure is a navigation offer, never an automatic action or a claim that erasure already occurred. */
   "ops.erase.elsewhere.title": "This response ID is also in another environment",
@@ -2742,8 +2732,7 @@ export const messages = {
   "ops.erasures.empty": "Nothing has been erased in {environment}.",
   "ops.erasures.environmentScope":
     "Showing erasures made in {environment}. Erasures made in another environment are listed under that environment.",
-  "ops.erasures.total.one": "1 erasure",
-  "ops.erasures.total.other": "{count} erasures",
+  "ops.erasures.total": "{count, plural, one {{count} erasure} other {{count} erasures}}",
   "ops.erasures.loadFailed": "Could not load the erasure log. {message}",
 
   "ops.webhooks.heading": "Webhooks",
@@ -2888,8 +2877,8 @@ export const messages = {
 
   "ops.deliveries.digest": "{status}, {attempts}",
   "ops.deliveries.digest.withLatency": "{status}, {attempts}, {latency}",
-  "ops.deliveries.digest.attemptOne": "1 failed attempt",
-  "ops.deliveries.digest.attemptOther": "{count} failed attempts",
+  "ops.deliveries.digest.attempt":
+    "{count, plural, one {{count} failed attempt} other {{count} failed attempts}}",
   "ops.deliveries.attemptSummary": "This delivery",
   "ops.deliveries.requestHeaders": "Request headers",
   "ops.deliveries.signatureMasked":
@@ -2920,8 +2909,8 @@ export const messages = {
   "ops.deadLetters.empty": "There are no failed deliveries in {environment}.",
   "ops.deadLetters.environmentScope":
     "Showing failed deliveries in {environment}. A delivery that failed in another environment is listed under that environment.",
-  "ops.deadLetters.total.one": "1 failed delivery",
-  "ops.deadLetters.total.other": "{count} failed deliveries",
+  "ops.deadLetters.total":
+    "{count, plural, one {{count} failed delivery} other {{count} failed deliveries}}",
   "ops.deadLetters.redeliver": "Send again",
   "ops.deadLetters.redeliverOne": "Send {event} to {target} again",
   "ops.deadLetters.redeliverAll": "Send all again",
@@ -2929,8 +2918,8 @@ export const messages = {
   "ops.deadLetters.redeliverAllBody":
     "Each one is tried again on the next delivery round. If its webhook still fails, it ends up back here.",
   "ops.deadLetters.confirmRedeliverAll": "Send them all again in {environment}",
-  "ops.deadLetters.queued.one": "1 delivery will be sent on the next round.",
-  "ops.deadLetters.queued.other": "{count} deliveries will be sent on the next round.",
+  "ops.deadLetters.queued":
+    "{count, plural, one {{count} delivery will be sent on the next round.} other {{count} deliveries will be sent on the next round.}}",
   "ops.deadLetters.redeliverFailed": "Nothing was sent again. {message}",
   "ops.deadLetters.redeliverPartial":
     "{queued} will be sent again, {failed} were refused. The refused ones are still listed below.",
@@ -3163,8 +3152,8 @@ export const messages = {
   "membership.groups.previewGainsMore": "People in this group will also be able to: {changes}.",
   "membership.groups.previewLosses": "People in this group will no longer be able to: {changes}.",
   "membership.groups.previewErase": "This cannot be undone.",
-  "membership.groups.previewPeopleOne": "1 person gains it.",
-  "membership.groups.previewPeople": "{count} people gain it.",
+  "membership.groups.previewPeople":
+    "{count, plural, one {{count} person gains it.} other {{count} people gain it.}}",
   "membership.groups.previewNobody": "Nobody is in this group, so it gives nobody anything yet.",
   "membership.groups.selfApproval":
     "You are in this group, and this change gives you access to responses, or to responses in another environment. With Second approval on, another Workspace administrator or a Site administrator has to approve it. The request lasts 7 days.",
@@ -3344,11 +3333,10 @@ export const messages = {
     "Changes waiting for an approver in this workspace: turning Second approval off, access somebody gave themselves, and a form moved out. A held publish to production is approved on its form, not here.",
   "membership.requests.none": "Nothing is waiting for an approver.",
   "membership.requests.loadFailed": "Could not load the approval requests. {message}",
-  "membership.requests.pendingOne": "1 pending",
-  "membership.requests.pending": "{count} pending",
+  "membership.requests.pending": "{count, plural, one {{count} pending} other {{count} pending}}",
   "membership.requests.waiting": "Needs an approver",
-  "membership.requests.expiresInOne": "Expires in 1 day.",
-  "membership.requests.expiresIn": "Expires in {count} days.",
+  "membership.requests.expiresIn":
+    "{count, plural, one {Expires in {count} day.} other {Expires in {count} days.}}",
   "membership.requests.expiresToday": "Expires today.",
   "membership.requests.asked.secondApprovalOff": "{person} asked to turn Second approval off.",
   "membership.requests.asked.selfGrant":
@@ -3377,10 +3365,8 @@ export const messages = {
     "Archiving is the last step for a workspace. It keeps every question and audit row, accepts no further changes, and cannot be undone: there is no unarchive.",
   "membership.archive.cannotUndo": "Archiving {name} cannot be undone.",
   "membership.archive.blocked": "Cannot archive yet",
-  "membership.archive.blocker.formsOne":
-    "1 form is still in this workspace, closed and never-published ones included. Move it to another workspace first.",
   "membership.archive.blocker.forms":
-    "{count} forms are still in this workspace, closed and never-published ones included. Move each to another workspace first.",
+    "{count, plural, one {{count} form is still in this workspace, closed and never-published ones included. Move it to another workspace first.} other {{count} forms are still in this workspace, closed and never-published ones included. Move each to another workspace first.}}",
   "membership.archive.blocker.shared":
     "This is the shared question library. Unmark it, or hand the library on to another workspace, first.",
   "membership.archive.openForms": "Open Forms",
@@ -3425,8 +3411,8 @@ export const messages = {
   /** The row exists because the step committed: a refused, cancelled or failed step writes none. */
   "membership.agentAudit.confirmedOnly":
     "Every step here was confirmed by a person and then succeeded. A step that was refused, cancelled or failed records nothing.",
-  "membership.agentAudit.plan.one": "One step, confirmed by {actor}",
-  "membership.agentAudit.plan.other": "Plan of {count} steps, confirmed by {actor}",
+  "membership.agentAudit.plan":
+    "{count, plural, one {One step, confirmed by {actor}} other {Plan of {count} steps, confirmed by {actor}}}",
   "membership.agentAudit.columnWhen": "Confirmed",
   "membership.agentAudit.columnActor": "Account",
   "membership.agentAudit.columnKind": "Action",
@@ -3435,8 +3421,7 @@ export const messages = {
   "membership.agentAudit.columnForm": "Form",
   "membership.agentAudit.columnDetail": "Detail",
   "membership.agentAudit.empty": "-",
-  "membership.agentAudit.total.one": "1 step",
-  "membership.agentAudit.total.other": "{count} steps",
+  "membership.agentAudit.total": "{count, plural, one {{count} step} other {{count} steps}}",
   "membership.agentAudit.unknownActor": "{actor} (account removed)",
   "membership.agentAudit.detail": "{label}: {value}",
   "membership.agentAudit.removed": "Removed since",
@@ -3544,10 +3529,8 @@ export const messages = {
   "access.lastAdmin.appointWorkspace": "Appoint another Workspace administrator",
   "access.lastAdmin.appointSite": "Promote another Site administrator",
   "access.noAccess.heading": "You do not have access to any workspace yet.",
-  "access.noAccess.administrator.one":
-    "Your Site administrator is {administrators}. A Workspace administrator can add you to an access group.",
-  "access.noAccess.administrator.other":
-    "Your Site administrators are {administrators}. A Workspace administrator can add you to an access group.",
+  "access.noAccess.administrator":
+    "{count, plural, one {Your Site administrator is {administrators}. A Workspace administrator can add you to an access group.} other {Your Site administrators are {administrators}. A Workspace administrator can add you to an access group.}}",
   "access.noAccess.administrator.none": "A Workspace administrator can add you to an access group.",
   "access.noAccess.person": "{name} ({email})",
   "access.uncovered.label": "Not covered by any group",
@@ -3931,8 +3914,8 @@ export const messages = {
   "appearance.derive.on": "On",
   "appearance.derive.off": "Off",
   "appearance.derive.stored": "Nothing from the site is stored except these values and the logo.",
-  "appearance.derive.corrections.one": "One colour was moved so it stays readable.",
-  "appearance.derive.corrections.other": "{count} colours were moved so they stay readable.",
+  "appearance.derive.corrections":
+    "{count, plural, one {One colour was moved so it stays readable.} other {{count} colours were moved so they stay readable.}}",
   "appearance.derive.correction": "{role}: {from} became {to} in {mode}.",
   "appearance.derive.role.primary": "Main buttons",
   "appearance.derive.role.secondary": "Secondary buttons",
@@ -4036,25 +4019,3 @@ export const messages = {
 } as const;
 
 export type MessageKey = keyof typeof messages;
-
-/** Pass both typed plural keys so missing forms fail at build time. Locales with more forms need a wider Intl.PluralRules selection here. */
-export function tPlural(
-  one: MessageKey,
-  other: MessageKey,
-  count: number,
-  params?: Readonly<Record<string, string | number>>,
-): string {
-  return t(count === 1 ? one : other, { ...params, count });
-}
-
-/** The product name every `{product}` placeholder reads, so renaming the admin is one edit. */
-export const PRODUCT_NAME = "QCMS";
-
-export function t(key: MessageKey, params?: Readonly<Record<string, string | number>>): string {
-  const template: string = messages[key];
-  const values: Readonly<Record<string, string | number>> = { product: PRODUCT_NAME, ...params };
-  return template.replace(/\{(\w+)\}/g, (match, name: string) => {
-    const value = values[name];
-    return value === undefined ? match : String(value);
-  });
-}

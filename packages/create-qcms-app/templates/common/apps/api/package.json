@@ -39,6 +39,7 @@
     "better-auth": "1.7.16",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.26",
+    "intl-messageformat": "^13.0.0",
     "ipaddr.js": "^2.5.0",
     "jpeg-js": "^0.4.4",
     "nodemailer": "^10.5.0",

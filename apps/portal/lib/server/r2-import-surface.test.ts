@@ -109,6 +109,7 @@ describe("R2 import surface (strict BFF)", () => {
   it("keeps a Server Action out of the @roonga/qcms-ui component graph (task 073)", () => {
     const REACT_FREE_SUBPATHS = new Set([
       "@roonga/qcms-ui/native-submit",
+      "@roonga/qcms-ui/messages",
       "@roonga/qcms-ui/repeat-node",
     ]);
     const byPath = new Map(files.map((file) => [file.path, file.text]));

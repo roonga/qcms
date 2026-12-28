@@ -3,7 +3,7 @@
 import type { ReactNode, SubmitEvent } from "react";
 
 import { SheetDialog, SheetHeading, SheetModal, SheetOverlay } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** A sheet whose heading row holds the form's own submit, so the whole sheet is the form. */
 export interface SheetForm {

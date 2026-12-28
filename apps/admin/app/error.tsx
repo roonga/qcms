@@ -2,7 +2,7 @@
 
 import { AuthScreen } from "@/components/auth-screen";
 import { Button } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /**
  * The shell itself could not render, so there is no shell to keep: the page takes the shape

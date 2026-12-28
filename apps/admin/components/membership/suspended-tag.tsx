@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** The one tag for a suspended membership; its full meaning is read out, not carried by colour. */
 export function SuspendedTag() {

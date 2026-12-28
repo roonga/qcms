@@ -818,7 +818,7 @@ describe("typed rejects (exit criterion 3)", () => {
 
   /**
    * Author validation messages are presentation payload (ADR-32): the API keeps emitting the
-   * kernel's `{ code, constraint, message }` triples. Asserted as BYTES, via `arrayBuffer`.
+   * kernel's `{ code, constraint, message, params }` entries. Asserted as BYTES, via `arrayBuffer`.
    */
   it("048: the 422 body is byte-identical for content carrying no author messages", async () => {
     const { sessionId, sessionToken } = await startSession("auto");
@@ -829,7 +829,8 @@ describe("typed rejects (exit criterion 3)", () => {
     expect(new TextDecoder().decode(bytes)).toBe(
       '{"error":{"code":"INVALID_ANSWER","message":"The answer failed validation",' +
         '"details":{"questionId":"q_accident_count","errors":[' +
-        '{"code":"VALUE_BELOW_MIN","constraint":"min","message":"Answer must be at least 0"}' +
+        '{"code":"VALUE_BELOW_MIN","constraint":"min","message":"Answer must be at least 0",' +
+        '"params":{"limit":0}}' +
         "]}}}",
     );
   });

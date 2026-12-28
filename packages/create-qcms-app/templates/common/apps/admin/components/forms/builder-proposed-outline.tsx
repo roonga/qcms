@@ -4,7 +4,7 @@ import { useId, type ReactNode } from "react";
 
 import type { OutlineItem, OutlineQuestion } from "@/lib/agent/proposed-form";
 import { useProposedForm } from "@/lib/agent/proposed-form-store";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { QUESTION_TYPES } from "@/lib/questions/types";
 
 function typeName(type: string | undefined): string | undefined {

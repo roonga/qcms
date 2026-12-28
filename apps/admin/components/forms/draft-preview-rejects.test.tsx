@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DraftPreview } from "./draft-preview.tsx";
 import type { DraftForm } from "../../lib/forms/types.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 
 const DRAFT: DraftForm = {

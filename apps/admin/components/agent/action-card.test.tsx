@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { DEFAULT_LOCALE, formatDateTime } from "@/lib/i18n/format";
 import {
   cancelCard,
@@ -532,7 +532,7 @@ describe("focus and the live region", () => {
       PROPOSED_AT,
     );
     renderCard(plan, done, { kept: true });
-    expect(screen.getByText(t("agent.card.result.done.one", { count: 1 }))).toBeTruthy();
+    expect(screen.getByText(t("agent.card.result.done", { count: 1 }))).toBeTruthy();
     expect(document.activeElement).toBe(document.body);
   });
 

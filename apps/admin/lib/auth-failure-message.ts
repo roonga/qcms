@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** Keep only generic failure, throttle and expiry messages to avoid enumeration. Throttle wins because the credential was never judged. */
 export function authFailureMessage(

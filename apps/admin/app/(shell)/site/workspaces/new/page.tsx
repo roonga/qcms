@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { HelpTip } from "@/components/help-tip";
 import { NewWorkspaceForm } from "@/components/site/new-workspace-form";
 import { loadSiteScreen } from "@/components/site/site-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 
 import { createWorkspaceAction } from "../../actions";

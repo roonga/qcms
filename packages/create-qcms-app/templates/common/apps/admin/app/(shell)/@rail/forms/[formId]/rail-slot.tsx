@@ -3,7 +3,7 @@ import { RailCrumbsOnly, RailFrame } from "@/components/rail-frame";
 import { RememberWorkspace } from "@/components/shell/shell-chrome";
 import { formIssueCount, stepIssueCounts } from "@/lib/forms/issues";
 import { isDraftGroup } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { textOf } from "@/lib/questions/definition";
 import { secureCookies } from "@/lib/server/config";
 import { formTitleSubject } from "@/lib/server/form-title";

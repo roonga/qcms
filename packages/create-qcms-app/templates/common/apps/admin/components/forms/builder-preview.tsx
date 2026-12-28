@@ -96,7 +96,7 @@ import {
 } from "@/lib/forms/preview-views";
 import type { DraftForm } from "@/lib/forms/types";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import type { PreviewTheme } from "@/lib/preview-theme";
 
@@ -601,11 +601,7 @@ function PreviewStatus({
       )}
       {state.status === "rejected" && editorChrome && (
         <p className="sr-only">
-          {tPlural(
-            "forms.preview.unavailableAnnounce.one",
-            "forms.preview.unavailableAnnounce.other",
-            (state.issues ?? []).length,
-          )}
+          {t("forms.preview.unavailableAnnounce", { count: (state.issues ?? []).length })}
         </p>
       )}
       {state.status === "rejected" && !editorChrome && (

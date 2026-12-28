@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 import { formatList } from "../i18n/format.ts";
 import { needsEnvironments, roleName } from "../membership/access-group-form.ts";
 import type { WorkspaceAdministrator } from "../membership/types.ts";

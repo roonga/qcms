@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   initialCard,
   settleStep,

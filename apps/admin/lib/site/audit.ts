@@ -3,7 +3,7 @@
  * `lib/membership/audit-sentence.ts`.
  */
 
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 import type { AuditActor } from "../membership/types.ts";
 
 export const SITE_AUDIT_PATH = "/site/audit";

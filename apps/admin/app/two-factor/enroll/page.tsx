@@ -6,7 +6,7 @@ import { AuthScreen } from "@/components/auth-screen";
 import { CopyButton } from "@/components/copy-button";
 import { Button, TextField } from "@/components/kit";
 import { authFailureMessage } from "@/lib/auth-failure-message";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { groupSetupKey } from "@/lib/setup-key";
 import { pendingEnrollment } from "@/lib/server/enrollment";

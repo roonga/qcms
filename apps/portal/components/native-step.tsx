@@ -2,6 +2,7 @@ import { A2UIStepRenderer, expandRepeatGroups, hasRepeatGroup } from "@roonga/qc
 import type { A2UIErrors, A2UIStepDocument, A2UIValues } from "@roonga/qcms-ui";
 import { useActionState } from "react";
 
+import { useFormLanguage } from "@/components/appearance-context";
 import { useAppLocale } from "@/components/locale-context";
 import { stepHref } from "@/components/portal-shell";
 import { rosterOperation } from "@/app/s/[sessionId]/roster-action";
@@ -12,7 +13,7 @@ import {
   requiredFieldErrors,
   stepSummaryEntries,
 } from "@/lib/error-summary";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { withoutLegacyFormTitle } from "@/lib/legacy-form-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { mergeStepValues } from "@/lib/step-values";
@@ -95,6 +96,7 @@ export function NativeStep({
 
   const [rosterState, rosterFormAction] = useActionState(rosterOperation, NO_ROSTER_ACTION);
   const locale = useAppLocale();
+  const formLanguage = useFormLanguage();
 
   const stepDocument = withoutLegacyFormTitle(
     initial.step,
@@ -202,38 +204,40 @@ export function NativeStep({
       ) : null}
 
       {expandedDocument !== null ? (
-        <A2UIStepRenderer
-          document={expandedDocument}
-          values={values}
-          errors={errors}
-          // The same tag the scripted view passes, which is what keeps the no-JS date
-          // field's segment order fixed across hydration.
-          locale={locale}
-          today={initial.today}
-          specVersion={initial.a2uiSpecVersion}
-          messages={RENDERER_MESSAGES}
-          nativeSubmit={{
-            action,
-            submitLabel,
-            submitClassName: buttonClass("primary"),
-            hiddenFields: hiddenFieldsFor(readyToSubmit, repeating, sessionId),
-            // Only when the step has a group: a step without one keeps its string
-            // action and grows no framework entry point it has no use for.
-            ...(repeating ? { formAction: rosterFormAction } : {}),
-          }}
-          repeat={{
-            rosters,
-            visible: visibleSet,
-            opToken,
-            ...viewProp,
-            ...(rosterState.autofocusId !== undefined
-              ? { autofocusId: rosterState.autofocusId }
-              : {}),
-            ...(rosterState.pendingRemoveId !== undefined
-              ? { pendingRemoveId: rosterState.pendingRemoveId }
-              : {}),
-          }}
-        />
+        <div {...formLanguage}>
+          <A2UIStepRenderer
+            document={expandedDocument}
+            values={values}
+            errors={errors}
+            // The same tag the scripted view passes, which is what keeps the no-JS date
+            // field's segment order fixed across hydration.
+            locale={locale}
+            today={initial.today}
+            specVersion={initial.a2uiSpecVersion}
+            messages={RENDERER_MESSAGES}
+            nativeSubmit={{
+              action,
+              submitLabel,
+              submitClassName: buttonClass("primary"),
+              hiddenFields: hiddenFieldsFor(readyToSubmit, repeating, sessionId),
+              // Only when the step has a group: a step without one keeps its string
+              // action and grows no framework entry point it has no use for.
+              ...(repeating ? { formAction: rosterFormAction } : {}),
+            }}
+            repeat={{
+              rosters,
+              visible: visibleSet,
+              opToken,
+              ...viewProp,
+              ...(rosterState.autofocusId !== undefined
+                ? { autofocusId: rosterState.autofocusId }
+                : {}),
+              ...(rosterState.pendingRemoveId !== undefined
+                ? { pendingRemoveId: rosterState.pendingRemoveId }
+                : {}),
+            }}
+          />
+        </div>
       ) : (
         // The flow is already complete, so a bare native form is all the respondent
         // needs to POST the submit.

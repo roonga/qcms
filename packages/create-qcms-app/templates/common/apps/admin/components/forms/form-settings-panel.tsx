@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FieldHelp, HelpTip } from "@/components/help-tip";
 import { Alert, Checkbox, NumberField } from "@/components/kit";
 import type { FormSettings } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 
 /* null explicitly requests the deployment floor; omitting the key leaves the previous override unchanged. */

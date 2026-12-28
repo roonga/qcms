@@ -1,5 +1,5 @@
 import type { ClaimHint } from "./claim-link.ts";
-import type { MessageKey } from "./i18n/en.ts";
+import type { MessageKey } from "./i18n/index.ts";
 
 export interface ClaimScreenCopy {
   readonly title: MessageKey;

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 import { useAppearance } from "@/components/appearance-context";
 import { MessageScreen } from "@/components/message-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { sessionPath } from "@/lib/session-path";
 import { buttonClass } from "@/lib/ui";
 

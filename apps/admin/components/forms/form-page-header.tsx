@@ -6,7 +6,7 @@ import { HelpTip } from "@/components/help-tip";
 import { availabilityText } from "@/lib/forms/availability";
 import { FORM_TABS, formTabHref, type FormTab } from "@/lib/forms/form-tabs";
 import type { FormDetail } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { sectionHeadingId } from "@/lib/page-headings";
 import { textOf } from "@/lib/questions/definition";
 import type { FormSection } from "@/lib/page-title";

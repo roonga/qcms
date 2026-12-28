@@ -1,5 +1,5 @@
 import { environmentLabel } from "../environment.ts";
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 /** The roles an access group can carry. Workspace administrator is the member row's flag. */
 export const GROUP_ROLES = [

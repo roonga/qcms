@@ -31,7 +31,7 @@ import type { BuilderEditOp } from "@/lib/forms/assist-stream";
 import type { HeldProposalWire } from "@/lib/agent/held-proposal";
 import type { AgentEditState, HeldCardState, StoredDraftState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { builderPath } from "@/lib/shell/modes";
 
 import { HeldProposalCard, HeldStatus, useHeldController } from "./builder-held";

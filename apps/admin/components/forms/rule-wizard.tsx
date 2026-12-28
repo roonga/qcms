@@ -10,7 +10,7 @@ import { issuesForRule, messageForIssue } from "@/lib/forms/issues";
 import { ruleScope, scopeChipLabel } from "@/lib/forms/rule-targets";
 import type { PreviewConditionState } from "@/lib/forms/builder-state";
 import type { DraftForm, DraftRule, FormIssue, PinnableQuestion } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ReadState } from "@/lib/read-state";
 
 import { ConditionEditor } from "./condition-editor";

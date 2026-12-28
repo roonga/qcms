@@ -61,9 +61,8 @@ vi.mock("next/navigation", () => ({
   },
   useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
 }));
-vi.mock("@/lib/i18n/en", () => ({
+vi.mock("@/lib/i18n", () => ({
   t: (key: string) => key,
-  tPlural: (one: string) => one,
 }));
 vi.mock("@/lib/announce", () => ({ announce: () => undefined }));
 vi.mock("@/lib/ops/unexpected", () => ({ unexpected: () => "ops.error.unexpected" }));

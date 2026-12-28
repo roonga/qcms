@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { MovePreview } from "@/lib/forms/move";
 
 import { MOVE_PEOPLE_SHOWN, MoveFormPanel } from "./move-form-panel";

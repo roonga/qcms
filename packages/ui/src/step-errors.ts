@@ -1,3 +1,5 @@
+import { answerRejectionMessage } from "./answer-messages.ts";
+import type { AnswerMessages, CodedRejection } from "./answer-messages.ts";
 import { authorMessagesOf } from "./author-messages.ts";
 import { comparisonFieldErrors, readingOperator } from "./comparisons.ts";
 import type { AuthorMessages } from "./author-messages.ts";
@@ -11,6 +13,8 @@ import { REPEAT_ROW_NODE_TYPE } from "./repeat/repeat-table-node.ts";
    builder preview so a refusal reads the same in both. Wording is injected: each app owns its catalogue. */
 
 export { comparisonFieldErrors, readingOperator };
+export { answerRejectionMessage, DEFAULT_ANSWER_MESSAGES } from "./answer-messages.ts";
+export type { AnswerMessages, CodedRejection } from "./answer-messages.ts";
 export type { ComparisonFailure, ComparisonOperator, CompiledComparison } from "./comparisons.ts";
 
 interface MutableNode {
@@ -129,13 +133,40 @@ export function instanceLabels(document: A2UIStepDocument | null): ReadonlyMap<s
   return byField;
 }
 
-export interface AnswerRejection {
+/** A refused answer as the kernel coded it; its English `message` is never shown. */
+export interface AnswerRejection extends CodedRejection {
   /** The kernel's constraint name, which selects the author's message when there is one. */
   // eslint-disable-next-line sonarjs/no-redundant-optional
   readonly constraint?: string | undefined;
-  /** The kernel's built-in message, quoting constraint bounds but never the value. */
-  // eslint-disable-next-line sonarjs/no-redundant-optional
-  readonly message?: string | undefined;
+}
+
+/** Only string and number values survive, so a hostile detail cannot reach a template. */
+export function rejectionParams(
+  raw: unknown,
+): Readonly<Record<string, string | number>> | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const params: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(raw)) {
+    if (typeof value === "string" || (typeof value === "number" && Number.isFinite(value))) {
+      params[name] = value;
+    }
+  }
+  return params;
+}
+
+/** One entry of the kernel's `errors` list, read as untrusted. */
+export function codedRejectionOf(entry: unknown): AnswerRejection | undefined {
+  if (typeof entry !== "object" || entry === null) return undefined;
+  const { constraint, code, params } = entry as {
+    constraint?: unknown;
+    code?: unknown;
+    params?: unknown;
+  };
+  return {
+    constraint: typeof constraint === "string" ? constraint : undefined,
+    code: typeof code === "string" && code !== "" ? code : undefined,
+    params: rejectionParams(params),
+  };
 }
 
 /** The first entry only: one message per field, and the kernel lists constraints in definition order. */
@@ -143,21 +174,39 @@ export function firstAnswerRejection(details: unknown): AnswerRejection | undefi
   if (typeof details !== "object" || details === null) return undefined;
   const errors = (details as { errors?: unknown }).errors;
   if (!Array.isArray(errors)) return undefined;
-  const first: unknown = errors[0];
-  if (typeof first !== "object" || first === null) return undefined;
-  const { constraint, message } = first as { constraint?: unknown; message?: unknown };
-  return {
-    constraint: typeof constraint === "string" ? constraint : undefined,
-    message: typeof message === "string" && message !== "" ? message : undefined,
-  };
+  return codedRejectionOf(errors[0]);
 }
 
-/** The kernel's own message for a refused answer, or the caller's fallback when it gave none. */
-export function defaultAnswerMessage(
+/** The label one option of a field's group shows on this step, or `undefined`. */
+export function optionLabelIn(
+  document: A2UIStepDocument | null,
+  field: string,
+  optionId: string,
+): string | undefined {
+  if (document === null) return undefined;
+  let label: string | undefined;
+  forEachNode(document.root, (node) => {
+    if (label !== undefined || questionName(node) !== field) return;
+    const { children } = node;
+    if (!Array.isArray(children)) return;
+    const option = children.find((child) => child.props?.value === optionId);
+    const text = option?.props?.label;
+    if (typeof text === "string" && text.trim() !== "") label = text.trim();
+  });
+  return label;
+}
+
+/** The host's wording for a refused answer on `field`, naming a standalone option as the step does. */
+export function refusedAnswerMessage(
   rejection: AnswerRejection | undefined,
-  fallback: string,
+  messages: AnswerMessages,
+  language: string,
+  document: A2UIStepDocument | null,
+  field: string,
 ): string {
-  return rejection?.message ?? fallback;
+  const optionId = rejection?.params?.["optionId"];
+  const label = typeof optionId === "string" ? optionLabelIn(document, field, optionId) : undefined;
+  return answerRejectionMessage(rejection, messages, language, label);
 }
 
 const AUTHORABLE_KEYS: Readonly<Record<keyof AuthorMessages, true>> = {

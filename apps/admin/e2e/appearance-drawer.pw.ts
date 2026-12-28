@@ -13,7 +13,7 @@ import { enrollNewAdmin, workerAdmin } from "./support/flow.js";
 import { addStep, createForm, pinQuestion, waitForSaved } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { confirmLifecycle, createDraft, draftLabel } from "./support/questions.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 const WORKSPACE_ID = "org_default_workspace";
 const EMAIL = uniqueAdminEmail("appearance116");

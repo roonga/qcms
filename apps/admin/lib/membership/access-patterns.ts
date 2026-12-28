@@ -1,6 +1,6 @@
 import { formatList } from "../i18n/format.ts";
 import { environmentLabel } from "../environment.ts";
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { pageCount } from "../ops/paging.ts";
 import { ENVIRONMENT_ROLES, GROUP_ROLES, roleName, type GroupRole } from "./access-group-form.ts";
 

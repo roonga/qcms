@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "../../portal/e2e/support/gates.js";
 
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import { SETTINGS_SECTIONS } from "../lib/settings-sections.js";
 
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";

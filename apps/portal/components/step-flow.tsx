@@ -13,7 +13,7 @@ import type { MouseEvent, RefObject } from "react";
 
 import { HydrationMarker } from "@/components/hydration-marker";
 import { useAppLocale } from "@/components/locale-context";
-import { useAppearance } from "@/components/appearance-context";
+import { useAppearance, useFormLanguage } from "@/components/appearance-context";
 import { stepChrome, stepHref, type ShellChrome } from "@/components/portal-shell";
 import {
   diffFlow,
@@ -59,14 +59,14 @@ import {
   type FlowSuccess,
   type RefusalOutcome,
 } from "@/lib/flow-outcome";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { withoutLegacyFormTitle } from "@/lib/legacy-form-title";
 import { documentTitle, stepHeading, stepTitle, type StepProgress } from "@/lib/page-title";
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { buttonClass } from "@/lib/ui";
 import {
+  answerMessage,
   authorMessageFor,
-  defaultAnswerMessage,
   errorCodeOf,
   errorDetailsOf,
   firstAnswerRejection,
@@ -127,14 +127,10 @@ type Outstanding = { readonly op: FlowFailure; readonly seq: number } | undefine
 
 function branchAnnouncement(added: readonly string[], removed: readonly string[]): string {
   if (added.length > 0) {
-    return added.length === 1
-      ? t("announce.branchAdded.one")
-      : t("announce.branchAdded.other", { count: added.length });
+    return t("announce.branchAdded", { count: added.length });
   }
   if (removed.length > 0) {
-    return removed.length === 1
-      ? t("announce.branchRemoved.one")
-      : t("announce.branchRemoved.other", { count: removed.length });
+    return t("announce.branchRemoved", { count: removed.length });
   }
   return "";
 }
@@ -151,7 +147,7 @@ const flowViewOf = (snapshot: StepResponse): FlowView => ({
 });
 
 function totalAnnouncement(total: number): string {
-  return total === 1 ? t("announce.totalChanged.one") : t("announce.totalChanged.other", { total });
+  return t("announce.totalChanged", { total });
 }
 
 /**
@@ -320,6 +316,7 @@ export function StepFlow({
   // stay the API's (R2).
   const [values, setValues] = useState<A2UIValues>(initial.values);
   const locale = useAppLocale();
+  const formLanguage = useFormLanguage();
   // Which value the API refused per question. The displayed errors are derived from that
   // plus the values on screen, so a message lives exactly as long as the value it
   // describes.
@@ -514,7 +511,13 @@ export function StepFlow({
             messagesOf(snapshotRef.current.step as unknown as A2UIStepDocument | null).get(name),
             rejection?.constraint,
           );
-          const message = authored ?? defaultAnswerMessage(rejection, t("answer.invalid"));
+          const message =
+            authored ??
+            answerMessage(
+              rejection,
+              snapshotRef.current.step as unknown as A2UIStepDocument | null,
+              name,
+            );
           updateRejected((prev) => withRejection(prev, name, value, message));
           // The server answered about this question, so a notice saying it could not be
           // reached is no longer true of it.
@@ -749,7 +752,8 @@ export function StepFlow({
     (refusal: SubmitRefusal): void => {
       if (refusal.invalid.length === 0) return;
       const snap = snapshotRef.current;
-      const messages = messagesOf(snap.step as unknown as A2UIStepDocument | null);
+      const document = snap.step as unknown as A2UIStepDocument | null;
+      const messages = messagesOf(document);
       updateRejected((previous) => {
         let next = previous;
         for (const entry of refusal.invalid) {
@@ -758,7 +762,7 @@ export function StepFlow({
             next,
             entry.field,
             snap.values[entry.field],
-            authored ?? defaultAnswerMessage(entry, t("answer.invalid")),
+            authored ?? answerMessage(entry, document, entry.field),
           );
         }
         return next;
@@ -1241,7 +1245,7 @@ export function StepFlow({
         ) : null}
 
         {snapshot.step !== null ? (
-          <div ref={fieldsRef}>
+          <div ref={fieldsRef} {...formLanguage}>
             <A2UIStepRenderer
               document={documentForVisible(
                 expandedStep as A2UIStepDocument,

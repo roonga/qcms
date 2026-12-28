@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { environmentLabel } from "../../lib/environment.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import type { KnownTargetLookup } from "../../lib/ops/known-target.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 

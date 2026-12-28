@@ -4,7 +4,7 @@ import { ReleasePanel } from "@/components/forms/release-panel";
 import { VersionView } from "@/components/forms/version-view";
 import type { FormDetail } from "@/lib/forms/types";
 import { VERSION_HEADING_ID } from "@/lib/page-headings";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { getFormVersion } from "@/lib/server/forms";
 import { listReleases } from "@/lib/server/releases";
 import { requireAdminSession } from "@/lib/server/session";

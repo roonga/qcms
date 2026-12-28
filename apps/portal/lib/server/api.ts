@@ -313,6 +313,8 @@ export interface SessionStatus {
   readonly appearance: unknown;
   /** The pinned version's own name, or null where the API could not read the version. */
   readonly formTitle: string | null;
+  /** The pinned version's default locale, the language its text is written in, or null. */
+  readonly formLocale: string | null;
 }
 
 /** Reads the session without serving a step, so it never evaluates the flow or mints a roster. */

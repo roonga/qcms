@@ -12,7 +12,7 @@ import { QuestionEditor } from "@/components/questions/question-editor";
 import { QuestionHeading } from "@/components/questions/question-heading";
 import { QuestionPreview } from "@/components/questions/question-preview";
 import { QuestionSave } from "@/components/questions/question-save";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { questionPanelState } from "@/lib/questions/panels";
 import { selectVersion } from "@/lib/questions/version-rail";

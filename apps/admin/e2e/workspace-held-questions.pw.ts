@@ -9,7 +9,7 @@ import { card } from "./support/agent-card.js";
 import { fillStable, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { createFormWithStep, createWorkspace, grantInWorkspace } from "./support/workspaces.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 /* Named workspace-* because it adds workspaces, which no earlier spec may meet. The journey runs in
    one of its own, so its audit rows stay out of the shared workspace, and saves while the switcher

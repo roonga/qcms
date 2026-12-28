@@ -6,7 +6,7 @@ import { Alert, SwitchButton, SwitchField, TextField } from "@/components/kit";
 import { themeSwatch, type ThemePalettes } from "@/lib/forms/appearance-edit";
 import { LOGO_ACCEPT, LOGO_MAX_LABEL, logoSizeRefusal } from "@/lib/forms/logo";
 import { uploadableLogo } from "@/lib/forms/logo-svg";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { MembershipActionState } from "@/lib/membership/types";
 
 /** One theme as the Settings list shows it; the palettes are here only for the swatch. */

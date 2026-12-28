@@ -1,6 +1,6 @@
 import { PROD_ENVIRONMENT } from "../environment.ts";
 import type { AgentPlanStep } from "../forms/assist-stream.ts";
-import type { MessageKey } from "../i18n/en.ts";
+import type { MessageKey } from "../i18n/index.ts";
 
 /* What a person most often asks for next, read off what the plan just did rather than written
    by the model: each is sent as their own message, so it proposes a card like any other ask. */

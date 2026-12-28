@@ -3,7 +3,7 @@
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { Menu } from "@/components/kit";
 import { menuClasses } from "@/components/menu-slots";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { requestErase } from "@/lib/ops/erase-request";
 
 /**

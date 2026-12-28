@@ -4,6 +4,8 @@ import { z } from "zod";
 // Relative, not the `@/` alias: Vitest resolves no Next path aliases.
 import { DEFAULT_TEXT_BASE, DENSITY_LEVELS, TEXT_BASE_MAX, TEXT_BASE_MIN } from "../appearance";
 
+import type { ContentLanguage } from "../content-language";
+
 import { PORTAL_CORNERS } from "./theme";
 
 const PALETTE_KINDS = ["light", "dark", "lightHighContrast", "darkHighContrast"] as const;
@@ -97,6 +99,8 @@ export interface PortalForm {
   readonly appearance: FormAppearance | null;
   /** The form's own name as that version froze it, or undefined off a form's page. */
   readonly name: string | undefined;
+  /** The language the form's own text is written in, where it is known. */
+  readonly language?: ContentLanguage;
 }
 
 export const NO_PORTAL_FORM: PortalForm = { appearance: null, name: undefined };

@@ -4,7 +4,7 @@ import { HelpTip } from "@/components/help-tip";
 import { Alert } from "@/components/kit";
 import { SiteAdministratorsPanel } from "@/components/site/site-administrators-panel";
 import { loadSiteScreen } from "@/components/site/site-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { countActiveSiteAdministrators } from "@/lib/server/accounts";
 import { listSiteAdministrators, searchAccounts } from "@/lib/server/site-admin";

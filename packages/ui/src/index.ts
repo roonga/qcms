@@ -76,11 +76,15 @@ export type { ExclusiveOption } from "./exclusive-option.ts";
 export { documentForVisible } from "./visible.ts";
 
 export {
+  answerRejectionMessage,
   authorMessageFor,
+  codedRejectionOf,
   consentQuestions,
-  defaultAnswerMessage,
+  DEFAULT_ANSWER_MESSAGES,
   errorSummaryEntries,
   firstAnswerRejection,
+  optionLabelIn,
+  refusedAnswerMessage,
   instanceLabels,
   messagesOf,
   missingOnStep,
@@ -93,7 +97,13 @@ export {
   requiredFieldErrors,
   stepSummaryEntries,
 } from "./step-errors.ts";
-export type { AnswerRejection, ErrorSummaryEntry, ErrorSummaryText } from "./step-errors.ts";
+export type {
+  AnswerMessages,
+  AnswerRejection,
+  CodedRejection,
+  ErrorSummaryEntry,
+  ErrorSummaryText,
+} from "./step-errors.ts";
 
 /** Public so an authoring surface can offer the rewrite rather than repair it per render. */
 export { compilesUnderV, toVSafePattern } from "./v-safe-pattern.ts";

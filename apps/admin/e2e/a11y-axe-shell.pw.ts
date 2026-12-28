@@ -9,7 +9,7 @@ import {
   openMenu,
   signInWithTotp,
 } from "./support/flow.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import { addOption, chooseType, field, grip, openPanel, pendingRow } from "./support/questions.js";
 
 let email = "";

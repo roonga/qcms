@@ -6,7 +6,7 @@ import type { FormVersionSnapshot } from "../../lib/forms/types.ts";
 import type { ReadState } from "../../lib/read-state.ts";
 import { ReleaseVersionReview } from "./release-version-review.tsx";
 import { ReleasePanel } from "./release-panel.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 vi.mock("@/components/forms/version-view", () => ({
   VersionView: ({ snapshot }: { snapshot: FormVersionSnapshot }) => (

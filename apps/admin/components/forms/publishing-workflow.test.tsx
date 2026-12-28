@@ -6,7 +6,7 @@ import { FormActions } from "./form-actions.tsx";
 import { PublishWizard } from "./publish-wizard.tsx";
 import { ReleasePanel } from "./release-panel.tsx";
 import type { FormPublishingWorkflow } from "../../lib/forms/types.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 const WORKFLOW: FormPublishingWorkflow = {
   enabled: true,

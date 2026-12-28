@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { accessDelta, type GroupGrant } from "@/lib/membership/access-patterns";
 
 import { AccessPreview } from "./access-preview";

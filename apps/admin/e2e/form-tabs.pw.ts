@@ -7,7 +7,7 @@ import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import { stepButtonName } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 const EMAIL = uniqueAdminEmail("formtabs1479");
 

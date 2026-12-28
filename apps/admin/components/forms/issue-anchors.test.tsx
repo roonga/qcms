@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ruleHref } from "../../lib/forms/issues.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import type { DraftForm, FormIssue } from "../../lib/forms/types.ts";
 
 const FORM_ID = "frm_anchors";

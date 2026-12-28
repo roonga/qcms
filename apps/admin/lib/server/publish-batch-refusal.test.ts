@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 const adminApiFetch = vi.fn(() =>
   Promise.resolve(

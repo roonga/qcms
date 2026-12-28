@@ -99,6 +99,26 @@ describe("sessionPortalForm", () => {
     });
   });
 
+  it("carries the language the pinned version is written in", async () => {
+    const { sessionPortalForm, PATH_HEADER } = await load();
+    statusBody = () =>
+      Response.json({
+        sessionId: "ses_1",
+        status: "in_progress",
+        appearance: null,
+        formTitle: "Devis assurance auto",
+        formLocale: "fr-CA",
+      });
+    requestHeaders.set(PATH_HEADER, "/s/ses_1");
+    jar.set("qcms_session_prod_AAAAAAAAAAAAAAAAAAAAAA", "ses_1.payload.signature");
+
+    expect(await sessionPortalForm()).toEqual({
+      appearance: null,
+      name: "Devis assurance auto",
+      language: { lang: "fr-CA", dir: "ltr" },
+    });
+  });
+
   it("reads the completion page's copy, the form name with it, without calling the API", async () => {
     const { sessionPortalForm, rememberCompletionForm, PATH_HEADER } = await load();
     await rememberCompletionForm("ses_1", "token");

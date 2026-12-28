@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 const SELF_GRANT_REFUSED = "SELF_GRANT_REFUSED";
 

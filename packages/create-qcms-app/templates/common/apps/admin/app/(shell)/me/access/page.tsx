@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { NoAccessHome } from "@/components/access/no-access-home";
 import { MyAccessPanel } from "@/components/membership/my-access-panel";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { explanationEnvironments, holdsNoAccess } from "@/lib/membership/my-access";
 import { pageMetadata } from "@/lib/page-title";
 import { appLocale } from "@/lib/server/config";

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { PublicFormLink } from "./public-form-link.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 describe("copying the public form link with no clipboard available", () => {
   let restoreClipboard: (() => void) | undefined;

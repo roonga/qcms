@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PANEL_DEFAULT_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH_STEP } from "@/lib/agent/panel";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { ResizeEdge, type EdgeSide } from "./resize-edge";
 

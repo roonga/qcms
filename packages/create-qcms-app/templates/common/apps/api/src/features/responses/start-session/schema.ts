@@ -106,6 +106,16 @@ export const SessionStatusResponse = z
           "names the form in its header, and no compiled step carries the title.",
         example: "Vehicle insurance quote",
       }),
+    formLocale: z
+      .string()
+      .nullable()
+      .openapi({
+        description:
+          "The pinned version's default locale, the language its compiled steps are written in, " +
+          "or null where the version cannot be read. The respondent page marks the form's own " +
+          "text with it.",
+        example: "en",
+      }),
   })
   .openapi("SessionStatusResponse");
 export type SessionStatusResponse = z.infer<typeof SessionStatusResponse>;

@@ -1,6 +1,6 @@
 import { formatList } from "../i18n/format.ts";
 import { environmentLabel } from "../environment.ts";
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 import { isEnvironmentRole } from "../membership/access-patterns.ts";
 
 export const SITE_PATH = "/site";

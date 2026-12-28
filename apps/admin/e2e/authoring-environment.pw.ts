@@ -5,7 +5,7 @@ import { presetEnvironment } from "./support/environment.js";
 import { enrollNewAdmin, signInWithTotp } from "./support/flow.js";
 import { createForm, field } from "./support/forms.js";
 import { ADMIN_BASE_URL } from "./support/harness-config.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import { waitForHydration } from "./support/hydration.js";
 import { openPublishWizard } from "./support/publish.js";
 

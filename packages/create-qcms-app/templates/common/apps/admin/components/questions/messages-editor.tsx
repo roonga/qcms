@@ -2,7 +2,7 @@
 
 import { HelpTip } from "@/components/help-tip";
 import { TextField } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   authoredMessageKeys,
   defaultMessageFor,

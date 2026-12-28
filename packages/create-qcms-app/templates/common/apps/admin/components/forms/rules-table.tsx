@@ -4,7 +4,7 @@ import { issueCountLabel } from "@/lib/forms/form-name";
 import { ruleAnchorId } from "@/lib/forms/issues";
 import { ruleSentence, sentenceText } from "@/lib/forms/rule-sentence";
 import { ruleScope, scopeChipLabel } from "@/lib/forms/rule-targets";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ReadState } from "@/lib/read-state";
 import type { DraftForm, DraftRule, FormIssue, PinnableQuestion } from "@/lib/forms/types";
 

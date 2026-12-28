@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { DeadLetters } from "./dead-letters.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import type { DeadLetterItem } from "../../lib/ops/types.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 

@@ -29,7 +29,7 @@ import {
   draftLabel,
   fillDate,
 } from "../admin/e2e/support/questions.js";
-import { t } from "../admin/lib/i18n/en.js";
+import { t } from "../admin/lib/i18n/index.js";
 import type { QuestionType } from "../admin/lib/questions/types.js";
 import { FULL_STACK_ADMIN_URL, FULL_STACK_PORTAL_URL } from "./support/full-stack-config.js";
 

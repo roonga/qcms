@@ -53,10 +53,9 @@ const UPSTREAM_FAILURE = { ok: false, code: "http_503", message: "upstream said 
 let formDetailResult: unknown = { ok: true, data: FORM_DETAIL };
 let versionResult: unknown = { ok: true, data: SNAPSHOT };
 
-vi.mock("@/lib/i18n/en", () => ({
+vi.mock("@/lib/i18n", () => ({
   t: (key: string, params?: Readonly<Record<string, string | number>>) =>
     params === undefined ? key : `${key}(${Object.values(params).join(",")})`,
-  tPlural: (one: string) => one,
 }));
 
 /* The real Dialog portals; static rendering a tree containing it produces empty markup. */

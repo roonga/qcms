@@ -1,5 +1,5 @@
 import { EntryView } from "@/components/entry-view";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { currentBasePath } from "@/lib/server/environment";
 import { resumableLinkSession } from "@/lib/server/resumable-session";
 

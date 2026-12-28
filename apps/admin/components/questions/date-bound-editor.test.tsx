@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import type { ConstraintsView, DefinitionIssue, QuestionType } from "../../lib/questions/types.ts";
 
 import { ConstraintsEditor } from "./constraints-editor.tsx";

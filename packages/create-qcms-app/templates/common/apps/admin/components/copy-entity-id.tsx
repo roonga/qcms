@@ -2,7 +2,7 @@
 
 import { announce } from "@/lib/announce";
 import { type EntityIdKind } from "@/lib/entity-id";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* Copy the whole id, and name the entity and value so controls remain distinguishable down a column. */
 export function CopyEntityId({

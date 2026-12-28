@@ -14,7 +14,7 @@ import { unexpected } from "@/lib/ops/unexpected";
 import type { ReadState } from "@/lib/read-state";
 import { OperatorDateTime } from "@/components/operator-time";
 import { environmentLabel } from "@/lib/environment";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 
 export interface RedeliverState {
@@ -130,7 +130,7 @@ export function DeadLetters({
                 className="text-sm text-(--color-text-muted)"
                 data-testid="qcms-dead-letters-total"
               >
-                {tPlural("ops.deadLetters.total.one", "ops.deadLetters.total.other", rows.length)}
+                {t("ops.deadLetters.total", { count: rows.length })}
               </p>
               <HeadingMarker control="deadletters.redeliver">
                 <Button
@@ -280,5 +280,5 @@ function summaryOf(state: RedeliverState): string {
   const queued = state.queued ?? 0;
   const failed = state.failed ?? 0;
   if (failed > 0) return t("ops.deadLetters.redeliverPartial", { queued, failed });
-  return tPlural("ops.deadLetters.queued.one", "ops.deadLetters.queued.other", queued);
+  return t("ops.deadLetters.queued", { count: queued });
 }

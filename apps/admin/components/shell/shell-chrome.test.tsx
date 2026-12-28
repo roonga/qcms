@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ShellChrome } from "./shell-chrome.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { BUILDER_ACTIONS_SLOT_ID, BUILDER_RETURN_KEY } from "../../lib/forms/build-return.ts";
 import { setBuilderSubjectName } from "../../lib/shell/builder-subject.ts";
 import { OPERATIONS_RETURN_KEY } from "../../lib/shell/leave-operations.ts";

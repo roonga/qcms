@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AgentTurnRecord, ConversationHandle } from "@/lib/agent/conversation";
 import type { ResolvedScreen } from "@/lib/agent/screens";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { AssistantConversation } from "./assistant-conversation";
 

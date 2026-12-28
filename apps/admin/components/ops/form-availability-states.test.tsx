@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { FormAvailability } from "./form-availability.tsx";
 import { environmentLabel } from "../../lib/environment.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 function setStatus(): Promise<never> {
   return Promise.reject(new Error("the control must not offer an act here"));

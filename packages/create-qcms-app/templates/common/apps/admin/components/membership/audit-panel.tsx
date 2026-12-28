@@ -1,6 +1,6 @@
 import { Alert } from "@/components/kit";
 import { ResultPager } from "@/components/access/access-filters";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { auditHref, type AuditFilters } from "@/lib/membership/audit-filters";
 import {
   accessAuditEntrySentence,

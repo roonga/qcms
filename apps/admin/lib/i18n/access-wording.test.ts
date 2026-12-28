@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messages } from "./en.ts";
+import { messages } from "./index.ts";
 
 /**
  * The "Replaces" column of `docs/WORKSPACE_ACCESS.md` section 2, as patterns over what a

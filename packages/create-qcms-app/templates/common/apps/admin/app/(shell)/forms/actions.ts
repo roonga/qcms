@@ -31,7 +31,7 @@ import type { HeldProposalWire } from "@/lib/agent/held-proposal";
 import type { NewWorkspaceTheme, ThemeSeed } from "@/lib/forms/appearance-edit";
 import { blankDraft, formIdFromSlug } from "@/lib/forms/draft";
 import { linkExpiryInstant } from "@/lib/forms/links";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { messageForFormCode } from "@/lib/forms/errors";
 import { unpublishedPins, type PublishQuestionsState } from "@/lib/forms/publish-blockers";
 import { publishVersion } from "@/lib/server/questions";

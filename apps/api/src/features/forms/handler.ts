@@ -42,6 +42,7 @@ import {
   ruleReferences,
   ruleGroupReferences,
   type StepId,
+  type ValidationError,
   type VisibilityRule,
   questionGroups,
   stepQuestionRefs,
@@ -1518,6 +1519,9 @@ function missingRequiredKeys(flow: FlowState): string[] {
   );
 }
 
+/** The kernel's first refusal: the code and parameters the admin words, and its English for logs. */
+type PreviewRefusal = Pick<ValidationError, "constraint" | "code" | "message" | "params">;
+
 /**
  * The first refusal per visible answered cell, as the portal's answer route records it. A hidden question's
  * answer is not on screen, so it is not validated.
@@ -1527,8 +1531,8 @@ function refusedAnswers(
   answers: ReadonlyMap<AnswerKey, AnswerValue>,
   resolve: ResolveQuestion,
   today: string,
-): Record<string, { constraint: string; message: string }> {
-  const refused: Record<string, { constraint: string; message: string }> = {};
+): Record<string, PreviewRefusal> {
+  const refused: Record<string, PreviewRefusal> = {};
   for (const entry of flow.visible) {
     const key = answerKey(entry.questionId, entry.instanceId);
     const value = answers.get(key);
@@ -1536,8 +1540,14 @@ function refusedAnswers(
     if (value === undefined || definition === undefined) continue;
     const validated = validateAnswer(definition, value, { today });
     const first = validated.ok ? undefined : validated.error[0];
-    if (first !== undefined)
-      refused[String(key)] = { constraint: first.constraint, message: first.message };
+    if (first !== undefined) {
+      refused[String(key)] = {
+        constraint: first.constraint,
+        code: first.code,
+        message: first.message,
+        ...(first.params === undefined ? {} : { params: first.params }),
+      };
+    }
   }
   return refused;
 }

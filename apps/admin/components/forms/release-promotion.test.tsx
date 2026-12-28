@@ -9,7 +9,7 @@ import { environmentLabel } from "../../lib/environment.ts";
 import { availabilityText } from "../../lib/forms/availability.ts";
 import type { ReleaseReview, ReviewTarget } from "../../lib/forms/release-candidate.ts";
 import type { ReleaseRecord } from "../../lib/forms/releases.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 

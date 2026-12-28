@@ -5,7 +5,7 @@ import type { AgentTurnRecord, ConversationHandle } from "@/lib/agent/conversati
 import type { AgentStepResult } from "@/lib/agent/plan-state";
 import type { ResolvedScreen } from "@/lib/agent/screens";
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 const runStep = vi.fn<() => Promise<AgentStepResult>>();
 

@@ -1,6 +1,6 @@
 import { RailFrame, RailTree } from "@/components/rail-frame";
 import type { RailIconName } from "@/components/rail-icon";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { operationsRailItems, type OperationsRailCurrent } from "@/lib/shell/area-rails";
 
 const ICONS: Record<string, RailIconName> = {

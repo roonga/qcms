@@ -2,7 +2,7 @@
 
 import { Menu } from "@/components/kit";
 import { menuClasses } from "@/components/menu-slots";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formContextHref } from "@/lib/ops/form-contexts";
 import { builderPath } from "@/lib/shell/modes";
 

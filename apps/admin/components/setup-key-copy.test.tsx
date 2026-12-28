@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CopyButton } from "./copy-button.tsx";
-import { t } from "../lib/i18n/en.ts";
+import { t } from "../lib/i18n/index.ts";
 import { groupSetupKey } from "../lib/setup-key.ts";
 
 /**

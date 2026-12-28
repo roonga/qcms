@@ -1,5 +1,5 @@
 import { CopyButton } from "@/components/copy-button";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { displayRecoveryCode } from "@/lib/recovery-code-entry";
 import { recoveryCodesText } from "@/lib/recovery-copy";
 

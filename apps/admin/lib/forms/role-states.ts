@@ -1,6 +1,6 @@
 import { formatList } from "../i18n/format.ts";
 import { environmentLabel } from "../environment.ts";
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 import type { MyAccess, MyAccessWorkspace } from "../membership/types.ts";
 
 import { EDIT_FORMS_ROLE } from "./build-access.ts";

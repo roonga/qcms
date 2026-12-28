@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { Alert } from "@/components/kit";
 import { BuilderShell } from "@/components/forms/builder-shell";
 import { builderFormName, mayBuildForm } from "@/lib/forms/build-access";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { agentAuthoringEnabled, themeDeriveEnabled } from "@/lib/server/agent";
 import { faceOptions, shippedThemeOptions } from "@/lib/server/appearance-options";

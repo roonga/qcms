@@ -119,7 +119,7 @@ vi.mock("@/lib/server/theme", async () => await import("./theme"));
 vi.mock("@/lib/appearance", async () => await import("../appearance"));
 vi.mock("@/lib/rail", async () => await import("../rail"));
 vi.mock("@/lib/server/preference-post", async () => await import("./preference-post"));
-vi.mock("@/lib/i18n/en", async () => await import("../i18n/en"));
+vi.mock("@/lib/i18n", async () => await import("../i18n/index.ts"));
 vi.mock("@/lib/repeat", async () => await import("../repeat"));
 vi.mock("@/lib/validation-message", async () => await import("../validation-message"));
 

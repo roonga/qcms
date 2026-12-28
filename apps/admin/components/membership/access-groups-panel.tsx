@@ -12,7 +12,7 @@ import { menuClasses } from "@/components/menu-slots";
 import { SideSheet } from "@/components/side-sheet";
 import { environmentLabel } from "@/lib/environment";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { groupScope, isStarterName, roleName } from "@/lib/membership/access-group-form";
 import { uncoveredScope, type AccessCapabilities } from "@/lib/membership/access-patterns";
 import { draftOf, uncoveredAfterDelete, type GroupPayload } from "@/lib/membership/group-edit";

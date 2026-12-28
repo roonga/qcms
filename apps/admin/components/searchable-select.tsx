@@ -9,7 +9,7 @@ import {
   ComboBoxOption,
   ComboBoxPopover,
 } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export interface SearchableItem {
   readonly label: string;

@@ -3,7 +3,7 @@
  * its status. Nothing here decides anything; it says what each stored value means.
  */
 
-import { t, tPlural, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 import type { ApprovalRequest } from "./types.ts";
 
@@ -30,7 +30,7 @@ export function heldRequests(
 export function expiryWording(expiresInDays: number): string {
   return expiresInDays === 0
     ? t("membership.requests.expiresToday")
-    : tPlural("membership.requests.expiresInOne", "membership.requests.expiresIn", expiresInDays);
+    : t("membership.requests.expiresIn", { count: expiresInDays });
 }
 
 const ASKED: Readonly<Record<string, MessageKey>> = {

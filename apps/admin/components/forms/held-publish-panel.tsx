@@ -12,7 +12,7 @@ import {
   type HeldPublishView,
 } from "@/lib/forms/held-publish";
 import { environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { unexpected } from "@/lib/ops/unexpected";
 
 type Decide = (requestId: string, decision: "approve" | "reject") => Promise<HeldDecisionState>;

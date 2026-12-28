@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { proposedMarkers } from "@/lib/agent/held-markers";
 import { QUESTION_ATTRIBUTE } from "@/lib/forms/layout-collector";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 function frame(): HTMLElement {
   const root = document.createElement("div");

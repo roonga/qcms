@@ -11,7 +11,7 @@ import {
   erasureToken,
   isErasureConfirmed,
 } from "@/lib/ops/erasure";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** The type-to-confirm erasure of one session in one environment, which names that environment. */
 export function EraseDialog({

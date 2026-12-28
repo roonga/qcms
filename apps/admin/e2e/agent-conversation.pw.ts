@@ -17,7 +17,7 @@ import { TEST_ENVIRONMENT_STORAGE } from "./support/environment.js";
 import { fillStable, workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
 import { reopenSeedForm, SEED_FORM_ID } from "./support/seed-form.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 /**
  * One conversation at the app level: it follows the operator between screens, the panel

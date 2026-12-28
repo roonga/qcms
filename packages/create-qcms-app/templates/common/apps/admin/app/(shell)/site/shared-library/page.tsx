@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Alert } from "@/components/kit";
 import { SharedLibraryPanel } from "@/components/membership/shared-library-panel";
 import { DeniedRecovery } from "@/components/shell/denied-recovery";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { listWorkspaces } from "@/lib/server/membership";
 import { navigableCapabilities, shellAccess } from "@/lib/server/shell";

@@ -1,7 +1,7 @@
 import { render, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import type { DraftForm, DraftStep, PinnableQuestion } from "../../lib/forms/types.ts";
 

@@ -1,7 +1,7 @@
 import { ChallengeSlot } from "@/components/challenge-slot";
 import { HydrationMarker } from "@/components/hydration-marker";
 import { PortalShell } from "@/components/portal-shell";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { buttonClass } from "@/lib/ui";
 
 /**

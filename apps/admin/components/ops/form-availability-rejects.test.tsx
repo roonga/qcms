@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { FormAvailability } from "./form-availability.tsx";
 import { environmentLabel } from "../../lib/environment.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 
 function transportFailure(): Promise<never> {

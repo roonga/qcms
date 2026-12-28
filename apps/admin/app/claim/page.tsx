@@ -4,7 +4,7 @@ import { AuthScreen } from "@/components/auth-screen";
 import { Alert, Button, TextField } from "@/components/kit";
 import { claimScreenCopy } from "@/lib/claim-copy";
 import { claimHintFrom, type ClaimHint } from "@/lib/claim-link";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { MIN_PASSWORD_LENGTH } from "@/lib/server/config";
 

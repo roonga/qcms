@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { actionResultTurn, initialCard, startRun } from "@/lib/agent/plan-state";
 import { runPlan } from "@/lib/agent/runner";
 import { messageForFormCode } from "@/lib/forms/errors";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
 import type { MintedLink } from "@/lib/forms/types";
 

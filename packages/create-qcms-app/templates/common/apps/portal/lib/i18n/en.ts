@@ -61,6 +61,29 @@ export const messages = {
   // (ADR-32) and is never modified.
   "errorSummary.namedCustom": "{label}: {message}",
   "answer.invalid": "That answer is not valid.",
+  // A refused answer the author wrote no message for, worded from the engine's code. The
+  // bounds arrive as typed: {limit} a number or count, {day} a YYYY-MM-DD date.
+  "answer.invalidNumber": "Answer must be a finite number",
+  "answer.invalidDate": "Answer must be a real calendar date in YYYY-MM-DD form",
+  "answer.lengthBelowMin":
+    "Answer must be at least {limit, plural, one {{limit} character} other {{limit} characters}}",
+  "answer.lengthAboveMax":
+    "Answer must be at most {limit, plural, one {{limit} character} other {{limit} characters}}",
+  "answer.patternMismatch": "Answer does not match the required format",
+  "answer.valueBelowMin": "Answer must be at least {limit}",
+  "answer.valueAboveMax": "Answer must be at most {limit}",
+  "answer.dayBelowMin": "Answer must be no earlier than {day}",
+  "answer.dayAboveMax": "Answer must be no later than {day}",
+  "answer.notAnInteger": "Answer must be a whole number",
+  "answer.tooManyDecimalPlaces":
+    "Answer must have at most {limit, plural, one {{limit} decimal place} other {{limit} decimal places}}",
+  "answer.mustBeTrue": "You must agree to continue.",
+  "answer.tooFewSelected":
+    "Select at least {limit, plural, one {{limit} option} other {{limit} options}}",
+  "answer.tooManySelected":
+    "Select at most {limit, plural, one {{limit} option} other {{limit} options}}",
+  "answer.exclusiveCombined": "That option has to be selected on its own",
+  "answer.exclusiveCombinedNamed": '"{option}" has to be selected on its own',
   // One per operator (ADR-47), carrying the other side's label because a direction is
   // not something the respondent can see. Worded for numbers and dates alike: the
   // compiled check carries no type, so an author wanting the domain's words writes one.
@@ -120,16 +143,16 @@ export const messages = {
   // disappeared, so it is perceivable to someone who cannot see the layout shift.
   "announce.stepChange": "Step {current} of {total}: {title}",
   "announce.stepChangeNoTitle": "Step {current} of {total}",
-  "announce.branchAdded.one": "1 question was added below.",
-  "announce.branchAdded.other": "{count} questions were added below.",
-  "announce.branchRemoved.one": "1 question was removed.",
-  "announce.branchRemoved.other": "{count} questions were removed.",
+  "announce.branchAdded":
+    "{count, plural, one {{count} question was added below.} other {{count} questions were added below.}}",
+  "announce.branchRemoved":
+    "{count, plural, one {{count} question was removed.} other {{count} questions were removed.}}",
 
   "announce.ready": "You have answered everything. You can now submit.",
   // Appended to a within-step announcement when an answer changes how many steps there
   // are: the indicator shows the new count, and nothing else would say it.
-  "announce.totalChanged.one": "This form now has 1 step.",
-  "announce.totalChanged.other": "This form now has {total} steps.",
+  "announce.totalChanged":
+    "{total, plural, one {This form now has {total} step.} other {This form now has {total} steps.}}",
 
   // The step page's own title, which `title.page` then follows with the brand.
   "title.step": "{heading} - {progress}",
@@ -189,6 +212,13 @@ export const messages = {
   "appearance.mode.dark": "Dark",
   "appearance.mode.hc": "High contrast",
   "appearance.font.legend": "Font",
+  "appearance.font.system": "System default",
+  "appearance.font.group.system": "System",
+  "appearance.font.group.accessibility": "Accessibility",
+  "appearance.font.group.popular": "Popular",
+  "appearance.font.group.playful": "Playful & Kids",
+  "appearance.font.group.traditional": "Traditional & Corporate",
+  "appearance.font.group.monospace": "Monospace",
   "appearance.textSize.legend": "Text size",
   "appearance.textSize.100": "Default",
   "appearance.textSize.125": "Large",
@@ -200,13 +230,3 @@ export const messages = {
 } as const;
 
 export type MessageKey = keyof typeof messages;
-
-// A missing param is left as its literal placeholder, so it is visible in review.
-export function t(key: MessageKey, params?: Readonly<Record<string, string | number>>): string {
-  const template = messages[key];
-  if (params === undefined) return template;
-  return template.replace(/\{(\w+)\}/g, (match, name: string) => {
-    const value = params[name];
-    return value === undefined ? match : String(value);
-  });
-}

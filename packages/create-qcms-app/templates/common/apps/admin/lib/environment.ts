@@ -1,6 +1,6 @@
 /** The selection cookie is presentation, never authority. Resolve names against the API live set and let the API enforce access. */
 
-import { t } from "./i18n/en.ts";
+import { t } from "./i18n/index.ts";
 
 export const PROD_ENVIRONMENT = "prod";
 

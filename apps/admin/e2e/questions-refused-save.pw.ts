@@ -3,7 +3,7 @@ import { expect, test } from "../../portal/e2e/support/gates.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { enrollNewAdmin, warmSignIn } from "./support/flow.js";
 import { createDraft, field, openPanel, setNumericConstraint } from "./support/questions.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 const EMAIL = uniqueAdminEmail("refusedsave");
 const RUN = Date.now().toString(36);

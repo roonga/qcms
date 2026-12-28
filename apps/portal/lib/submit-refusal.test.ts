@@ -30,18 +30,27 @@ describe("readSubmitRefusal", () => {
     });
   });
 
-  it("reads an invalid answer with its constraint and the kernel's message", () => {
+  it("reads an invalid answer with its constraint, code and parameters, not the kernel's prose", () => {
     const refusal = readSubmitRefusal(
       detail([
         {
           code: "INVALID_ANSWER",
           questionId: "q_dob",
           stepId: "stp_about",
-          errors: [{ code: "VALUE_ABOVE_MAX", constraint: "max", message: "Too late" }],
+          errors: [
+            {
+              code: "VALUE_ABOVE_MAX",
+              constraint: "max",
+              message: "Too late",
+              params: { day: "2026-12-31" },
+            },
+          ],
         },
       ]),
     );
-    expect(refusal.invalid).toEqual([{ field: "q_dob", constraint: "max", message: "Too late" }]);
+    expect(refusal.invalid).toEqual([
+      { field: "q_dob", constraint: "max", code: "VALUE_ABOVE_MAX", params: { day: "2026-12-31" } },
+    ]);
   });
 
   it("qualifies a field inside a repeating group with its instance", () => {

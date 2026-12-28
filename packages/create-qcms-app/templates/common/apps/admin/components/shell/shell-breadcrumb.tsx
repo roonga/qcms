@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { breadcrumbTrail, type CrumbNames } from "@/lib/shell/breadcrumbs";
 
 /** The content column's first row on every screen, so the heading below it never moves. */

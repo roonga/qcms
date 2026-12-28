@@ -6,7 +6,7 @@ import { initialCard, settleStep, startRun, type AgentCardView } from "@/lib/age
 import { mintedLinksCsv } from "@/lib/forms/links";
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
 import type { MintedLink } from "@/lib/forms/types";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { ActionCard } from "./action-card";
 
@@ -108,7 +108,7 @@ describe("the addresses one link creation produced", () => {
   it("lists every one of them under a label that counts them", () => {
     renderReveal(minted(3));
     const block = revealBlock();
-    const title = tPlural("agent.card.reveal.links.one", "agent.card.reveal.links.other", 3);
+    const title = t("agent.card.reveal.links", { count: 3 });
     const list = screen.getByTestId("qcms-acard-reveal-list");
     expect(within(block).getByText(title).id).toBe(list.getAttribute("aria-labelledby"));
     const rows = within(list).getAllByRole("listitem");
@@ -193,7 +193,9 @@ describe("the addresses one link creation produced", () => {
       .mockImplementation(() => undefined);
 
     renderReveal(links);
-    await user.click(screen.getByRole("button", { name: t("agent.card.reveal.csv.other") }));
+    await user.click(
+      screen.getByRole("button", { name: t("agent.card.reveal.csv", { count: links.length }) }),
+    );
 
     expect(await blobs[0]?.text()).toBe(mintedLinksCsv(links));
     expect((click.mock.instances[0] as HTMLAnchorElement).download).toBe("frm_quote-links.csv");
@@ -201,8 +203,12 @@ describe("the addresses one link creation produced", () => {
 
   it("offers one link's download in the singular", () => {
     renderReveal(minted(1));
-    expect(screen.getByRole("button", { name: t("agent.card.reveal.csv.one") })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: t("agent.card.reveal.csv.other") })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: t("agent.card.reveal.csv", { count: 1 }) }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: t("agent.card.reveal.csv", { count: 2 }) }),
+    ).toBeNull();
   });
 
   it("warns that hiding them is final, and reports the dismissal once it is confirmed", async () => {
@@ -211,13 +217,13 @@ describe("the addresses one link creation produced", () => {
     renderReveal(minted(2), dismissed);
 
     expect(
-      within(revealBlock()).getByText(t("agent.card.reveal.dismissHint.other", { count: 2 })),
+      within(revealBlock()).getByText(t("agent.card.reveal.dismissHint", { count: 2 })),
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: t("agent.card.reveal.dismiss") }));
     expect(dismissed, "Hide alone must not clear a reveal").not.toHaveBeenCalled();
 
     const asked = screen.getByTestId("qcms-acard-reveal-ask");
-    expect(asked.textContent).toBe(t("agent.card.reveal.dismissAsk.other", { count: 2 }));
+    expect(asked.textContent).toBe(t("agent.card.reveal.dismissAsk", { count: 2 }));
     const keep = screen.getByRole("button", { name: t("agent.card.reveal.dismissKeep") });
     expect(document.activeElement, "the answer that keeps the reveal takes focus").toBe(keep);
 
@@ -257,14 +263,12 @@ describe("a single revealed secret", () => {
     expect(within(block).getByText(t("agent.card.revealOnce"))).toBeTruthy();
     expect(within(block).getByText("whsec_abc123")).toBeTruthy();
     expect(screen.queryByTestId("qcms-acard-reveal-list")).toBeNull();
-    expect(screen.queryByRole("button", { name: t("agent.card.reveal.csv.other") })).toBeNull();
-    expect(
-      within(block).getByText(t("agent.card.reveal.dismissHint.one", { count: 1 })),
-    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /CSV/iu })).toBeNull();
+    expect(within(block).getByText(t("agent.card.reveal.dismissHint", { count: 1 }))).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: t("agent.card.reveal.dismiss") }));
     expect(screen.getByTestId("qcms-acard-reveal-ask").textContent).toBe(
-      t("agent.card.reveal.dismissAsk.one", { count: 1 }),
+      t("agent.card.reveal.dismissAsk", { count: 1 }),
     );
     await user.click(screen.getByRole("button", { name: t("agent.card.reveal.dismissFinal") }));
     expect(dismissed).toHaveBeenCalledWith(0);

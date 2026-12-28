@@ -17,7 +17,7 @@ import {
   type StepGridRow,
 } from "@/lib/forms/pin-grid";
 import type { DraftForm } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 type FocusWant = { readonly kind: "add" } | { readonly kind: "pin"; readonly questionId: string };
 

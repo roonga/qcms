@@ -104,7 +104,7 @@ describe("a raw environment in a message", () => {
     for (const source of [
       "t(chip.key, chip.params);",
       "t(step.card.titleKey, buildParams());",
-      "tPlural(plural[0], plural[1], count, somewhere.params);",
+      "t(plural.key, somewhere.params);",
     ]) {
       expect(whys(source), source).toEqual([
         "no object literal could be followed from these parameters, so nothing here can be read",
@@ -121,10 +121,13 @@ describe("a raw environment in a message", () => {
     expect(findings.map((finding) => finding.key)).toEqual(["(key resolved at runtime)"]);
   });
 
-  it("judges tPlural's parameter object, which is its fourth argument", () => {
+  it("judges only t: a call of any other name is not a message argument", () => {
     expect(
       whys('tPlural("forms.lifecycle.reopen", "forms.history.releasedIn", 2, { environment });'),
-    ).toEqual(["a shorthand property passes the raw value"]);
+    ).toEqual([]);
+    expect(whys('t("forms.lifecycle.reopen", { environment });')).toEqual([
+      "a shorthand property passes the raw value",
+    ]);
   });
 
   it("reports the file and line the reader's sentence is built on", () => {
@@ -230,7 +233,7 @@ describe("the admin's own dynamic-key card titles", () => {
     expect(findings.map((finding) => finding.why)).toContain(
       `the value never passes through ${LABEL_HELPER}()`,
     );
-    // Both the `t` and the `tPlural` site resolve to it, so the gate names the real call.
+    // Every site that resolves to it is named by its real call.
     expect(findings.map((finding) => finding.call)).toContain("t(key as MessageKey, params)");
   });
 });

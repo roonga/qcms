@@ -7,7 +7,7 @@ import { HelpTip } from "@/components/help-tip";
 import { Alert } from "@/components/kit";
 import { AccountFilterFields } from "@/components/site/site-filters";
 import { AccountStatusTag, loadSiteScreen } from "@/components/site/site-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formatList } from "@/lib/i18n/format";
 import { pageMetadata } from "@/lib/page-title";
 import { listAccounts } from "@/lib/server/accounts";

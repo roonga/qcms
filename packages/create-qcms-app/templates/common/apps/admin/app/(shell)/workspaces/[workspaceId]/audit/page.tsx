@@ -11,7 +11,7 @@ import {
   WorkspaceScreenFrame,
 } from "@/components/membership/workspace-screen";
 import { WorkspaceRequestsPanel } from "@/components/membership/workspace-requests-panel";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { heldRequests } from "@/lib/membership/approval-wording";
 import { readAuditFilters } from "@/lib/membership/audit-filters";
 import { itemNamesById } from "@/lib/membership/audit-sentence";

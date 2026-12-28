@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Alert } from "@/components/kit";
 import { VersionView } from "@/components/forms/version-view";
 import type { FormVersionSnapshot } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { PreviewTheme } from "@/lib/preview-theme";
 import type { ReadState } from "@/lib/read-state";
 

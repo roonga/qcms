@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { CompletionView } from "@/components/completion-view";
 import { MessageScreen } from "@/components/message-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { readReceiptCookie } from "@/lib/server/route-helpers";
 
 export const metadata: Metadata = { title: t("completion.title") };

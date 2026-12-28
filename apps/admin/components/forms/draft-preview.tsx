@@ -24,7 +24,7 @@ import type { DraftPreviewState } from "@/lib/forms/builder-state";
 import { IDLE_DRAFT_PREVIEW, PREVIEW_INSTANCE_CAP } from "@/lib/forms/builder-state";
 import { countBounds, draftGroups, questionGroupIds, stepPins } from "@/lib/forms/draft";
 import type { DraftForm, DraftGroup } from "@/lib/forms/types";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import { unexpected } from "@/lib/ops/unexpected";
 import type { PreviewTheme } from "@/lib/preview-theme";
@@ -230,11 +230,7 @@ export function DraftPreview({
       <div aria-live="polite" className="flex flex-col gap-2" data-testid="qcms-preview-status">
         {state.status === "rejected" && draft !== null && (
           <p className="qcms-visually-hidden">
-            {tPlural(
-              "forms.preview.unavailableAnnounce.one",
-              "forms.preview.unavailableAnnounce.other",
-              (state.issues ?? []).length,
-            )}
+            {t("forms.preview.unavailableAnnounce", { count: (state.issues ?? []).length })}
           </p>
         )}
         {state.status === "loading" && (

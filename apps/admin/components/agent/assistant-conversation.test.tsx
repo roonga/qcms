@@ -8,7 +8,7 @@ import type { AgentTurnRecord, ConversationHandle } from "@/lib/agent/conversati
 import type { DraftForm } from "@/lib/forms/types";
 import type { ConversationScreen, ResolvedScreen } from "@/lib/agent/screens";
 import { wasRetried } from "@/lib/forms/assist-turn";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 import { AssistantConversation, collapsedSteps, viewerDay } from "./assistant-conversation";
 

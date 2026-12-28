@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { LinkState } from "../../lib/forms/types.ts";
 import { stripTags } from "../test-support/markup.ts";
 
-const { t } = await import("../../lib/i18n/en.ts");
+const { t } = await import("../../lib/i18n/index.ts");
 const { linkStateKey } = await import("../../lib/forms/links.ts");
 const { LinkStateTag } = await import("./link-state-tag.tsx");
 

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { EndpointProposals } from "./endpoint-proposals.tsx";
 import type { EndpointProposal } from "../../lib/ops/types.ts";
 import { environmentLabel } from "../../lib/environment.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 
 const WAITING: EndpointProposal = {

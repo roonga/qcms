@@ -63,20 +63,20 @@ describe("stepProblems", () => {
     expect(problems({ missingRequired: ["q_hidden"] })).toBe(NO_PROBLEMS);
   });
 
-  it("reports a refused answer once, preferring the author's message, then the kernel's", () => {
+  it("reports a refused answer once, preferring the author's message, then the catalog's", () => {
     const found = problems({
       missingRequired: ["q_nick"],
       refused: {
-        q_nick: { constraint: "maxLength", message: "At most 3 characters." },
-        q_name: { constraint: "minLength", message: "At least 2 characters." },
+        q_nick: { constraint: "maxLength", code: "LENGTH_ABOVE_MAX", params: { limit: 3 } },
+        q_name: { constraint: "minLength", code: "LENGTH_BELOW_MIN", params: { limit: 2 } },
       },
     });
     expect(found.errors).toEqual({
       q_nick: "Keep it short",
-      q_name: "At least 2 characters.",
+      q_name: "Answer must be at least 2 characters",
     });
     expect(found.entries.map((entry) => entry.message)).toEqual([
-      "Full name: At least 2 characters.",
+      "Full name: Answer must be at least 2 characters",
       "Nickname: Keep it short",
     ]);
   });

@@ -5,7 +5,7 @@ import type { AgentTurnRecord, ConversationHandle } from "@/lib/agent/conversati
 import type { ResolvedScreen } from "@/lib/agent/screens";
 import { serializeConversation } from "@/lib/agent/conversation-state";
 import type { MintedLink } from "@/lib/forms/types";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 type ActionDouble = (...args: readonly unknown[]) => Promise<unknown>;
 
@@ -181,9 +181,7 @@ describe("the addresses a confirmed link creation put on the card", () => {
     await mintThroughTheCard(fetchStub());
 
     expect(addressesShown()).toEqual(LINKS.map((link) => link.url));
-    expect(
-      screen.getByText(tPlural("agent.card.reveal.links.one", "agent.card.reveal.links.other", 2)),
-    ).toBeTruthy();
+    expect(screen.getByText(t("agent.card.reveal.links", { count: 2 }))).toBeTruthy();
   });
 
   it("stay on their own card when the assistant proposes the next one", async () => {
@@ -228,7 +226,7 @@ describe("the addresses a confirmed link creation put on the card", () => {
     expect(document.querySelectorAll(".qcms-acard[data-held]")).toHaveLength(0);
     expect(document.querySelectorAll(".qcms-acard[data-kept]")).toHaveLength(1);
     expect(document.querySelector(".qcms-acard[data-kept] .qcms-acard__result")?.textContent).toBe(
-      t("agent.card.result.done.one", { count: 1 }),
+      t("agent.card.result.done", { count: 1 }),
     );
   });
 

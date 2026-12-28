@@ -5,7 +5,7 @@ import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { FormAvailability } from "@/components/ops/form-availability";
 import { environmentLabel, shownEnvironment } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { operationsTitleSubject } from "@/lib/server/form-title";
 import { resolvedEnvironment } from "@/lib/server/environments";

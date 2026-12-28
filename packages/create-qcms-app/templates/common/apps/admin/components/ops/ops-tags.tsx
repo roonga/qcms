@@ -1,6 +1,6 @@
 import { isErasureReason } from "@/lib/ops/erasure";
 import type { DeliveryStatus } from "@/lib/ops/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function DeliveryStatusTag({ status }: { readonly status: DeliveryStatus }) {
   return (

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import type { AgentProposalRef } from "@/lib/server/agent-proposal";
 import type { ApiResult } from "@/lib/server/api-result";
 import { membershipRefusal } from "@/lib/membership/refusals";

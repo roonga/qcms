@@ -7,7 +7,7 @@ import { fillStable, workerAdmin } from "./support/flow.js";
 import { createForm, field as formField, openFormDetails } from "./support/forms.js";
 import { waitForHydration } from "./support/hydration.js";
 import { createDraft, draftLabel, field } from "./support/questions.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 const EMAIL = uniqueAdminEmail("unsaved");
 const RUN = Date.now().toString(36);

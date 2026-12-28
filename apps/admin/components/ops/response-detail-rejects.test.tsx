@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { ResponseActions } from "./response-actions.tsx";
 import { ResponseDetail } from "./response-detail.tsx";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import type { ResponseDetail as ResponseDetailData } from "../../lib/ops/types.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 

@@ -7,7 +7,7 @@ import { FormModeSwitch } from "@/components/forms/form-mode-switch";
 import { Button } from "@/components/kit";
 import { MoreActions } from "@/components/more-actions";
 import type { FormPublishingWorkflow } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** Form details' heading-row actions: the way to the agent builder, Publish, and Move form under More actions. */
 export function FormActions({

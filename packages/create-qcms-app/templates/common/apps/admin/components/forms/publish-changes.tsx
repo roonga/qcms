@@ -1,6 +1,6 @@
 import { changesSincePublish, type PublishChange } from "@/lib/forms/assist-diff";
 import type { DraftForm } from "@/lib/forms/types";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import type { AgentChange, AgentChanges } from "@/lib/server/forms";
 
 type PublishStep = Pick<AgentChange, "kind" | "revision" | "touched">;

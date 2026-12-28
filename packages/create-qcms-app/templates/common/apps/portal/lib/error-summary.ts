@@ -16,7 +16,7 @@ import {
   stepSummaryEntries as sharedStepSummaryEntries,
 } from "@roonga/qcms-ui/step-errors";
 
-import { t } from "./i18n/en";
+import { t } from "./i18n";
 
 export type { ErrorSummaryEntry };
 export { missingOnStep, orderedEntries, refusalsOnStep };

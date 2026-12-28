@@ -10,7 +10,7 @@ import {
 } from "react";
 
 import { PANEL_DEFAULT_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH_STEP } from "@/lib/agent/panel";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** Which side of the panel the edge sits on, so a pointer moving away from the content widens it. */
 export type EdgeSide = "start" | "end";

@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { messages } from "@/lib/i18n/en";
+import { messages } from "@/lib/i18n";
 
 import ClaimPage, { generateMetadata } from "./page";
 

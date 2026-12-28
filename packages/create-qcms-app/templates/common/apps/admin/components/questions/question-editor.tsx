@@ -6,7 +6,7 @@ import { FieldHelp, HelpTip } from "@/components/help-tip";
 import { UnsavedGuard } from "@/components/unsaved-guard";
 import { Alert, Checkbox, Select, TextArea, TextField } from "@/components/kit";
 import { useAppLocale } from "@/components/locale-context";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   blankDefinition,
   forWire,

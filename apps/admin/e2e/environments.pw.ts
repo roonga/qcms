@@ -6,7 +6,7 @@ import { MODE_COOKIE } from "../lib/appearance.js";
 import { createTestAdmin, uniqueAdminEmail } from "./support/admin-account.js";
 import { chooseEnvironment, environmentChip, OPERATIONS_PATH } from "./support/environment.js";
 import { environmentLabel } from "../lib/environment.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 import { workerAdmin } from "./support/flow.js";
 import {
   addStep,

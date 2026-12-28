@@ -14,7 +14,7 @@ import {
   waitForSaved,
 } from "./support/forms.js";
 import { publishDraftThroughWizard } from "./support/publish.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 test.use({ storageState: TEST_ENVIRONMENT_STORAGE });
 

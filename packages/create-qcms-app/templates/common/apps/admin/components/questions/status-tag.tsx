@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { QuestionStatus } from "@/lib/questions/types";
 
 export function StatusTag({ status }: { readonly status: QuestionStatus }) {

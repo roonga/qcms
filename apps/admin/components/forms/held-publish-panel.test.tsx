@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { HeldPublishPanel } from "./held-publish-panel.tsx";
 import type { HeldDecisionState, HeldPublishView } from "../../lib/forms/held-publish.ts";
 import { environmentLabel } from "../../lib/environment.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));

@@ -272,9 +272,11 @@ export interface CompiledStep {
   readonly root: unknown;
 }
 
+/** The engine's first refusal of a previewed answer: its code and parameters, never its prose. */
 export interface PreviewRefusal {
   readonly constraint: string;
-  readonly message: string;
+  readonly code: string;
+  readonly params?: Readonly<Record<string, string | number>>;
 }
 
 export interface PreviewFlow {

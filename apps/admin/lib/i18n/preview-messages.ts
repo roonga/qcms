@@ -1,6 +1,6 @@
 import type { RendererMessages } from "@roonga/qcms-ui";
 
-import { t } from "./en";
+import { t } from "./index";
 
 /** The renderer's control chrome in every preview, from this app's catalog. */
 export const PREVIEW_RENDERER_MESSAGES: RendererMessages = {

@@ -28,7 +28,7 @@ import {
 import type { ResponseListItem, ResponsePage } from "@/lib/ops/types";
 import { OperatorDateTime, useOperatorZone } from "@/components/operator-time";
 import { environmentLabel } from "@/lib/environment";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ReadState } from "@/lib/read-state";
 import { useHandOff } from "@/lib/agent/waiting";
 
@@ -175,7 +175,7 @@ export function ResponseBrowser({
         </h2>
         {data !== undefined && (
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-responses-total">
-            {tPlural("ops.responses.total.one", "ops.responses.total.other", data.total)}
+            {t("ops.responses.total", { count: data.total })}
           </p>
         )}
       </div>
@@ -254,7 +254,7 @@ export function ResponseBrowser({
         <div ref={erasedRef} tabIndex={-1} className="outline-none">
           <Alert variant="success">
             <span data-testid="qcms-bulk-erase-done">
-              {tPlural("ops.bulkErase.done.one", "ops.bulkErase.done.other", erased.count)}
+              {t("ops.bulkErase.done", { count: erased.count })}
             </span>
           </Alert>
         </div>
@@ -264,11 +264,7 @@ export function ResponseBrowser({
           {bulkErase !== undefined && selected.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2" data-testid="qcms-bulk-erase-bar">
               <span className="text-sm" role="status">
-                {tPlural(
-                  "ops.bulkErase.selected.one",
-                  "ops.bulkErase.selected.other",
-                  selected.length,
-                )}
+                {t("ops.bulkErase.selected", { count: selected.length })}
               </span>
               <Button
                 variant="danger"

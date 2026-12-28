@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { readResult } from "../server/api-result.ts";
-import { messages } from "../i18n/en.ts";
+import { messages } from "../i18n/index.ts";
 
 function refusal(details: unknown): Response {
   return new Response(

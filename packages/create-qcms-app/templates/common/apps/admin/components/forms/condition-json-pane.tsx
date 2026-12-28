@@ -9,7 +9,7 @@ import { optionIdsOfVersion, typeOfPinnedVersion } from "@/lib/forms/condition";
 import { draftDocumentOrder } from "@/lib/forms/draft";
 import { CONDITION_OPS, type DraftCondition, type DraftForm } from "@/lib/forms/types";
 import type { PinnableQuestion } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { textOf } from "@/lib/questions/definition";
 import type { ReadState } from "@/lib/read-state";
 

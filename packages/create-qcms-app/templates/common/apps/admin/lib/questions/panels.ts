@@ -1,4 +1,4 @@
-import { t, tPlural } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { DEFAULT_LOCALE, formatDay } from "../i18n/format.ts";
 
 import { relativeBoundDigest, relativeBoundOf } from "./date-bounds.ts";
@@ -66,11 +66,7 @@ export function questionPanels(
       panel(
         "options",
         t("questions.options.legend"),
-        tPlural(
-          "questions.panel.optionsDigestOne",
-          "questions.panel.optionsDigest",
-          options.length,
-        ),
+        t("questions.panel.optionsDigest", { count: options.length }),
         options.map((_option, index) => `options.${String(index)}.label`),
       ),
     );
@@ -94,11 +90,7 @@ export function questionPanels(
       panel(
         "messages",
         t("questions.editor.messages"),
-        tPlural(
-          "questions.panel.messagesDigestOne",
-          "questions.panel.messagesDigest",
-          messageKeys.length,
-        ),
+        t("questions.panel.messagesDigest", { count: messageKeys.length }),
         messageKeys.map((key) => `messages.${key}`),
       ),
     );
@@ -211,11 +203,7 @@ function constraintPart(
   if (field === "pattern") return t("questions.panel.constraintPattern");
   if (field === "integer") return t("questions.panel.constraintInteger");
   if (field === "decimalPlaces") {
-    return tPlural(
-      "questions.panel.constraintDecimalPlacesOne",
-      "questions.panel.constraintDecimalPlaces",
-      Number(value),
-    );
+    return t("questions.panel.constraintDecimalPlaces", { count: Number(value) });
   }
   // Format date bounds in UTC: canonical calendar dates parse at UTC midnight and would shift a day west of UTC.
   const isLower = field === "min" || field === "minLength" || field === "minSelected";

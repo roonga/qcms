@@ -19,7 +19,7 @@ import {
 import { countBounds, draftDocumentOrder, draftGroups, questionGroupIds } from "@/lib/forms/draft";
 import { ruleScope } from "@/lib/forms/rule-targets";
 import type { DraftForm, DraftGroup, DraftRule, PinnableQuestion } from "@/lib/forms/types";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ReadState } from "@/lib/read-state";
 
 import { answerKindForType, OperandControl, type OperandValue } from "./operand-control";
@@ -345,11 +345,7 @@ function benchDigest(ruleId: string | undefined, references: number): string {
   if (ruleId === undefined) return t("forms.bench.digest.noRules");
   return t("forms.bench.digest", {
     rule: ruleId,
-    questions: tPlural(
-      "forms.bench.digest.questionOne",
-      "forms.bench.digest.questionOther",
-      references,
-    ),
+    questions: t("forms.bench.digest.question", { count: references }),
   });
 }
 

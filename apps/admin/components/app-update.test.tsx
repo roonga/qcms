@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppUpdate } from "./app-update.tsx";
-import { t } from "../lib/i18n/en.ts";
+import { t } from "../lib/i18n/index.ts";
 import { SERVICE_WORKER_PATH, SKIP_WAITING } from "../lib/pwa/service-worker.ts";
 
 type Listener = () => void;

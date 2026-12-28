@@ -1,7 +1,7 @@
 "use client";
 
 import { useOperatorDayFormat } from "@/components/operator-time";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function PublishedOnDay({ iso }: { readonly iso: string }) {
   const formatDay = useOperatorDayFormat();

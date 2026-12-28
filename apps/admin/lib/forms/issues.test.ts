@@ -9,7 +9,7 @@ import {
   stepOwningAnchor,
 } from "./issues.ts";
 import type { DraftForm, FormIssue } from "./types.ts";
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 const DRAFT: DraftForm = {
   formId: "frm_life",

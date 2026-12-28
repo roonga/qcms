@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { Button, Dialog, TextField } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** Add step, in the step navigator: it acts on the draft the screen holds. */
 export function AddStepAction({ onAdd }: { readonly onAdd: (title: string) => void }) {

@@ -1,6 +1,6 @@
 import { QuestionPanelJumpList } from "@/components/questions/question-panel-rows";
 import { RailFrame } from "@/components/rail-frame";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { blankDefinition } from "@/lib/questions/definition";
 import { questionPanels } from "@/lib/questions/panels";
 import { appLocale } from "@/lib/server/config";

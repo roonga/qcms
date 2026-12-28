@@ -3,7 +3,7 @@
 import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
 
 import { Select } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   DEFAULT_PREVIEW_MODE,
   PREVIEW_MODES,

@@ -6,7 +6,7 @@ import { SecureLinks } from "./secure-links.tsx";
 import { IDLE_MINT, IDLE_REVOKE } from "../../lib/forms/builder-state.ts";
 import type { SecureLink } from "../../lib/forms/types.ts";
 import { environmentLabel } from "../../lib/environment.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import { unexpected } from "../../lib/ops/unexpected.ts";
 
 const LINKS: readonly SecureLink[] = [

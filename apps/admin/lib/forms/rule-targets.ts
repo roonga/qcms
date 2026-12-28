@@ -1,4 +1,4 @@
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { textOf } from "../questions/definition.ts";
 
 import { eligibleTargets, findGroup, instanceNoun, questionGroupIds, stepPins } from "./draft.ts";

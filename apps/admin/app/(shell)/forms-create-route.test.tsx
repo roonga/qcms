@@ -71,9 +71,8 @@ vi.mock("@/lib/server/questions", () => ({
   listQuestions: () => Promise.resolve(asPage("questions", questionsResult)),
 }));
 
-vi.mock("@/lib/i18n/en", () => ({
+vi.mock("@/lib/i18n", () => ({
   t: (key: string) => key,
-  tPlural: (one: string) => one,
 }));
 
 vi.mock("@/components/kit", () => ({

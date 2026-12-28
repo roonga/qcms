@@ -13,7 +13,7 @@ import {
   editByHandHref,
   rememberedBuilderReturn,
 } from "@/lib/forms/build-return";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { shellModeCookie, shellWorkspaceCookie, workspaceFromCookies } from "@/lib/shell/context";
 import { setRouteWorkspace } from "@/lib/shell/route-workspace";
 import {

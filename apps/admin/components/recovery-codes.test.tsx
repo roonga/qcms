@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { stripTags } from "./test-support/markup.ts";
 
-const { t } = await import("../lib/i18n/en.ts");
+const { t } = await import("../lib/i18n/index.ts");
 const { RecoveryCodes } = await import("./recovery-codes.tsx");
 
 const CODES = Array.from(

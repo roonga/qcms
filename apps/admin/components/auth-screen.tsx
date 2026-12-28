@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Alert, Card } from "@/components/kit";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function AuthScreen({
   title,

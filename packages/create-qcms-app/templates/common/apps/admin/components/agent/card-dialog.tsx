@@ -11,7 +11,7 @@ import {
   type AgentCardView,
 } from "@/lib/agent/plan-state";
 import type { AgentProposal } from "@/lib/forms/assist-stream";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { CardFooter, IrreversibleBand, ReasonBlock, reportedResults, StepItem } from "./card-parts";
 
@@ -67,8 +67,9 @@ export function AgentCardDialog(props: AgentCardDialogProps): React.ReactElement
   const title =
     wizard || first === undefined
       ? (proposal.title ??
-        tPlural("agent.card.planTitle.one", "agent.card.planTitle.other", steps.length, {
+        t("agent.card.planTitle", {
           subject: planTitleSubject(steps, reported, names),
+          count: steps.length,
         }))
       : stepTitle(first, reported, steps, names);
   const onReview = page >= reviewPage;
@@ -213,7 +214,7 @@ export function AgentCardDialog(props: AgentCardDialogProps): React.ReactElement
             </Button>
             {card.state === "proposed" ? (
               <span className="qcms-acard__expiry">
-                {tPlural("agent.card.expiresIn.one", "agent.card.expiresIn.other", props.minutes)}
+                {t("agent.card.expiresIn", { count: props.minutes })}
               </span>
             ) : null}
           </footer>

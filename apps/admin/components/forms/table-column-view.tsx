@@ -7,7 +7,7 @@ import { HelpTip } from "@/components/help-tip";
 import { Alert, Button } from "@/components/kit";
 import { columnTypeNote, tableColumnRows } from "@/lib/forms/table-columns";
 import type { DraftPin, PinnableQuestion } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function TableColumnView({
   members,

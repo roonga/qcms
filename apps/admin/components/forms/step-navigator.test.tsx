@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BuilderRailSnapshot } from "@/lib/forms/builder-bridge";
 import type { DraftForm } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { StepNavigator } from "./step-navigator.tsx";
 

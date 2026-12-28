@@ -28,7 +28,7 @@ import type {
   Tombstone,
 } from "@/lib/ops/types";
 import { OperatorDateTime } from "@/components/operator-time";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 
 const NO_FORMATS: ReadonlyMap<string, AnswerFormat> = new Map();

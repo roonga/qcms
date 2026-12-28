@@ -42,7 +42,7 @@ import { BUILDER_ACTIONS_SLOT_ID, builderPublishHref } from "@/lib/forms/build-r
 import type { StartDraftState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
 import { useIsHydrated } from "@/lib/hydrated";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { setBuilderSubjectName } from "@/lib/shell/builder-subject";
 import { NEW_FORM_BUILD_PATH, builderPath } from "@/lib/shell/modes";
 

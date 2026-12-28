@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ChoiceOptionView } from "@/lib/questions/types";
 
 import { OptionGridEditor } from "./option-grid-editor";

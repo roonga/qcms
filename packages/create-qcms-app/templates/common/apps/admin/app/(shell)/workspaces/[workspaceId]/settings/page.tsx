@@ -7,7 +7,7 @@ import {
 } from "@/components/membership/workspace-screen";
 import { WorkspaceAppearancePanel } from "@/components/membership/workspace-appearance-panel";
 import { WorkspaceSettingsPanel } from "@/components/membership/workspace-settings-panel";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { holdsEditForms, isWorkspaceAdministrator } from "@/lib/membership/my-access";
 import { heldRequests, newestOfKind } from "@/lib/membership/approval-wording";
 import { emailsById } from "@/lib/membership/audit-wording";

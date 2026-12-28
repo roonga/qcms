@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n/en.ts";
+import type { MessageKey } from "../i18n/index.ts";
 import type { DraftGroup, DraftStep } from "./types.ts";
 import { isDraftGroup } from "./types.ts";
 

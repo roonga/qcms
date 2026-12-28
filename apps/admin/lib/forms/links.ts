@@ -1,6 +1,6 @@
 import { csvFieldAlwaysQuoted } from "@roonga/qcms-csv";
 
-import type { MessageKey } from "../i18n/en.ts";
+import type { MessageKey } from "../i18n/index.ts";
 
 import type { FormAvailability, LinkState, MintedLink } from "./types.ts";
 

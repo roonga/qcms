@@ -7,7 +7,7 @@ import { PublicFormLink } from "@/components/forms/public-form-link";
 import { SecureLinks } from "@/components/forms/secure-links";
 import { mintAvailability } from "@/lib/forms/links";
 import { publicFormLink } from "@/lib/forms/public-link";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { formSectionName, pageMetadata } from "@/lib/page-title";
 import { operationsTitleSubject } from "@/lib/server/form-title";
 import { readState } from "@/lib/read-state";

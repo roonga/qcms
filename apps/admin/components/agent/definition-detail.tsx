@@ -1,7 +1,7 @@
 "use client";
 
 import { localeName } from "@/lib/agent/card-copy";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { relativeBoundOf, relativeBoundPhrase } from "@/lib/questions/date-bounds";
 import { QUESTION_TYPES, type QuestionType } from "@/lib/questions/types";
 

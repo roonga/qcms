@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { QUESTION_FORM_ID } from "@/lib/questions/editor-bridge";
 import { IDLE_MUTATION, type MutationState } from "@/lib/questions/editor-state";
 import type { DefinitionIssue, QuestionDefinitionView } from "@/lib/questions/types";

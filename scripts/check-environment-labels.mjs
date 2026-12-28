@@ -2,7 +2,7 @@
 // @ts-check
 /**
  * An environment reaches a reader through `environmentLabel()` or it reaches them raw: `prod` shows as Production, every other name as configured.
- * Only `t()` and `tPlural()` arguments are judged, which leaves a request payload, a row mapping and a `data-environment` attribute out of scope by
+ * Only `t()` arguments are judged, which leaves a request payload, a row mapping and a `data-environment` attribute out of scope by
  * construction rather than by a list: none of them is a message argument, and each carries the wire name on purpose.
  */
 
@@ -42,7 +42,7 @@ export const NAMED_PLACEHOLDERS = {
 };
 
 /** The argument index holding the parameter object, per message function. */
-const PARAMETER_INDEX = { t: 1, tPlural: 3 };
+const PARAMETER_INDEX = { t: 1 };
 
 /** Hops followed from a parameter argument to the object literals behind it. */
 const RESOLVE_DEPTH = 6;
@@ -325,11 +325,11 @@ export function findingsIn(file, text, messages) {
   /** @param {ts.CallExpression} call */
   const check = (call) => {
     const callee = /** @type {ts.Identifier} */ (call.expression).text;
-    const index = PARAMETER_INDEX[/** @type {"t" | "tPlural"} */ (callee)];
+    const index = PARAMETER_INDEX[/** @type {"t"} */ (callee)];
     if (index === undefined) return;
     callShape = collapsed(call, source);
 
-    const keyArguments = call.arguments.slice(0, callee === "t" ? 1 : 2);
+    const keyArguments = call.arguments.slice(0, 1);
     const literals = keyArguments
       .filter((argument) => ts.isStringLiteral(argument))
       .map((argument) => argument.text);

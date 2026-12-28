@@ -1,4 +1,4 @@
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import { describeChange, type AccessDelta } from "./access-patterns.ts";
 
 const ERASER = "responses.eraser";
@@ -36,11 +36,7 @@ export function groupPreviewLines(input: {
   }
   if (people === 0) lines.push(t("membership.groups.previewNobody"));
   else if (gains.length > 0) {
-    lines.push(
-      people === 1
-        ? t("membership.groups.previewPeopleOne")
-        : t("membership.groups.previewPeople", { count: String(people) }),
-    );
+    lines.push(t("membership.groups.previewPeople", { count: people }));
   }
   return lines;
 }

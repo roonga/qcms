@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Menu, MenuItemText } from "@/components/kit";
 import type { MenuClassNames } from "@/components/kit";
 import { MENU_SURFACE } from "@/components/menu-slots";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { shellWorkspaceCookie } from "@/lib/shell/context";
 import {
   routeWorkspaceSnapshot,

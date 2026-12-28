@@ -1,6 +1,6 @@
 import { Select, TextField } from "@/components/kit";
 import { ListFilters } from "@/components/list-filters";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { ACCESS_SEARCH_MAX_LENGTH } from "@/lib/membership/access-patterns";
 import { MEMBER_STATUSES, type MemberFilters } from "@/lib/membership/people";
 

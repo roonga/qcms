@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode, type SubmitEvent } from "react";
 import { HelpTip } from "@/components/help-tip";
 import { Alert, Button, Checkbox, TextField } from "@/components/kit";
 import { useAppLocale } from "@/components/locale-context";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import {
   needsEnvironments,
   roleDescription,

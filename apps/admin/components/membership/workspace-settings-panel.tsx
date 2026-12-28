@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { Alert, Button, Checkbox, TextField } from "@/components/kit";
 import { MoreActions } from "@/components/more-actions";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   askedSentence,
   expiryWording,

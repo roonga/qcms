@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppearanceProvider, type AppearanceState } from "@/components/appearance-context";
 import { CompletionView } from "@/components/completion-view";
 import { LocaleProvider } from "@/components/locale-context";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { DEFAULT_LOCALE, formatDateTime } from "@/lib/i18n/format";
 
 vi.mock("next/navigation", () => ({

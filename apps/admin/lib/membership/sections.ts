@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n/en.ts";
+import type { MessageKey } from "../i18n/index.ts";
 
 export const WORKSPACES_ROOT = "/workspaces";
 

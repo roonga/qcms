@@ -14,6 +14,7 @@ import {
 import type { Appearance } from "@roonga/qcms-core";
 
 import { FieldHelp } from "@/components/help-tip";
+import { useAppLocale } from "@/components/locale-context";
 import { base64Of, uploadableLogo } from "@/lib/forms/logo-svg";
 import { Alert, Dialog } from "@/components/kit";
 import {
@@ -32,7 +33,7 @@ import type {
 import type { ImagePalette } from "@/lib/forms/image-palette";
 import { LOGO_ACCEPT, LOGO_MAX_LABEL, LOGO_MAX_SIDE, logoSizeRefusal } from "@/lib/forms/logo";
 import { useUntilHydrated } from "@/lib/hydrated";
-import { t, tPlural, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 import { AppearanceImage } from "./appearance-image";
 
@@ -144,13 +145,7 @@ function Corrections({
     <div className="qcms-aderive__corrections" data-testid="qcms-appearance-derive-corrections">
       {moved.length > 0 && (
         <details>
-          <summary>
-            {tPlural(
-              "appearance.derive.corrections.one",
-              "appearance.derive.corrections.other",
-              moved.length,
-            )}
-          </summary>
+          <summary>{t("appearance.derive.corrections", { count: moved.length })}</summary>
           <ul>
             {moved.map((correction) => (
               <li key={`${correction.palette}:${correction.token}:${correction.to}`}>
@@ -565,6 +560,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
   const { locked, enabled, describedBy, faces, handedOff, handedOffName } = props;
   const { onDerive, onPalette, onApply, onRefine, onTaken, onNameTaken } = props;
   const names = useId();
+  const locale = useAppLocale();
   const untilHydrated = useUntilHydrated();
   const [typed, setTyped] = useState("");
   const [state, setState] = useState<DeriveThemeState | undefined>(undefined);
@@ -1026,7 +1022,7 @@ export function AppearanceDerive(props: AppearanceDeriveProps): ReactNode {
                     <FieldHelp
                       help={t("appearance.import.logo.help", {
                         limit: LOGO_MAX_LABEL,
-                        side: LOGO_MAX_SIDE.toLocaleString("en-AU"),
+                        side: LOGO_MAX_SIDE.toLocaleString(locale),
                       })}
                       label={t("appearance.derive.logo")}
                       helpId={`${names}-logo-help`}

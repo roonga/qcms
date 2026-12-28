@@ -7,7 +7,7 @@ import {
   type ThemeOption,
   type ThemePalettes,
 } from "../forms/appearance-edit.ts";
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 export function shippedThemeOptions(): readonly ThemeOption[] {
   return SHIPPED_THEMES.map((theme): ThemeOption => ({

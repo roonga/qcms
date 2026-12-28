@@ -1,4 +1,4 @@
-import type { MessageKey } from "./i18n/en.ts";
+import type { MessageKey } from "./i18n/index.ts";
 
 /** A section of My account: a heading on the one page, with its id the published fragment. */
 export interface SettingsSection {

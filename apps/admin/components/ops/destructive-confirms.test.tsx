@@ -9,7 +9,7 @@ import { EraseDialog } from "./erase-dialog.tsx";
 import { WebhookConfig } from "./webhook-config.tsx";
 import { IDLE_REVOKE } from "../../lib/forms/builder-state.ts";
 import { environmentLabel } from "../../lib/environment.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 import type { DeadLetterItem, EndpointProposal, WebhookSummary } from "../../lib/ops/types.ts";
 
 const SESSION = "ses_01jx4k9m2qabc123";

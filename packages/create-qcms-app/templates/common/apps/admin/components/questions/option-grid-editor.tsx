@@ -12,7 +12,7 @@ import {
 import { HelpTip } from "@/components/help-tip";
 import { RowMenu } from "@/components/row-menu";
 import { announce } from "@/lib/announce";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { relabelOption, removeOption, setExclusiveOption } from "@/lib/questions/definition";
 import { fieldError } from "@/lib/questions/errors";
 import {
@@ -316,9 +316,7 @@ export function OptionGridEditor({
     const pasted = pasteIntoRow(state, row, label, more);
     apply(pasted.state);
     setMenuAt(undefined);
-    announce(
-      tPlural("questions.options.pasted.one", "questions.options.pasted.other", pasted.added),
-    );
+    announce(t("questions.options.pasted", { count: pasted.added }));
     setFocusWant({ kind: "label", index: pasted.last });
   }
 

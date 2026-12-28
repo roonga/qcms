@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { HeadingMarker } from "@/components/agent/heading-marker";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { ProposalSeamProvider, useHandOff, useProposalSeam, type WaitingProposal } from "./waiting";
 

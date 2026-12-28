@@ -54,7 +54,7 @@ import {
   type FormSettings,
   type PinnableQuestion,
 } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { textOf } from "@/lib/questions/definition";
 import type { ReadState } from "@/lib/read-state";
 

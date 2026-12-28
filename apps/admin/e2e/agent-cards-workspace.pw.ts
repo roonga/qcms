@@ -21,7 +21,7 @@ import {
 } from "./support/agent-card.js";
 import { workerAdmin } from "./support/flow.js";
 import { waitForHydration } from "./support/hydration.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 // Use an existing second account: the two-person rule can refuse a responses self-grant.
 // The fake may fall back to the first visible member when facts reach their row limit.

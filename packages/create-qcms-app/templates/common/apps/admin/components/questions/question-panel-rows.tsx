@@ -1,7 +1,7 @@
 "use client";
 
 import { RailIcon, type RailIconName } from "@/components/rail-icon";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import {
   chooseQuestionPanel,
   useQuestionPanel,
@@ -67,7 +67,7 @@ export function QuestionPanelRows({
                   <span>{panel.label}</span>
                   {issueCount > 0 && (
                     <span className="qcms-tag qcms-tag--draft" data-issues={issueCount}>
-                      {tPlural("questions.rail.issuesOne", "questions.rail.issues", issueCount)}
+                      {t("questions.rail.issues", { count: issueCount })}
                     </span>
                   )}
                 </span>

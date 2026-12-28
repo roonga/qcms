@@ -7,7 +7,7 @@ import { Alert, Button, TextField } from "@/components/kit";
 import { IDLE_CREATE_FORM, type CreateFormState } from "@/lib/forms/builder-state";
 import { formIdFromSlug } from "@/lib/forms/draft";
 import { useIsHydrated } from "@/lib/hydrated";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 export function CreateForm({
   action,

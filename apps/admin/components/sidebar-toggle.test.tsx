@@ -6,7 +6,7 @@ import { RailToggle, SidebarProvider } from "./sidebar-toggle.tsx";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/questions" }));
 
-import { t } from "../lib/i18n/en.ts";
+import { t } from "../lib/i18n/index.ts";
 import {
   isRailShortcut,
   RAIL_REGION_ID,

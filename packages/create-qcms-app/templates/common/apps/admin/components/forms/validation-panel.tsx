@@ -14,7 +14,7 @@ import {
   stepOwningAnchor,
 } from "@/lib/forms/issues";
 import type { DraftForm, FormIssue } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* A failed validate is not a failed save: storage may have succeeded before the separate check failed. */
 export type { BuilderStatus };
@@ -87,14 +87,11 @@ function issueSummary(issues: readonly FormIssue[] | undefined, status: BuilderS
   if (issues === undefined) return t("forms.validation.notChecked");
   const count = issues.length;
   if (count === 0) return t("forms.validation.none");
-  if (count === 1) return t("forms.validation.countOne");
   return t("forms.validation.count", { count });
 }
 
 function warningSummary(warnings: readonly FormIssue[]): string {
-  return warnings.length === 1
-    ? t("forms.warning.countOne")
-    : t("forms.warning.count", { count: warnings.length });
+  return t("forms.warning.count", { count: warnings.length });
 }
 
 export function IssueEntry({

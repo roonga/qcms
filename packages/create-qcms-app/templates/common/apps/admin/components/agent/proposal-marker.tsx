@@ -3,7 +3,7 @@
 import { useEffect, useId } from "react";
 
 import { AssistMark } from "@/components/forms/assist-mark";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /* The marker only focuses the existing card; activating it must never confirm a proposal. */
 

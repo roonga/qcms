@@ -8,7 +8,7 @@ import {
   releaserName,
   type ReleaseRecord,
 } from "@/lib/forms/releases";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { environmentLabel } from "@/lib/environment";
 import type { ReadState } from "@/lib/read-state";
 

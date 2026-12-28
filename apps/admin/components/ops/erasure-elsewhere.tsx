@@ -5,7 +5,7 @@ import { useTransition } from "react";
 
 import { Alert, Button } from "@/components/kit";
 import { environmentCookie, environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import type { ErasureElsewhere } from "@/lib/ops/types";
 
 /* This offer only switches environment and refreshes. Erasure requires that destination's own

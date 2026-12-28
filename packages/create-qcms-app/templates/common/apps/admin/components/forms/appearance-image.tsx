@@ -12,7 +12,7 @@ import {
   type ImagePalette,
   type ImagePaletteRefusal,
 } from "@/lib/forms/image-palette";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 const REFUSALS: Readonly<Record<ImagePaletteRefusal, MessageKey>> = {
   "no-colour": "appearance.image.noColour",

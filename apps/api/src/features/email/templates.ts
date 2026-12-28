@@ -1,3 +1,5 @@
+import { IntlMessageFormat } from "intl-messageformat";
+
 import type { MailMessage } from "./mailer.js";
 
 export type SignInLinkPurpose = "account-created" | "reactivated" | "reset";
@@ -5,39 +7,55 @@ export type SignInLinkPurpose = "account-created" | "reactivated" | "reset";
 /** Every emailed sign-in link is single-use and lives this long (`docs/WORKSPACE_ACCESS.md`, section 7). */
 export const SIGN_IN_LINK_TTL_HOURS = 72;
 
-interface SignInLinkCopy {
-  readonly subject: string;
-  readonly intro: string;
-  readonly action: string;
-}
-
 /** The product name every message carries, so renaming it is one edit. */
 const PRODUCT_NAME = "QCMS";
 
-const EN: Readonly<Record<SignInLinkPurpose, SignInLinkCopy>> = {
-  "account-created": {
-    subject: `Your ${PRODUCT_NAME} account`,
-    intro: `An account has been created for you on ${PRODUCT_NAME}.`,
-    action: "Sign in to set your password and set up two-step verification",
-  },
-  reactivated: {
-    subject: `Your ${PRODUCT_NAME} account has been reactivated`,
-    intro: `Your ${PRODUCT_NAME} account has been reactivated.`,
-    action: "Sign in to set a new password and set up two-step verification again",
-  },
-  // A reset takes the password, the two-step verification or both, and the message cannot
-  // say which without naming what is still live on the account.
-  reset: {
-    subject: `Sign in to ${PRODUCT_NAME} again`,
-    intro: `Your ${PRODUCT_NAME} sign-in has been reset.`,
-    action: "Sign in to finish resetting your sign-in",
+type EmailKey =
+  | `signIn.${SignInLinkPurpose}.${"subject" | "intro" | "action"}`
+  | "signIn.actionLine"
+  | "signIn.expiry"
+  | "signIn.ignore";
+
+/** What a translation of the emails supplies: one ICU template for every key. */
+export interface EmailCatalog {
+  /** The catalog's own language, which the HTML part declares and the plural forms follow. */
+  readonly language: string;
+  readonly messages: Readonly<Record<EmailKey, string>>;
+}
+
+export const EMAIL_CATALOG: EmailCatalog = {
+  language: "en",
+  messages: {
+    "signIn.account-created.subject": "Your {product} account",
+    "signIn.account-created.intro": "An account has been created for you on {product}.",
+    "signIn.account-created.action":
+      "Sign in to set your password and set up two-step verification",
+    "signIn.reactivated.subject": "Your {product} account has been reactivated",
+    "signIn.reactivated.intro": "Your {product} account has been reactivated.",
+    "signIn.reactivated.action":
+      "Sign in to set a new password and set up two-step verification again",
+    // A reset takes the password, the two-step verification or both, and the message cannot
+    // say which without naming what is still live on the account.
+    "signIn.reset.subject": "Sign in to {product} again",
+    "signIn.reset.intro": "Your {product} sign-in has been reset.",
+    "signIn.reset.action": "Sign in to finish resetting your sign-in",
+    "signIn.actionLine": "{action}:",
+    "signIn.expiry":
+      "This link works once and expires in {hours, plural, one {{hours} hour} other {{hours} hours}}.",
+    "signIn.ignore": "If you did not expect this message, you can ignore it.",
   },
 };
 
-const EN_COMMON = {
-  expiry: (hours: number) => `This link works once and expires in ${String(hours)} hours.`,
-  ignore: "If you did not expect this message, you can ignore it.",
-};
+function wording(
+  catalog: EmailCatalog,
+): (key: EmailKey, params?: Record<string, string | number>) => string {
+  return (key, params = {}) =>
+    String(
+      new IntlMessageFormat(catalog.messages[key], catalog.language, undefined, {
+        ignoreTag: true,
+      }).format({ product: PRODUCT_NAME, ...params }),
+    );
+}
 
 /**
  * Resolves a path against the admin origin and refuses anything that would leave it, so a
@@ -70,21 +88,25 @@ export function signInLinkMessage(
   to: string,
   purpose: SignInLinkPurpose,
   link: string,
+  catalog: EmailCatalog = EMAIL_CATALOG,
 ): MailMessage {
-  const copy = EN[purpose];
-  const expiry = EN_COMMON.expiry(SIGN_IN_LINK_TTL_HOURS);
-  const text = [copy.intro, "", `${copy.action}:`, link, "", expiry, EN_COMMON.ignore, ""].join(
+  const say = wording(catalog);
+  const intro = say(`signIn.${purpose}.intro`);
+  const action = say(`signIn.${purpose}.action`);
+  const expiry = say("signIn.expiry", { hours: SIGN_IN_LINK_TTL_HOURS });
+  const ignore = say("signIn.ignore");
+  const text = [intro, "", say("signIn.actionLine", { action }), link, "", expiry, ignore, ""].join(
     "\n",
   );
   const href = escapeHtml(link);
   const html = [
     "<!doctype html>",
-    '<html lang="en"><body>',
-    `<p>${escapeHtml(copy.intro)}</p>`,
-    `<p><a href="${href}">${escapeHtml(copy.action)}</a></p>`,
-    `<p>${escapeHtml(expiry)}<br>${escapeHtml(EN_COMMON.ignore)}</p>`,
+    `<html lang="${escapeHtml(catalog.language)}"><body>`,
+    `<p>${escapeHtml(intro)}</p>`,
+    `<p><a href="${href}">${escapeHtml(action)}</a></p>`,
+    `<p>${escapeHtml(expiry)}<br>${escapeHtml(ignore)}</p>`,
     "</body></html>",
     "",
   ].join("\n");
-  return { to, subject: copy.subject, text, html };
+  return { to, subject: say(`signIn.${purpose}.subject`), text, html };
 }

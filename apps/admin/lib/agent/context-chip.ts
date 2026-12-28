@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../i18n/en";
+import { t, type MessageKey } from "../i18n";
 
 import type { AgentScreen, ResolvedScreen } from "./screens";
 

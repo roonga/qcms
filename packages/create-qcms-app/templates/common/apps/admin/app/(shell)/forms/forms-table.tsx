@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CopyEntityId } from "@/components/copy-entity-id";
 import { availabilityText } from "@/lib/forms/availability";
 import type { FormListItem } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { textOf } from "@/lib/questions/definition";
 
 import { FormRowMenu } from "./form-row-menu";

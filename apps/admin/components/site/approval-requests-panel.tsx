@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 
 import { Alert, Button } from "@/components/kit";
 import { OperatorDateTime, useOperatorDayFormat } from "@/components/operator-time";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { expiryWording } from "@/lib/membership/approval-wording";
 import type { RoleActState } from "@/lib/site/administrators";
 import {

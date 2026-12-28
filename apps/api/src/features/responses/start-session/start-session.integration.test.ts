@@ -671,6 +671,29 @@ describe("the status read carries the pinned appearance", () => {
     expect(((await res.json()) as { formTitle: unknown }).formTitle).toBeNull();
   });
 
+  it("names the pinned version's default locale, and none where the definition carries none", async () => {
+    const untitled = await startOn("frm_no_locale", "no-locale-form", null);
+    const bare = await get(untitled.sessionId, {
+      authorization: `Bearer ${untitled.sessionToken}`,
+    });
+    expect(((await bare.json()) as { formLocale: unknown }).formLocale).toBeNull();
+
+    const formId = await seedForm("frm_fr_ca", "fr-ca-form");
+    await insertFormVersion(testDb.db, {
+      formId,
+      definition: { defaultLocale: "fr-CA" } as unknown as VersionInput["definition"],
+      appearance: null,
+      compiled: emptyCompiled,
+      compilerVersion: "1.0.0",
+      a2uiSpecVersion: "1.0.0",
+      semanticsVersion: "1",
+    });
+    await release(formId, 1);
+    const body = (await (await post({ formSlug: "fr-ca-form" })).json()) as StartBody;
+    const res = await get(body.sessionId, { authorization: `Bearer ${body.sessionToken}` });
+    expect(((await res.json()) as { formLocale: unknown }).formLocale).toBe("fr-CA");
+  });
+
   it("keeps a stored logo and drops one taken down since", async () => {
     await insertAppearanceLogo(testDb.db, {
       key: logoKey,

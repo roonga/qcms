@@ -1,4 +1,4 @@
-import { tPlural } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 
 /** What the Forms area calls a form: its title, else its slug. */
 export function formDisplayName(title: string, slug: string): string {
@@ -7,5 +7,5 @@ export function formDisplayName(title: string, slug: string): string {
 }
 
 export function issueCountLabel(count: number): string {
-  return tPlural("forms.steps.issuesOne", "forms.steps.issues", count);
+  return t("forms.steps.issues", { count: count });
 }

@@ -10,7 +10,7 @@ import type { FormStatusState } from "@/lib/forms/builder-state";
 import { IDLE_FORM_STATUS } from "@/lib/forms/builder-state";
 import type { FormAvailability } from "@/lib/forms/types";
 import { environmentLabel } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { unexpected } from "@/lib/ops/unexpected";
 
 /**

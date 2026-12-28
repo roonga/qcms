@@ -193,9 +193,8 @@ vi.mock("./forms/actions", () => ({
   validateDraftAction: NOOP_ACTION,
 }));
 
-vi.mock("@/lib/i18n/en", () => ({
+vi.mock("@/lib/i18n", () => ({
   t: (key: string) => key,
-  tPlural: (one: string) => one,
 }));
 
 /* The real Dialog portals; static rendering a tree containing it produces empty markup. */

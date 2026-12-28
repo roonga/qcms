@@ -210,7 +210,7 @@ import {
   type TurnStep,
   wasRetried,
 } from "@/lib/forms/assist-turn";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 
 /** The one screen whose turns carry the builder preview's facts. */
 const BUILDER_SCREEN = "/forms/[formId]/build";

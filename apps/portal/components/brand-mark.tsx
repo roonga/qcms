@@ -9,7 +9,7 @@ import { useAppearance } from "@/components/appearance-context";
 export function BrandMark({ formNameIsHeading = false }: { readonly formNameIsHeading?: boolean }) {
   const state = useAppearance();
   if (state === null) return null;
-  const { brandName, formName, titleBrand, brandLogoSrc } = state;
+  const { brandName, formName, formLanguage, titleBrand, brandLogoSrc } = state;
   const FormName = formNameIsHeading ? "h1" : "span";
   return (
     <span className="qcms-brand" data-testid="brand-mark">
@@ -25,6 +25,7 @@ export function BrandMark({ formNameIsHeading = false }: { readonly formNameIsHe
         <FormName
           className={brandName === undefined ? "qcms-brand__name" : "qcms-brand__form"}
           data-testid="form-name"
+          {...formLanguage}
         >
           {formName}
         </FormName>

@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../i18n/en.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 /** One pair of 107's contrast check that fell short, as the API reports it on APPEARANCE_CONTRAST. */
 export interface ContrastFailureView {

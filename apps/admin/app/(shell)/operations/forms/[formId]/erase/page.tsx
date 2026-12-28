@@ -5,7 +5,7 @@ import { Alert } from "@/components/kit";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { KnownTargetErasure } from "@/components/ops/known-target-erasure";
 import { environmentLabel, shownEnvironment } from "@/lib/environment";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { eraseUnavailable } from "@/lib/forms/role-states";
 import { mayEraseResponses } from "@/lib/ops/erasure";
 import { formSectionName, pageMetadata } from "@/lib/page-title";

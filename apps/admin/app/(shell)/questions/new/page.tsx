@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Card } from "@/components/kit";
 import { QuestionEditor } from "@/components/questions/question-editor";
 import { QuestionSave } from "@/components/questions/question-save";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
 import { blankDefinition } from "@/lib/questions/definition";
 import { requireAdminSession } from "@/lib/server/session";

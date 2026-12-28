@@ -7,7 +7,7 @@ import { Alert } from "@/components/kit";
 import { ApprovalRequestFilters } from "@/components/site/site-filters";
 import { ApprovalRequestsPanel } from "@/components/site/approval-requests-panel";
 import { loadSiteScreen } from "@/components/site/site-screen";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { heldRequests } from "@/lib/membership/approval-wording";
 import { pageMetadata } from "@/lib/page-title";
 import { appLocale } from "@/lib/server/config";

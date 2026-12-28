@@ -5,7 +5,7 @@ import { cache } from "react";
 import { MessageScreen, type MessageTone } from "@/components/message-screen";
 import { ProgressiveStep } from "@/components/progressive-step";
 import { ApiError, getStep, type StepResponse } from "@/lib/server/api";
-import { t, type MessageKey } from "@/lib/i18n/en";
+import { t, type MessageKey } from "@/lib/i18n";
 import { stepHeading, stepTitle, viewProgress } from "@/lib/page-title";
 import { rosterMap } from "@/lib/rosters";
 import { readStepContext } from "@/lib/server/route-helpers";

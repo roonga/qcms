@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { moveFormToWorkspace } from "@/lib/server/move-form";
 import { requireAdminSession } from "@/lib/server/session";
 

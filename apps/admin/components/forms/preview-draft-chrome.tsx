@@ -4,7 +4,7 @@ import { HelpTip } from "@/components/help-tip";
 import { IssueEntry } from "@/components/forms/validation-panel";
 import type { DraftPreviewState } from "@/lib/forms/builder-state";
 import type { DraftForm } from "@/lib/forms/types";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 /** The "Draft preview" banner and what it means, shared by both previews of the Editor. */
 export function PreviewDraftBanner() {

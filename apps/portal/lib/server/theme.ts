@@ -7,7 +7,7 @@ import {
 } from "@roonga/qcms-ui/fonts";
 
 // Relative, not the `@/` alias: Vitest resolves no Next path aliases.
-import { t } from "../i18n/en";
+import { t } from "../i18n";
 
 import {
   DEFAULT_DENSITY,

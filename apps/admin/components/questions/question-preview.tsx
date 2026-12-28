@@ -10,7 +10,7 @@ import { useCallback, useState } from "react";
 
 import { usePreviewLocale } from "@/components/locale-context";
 import { PreviewThemeIsland } from "@/components/preview-theme-island";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { PREVIEW_RENDERER_MESSAGES } from "@/lib/i18n/preview-messages";
 import type { PreviewTheme } from "@/lib/preview-theme";
 import type { PreviewDocument } from "@/lib/questions/types";

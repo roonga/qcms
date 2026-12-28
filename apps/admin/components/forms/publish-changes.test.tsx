@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { assistantMarks, PublishChanges } from "./publish-changes.tsx";
 import type { DraftForm } from "../../lib/forms/types.ts";
-import { t } from "../../lib/i18n/en.ts";
+import { t } from "../../lib/i18n/index.ts";
 
 const BASE: DraftForm = {
   formId: "frm_intake",

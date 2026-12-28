@@ -49,7 +49,7 @@ import {
 import type { QuestionType } from "../lib/questions/types.js";
 import { waitForHydration } from "./support/hydration.js";
 import { environmentLabel } from "../lib/environment.js";
-import { t } from "../lib/i18n/en.js";
+import { t } from "../lib/i18n/index.js";
 
 // Keep the reveal rule within one step and after its condition so missing output cannot be mistaken for an unreached step.
 
@@ -470,7 +470,7 @@ test("creates, copies, exports and revokes a secure link (exit criterion 1)", as
   const minted = page.getByTestId("qcms-minted-links");
   await expect(minted).toBeVisible({ timeout: 30_000 });
   await expect(
-    minted.getByRole("heading", { name: t("forms.links.mintedTitle.other", { count: 2 }) }),
+    minted.getByRole("heading", { name: t("forms.links.mintedTitle", { count: 2 }) }),
   ).toBeVisible();
   await expect(minted).toContainText("You will not be able to see them again.");
 
@@ -487,7 +487,7 @@ test("creates, copies, exports and revokes a secure link (exit criterion 1)", as
   await expect(linksStatus).toBeAttached();
 
   await expect(linksStatus).toHaveAttribute("aria-live", "polite");
-  await expect(linksStatus).toContainText(t("forms.links.mintedAnnounce.other", { count: 2 }));
+  await expect(linksStatus).toContainText(t("forms.links.mintedAnnounce", { count: 2 }));
   // Keep token URLs out of live announcements; only the outcome sentence should be spoken.
   await expect(linksStatus).not.toContainText("/l/");
   await expect(linksStatus.getByTestId("qcms-minted-links")).toHaveCount(0);

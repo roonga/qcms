@@ -1,7 +1,7 @@
 import { TABLE_COLUMN_TYPES } from "@roonga/qcms-core";
 import { describe, expect, it } from "vitest";
 
-import { t } from "../i18n/en.ts";
+import { t } from "../i18n/index.ts";
 import {
   ALLOWED_COLUMN_TYPES,
   columnTypeNote,

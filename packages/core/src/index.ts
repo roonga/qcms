@@ -232,6 +232,7 @@ export {
   ValidationConstraint,
   ValidationErrorCode,
   ValidationError,
+  ValidationParams,
   type ValidationContext,
   validateAnswer,
 } from "./validate-answer.js";

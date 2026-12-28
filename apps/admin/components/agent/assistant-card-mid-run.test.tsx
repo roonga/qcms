@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentTurnRecord, ConversationHandle } from "@/lib/agent/conversation";
 import type { AgentPlanStep, AgentProposal } from "@/lib/forms/assist-stream";
 import type { ResolvedScreen } from "@/lib/agent/screens";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 type ActionDouble = (...args: readonly unknown[]) => Promise<unknown>;
 
@@ -174,7 +174,7 @@ describe("a new card arriving while the card before it is still running", () => 
     await vi.waitFor(() => {
       expect(
         document.querySelector(".qcms-acard[data-kept] .qcms-acard__result")?.textContent,
-      ).toBe(t("agent.card.result.done.one", { count: 1 }));
+      ).toBe(t("agent.card.result.done", { count: 1 }));
     });
     expect(cards(), "settling writes no third card").toHaveLength(2);
     expect(

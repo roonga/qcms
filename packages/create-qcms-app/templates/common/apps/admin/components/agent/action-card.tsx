@@ -22,7 +22,7 @@ import {
   showsStepChips,
   type AgentCardView,
 } from "@/lib/agent/plan-state";
-import { t, tPlural } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 
 import { AgentCardDialog } from "./card-dialog";
 import {
@@ -144,12 +144,10 @@ export function ActionCard(props: ActionCardProps): React.ReactElement {
                 // keeps the catalogue's sentence, which is the only place that step's words
                 // appear at all.
                 (proposal.title ??
-                tPlural(
-                  "agent.card.planTitle.one",
-                  "agent.card.planTitle.other",
-                  proposal.steps.length,
-                  { subject: planTitleSubject(proposal.steps, reported, names) },
-                ))
+                t("agent.card.planTitle", {
+                  subject: planTitleSubject(proposal.steps, reported, names),
+                  count: proposal.steps.length,
+                }))
               : stepTitle(proposal.steps[0] as AgentPlanStep, reported, proposal.steps, names)}
           </h2>
           <span className="qcms-acard__state" data-s={card.state}>

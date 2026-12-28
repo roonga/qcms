@@ -18,7 +18,7 @@ import type {
   SaveAppearanceState,
   ThemePaletteState,
 } from "@/lib/forms/builder-state";
-import { t } from "@/lib/i18n/en";
+import { t } from "@/lib/i18n";
 import { shippedThemeOptions } from "@/lib/server/appearance-options";
 import { ProposalSeamProvider, useHeldHandOff, useProposalSeam } from "@/lib/agent/waiting";
 
