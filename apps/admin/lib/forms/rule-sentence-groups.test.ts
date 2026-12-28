@@ -227,7 +227,7 @@ describe("ruleScope", () => {
       label: "Passengers",
       noun: "Passenger",
     });
-    expect(scopeChipLabel(scope)).toBe("checked for each Passenger");
+    expect(scopeChipLabel(scope)).toBe("checked for each Passenger entry");
   });
 
   it("reports a target outside every group as form scope, and offers no chip", () => {
