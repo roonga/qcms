@@ -18,6 +18,7 @@ import {
 } from "./support/kitchen-sink.js";
 
 import type { Page } from "@playwright/test";
+import { progressIndicator } from "./support/flow.js";
 
 function sessionIdOf(url: string): string {
   return new URL(url).pathname.split("/")[2] ?? "";
@@ -128,7 +129,7 @@ test("a double press of Continue advances one step (P4)", async ({ page }) => {
   await served;
   await expect(page.getByRole("heading", { name: "Driving history" })).toBeVisible();
   await expect(primary).not.toHaveAttribute("aria-disabled", "true");
-  await expect(page.getByTestId("progress")).toHaveText("Step 2 of 3");
+  await expect(progressIndicator(page)).toHaveText("Step 2 of 3");
   expect(reads.count()).toBe(1);
 });
 
@@ -433,7 +434,7 @@ test("a not-visible refusal re-reads the current step and moves nothing (#1041)"
   await continueStep(page);
   const heading = page.getByRole("heading", { name: "Driving history" });
   await expect(heading).toBeVisible();
-  await expect(page.getByTestId("progress")).toHaveText("Step 2 of 3");
+  await expect(progressIndicator(page)).toHaveText("Step 2 of 3");
 
   await page.route("**/answers", async (route) => {
     const body = JSON.parse(route.request().postData() ?? "{}") as { questionId?: string };
@@ -459,7 +460,7 @@ test("a not-visible refusal re-reads the current step and moves nothing (#1041)"
   await served;
 
   await expect(heading).toBeVisible();
-  await expect(page.getByTestId("progress")).toHaveText("Step 2 of 3");
+  await expect(progressIndicator(page)).toHaveText("Step 2 of 3");
   await expect(page.getByTestId("flow-failure")).toHaveCount(0);
   await expect(page.getByText(LOST)).toHaveCount(0);
 });

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { waitForHydration } from "./hydration.js";
 
@@ -32,4 +32,13 @@ export async function answerCount(page: Page, value: string): Promise<void> {
   await count.click();
   await count.pressSequentially(value);
   await page.getByRole("heading", { name: FORM_HEADING }).click();
+}
+
+/**
+ * The step count a respondent reads: the top indicator, else the side rail's fold, whose summary
+ * carries the same text and is in the page at every width. A form with no progress mode of its
+ * own shows the side rail (ADR-28), so a spec about the count need not name the mode.
+ */
+export function progressIndicator(page: Page): Locator {
+  return page.getByTestId("progress").or(page.getByTestId("progress-fold"));
 }

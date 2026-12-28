@@ -11,6 +11,7 @@ import {
   stepServed,
 } from "./support/kitchen-sink.js";
 import { stepSubmit, submitStep } from "./support/no-js.js";
+import { progressIndicator } from "./support/flow.js";
 
 const PLATE = "Registration plate";
 const NOTE = "Inspection note";
@@ -121,7 +122,7 @@ test("a Submit refusal lands on the refused INSTANCE's view, not its step's firs
   await page.getByTestId("primary-action").click();
   expect((await refused).status()).toBe(422);
 
-  await expect(page.getByTestId("progress")).toHaveText(/Vehicle 2/);
+  await expect(progressIndicator(page)).toHaveText(/Vehicle 2/);
   await expect(page.getByRole("heading", { name: "Vehicle 2" })).toBeVisible();
   const summary = page.getByTestId("error-summary");
   await expect(summary).toBeVisible();
@@ -186,7 +187,7 @@ test("a Submit refusal lands on another view of the step being rendered", async 
   await page.getByTestId("primary-action").click();
   expect((await refused).status()).toBe(422);
 
-  await expect(page.getByTestId("progress")).toHaveText(/Vehicle 1/);
+  await expect(progressIndicator(page)).toHaveText(/Vehicle 1/);
   await expect(page.getByRole("heading", { name: "Vehicle 1" })).toBeVisible();
   const summary = page.getByTestId("error-summary");
   await expect(summary).toBeVisible();
@@ -248,7 +249,7 @@ test("a count refusal on the rendered paginated step stays on the view holding A
   page.off("request", watch);
 
   expect(jumps, "a count refusal on this view must move nobody").toEqual([]);
-  await expect(page.getByTestId("progress")).toHaveText(/Vehicle 2/);
+  await expect(progressIndicator(page)).toHaveText(/Vehicle 2/);
   await expect(page.getByRole("heading", { name: "Vehicle 2" })).toBeVisible();
   await expect(page.getByRole("button", { name: ADD })).toBeVisible();
   await expect(page).not.toHaveURL(/\/done$/);

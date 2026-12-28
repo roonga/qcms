@@ -1,7 +1,12 @@
 import type { Page } from "@playwright/test";
 
 import { readFixtures } from "./support/fixtures.js";
-import { FORM_HEADING, chooseAccident, startAnonymousFlow } from "./support/flow.js";
+import {
+  FORM_HEADING,
+  chooseAccident,
+  progressIndicator,
+  startAnonymousFlow,
+} from "./support/flow.js";
 import { expect, test } from "./support/gates.js";
 import { HARNESS_BRAND_NAME } from "./support/harness-config.js";
 import { waitForHydration } from "./support/hydration.js";
@@ -28,7 +33,7 @@ async function walkToDrivingHistory(page: Page, slug: string): Promise<void> {
 test("the indicator is not a live region, and a Continue speaks one sentence", async ({ page }) => {
   const { kitchenSinkSlug } = readFixtures();
   await startKitchenSink(page, kitchenSinkSlug);
-  const progress = page.getByTestId("progress");
+  const progress = progressIndicator(page);
   await expect(progress).toHaveText("Step 1 of 3");
   await expect(progress).not.toHaveAttribute("aria-live");
 
