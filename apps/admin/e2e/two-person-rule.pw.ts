@@ -316,7 +316,7 @@ test.describe("with Second approval on", () => {
 
     // Seeded versions have no publishing account, so they must show the unknown-author refusal.
     await expect(destinations.locator('span[data-code="APPROVER_UNKNOWN_AUTHOR"]')).toContainText(
-      "was not recorded",
+      "doesn't record who created it",
     );
 
     await expect(

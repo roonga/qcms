@@ -167,7 +167,7 @@ export function pinLabel(page: Page, questionId: string, version: number): Locat
 // The accessible name must start with the visible version so speech input can target the control.
 export function pinVersionTrigger(page: Page, questionId: string, version: number): Locator {
   return page.getByRole("button", {
-    name: `v${String(version)}, move pin for ${questionId}`,
+    name: `v${String(version)}, change version of ${questionId}`,
     exact: true,
   });
 }
@@ -317,7 +317,7 @@ export async function toggleTarget(
 }
 
 export function targetFilter(page: Page): Locator {
-  return field(page, "Filter targets");
+  return field(page, "Search what to show");
 }
 
 export async function toggleCheckbox(
@@ -339,10 +339,10 @@ export async function movePin(page: Page, questionId: string, version: number): 
   await waitForHydration(page);
   // Match the stable suffix because the visible prefix names the current version, which the caller does not supply.
   await page
-    .getByRole("button", { name: `move pin for ${questionId}` })
+    .getByRole("button", { name: `change version of ${questionId}` })
     .first()
     .click();
-  await page.getByRole("menuitem", { name: `Move to v${String(version)}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: `Use version ${String(version)}`, exact: true }).click();
   await expect(pinLabel(page, questionId, version)).toBeVisible();
 }
 
@@ -500,7 +500,7 @@ export async function chooseRadio(page: Page, label: string): Promise<void> {
 // Reopening a valued combobox filters to that value; replace its text to expose the requested operator.
 export async function chooseConditionOperator(scope: Locator, label: string): Promise<void> {
   await waitForHydration(scope.page());
-  const combobox = scope.getByRole("combobox", { name: "Operator", exact: true }).first();
+  const combobox = scope.getByRole("combobox", { name: "Condition type", exact: true }).first();
   await combobox.click();
   await fillStable(combobox, label);
   await scope.page().getByRole("option", { name: label, exact: true }).click();

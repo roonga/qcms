@@ -140,7 +140,7 @@ test("publishes a draft and reports what it froze (exit criterion 1)", async ({ 
   const beforeRule = await savedStamp(page);
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
-  await chooseOption(scope, "Operator", "equals (the whole answer)");
+  await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
   await chooseOption(scope, "Value", atFaultYesOption);
   await toggleTarget(page, ruleId, questionIdFor(ACCIDENT_COUNT), true);
 
@@ -159,7 +159,7 @@ test("publishes a draft and reports what it froze (exit criterion 1)", async ({ 
   const review = page.getByTestId("qcms-publish-review");
   await expect(review).toBeVisible();
   await expect(page.getByTestId("qcms-freeze-summary")).toHaveText(
-    "Freezes 2 steps, 3 pinned questions, 1 rule.",
+    "Publishes 2 steps, 3 questions, 1 rule.",
   );
   await expect(review).toContainText("test");
 
@@ -361,7 +361,9 @@ test("history renders the stored compiled document and never previews (exit crit
 
   await expect(page.getByRole("heading", { name: /^Version 1$|^Viewing v1$/u })).toHaveCount(1);
 
-  await expect(page.getByTestId("qcms-version-stored")).toContainText("stored with v1");
+  await expect(page.getByTestId("qcms-version-stored")).toContainText(
+    "respondents on version 1 saw it",
+  );
   await expect(page.getByTestId("qcms-version-view").getByText(AT_FAULT_LABEL)).toBeVisible();
 
   expect(previewCalls, "history must not compile anything").toEqual([]);
@@ -405,12 +407,13 @@ test("a refused publish lists every issue and each one moves focus (exit criteri
   await refuseDraftThroughWizard(page, { formId, environment: "test" });
   const blockers = page.getByTestId("qcms-publish-blockers");
   await expect(blockers.getByTestId("qcms-publish-blockers-issues")).toContainText(
-    "A rule can only show something that comes after every question its condition reads",
+    "A rule can only show things that come after the questions it checks",
   );
 
-  await expect(
-    blockers.getByRole("link", { name: "Fix these in the builder", exact: true }),
-  ).toHaveAttribute("href", `/forms/${formId}`);
+  await expect(blockers.getByRole("link", { name: "Fix issues", exact: true })).toHaveAttribute(
+    "href",
+    `/forms/${formId}`,
+  );
 
   await page.goto(`/forms/${formId}/versions`);
   await expect(page.getByRole("link", { name: "View v2" })).toHaveCount(0);
@@ -429,7 +432,7 @@ test("a refused publish lists every issue and each one moves focus (exit criteri
   await usePinRowMenu(page, questionIdFor(AT_FAULT), "moveUp");
   await waitForSaveAfter(page, beforeFix);
   await openFormDetails(page);
-  await expect(issueSummary(page)).toHaveText("No issues. Everything here would pass a publish.", {
+  await expect(issueSummary(page)).toHaveText("No issues. Ready to publish.", {
     timeout: 30_000,
   });
 });
@@ -469,7 +472,7 @@ test("creates, copies, exports and revokes a secure link (exit criterion 1)", as
   await expect(
     minted.getByRole("heading", { name: t("forms.links.mintedTitle.other", { count: 2 }) }),
   ).toBeVisible();
-  await expect(minted).toContainText("cannot be shown again");
+  await expect(minted).toContainText("You won't be able to see them again.");
 
   // Poll focus after the create-links dialog closes: React Aria restores focus a frame after the panel mounts.
   // The one-time URLs must remain reachable after that restoration.
@@ -521,7 +524,7 @@ test("creates, copies, exports and revokes a secure link (exit criterion 1)", as
 
   await table.getByRole("button", { name: "Revoke" }).first().click();
   const confirm = page.getByRole("alertdialog");
-  await expect(confirm).toContainText("finishes normally");
+  await expect(confirm).toContainText("already started with it can finish");
   await confirm.getByRole("button", { name: "Revoke it" }).click();
   await expect(page.getByText("That link is revoked.")).toBeVisible({ timeout: 30_000 });
 
@@ -542,9 +545,9 @@ test("closes the form to new sessions and reopens it (deliverable: close/reopen)
   await page.getByRole("button", { name: "Close to new responses in Production" }).click();
   const dialog = page.getByRole("alertdialog");
 
-  await expect(dialog).toContainText("finish on the version they started on");
+  await expect(dialog).toContainText("can finish, on the version they started");
 
-  await expect(dialog).toContainText("Every other environment is unaffected");
+  await expect(dialog).toContainText("Other environments aren't affected");
   await dialog.getByRole("button", { name: "Close it in Production" }).click();
 
   await expect(page.getByTestId("qcms-form-closed")).toBeVisible({ timeout: 30_000 });

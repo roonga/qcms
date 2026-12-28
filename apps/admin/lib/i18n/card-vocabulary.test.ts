@@ -61,3 +61,153 @@ describe("the words a card uses", () => {
     });
   }
 });
+
+/*
+ * Data-model words the form builder, the question library and the shared library no longer say.
+ * Other areas still use some of them until their own wording pass, so the scan is by prefix.
+ */
+const PLAIN_PREFIXES: readonly string[] = [
+  "forms.bench.",
+  "forms.builder.",
+  "forms.columns.",
+  "forms.create.",
+  "forms.empty.",
+  "forms.filter.",
+  "forms.group.",
+  "forms.issue.",
+  "forms.json.",
+  "forms.op.",
+  "forms.operand.",
+  "forms.picker.",
+  "forms.rule.",
+  "forms.rules.",
+  "forms.save.",
+  "forms.sentence.",
+  "forms.step.",
+  "forms.steps.",
+  "forms.validation.",
+  "forms.warning.",
+  "questions.",
+  "site.library.",
+];
+
+const PLAIN_BANNED: readonly (readonly [string, RegExp])[] = [
+  ["pin", /\b(un|re)?pin(s|ned|ning|nable)?\b/iu],
+  ["freeze", /\b(freez\w*|froze\w*)/iu],
+  ["deprecate", /deprecat/iu],
+  ["identifier", /\bidentifiers?\b/iu],
+  ["slug", /\bslugs?\b/iu],
+  ["instance", /\binstances?\b/iu],
+  ["engine", /\bengine\b/iu],
+  ["compile", /\bcompil\w*/iu],
+  ["render", /\brender\w*/iu],
+  ["scope", /\bscopes?\b/iu],
+  ["evaluate", /\bevaluat\w*/iu],
+  ["locale", /\blocales?\b/iu],
+  ["stands alone", /\bstands? alone\b|\bstandalone\b/iu],
+  ["branch", /\bbranch(es)?\b/iu],
+  ["operator", /\boperators?\b/iu],
+  ["dangling", /\bdangling\b/iu],
+  ["an internal rule number", /\bR\d\b/u],
+  ["an ADR number", /\bADR-/u],
+];
+
+function plainCopy(): readonly (readonly [string, string])[] {
+  return Object.entries(messages)
+    .filter(([key]) => PLAIN_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
+}
+
+describe("the words the form builder and question library use", () => {
+  it("covers the builder and library catalogue", () => {
+    expect(plainCopy().length).toBeGreaterThan(400);
+  });
+
+  for (const [word, pattern] of PLAIN_BANNED) {
+    it(`never says ${word}`, () => {
+      const offenders = plainCopy()
+        .filter(([, text]) => pattern.test(text))
+        .map(([key]) => key);
+      expect(offenders).toEqual([]);
+    });
+  }
+
+  it("names each answer limit on a card as the question editor does", () => {
+    const pairs = [
+      ["minLength", "minLength"],
+      ["maxLength", "maxLength"],
+      ["min", "min"],
+      ["max", "max"],
+      ["minSelected", "minSelected"],
+      ["maxSelected", "maxSelected"],
+      ["pattern", "pattern"],
+      ["integer", "integer"],
+      ["decimalPlaces", "decimalPlaces"],
+      ["dateMin", "earliest"],
+      ["dateMax", "latest"],
+    ] as const;
+    for (const [card, editor] of pairs) {
+      expect(messages[`forms.assist.definition.field.${card}`]).toBe(
+        messages[`questions.constraint.${editor}`],
+      );
+    }
+    expect(messages["forms.assist.definition.constraints"]).toBe(
+      messages["questions.editor.constraints"],
+    );
+  });
+});
+
+/* Publishing, versions, links and form settings, held to the same plain words plus their own. */
+const PUBLISH_COPY_PREFIXES: readonly string[] = [
+  "forms.history.",
+  "forms.lifecycle.",
+  "forms.links.",
+  "forms.move.",
+  "forms.publicLink.",
+  "forms.publish.",
+  "forms.releases.",
+  "forms.settings.",
+  "forms.versions.",
+  "forms.workflow.",
+];
+
+/* The build stamps on a version name the tools that built it, so they keep those tools' words. */
+const PUBLISH_COPY_EXEMPT: readonly string[] = [
+  "forms.history.build",
+  "forms.history.column.build",
+];
+
+const PUBLISH_BANNED: readonly (readonly [string, RegExp])[] = [
+  ...PLAIN_BANNED,
+  ["immutable", /\bimmutable\b/iu],
+  ["deployment", /\bdeployments?\b/iu],
+  ["seeded", /\bseeded\b/iu],
+  ["committed", /\bcommit(ted|s)?\b/iu],
+  ["session", /\bsessions?\b/iu],
+  ["token", /\btokens?\b/iu],
+  ["the server", /\bthe server\b/iu],
+  ["challenge", /\bchallenges?\b/iu],
+  ["a capitalised approver mid-sentence", /\S\s+Approver\b/u],
+];
+
+function publishCopy(): readonly (readonly [string, string])[] {
+  return Object.entries(messages)
+    .filter(([key]) => PUBLISH_COPY_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .filter(([key]) => !PUBLISH_COPY_EXEMPT.includes(key))
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
+}
+
+describe("the words publishing, versions and links use", () => {
+  it("covers the publishing catalogue", () => {
+    expect(publishCopy().length).toBeGreaterThan(350);
+  });
+
+  for (const [word, pattern] of PUBLISH_BANNED) {
+    it(`never says ${word}`, () => {
+      const offenders = publishCopy()
+        .filter(([, text]) => pattern.test(text))
+        .map(([key]) => key);
+      expect(offenders).toEqual([]);
+    });
+  }
+});

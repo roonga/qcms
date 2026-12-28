@@ -211,7 +211,7 @@ test("1116 offers Publish and Deprecate from the screen's heading row, beside Sa
 
   await page.goto(detailPath(`?v=${String(fixture.publishedVersion)}`));
   await expect(
-    head.getByRole("button", { name: `Deprecate version ${String(fixture.publishedVersion)}` }),
+    head.getByRole("button", { name: `Retire version ${String(fixture.publishedVersion)}` }),
   ).toBeVisible();
 
   await expect(head.getByRole("button", { name: "Save draft" })).toHaveCount(0);
@@ -463,11 +463,11 @@ test("2026-09-27 makes the preview the last panel, showing what was last saved",
     "the preview panel is still a draft's screen, and a draft can be saved from it",
   ).toBeVisible();
 
-  await expect(page.getByText(/last saved/u)).toHaveCount(0);
+  await expect(page.getByText(/latest changes here/u)).toHaveCount(0);
   await openPanel(page, "content");
   await field(page, "Label").fill("Edited but not saved");
   await openPanel(page, "preview");
-  await expect(page.getByText(/last saved/u)).toBeVisible();
+  await expect(page.getByText(/latest changes here/u)).toBeVisible();
 
   await openPanel(page, "content");
   await expect(field(page, "Label")).toHaveValue("Edited but not saved");

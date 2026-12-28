@@ -71,8 +71,8 @@ const OPTION_LABELS = [
   "Always the same number",
   "From an earlier answer",
   "The respondent adds and removes",
-  "All instances on one page",
-  "One page per instance",
+  "All on one page",
+  "One page per entry",
   "A table",
 ];
 
@@ -114,9 +114,9 @@ describe("the group panel's choice groups", () => {
   it("renders every option's sentence, so all three choices are readable at once", async () => {
     const text = parsed(await render()).body.textContent ?? "";
 
-    expect(text).toContain("Every respondent answers this group exactly this many times");
-    expect(text).toContain("A number question earlier in the form decides");
-    expect(text).toContain("The respondent presses Add");
-    expect(text).toContain("Instances become rows");
+    expect(text).toContain("Every respondent fills in this many entries");
+    expect(text).toContain("An earlier Number question, outside any group, sets");
+    expect(text).toContain("Respondents add and remove entries themselves");
+    expect(text).toContain("Each entry is a row");
   });
 });

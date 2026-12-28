@@ -27,7 +27,7 @@ const RUN = Date.now().toString(36);
 
 const SEEDED_QUESTION = "q_accident_count";
 
-const CHALLENGE = "Require a challenge before answering";
+const CHALLENGE = "Require a bot check before answering";
 
 const admin = workerAdmin(EMAIL);
 let formId = "";
@@ -75,7 +75,7 @@ test("confirms a settings change alone, which the screen then reads back", async
   await page.goto(`/forms/${formId}`);
   await expect(page.getByRole("checkbox", { name: CHALLENGE })).toBeChecked();
 
-  await expect(page.getByText("Challenge required, minimum time 1500 ms")).toBeVisible();
+  await expect(page.getByText("Bot check on, minimum time 1500 ms")).toBeVisible();
 
   expect(auditDelta(before, await auditTally())).toEqual({ "form.settings": 1 });
 });

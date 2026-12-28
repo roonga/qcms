@@ -82,8 +82,8 @@ async function walkLifecycle(page: Page, types: readonly { slug: string; type: Q
     await expect(page.getByRole("link", { name: /Version 2/ })).toContainText("Draft");
 
     await page.goto(`/questions/${questionIdFor(name)}?v=1`);
-    await confirmLifecycle(page, /^Deprecate version 1$/, "Deprecate");
-    await expect(page.getByRole("link", { name: /Version 1/ })).toContainText("Deprecated");
+    await confirmLifecycle(page, /^Retire version 1$/, "Retire");
+    await expect(page.getByRole("link", { name: /Version 1/ })).toContainText("Retired");
 
     await expect(page.getByRole("link", { name: /Version 2/ })).toContainText("Draft");
     walked.add(type.slug);
@@ -750,7 +750,7 @@ test("errors from the API are readable, and land on the field that caused them",
 
   await expect(page.locator('[data-nav-panel="messages"]')).toBeVisible();
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(alert).toContainText("The engine rejected this draft");
+  await expect(alert).toContainText("This draft has problems");
 
   await expect(field(page, t("questions.constraint.minLength"))).toHaveAttribute(
     "aria-invalid",
@@ -765,7 +765,7 @@ test("errors from the API are readable, and land on the field that caused them",
   );
   await fillStable(field(page, "Label"), "Duplicate id");
   await page.getByRole("button", { name: "Create draft" }).click();
-  await expect(alert).toContainText("never reused");
+  await expect(alert).toContainText("used before");
 
   await createDraft(page, slugFor("immutable"), "shortText");
   const stale = page.url();
@@ -776,7 +776,7 @@ test("errors from the API are readable, and land on the field that caused them",
 
   await fillStable(field(page, "Label"), "Edited after publish");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(alert).toContainText("frozen");
+  await expect(alert).toContainText("can't be edited");
   await expect(alert).toContainText("new version");
 });
 
@@ -943,8 +943,8 @@ test("each boolean label overrides independently of the other (048, ADR-36)", as
   await createDraft(page, slugFor("bool-labels"), "boolean");
   await openPanel(page, "booleanLabels");
 
-  const yes = field(page, "Label for the affirmative choice");
-  const no = field(page, "Label for the negative choice");
+  const yes = field(page, "Yes label");
+  const no = field(page, "No label");
 
   await expect(yes).toHaveAttribute("placeholder", "Yes");
   await expect(no).toHaveAttribute("placeholder", "No");
@@ -954,9 +954,9 @@ test("each boolean label overrides independently of the other (048, ADR-36)", as
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await page.reload();
-  await expect(field(page, "Label for the affirmative choice")).toHaveValue("I was at fault");
-  await expect(field(page, "Label for the negative choice")).toHaveValue("");
-  await expect(field(page, "Label for the negative choice")).toHaveAttribute("placeholder", "No");
+  await expect(field(page, "Yes label")).toHaveValue("I was at fault");
+  await expect(field(page, "No label")).toHaveValue("");
+  await expect(field(page, "No label")).toHaveAttribute("placeholder", "No");
 
   await openPanel(page, "preview");
   const preview = page.locator(".qcms-preview");

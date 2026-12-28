@@ -165,7 +165,7 @@ test.describe.serial("conditional form journey", () => {
 
     await page.getByRole("button", { name: "I have saved these codes" }).click();
     await expect(page).toHaveURL(/\/questions$/);
-    await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Questions", exact: true })).toBeVisible();
     await page.context().addCookies([{ name: "qcms-environment", value: "test", url: ADMIN_URL }]);
     await page.context().storageState({ path: authStatePath });
   });
@@ -204,7 +204,7 @@ test.describe.serial("conditional form journey", () => {
         const ruleId = await addRule(page);
         const scope = rule(page, ruleId);
         await chooseOption(scope, "Question", `${QUESTION_IDS.boolean}@1`);
-        await chooseOption(scope, "Operator", "equals (the whole answer)");
+        await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
         await chooseOption(scope, "Value", "Yes");
         await toggleTarget(page, ruleId, target, true);
         // Save each rule before starting the next: the editor is a buffering modal, so
@@ -221,7 +221,7 @@ test.describe.serial("conditional form journey", () => {
         const ruleId = await addRule(page);
         const scope = rule(page, ruleId);
         await chooseOption(scope, "Question", `${QUESTION_IDS.boolean}@1`);
-        await chooseOption(scope, "Operator", "equals (the whole answer)");
+        await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
         await chooseOption(scope, "Value", "No");
         await toggleTarget(page, ruleId, target, true);
         await closeRuleEditor(page);
@@ -236,7 +236,7 @@ test.describe.serial("conditional form journey", () => {
         formId,
         version: 1,
         environment: "test",
-        freezeSummary: "Freezes 2 steps, 7 pinned questions, 4 rules.",
+        freezeSummary: "Publishes 2 steps, 7 questions, 4 rules.",
       });
     });
 

@@ -116,7 +116,7 @@ export function RuleWizard({
         {scope.kind === "group" && (
           <p className="qcms-rule-scope" data-testid="qcms-rule-scope">
             <span className="qcms-tag qcms-tag--draft">{scopeChipLabel(scope)}</span>
-            <HelpTip>{t("forms.rule.scopeNote", { group: scope.label, noun: scope.noun })}</HelpTip>
+            <HelpTip>{t("forms.rule.scopeNote", { noun: scope.noun })}</HelpTip>
           </p>
         )}
         {scope.kind === "spanning" && (

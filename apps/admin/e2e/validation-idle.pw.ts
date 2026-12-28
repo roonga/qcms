@@ -29,7 +29,7 @@ function seededForm(): string {
 }
 
 const NOT_CHECKED = "Not checked yet.";
-const ALL_CLEAR = "No issues. Everything here would pass a publish.";
+const ALL_CLEAR = "No issues. Ready to publish.";
 
 let totpSecret = "";
 
@@ -49,7 +49,7 @@ test("a draft with issues does not read as publish-ready before anything has che
   await page.goto(`/forms/${seededForm()}`);
 
   await expect(issueSummary(page)).toContainText(NOT_CHECKED);
-  await expect(issueSummary(page)).not.toContainText("would pass a publish");
+  await expect(issueSummary(page)).not.toContainText("Ready to publish");
 
   await openStep(page, "Driving history");
   await expect(page.locator('[data-pin-issues="unchecked"]')).toHaveCount(2);

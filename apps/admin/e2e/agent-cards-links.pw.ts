@@ -116,7 +116,7 @@ test.describe("one form's links, worked in turn", () => {
     await card(page).getByRole("button", { name: "Copy link 1", exact: true }).click();
     // A refused clipboard is as acceptable an outcome as a successful one, and says so either way.
     await expect(card(page).getByTestId("qcms-acard-reveal-note")).toHaveText(
-      /copied to the clipboard|could not be copied/u,
+      /copied to the clipboard|copy the link/u,
     );
 
     const csv = await csvOfTheReveal(page, card(page));

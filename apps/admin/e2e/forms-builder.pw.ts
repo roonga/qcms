@@ -116,7 +116,7 @@ async function buildInsuranceForm(page: Page): Promise<void> {
   const beforeRule = await savedStamp(page);
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
-  await chooseOption(scope, "Operator", "equals (the whole answer)");
+  await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
   await chooseOption(scope, "Value", atFaultYesOption);
   await toggleTarget(page, ruleId, questionIdFor(CLAIM_NOTES), true);
   await closeRuleEditor(page);
@@ -131,7 +131,7 @@ async function buildInsuranceForm(page: Page): Promise<void> {
   const beforeTitle = await savedStamp(page);
   await field(page, "Form title").fill("Insurance quote");
   await waitForSaveAfter(page, beforeTitle);
-  await expect(issueSummary(page)).toHaveText("No issues. Everything here would pass a publish.");
+  await expect(issueSummary(page)).toHaveText("No issues. Ready to publish.");
 
   await page.reload();
   await expect(page.getByRole("button", { name: stepButtonName("Driving history") })).toBeVisible();
@@ -237,7 +237,7 @@ test("a backward target is flagged instantly and refused by the engine (exit cri
     "Claim details",
   );
 
-  await expect(issueSummary(page)).toContainText("would block a publish", { timeout: 30_000 });
+  await expect(issueSummary(page)).toContainText("to fix before publishing", { timeout: 30_000 });
   await openRuleEditor(page, ruleId);
   await openRulePhase(page, "then");
 
@@ -268,7 +268,7 @@ test("a backward target is flagged instantly and refused by the engine (exit cri
   await openFormDetails(page);
   await moveStep(page, "Claim details", "down");
 
-  await expect(issueSummary(page)).toHaveText("No issues. Everything here would pass a publish.", {
+  await expect(issueSummary(page)).toHaveText("No issues. Ready to publish.", {
     timeout: 30_000,
   });
   await openRuleEditor(page, ruleId);
@@ -312,7 +312,7 @@ test("moving a pin re-runs validation and surfaces the broken option ref (exit c
   const beforeRule = await savedStamp(page);
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
-  await chooseOption(scope, "Operator", "equals (the whole answer)");
+  await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
   await chooseOption(scope, "Value", coverV1Option);
   await toggleTarget(page, ruleId, questionIdFor(CLAIM_NOTES), true);
   await closeRuleEditor(page);
@@ -347,7 +347,7 @@ test("the settings panel says a required challenge is unenforceable, and stores 
   await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
-  await toggleCheckbox(page, "Require a challenge before answering", true);
+  await toggleCheckbox(page, "Require a bot check before answering", true);
   await expect(page.getByTestId("qcms-challenge-unenforceable")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Save settings", exact: true }),
@@ -358,7 +358,7 @@ test("the settings panel says a required challenge is unenforceable, and stores 
 
   await page.reload();
   await expect(
-    page.getByRole("checkbox", { name: "Require a challenge before answering" }),
+    page.getByRole("checkbox", { name: "Require a bot check before answering" }),
   ).toBeChecked();
 });
 
@@ -370,16 +370,19 @@ test("a settings write the API refuses is said, with no press to have reported i
   await ensureInsuranceForm(page);
   await page.goto(`/forms/${insuranceFormId}`);
 
-  await toggleCheckbox(page, "Use the deployment's minimum time", false);
-  const minSubmit = field(page, "Minimum time before a submit is accepted (milliseconds)");
+  await toggleCheckbox(page, "Use this site's minimum time", false);
+  const minSubmit = field(page, "Minimum time from start to submit (milliseconds)");
   await minSubmit.click();
   await minSubmit.fill("7200000");
 
   await minSubmit.blur();
 
-  await expect(page.getByTestId("qcms-settings-state")).toContainText("could not be saved", {
-    timeout: 30_000,
-  });
+  await expect(page.getByTestId("qcms-settings-state")).toContainText(
+    "Couldn't save the settings",
+    {
+      timeout: 30_000,
+    },
+  );
 
   await expect(saveState(page)).toHaveText("The last save failed.");
 
@@ -401,9 +404,9 @@ test("the rule test bench answers with the engine's own verdict", async ({ page 
   const bench = wizardBench.getByTestId("qcms-bench-outcome");
 
   await chooseOption(rule(page, ruleId), `${questionIdFor(AT_FAULT)}@1`, atFaultYesOption);
-  await wizardBench.getByRole("button", { name: "Run preview", exact: true }).click();
+  await wizardBench.getByRole("button", { name: "Try it", exact: true }).click();
   await expect(bench).toHaveAttribute("data-outcome", "match", { timeout: 30_000 });
-  await expect(bench).toContainText("Matches.");
+  await expect(bench).toContainText("Matches:");
   await cancelRuleEditor(page);
 });
 
@@ -429,18 +432,15 @@ test("the operator picker filters as you type, and keeps the ones that do not ap
   const paneFamily = await editorText.evaluate((element) => getComputedStyle(element).fontFamily);
   expect(families(paneFamily), `the pane resolved to "${paneFamily}"`).toEqual(families(monoToken));
 
-  const operator = page.getByRole("combobox", { name: "Operator" });
+  const operator = page.getByRole("combobox", { name: "Condition type" });
   await operator.click();
 
   await expect(page.getByRole("option", { name: "is at least", exact: true })).toBeDisabled();
-  await expect(page.getByRole("option", { name: "equals (the whole answer)" })).toBeEnabled();
+  await expect(page.getByRole("option", { name: "is exactly (the whole answer)" })).toBeEnabled();
 
   await operator.fill("at le");
-  await expect(page.getByRole("option")).toHaveCount(2);
+  await expect(page.getByRole("option")).toHaveCount(1);
   await expect(page.getByRole("option", { name: "is at least", exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("option", { name: "at least one instance of a group matches", exact: true }),
-  ).toBeVisible();
 
   await operator.fill("zzzz");
   await expect(page.getByText("No match.")).toBeVisible();
@@ -516,7 +516,7 @@ test("the screen's own bench is expanded under the table, with a picker (Code Ow
   const screenBench = page.getByTestId("qcms-bench-screen");
   await expect(screenBench).toBeVisible();
 
-  await expect(page.getByRole("heading", { level: 2, name: "Rule test bench" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Try a rule" })).toBeVisible();
 
   await expect(page.getByTestId("qcms-bench")).toHaveCount(0);
 
@@ -525,7 +525,7 @@ test("the screen's own bench is expanded under the table, with a picker (Code Ow
   await expect(screenBench.getByTestId("qcms-bench-digest")).toContainText(ruleId);
 
   await chooseOption(screenBench, `${questionIdFor(AT_FAULT)}@1`, atFaultYesOption);
-  await screenBench.getByRole("button", { name: "Run preview", exact: true }).click();
+  await screenBench.getByRole("button", { name: "Try it", exact: true }).click();
   await expect(screenBench.getByTestId("qcms-bench-outcome")).toHaveAttribute(
     "data-outcome",
     "match",
@@ -545,9 +545,9 @@ test("both panels are in the heading outline, with a digest the panel repeats", 
   await expect(settingsHeading).toBeVisible();
 
   const settingsDigest = await page.getByTestId("qcms-settings-digest").innerText();
-  const challenge = page.getByRole("checkbox", { name: "Require a challenge before answering" });
+  const challenge = page.getByRole("checkbox", { name: "Require a bot check before answering" });
   expect(
-    settingsDigest.includes("Challenge required"),
+    settingsDigest.includes("Bot check on"),
     "the settings digest agrees with the checkbox inside the panel",
   ).toBe(await challenge.isChecked());
 
@@ -555,7 +555,7 @@ test("both panels are in the heading outline, with a digest the panel repeats", 
   const benchRuleId = (await ruleIds(page))[0] ?? "";
   await openRuleEditor(page, benchRuleId);
   await openRulePhase(page, "test");
-  const benchHeading = page.getByRole("heading", { level: 3, name: "Rule test bench" });
+  const benchHeading = page.getByRole("heading", { level: 3, name: "Try a rule" });
   await expect(benchHeading).toBeVisible();
   const wizardBench = page.getByTestId("qcms-bench");
   const benchDigest = wizardBench.getByTestId("qcms-bench-digest");
@@ -724,7 +724,7 @@ test("the targets are grouped by step, keep the ineligible ones, and can be filt
   ).toBeVisible();
 
   const count = page.getByTestId("qcms-targets-count");
-  const total = Number(/of (\d+) targets/.exec(await count.innerText())?.[1] ?? "-1");
+  const total = Number(/of (\d+)\./.exec(await count.innerText())?.[1] ?? "-1");
   expect(total, "the count states the whole list before anything is typed").toBeGreaterThan(1);
 
   await fillStable(targetFilter(page), "Claim details");
@@ -733,7 +733,7 @@ test("the targets are grouped by step, keep the ineligible ones, and can be filt
   await expect(count).not.toHaveText(new RegExp(`Showing ${String(total)} of`));
 
   await fillStable(targetFilter(page), "no such target");
-  await expect(scope.getByText("No target matches that filter.")).toBeVisible();
+  await expect(scope.getByText("No matches.")).toBeVisible();
 
   await expect(page.getByTestId("qcms-targets-selected")).toContainText(questionIdFor(CLAIM_NOTES));
 

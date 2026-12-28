@@ -168,6 +168,6 @@ test("the message and boolean-label fields have zero violations (048)", async ({
     `a11y-bool-labels-${Date.now().toString(36)}`,
   );
   await fillStable(field(page, "Label"), "Were you at fault?");
-  await fillStable(field(page, "Label for the affirmative choice"), "I was at fault");
+  await fillStable(field(page, "Yes label"), "I was at fault");
   await expectNoViolations(page, "question editor, boolean label overrides");
 });

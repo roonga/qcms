@@ -90,14 +90,14 @@ describe("the label panel of a consent question", () => {
     const panel = container.querySelector<HTMLElement>('[data-question-panel="booleanLabels"]');
     expect(panel).not.toBeNull();
     expect(within(panel!).getByLabelText(/Wording beside the checkbox/)).toBeDefined();
-    expect(within(panel!).queryByLabelText(/negative choice/)).toBeNull();
+    expect(within(panel!).queryByLabelText("No label")).toBeNull();
   });
 
   it("still offers both labels on an ordinary yes-or-no question", () => {
     const { container } = renderEditor(BOOLEAN, "booleanLabels");
     const panel = container.querySelector<HTMLElement>('[data-question-panel="booleanLabels"]');
-    expect(within(panel!).getByLabelText(/affirmative choice/)).toBeDefined();
-    expect(within(panel!).getByLabelText(/negative choice/)).toBeDefined();
+    expect(within(panel!).getByLabelText("Yes label")).toBeDefined();
+    expect(within(panel!).getByLabelText("No label")).toBeDefined();
   });
 
   it("never sends a noLabel for a consent question", () => {

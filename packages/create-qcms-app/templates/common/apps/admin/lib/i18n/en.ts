@@ -340,7 +340,7 @@ export const messages = {
   "questions.new": "New question",
 
   "questions.filter.search": "Search",
-  "questions.filter.searchHint": "Matches the identifier and the label text.",
+  "questions.filter.searchHint": "Search by short name or question text.",
   "questions.filter.status": "Status",
   "questions.filter.statusAll": "Any status",
   "questions.filter.type": "Type",
@@ -360,13 +360,13 @@ export const messages = {
   "questions.column.status": "Status",
   "questions.column.created": "Created",
 
-  "questions.empty.title": "Nothing in the library yet",
-  "questions.empty.body": "Create the first question, then publish it so a form can use it.",
+  "questions.empty.title": "No questions yet",
+  "questions.empty.body": "Create a question, then publish it so you can add it to a form.",
   "questions.empty.filtered": "No question matches this search.",
 
   "questions.status.draft": "Draft",
   "questions.status.published": "Published",
-  "questions.status.deprecated": "Deprecated",
+  "questions.status.deprecated": "Retired",
 
   "questions.type.shortText": "Short answer",
   "questions.type.longText": "Longer answer",
@@ -377,67 +377,65 @@ export const messages = {
   "questions.type.multiChoice": "Choose several",
 
   "questions.create.title": "New question",
-  "questions.create.slug": "Identifier",
+  "questions.create.slug": "Short name",
   "questions.create.slugHint":
-    "Lower-case words separated by hyphens, for example at-fault-accident.",
+    "Lower-case words joined by hyphens, like at-fault-accident. It can't be changed later.",
   "questions.create.id": "Question ID",
-  "questions.create.idPending": "Enter an identifier to see the ID this question will carry.",
-  "questions.create.idNote":
-    "Generated from the identifier and permanent from the moment you create it. An ID is never reused for a different meaning, so a question with the wrong ID is replaced by a new one, never renamed (R6).",
+  "questions.create.idPending": "Enter a short name to see the question's ID.",
+  "questions.create.idNote": "Made from the short name. It never changes.",
   "questions.create.type": "Type",
   "questions.create.typeNote":
-    "Locked once the question exists. A different type is a different answer shape, so changing it means creating a new question rather than editing this one (R6).",
+    "You can't change the type later. For a different type, create a new question.",
   "questions.create.submit": "Create draft",
   "questions.create.submitting": "Creating the draft...",
   "questions.create.publish": "Create and publish",
   "questions.create.publishing": "Creating and publishing...",
   "questions.create.publishTitle": "Create and publish version 1?",
   "questions.create.publishBody":
-    "Publishing freezes this version's content for good, so a form can use it straight away. To change anything afterwards you create version 2, which leaves every form already using version 1 untouched.",
+    "Once published, forms can use it. To make changes later, you create version 2. Forms using version 1 won't change.",
   "questions.create.publishConfirm": "Create and publish",
   "questions.create.publishRefused":
-    "The question was created as a draft but was not published. Publish version 1 from here when it is ready.",
+    "Saved as a draft but not published. Publish it here when it's ready.",
 
   "questions.create.manualModel":
-    "This editor does not save automatically. Leaving this page discards what you have written.",
+    "This page doesn't save automatically. Leaving it discards what you've written.",
 
   "questions.editor.label": "Label",
   "questions.editor.help": "Help text",
   "questions.editor.required": "An answer is required",
   "questions.editor.consent": "Must be agreed to",
   "questions.editor.consentNote":
-    "The respondent sees one checkbox instead of Yes and No, and they cannot continue until they tick it. Put the respondent's own words in the Agreement, and any notice in the help text, which describes the group. Only agreement is recorded: a refusal is never stored, so use an ordinary yes-or-no question where you need to record a No.",
+    "Respondents see one checkbox they must tick to continue. Only agreement is saved. To record a No, use a Yes or no question.",
   "questions.editor.save": "Save draft",
   "questions.editor.saving": "Saving...",
   "questions.editor.manualModel":
-    "This editor does not save automatically. Leaving this page discards unsaved changes.",
+    "This page doesn't save automatically. Leaving it discards unsaved changes.",
   "questions.editor.saved": "Draft saved.",
-  "questions.editor.constraints": "Constraints",
-  "questions.editor.frozen":
-    "This version is frozen: its content can never change again. Create a new version to make an edit.",
+  "questions.editor.constraints": "Answer limits",
+  "questions.editor.frozen": "This version can't be edited. Create a new version to make changes.",
 
   "questions.constraint.minLength": "Fewest characters",
   "questions.constraint.maxLength": "Most characters",
   "questions.constraint.pattern": "Pattern",
   "questions.constraint.patternHint":
-    "A regular expression the answer must match. The engine accepts a safe subset and has the final say on save.",
+    "A regular expression the answer must match. Only a safe subset is allowed.",
   "questions.constraint.patternSample": "Sample answer to try",
   "questions.constraint.patternMatch": "The sample matches this pattern.",
   "questions.constraint.patternNoMatch": "The sample does not match this pattern.",
   "questions.constraint.patternUnreadable": "This is not a readable expression yet.",
   /** HTML pattern compilation has stricter syntax; offer equivalent normalized text before persistence. */
   "questions.constraint.patternVSuggestion":
-    "A browser reads the pattern attribute more strictly than this and would ignore this expression. The same rule written as {suggestion} works everywhere.",
+    "Browsers read a pattern more strictly than this and ignore this one, so it isn't checked while typing. Written as {suggestion}, it works in every browser.",
   "questions.constraint.patternVUnsafe":
-    "A browser reads the pattern attribute more strictly than this and would ignore this expression. Answers are still checked by the engine, but the in-page hint is lost.",
+    "Browsers read a pattern more strictly than this and ignore this one, so answers aren't checked while typing. They are still checked when the step is submitted.",
   "questions.constraint.format": "Checked format",
   "questions.constraint.formatHint":
-    "Fills the pattern and Most characters with tested values, and writes a matching message. All three stay editable afterwards.",
+    "Sets the pattern, length and message for you. You can edit them after.",
   "questions.constraint.formatPlaceholder": "Choose a format",
   "questions.constraint.formatExample": "Accepts values like {example}.",
   "questions.constraint.formatApply": "Use this format",
   "questions.constraint.formatApplied":
-    "{label} applied to the pattern and Most characters. Its wording is on the validation messages panel.",
+    "{label} applied: Pattern and Most characters are filled in, and its message is under Validation messages.",
   "questions.format.email": "Email address",
   "questions.format.phone": "Phone number, any country",
   "questions.format.postcode-au": "Postcode, Australia",
@@ -450,14 +448,13 @@ export const messages = {
   "questions.constraint.max": "Largest value",
   "questions.constraint.integer": "Whole numbers only",
   "questions.constraint.decimalPlaces": "Decimal places",
-  "questions.constraint.decimalPlacesHint":
-    "How many digits an answer may have after the decimal point, up to six. An alternative to Whole numbers only: setting one clears the other.",
+  "questions.constraint.decimalPlacesHint": "Up to six. Setting it clears Whole numbers only.",
   "questions.constraint.earliest": "Earliest date",
   "questions.constraint.latest": "Latest date",
   /** Each bound's controls repeat, so every name carries the end it belongs to or the two ends are indistinguishable. */
   "questions.constraint.boundControl": "{bound}: {control}",
   "questions.constraint.boundMode": "How it is set",
-  "questions.constraint.boundModeNone": "No bound",
+  "questions.constraint.boundModeNone": "No limit",
   "questions.constraint.boundModeFixed": "A fixed date",
   "questions.constraint.boundModeToday": "Today",
   "questions.constraint.boundModeOffset": "An interval from today",
@@ -471,15 +468,12 @@ export const messages = {
   "questions.constraint.boundDirectionBefore": "Before today",
   "questions.constraint.boundDirectionAfter": "After today",
   "questions.constraint.boundResolves": "Today this means {value}.",
-  "questions.constraint.boundHint":
-    "A bound set from today moves with the day, so the saved question never needs republishing to stay current. The day is the installation's own, so every respondent is judged against the same one.",
+  "questions.constraint.boundHint": "Dates set from today update every day.",
   /** Engine refusals that land on a constraint field. One code reads differently per question type. */
   "questions.issue.dateMinAboveMax": "The earliest date must not be after the latest date.",
   "questions.issue.numberMinAboveMax": "The smallest value must not be above the largest value.",
-  "questions.issue.dateOffsetZero":
-    "An interval needs a number other than zero. For today itself, set this bound to Today.",
-  "questions.issue.dateOffsetAboveCap":
-    "That interval is further from today than a bound may reach.",
+  "questions.issue.dateOffsetZero": "Enter a number other than 0, or choose Today.",
+  "questions.issue.dateOffsetAboveCap": "That's too far from today.",
   "questions.issue.boundExceedsDecimalPlaces":
     "This value has more digits after the decimal point than Decimal places allows.",
   "questions.issue.decimalPlacesWithInteger":
@@ -488,16 +482,15 @@ export const messages = {
   "questions.issue.minSelectedAboveMaxSelected":
     "Fewest selections must not be above Most selections.",
   "questions.issue.minSelectedAboveOptionCount":
-    "Fewest selections must not be above the number of options that can be selected together.",
+    "Fewest selections is more than the options that can be selected together.",
   "questions.issue.maxSelectedAboveOptionCount":
-    "Most selections must not be above the number of options that can be selected together.",
+    "Most selections is more than the options that can be selected together.",
   "questions.constraint.minSelected": "Fewest selections",
   "questions.constraint.maxSelected": "Most selections",
 
   /** Default constraint messages and boolean labels mirror respondent copy across the BFF boundary. Change both copies together or the placeholder promises wording respondents never see. */
   "questions.editor.messages": "Validation messages",
-  "questions.message.note":
-    "Optional. Leave a field blank and the respondent sees the default shown inside it. A field appears only for a constraint this question carries, so clearing the constraint clears its message too.",
+  "questions.message.note": "Optional. Leave blank to use the default shown.",
 
   "questions.message.label.required": "Message when no answer is given",
   "questions.message.label.requiredTrue": "Message when the respondent has not agreed",
@@ -510,8 +503,7 @@ export const messages = {
   "questions.message.label.decimalPlaces": "Message when the answer has too many decimal places",
   "questions.message.label.minSelected": "Message when too few options are selected",
   "questions.message.label.maxSelected": "Message when too many options are selected",
-  "questions.message.label.exclusive":
-    "Message when the option that stands alone is picked with another",
+  "questions.message.label.exclusive": "Message when an only-answer option is picked with others",
 
   "questions.message.label.date.min": "Message when the date is too early",
   "questions.message.label.date.max": "Message when the date is too late",
@@ -540,12 +532,12 @@ export const messages = {
   "questions.editor.booleanLabels": "Yes and no labels",
   "questions.editor.consentLabel": "Agreement",
   "questions.consentLabel.note":
-    'Required. This is the wording beside the checkbox, so write it as the respondent\'s own words: "I agree to the terms of service". The question label names the group around it and is not the agreement.',
+    "Required. Write it in the respondent's words, like “I agree to the terms of service”.",
   "questions.consentLabel.yes": "Wording beside the checkbox",
   "questions.booleanLabel.note":
-    "Optional. Leave a field blank and the respondent sees the default shown inside it. Each label falls back on its own, so renaming one leaves the other alone. The answer is still recorded as Yes or No, so no rule, export or report changes meaning.",
-  "questions.booleanLabel.yes": "Label for the affirmative choice",
-  "questions.booleanLabel.no": "Label for the negative choice",
+    "Optional. Leave blank to show Yes or No. Answers are still saved as Yes or No.",
+  "questions.booleanLabel.yes": "Yes label",
+  "questions.booleanLabel.no": "No label",
   "questions.booleanLabel.defaultYes": "Yes",
   "questions.booleanLabel.defaultNo": "No",
 
@@ -582,13 +574,11 @@ export const messages = {
   "questions.panel.previewDigest": "As a respondent sees it",
 
   "questions.options.legend": "Options",
-  "questions.options.note":
-    "An option ID is generated once, when the option is first named, and never changes again. Relabelling and reordering leave it alone, which is what keeps a rule matching the same answer years later (R6). Paste a list into a label, one option per line, to add several at once.",
+  "questions.options.note": "Tip: paste a list, one option per line, to add several at once.",
   "questions.options.headLabel": "Label",
   "questions.options.headId": "ID",
   "questions.options.idPending": "Pending",
-  "questions.options.idPendingTitle":
-    "This row has no ID yet. One is generated from the label, once the row is named.",
+  "questions.options.idPendingTitle": "The ID is made when you name the option.",
 
   "questions.options.label": "Option {position} label",
   "questions.options.rowFallback": "option {position}",
@@ -606,20 +596,18 @@ export const messages = {
   "questions.options.pasted.other": "{count} options added from the pasted list.",
   "questions.options.errorFor": "Option {position}: {message}",
 
-  "questions.options.headStandsAlone": "Stands alone",
-  "questions.options.standsAlone": "{row} stands alone",
+  "questions.options.headStandsAlone": "Only answer",
+  "questions.options.standsAlone": "{row} is an only answer",
   "questions.options.standsAloneNote":
-    "One option may stand alone, such as None of these: picking it clears the others, and the selection counts leave it out. Marking an option moves it last.",
-  "questions.options.standsAloneMoved": "{row} stands alone, and moved to the last position.",
-  "questions.options.standsAloneCleared": "{row} no longer stands alone.",
+    "Use this for an option like “None of these”. Picking it clears the others. It moves to the end of the list.",
+  "questions.options.standsAloneMoved": "{row} is now an only answer, moved to the end.",
+  "questions.options.standsAloneCleared": "{row} is no longer an only answer.",
 
   "questions.preview.title": "Preview",
-  "questions.preview.note":
-    "Rendered by the same engine that serves a respondent, so this is exactly what they will see. Nothing typed here is saved.",
-  "questions.preview.unavailable": "This version could not be rendered. {message}",
+  "questions.preview.note": "This is what respondents see. Nothing you type here is saved.",
+  "questions.preview.unavailable": "Couldn't show the preview. {message}",
   /** Preview compiles stored content and cannot show unsaved edits. */
-  "questions.preview.stale":
-    "This preview is the version that was last saved. Save the draft to see your latest changes here.",
+  "questions.preview.stale": "Save to see your latest changes here.",
 
   /** Palette names are product identity; preserve them while permitting transliteration. Mode names are ordinary translated prose. */
   "preview.island.theme": "Preview palette",
@@ -644,12 +632,12 @@ export const messages = {
   "questions.detail.version": "Version {version}",
   "questions.detail.publishedAt": "Published {date}",
   "questions.detail.unpublished": "Never published",
-  "questions.detail.slug": "Identifier",
+  "questions.detail.slug": "Short name",
   "questions.detail.type": "Type",
   "questions.detail.created": "Created",
 
   "questions.detail.deprecatedNote":
-    "This version is deprecated: no form can start using it. Forms that already use it keep working exactly as they are, and no answer already collected changes.",
+    "This version is retired. No more forms can start using it. Forms already using it aren't affected.",
 
   "questions.rail.digestOne": "{count} version, v{version} published",
   "questions.rail.digest": "{count} versions, v{version} published",
@@ -663,40 +651,38 @@ export const messages = {
 
   "questions.action.publish": "Publish version {version}",
   "questions.action.newVersion": "New version",
-  "questions.action.deprecate": "Deprecate version {version}",
+  "questions.action.deprecate": "Retire version {version}",
   "questions.action.cancel": "Cancel",
   "questions.confirm.publishTitle": "Publish version {version}?",
   "questions.confirm.publishBody":
-    "Publishing freezes this version's content for good, so a form can use it. To change anything afterwards you create version {next}, which leaves every form already using this one untouched.",
+    "Once published, forms can use it. Later changes go in version {next}, and forms using this one won't change.",
   "questions.confirm.publishConfirm": "Publish",
   "questions.confirm.newVersionTitle": "Create version {next}?",
   "questions.confirm.newVersionBody":
-    "Version {next} starts as a draft copied from version {version}. A version never changes, so forms using this one are unaffected until someone moves a form to the new one.",
+    "Version {next} starts as a copy of version {version}. Forms keep using version {version} until you switch them.",
   "questions.confirm.newVersionConfirm": "Create draft",
-  "questions.confirm.deprecateTitle": "Deprecate version {version}?",
+  "questions.confirm.deprecateTitle": "Retire version {version}?",
   "questions.confirm.deprecateBody":
-    "Deprecating stops any form starting to use this version. Forms already using it keep working exactly as they are, no collected answer changes, and nothing is deleted: a question is retired, never removed (R6).",
-  "questions.confirm.deprecateConfirm": "Deprecate",
+    "No more forms can start using it. Forms already using it, and their answers, aren't affected. Nothing is deleted.",
+  "questions.confirm.deprecateConfirm": "Retire",
 
   "questions.error.invalidId": "That is not a valid question ID.",
-  "questions.error.invalidDefinition":
-    "The engine rejected this draft. The details are on the fields below.",
-  "questions.error.idMismatch": "This draft names a different question than the one being edited.",
-  "questions.error.idReused":
-    "That ID has been used before. IDs are never reused for a different meaning, so choose a different identifier (R6).",
-  "questions.error.slugTaken": "Another question already uses that identifier.",
+  "questions.error.invalidDefinition": "This draft has problems. See the fields below.",
+  "questions.error.idMismatch": "This draft belongs to a different question. Reload the page.",
+  "questions.error.idReused": "That short name was used before. Choose another.",
+  "questions.error.slugTaken": "Another question already uses that short name.",
   "questions.error.notFound": "That question does not exist.",
   "questions.error.versionNotFound": "That version does not exist.",
   "questions.error.versionImmutable":
-    "Published and deprecated versions are frozen. Create a new version to change the content.",
-  "questions.error.invalidVersionState": "That action does not apply to this version's status.",
+    "This version can't be edited. Create a new version to change it.",
+  "questions.error.invalidVersionState": "You can't do that to this version.",
   "questions.error.unauthorized": "Your session is no longer valid. Sign in again.",
   "questions.error.rateLimited": "Too many requests just now. Try again shortly.",
-  "questions.error.internal": "Something went wrong on the server. Try again.",
-  "questions.error.unknown": "The request failed ({code}).",
-  "questions.error.listFailed": "The library could not be loaded. {message}",
+  "questions.error.internal": "Something went wrong. Try again.",
+  "questions.error.unknown": "Something went wrong ({code}). Try again.",
+  "questions.error.listFailed": "Couldn't load the library. {message}",
 
-  /** Copy must teach manual frozen pins, forward-only targets, set equality versus containment, and deployment-dependent challenges; none may imply protection or upgrades the API does not provide. */
+  /** Copy must teach that a question version changes on a form only by hand, forward-only targets, set equality versus containment, and deployment-dependent challenges; none may imply protection or upgrades the API does not provide. */
   "forms.title": "Forms",
   "forms.mode.label": "How to edit this form",
   "forms.mode.hand": "Editor",
@@ -886,7 +872,7 @@ export const messages = {
   "forms.rowActions": "Actions for form {name}",
   "forms.menu.agentBuilder": "Edit with the agent builder",
   "forms.column.form": "Form",
-  "forms.column.locale": "Locale",
+  "forms.column.locale": "Language",
   "forms.column.status": "Availability",
   "forms.column.draft": "Draft",
   "forms.column.version": "Newest version",
@@ -904,26 +890,25 @@ export const messages = {
   "forms.version.valueAt": "v{version} on {date}",
 
   "forms.filter.search": "Search",
-  "forms.filter.searchHint": "Matches the identifier and the form title.",
+  "forms.filter.searchHint": "Search by title or short name.",
   "forms.filter.status": "Availability",
   "forms.filter.statusAll": "Any",
   "forms.filter.sort": "Sort by",
-  "forms.filter.sort.slug-asc": "Identifier (A to Z)",
-  "forms.filter.sort.slug-desc": "Identifier (Z to A)",
+  "forms.filter.sort.slug-asc": "Short name, A to Z",
+  "forms.filter.sort.slug-desc": "Short name, Z to A",
   "forms.filter.sort.published-desc": "Newest published",
   "forms.filter.sort.published-asc": "Oldest published",
   "forms.filter.clear": "Clear filters",
   /** Keep counted phrases in catalog plural forms; do not append an English s in code. */
 
   "forms.empty.title": "No forms yet",
-  "forms.empty.body":
-    "Create the first form, then pin published questions into its steps. A question has to be published before a form can pin it.",
+  "forms.empty.body": "Create a form, then add published questions to its steps.",
   "forms.empty.filtered": "No form matches this search.",
   "forms.empty.noAccess": "No forms you can see in {workspace}",
-  "forms.empty.noAccessBody": "A Workspace administrator adds you to a group.",
+  "forms.empty.noAccessBody": "Ask a Workspace administrator to add you to a group.",
   "forms.empty.suspended": "Your access in {workspace} is suspended",
   "forms.empty.suspendedBody":
-    "It grants nothing until a Workspace administrator re-confirms it. My access says which groups.",
+    "A Workspace administrator needs to re-confirm it. See My access for details.",
   "forms.empty.myAccess": "My access",
   "forms.unavailable.create": "Creating a form needs Edit forms in {workspace}. {group} gives it.",
   "forms.unavailable.readOnlyTag": "Read only",
@@ -941,16 +926,16 @@ export const messages = {
   "forms.create.assistant": "Build with the assistant",
   "forms.create.assistantOpen": "Open the agent builder",
   "forms.create.assistantHint":
-    "Describe the form and the assistant drafts it. Nothing is created until you confirm the first step.",
-  "forms.create.slug": "Identifier",
-  "forms.create.slugHint": "Lower-case words separated by hyphens, for example vehicle-insurance.",
+    "Describe the form and the assistant drafts it. Nothing is saved until you confirm.",
+  "forms.create.slug": "Short name",
+  "forms.create.slugHint":
+    "Lower-case words joined by hyphens, like vehicle-insurance. It can't be changed later.",
   "forms.create.id": "Form ID",
-  "forms.create.idPending": "Enter an identifier to see the ID this form will carry.",
-  "forms.create.idNote":
-    "Generated from the identifier and permanent from the moment you create it. An ID is never reused for a different meaning, so a form with the wrong ID is replaced by a new one, never renamed (R6).",
+  "forms.create.idPending": "Enter a short name to see the form's ID.",
+  "forms.create.idNote": "Made from the short name. It never changes.",
   "forms.create.formTitle": "Title",
-  "forms.create.locale": "Default locale",
-  "forms.create.localeHint": "The locale every step and question must have text for.",
+  "forms.create.locale": "Language",
+  "forms.create.localeHint": "The language the form is written in.",
   "forms.create.submit": "Create form",
   "forms.create.submitting": "Creating the form...",
 
@@ -961,16 +946,15 @@ export const messages = {
   "forms.builder.draftSource.none": "Nothing has been drafted or published for this form yet.",
   "forms.builder.formTitle": "Form title",
   "forms.builder.concurrent":
-    "Autosave replaces the stored draft outright: if another author has this form open, whichever of you saves last wins and the other's change is gone. There is no locking at launch, so coordinate before editing the same form.",
+    "If someone else edits this form at the same time, the last save wins. Agree who edits first.",
   "forms.save.flash": "Saved",
   "forms.builder.concurrentDismiss": "Got it",
-  "forms.builder.saveFailed": "This draft could not be saved. {message}",
+  "forms.builder.saveFailed": "Couldn't save this draft. {message}",
   "forms.builder.assistantChangeRefused":
-    "The assistant's change could not be applied, so none of it is saved and this draft has stopped saving. Undo it to get your own draft back, or keep it as your own edit.",
+    "The assistant's change couldn't be saved, so saving is paused. Undo it, or keep it as your own edit.",
   "forms.builder.assistantChangeUndo": "Undo the assistant change",
   "forms.builder.assistantChangeKeep": "Keep it as my edit",
-  "forms.builder.closed":
-    "This form is closed to new responses. Editing the draft is still allowed; publishing is what makes a change live.",
+  "forms.builder.closed": "This form is closed to new responses. You can still edit and publish.",
 
   "forms.save.model": "This draft saves automatically as you edit.",
   "forms.save.modelLabel": "How does this screen save?",
@@ -978,27 +962,21 @@ export const messages = {
   "forms.save.saving": "Saving...",
   "forms.save.saved": "Last saved {time}",
   "forms.save.failed": "The last save failed.",
-  "forms.save.pausedNoSteps":
-    "Autosave is paused: a form needs at least one step before it can be stored.",
-  "forms.save.pausedEmptyStep":
-    "Autosave is paused: every step needs at least one question before the draft can be stored.",
+  "forms.save.pausedNoSteps": "Not saving yet: add a step.",
+  "forms.save.pausedEmptyStep": "Not saving yet: every step needs a question.",
   /** An empty new group is temporarily unparseable, not merely inconsistent. */
-  "forms.save.pausedEmptyGroup":
-    "Autosave is paused: every repeating group needs at least one question before the draft can be stored.",
-  "forms.save.pausedNoTarget":
-    "Autosave is paused: every rule needs at least one question or step to show before the draft can be stored.",
+  "forms.save.pausedEmptyGroup": "Not saving yet: every repeating group needs a question.",
+  "forms.save.pausedNoTarget": "Not saving yet: every rule needs something to show.",
 
   "forms.validation.title": "Validation",
-  "forms.validation.none": "No issues. Everything here would pass a publish.",
-  "forms.validation.countOne": "1 issue would block a publish.",
-  "forms.validation.count": "{count} issues would block a publish.",
+  "forms.validation.none": "No issues. Ready to publish.",
+  "forms.validation.countOne": "1 issue to fix before publishing.",
+  "forms.validation.count": "{count} issues to fix before publishing.",
   "forms.validation.checking": "Checking the draft...",
   /** A failed check must not fall through to an all-clear. */
-  "forms.validation.unchecked":
-    "The draft could not be checked, so this is not a current count of what would block a publish.",
+  "forms.validation.unchecked": "Couldn't check the draft. This count may be out of date.",
   /** Unchecked is distinct from failed and from an empty successful verdict. */
-  "forms.validation.notChecked":
-    "Not checked yet. The check runs on your first change, and again when you publish.",
+  "forms.validation.notChecked": "Not checked yet. The check runs on your first change.",
 
   "forms.steps.add": "Add step",
   "forms.steps.newTitle": "New step title",
@@ -1016,25 +994,25 @@ export const messages = {
   "forms.steps.untitled": "Untitled step",
   "forms.steps.confirmRemoveTitle": "Remove step {title}?",
   "forms.steps.confirmRemoveBody":
-    "The step and its pins go with it. Rules that named the step are left exactly as they are, so a rule pointing at it will be reported as a dangling reference rather than being rewritten for you.",
+    "Its questions are removed from the form. Rules that use this step will show an issue.",
   "forms.steps.confirmRemove": "Remove step",
 
   "forms.step.heading": "Step: {title}",
-  "forms.step.pins": "Questions in this step",
-  "forms.step.empty": "No questions pinned yet.",
+  "forms.step.pins": "Questions on this step",
+  "forms.step.empty": "No questions on this step yet.",
   "forms.step.addQuestion": "Add question from library",
   "forms.step.pinNote":
-    "A pin names one frozen version. Publishing a newer version of a question changes nothing here until someone moves this pin by hand (R7).",
+    "Each question uses the version shown. A newer version won't appear here until you change it.",
   /** Accessible names must contain the painted version label for speech input and identify the pin among repeated controls. */
-  "forms.step.movePin": "{versionLabel}, move pin for {questionId}",
-  "forms.step.movePinTo": "Move to v{version}",
-  "forms.step.movePinNone": "No other version",
-  "forms.step.movePinUnknown": "Other versions are not known: the question library did not load",
+  "forms.step.movePin": "{versionLabel}, change version of {questionId}",
+  "forms.step.movePinTo": "Use version {version}",
+  "forms.step.movePinNone": "No other versions",
+  "forms.step.movePinUnknown": "Couldn't load other versions",
   "forms.step.removePin": "Remove {questionId}",
   "forms.step.pinUp": "Move {questionId} up",
   "forms.step.pinDown": "Move {questionId} down",
-  "forms.step.pinDeprecated": "Deprecated version",
-  "forms.step.pinDraft": "Unpublished version",
+  "forms.step.pinDeprecated": "Retired version",
+  "forms.step.pinDraft": "Not published yet",
   "forms.step.pinMissing": "Version not found",
   "forms.step.pinVersion": "v{version}",
   "forms.step.rowActions": "Row actions for {questionId}",
@@ -1050,7 +1028,7 @@ export const messages = {
   "forms.step.noIssues": "None",
   /** No verdict is distinct from a successful empty verdict. */
   "forms.step.issuesUnchecked": "Not checked",
-  "forms.step.labelMissing": "No label in the library",
+  "forms.step.labelMissing": "No question text",
   "forms.step.labelUnknown": "Label not known",
 
   /** One repeating-group primitive has three layouts; wording must not imply separate data models. */
@@ -1064,64 +1042,56 @@ export const messages = {
   "forms.group.moveDown": "Move down",
   "forms.group.confirmRemoveTitle": "Remove repeating group {label}?",
   "forms.group.confirmRemoveBody":
-    "The group and the questions pinned inside it go with it. Rules that read the group are left exactly as they are, so a rule pointing at it will be reported as a dangling reference rather than being rewritten for you.",
+    "Its questions are removed from the form. Rules that use this group will show an issue.",
   "forms.group.confirmRemove": "Remove group",
   "forms.group.heading": "Repeating group: {label}",
-  "forms.group.note":
-    "The questions in a group are answered once per instance. The questions themselves do not change: the same library question can be repeated in this form and asked once in another.",
+  "forms.group.note": "Respondents answer these questions once for each entry.",
   "forms.group.name": "Group name",
   "forms.group.nameHint":
     "What this set of questions is, in the plural: Passengers, Income sources.",
   "forms.group.idLabel": "Group ID",
   "forms.group.members": "Questions in this group",
   "forms.group.membersEmpty": "No questions in this group yet.",
-  "forms.group.membersEmptyBody":
-    "A group has to hold at least one question. Pin one from the library and it will appear here.",
+  "forms.group.membersEmptyBody": "Add at least one question from the library.",
   "forms.group.addQuestion": "Add question from library",
   "forms.group.memberCountOne": "1 question",
   "forms.group.memberCount": "{count} questions",
 
-  "forms.group.countLegend": "How many instances",
+  "forms.group.countLegend": "How many entries",
   "forms.group.count.fixed": "Always the same number",
-  "forms.group.count.fixedHint":
-    "Every respondent answers this group exactly this many times. The number is its own limit, so there is no maximum to set.",
+  "forms.group.count.fixedHint": "Every respondent fills in this many entries.",
   "forms.group.count.fromAnswer": "From an earlier answer",
   "forms.group.count.fromAnswerHint":
-    "A number question earlier in the form decides how many instances appear. It has to come before this group and must not itself be inside a group.",
+    "An earlier Number question, outside any group, sets how many entries appear.",
   "forms.group.count.open": "The respondent adds and removes",
-  "forms.group.count.openHint":
-    "The respondent presses Add to create an instance and Remove to drop one.",
-  "forms.group.fixedCount": "Number of instances",
-  "forms.group.countQuestion": "Count question",
-  "forms.group.countQuestionNone":
-    "No number question is pinned before this group yet. Pin one earlier in the form and it will be offered here.",
-  "forms.group.min": "Minimum instances",
-  "forms.group.max": "Maximum instances",
+  "forms.group.count.openHint": "Respondents add and remove entries themselves.",
+  "forms.group.fixedCount": "Number of entries",
+  "forms.group.countQuestion": "Question that sets the number",
+  "forms.group.countQuestionNone": "Add a Number question before this group to use this.",
+  "forms.group.min": "Fewest entries",
+  "forms.group.max": "Most entries",
   /** A bounded group maximum is security-relevant: no installation-wide ceiling bounds respondent-created instances. */
   "forms.group.maxRequired":
-    "Required. This is the only limit on how many instances a respondent can create.",
-  "forms.group.maxMissing": "Set a maximum. Until you do, this form cannot be published.",
-  "forms.group.instanceLabel": "Heading for each instance",
-  "forms.group.instanceLabelHint":
-    "Use {n} where the instance's position should go: Passenger {n}. A heading with no {n} is allowed, which suits a group of one.",
+    "Required. It's the only limit on how many entries a respondent can add.",
+  "forms.group.maxMissing": "Set a maximum before publishing.",
+  "forms.group.instanceLabel": "Heading for each entry",
+  "forms.group.instanceLabelHint": "Use {n} for the number, like Passenger {n}.",
   "forms.group.instanceLabelPreview": "A respondent reads",
   "forms.group.instanceLabelPreviewEmpty": "Nothing yet: type a heading above.",
 
-  "forms.group.presentationLegend": "How the instances are laid out",
-  "forms.group.presentation.stacked": "All instances on one page",
-  "forms.group.presentation.stackedHint":
-    "Each instance is a card, one after another, with Add and Remove beside them.",
-  "forms.group.presentation.perInstanceStep": "One page per instance",
+  "forms.group.presentationLegend": "Layout",
+  "forms.group.presentation.stacked": "All on one page",
+  "forms.group.presentation.stackedHint": "Entries appear one after another.",
+  "forms.group.presentation.perInstanceStep": "One page per entry",
   "forms.group.presentation.perInstanceStepHint":
-    "The step repeats: the respondent answers one instance, continues, and answers the next. The step's other questions repeat on every instance page, and only the first group in a step set this way gets a page per instance.",
+    "The step repeats for each entry. Only one group per step can do this.",
   "forms.group.paginationTaken":
-    "{group} comes earlier in this step and already gets a page per instance. Only the first such group in a step does, so this one does not.",
+    "Only one group per step can have a page per entry, and {group} already does.",
   "forms.group.countRequired": "Enter a number.",
   "forms.group.countWhole": "Enter a whole number, such as 3.",
   "forms.group.countAtLeast": "Enter {floor} or more.",
   "forms.group.presentation.table": "A table",
-  "forms.group.presentation.tableHint":
-    "Instances become rows and the group's questions become columns. Only some question types can be a column.",
+  "forms.group.presentation.tableHint": "Each entry is a row and each question a column.",
   "forms.group.issues": "Issues with this group",
 
   "forms.group.boundary": "Repeating group: {label}",
@@ -1139,9 +1109,8 @@ export const messages = {
 
   "forms.picker.title": "Add questions to {title}",
   "forms.picker.search": "Search",
-  "forms.picker.tableLabel": "Question versions",
-  "forms.picker.hint":
-    "Each version chosen here becomes a pin frozen at that version. Nothing upgrades it afterwards, and every pin stays changeable in the step's grid.",
+  "forms.picker.tableLabel": "Questions",
+  "forms.picker.hint": "The form keeps using the version you pick until you change it.",
   "forms.picker.column.choose": "Choose",
   /** Checkbox and removal names must identify the exact question version among repeated rows. */
   "forms.picker.addNamed": "Add {questionId} version {version}",
@@ -1153,22 +1122,21 @@ export const messages = {
   "forms.picker.column.state": "State",
   /** A shared-library question is pinnable into any workspace's form but editable only where it lives. */
   "forms.picker.shared": "Shared",
-  "forms.picker.statePinnable": "Pinnable",
-  "forms.picker.stateDeprecated": "Deprecated",
+  "forms.picker.statePinnable": "Can be added",
+  "forms.picker.stateDeprecated": "Retired",
   "forms.picker.statePinned": "Already in this form",
   "forms.picker.stateChosen": "Chosen to add",
   /** Explain the selected sibling version because the hidden checkbox no longer explains itself. */
   "forms.picker.stateOtherVersionChosen": "Version {version} of this question is chosen",
 
   "forms.picker.chosenHeading": "Chosen ({count})",
-  "forms.picker.chosenEmpty": "Nothing chosen yet. Check a version to add it.",
+  "forms.picker.chosenEmpty": "Nothing chosen yet.",
   /** Choose a plural form with substitution; zero has its own disabled-action message. */
   "forms.picker.commitNone": "Add questions to step",
   "forms.picker.commit.one": "Add 1 question to step",
   "forms.picker.commit.other": "Add {count} questions to step",
   "forms.picker.empty": "No published question version matches this search.",
-  "forms.picker.loadFailed":
-    "The question library could not be loaded, so there is nothing to choose from. Close this dialog and reload the page to try again.",
+  "forms.picker.loadFailed": "Couldn't load the question library. Reload the page to try again.",
   "forms.picker.cancel": "Cancel",
   /** Table columns are group members; their type comes from the pinned question and is never edited here. */
   "forms.columns.title": "Columns",
@@ -1181,23 +1149,21 @@ export const messages = {
   "forms.columns.empty": "No columns yet. Add a question to this group and it becomes a column.",
 
   "forms.columns.typeNote":
-    "A table column holds one of {types}. Longer answer and Choose several do not fit a cell, and they are worse again on the phone, where the table becomes one card per row. Lay this group out as All instances on one page or One page per instance instead: both allow every question type.",
+    "Table columns can be {types}. For Longer answer or Choose several, use All on one page or One page per entry.",
   /** Keep unsupported existing members visible so authors can repair the publish refusal. */
   "forms.columns.refused": "Not allowed as a column",
-  "forms.columns.refusedHint":
-    "This question's type cannot be a table column, so this form cannot be published while it is one. Remove it from the group, or lay the group out as All instances on one page or One page per instance.",
+  "forms.columns.refusedHint": "This type can't be a column. Remove it, or change the layout.",
 
   "forms.rules.title": "Rules",
   "forms.rules.add": "Add rule",
   "forms.rules.empty": "No rules yet. A rule shows questions or steps when its condition matches.",
 
-  "forms.rules.lensNote":
-    "Lists rules whose conditions read, or whose targets include, questions in this form.",
+  "forms.rules.lensNote": "Rules that use questions on this form.",
   "forms.rules.lensCountOne": "1 rule",
   "forms.rules.lensCount": "{count} rules",
 
   "forms.rules.editAll": "Edit rules",
-  "forms.rules.needPin": "Pin a question first: a condition has to read one.",
+  "forms.rules.needPin": "Add a question to the form first.",
   "forms.rules.column.rule": "Rule",
   "forms.rules.column.issues": "Issues",
   "forms.rules.edit": "Edit",
@@ -1205,8 +1171,7 @@ export const messages = {
   "forms.rules.editRow": "Edit rule: {rule}",
   "forms.rules.removeRow": "Remove rule: {rule}",
   "forms.rules.confirmRemoveTitle": "Remove this rule? {rule}",
-  "forms.rules.confirmRemoveBody":
-    "The draft stops applying it. A version that is already published keeps its own rules.",
+  "forms.rules.confirmRemoveBody": "Versions already published keep this rule.",
   "forms.rules.confirmRemove": "Remove rule",
   "forms.rules.emptyTitle": "No rules yet",
   "forms.rules.emptyBody": "A rule shows questions or steps when its condition matches.",
@@ -1231,60 +1196,59 @@ export const messages = {
   /** Name each combobox by its field so repeated condition controls remain distinguishable. */
   "forms.combobox.toggle": "Show all options for {label}",
   "forms.combobox.noMatch": "No match.",
-  "forms.rule.op": "Operator",
+  "forms.rule.op": "Condition type",
   "forms.rule.question": "Question",
   "forms.rule.value": "Value",
-  "forms.rule.branchAdd": "Add branch",
-  "forms.rule.branchRemove": "Remove branch {position}",
-  "forms.rule.branchHeading": "Branch {position}",
-  "forms.rule.depthReached": "Nesting is capped at {max} levels, which this condition has reached.",
+  "forms.rule.branchAdd": "Add condition",
+  "forms.rule.branchRemove": "Remove condition {position}",
+  "forms.rule.branchHeading": "Condition {position}",
+  "forms.rule.depthReached":
+    "Conditions can be nested {max} levels deep, and this one has reached the limit.",
   "forms.rule.targetsEligible": "Comes after this condition",
   "forms.rule.targetsIneligible": "Comes before this condition",
-  "forms.rule.targetsNone":
-    "Nothing in this form comes after the questions this condition reads, so the rule has nowhere to point yet.",
+  "forms.rule.targetsNone": "There's nothing after these questions to show.",
   "forms.rule.targetStep": "Step {stepId}",
 
-  "forms.rule.targetsFilter": "Filter targets",
-  "forms.rule.targetsFilterHint": "Matches a question id, a step id, or a step's name.",
-  "forms.rule.targetsShowing": "Showing {shown} of {total} targets.",
-  "forms.rule.targetsNoMatch": "No target matches that filter.",
+  "forms.rule.targetsFilter": "Search what to show",
+  "forms.rule.targetsFilterHint": "Search by question or step.",
+  "forms.rule.targetsShowing": "Showing {shown} of {total}.",
+  "forms.rule.targetsNoMatch": "No matches.",
   /** Never narrow the selected-target summary with the search filter or selected choices become invisible. */
   "forms.rule.targetsSelected": "Selected: {targets}",
   "forms.rule.targetsSelectedNone": "Nothing selected yet. This rule would show nothing.",
 
-  "forms.rule.targetsHelpLabel": "Why these cannot be shown",
+  "forms.rule.targetsHelpLabel": "Why can't I pick these?",
   "forms.rule.targetsHelpDetail":
-    "A rule can only show something the respondent has not reached yet, so it cannot point at anything at or before the last question its condition reads. Those targets are listed here rather than hidden, and cannot be selected. A whole step appears here when any one of its questions does, because showing a step shows every question in it. A rule that points backwards cannot be published.",
+    "A rule can only show things that come after the questions it checks.",
   "forms.rule.backwardWarning":
-    "{targets} comes before a question this condition reads. A rule can only show something the respondent has not reached yet, so this rule cannot be published until that target is cleared.",
+    "{targets} comes before the questions this rule checks. Remove it to publish.",
   "forms.rule.issues": "Issues with this rule",
 
   /** Scope is derived, not authored; show the instance scope because condition syntax alone does not reveal it. */
-  "forms.rule.scopePerInstance": "evaluated per {noun}",
+  "forms.rule.scopePerInstance": "checked for each {noun} entry",
   "forms.rule.scopeNote":
-    "This rule shows something inside {group}, so it is evaluated once for each {noun}. A question it reads from the same group reads that {noun}'s own answer.",
+    "This rule is checked separately for each {noun} entry. A question it reads from the same group uses that entry's own answer.",
 
   "forms.rule.scopeSpanning":
-    "This rule shows things in more than one scope, which it cannot do: one rule is evaluated in one scope. Split it into two rules, one per scope - the condition is the same in both.",
+    "A rule can only show things in one place: outside repeating groups, or inside one group. Split it into two rules.",
 
   "forms.rule.group": "Group",
   "forms.rule.instanceCompare": "Comparison",
   /** Distinguish the condition comparison from the group count field so speech input can address each one. */
-  "forms.rule.instanceValue": "Instance count",
+  "forms.rule.instanceValue": "Number of entries",
   "forms.rule.compare.equals": "is exactly",
   "forms.rule.compare.gt": "is more than",
   "forms.rule.compare.gte": "is at least",
   "forms.rule.compare.lt": "is fewer than",
   "forms.rule.compare.lte": "is at most",
 
-  "forms.rule.groupBranch": "For one instance of {group}",
+  "forms.rule.groupBranch": "For one entry in {group}",
   /** State the non-vacuous empty-group reading where the operator is chosen. */
-  "forms.rule.everyInstanceReading":
-    "With no instances at all this is false, not true. Negating it therefore matches a response with no instances, which is worth checking if you are writing a warning.",
+  "forms.rule.everyInstanceReading": "If there are no entries, this is false.",
 
   "forms.op.answered": "has been answered",
-  "forms.op.equals": "equals (the whole answer)",
-  "forms.op.notEquals": "does not equal (the whole answer)",
+  "forms.op.equals": "is exactly (the whole answer)",
+  "forms.op.notEquals": "is not exactly (the whole answer)",
   "forms.op.in": "is one of",
   "forms.op.contains": "includes the option",
   "forms.op.containsAny": "includes any of",
@@ -1296,11 +1260,11 @@ export const messages = {
   "forms.op.or": "any of",
   "forms.op.not": "not",
 
-  "forms.op.anyInstance": "at least one instance of a group matches",
-  "forms.op.everyInstance": "every instance of a group matches",
-  "forms.op.instanceCount": "how many instances a group has",
+  "forms.op.anyInstance": "any entry in a group",
+  "forms.op.everyInstance": "every entry in a group",
+  "forms.op.instanceCount": "number of entries in a group",
 
-  "forms.op.needsGroup": "Add a repeating group to a step before a rule can read one.",
+  "forms.op.needsGroup": "Add a repeating group first.",
 
   /** Keep whole sentence frames and placeholders in the catalog so clause order remains translatable. */
   "forms.sentence.frame": "When {condition}, show {targets}",
@@ -1313,7 +1277,7 @@ export const messages = {
   "forms.sentence.listAnd": "{left} and {right}",
   "forms.sentence.listOr": "{left} or {right}",
   /** Malformed empty branches must render an explicit admission rather than disappear into an apparently complete sentence. */
-  "forms.sentence.noBranches": "a group with no branches",
+  "forms.sentence.noBranches": "a group with no conditions",
 
   "forms.sentence.emptyValue": "an empty value",
 
@@ -1343,51 +1307,44 @@ export const messages = {
   "forms.sentence.count.lt": "the number of {group} is fewer than {value}",
   "forms.sentence.count.lte": "the number of {group} is at most {value}",
   /** Unknown operators must render an admission, never an internal token dressed as prose. */
-  "forms.sentence.op.unknown": "a condition this build cannot describe ({op})",
+  "forms.sentence.op.unknown": "a condition that can't be shown here",
 
   "forms.operand.true": "Yes",
   "forms.operand.false": "No",
   "forms.operand.item": "Value {position}",
   "forms.operand.add": "Add value",
   "forms.operand.remove": "Remove value {position}",
-  "forms.operand.noOptions": "The pinned version of this question declares no options.",
-  "forms.operand.unsupported": "This operator does not apply to this question's type.",
+  "forms.operand.noOptions": "This question has no options.",
+  "forms.operand.unsupported": "This condition doesn't work with this question type.",
 
-  "forms.json.label": "Condition JSON for rule {ruleId}",
-  "forms.json.parseError":
-    "Not valid JSON yet, so the condition above is unchanged. The pickers still hold the last version that parsed.",
-  "forms.json.shapeError": "Valid JSON, but not a condition this editor can render.",
+  "forms.json.label": "Rule code for rule {ruleId}",
+  "forms.json.parseError": "This code isn't valid yet. The rule above hasn't changed.",
+  "forms.json.shapeError": "This code isn't a condition the editor understands.",
 
-  "forms.bench.title": "Rule test bench",
+  "forms.bench.title": "Try a rule",
   "forms.bench.rule": "Rule",
   "forms.bench.noRules": "Add a rule to try it here.",
-  "forms.bench.note":
-    "A read-only preview. Answers typed here are evaluated against the draft on your screen and are never saved, never logged, and never seen by a respondent.",
-  "forms.bench.answers": "Hypothetical answers",
+  "forms.bench.note": "Try answers to see what the rule shows. Nothing is saved.",
+  "forms.bench.answers": "Test answers",
   /** The bench must vary group rosters as well as answers and make the zero-instance case discoverable. */
-  "forms.bench.instances": "Hypothetical instances",
-  "forms.bench.instancesNote":
-    "Set how many instances each repeating group has. Zero is worth trying: a rule that reads a whole group behaves differently when the group is empty.",
-  "forms.bench.instanceCount": "Instances of {group}",
-  "forms.bench.instanceSuffix": " (instance {position})",
-  "forms.bench.instanceMatch": "Instance {position}: matches",
-  "forms.bench.instanceNoMatch": "Instance {position}: does not match",
-  "forms.bench.noInstances":
-    "This rule is evaluated once per instance, and there are no instances, so it matches nothing.",
-  "forms.bench.run": "Run preview",
+  "forms.bench.instances": "Test entries",
+  "forms.bench.instancesNote": "Set how many entries each group has. Try 0 too.",
+  "forms.bench.instanceCount": "Entries in {group}",
+  "forms.bench.instanceSuffix": " (entry {position})",
+  "forms.bench.instanceMatch": "Entry {position}: matches",
+  "forms.bench.instanceNoMatch": "Entry {position}: doesn't match",
+  "forms.bench.noInstances": "There are no entries, so nothing matches.",
+  "forms.bench.run": "Try it",
   "forms.bench.noReferences": "This condition reads no question yet.",
-  "forms.bench.unpinned":
-    "{questionId} is not pinned in this form, so there is no version to answer it against and it counts as unanswered.",
-  "forms.bench.match": "Matches. The rule's targets would be shown.",
-  "forms.bench.noMatch": "Does not match. The rule's targets would stay hidden.",
-  "forms.bench.unavailable": "Could not be evaluated, which is not the same as not matching.",
-  "forms.bench.reason.unparseableDraft":
-    "The draft is not a form the engine can compile yet, so no rule in it can be evaluated.",
-  "forms.bench.reason.ruleNotFound": "That rule is not in the draft that was sent.",
+  "forms.bench.unpinned": "{questionId} isn't on this form, so it counts as unanswered.",
+  "forms.bench.match": "Matches: these would be shown.",
+  "forms.bench.noMatch": "Doesn't match: these stay hidden.",
+  "forms.bench.unavailable": "Couldn't check this rule.",
+  "forms.bench.reason.unparseableDraft": "Fix the draft's issues to try rules.",
+  "forms.bench.reason.ruleNotFound": "That rule is no longer in the draft.",
   "forms.bench.reason.noTarget": "This rule shows nothing, so there is no outcome to preview.",
-  "forms.bench.reason.unresolvedAnswers":
-    "One of the questions this condition reads has no answer the engine could resolve.",
-  "forms.bench.failed": "The preview could not be run. {message}",
+  "forms.bench.reason.unresolvedAnswers": "One of the test answers can't be used.",
+  "forms.bench.failed": "Couldn't run the test. {message}",
 
   "forms.bench.digest.noRules": "No rules to try",
   "forms.bench.digest": "{rule}, reads {questions}",
@@ -1395,146 +1352,133 @@ export const messages = {
   "forms.bench.digest.questionOther": "{count} questions",
 
   "forms.settings.title": "Form settings",
-  "forms.settings.note": "Abuse controls for this form. They apply the next time it is published.",
-  "forms.settings.challengeRequired": "Require a challenge before answering",
+  "forms.settings.note":
+    "Spam protection for this form. Changes take effect straight away, without publishing.",
+  "forms.settings.challengeRequired": "Require a bot check before answering",
   "forms.settings.challengeHint":
-    "Starting a session has to pass this deployment's challenge check first.",
+    "Respondents must pass this site's bot check before they can start the form.",
   /** Describe deployment behavior without exposing provider flags. */
   "forms.settings.challengeUnenforceable":
-    "This deployment cannot check a challenge, so requiring one here enforces nothing until an operator configures a challenge provider.",
-  "forms.settings.minSubmitDefault": "Use the deployment's minimum time",
-  "forms.settings.minSubmit": "Minimum time before a submit is accepted (milliseconds)",
+    "This site has no bot check set up, so this setting does nothing until one is.",
+  "forms.settings.minSubmitDefault": "Use this site's minimum time",
+  "forms.settings.minSubmit": "Minimum time from start to submit (milliseconds)",
   "forms.settings.minSubmitHint":
-    "A submit that arrives faster than this is refused. It exists to make an instant automated post fail, so keep it well under the time a person needs.",
+    "A response submitted faster than this is flagged as possible spam. Keep it well under the time a person needs.",
 
-  "forms.settings.failed": "The settings could not be saved. {message}",
+  "forms.settings.failed": "Couldn't save the settings. {message}",
 
   "forms.settings.digest": "{challenge}, {minSubmit}",
-  "forms.settings.digest.challengeOn": "Challenge required",
-  "forms.settings.digest.challengeOff": "No challenge",
-  "forms.settings.digest.minSubmitDefault": "deployment minimum time",
+  "forms.settings.digest.challengeOn": "Bot check on",
+  "forms.settings.digest.challengeOff": "No bot check",
+  "forms.settings.digest.minSubmitDefault": "site minimum time",
   "forms.settings.digest.minSubmitValue": "minimum time {ms} ms",
 
   "forms.action.cancel": "Cancel",
 
   "forms.issue.danglingQuestion":
-    "This names a question the form does not pin. Pin it, or change the reference.",
+    "This uses a question that isn't on the form. Add it, or change this.",
   "forms.issue.danglingOption":
-    "This names an option the pinned version of that question does not declare. Moving a pin can do this: option IDs belong to a version.",
-  "forms.issue.danglingStep": "This names a step the form does not have.",
+    "This uses an option that this version of the question doesn't have.",
+  "forms.issue.danglingStep": "This uses a step that no longer exists.",
   "forms.issue.unpublishedPin":
-    "A form can only pin a version that is published. Publish that version, or pin one that already is.",
-  "forms.issue.localeIncomplete": "This has no text for the form's default locale.",
+    "This question version isn't published yet. Publish it, or choose a published one.",
+  "forms.issue.localeIncomplete": "This needs text in the form's language.",
 
   "forms.issue.backwardTarget":
-    "A rule can only show something that comes after every question its condition reads, so a target earlier in the form could never fire.",
-  "forms.issue.cycle":
-    "These rules depend on each other in a loop, so no order of evaluation resolves them.",
-  "forms.issue.depthExceeded": "This condition is nested deeper than the engine evaluates.",
-  "forms.issue.typeMismatch":
-    "This operator does not apply to the type of the question it reads. On a Choose several question, equals compares the whole answer and contains tests membership (ADR-21).",
-  "forms.issue.duplicateQuestion":
-    "A question can appear in a form once. Remove one of the two pins.",
-  "forms.issue.duplicateStep": "Two steps share an ID, so a rule targeting it would be ambiguous.",
+    "A rule can only show things that come after the questions it checks.",
+  "forms.issue.cycle": "These rules depend on each other in a loop.",
+  "forms.issue.depthExceeded": "This rule has too many levels.",
+  "forms.issue.typeMismatch": "This condition doesn't work with this question type.",
+  "forms.issue.duplicateQuestion": "This question is on the form twice. Remove one.",
+  "forms.issue.duplicateStep": "Two steps have the same ID.",
   "forms.issue.deprecatedPin":
-    "This pin points at a deprecated version. It keeps working exactly as it is, and a new pin cannot be made to it.",
+    "This question version is retired, so it can't be added or moved here. Choose a version that isn't retired.",
   /** Existing pins keep working; only new pins are subject to the workspace rule. */
   "forms.issue.foreignWorkspacePin":
-    "This pin points at a question another workspace owns. Pins that were already published keep working; a new one needs a question in this form's own workspace or in the shared library.",
+    "This question belongs to another workspace. Use one from this workspace or the shared library.",
   "forms.issue.onStep": "On {step}",
-  "forms.issue.invalidDefinition": "The engine could not read part of this draft.",
-  "forms.issue.unknown": "The engine reported an issue this screen has no wording for ({code}).",
+  "forms.issue.invalidDefinition": "Part of this draft can't be read.",
+  "forms.issue.unknown": "There's a problem with this draft ({code}).",
 
-  "forms.issue.blankText":
-    "This text is only whitespace, so it would reach a respondent as no text at all. Type something, or remove the entry.",
+  "forms.issue.blankText": "This text is blank. Type something or remove it.",
 
-  "forms.issue.duplicateGroup":
-    "Two repeating groups share an ID, so a rule reading one of them would be ambiguous.",
-  "forms.issue.danglingGroup":
-    "This rule reads a repeating group the form does not have, so it would publish and never fire. Point it at a group this form declares, or remove the condition.",
+  "forms.issue.duplicateGroup": "Two repeating groups have the same ID.",
+  "forms.issue.danglingGroup": "This rule uses a group that no longer exists.",
   /** A bounded group maximum is required because it is the only declared respondent instance ceiling. */
-  "forms.issue.repeatMaxMissing":
-    "This group needs a maximum. Its count is not fixed, so the maximum is the only limit on how many instances a respondent can add.",
-  "forms.issue.repeatMinAboveMax":
-    "This group's minimum is above its maximum, which no instance count can satisfy.",
-  "forms.issue.repeatNesting": "A repeating group cannot sit inside another repeating group.",
+  "forms.issue.repeatMaxMissing": "Set the most entries for this group.",
+  "forms.issue.repeatMinAboveMax": "Fewest entries is more than Most entries.",
+  "forms.issue.repeatNesting": "A repeating group can't go inside another.",
   "forms.issue.repeatCountBackward":
-    "The question this group takes its count from has to come before the whole group, because rules are evaluated in one forward pass. Move the count question earlier, or move the group later.",
-  "forms.issue.repeatCountNotANumber":
-    "A group can only take its instance count from a number question.",
+    "The question that sets the number must come before the group.",
+  "forms.issue.repeatCountNotANumber": "Only a Number question can set the number of entries.",
   "forms.issue.repeatCountInsideGroup":
-    "The question this group takes its count from sits inside a repeating group, so it is answered once per instance and has no single value. Move the count question out of every group.",
-  "forms.issue.instanceLabelPlaceholder":
-    "The instance heading carries a placeholder nothing fills in, so a respondent would read the braces. The only placeholder is {n}, the instance's position in the list.",
+    "The question that sets the number can't be inside a group.",
+  "forms.issue.instanceLabelPlaceholder": "The heading can only use {n}.",
   "forms.issue.repeatOperatorNesting":
-    "One group read sits inside another, which costs the product of the two groups' maxima however small the rule looks. Put the two reads side by side under all of / any of instead of inside one another.",
+    "Put these group conditions side by side, not one inside the other.",
   "forms.issue.readsGroupWithoutOperator":
-    'This condition reads a question inside a repeating group, which has one answer per instance rather than one value. Wrap the condition in "at least one instance" or "every instance" over that group, or point the rule at a target inside the same group.',
+    "This question is in a repeating group. Use “any entry” or “every entry”.",
   /** Split scope-spanning rules into separate rules with the same condition; each retains its meaning. */
   "forms.issue.targetsSpanScopes":
-    "This rule shows things in more than one scope ({scopes}). One rule is evaluated in one scope, so split it into two: copy the condition into a second rule, and give each rule the targets from one scope. Neither rule's meaning changes.",
+    "This rule shows things in more than one place ({scopes}). Split it into two rules.",
   "forms.issue.targetsSpanScopesBare":
-    "This rule shows things in more than one scope. One rule is evaluated in one scope, so split it into two: copy the condition into a second rule, and give each rule the targets from one scope. Neither rule's meaning changes.",
+    "This rule shows things in more than one place. Split it into two rules.",
 
   "forms.issue.scopeForm": "outside every repeating group",
   /** The evaluation budget limits cross-group work, not either group maximum; copy must not prescribe shrinking unrelated groups. */
   "forms.issue.budgetExceeded":
-    "This rule is shown once per {targetGroup} (up to {targetMax}) and reads all of {readGroup} (up to {readMax}) each time, which is {product} combinations every time anything is answered - above the engine's limit of {budget}. This is about this one rule's cost, not about either group's size: neither maximum is too large, and both groups publish fine without a rule that reads across them. Narrow the rule, or show it somewhere outside {targetGroup}.",
-  "forms.issue.tableColumnType":
-    "A table column cannot be this question's type. Lay the group out as All instances on one page or One page per instance, or use a question of an allowed type.",
+    "This rule checks too many combinations to run. Show it outside {targetGroup}, or make it read less of {readGroup}.",
+  "forms.issue.tableColumnType": "This type can't be a column. Change the layout or the question.",
   "forms.issue.consentLabelMissing":
     "This question must be agreed to and has no wording beside its checkbox. Write the question's Agreement.",
-  "forms.issue.consentColumn":
-    "A question that must be agreed to cannot be a table column: a cell has no room for the notice or the agreement. Lay the group out as All instances on one page or One page per instance.",
+  "forms.issue.consentColumn": "Agreement questions can't be columns. Change the layout.",
 
   /** Warnings do not block publication; keep that distinction from refusal issues. */
   "forms.warning.heading": "Worth a look",
-  "forms.warning.countOne": "1 thing would publish but may not behave as written.",
-  "forms.warning.count": "{count} things would publish but may not behave as written.",
+  "forms.warning.countOne": "1 thing to check.",
+  "forms.warning.count": "{count} things to check.",
   "forms.warning.multiChoiceSameStep":
-    "A Choose several answer is only counted once the respondent leaves the group, so a question revealed on the same step appears after they move on rather than as they tick. A target on a later step reveals when they continue.",
+    "Questions this answer shows on the same step appear once the respondent moves past it, not as they tick.",
   "forms.warning.patternClassSet":
-    "This pattern uses a character class the browser and the engine read differently, so it can accept different answers in each. Rewrite the class if the two characters were meant literally.",
+    "This pattern may be checked differently while typing and on submit.",
   "forms.warning.dateBoundsNotComparable":
-    "This question's earliest and latest dates cannot be compared until the day they are judged on is known, so whether one sits above the other was not checked here. Set both to fixed dates, or to intervals in the same unit, if you want that checked before publishing.",
+    "These dates can't be compared until the day of answering. Check that the earliest comes before the latest.",
   "forms.warning.consentConditionNeverMatches":
-    "This rule fires when a question that must be agreed to is answered No, which can never happen: such a question stores agreement or nothing at all. Read it as not answered yet instead.",
+    "Agreement questions are never answered No. Check that it's not answered instead.",
 
   "forms.error.invalidId": "That is not a valid form ID.",
-  "forms.error.invalidLocale": "That is not a locale the engine recognises.",
-  "forms.error.idTaken":
-    "A form already uses that ID. IDs are never reused for a different meaning, so choose a different identifier (R6).",
+  "forms.error.invalidLocale": "That language isn't supported.",
+  "forms.error.idTaken": "That short name is taken. Choose another.",
   "forms.error.notFound": "That form does not exist.",
-  "forms.error.idMismatch": "This draft names a different form than the one being edited.",
-  "forms.error.invalidDefinition":
-    "The engine could not read this draft. The details are in the validation panel.",
-  "forms.error.ruleNotFound": "That rule is not in the draft that was sent.",
+  "forms.error.idMismatch": "This draft belongs to a different form. Reload the page.",
+  "forms.error.invalidDefinition": "This draft has problems. See Validation.",
+  "forms.error.ruleNotFound": "That rule is no longer in the draft.",
   "forms.error.invalidSettings": "Those settings were not accepted.",
   "forms.error.unauthorized": "Your session is no longer valid. Sign in again.",
   "forms.error.rateLimited": "Too many requests just now. Try again shortly.",
-  "forms.error.internal": "Something went wrong on the server. Try again.",
+  "forms.error.internal": "Something went wrong. Try again.",
   /** A refused accept stores nothing; name the offending question so a multi-question card can be repaired. */
   "forms.error.proposedQuestionRefused":
     "Nothing was saved. The question \u201c{question}\u201d that the assistant proposed was refused: {reason}",
   "forms.error.proposedQuestionIdReused":
-    "Nothing was saved. The question ID \u201c{question}\u201d has been used before, and an ID is never reused for a different meaning (R6). Ask the assistant for a different ID.",
+    "Nothing was saved. “{question}” was used before. Ask the assistant for another name.",
   "forms.error.proposedQuestionSlugTaken":
-    "Nothing was saved. The library identifier for the proposed question \u201c{question}\u201d is already in use. Rename the existing question, or ask the assistant for a different ID.",
+    "Nothing was saved. Another question is already called “{question}”. Ask the assistant for another name.",
   "forms.error.unknownEnvironment":
-    "This deployment serves no such environment. Pick one from the environment switcher.",
-  "forms.error.unknown": "The request failed ({code}).",
+    "That environment doesn't exist. Pick one from the environment menu.",
+  "forms.error.unknown": "Something went wrong ({code}). Try again.",
   "forms.error.proposedRefused":
     "A proposed question no longer fits the question library, so the preview shows the saved draft. Ask the assistant to propose it again.",
   "forms.error.heldRefused":
     "The proposed questions no longer fit the question library or the draft, so nothing was saved. Ask the assistant to propose them again.",
 
   "forms.error.sourceNotServing":
-    "This version is no longer live in the environment named as where it came from. Review again and publish from where it is live now.",
+    "This version is no longer live in the environment it was coming from. Refresh and publish from where it's live now.",
   "forms.error.alreadyLive": "This version is already live there. Nothing changed.",
   "forms.error.approverIsAuthor":
-    "You froze this version, so another person with Publish forms in production publishes it.",
+    "You created this version, so someone else with Publish forms in production has to publish it.",
   "forms.error.approverUnknownAuthor":
-    "Who froze this version was not recorded, so Second approval cannot be checked against it. Publish the draft again and use that version.",
+    "This version doesn't record who created it, so Second approval can't be checked. Publish the draft again and use the new version.",
   "forms.error.unknownCreate": "The form could not be created. Try again.",
   "forms.error.listFailed": "The form library could not be loaded. {message}",
   "forms.error.libraryFailed": "The question library could not be loaded. {message}",
@@ -1561,7 +1505,7 @@ export const messages = {
   "forms.move.summary":
     "This form moves from {source} to {destination} with its versions and its responses. {destination}'s access groups will apply.",
   "forms.move.appearance":
-    "The form keeps the appearance it has now, on its draft and on every version. If {destination} has set an appearance lock, later changes to that appearance are refused there.",
+    "The form keeps its current appearance. If {destination} has an appearance lock, later changes to the appearance are refused there.",
   "forms.move.gainsOne": "Gains access: 1 person",
   "forms.move.gains": "Gains access: {count} people",
   "forms.move.losesOne": "Loses access: 1 person",
@@ -1574,7 +1518,7 @@ export const messages = {
   "forms.move.noChange": "Nobody gains or loses access.",
   "forms.move.actIn": "{act} in {environments}",
   "forms.move.heldByRole":
-    "You are not a Workspace administrator of {source}, so this move waits for one.",
+    "You're not a Workspace administrator of {source}, so this move waits for one.",
   "forms.move.heldBySetting":
     "Second approval is on in {source}, so every move waits for someone other than the person moving it.",
   "forms.move.approvers": "a Workspace administrator of {source} or a Site administrator",
@@ -1582,12 +1526,12 @@ export const messages = {
   "forms.move.request": "Request move",
   "forms.move.moved": "This form moved to {destination}. Recorded in both workspaces' audit.",
   "forms.move.held":
-    "Waiting for an approver. The request expires in 7 days; the approver acts from the workspace's Requests row.",
-  "forms.move.failed": "The form was not moved. {message}",
+    "Waiting for an approver. The request expires in 7 days, and an approver acts on it under Requests on the workspace's Audit screen.",
+  "forms.move.failed": "Couldn't move the form. {message}",
   "forms.move.error.sameWorkspace":
     "This form is already in that workspace, so there is nothing to move.",
   "forms.move.error.leftSource":
-    "The form had already moved out of the workspace this move was asked from, so nothing was applied. It can be moved again from where it is now.",
+    "This form had already left the workspace it was moving from, so nothing was applied. You can move it again from where it is now.",
   "forms.move.error.moverLostEditForms":
     "The person who asked no longer holds Edit forms in both workspaces, so nothing was applied and the request has ended.",
   "forms.move.error.destinationArchived":
@@ -1598,7 +1542,7 @@ export const messages = {
   "forms.tab.erase": "Erase",
 
   /** Pluralize each count separately; a single sentence cannot choose the correct form for three independent numbers. */
-  "forms.publish.freezes": "Freezes {steps}, {pins}, {rules}.",
+  "forms.publish.freezes": "Publishes {steps}, {pins}, {rules}.",
   "forms.publish.changes.heading": "Every change since the last publish",
   "forms.publish.changes.none": "The draft matches the last publish.",
   "forms.publish.changes.added": "Added",
@@ -1610,31 +1554,30 @@ export const messages = {
   "forms.publish.changes.kind.rule": "Rule",
   "forms.publish.changes.mark": "Assistant",
   "forms.publish.changes.markNote":
-    "The comparison covers every change, by anyone. Assistant marks the rows whose element the assistant changed.",
-  "forms.publish.changes.assistant": "Other steps the assistant made",
+    "Shows every change, by anyone. Rows marked Assistant are changes the assistant made.",
+  "forms.publish.changes.assistant": "Other changes the assistant made",
   "forms.publish.changes.assistantNote":
-    "No row above is marked for these steps: they changed nothing the comparison lists, such as the appearance, or were recorded before marks existed.",
-  "forms.publish.changes.atRevision": "{kind}, draft revision {revision}",
-  "forms.publish.changes.unread": "The changes since the last publish could not be read.",
+    "These aren't in the list above: they changed something it doesn't show, such as the appearance, or were made before changes were marked.",
+  "forms.publish.changes.unread": "Couldn't load the changes since the last publish.",
   "forms.publish.changes.step.draft.question": "Changed a question",
   "forms.publish.changes.step.draft.step": "Changed a step",
   "forms.publish.changes.step.draft.rule": "Changed a rule",
   "forms.publish.changes.step.draft.copy": "Changed the wording",
   "forms.publish.changes.step.draft.appearance": "Changed the appearance",
   "forms.publish.changes.step.draft.undo": "Undid an edit",
-  "forms.publish.changes.step.form.saveDraft": "Saved a whole draft from a card",
+  "forms.publish.changes.step.form.saveDraft": "Saved the whole draft",
   "forms.publish.changes.step.apply-draft": "Applied a proposed draft",
-  "forms.publish.changes.step.apply-draft.adopted": "Kept a proposed draft as an own edit",
+  "forms.publish.changes.step.apply-draft.adopted": "Kept the assistant's draft as your own edit",
   "forms.publish.changes.step.other": "Changed the draft",
   "forms.publish.freezes.steps.one": "1 step",
   "forms.publish.freezes.steps.other": "{count} steps",
-  "forms.publish.freezes.pins.one": "1 pinned question",
-  "forms.publish.freezes.pins.other": "{count} pinned questions",
+  "forms.publish.freezes.pins.one": "1 question",
+  "forms.publish.freezes.pins.other": "{count} questions",
   "forms.publish.freezes.rules.one": "1 rule",
   "forms.publish.freezes.rules.other": "{count} rules",
   "forms.publish.immutable":
-    "A version is never edited. Your next change starts a fresh draft, seeded from this one.",
-  "forms.publish.blocked": "This draft cannot be published yet.",
+    "A version never changes. Your next edit starts a new draft from this one.",
+  "forms.publish.blocked": "This draft can't be published yet.",
   "forms.publish.blockedCount": "{count} issues block publishing. Each one links to its cause.",
 
   "forms.publish.blockedAnnounce.one": "Publish blocked: 1 issue to fix, listed below.",
@@ -1645,23 +1588,21 @@ export const messages = {
   "forms.lifecycle.reopen": "Reopen in {environment}",
   "forms.lifecycle.closeTitle": "Close {slug} to new responses in {environment}?",
   "forms.lifecycle.closeBody":
-    "No one can start a new response to this form in {environment} after it closes. Every other environment is unaffected: a test run keeps going if one is under way. Responses already in progress here keep going too and finish on the version they started on; their answers are unaffected.",
+    "No one new can start this form in {environment}. People already filling it in can finish, on the version they started. Other environments aren't affected.",
   "forms.lifecycle.reopenTitle": "Reopen {slug} in {environment}?",
   "forms.lifecycle.reopenBody":
     "New responses can start in {environment} again, on the version live there.",
   "forms.lifecycle.confirmClose": "Close it in {environment}",
   "forms.lifecycle.confirmReopen": "Reopen it in {environment}",
   "forms.lifecycle.cancel": "Cancel",
-  "forms.lifecycle.pending": "Working...",
-  "forms.lifecycle.failed": "The availability did not change. {message}",
+  "forms.lifecycle.pending": "Working…",
+  "forms.lifecycle.failed": "Couldn't change the availability. {message}",
   "forms.lifecycle.closedNote":
-    "This form is closed in {environment}. It is not accepting new responses there; responses already in progress finish normally, and other environments are unaffected.",
+    "Closed to new responses in {environment}. People already filling it in can finish, and other environments aren't affected.",
   "forms.lifecycle.notReleasedHere":
-    "Nothing is live in this environment, so there is nothing to close or reopen there. Publish a version here first.",
-  "forms.lifecycle.alreadyClosedHere":
-    "This form is already closed in this environment. Nothing changed, and nothing was recorded.",
-  "forms.lifecycle.alreadyOpenHere":
-    "This form is already open in this environment. Nothing changed, and nothing was recorded.",
+    "Nothing is live in this environment, so there's nothing to close or reopen. Publish a version here first.",
+  "forms.lifecycle.alreadyClosedHere": "This form is already closed here. Nothing changed.",
+  "forms.lifecycle.alreadyOpenHere": "This form is already open here. Nothing changed.",
 
   "forms.releases.currentHeading": "Live now",
   "forms.releases.currentTable": "The version live in each environment",
@@ -1672,9 +1613,9 @@ export const messages = {
   "forms.releases.column.fromEnvironment": "Published from",
   "forms.releases.column.approvedBy": "Approved by",
   "forms.releases.column.actions": "Actions",
-  "forms.releases.unread": "Could not be read",
+  "forms.releases.unread": "Couldn't load",
   "forms.releases.historyUnread":
-    "The publish history could not be read, so what is live where is not shown. Reload to try again.",
+    "Couldn't load the publish history, so what's live where isn't shown. Reload to try again.",
   "forms.releases.none": "None",
   "forms.releases.noSource": "Published directly",
   "forms.releases.noApproval": "No approval recorded",
@@ -1682,9 +1623,9 @@ export const messages = {
   "forms.releases.historyTable": "Every publish of this form",
   "forms.releases.emptyTitle": "Not live anywhere",
   "forms.releases.empty":
-    "This form is not live anywhere yet. Publish it to an environment to put it in front of respondents.",
+    "This form isn't live anywhere yet. Publish it to an environment to put it in front of respondents.",
   "forms.releases.notPublished":
-    "There is no frozen version yet. Publish the draft, and that version can then go to another environment.",
+    "Nothing is published yet. Publish the draft first, then that version can go to other environments.",
 
   "forms.releases.rollback": "Earlier version",
   "forms.releases.rollbackFrom": "Back from v{replaced}",
@@ -1693,16 +1634,16 @@ export const messages = {
   "forms.releases.action": "Publish a version…",
   "forms.releases.dialogTitle": "Publish v{version} to {environment}?",
   "forms.releases.dialogBody":
-    "Respondents starting in {environment} from now get this version. Sessions already under way stay on the version they pinned, and every earlier publish stays in the history.",
+    "Respondents who start in {environment} from now on get this version. People already filling it in stay on the version they started, and every earlier publish stays in the history.",
   "forms.releases.rollbackWarning":
-    "This goes back: {environment} was on v{version} before and is on v{current} now.",
+    "This goes back: {environment} had version {version} before and has version {current} now.",
   /** Second approval compares two accounts, not job titles. */
   "forms.releases.twoPersonSelf":
-    "You froze v{version}, so another person with Publish forms in {environment} publishes it.",
+    "You created version {version}, so someone else with Publish forms in {environment} has to publish it.",
   "forms.releases.twoPersonSecond":
-    "Second approval is on for {environment}. You did not freeze this version, so you can publish it, and you are recorded as the Approver.",
+    "Second approval is on for {environment}. You didn't create this version, so you can publish it, and you'll be recorded as the approver.",
   "forms.releases.twoPersonUnknown":
-    "Who froze v{version} was not recorded, so Second approval cannot be checked against it. Publish the draft again and use that version.",
+    "Version {version} doesn't record who created it, so Second approval can't be checked. Publish the draft again and use the new version.",
   "forms.releases.version": "Version to publish",
   "forms.releases.fromEnvironment": "Published from (optional)",
   "forms.releases.fromNone": "Nowhere: publish it directly",
@@ -1716,103 +1657,97 @@ export const messages = {
   /** Live in means serving now; historical destinations must not appear live. */
   "forms.versions.availableIn": "Live in",
   "forms.versions.availableNowhere": "Nowhere",
-  "forms.versions.publishedBy": "Frozen by",
+  "forms.versions.publishedBy": "Created by",
   "forms.versions.publisherUnknown": "Not recorded",
   "forms.versions.review": "Review",
 
   "forms.versions.reviewVersion": "Review version {version}",
-  "forms.versions.summaryHeading": "What each environment is serving",
+  "forms.versions.summaryHeading": "Live in each environment",
   "forms.versions.column.intake": "Availability",
   "forms.versions.publishEntry": "Publish…",
 
   "forms.publish.intro":
-    "Choose what to publish and where it goes. Nothing is written until you confirm, and a " +
-    "confirmation publishes to every destination or to none of them.",
+    "Choose what to publish and where. Nothing changes until you confirm, and then it publishes to every destination or to none of them.",
   "forms.publish.step.source": "What to publish",
   "forms.publish.step.destinations": "Where it goes",
   "forms.publish.step.review": "Review and confirm",
   "forms.publish.step.announce": "Step: {step}",
   "forms.publish.source.draft": "The shared draft",
-  "forms.publish.source.draftHint":
-    "Freezes the draft as the next version and makes it live, in one act.",
+  "forms.publish.source.draftHint": "Turns the draft into the next version and makes it live.",
   "forms.publish.source.version": "An existing version",
   "forms.publish.source.versionLabel": "Version to publish",
-  "forms.publish.source.noDraft": "There is no saved draft to publish.",
+  "forms.publish.source.noDraft": "There's no saved draft to publish.",
   "forms.publish.source.noVersions": "No version of this form has been published yet.",
-  "forms.publish.source.publishedBy": "Frozen by {publisher}.",
+  "forms.publish.source.publishedBy": "Created by {publisher}.",
   "forms.publish.destinations.hint":
     "Only the environments you may publish this form to are listed.",
-  "forms.publish.destinations.none": "You hold Publish forms for this form in no environment.",
+  "forms.publish.destinations.none":
+    "You don't have Publish forms for this form in any environment.",
   "forms.publish.destinations.serving": "Live: v{version}",
   "forms.publish.destinations.unreleased": "Nothing live here",
   "forms.publish.destinations.closedNote":
     "This form is closed here, and publishing leaves it closed.",
   "forms.publish.destinations.protected": "Production",
   "forms.publish.destinations.prodFloor":
-    "Production accepts only a version already live in a non-production environment. This is fixed, not a setting.",
+    "Production only takes a version that has already been live in another environment. This can't be turned off.",
   "forms.publish.destinations.prodOnly":
-    "Production is the only environment this deployment serves, so a draft is published straight to production.",
+    "This site only has Production, so a draft is published straight to it.",
   "forms.publish.destinations.rollbackNote": "This moves {environment} back from v{current}.",
   "forms.publish.destinations.evidence":
-    "Satisfied by v{version} having been live in {environment}.",
+    "Allowed: version {version} has been live in {environment}.",
   "forms.publish.review.source":
-    "Recorded as published from {environment}, where v{version} is live now.",
+    "Published from {environment}, where version {version} is live now.",
   "forms.publish.review.otherEnvironment":
-    "You are working in {current}, and this publishes to {environments}.",
+    "You're working in {current}, and this publishes to {environments}.",
   "forms.publish.destinations.pickOne": "Choose at least one destination.",
-  "forms.publish.workflow.default":
-    "No publishing workflow is configured, so this deployment's default rules apply.",
-  "forms.publish.workflow.configured": "Publishing workflow revision {revision}.",
+  "forms.publish.workflow.default": "This site uses the standard publishing rules.",
+  "forms.publish.workflow.configured": "This site uses its own publishing rules.",
   "forms.publish.blocked.priorRelease":
     "Not yet: this version has to be live in {environments} first.",
   "forms.publish.blocked.draftNotAllowedProd":
-    "A draft is never published straight to {environment}. Publish it to a non-production environment first, then publish that version here.",
+    "A draft can't go straight to {environment}. Publish it to another environment first, then publish that version here.",
   "forms.publish.blocked.draftNotAllowed":
-    "The publishing workflow does not let a draft go straight to {environment}. Publish it to another environment first, then publish that version here.",
+    "This site's publishing rules don't let a draft go straight to {environment}. Publish it to another environment first, then publish that version here.",
   "forms.publish.blocked.draftNotAllowedOnly":
-    "The publishing workflow does not let a draft go straight to {environment}, and this deployment serves no other environment. Ask a Site administrator to change the publishing workflow.",
+    "This site's publishing rules don't let a draft go straight to {environment}, and there's no other environment to publish it to first. Ask a Site administrator to change the rules.",
   "forms.publish.blocked.alreadyReleased": "Already live here.",
   "forms.publish.blocked.approverIsAuthor":
-    "You froze this version, so another person with Publish forms in {environment} publishes it.",
-  /** Only where a draft publish to production is refused under second approval; on a production-only site it is held instead. */
+    "You created this version, so someone else with Publish forms in {environment} has to publish it.",
+  /** Only where a draft publish to production is refused under Second approval; on a production-only site it is held instead. */
   "forms.publish.blocked.draftSecondApproval":
-    "Second approval is on for production, so a draft cannot be published there: publish an existing version instead.",
+    "Second approval is on for production, so a draft can't be published there. Publish an existing version instead.",
   "forms.publish.blocked.approverUnknownAuthor":
-    "Who froze this version was not recorded, so Second approval cannot be checked against it.",
-  "forms.publish.blocked.other": "Not eligible here: {code}.",
-  "forms.publish.review.sourceDraft": "The shared draft becomes a new immutable version.",
-  "forms.publish.review.sourceVersion": "v{version} goes live, and nothing is frozen.",
+    "This version doesn't record who created it, so Second approval can't be checked.",
+  "forms.publish.blocked.other": "Can't publish here: {code}.",
+  "forms.publish.review.sourceDraft": "The shared draft becomes a new version.",
+  "forms.publish.review.sourceVersion": "Version {version} goes live. No new version is created.",
   "forms.publish.review.transition": "{environment}: v{current} becomes v{version}",
   "forms.publish.review.transitionFirst": "{environment}: nothing live becomes v{version}",
   "forms.publish.review.transitionDraft": "{environment}: v{current} becomes the new version",
   "forms.publish.review.transitionDraftFirst":
     "{environment}: nothing live becomes the new version",
   "forms.publish.review.secondPerson":
-    "Second approval is on for {environment}: you are recorded as the Approver.",
+    "Second approval is on for {environment}. You'll be recorded as the approver.",
   "forms.publish.wizardConfirm": "Publish to {environments}",
   "forms.publish.wizardPending": "Publishing...",
   "forms.publish.next": "Continue",
   "forms.publish.back": "Back",
   "forms.publish.wizardCancel": "Cancel",
-  "forms.publish.refresh": "Read the review again",
-  "forms.publish.reviewing": "Reading the review...",
-  "forms.publish.reviewFailed":
-    "The review could not be read, so nothing can be confirmed. Try again.",
+  "forms.publish.refresh": "Refresh",
+  "forms.publish.reviewing": "Loading the review…",
+  "forms.publish.reviewFailed": "Couldn't load the review, so nothing can be confirmed. Try again.",
   "forms.publish.stale":
-    "Nothing was written: this form changed while you were reviewing. Read the review again " +
-    "and confirm the new one.",
+    "Nothing was published: this form changed while you were reviewing. Refresh and confirm again.",
   "forms.publish.uncertain":
-    "The confirmation was sent and no answer arrived, so it may or may not have committed. " +
-    "Look the result up before trying anything else: retrying would never create a second " +
-    "version, but the answer is already recorded if it committed.",
-  "forms.publish.held": "Nothing is frozen until it is approved.",
-  "forms.publish.held.waiting": "Waiting for an Approver",
+    "No reply came back, so it may have published. Check the result before trying again. Trying again never creates a second version.",
+  "forms.publish.held": "Nothing is published until it's approved.",
+  "forms.publish.held.waiting": "Waiting for an approver",
   "forms.publish.held.expiresIn.one": "Expires in 1 day.",
   "forms.publish.held.expiresIn.other": "Expires in {count} days.",
   "forms.publish.held.expiresToday": "Expires today.",
   "forms.publish.held.requestHeading": "Publish draft to {environment}",
   "forms.publish.held.requestNote":
-    "Another person with Publish forms in {environment} approves. Nothing is frozen until it is approved.",
+    "Someone else with Publish forms in {environment} approves it. Nothing is published until then.",
   "forms.publish.held.request": "Request publish to {environment}",
   "forms.publish.held.requesting": "Requesting...",
   "forms.publish.requests.label": "Draft publish to {environment}",
@@ -1826,7 +1761,7 @@ export const messages = {
   "forms.publish.requests.questions.other": "{count} questions",
   "forms.publish.requests.summaryUnread": "Requested {time}",
   "forms.publish.requests.own":
-    "You asked for this, so another person with Publish forms in {environment} approves.",
+    "You asked for this, so someone else with Publish forms in {environment} has to approve it.",
   "forms.publish.requests.approve": "Approve and publish",
   "forms.publish.requests.reject": "Reject",
   "forms.publish.requests.approving": "Approving...",
@@ -1837,48 +1772,45 @@ export const messages = {
   "forms.publish.requests.requesterCannot":
     "Not applied: {person} no longer holds Edit forms and Publish forms for {environment} in {workspace}.",
   "forms.publish.requests.someone": "the person who asked",
-  "forms.publish.requests.badDecision":
-    "Nothing was published: that is not a decision this screen offers.",
+  "forms.publish.requests.badDecision": "Something went wrong. Nothing was published.",
   "forms.publish.requests.you": "you",
   "forms.publish.requests.leftWorkspace":
-    "Not applied: the form is no longer in the workspace this publish was asked in.",
+    "Not applied: the form has moved out of the workspace this publish was requested in.",
   "forms.publish.requests.decided":
     "That request has already been decided. Reload the screen to see where it stands.",
   "forms.publish.requests.failed": "Nothing was published. {message}",
   "forms.publish.requests.approved":
-    "v{version} frozen by {requester}, approved by {approver}, live in {environment}.",
-  "forms.publish.requests.approvedUnread": "Approved: frozen and live in {environment}.",
-  "forms.publish.requests.rejected": "Rejected. Nothing was frozen or published.",
-  "forms.publish.lookup": "Look the result up",
-  "forms.publish.lookupNothing":
-    "Nothing was committed under that confirmation. You can confirm again.",
-  "forms.publish.result.heading": "Recorded",
+    "Version {version} is live in {environment}. Requested by {requester}, approved by {approver}.",
+  "forms.publish.requests.approvedUnread": "Approved and live in {environment}.",
+  "forms.publish.requests.rejected": "Rejected. Nothing was published.",
+  "forms.publish.lookup": "Check the result",
+  "forms.publish.lookupNothing": "It didn't publish. You can confirm again.",
+  "forms.publish.result.heading": "Done",
   "forms.publish.result.version": "Version {version} is published.",
   "forms.publish.result.released": "Version {version} is live.",
   "forms.publish.result.replayed":
-    "This is the recorded result of the confirmation you already sent, not a second one.",
+    "This is the result of the confirmation you already sent. Nothing was published twice.",
   "forms.publish.result.releasedIn": "Live in {environment}",
   "forms.publish.result.rolledBackIn": "Live in {environment} again",
-  "forms.publish.result.noRelease": "Live nowhere.",
+  "forms.publish.result.noRelease": "Not live anywhere.",
   "forms.publish.result.unserved":
-    "Secure links in {environment} do not open yet: the portal is not set to serve {environment}. An operator can add it to the environments the portal serves.",
+    "Links for {environment} won't open yet, because the portal doesn't serve {environment}. Ask whoever runs your site to add it.",
   "forms.publish.result.operations": "Open {environment} operations",
   "forms.publish.result.versions": "Back to versions",
   "forms.publish.result.backToBuilder": "Back to the assistant",
   "forms.publish.result.backToForm": "Back to the form",
   "forms.publish.wizardFailed": "Nothing was published. {message}",
   "forms.publish.wizardBlockedCount.one":
-    "1 issue blocks publishing. It is listed in the builder, linking to its cause.",
+    "1 issue to fix before publishing. It's listed on Form details.",
   "forms.publish.wizardBlockedCount.other":
-    "{count} issues block publishing. They are listed in the builder, each one linking to " +
-    "its cause.",
-  "forms.publish.wizardBlockedLink": "Open the builder",
+    "{count} issues to fix before publishing. They're listed on Form details.",
+  "forms.publish.wizardBlockedLink": "Fix issues",
   "forms.publish.blockers.heading.one": "1 issue blocks publishing the draft",
   "forms.publish.blockers.heading.other": "{count} issues block publishing the draft",
   "forms.publish.blockers.questions.one":
-    "The draft pins 1 question version that is not published. A form can only pin a version that is published.",
+    "1 question on the draft isn't published yet. A form can only use published questions.",
   "forms.publish.blockers.questions.other":
-    "The draft pins {count} question versions that are not published. A form can only pin a version that is published.",
+    "{count} questions on the draft aren't published yet. A form can only use published questions.",
   "forms.publish.blockers.question": "{label}, v{version}",
   "forms.publish.blockers.publishQuestions.one": "Publish this question",
   "forms.publish.blockers.publishQuestions.other": "Publish these {count} questions",
@@ -1886,35 +1818,34 @@ export const messages = {
   "forms.publish.blockers.confirmTitle.one": "Publish 1 question?",
   "forms.publish.blockers.confirmTitle.other": "Publish {count} questions?",
   "forms.publish.blockers.confirmBody":
-    "Publishing freezes each version's content for good, so a form can use it. To change a question afterwards you create a new version of it.",
+    "Once a question is published, it can't be edited. To change it later, you create a new version.",
   "forms.publish.blockers.failed": "{published} published before one was refused. {message}",
-  "forms.publish.blockers.builderLink": "Fix these in the builder",
+  "forms.publish.blockers.builderLink": "Fix issues",
   "forms.publish.blockers.next":
-    "The draft can be published once nothing blocks it. An existing version can still be published now.",
+    "You can publish the draft once nothing blocks it. You can still publish an existing version now.",
 
   "forms.workflow.release": "Publish v{version} to {environment}",
   "forms.workflow.publishedForm": "Published form",
   "forms.workflow.sourceCandidate":
-    "Recorded as published from {environment}, where v{version} is live now.",
+    "Published from {environment}, where version {version} is live now.",
   "forms.workflow.firstRelease": "v{version} will be the first version live in {environment}.",
   "forms.workflow.replacesVersion": "v{version} will replace v{current} in {environment}.",
-  "forms.workflow.reviewLoading": "Loading the stored content of v{version}...",
-  "forms.workflow.reviewFailed":
-    "The version could not be loaded. Close this confirmation and try again.",
+  "forms.workflow.reviewLoading": "Loading version {version}…",
+  "forms.workflow.reviewFailed": "Couldn't load the version. Close this and try again.",
   "forms.workflow.alreadyReleased": "v{version} is already live in {environment}.",
   "forms.workflow.noPublishPermission":
     "Publishing a draft needs Edit forms and Publish forms in this workspace.",
   "forms.workflow.noReleasePermission":
     "Needs Publish forms in {environment}. The Publishers group carries it; ask a Workspace administrator.",
   "forms.workflow.noCandidate":
-    "No version can go to {environment} yet. Publish a version to a non-production environment first.",
+    "No version can go to {environment} yet. Publish a version to another environment first.",
   "forms.workflow.reviewVersion": "Review v{version}",
   "forms.workflow.testRequired":
-    "Publish this version to a non-production environment first, then switch to production and publish that version.",
+    "Publish this version to another environment first, then switch to production and publish it there.",
   "forms.workflow.noEditPermission":
-    "You do not have permission to edit form drafts in this workspace.",
+    "You don't have permission to edit form drafts in this workspace.",
   "forms.workflow.noReleasedVersion":
-    "Nothing is live in this environment yet. Pick a frozen version on Versions to review and publish it.",
+    "Nothing is live in this environment yet. Pick a version on Versions to review and publish it.",
   "forms.workflow.reviewCurrent": "Live now: v{version}",
 
   "forms.preview.heading": "Preview",
@@ -1922,19 +1853,18 @@ export const messages = {
 
   "forms.preview.frame": "Respondent view",
   "forms.preview.explain":
-    "This is your draft compiled and rendered through the same renderer a respondent uses. Answer the questions to walk your own branches. Nothing here is saved.",
+    "This is what respondents see. Try answers to test your rules. Nothing is saved.",
   "forms.preview.stepOf": "Step {index} of {total}: {title}",
 
   "forms.preview.stepOfInstance": "Step {index} of {total}: {title}, {instance}",
   "forms.preview.previous": "Previous step",
   "forms.preview.next": "Next step",
 
-  "forms.preview.instances": "Instances of {group}",
+  "forms.preview.instances": "Entries in {group}",
   "forms.preview.reset": "Reset answers",
-  "forms.preview.loading": "Compiling the draft...",
+  "forms.preview.loading": "Loading preview…",
   "forms.preview.unavailable": "This draft cannot be previewed yet.",
-  "forms.preview.unavailableHint":
-    "These stop the draft from compiling, so there is nothing to render yet. Fix them and the preview returns.",
+  "forms.preview.unavailableHint": "Fix these to see the preview.",
 
   "forms.preview.unavailableAnnounce.one": "Preview unavailable: 1 issue to fix, listed below.",
   "forms.preview.unavailableAnnounce.other":
@@ -1945,8 +1875,7 @@ export const messages = {
   "forms.preview.complete": "Every required question on every visible step is answered.",
   "forms.preview.stamps": "Compiler {compilerVersion} · A2UI spec {a2uiSpecVersion}",
 
-  "forms.history.intro":
-    "Every version, frozen exactly as it was. Viewing one renders the compiled documents stored at publish time, which is what respondents on that version saw (ADR-18).",
+  "forms.history.intro": "Every version, exactly as respondents saw it.",
   "forms.history.emptyTitle": "Not published yet",
   "forms.history.empty": "This form has never been published.",
   "forms.history.table": "Versions",
@@ -1966,40 +1895,38 @@ export const messages = {
     "Compiler {compilerVersion} · A2UI spec {a2uiSpecVersion} · semantics {semanticsVersion}",
   "forms.history.view": "View v{version}",
   "forms.history.versionHeading": "Version {version}",
-  "forms.history.stored":
-    "Rendered from the compiled documents stored with v{version}. Nothing was recompiled.",
-  "forms.history.readOnly": "Read only: a version is never edited (R1).",
+  "forms.history.stored": "Exactly as respondents on version {version} saw it.",
+  "forms.history.readOnly": "Read only. A version never changes.",
 
-  "forms.history.frame": "Respondent view, as stored at publish",
+  "forms.history.frame": "Respondent view",
   "forms.history.backToHistory": "Back to version history",
   "forms.history.stepOf": "Step {index} of {total}: {title}",
   "forms.history.dateBoundsAsWritten": "Allowed dates, as written: {bounds}.",
-  "forms.history.failed": "That version could not be loaded. {message}",
+  "forms.history.failed": "Couldn't load that version. {message}",
   "forms.history.compare": "Compare",
   "forms.history.clearCompare": "Clear comparison",
   "forms.history.olderLabel": "Older version",
   "forms.history.newerLabel": "Newer version",
-  "forms.history.compareNone": "Pick two versions to compare their definitions.",
+  "forms.history.compareNone": "Pick two versions to compare.",
   "forms.history.compareHeading": "v{older} compared with v{newer}",
-  "forms.history.compareIdentical": "These two definitions are identical.",
+  "forms.history.compareIdentical": "No differences.",
   "forms.history.compareCounts": "{added} lines added, {removed} lines removed.",
-  "forms.history.compareTooLarge":
-    "These definitions are too large to compare line by line on screen.",
+  "forms.history.compareTooLarge": "Too many changes to show here.",
   "forms.history.compareRowAdded": "Added",
   "forms.history.compareRowRemoved": "Removed",
   "forms.history.compareRowSame": "Unchanged",
 
   "forms.links.heading": "Secure links",
   "forms.links.needsPublish":
-    "Publish this form before creating links: a link opens the version live in its environment, and there is none yet.",
+    "Publish this form before creating links. A link opens the version that's live in its environment, and there isn't one yet.",
   /** Also the screen and card copy for the API's FORM_NOT_RELEASED, so it has to stand alone. */
   "forms.links.notLiveHere":
-    "This form is not live in this environment, so a link here would lead nowhere. Publish a version to this environment first.",
+    "This form isn't live in this environment, so a link here would lead nowhere. Publish a version here first.",
   "forms.links.mint": "Create links",
   /** Restate the environment in title and confirmation because links determine where respondent answers land. */
   "forms.links.mintTitle": "Create secure links for {environment}",
   "forms.links.mintEnvironment":
-    "These links will start sessions in {environment}, and nowhere else. A non-production link carries the environment's name in its address.",
+    "These links open the form in {environment} only. A link for any environment other than Production shows the environment's name in its address.",
   "forms.links.expiresAt": "Expires",
   /** Link expiry is end-of-day UTC; operator-local table display must not change that promise. */
   "forms.links.expiresAtHint": "The link stops working at the end of this day, UTC, used or not.",
@@ -2012,8 +1939,7 @@ export const messages = {
   "forms.links.mintFailed": "No links were created. {message}",
   "forms.links.mintedTitle.one": "1 link created",
   "forms.links.mintedTitle.other": "{count} links created",
-  "forms.links.mintedOnce":
-    "Copy these now. The server stores a link's state, never its token, so these URLs cannot be shown again.",
+  "forms.links.mintedOnce": "Copy these now. You won't be able to see them again.",
   "forms.links.mintedEnvironment": "These links are for {environment}.",
   /** Never announce bearer URLs aloud; announce success and the one-time opportunity to copy them. */
   "forms.links.mintedAnnounce.one":
@@ -2028,11 +1954,11 @@ export const messages = {
   "forms.publicLink.helpLabel": "What is this link?",
 
   "forms.publicLink.hintOpen":
-    "Anyone with this link can start a response while this form stays published and open. It never expires and it is never used up, which is what makes it different from the secure links below.",
+    "Anyone with this link can start a response while the form is published and open. It never expires and can be used any number of times, unlike the secure links below.",
   "forms.publicLink.hintClosed":
-    "This form is closed, so anyone opening this link is told so rather than starting a response. The address never changes and works again if the form is reopened, which is what makes it different from the secure links below.",
+    "This form is closed, so anyone opening this link is told so. The address stays the same and works again if you reopen the form.",
   "forms.links.copied": "Link copied to the clipboard.",
-  "forms.links.copyFailed": "The link could not be copied. Select the text and copy it manually.",
+  "forms.links.copyFailed": "Couldn't copy the link. Select the text and copy it yourself.",
   "forms.links.exportCsv": "Download as CSV",
   "forms.links.dismissMinted": "Done",
   "forms.links.table": "Secure links",
@@ -2055,15 +1981,15 @@ export const messages = {
   "forms.links.revokeTitle": "Revoke link {linkId} in {environment}?",
   "forms.links.revokeRow": "Revoke link {linkId}",
   "forms.links.revokeBody":
-    "The link stops working immediately and cannot be restored. A session already started with it finishes normally (R1).",
+    "The link stops working straight away and can't be restored. Anyone who already started with it can finish.",
   "forms.links.confirmRevoke": "Revoke it in {environment}",
   "forms.links.revoked": "That link is revoked.",
-  "forms.links.revokeFailed": "The link was not revoked. {message}",
+  "forms.links.revokeFailed": "Couldn't revoke the link. {message}",
   "forms.links.noPublicAddress":
-    "{environment} has no public form address. A non-production environment is reached through secure links only, which is what keeps a non-production version off the open internet.",
+    "{environment} has no public form link. It's reached through secure links only, which keeps its versions off the open internet.",
   "forms.links.environmentScope":
-    "This table lists {environment}'s links. A link created for another environment is listed, and revocable, under that environment.",
-  "forms.links.listFailed": "The links could not be loaded. {message}",
+    "Showing links for {environment}. A link for another environment is listed, and can be revoked, under that environment.",
+  "forms.links.listFailed": "Couldn't load the links. {message}",
 
   "forms.error.invalidLinkId": "That is not a valid link.",
   "forms.error.linkNotFound": "That link no longer exists, or it is already revoked.",
@@ -2073,8 +1999,7 @@ export const messages = {
   "forms.error.publishRejected": "The draft cannot be published yet. The reasons are listed below.",
   "forms.error.previewRejected": "The draft cannot be previewed yet. The reasons are listed below.",
 
-  "forms.error.previewUnavailable":
-    "This draft compiled, but its rules could not be evaluated for the answers entered. Reset the answers to start again.",
+  "forms.error.previewUnavailable": "Couldn't update the preview. Reset answers to start again.",
   "forms.error.versionNotFound": "That version does not exist.",
 
   /** Accept updates only the working draft and never publishes. Diff meaning must not depend on plus signs or color alone. */
@@ -2229,27 +2154,27 @@ export const messages = {
   /** The question editor's own sentence, so the card and the editor read the same. */
   "forms.assist.definition.requiredYes": "An answer is required",
   "forms.assist.definition.requiredNo": "An answer is optional",
-  "forms.assist.definition.constraints": "Constraints",
+  "forms.assist.definition.constraints": "Answer limits",
   "forms.assist.definition.messages": "Validation messages",
   "forms.assist.definition.options": "Options",
   "forms.assist.definition.other": "Other fields",
   /** A constraint and the message beside it are named for the reader, never by their field. */
-  "forms.assist.definition.field.minLength": "Min length",
-  "forms.assist.definition.field.maxLength": "Max length",
-  "forms.assist.definition.field.pattern": "Format",
+  "forms.assist.definition.field.minLength": "Fewest characters",
+  "forms.assist.definition.field.maxLength": "Most characters",
+  "forms.assist.definition.field.pattern": "Pattern",
   /** The shape itself is a regular expression, which is not a thing to read and confirm, so the card only says one is set. */
-  "forms.assist.definition.patternSet": "Checked against a set format",
+  "forms.assist.definition.patternSet": "Checked against a pattern",
   "forms.assist.definition.field.integer": "Whole numbers only",
   "forms.assist.definition.field.decimalPlaces": "Decimal places",
-  "forms.assist.definition.field.min": "Lowest number",
-  "forms.assist.definition.field.max": "Highest number",
+  "forms.assist.definition.field.min": "Smallest value",
+  "forms.assist.definition.field.max": "Largest value",
   "forms.assist.definition.field.dateMin": "Earliest date",
   "forms.assist.definition.field.dateMax": "Latest date",
-  "forms.assist.definition.field.minSelected": "Fewest answers to tick",
-  "forms.assist.definition.field.maxSelected": "Most answers to tick",
+  "forms.assist.definition.field.minSelected": "Fewest selections",
+  "forms.assist.definition.field.maxSelected": "Most selections",
   "forms.assist.definition.field.exclusive":
-    "Wording when the standalone option is picked with another",
-  "forms.assist.definition.optionStandsAlone": "stands alone",
+    "Message when an only-answer option is picked with others",
+  "forms.assist.definition.optionStandsAlone": "only answer",
   "forms.assist.definition.field.required": "Has to be answered",
   "forms.assist.definition.field.yesLabel": "Wording of the yes answer",
   "forms.assist.definition.field.noLabel": "Wording of the no answer",
@@ -3570,18 +3495,17 @@ export const messages = {
   "site.library.none": "None",
   "site.library.archivedNote": "Archived workspaces are not offered.",
   "site.library.confirmMark":
-    "Everyone with Edit forms in any workspace will be able to see and pin {workspace}'s questions.",
+    "Everyone with Edit forms in any workspace can see and use {workspace}'s questions.",
   "site.library.confirmUnmark":
-    "Question lists stop showing the Shared tag. Pins in other workspaces stay.",
+    "Other workspaces can't add these questions any more. A form keeps one only where the version it last published already has it; adding or moving one blocks the next publish.",
   "site.library.recorded": "Recorded in the site audit and in {workspace}'s audit.",
-  "site.library.oneWorkspace":
-    "A shared question library matters at two or more workspaces; this installation has one.",
+  "site.library.oneWorkspace": "You need two or more workspaces to share questions.",
   "site.library.save": "Save",
   "site.library.markAct": "Mark {workspace} as the shared library",
   "site.library.unmarkAct": "Unmark {workspace}",
   "site.library.unmarkUnnamed": "Unmark the shared library",
   "site.library.saved": "Saved.",
-  "site.library.failed": "The shared question library was not changed. {message}",
+  "site.library.failed": "Couldn't change the shared question library. {message}",
 
   "questions.shared": "Shared",
 

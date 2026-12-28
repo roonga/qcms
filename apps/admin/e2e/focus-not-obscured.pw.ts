@@ -33,6 +33,8 @@ const WIDE = { width: 1440, height: 900 } as const;
 
 const WIDE_SHORT = { width: 1440, height: 600 } as const;
 
+const NARROW_SHORT = { width: 390, height: 600 } as const;
+
 // Use distinct published question ids; a second version of one id introduces a duplicate-question issue.
 const LIBRARY_PINS = [
   { questionId: "q_full_name", version: 1 },
@@ -188,8 +190,8 @@ test("1011 focus reached from below clears the top bar on a form, at 390 and at 
   await signInWithTotp(page, EMAIL, totpSecret);
   const path = `/forms/${FORM_ID}`;
 
-  expectClearOfTheBar(await focusFromBelow(page, path, NARROW), `${path} at 390`);
-  // The builder fits 1440x900, and a screen that cannot scroll tests nothing here.
+  // The builder fits a tall viewport at either width, and a screen that cannot scroll tests nothing here.
+  expectClearOfTheBar(await focusFromBelow(page, path, NARROW_SHORT), `${path} at 390`);
   expectClearOfTheBar(await focusFromBelow(page, path, WIDE_SHORT), `${path} at 1440`);
 });
 
@@ -223,14 +225,14 @@ test("1011 following a validation issue lands the pin row clear of the top bar a
   await waitForSaved(page);
 
   await page.goto(`/questions/${questionId}`);
-  await confirmLifecycle(page, /^Deprecate version 1$/, "Deprecate");
+  await confirmLifecycle(page, /^Retire version 1$/, "Retire");
 
   await page.setViewportSize(NARROW);
   await page.goto(`/forms/${formId}`);
   await waitForHydration(page);
 
   await fillStable(field(page, "Form title"), "Obscured focus, checked");
-  await expect(issueSummary(page)).toContainText("would block a publish", { timeout: 30_000 });
+  await expect(issueSummary(page)).toContainText("to fix before publishing", { timeout: 30_000 });
 
   const link = issue(page, "DEPRECATED_PIN")
     .and(page.locator(`[href="#pin-${questionId}"]`))

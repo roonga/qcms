@@ -96,7 +96,7 @@ async function publishQuestion(page: Page, slug: string, type: QuestionType): Pr
 }
 
 function maxField(page: Page): Locator {
-  return field(page, "Maximum instances");
+  return field(page, "Most entries");
 }
 
 test("defines a group, walks all three count sources, and round-trips through save (case 58)", async ({
@@ -136,24 +136,24 @@ test("defines a group, walks all three count sources, and round-trips through sa
   await expect(page.getByTestId("qcms-group-max-missing")).toBeVisible();
 
   await chooseRadio(page, "Always the same number");
-  await expect(field(page, "Number of instances")).toBeVisible();
+  await expect(field(page, "Number of entries")).toBeVisible();
   await expect(maxField(page)).toHaveCount(0);
   await expect(page.getByTestId("qcms-group-max-missing")).toHaveCount(0);
-  await fillStable(field(page, "Number of instances"), "3");
+  await fillStable(field(page, "Number of entries"), "3");
 
   await chooseRadio(page, "From an earlier answer");
-  await chooseOption(panel, "Count question", questionIdFor(COUNT));
+  await chooseOption(panel, "Question that sets the number", questionIdFor(COUNT));
   await expect(maxField(page)).toBeVisible();
 
   await chooseRadio(page, "The respondent adds and removes");
-  await fillStable(field(page, "Minimum instances"), "1");
+  await fillStable(field(page, "Fewest entries"), "1");
 
   await waitForSaved(page);
 
   await openFormDetails(page);
   const rejected = validationPanel(page);
   await expect(issue(rejected, "REPEAT_MAX_MISSING")).toBeVisible({ timeout: 30_000 });
-  await expect(rejected).toContainText("only limit on how many instances");
+  await expect(rejected).toContainText("Set the most entries for this group");
 
   await refuseDraftThroughWizard(page, { formId, environment: "test" });
   await page.goto(`/forms/${formId}`);
@@ -163,27 +163,27 @@ test("defines a group, walks all three count sources, and round-trips through sa
   await fillStable(maxField(page), "9");
   await expect(page.getByTestId("qcms-group-max-missing")).toHaveCount(0);
 
-  await fillStable(field(page, "Heading for each instance"), "Passenger {n}");
+  await fillStable(field(page, "Heading for each entry"), "Passenger {n}");
   await expect(page.getByTestId("qcms-group-label-preview")).toContainText("Passenger 1");
 
-  await fillStable(field(page, "Heading for each instance"), "Passenger {index}");
+  await fillStable(field(page, "Heading for each entry"), "Passenger {index}");
   await expect(page.getByTestId("qcms-group-label-preview")).toContainText("Passenger {index}");
-  await fillStable(field(page, "Heading for each instance"), "Passenger {n}");
+  await fillStable(field(page, "Heading for each entry"), "Passenger {n}");
 
   await chooseRadio(page, "A table");
-  await chooseRadio(page, "One page per instance");
-  await chooseRadio(page, "All instances on one page");
+  await chooseRadio(page, "One page per entry");
+  await chooseRadio(page, "All on one page");
 
   await waitForSaveAfter(page, beforeMax);
 
   await page.reload();
   await openGroupPanel(page, GROUP);
   await expect(field(page, "Group name")).toHaveValue(GROUP);
-  await expect(field(page, "Heading for each instance")).toHaveValue("Passenger {n}");
-  await expect(field(page, "Minimum instances")).toHaveValue("1");
+  await expect(field(page, "Heading for each entry")).toHaveValue("Passenger {n}");
+  await expect(field(page, "Fewest entries")).toHaveValue("1");
   await expect(maxField(page)).toHaveValue("9");
   await expect(page.getByRole("radio", { name: "The respondent adds and removes" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: "All instances on one page" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "All on one page" })).toBeChecked();
 
   await openStep(page, "Travellers");
   const boundary = page.locator(`[data-pin-group-boundary="${GROUP_ID}"]`);
@@ -215,35 +215,38 @@ test("states the scope on a per-instance rule, and offers all three group operat
   await chooseOption(scoped, "Question", `${questionIdFor(PASSPORT)}@1`);
   await openRulePhase(page, "then");
   await scoped.getByText(questionIdFor(FARE), { exact: true }).click();
-  await expect(page.getByTestId("qcms-rule-scope")).toContainText("evaluated per Passenger");
-  await expect(page.getByTestId("qcms-rule-scope")).toContainText("once for each Passenger");
+  await expect(page.getByTestId("qcms-rule-scope")).toContainText(
+    "checked for each Passenger entry",
+  );
+  await expect(page.getByTestId("qcms-rule-scope")).toContainText(
+    "separately for each Passenger entry. A question it reads from the same group uses that entry's own answer.",
+  );
   await closeRuleEditor(page);
   await waitForSaveAfter(page, beforeScoped);
 
   await expect(page.locator(`[data-rule-scope="${perInstanceRuleId}"]`)).toContainText(
-    "evaluated per Passenger",
+    "checked for each Passenger entry",
   );
 
   const beforeGroupRule = await savedStamp(page);
   wholeGroupRuleId = await addRule(page);
   const groupRule = rule(page, wholeGroupRuleId);
 
-  await chooseConditionOperator(groupRule, "how many instances a group has");
+  await chooseConditionOperator(groupRule, "number of entries in a group");
   await expect(groupRule.getByRole("button", { name: /Group$/u })).toBeVisible();
   await chooseOption(groupRule, "Comparison", "is at least");
-  await fillStable(groupRule.getByRole("textbox", { name: "Instance count" }), "2");
+  await fillStable(groupRule.getByRole("textbox", { name: "Number of entries" }), "2");
 
-  await chooseConditionOperator(groupRule, "at least one instance of a group matches");
-  await expect(groupRule).toContainText(`For one instance of Passenger`);
+  await chooseConditionOperator(groupRule, "any entry in a group");
+  await expect(groupRule).toContainText(`For one entry in Passenger`);
   await expect(groupRule.getByRole("button", { name: /Question$/u })).toBeVisible();
 
-  await chooseConditionOperator(groupRule, "every instance of a group matches");
+  await chooseConditionOperator(groupRule, "every entry in a group");
 
   await chooseOption(groupRule, "Question", `${questionIdFor(PASSPORT)}@1`);
   await expect(groupRule.getByTestId("qcms-every-reading")).toContainText(
-    "With no instances at all this is false",
+    "If there are no entries, this is false",
   );
-  await expect(groupRule.getByTestId("qcms-every-reading")).toContainText("Negating it");
 
   await openRulePhase(page, "then");
   await expect(
@@ -271,11 +274,11 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
 
   await chooseOption(bench, "Rule", wholeGroupRuleId);
 
-  const instances = bench.getByRole("textbox", { name: `Instances of ${GROUP}` });
+  const instances = bench.getByRole("textbox", { name: `Entries in ${GROUP}` });
   await expect(instances).toBeVisible();
 
   await setInstanceCount(instances, "0");
-  await bench.getByRole("button", { name: "Run preview" }).click();
+  await bench.getByRole("button", { name: "Try it" }).click();
   await expect(bench.getByTestId("qcms-bench-outcome")).toHaveAttribute("data-outcome", "noMatch", {
     timeout: 30_000,
   });
@@ -287,39 +290,39 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
   await expect(prompts).toHaveCount(2);
 
   await fillStable(
-    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (instance 1)` }),
+    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (entry 1)` }),
     "PA1",
   );
-  await bench.getByRole("button", { name: "Run preview" }).click();
+  await bench.getByRole("button", { name: "Try it" }).click();
   await expect(bench.getByTestId("qcms-bench-outcome")).toHaveAttribute("data-outcome", "noMatch", {
     timeout: 30_000,
   });
 
   await fillStable(
-    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (instance 2)` }),
+    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (entry 2)` }),
     "PA2",
   );
-  await bench.getByRole("button", { name: "Run preview" }).click();
+  await bench.getByRole("button", { name: "Try it" }).click();
   await expect(bench.getByTestId("qcms-bench-outcome")).toHaveAttribute("data-outcome", "match", {
     timeout: 30_000,
   });
 
   await chooseOption(bench, "Rule", perInstanceRuleId);
-  const perInstanceCount = bench.getByRole("textbox", { name: `Instances of ${GROUP}` });
+  const perInstanceCount = bench.getByRole("textbox", { name: `Entries in ${GROUP}` });
   await setInstanceCount(perInstanceCount, "2");
   await fillStable(
-    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (instance 2)` }),
+    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (entry 2)` }),
     "PA2",
   );
-  await bench.getByRole("button", { name: "Run preview" }).click();
+  await bench.getByRole("button", { name: "Try it" }).click();
   const outcomes = bench.getByTestId("qcms-bench-instance-outcomes");
   await expect(outcomes).toBeVisible({ timeout: 30_000 });
-  await expect(outcomes).toContainText("Instance 1: does not match");
-  await expect(outcomes).toContainText("Instance 2: matches");
+  await expect(outcomes).toContainText("Entry 1: doesn't match");
+  await expect(outcomes).toContainText("Entry 2: matches");
 
   await setInstanceCount(perInstanceCount, "0");
-  await bench.getByRole("button", { name: "Run preview" }).click();
-  await expect(outcomes).toContainText("there are no instances", { timeout: 30_000 });
+  await bench.getByRole("button", { name: "Try it" }).click();
+  await expect(outcomes).toContainText("There are no entries", { timeout: 30_000 });
 });
 
 test("expands a group through the portal's own renderer (case 61)", async ({ page, context }) => {
@@ -397,7 +400,7 @@ test("expands a group through the portal's own renderer (case 61)", async ({ pag
 
   await expect(surface.locator(`input[name$="/${questionIdFor(FARE)}"]`)).toHaveCount(0);
 
-  await setInstanceCount(page.getByRole("textbox", { name: `Instances of ${GROUP}` }), "2");
+  await setInstanceCount(page.getByRole("textbox", { name: `Entries in ${GROUP}` }), "2");
   await expect(surface.getByRole("heading", { name: "Passenger 2" })).toBeVisible({
     timeout: 60_000,
   });
@@ -472,7 +475,7 @@ test("filters the column picker to the allowed cell types, and says why (case 62
   const note = columns.getByTestId("column-type-note");
   await expect(note).toContainText(ALLOWED_COLUMN_TYPES.map((type) => typeLabel(type)).join(", "));
   await expect(note).toContainText(
-    "Lay this group out as All instances on one page or One page per instance instead",
+    "For Longer answer or Choose several, use All on one page or One page per entry",
   );
 
   await columns.getByRole("button", { name: "Add column" }).click();
@@ -480,7 +483,7 @@ test("filters the column picker to the allowed cell types, and says why (case 62
   await expect(columnPicker).toBeVisible();
 
   await expect(columnPicker.getByTestId("qcms-picker-column-note")).toContainText(
-    "Lay this group out as All instances on one page or One page per instance instead",
+    "For Longer answer or Choose several, use All on one page or One page per entry",
   );
 
   await expect(pickerChoice(columnPicker, questionIdFor(MEMO), 1)).toHaveCount(0);
@@ -495,7 +498,7 @@ test("filters the column picker to the allowed cell types, and says why (case 62
   await openFormDetails(page);
   const rejected = validationPanel(page);
   await expect(issue(rejected, "TABLE_COLUMN_TYPE_NOT_ALLOWED")).toBeVisible({ timeout: 30_000 });
-  await expect(rejected).toContainText("Lay the group out as All instances on one page");
+  await expect(rejected).toContainText("Change the layout or the question");
   await refuseDraftThroughWizard(page, { formId, environment: "test" });
   await page.goto(`/forms/${formId}`);
 
@@ -505,7 +508,7 @@ test("filters the column picker to the allowed cell types, and says why (case 62
   await expect(columns.getByTestId("column-types-refused")).toHaveCount(0);
   await expect(page.getByRole("radio", { name: "A table" })).toBeChecked();
 
-  await chooseRadio(page, "All instances on one page");
+  await chooseRadio(page, "All on one page");
   await expect(columns).toHaveCount(0);
   await page.getByRole("button", { name: "Add question from library" }).click();
   const reopened = page.getByRole("dialog");
@@ -522,14 +525,14 @@ test("previews a one-page-per-instance group one instance per page, each named b
   await page.goto(`/forms/${formId}`);
   await openGroupPanel(page, GROUP);
   const beforePaginate = await savedStamp(page);
-  await chooseRadio(page, "One page per instance");
+  await chooseRadio(page, "One page per entry");
   await waitForSaveAfter(page, beforePaginate);
 
   await page.goto(`/forms/${formId}/preview`);
   const surface = page.getByTestId("qcms-preview-surface");
   const stepLine = page.getByTestId("qcms-builder-preview-step");
   await expect(surface.getByText("E2E Number question")).toBeVisible({ timeout: 60_000 });
-  await setInstanceCount(page.getByRole("textbox", { name: `Instances of ${GROUP}` }), "2");
+  await setInstanceCount(page.getByRole("textbox", { name: `Entries in ${GROUP}` }), "2");
 
   await page.getByRole("button", { name: "Next step" }).click();
   await expect(stepLine).toHaveText(/^Step 2 of \d+$/, {

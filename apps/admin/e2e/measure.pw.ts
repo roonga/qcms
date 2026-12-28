@@ -234,7 +234,7 @@ test("668 renders the three drawn inner elements at their drawn width, at 1280",
 
   await setScreenEnvironment(page, `/forms/${FORM_ID}/versions/1`);
   await page.goto(`/forms/${FORM_ID}/versions/1`);
-  await expect(page.getByText("Respondent view, as stored at publish")).toBeVisible({
+  await expect(page.getByText("Respondent view", { exact: true })).toBeVisible({
     timeout: 60_000,
   });
   await setScreenEnvironment(page, `/forms/${FORM_ID}/preview`);

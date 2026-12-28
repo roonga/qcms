@@ -99,7 +99,7 @@ describe("copy", () => {
       "This draft has changed since publishing was requested. Request publishing again.",
     );
     expect(heldDecisionRefusal("OWN_REQUEST", "", "prod")).toBe(
-      "You asked for this, so another person with Publish forms in Production approves.",
+      "You asked for this, so someone else with Publish forms in Production has to approve it.",
     );
     expect(
       heldDecisionRefusal("REQUESTER_CANNOT_PUBLISH", "", "prod", {

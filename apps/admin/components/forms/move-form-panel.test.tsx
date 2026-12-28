@@ -104,7 +104,7 @@ describe("the Move form screen's preview (criterion 101)", () => {
     );
 
     expect(screen.getByTestId("qcms-move-approval").textContent).toContain(
-      "You are not a Workspace administrator of Clinical",
+      "You're not a Workspace administrator of Clinical",
     );
   });
 
@@ -147,8 +147,8 @@ describe("what the confirmation says about the form's appearance (criterion 123)
 
     const said = screen.getByTestId("qcms-move-appearance").textContent ?? "";
     expect(said).toBe(t("forms.move.appearance", { destination: "Finance" }));
-    expect(said).toContain("keeps the appearance it has now");
-    expect(said).toContain("Finance has set an appearance lock");
+    expect(said).toContain("keeps its current appearance");
+    expect(said).toContain("Finance has an appearance lock");
   });
 
   it("says nothing about appearance before a destination is chosen", () => {

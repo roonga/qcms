@@ -33,11 +33,38 @@ every value in turn rather than one value overwritten, which is why a reviewed
 
 The response screen calls the final set **Locked answers** and the history the **Answer ledger**.
 
+## Answer limit
+
+A limit on what counts as an acceptable [answer](#answer), shown on the question editor under **Answer limits**: **Fewest characters** and **Most
+characters**, a smallest and largest number, whole numbers only, **Decimal places**, an earliest and
+latest date, a checked format such as an email address or a postcode, or how many options may be
+selected.
+
+A length is counted in characters everywhere it is shown, and each limit has the same name on the
+editor and on an [assistant](#assistant) [card](#card), so the two read the same. A checked format
+fills in the question's **Pattern** and **Most characters**, so a card shows it under those two names.
+
+An earliest or latest date is either a fixed date or set **from today**: today itself, or an
+interval before or after it in days, months or years. A bound set from today moves with the day,
+so a form asking for a date in the next ninety days, or a driver at least eighteen, stays
+current without being republished. The day is the installation's own, set once by the operator,
+so every respondent is judged against the same one wherever they are. Where an interval has no
+matching day in the month it lands on, it takes that month's last day: one month before 31 March
+is 28 February, or 29 in a leap year.
+
+**Decimal places** says how many digits an answer may have after the decimal point, up to six. It is
+the alternative to **Whole numbers only**, so a question carries one or the other, never both. A
+value is stored as it is given: an answer of 12.5 on a two-place question stays 12.5 everywhere it
+is shown, exported or reported.
+
+An answer limit that is not met shows the question's [validation message](#validation-message). See
+also [Required](#required).
+
 ## Appearance
 
 How one form looks to respondents: its colours, its typeface, its corners and its logo. Appearance
 belongs to the form's [draft](#draft), so changing it is an edit like any other, and
-[publishing](#publish) freezes it into the [version](#version).
+[publishing](#publish) fixes it in the [version](#version).
 
 A look can be started from your own site: type its address, or paste a screenshot of it. Either way
 you are offered a few **candidate** colours as swatches, you can take another one or adjust it, and
@@ -100,6 +127,15 @@ way through finish normally.
 
 A form that has never been [published](#publish) to that environment shows **Not live** instead.
 
+## Bot check
+
+A check that somebody opening a form is a person and not an automated script. It is turned on per
+form under **Form settings**, takes effect straight away without a publish, and does nothing until a
+bot check is set up for the site.
+
+The same panel sets the form's **minimum time**: a response submitted faster than that is
+[flagged](#flagged) rather than refused.
+
 ## Card
 
 What the [assistant](#assistant) hands you instead of acting: a list of every step and every value,
@@ -123,7 +159,7 @@ finished. It is skipped rather than failed where either side is unanswered, hidd
 [rule](#rule), or already showing its own [validation message](#validation-message) - the
 respondent is told about one thing at a time. The message appears on whichever of the two questions
 comes second in the form, and naming the first one, because that is the answer they have just
-given. Inside a [repeating group](#repeating-group) a check is tested within each [instance](#instance), never
+given. Inside a [repeating group](#repeating-group) a check is tested within each [entry](#entry), never
 across two.
 
 A check never hides anything and nothing can read its result: that is a [rule](#rule)'s work. Both
@@ -158,48 +194,17 @@ where you need to record a No.
 
 See also [Required](#required).
 
-## Constraint
-
-A limit on what counts as an acceptable [answer](#answer): **Fewest characters** and **Most
-characters**, a smallest and largest number, whole numbers only, **Decimal places**, an earliest and
-latest date, a checked format such as an email address or a postcode, or how many options may be
-selected.
-
-A length is counted in characters everywhere it is shown, on the editor and on an
-[assistant](#assistant) [card](#card) alike, so the two read the same.
-
-An earliest or latest date is either a fixed date or set **from today**: today itself, or an
-interval before or after it in days, months or years. A bound set from today moves with the day,
-so a form asking for a date in the next ninety days, or a driver at least eighteen, stays
-current without being republished. The day is the installation's own, set once by the operator,
-so every respondent is judged against the same one wherever they are. Where an interval has no
-matching day in the month it lands on, it takes that month's last day: one month before 31 March
-is 28 February, or 29 in a leap year.
-
-**Decimal places** says how many digits an answer may have after the decimal point, up to six. It is
-the alternative to **Whole numbers only**, so a question carries one or the other, never both. A
-value is stored as it is given: an answer of 12.5 on a two-place question stays 12.5 everywhere it
-is shown, exported or reported.
-
-A constraint that is not met shows the question's [validation message](#validation-message). See
-also [Required](#required).
-
-## Deprecated
-
-A [question](#question) version marked as one nobody should put on new forms. Forms already using it
-keep working, because a published version never changes.
-
 ## Draft
 
 The working copy of a form or a question, the only part you can edit, and the thing nobody filling in
 a form ever sees. A form has one draft that everybody with [Edit forms](#edit-forms) shares, which is
 why the publish screen calls it **the shared draft**.
 
-[Publishing](#publish) turns a draft into a [version](#version). See also [Freeze](#freeze).
+[Publishing](#publish) turns a draft into a [version](#version).
 
 ## Edit forms
 
-The [role](#role) that lets somebody build: draft and edit forms and questions, pin shared questions
+The [role](#role) that lets somebody build: draft and edit forms and questions, add shared questions to forms
 and preview them. It is the same in every [environment](#environment), and it cannot publish on its
 own.
 
@@ -209,6 +214,11 @@ Working on a form through its own screens, Form details, Rules, Preview and Vers
 through the [agent builder](#agent-builder). The two are the sides of one switch, **Editor |
 Assistant**, at the end of each of those screens' heading row, and both edit the same
 [draft](#draft).
+
+## Entry
+
+One repeat inside a [repeating group](#repeating-group): one vehicle, one child, one previous
+address. Each entry gets its own heading and its own set of answers.
 
 ## Environment
 
@@ -259,13 +269,8 @@ than the form's minimum time. A flagged response is held back from
 One questionnaire: ordered [steps](#step) of [questions](#question), plus the [rules](#rule) that
 decide what each respondent sees. A form belongs to exactly one [workspace](#workspace).
 
-A form has one editable [draft](#draft) and any number of frozen [versions](#version).
-
-## Freeze
-
-What [publishing](#publish) does to a [draft](#draft): fixes it as the next numbered
-[version](#version), which never changes afterwards. The version screens record who froze a version
-and, where there was one, who approved it.
+A form has one editable [draft](#draft) and any number of [versions](#version), none of which
+ever changes.
 
 ## Grant
 
@@ -279,22 +284,6 @@ The opposite is [Revoke](#revoke).
 
 The line under a [question's](#question) [label](#label) that tells a respondent how to answer it.
 Optional, and it travels with the question wherever it is used.
-
-## Identifier
-
-The short, fixed name a [question](#question), [form](#form), [option](#option) or
-[workspace](#workspace) is known by for life. It is set when the thing is created and never changes,
-even when the name people read does, which is what lets an [export](#export) or a
-[rule](#rule) keep pointing at the same thing.
-
-Workspace settings shows it as **Stored identifier**, and says it cannot change. An
-assistant [card](#card) names things by their titles, because those are what you read the
-card by, and its review dialog shows the identifier of everything it names.
-
-## Instance
-
-One repeat inside a [repeating group](#repeating-group): one vehicle, one child, one previous
-address. Each instance gets its own heading and its own set of answers.
 
 ## Label
 
@@ -349,20 +338,14 @@ one-time can be opened again until it expires or is [revoked](#revoke).
 ## Option
 
 One of the choices offered by a **Choose one** or **Choose several**
-[question](#question). Options are ordered, and each one keeps its
-[identifier](#identifier) when it is renamed, so a [rule](#rule) that reads it keeps working.
+[question](#question). Options are ordered, and each one keeps its **ID**, its
+[short name](#short-name), when its label changes, so a [rule](#rule) that reads it keeps working.
 
-On a **Choose several** question one option may be marked **stands alone**, such as "None of these".
+On a **Choose several** question one option may be marked as the **only answer**, such as "None of these".
 A respondent who picks it cannot pick any other: the screen clears the rest, and the server refuses
 the combination whether or not the browser runs scripts. Both selection counts then read the other
-options only, so the standalone option on its own satisfies a question that asks for at least two.
-A question may have one standalone option, and the form builder puts it last by default.
-
-## Pin
-
-Putting a [question](#question) on a [step](#step) at one exact [version](#version). Pinning is what
-makes a form's wording stable: a new version of the question does not change the form until somebody
-moves the pin.
+options only, so the only-answer option on its own satisfies a question that asks for at least two.
+A question may have one only-answer option, and the form builder puts it last by default.
 
 ## Preview
 
@@ -393,18 +376,18 @@ Not to be confused with a [secure link](#secure-link), which is issued to one pe
 A question the [assistant](#assistant) has proposed in the [agent builder](#agent-builder) that is not
 in the [question library](#question-library) yet. The [preview](#preview) shows it on its step, marked
 **Proposed**, and nothing is saved anywhere: one [card](#card) saves every proposed question to the
-library when you choose, and each is then [pinned](#pin) to its step with its own Undo. Until then no
+library when you choose, and each is then added to its step with its own Undo. Until then no
 [rule](#rule) can name it, and it lives in your browser tab only.
 
 ## Publish
 
 Making a [version](#version) live in one [environment](#environment). Publishing a [draft](#draft)
-freezes it as the next version and makes that version live, in one act; publishing an existing
-version to another environment moves the same version across and freezes nothing.
+turns it into the next version and makes that version live, in one act; publishing an existing
+version to another environment moves the same version across and creates nothing new.
 
 Where a site has a test environment, production only accepts a version that has already been
 published to a non-production one. Going back is the same act: publishing an earlier version makes
-it live again, freezing nothing and losing nothing.
+it live again, creating nothing and losing nothing.
 
 ## Publish forms
 
@@ -418,10 +401,11 @@ Publishing a draft needs this and [Edit forms](#edit-forms) together.
 
 One thing you ask: a [label](#label), a [type](#question-type), optional
 [help text](#help-text), whether an answer is [required](#required), and any
-[constraints](#constraint). A question lives in the [question library](#question-library) and is used
-on a form by being [pinned](#pin) to a [step](#step).
+[answer limits](#answer-limit). A question lives in the [question library](#question-library) and is used
+on a form by being added to a [step](#step).
 
-A question is versioned in its own right, so the wording a form shows is the wording it was pinned to.
+A question is versioned in its own right, so the wording a form shows is the wording of the version it uses, until somebody changes
+that version on the form.
 
 ## Question library
 
@@ -443,7 +427,7 @@ question is created:
 - **Choose one**, a single [option](#option) from a list
 - **Choose several**, any number of options from a list
 
-Each type offers its own [constraints](#constraint).
+Each type offers its own [answer limits](#answer-limit).
 
 ## Reference
 
@@ -453,11 +437,11 @@ quote if they get in touch.
 ## Repeating group
 
 A part of a form that a respondent fills in more than once: one set of [questions](#question) asked
-per vehicle, per child, per previous address. Each repeat is an [instance](#instance).
+per vehicle, per child, per previous address. Each repeat is an [entry](#entry).
 
-How many instances there are is either fixed, taken from an earlier answer, or up to the respondent
+How many entries there are is either fixed, taken from an earlier answer, or up to the respondent
 between a minimum and a maximum. How they are laid out is your choice of all on one page, one page
-per instance, or a table. A repeating group cannot contain another repeating group.
+per entry, or a table. A repeating group cannot contain another repeating group.
 
 ## Required
 
@@ -482,6 +466,12 @@ Everything one respondent gave to one form: their [answers](#answer), when they 
 
 The record is also called a **session**, which is the word used before it is submitted. See
 [Session](#session), [Submit](#submit).
+
+## Retired
+
+A [question](#question) version marked so that no more forms can start using it. Forms already
+using it keep working, and no answer already collected changes, because a published version never
+changes. Retiring deletes nothing.
 
 ## Revoke
 
@@ -520,7 +510,7 @@ A [workspace](#workspace) setting, off by default, that requires a second person
 matter most in production: publishing a version, and changing a
 [webhook](#webhook) endpoint. It also means nobody can give themselves access to responses.
 
-The second person is the [Approver](#approver), and is never the person who asked. Turning the
+The second person is the [approver](#approver), and is never the person who asked. Turning the
 setting off needs an approver too. See [Approval request](#approval-request).
 
 ## Secure link
@@ -551,10 +541,23 @@ Once submitted, the same record is read as a [response](#response).
 ## Shared question library
 
 One [workspace](#workspace), chosen for the whole site, whose questions everybody with
-[Edit forms](#edit-forms) can see and [pin](#pin) on their own forms. Only editors in that workspace
+[Edit forms](#edit-forms) can see and add to their own forms. Only editors in that workspace
 can change them.
 
 It is how one question is used across workspaces, since questions never move between workspaces.
+
+## Short name
+
+The short, fixed name a [question](#question), [form](#form), [option](#option) or
+[workspace](#workspace) is known by for life. It is set when the thing is created and never changes,
+even when the name people read does, which is what lets an [export](#export) or a
+[rule](#rule) keep pointing at the same thing. The question and form editors call it
+**Short name**, and the ID shown beside it is made from it. The options table shows an option's as
+its **ID**, made from the label when the option is first named.
+
+Workspace settings shows it as **Stored identifier**, and says it cannot change. An
+assistant [card](#card) names things by their titles, because those are what you read the
+card by, and its review dialog shows the short name of everything it names.
 
 ## Site administrator
 
@@ -631,16 +634,17 @@ in, set a password and enrolled a second factor.
 ## Validation message
 
 What a respondent is told when their [answer](#answer) does not pass a
-[constraint](#constraint) or a [required](#required) question is empty. Each message has a sensible
+[answer limit](#answer-limit) or a [required](#required) question is empty. Each message has a sensible
 default and can be reworded per question.
 
 ## Version
 
-A numbered, frozen form or question. A version is fixed the moment it is created and never changes,
+A numbered copy of a form or question. A version is fixed the moment it is created and never changes,
 which is what lets you say exactly what somebody was asked months later.
 
 Form versions are made by [publishing](#publish) a [draft](#draft) and are made
-[live](#live) per [environment](#environment); question versions are [pinned](#pin) onto forms.
+[live](#live) per [environment](#environment). A form uses one exact version of each question, and
+keeps it until somebody changes that version on the form.
 
 ## View forms
 

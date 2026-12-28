@@ -146,8 +146,8 @@ test.describe("a held draft publish to prod", () => {
       await open(page, `/forms/${fixture.formId}/publish`, width, "qcms-held-publish");
       const row = page.getByTestId("qcms-held-publish");
       await expect(row).toHaveAttribute("data-viewer", "requester");
-      await expect(row).toContainText("Waiting for an Approver");
-      await expect(row).toContainText("Nothing is frozen until it is approved.");
+      await expect(row).toContainText("Waiting for an approver");
+      await expect(row).toContainText("Nothing is published until it's approved.");
       await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Reject" })).toHaveCount(0);
     });
@@ -176,11 +176,11 @@ test.describe("a held draft publish to prod", () => {
     await waitForHydration(page);
     await page.getByRole("button", { name: "Reject" }).click();
     await expect(page.getByTestId("qcms-held-publish-outcome")).toHaveText(
-      "Rejected. Nothing was frozen or published.",
+      "Rejected. Nothing was published.",
     );
     await expect(page.getByTestId("qcms-held-publish")).toHaveCount(0);
     await expect(page.getByTestId("qcms-held-publish-outcome")).toHaveText(
-      "Rejected. Nothing was frozen or published.",
+      "Rejected. Nothing was published.",
     );
   });
 });

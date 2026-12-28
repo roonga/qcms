@@ -70,9 +70,9 @@ describe("messageForCode", () => {
   });
 
   it("names the rule for the two codes the screen contract calls out", () => {
-    expect(messageForCode("VERSION_IMMUTABLE")).toMatch(/frozen/i);
+    expect(messageForCode("VERSION_IMMUTABLE")).toMatch(/can't be edited/i);
     expect(messageForCode("VERSION_IMMUTABLE")).toMatch(/new version/i);
-    expect(messageForCode("QUESTION_ID_REUSED")).toMatch(/never reused/i);
+    expect(messageForCode("QUESTION_ID_REUSED")).toMatch(/used before/i);
   });
 
   it("tells a card whose plan the saved draft outran to ask again", () => {
@@ -86,7 +86,7 @@ describe("messageForCode", () => {
     const message = messageForCode("SOME_FUTURE_CODE");
 
     expect(message).toContain("SOME_FUTURE_CODE");
-    expect(message).toMatch(/failed/i);
+    expect(message).toMatch(/went wrong/i);
   });
 });
 

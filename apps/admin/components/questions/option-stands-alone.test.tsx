@@ -33,12 +33,12 @@ describe("the stands-alone toggle", () => {
   it("offers one box per option on a multi choice", () => {
     renderGrid(OPTIONS);
     expect(toggles()).toHaveLength(3);
-    expect(toggles()[2]?.getAttribute("aria-label")).toBe("None of these stands alone");
+    expect(toggles()[2]?.getAttribute("aria-label")).toBe("None of these is an only answer");
   });
 
   it("carries a visible name beside each box, for the width that drops the column header", () => {
     renderGrid(OPTIONS);
-    const names = screen.getAllByText("Stands alone", { selector: ".qcms-opt-alone__name" });
+    const names = screen.getAllByText("Only answer", { selector: ".qcms-opt-alone__name" });
     expect(names).toHaveLength(3);
     // WCAG 2.5.3: the visible name has to sit inside the accessible one.
     for (const [index, name] of names.entries()) {
