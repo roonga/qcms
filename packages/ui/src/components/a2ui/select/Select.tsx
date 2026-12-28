@@ -10,7 +10,6 @@ import {
 	SelectValue,
 	Text,
 } from "react-aria-components"
-import { DEFAULT_RENDERER_MESSAGES } from "../../../renderer-messages"
 import { FormStateContext } from "../../form-state"
 import type { SelectItem } from "./select.schema"
 import { getSelectStyles } from "./select.styles"
@@ -38,7 +37,7 @@ interface SelectProps {
 
 export function Select({
 	label,
-	placeholder = DEFAULT_RENDERER_MESSAGES.selectPlaceholder,
+	placeholder = "Select an option",
 	items = [],
 	value,
 	defaultValue,
