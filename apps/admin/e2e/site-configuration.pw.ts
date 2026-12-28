@@ -62,7 +62,7 @@ function main(page: Page): Locator {
 
 async function stepUp(dialog: Locator, password: string, secret: string): Promise<void> {
   await dialog.getByLabel(/^Password/u).fill(password);
-  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(secret));
+  await dialog.getByLabel(/^Authenticator code/u).fill(await freshTotpCode(secret));
 }
 
 async function open(page: Page, path: string): Promise<void> {

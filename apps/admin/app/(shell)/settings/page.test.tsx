@@ -44,7 +44,7 @@ describe("My account on one page (issues 1321, 1088)", () => {
       "/settings/sessions/revoke-others",
     ]);
     expect(screen.getByRole("button", { name: "Sign out other sessions" })).toBeTruthy();
-    expect(screen.getByText("Ends every other session of this account.")).toBeTruthy();
+    expect(screen.getByText("Signs this account out everywhere except here.")).toBeTruthy();
   });
 
   it("names the password rule where the password is chosen", async () => {
@@ -54,7 +54,7 @@ describe("My account on one page (issues 1321, 1088)", () => {
 
   it("takes the password to replace the second factor, and says what it costs and when", async () => {
     render(await SettingsPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByRole("button", { name: "Replace second factor" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Change authenticator app" })).toBeTruthy();
     // Not "stops working as soon as you confirm": the app in use keeps working until a code
     // from the new one is entered, and the panel has to say so or the copy is the old lie.
     expect(screen.getByText(/keeps working until you enter a code from the new one/i)).toBeTruthy();
@@ -66,7 +66,7 @@ describe("My account on one page (issues 1321, 1088)", () => {
     expect(said).toBeTruthy();
     // The retry is right there, and the generic refusal does not also appear beside it.
     expect(screen.getByRole("button", { name: "Generate new recovery codes" })).toBeTruthy();
-    expect(screen.queryByText(/Those details did not match/i)).toBeNull();
+    expect(screen.queryByText(/Those details didn.t match/i)).toBeNull();
   });
 
   it("says to come back in a moment when the codes call was throttled, not that the password was wrong", async () => {
@@ -76,7 +76,7 @@ describe("My account on one page (issues 1321, 1088)", () => {
     expect(screen.getByText(/Your new authenticator app is in place/i)).toBeTruthy();
     expect(screen.getByText(/Too many requests came in just then/i)).toBeTruthy();
     // The account's password was never in question here, so the panel must not say it was.
-    expect(screen.queryByText(/password did not match/i)).toBeNull();
+    expect(screen.queryByText(/password didn.t match/i)).toBeNull();
   });
 
   it("summarises the account and links to the panels below it", async () => {
@@ -85,7 +85,7 @@ describe("My account on one page (issues 1321, 1088)", () => {
       "hash",
       "#change-password",
     );
-    expect(screen.getByRole("link", { name: "Manage your second factor" })).toHaveProperty(
+    expect(screen.getByRole("link", { name: "Manage two-step verification" })).toHaveProperty(
       "hash",
       "#two-factor",
     );
@@ -102,10 +102,10 @@ describe("My account on one page (issues 1321, 1088)", () => {
 
   it("confirms the sign-out and keeps every refusal opaque", async () => {
     render(await SettingsPage({ searchParams: Promise.resolve({ sessionsSignedOut: "1" }) }));
-    expect(screen.getByText("Every other session of this account was signed out.")).toBeTruthy();
+    expect(screen.getByText("This account was signed out everywhere except here.")).toBeTruthy();
 
     cleanup();
     render(await SettingsPage({ searchParams: Promise.resolve({ factorError: "1" }) }));
-    expect(screen.getByText("Those details did not match. Please try again.")).toBeTruthy();
+    expect(screen.getByText("Those details didn't match. Please try again.")).toBeTruthy();
   });
 });

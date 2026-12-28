@@ -63,7 +63,7 @@ describe("a refused sign-in (issue 1088)", () => {
     await userEvent.type(password, "not-the-password-either");
     await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
 
-    expect(await screen.findByText("Those details did not match. Please try again.")).toBeTruthy();
+    expect(await screen.findByText("Those details didn't match. Please try again.")).toBeTruthy();
     // The whole point: the address is still where it was typed.
     expect(email.value).toBe("someone@qcms.test");
     // The password is not: the field is remounted empty and takes focus, which is the retry.
@@ -90,7 +90,7 @@ describe("a refused sign-in (issue 1088)", () => {
     await userEvent.type(screen.getByLabelText(/password/i), "not-the-password-either");
     await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
 
-    expect(await screen.findByText("Those details did not match. Please try again.")).toBeTruthy();
+    expect(await screen.findByText("Those details didn't match. Please try again.")).toBeTruthy();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
@@ -120,7 +120,7 @@ describe("a refused sign-in (issue 1088)", () => {
     await userEvent.type(screen.getByLabelText(/password/i), "not-the-password-either");
     await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
 
-    expect(await screen.findByText("Those details did not match. Please try again.")).toBeTruthy();
+    expect(await screen.findByText("Those details didn't match. Please try again.")).toBeTruthy();
   });
 
   it("is still a real form post, which is what a submit before hydration reaches", async () => {

@@ -36,7 +36,7 @@ function alertText(page: Page): Locator {
 
 async function expectRefusedLink(page: Page): Promise<void> {
   await expect(
-    page.getByRole("heading", { level: 1, name: "This link cannot be used" }),
+    page.getByRole("heading", { level: 1, name: "This link can't be used" }),
   ).toBeVisible();
   await expect(alertText(page)).toHaveText(REFUSED);
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
@@ -62,9 +62,7 @@ test("a link with no token offers no form at all", async ({ page }) => {
 test("a live link states that it works once and lasts 72 hours", async ({ page }) => {
   await page.goto(`/claim?token=${encodeURIComponent(token)}`);
   await expect(page.getByRole("heading", { level: 1, name: "Set up your sign-in" })).toBeVisible();
-  await expect(
-    page.getByText("It can be used once and lasts 72 hours.", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByText("It works once, for 72 hours.", { exact: false })).toBeVisible();
 });
 
 test("an unknown token is refused with the same answer", async ({ page }) => {
@@ -90,7 +88,7 @@ test("the screen refuses two passwords that differ, without spending the link", 
     page.waitForURL(/mismatch=1/),
     page.getByRole("button", { name: "Continue" }).click(),
   ]);
-  await expect(alertText(page)).toContainText("did not match");
+  await expect(alertText(page)).toContainText("didn't match");
 
   await page.goto(link);
   await fillClaim(page, CHOSEN_PASSWORD, CHOSEN_PASSWORD);
@@ -170,7 +168,7 @@ test.describe("a claimed link", () => {
     await page.goto(claimPath);
 
     await expect(
-      page.getByRole("heading", { level: 1, name: "Set up your second factor again" }),
+      page.getByRole("heading", { level: 1, name: "Set up two-step verification again" }),
     ).toBeVisible();
     await expect(field(page, "Your current password")).toBeVisible();
     await expect(field(page, "Password")).toHaveCount(0);

@@ -50,11 +50,11 @@ test("signs out every other session of this account and keeps this one", async (
   await signInWithTotp(elsewhere, email, secret);
 
   const sessions = await openPanel(page, "sessions");
-  await expect(sessions.getByText("Ends every other session of this account.")).toBeVisible();
+  await expect(sessions.getByText("Signs this account out everywhere except here.")).toBeVisible();
   await sessions.getByRole("button", { name: "Sign out other sessions" }).click();
 
   await expect(page).toHaveURL(/\/settings\?sessionsSignedOut=1#sessions$/);
-  await expect(page.getByText("Every other session of this account was signed out.")).toBeVisible();
+  await expect(page.getByText("This account was signed out everywhere except here.")).toBeVisible();
 
   // This session is untouched, so nobody signs themselves out.
   await page.goto("/questions");
@@ -82,13 +82,13 @@ test("replaces the second factor, and the app used before stops working", async 
 
   // A wrong password reaches the vendor's own rate-limited check, and holds nothing.
   await fillStable(factor.getByLabel("Your password"), "not-the-current-password");
-  await factor.getByRole("button", { name: "Replace second factor" }).click();
+  await factor.getByRole("button", { name: "Change authenticator app" }).click();
   await expect(page).toHaveURL(/\/settings\?factorError=1#two-factor$/);
-  await expect(authAlert(page)).toContainText("Those details did not match");
+  await expect(authAlert(page)).toContainText("Those details didn't match");
 
   const again = await openPanel(page, "two-factor");
   await fillStable(again.getByLabel("Your password"), TEST_PASSWORD);
-  await again.getByRole("button", { name: "Replace second factor" }).click();
+  await again.getByRole("button", { name: "Change authenticator app" }).click();
 
   await expect(page).toHaveURL(/\/two-factor\/enroll$/);
   await expect(
@@ -136,7 +136,7 @@ test("an abandoned replacement leaves the old app and the old codes working", as
 
   const factor = await openPanel(page, "two-factor");
   await fillStable(factor.getByLabel("Your password"), TEST_PASSWORD);
-  await factor.getByRole("button", { name: "Replace second factor" }).click();
+  await factor.getByRole("button", { name: "Change authenticator app" }).click();
   await expect(page).toHaveURL(/\/two-factor\/enroll$/);
 
   // Abandoned here: no code from the new app is ever entered, so nobody holds one and the

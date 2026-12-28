@@ -334,8 +334,8 @@ answer. It means skipped on purpose, not missed.
 
 The status of an [account](#account) whose emailed sign-in link has not been used yet, shown on
 Accounts as **Not set up yet: link sent**. It holds nothing, cannot act, cannot approve anything and
-does not count as a second administrator until the person has signed in, set a password and enrolled a
-second factor. An account whose sign-in was reset is back in this state until the person finishes the
+does not count as a second administrator until the person has signed in, set a password and set up
+[two-step verification](#two-step-verification). An account whose sign-in was reset is back in this state until the person finishes the
 reset.
 
 ## One-time link
@@ -575,7 +575,7 @@ administrators and site settings. The role reads no form and no [response](#resp
 Site administrator who needs that joins an [access group](#access-group) like anybody else.
 
 Appointing, removing or disabling a Site administrator needs the administrator's own password and
-second factor again, and usually a second Site administrator's approval.
+authenticator code again, and usually a second Site administrator's approval.
 
 ## Starter group
 
@@ -614,7 +614,7 @@ the response on the Responses screen.
 
 ## Suspended
 
-What happens to somebody's access to responses after their password or second factor is reset, or
+What happens to somebody's access to responses after their password or [two-step verification](#two-step-verification) is reset, or
 after a disabled account of theirs is reactivated: it stops granting anything until a
 [Workspace administrator](#workspace-administrator) re-confirms it, per workspace. Their other
 access is unaffected.
@@ -633,6 +633,13 @@ A workspace administrator can set an **appearance lock**, which stops a form's
 [appearance](#appearance) being changed at all. The named sets you try a form against while
 [previewing](#preview) it are palettes, not themes, and nothing you pick there is saved to the form.
 Palette means only those sets: light and dark are a [mode](#mode).
+
+## Two-step verification
+
+Signing in with a six-digit code from an authenticator app as well as a password. Every
+[account](#account) sets it up at first sign-in, and recovery codes stand in for the app if it is
+lost. My account changes the app; a [Site administrator](#site-administrator) can reset it, after
+which the person sets up a new app through an emailed link.
 
 ## Validation message
 

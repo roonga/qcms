@@ -309,3 +309,34 @@ describe("the words access, site configuration and the audit use", () => {
     });
   }
 });
+
+/* Signing in, setting up an account and My account: the second step is two-step verification. */
+const SIGN_IN_PREFIXES: readonly string[] = [
+  "challenge.",
+  "claim.",
+  "enroll.",
+  "forcedPassword.",
+  "recovery.",
+  "settings.",
+  "signIn.",
+  "site.",
+];
+
+describe("the words signing in and My account use", () => {
+  const copy = Object.entries(messages).filter(([key]) =>
+    SIGN_IN_PREFIXES.some((prefix) => key.startsWith(prefix)),
+  );
+
+  it("covers the sign-in catalogue", () => {
+    expect(copy.length).toBeGreaterThan(250);
+  });
+
+  for (const [word, pattern] of [
+    ["second factor", /second factor/iu],
+    ["enrol", /\benrol/iu],
+  ] as const) {
+    it(`never says ${word}`, () => {
+      expect(copy.filter(([, text]) => pattern.test(text)).map(([key]) => key)).toEqual([]);
+    });
+  }
+});

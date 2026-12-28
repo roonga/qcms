@@ -215,7 +215,7 @@ test("disabling an account shows what it holds, ends it at once, and offers Reac
 
   await page.getByRole("button", { name: "Reactivate account" }).click();
   const reactivate = page.getByRole("dialog", { name: `Reactivate ${MEMBER_NAME}?` });
-  await expect(reactivate).toContainText("not a Site administrator, even if it was one");
+  await expect(reactivate).toContainText("isn't a Site administrator, even if it was one");
   await reactivate.getByRole("button", { name: "Reactivate account" }).click();
   await expect(reactivate.getByRole("alert")).toHaveText(
     "Email isn't set up for this site, so no sign-in link can be sent.",
@@ -234,7 +234,7 @@ test("disabling a Site administrator takes a step-up, and a failed one sends not
   await expect(confirm).toBeDisabled();
 
   await dialog.getByLabel(/^Password/u).fill(`${TEST_PASSWORD}-wrong`);
-  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(viewer.secret()));
+  await dialog.getByLabel(/^Authenticator code/u).fill(await freshTotpCode(viewer.secret()));
   await confirm.click();
   await expect(dialog.getByRole("alert")).toHaveText(
     "That password and code didn't confirm it's you.",
@@ -248,7 +248,7 @@ test("disabling a Site administrator takes a step-up, and a failed one sends not
 
   await rewindTotpStep(VIEWER);
   await dialog.getByLabel(/^Password/u).fill(TEST_PASSWORD);
-  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(viewer.secret()));
+  await dialog.getByLabel(/^Authenticator code/u).fill(await freshTotpCode(viewer.secret()));
   await confirm.click();
   await expect(dialog).toHaveCount(0);
   await expect(

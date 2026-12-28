@@ -259,7 +259,7 @@ describe("a workspace audit row as one sentence", () => {
     expect(
       said({ kind: "account", detail: "subject=usr_priya act=reset reset=factor suspended=2" }),
     ).toBe(
-      "sam@qcms.test reset the second factor of priya@qcms.test; 2 memberships are Suspended until re-confirmed",
+      "sam@qcms.test reset two-step verification for priya@qcms.test; 2 memberships are Suspended until re-confirmed",
     );
     expect(said({ kind: "derive", detail: "host=example.com" })).toBe(
       "sam@qcms.test derived a theme from example.com",

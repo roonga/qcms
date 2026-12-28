@@ -107,7 +107,7 @@ test("1479 shows every My account section on the page, each under its own headin
 
   await page.goto("/settings?changed=1");
   await expect(
-    page.getByText("Your password was changed and other sessions were signed out."),
+    page.getByText("Password changed. You've been signed out everywhere else."),
   ).toBeVisible();
 });
 

@@ -68,7 +68,7 @@ test("tells the operator what to do when there is no clipboard to write to", asy
 
   await copyButton(page).click();
   await expect(status(page)).toHaveText(
-    "Could not copy automatically. Select the codes above and copy manually.",
+    "Couldn't copy automatically. Select the codes above and copy them yourself.",
   );
 
   await expect(page.getByRole("list", { name: "Recovery codes" })).toBeVisible();
@@ -88,7 +88,7 @@ test("tells the operator what to do when the write is refused", async ({ page })
 
   await copyButton(page).click();
   await expect(status(page)).toHaveText(
-    "Could not copy automatically. Select the codes above and copy manually.",
+    "Couldn't copy automatically. Select the codes above and copy them yourself.",
   );
 });
 

@@ -212,65 +212,65 @@ export const messages = {
   "signIn.email": "Email",
   "signIn.password": "Password",
   /** Wrong password, unknown email, wrong TOTP and wrong recovery code must share one failure message. */
-  "signIn.error": "Those details did not match. Please try again.",
+  "signIn.error": "Those details didn't match. Please try again.",
   "signIn.throttled": "Too many attempts. Please try again later.",
   "signIn.expired": "Your session expired. Please sign in again.",
 
   /** Explain why a provisioning password must change without exposing operator commands or variable names to the administrator. */
   "forcedPassword.title": "Choose your own password",
   "forcedPassword.intro":
-    "The password this account was created with was set for you, so it is temporary. Choose one only you know before you continue.",
+    "This account's password was set for you, so it's temporary. Choose one only you know before you continue.",
   "forcedPassword.current": "Temporary password",
   "forcedPassword.new": "New password",
   "forcedPassword.confirm": "Confirm new password",
   /** Specific mismatch feedback discloses only submitted values, not account state. */
-  "forcedPassword.mismatch": "The two new passwords did not match. Please type them again.",
+  "forcedPassword.mismatch": "The two new passwords didn't match. Please type them again.",
 
   /** The emailed single-use link lands here; the person has no password yet, only the link. */
   "claim.title": "Set up your sign-in",
   "claim.intro":
-    "You opened your emailed sign-in link. It can be used once and lasts 72 hours. Set your password, then enrol a second factor.",
+    "You opened your emailed sign-in link. It works once, for 72 hours. Set your password, then set up two-step verification.",
   /** One screen, four states: the link says which act sent it, and the copy follows that. */
   "claim.resetTitle": "Set a new password",
   "claim.resetIntro":
-    "Your password was reset. Choose a new one, then enrol a second factor. This link can be used once and lasts 72 hours.",
-  "claim.factorTitle": "Set up your second factor again",
+    "Your password was reset. Choose a new one, then set up two-step verification. This link works once, for 72 hours.",
+  "claim.factorTitle": "Set up two-step verification again",
   "claim.factorIntro":
-    "Your second factor was reset. Confirm the password you already have, then set up a new authenticator app. This link can be used once and lasts 72 hours.",
+    "Your two-step verification was reset. Confirm the password you already have, then set up a new authenticator app. This link works once, for 72 hours.",
   "claim.reactivatedTitle": "Set up your sign-in again",
   "claim.reactivatedIntro":
-    "Your account has been reactivated. Set a new password, then enrol a second factor. This link can be used once and lasts 72 hours.",
+    "Your account has been reactivated. Set a new password, then set up two-step verification. This link works once, for 72 hours.",
   "claim.new": "Password",
   "claim.current": "Your current password",
   "claim.confirm": "Confirm password",
   "claim.action": "Continue",
   /** The link is spent whether or not the password was right, so the remedy is a resend. */
   "claim.passwordIncorrect":
-    "That was not this account's password, and the link has now been used. Ask a Site administrator to send you a new one.",
-  "claim.mismatch": "The two passwords did not match. Please type them again.",
+    "That wasn't this account's password, and the link has now been used. Ask a Site administrator to send you a new one.",
+  "claim.mismatch": "The two passwords didn't match. Please type them again.",
   "claim.weakPassword":
-    "That password was refused. Choose a longer one you have not used elsewhere.",
-  "claim.refusedTitle": "This link cannot be used",
+    "That password was refused. Choose a longer one you haven't used elsewhere.",
+  "claim.refusedTitle": "This link can't be used",
   /** One answer for unknown, used and expired, so a link tells a stranger nothing. */
   "claim.linkRefused": "This link has expired or was used. Ask a Site administrator to resend it.",
   /** Shown whenever the screen has no token, so it never offers a form that cannot work. */
   "claim.useLinkAgain":
     "Open the sign-in link in your email again. If it no longer works, ask a Site administrator to send you a new one.",
 
-  "enroll.title": "Set up your second factor",
+  "enroll.title": "Set up two-step verification",
   "enroll.intro":
     "Scan this code with your authenticator app, then enter the six-digit code it shows.",
-  "enroll.manualLabel": "Setup key (use this if you cannot scan the code)",
+  "enroll.manualLabel": "Setup key (use this if you can't scan the code)",
   "enroll.codeLabel": "Six-digit code from your app",
   "enroll.copyKey": "Copy setup key",
   "enroll.keyCopied": "Setup key copied.",
-  "enroll.keyCopyFailed": "Could not copy automatically. Select the key above and copy manually.",
+  "enroll.keyCopyFailed": "Couldn't copy automatically. Select the key above and copy it yourself.",
   "enroll.replaceTitle": "Set up your new authenticator app",
   "enroll.replaceIntro":
-    "Scan this code with the app you want to use from now on, then enter the six-digit code it shows along with your password. The app you use now keeps working until you do, so nothing is lost if you stop here.",
+    "Scan this code with the app you want to use from now on, then enter the six-digit code it shows and your password. The app you use now keeps working until you do, so nothing is lost if you stop here.",
   "enroll.replacePasswordLabel": "Your password",
   "enroll.replacePasswordDescription":
-    "Needed only to issue your new recovery codes. The code above is what replaces the app, so getting the password wrong costs you the new codes and nothing else: the ones you saved before keep working, and you can ask for a new set from My account.",
+    "Needed only to create your new recovery codes. The code above is what switches the app, so a wrong password costs you only the new codes: the ones you saved before keep working, and you can ask for a new set from My account.",
 
   "recovery.title": "Save your recovery codes",
   "recovery.intro":
@@ -279,10 +279,11 @@ export const messages = {
   /** Both absent and denied clipboard access require the same manual-copy remedy; do not expose browser jargon. */
   "recovery.copy": "Copy codes",
   "recovery.copied": "Codes copied.",
-  "recovery.copyFailed": "Could not copy automatically. Select the codes above and copy manually.",
+  "recovery.copyFailed":
+    "Couldn't copy automatically. Select the codes above and copy them yourself.",
   "recovery.confirm": "I have saved these codes",
 
-  "challenge.title": "Second factor",
+  "challenge.title": "Two-step verification",
   "challenge.intro": "Enter the six-digit code from your authenticator app.",
   "challenge.codeLabel": "Six-digit code",
   "challenge.useRecovery": "Use a recovery code instead",
@@ -295,43 +296,43 @@ export const messages = {
   "settings.title": "My account",
   "settings.account": "Account",
   "settings.signedInAs": "Signed in as {email}.",
-  "settings.lostFactor": "Lost your second factor? A Site administrator can reset your sign-in.",
+  "settings.lostFactor":
+    "Lost your authenticator app? A Site administrator can reset your sign-in.",
   "settings.passwordTitle": "Change password",
-  "settings.passwordIntro": "Changing your password signs out every other session on every device.",
+  "settings.passwordIntro":
+    "Changing your password signs you out everywhere else, on every device.",
   "settings.currentPassword": "Current password",
   "settings.newPassword": "New password",
-  "settings.passwordChanged": "Your password was changed and other sessions were signed out.",
+  "settings.passwordChanged": "Password changed. You've been signed out everywhere else.",
   /** Breach-corpus feedback may be specific because it says nothing about the account. */
   "settings.passwordCompromised":
-    "That new password appears in public breach data, so it was not accepted. Choose a different password.",
-  "settings.twoFactorTitle": "Second factor",
-  "settings.twoFactorOn": "A second factor is set up for this account.",
-  "settings.twoFactorOff": "No second factor is set up for this account.",
+    "That new password appears in public breach data, so it wasn't accepted. Choose a different password.",
+  "settings.twoFactorTitle": "Two-step verification",
+  "settings.twoFactorOn": "Two-step verification is set up for this account.",
+  "settings.twoFactorOff": "Two-step verification isn't set up for this account.",
   "settings.recoveryCodesTitle": "Recovery codes",
   "settings.recoveryCodesIntro":
-    "Your saved codes cannot be shown again. If you have lost them, generate a new set: the codes you have now will stop working.",
+    "Your saved codes can't be shown again. If you've lost them, generate a new set: the codes you have now will stop working.",
   "settings.recoveryCodesPassword": "Your password",
   /** The same, where the codes call was throttled rather than refused. */
   "settings.recoveryCodesAfterReplaceThrottled":
-    "Your new authenticator app is in place. Too many requests came in just then, so no new " +
-    "recovery codes were issued: the codes you saved before still work, and you can generate a " +
-    "new set here in a moment.",
+    "Your new authenticator app is in place. Too many requests came in just then, so no new recovery codes were created: the codes you saved before still work, and you can generate a new set here in a moment.",
   /** After a replacement whose password was wrong: the factor did change, only the codes did not. */
   "settings.recoveryCodesAfterReplace":
-    "Your new authenticator app is in place. Your password did not match, so no new recovery codes were issued: the codes you saved before still work, and you can generate a new set here.",
+    "Your new authenticator app is in place. Your password didn't match, so no new recovery codes were created: the codes you saved before still work, and you can generate a new set here.",
   "settings.recoveryCodesAction": "Generate new recovery codes",
   /** The rule is stated where a password is chosen, so a refusal is never the first the operator hears of it. */
   "settings.passwordRules":
-    "Use at least {min} characters and a password you have not used elsewhere. Passwords found in public breach data are refused.",
+    "Use at least {min} characters and a password you haven't used elsewhere. Passwords found in public breach data are refused.",
   "settings.twoFactorReplaceIntro":
-    "Replace this account's authenticator app, for a new phone or a new app. The app you use now keeps working until you enter a code from the new one, and you are then given a new set of recovery codes.",
-  "settings.twoFactorReplaceAction": "Replace second factor",
+    "Switch this account to a new authenticator app, for a new phone or a new app. The app you use now keeps working until you enter a code from the new one, and you then get a new set of recovery codes.",
+  "settings.twoFactorReplaceAction": "Change authenticator app",
   "settings.goToPassword": "Change your password",
-  "settings.goToTwoFactor": "Manage your second factor",
+  "settings.goToTwoFactor": "Manage two-step verification",
   "settings.sessionsTitle": "Sessions",
-  "settings.sessionsIntro": "Ends every other session of this account.",
+  "settings.sessionsIntro": "Signs this account out everywhere except here.",
   "settings.sessionsAction": "Sign out other sessions",
-  "settings.sessionsSignedOut": "Every other session of this account was signed out.",
+  "settings.sessionsSignedOut": "This account was signed out everywhere except here.",
 
   /** Confirmations teach immutable versions and permanent IDs; refusal copy names the rule and remedy without blaming the author. */
   "questions.title": "Questions",
@@ -3276,7 +3277,7 @@ export const messages = {
   "audit.sentence.account.reactivate": "{actor} reactivated the account of {person}",
   "audit.sentence.account.reset": "{actor} reset sign-in for {person}",
   "audit.sentence.account.resetPassword": "{actor} reset the password of {person}",
-  "audit.sentence.account.resetFactor": "{actor} reset the second factor of {person}",
+  "audit.sentence.account.resetFactor": "{actor} reset two-step verification for {person}",
   "audit.sentence.account.unclaimedGrant":
     "{actor} added {person} to {group} in {workspace} before they had set up their account",
   "audit.sentence.account.unclaimedAdministrator":
@@ -3596,7 +3597,7 @@ export const messages = {
   "site.accounts.create.nameHint":
     "Shown in member lists and the audit. Left empty, the address is used.",
   "site.accounts.create.note":
-    "{product} emails a single-use sign-in link that lasts 72 hours. You never see it. At first sign-in the person sets a password and enrols a second factor. The account starts with no access.",
+    "{product} emails them a sign-in link that works once, for 72 hours. You never see it. At first sign-in they set a password and set up two-step verification. The account starts with no access.",
   "site.accounts.create.act": "Create account",
   "site.accounts.create.working": "Creating",
   "site.accounts.create.sent":
@@ -3616,22 +3617,22 @@ export const messages = {
   "site.accounts.reset.choice": "What to reset",
   "site.accounts.reset.password": "Password",
   "site.accounts.reset.passwordHint":
-    "Emails a single-use link, valid 72 hours. A new password is set at sign-in.",
-  "site.accounts.reset.factor": "Second factor",
+    "Emails a sign-in link that works once, for 72 hours. They set a new password when they sign in.",
+  "site.accounts.reset.factor": "Two-step verification",
   "site.accounts.reset.factorHint":
-    "Emails a single-use link, valid 72 hours. A new second factor is enrolled at sign-in. The password stays.",
+    "Emails a sign-in link that works once, for 72 hours. They set up a new authenticator app when they sign in. Their password stays.",
   "site.accounts.reset.effect":
     "Signs this account out everywhere now. Its places in groups with View responses or Erase responses are suspended until a Workspace administrator of each workspace, or a Site administrator other than you, re-confirms them. If there's no other administrator, you can re-confirm, and the audit records it.",
   "site.accounts.reset.actPassword": "Reset password",
-  "site.accounts.reset.actFactor": "Reset second factor",
+  "site.accounts.reset.actFactor": "Reset two-step verification",
   "site.accounts.reset.donePassword":
     "Password reset. Every session has ended and a sign-in link was emailed.",
   "site.accounts.reset.doneFactor":
-    "Second factor reset. Every session has ended and a sign-in link was emailed.",
+    "Two-step verification reset. Every session has ended and a sign-in link was emailed.",
   "site.accounts.reactivate.act": "Reactivate account",
   "site.accounts.reactivate.title": "Reactivate {name}?",
   "site.accounts.reactivate.body":
-    "A new sign-in link, valid 72 hours, is emailed to set a password and enrol a second factor. The account is not a Site administrator, even if it was one.",
+    "A new sign-in link, valid for 72 hours, is emailed so they can set a password and set up two-step verification. The account isn't a Site administrator, even if it was one.",
   "site.accounts.reactivate.suspended":
     "Its places in groups with View responses or Erase responses stay suspended until a Workspace administrator of each workspace, or a Site administrator, re-confirms them.",
   "site.accounts.reactivate.done": "Account reactivated. A sign-in link was emailed.",
@@ -3652,7 +3653,7 @@ export const messages = {
   "site.accounts.blocked.lastReset":
     "{person} is the last active Site administrator, whose sign-in can't be reset here.",
   "site.accounts.blocked.own":
-    "This is your own account. Change your password and second factor from My account.",
+    "This is your own account. Change your password and two-step verification from My account.",
   "site.accounts.error.mailNotConfigured":
     "Email isn't set up for this site, so no sign-in link can be sent.",
   "site.accounts.error.exists": "An account already uses that address.",
@@ -3667,7 +3668,7 @@ export const messages = {
   "site.accounts.error.claimed": "That account is already set up, so there's no link to resend.",
   "site.accounts.error.lastSiteAdministrator":
     "This is the last active Site administrator, and a site needs one.",
-  "site.accounts.error.stepUpRequired": "Confirm your password and second factor first.",
+  "site.accounts.error.stepUpRequired": "Confirm your password and authenticator code first.",
   "site.accounts.error.stepUpFailed": "That password and code didn't confirm it's you.",
   "site.accounts.error.stepUpLocked": "Too many attempts. Sign in again to try once more.",
   "site.accounts.error.requestPending":
@@ -3677,18 +3678,18 @@ export const messages = {
   "site.accounts.error.invalid": "Check the address and name, then try again.",
   "site.accounts.error.forbidden": "Only a Site administrator can do this.",
   "site.accounts.error.other": "That didn't work. Try again.",
-  "site.stepUp.intro": "Your password and a code from your second factor confirm that it is you.",
+  "site.stepUp.intro": "Your password and a code from your authenticator app confirm it's you.",
   "site.stepUp.needsApprover":
     "Needs another Site administrator's approval. The request lasts 7 days.",
-  "site.stepUp.alone": "Your password and second factor are enough. The audit records it.",
+  "site.stepUp.alone": "Your password and authenticator code are enough. The audit records it.",
   "site.stepUp.password": "Password",
-  "site.stepUp.code": "Second factor code",
+  "site.stepUp.code": "Authenticator code",
   "site.stepUp.codeHint": "6 digits",
   "site.stepUp.working": "Confirming",
 
   "site.administrators.title": "Site administrators",
   "site.administrators.intro":
-    "Site administrators manage accounts, workspaces and site settings, and read no responses by the role. Promoting or demoting one asks for your password and second factor, and needs another Site administrator's approval where one could give it.",
+    "Site administrators manage accounts, workspaces and site settings, and the role doesn't let them read responses. Promoting or demoting one asks for your password and authenticator code, and needs another Site administrator's approval where one could give it.",
   "site.administrators.loadFailed": "Couldn't load the Site administrators. {message}",
   "site.administrators.table": "Site administrators",
   "site.administrators.column.act": "Change",

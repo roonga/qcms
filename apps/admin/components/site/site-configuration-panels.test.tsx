@@ -93,7 +93,7 @@ describe("the Approval requests list", () => {
     const confirm = within(dialog).getByRole("button", { name: t("membership.requests.approve") });
     expect(isOff(confirm)).toBe(true);
     await user.type(within(dialog).getByLabelText(/^Password/u), "a-password");
-    await user.type(within(dialog).getByLabelText(/^Second factor code/u), "123456");
+    await user.type(within(dialog).getByLabelText(/^Authenticator code/u), "123456");
     await user.click(confirm);
     await waitFor(() => {
       expect(decideSite).toHaveBeenCalledWith("apr_1", "approve", {
@@ -225,7 +225,7 @@ describe("the Site administrators screen", () => {
     const dialog = screen.getByRole("dialog", { name: "Confirm to promote Priya Shah" });
     expect(dialog.textContent).toContain(t("site.stepUp.alone"));
     await user.type(within(dialog).getByLabelText(/^Password/u), "wrong");
-    await user.type(within(dialog).getByLabelText(/^Second factor code/u), "123456");
+    await user.type(within(dialog).getByLabelText(/^Authenticator code/u), "123456");
     await user.click(within(dialog).getByRole("button", { name: "Promote Priya Shah" }));
     await waitFor(() => {
       expect(within(dialog).getByRole("alert").textContent).toBe(

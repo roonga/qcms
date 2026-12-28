@@ -88,7 +88,7 @@ test("first sign-in is forced into 2FA enrollment, which a wrong code cannot byp
   await fillStable(page.getByLabel(/Six-digit code/), "000000");
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL(/\/two-factor\/enroll\?error=1$/);
-  await expect(authAlert(page)).toContainText("Those details did not match");
+  await expect(authAlert(page)).toContainText("Those details didn't match");
 
   // The refused attempt kept the pending enrolment, so the same key is still on screen,
   // grouped in fours and nowhere near an input a browser would offer to remember.
@@ -146,7 +146,7 @@ test("a wrong TOTP code is rejected with the same generic message", async ({ pag
   await fillStable(page.getByLabel(/Six-digit code/), "000000");
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL(/\/two-factor\/challenge\?error=1$/);
-  await expect(authAlert(page)).toContainText("Those details did not match");
+  await expect(authAlert(page)).toContainText("Those details didn't match");
 });
 
 test("a real otplib code completes the challenge and the shell nav marks the active area", async ({
@@ -205,7 +205,7 @@ test("a recovery code signs in once and then never again", async ({ page }) => {
   await page.goto("/two-factor/recovery");
   await submitRecoveryCode(page, code!);
   await expect(page).toHaveURL(/\/two-factor\/recovery\?error=1$/);
-  await expect(authAlert(page)).toContainText("Those details did not match");
+  await expect(authAlert(page)).toContainText("Those details didn't match");
 });
 
 test("a second recovery code still works, and the TOTP factor is unaffected", async ({ page }) => {
@@ -236,7 +236,7 @@ test("changing the password reports success and keeps this session signed in", a
 
   await panel.getByRole("button", { name: "Change password" }).click();
   await expect(page).toHaveURL(/\/settings\?error=1$/);
-  await expect(authAlert(page)).toContainText("Those details did not match");
+  await expect(authAlert(page)).toContainText("Those details didn't match");
 });
 
 test("regenerating recovery codes needs the password, and retires the old set (issue #319)", async ({
@@ -254,7 +254,7 @@ test("regenerating recovery codes needs the password, and retires the old set (i
   await fillStable(passwordField, "not-the-current-password");
   await panel.getByRole("button", { name: "Generate new recovery codes" }).click();
   await expect(page).toHaveURL(/\/settings\?codesError=1$/);
-  await expect(authAlert(page)).toContainText("Those details did not match");
+  await expect(authAlert(page)).toContainText("Those details didn't match");
 
   await fillStable(panel.getByLabel("Your password"), TEST_PASSWORD);
   await panel.getByRole("button", { name: "Generate new recovery codes" }).click();

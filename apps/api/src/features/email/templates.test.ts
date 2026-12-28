@@ -18,6 +18,11 @@ describe("sign-in link templates", () => {
     );
   });
 
+  it.each(PURPOSES)("%s names two-step verification as the admin does", (purpose) => {
+    const message = signInLinkMessage(ADDRESS, purpose, LINK);
+    expect(message.text).not.toMatch(/second factor|\benrol/iu);
+  });
+
   it.each(PURPOSES)("%s carries nothing beyond the link: no address and no password", (purpose) => {
     const message = signInLinkMessage(ADDRESS, purpose, LINK);
     for (const part of [message.subject, message.text, message.html]) {

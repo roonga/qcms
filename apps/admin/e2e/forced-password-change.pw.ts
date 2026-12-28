@@ -132,7 +132,7 @@ test("the screen refuses what it should, and says so without naming the account"
     page.waitForURL(/\/change-password\?mismatch=1$/),
     page.getByRole("button", { name: "Change password" }).click(),
   ]);
-  await expect(alertText(page)).toContainText("did not match. Please type them again");
+  await expect(alertText(page)).toContainText("didn't match. Please type them again");
 
   await fillChange(page, {
     current: `${TEST_PASSWORD}-wrong`,
@@ -143,7 +143,7 @@ test("the screen refuses what it should, and says so without naming the account"
     page.waitForURL(/\/change-password\?error=1$/),
     page.getByRole("button", { name: "Change password" }).click(),
   ]);
-  await expect(alertText(page)).toContainText("Those details did not match");
+  await expect(alertText(page)).toContainText("Those details didn't match");
 
   await page.goto("/questions");
   await expect(page).toHaveURL(/\/change-password$/);
