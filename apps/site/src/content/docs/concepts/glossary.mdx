@@ -60,33 +60,6 @@ is shown, exported or reported.
 An answer limit that is not met shows the question's [validation message](#validation-message). See
 also [Required](#required).
 
-## Answer limit
-
-A limit on what counts as an acceptable [answer](#answer), shown on the question editor under **Answer limits**: **Fewest characters** and **Most
-characters**, a smallest and largest number, whole numbers only, **Decimal places**, an earliest and
-latest date, a checked format such as an email address or a postcode, or how many options may be
-selected.
-
-A length is counted in characters everywhere it is shown, and each limit has the same name on the
-editor and on an [assistant](#assistant) [card](#card), so the two read the same. A checked format
-fills in the question's **Pattern** and **Most characters**, so a card shows it under those two names.
-
-An earliest or latest date is either a fixed date or set **from today**: today itself, or an
-interval before or after it in days, months or years. A bound set from today moves with the day,
-so a form asking for a date in the next ninety days, or a driver at least eighteen, stays
-current without being republished. The day is the installation's own, set once by the operator,
-so every respondent is judged against the same one wherever they are. Where an interval has no
-matching day in the month it lands on, it takes that month's last day: one month before 31 March
-is 28 February, or 29 in a leap year.
-
-**Decimal places** says how many digits an answer may have after the decimal point, up to six. It is
-the alternative to **Whole numbers only**, so a question carries one or the other, never both. A
-value is stored as it is given: an answer of 12.5 on a two-place question stays 12.5 everywhere it
-is shown, exported or reported.
-
-An answer limit that is not met shows the question's [validation message](#validation-message). See
-also [Required](#required).
-
 ## Appearance
 
 How one form looks to respondents: its colours, its typeface, its corners and its logo. Appearance
@@ -503,12 +476,6 @@ Each response has a **Response ID**, which is what an erasure request names and 
 confirm an erasure. A response stays on the [version](#version) it started on, so a publish midway
 never changes the form under somebody filling it in, and answers are saved as they go so it can be
 resumed. See [Submit](#submit).
-
-## Retired
-
-A [question](#question) version marked so that no more forms can start using it. Forms already
-using it keep working, and no answer already collected changes, because a published version never
-changes. Retiring deletes nothing.
 
 ## Retired
 
