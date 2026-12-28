@@ -36,8 +36,7 @@ function compile(template: string, language: string): Compiled | undefined {
   try {
     // Tags are text here: a catalog value is plain copy, never markup.
     const format = new IntlMessageFormat(template, language, undefined, { ignoreTag: true });
-    // The parser's AST is not part of the library's typed surface.
-    const plain = plainArguments(format.getAst() as unknown as readonly AstNode[], new Set());
+    const plain = plainArguments(format.getAst(), new Set());
     return { format, plain };
   } catch {
     return undefined;
