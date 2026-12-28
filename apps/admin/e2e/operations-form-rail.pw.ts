@@ -397,7 +397,7 @@ test("an owner erases one response by its response ID, reaching Erase from Respo
   await known.getByRole("textbox", { name: "Response ID" }).fill("ses_neverexisted");
   await known.getByRole("button", { name: "Find this response" }).click();
   await expect(page.getByTestId("qcms-known-target-status")).toContainText(
-    `There's no response ses_neverexisted for this form in ${PROD_SHOWN}.`,
+    `There is no response ses_neverexisted for this form in ${PROD_SHOWN}.`,
   );
   // This screen keeps its own erase control; only a response's own page header holds the menu.
   await expect(page.getByRole("button", { name: ERASE_ITEM })).toHaveCount(0);

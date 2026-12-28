@@ -57,10 +57,10 @@ test("the membership area is reachable from the shell's navigation", async ({ pa
   await page.getByTestId("account-menu").getByRole("button").click();
   await page.getByRole("menuitem", { name: "My access" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Your own access" })).toBeVisible();
-  await expect(page.getByText("You're a Site administrator", { exact: false })).toBeVisible();
+  await expect(page.getByText("You are a Site administrator", { exact: false })).toBeVisible();
 
   await expect(
-    page.getByText("The role doesn't let you read, export or erase responses anywhere", {
+    page.getByText("The role does not let you read, export or erase responses anywhere", {
       exact: false,
     }),
   ).toBeVisible();
@@ -251,7 +251,7 @@ test("the two-person switch states all three of its effects", async ({ page }) =
   await expect(twoPerson).not.toBeChecked();
 
   for (const effect of [
-    "Whoever published a version first can't be the one to publish it to production",
+    "Whoever published a version first cannot be the one to publish it to production",
     "A webhook change needs an approver to confirm it",
     "nobody can give themselves access to responses",
   ]) {
@@ -393,7 +393,7 @@ test("Re-confirm is never offered on your own suspended membership", async ({ pa
   const sheet = page.getByTestId("qcms-group-sheet");
   await expect(sheet.getByTestId("qcms-suspended-tag")).toBeVisible();
   await expect(sheet.getByRole("button", { name: /^Re-confirm/u })).toHaveCount(0);
-  await expect(sheet).toContainText("You can't re-confirm your own membership.");
+  await expect(sheet).toContainText("You cannot re-confirm your own membership.");
 
   await page
     .getByRole("dialog", { name: own })

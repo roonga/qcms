@@ -29,7 +29,7 @@ const fail = {
         "and holds only for the session that made it.",
     ),
   refused: (): ApiError =>
-    new ApiError("STEP_UP_FAILED", 403, "That password and code didn't confirm it's you."),
+    new ApiError("STEP_UP_FAILED", 403, "That password and code did not confirm it is you."),
   locked: (): ApiError =>
     new ApiError(
       "STEP_UP_LOCKED",

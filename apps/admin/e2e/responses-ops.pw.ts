@@ -276,7 +276,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       const dialog = page.getByTestId("qcms-erase-dialog");
       await expect(dialog).toBeVisible();
 
-      await expect(dialog).toContainText("This can't be undone");
+      await expect(dialog).toContainText("This cannot be undone");
       await expect(dialog).toContainText("An erasure record stays");
 
       await expect(dialog).toContainText(
@@ -400,7 +400,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         await expect(secretPanel).toContainText("only time this secret is shown");
         const secret = (await page.getByTestId("qcms-webhook-secret-value").textContent()) ?? "";
         expect(secret.length, "a secret was revealed").toBeGreaterThan(0);
-        await page.getByRole("button", { name: "I've copied it" }).click();
+        await page.getByRole("button", { name: "I have copied it" }).click();
 
         opsWebhookId =
           (await page
@@ -412,7 +412,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
         await page.reload();
         await expect(page.getByTestId("qcms-webhooks-table")).toContainText(
-          "Saved, can't be shown",
+          "Saved, cannot be shown",
         );
         expect(await page.content()).not.toContain(secret);
 
@@ -635,7 +635,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
       const rotated = (await page.getByTestId("qcms-webhook-secret-value").textContent()) ?? "";
       expect(rotated.length).toBeGreaterThan(0);
-      await page.getByRole("button", { name: "I've copied it" }).click();
+      await page.getByRole("button", { name: "I have copied it" }).click();
       await page.reload();
       expect(await page.content()).not.toContain(rotated);
 

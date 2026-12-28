@@ -36,7 +36,7 @@ test("an account that holds nothing lands on the No access yet home, which names
 
   const home = page.getByTestId("qcms-no-access-home");
   await expect(
-    home.getByRole("heading", { name: "You don't have access to any workspace yet." }),
+    home.getByRole("heading", { name: "You do not have access to any workspace yet." }),
   ).toBeVisible();
   await expect(home).toContainText("Your Site administrator");
   await expect(home).toContainText("A Workspace administrator can add you to an access group.");

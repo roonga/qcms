@@ -126,7 +126,7 @@ describe("the leave-Operations warning", () => {
     await user.click(screen.getByRole("link", { name: "Versions" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog.textContent).toContain(
-      "The environment you selected in Operations doesn't apply there.",
+      "The environment you selected in Operations does not apply there.",
     );
   });
 

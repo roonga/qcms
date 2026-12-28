@@ -215,7 +215,7 @@ test.describe("with Second approval on", () => {
     );
 
     await expect(page.getByTestId("qcms-webhook-secret")).toBeVisible();
-    await page.getByRole("button", { name: "I've copied it" }).click();
+    await page.getByRole("button", { name: "I have copied it" }).click();
 
     await expect(pendingPanel(page)).toContainText(AGREED_URL);
     await expect(pendingPanel(page)).toContainText("Waiting for an approver");
@@ -243,7 +243,7 @@ test.describe("with Second approval on", () => {
     // Scope to the created proposal id so another spec's pending change cannot make Confirm ambiguous.
     await pendingRow(page).getByRole("button", { name: "Confirm" }).click();
     const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toContainText("You can't confirm a change you proposed yourself");
+    await expect(dialog).toContainText("You cannot confirm a change you proposed yourself");
 
     await expect(dialog.getByTestId("qcms-proposal-environment")).toContainText("In Production");
 
@@ -252,7 +252,7 @@ test.describe("with Second approval on", () => {
     await dialog.getByRole("button", { name: "Confirm it in Production" }).click();
 
     await expect(page.getByTestId("qcms-proposal-status")).toContainText(
-      "You proposed this change, so you can't confirm it",
+      "You proposed this change, so you cannot confirm it",
     );
 
     await expect(pendingPanel(page)).toContainText("Waiting for an approver");
@@ -316,7 +316,7 @@ test.describe("with Second approval on", () => {
 
     // Seeded versions have no publishing account, so they must show the unknown-author refusal.
     await expect(destinations.locator('span[data-code="APPROVER_UNKNOWN_AUTHOR"]')).toContainText(
-      "doesn't record who created it",
+      "does not record who created it",
     );
 
     await expect(
@@ -379,7 +379,7 @@ test("archiving is refused inline while the workspace still owns forms", async (
   await waitForHydration(page);
 
   const blockers = page.getByTestId("qcms-archive-blockers");
-  await expect(blockers).toContainText("Can't archive yet");
+  await expect(blockers).toContainText("Cannot archive yet");
   await expect(blockers).toContainText("still in this workspace");
   await expect(blockers).toContainText("closed and never-published ones included");
   await expect(page.getByRole("button", { name: /^Archive / })).toBeDisabled();

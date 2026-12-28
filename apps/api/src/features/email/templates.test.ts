@@ -6,6 +6,15 @@ const PURPOSES: readonly SignInLinkPurpose[] = ["account-created", "reactivated"
 const ADDRESS = "someone@example.test";
 const LINK = "https://admin.example.test/claim?token=abc&next=%2Fforms";
 
+const CONTRACTION = new RegExp(
+  [
+    /\wn['’]t\b/u.source,
+    /\w['’](?:re|ve|ll|m|d)\b/u.source,
+    /\b(?:it|that|there|here|what|who|where|how|when|why|he|she|let)['’]s\b/u.source,
+  ].join("|"),
+  "iu",
+);
+
 describe("sign-in link templates", () => {
   it.each(PURPOSES)("%s carries the link in both parts and states the expiry", (purpose) => {
     const message = signInLinkMessage(ADDRESS, purpose, LINK);
@@ -16,6 +25,11 @@ describe("sign-in link templates", () => {
     expect(message.html).toContain(
       'href="https://admin.example.test/claim?token=abc&amp;next=%2Fforms"',
     );
+  });
+
+  it.each(PURPOSES)("%s is written without contractions", (purpose) => {
+    const { subject, text, html } = signInLinkMessage(ADDRESS, purpose, LINK);
+    expect(`${subject}\n${text}\n${html.replaceAll("&#39;", "'")}`).not.toMatch(CONTRACTION);
   });
 
   it.each(PURPOSES)("%s names two-step verification as the admin does", (purpose) => {

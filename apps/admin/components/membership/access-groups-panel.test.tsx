@@ -311,7 +311,7 @@ describe("re-confirming in a group", () => {
     expect(
       within(sheet).queryByRole("button", { name: "Re-confirm Me in Response viewers" }),
     ).toBeNull();
-    expect(within(sheet).getByText(/can.t re-confirm your own membership/u)).toBeTruthy();
+    expect(within(sheet).getByText(/cannot re-confirm your own membership/u)).toBeTruthy();
 
     await user.click(
       within(sheet).getByRole("button", { name: "Re-confirm Aiko Tanaka in Response viewers" }),

@@ -40,7 +40,7 @@ export const messages = {
   "entry.startHint": "Your answers are saved as you go.",
   "entry.continue": "Continue where you left off",
   "entry.startAgain": "Start again",
-  "linkChoice.title": "You've already started this form in this browser",
+  "linkChoice.title": "You have already started this form in this browser",
 
   "errorSummary.title": "Please fix the following before continuing",
   // One template rather than a label concatenated with a message: word order and
@@ -60,7 +60,7 @@ export const messages = {
   // Only the separator is this catalogue's to translate; the message is the author's
   // (ADR-32) and is never modified.
   "errorSummary.namedCustom": "{label}: {message}",
-  "answer.invalid": "That answer isn't valid.",
+  "answer.invalid": "That answer is not valid.",
   // One per operator (ADR-47), carrying the other side's label because a direction is
   // not something the respondent can see. Worded for numbers and dates alike: the
   // compiled check carries no type, so an author wanting the domain's words writes one.
@@ -75,8 +75,8 @@ export const messages = {
   "errorSummary.inInstance": "{instance}: {message}",
   "repeat.maxReached": "You have added as many as this form allows.",
   "repeat.notAddable":
-    "The form sets how many entries this part has, so you can't add or remove one.",
-  "repeat.failed": "We couldn't make that change. Please try again.",
+    "The form sets how many entries this part has, so you cannot add or remove one.",
+  "repeat.failed": "We could not make that change. Please try again.",
   // Names no number, because the bound is the author's and the controls enforce it
   // either side of this round trip; what the respondent needs is to know the press was
   // refused and why.
@@ -103,7 +103,7 @@ export const messages = {
   // here has no other way to know.
   "repeat.staleStep.title": "This page was out of date",
   "repeat.staleStep.body":
-    "We couldn't show that step. Every answer you'd already saved is kept. Anything you typed on this step without saving needs typing again.",
+    "We could not show that step. Every answer you had already saved is kept. Anything you typed on this step without saving needs typing again.",
   // `step.notSaved` has to say that nothing was saved, because the respondent is looking
   // at a step that still holds everything they typed and has no other way to tell.
   "step.countOutOfRange":
@@ -111,10 +111,10 @@ export const messages = {
   "step.countOutOfRangeNamed":
     "Not enough entries in {group} to submit. Add the entries it needs and try again.",
   "step.notSaved":
-    "We couldn't save your answers just now. Nothing was saved, and everything you typed is still here. Please press Continue again.",
+    "We could not save your answers just now. Nothing was saved, and everything you typed is still here. Please press Continue again.",
   "flow.submitReady": "You have answered everything. Submit your responses when you are ready.",
   "session.lost.title": "Something went wrong",
-  "session.lost.body": "We couldn't connect. Please try again.",
+  "session.lost.body": "We could not connect. Please try again.",
 
   // Live-region announcements: a branch change reports how many questions appeared or
   // disappeared, so it is perceivable to someone who cannot see the layout shift.
@@ -138,7 +138,7 @@ export const messages = {
   "title.brand": "{brand} - {form}",
 
   // Names no environment: a missing environment and a missing page read the same.
-  "notFound.title": "This page couldn't be found",
+  "notFound.title": "This page could not be found",
   "notFound.body": "Check the link you were sent, or ask the sender for a new one.",
 
   "link.expired.title": "This link has expired",
@@ -148,26 +148,26 @@ export const messages = {
   "link.revoked.title": "This link is no longer active",
   "link.revoked.body": "It has been withdrawn. Please contact whoever sent it to you.",
 
-  "link.invalid.title": "This link isn't valid",
+  "link.invalid.title": "This link is not valid",
   "link.invalid.body": "Check the link, or ask whoever sent it for a new one.",
   // Said only where the link was never checked, so it claims nothing about the link.
-  "link.unavailable.title": "We couldn't check your link",
-  "link.unavailable.body": "We couldn't check your link just now. Try again in a moment.",
-  "link.challenge.title": "We couldn't confirm this request",
+  "link.unavailable.title": "We could not check your link",
+  "link.unavailable.body": "We could not check your link just now. Try again in a moment.",
+  "link.challenge.title": "We could not confirm this request",
   "link.challenge.body":
-    "This form asks for a check that couldn't be completed here. Please contact whoever sent you the link.",
+    "This form asks for a check that could not be completed here. Please contact whoever sent you the link.",
 
-  "formClosed.title": "This form isn't accepting responses",
+  "formClosed.title": "This form is not accepting responses",
   "formClosed.body": "The questionnaire is closed. Please check back later or contact the sender.",
-  "formUnavailable.title": "This form isn't available",
+  "formUnavailable.title": "This form is not available",
   "formUnavailable.body":
-    "We couldn't open the form. Please try again later or contact whoever sent it.",
+    "We could not open the form. Please try again later or contact whoever sent it.",
 
-  "formSuperseded.title": "This form can't be filled in right now",
+  "formSuperseded.title": "This form cannot be filled in right now",
   "formSuperseded.body":
     "Your answers so far are safe. Please contact whoever sent you this form so they can publish it again.",
 
-  "recovery.title": "We couldn't pick up where you left off",
+  "recovery.title": "We could not pick up where you left off",
   // Names the respondent's own way back in: a one-time link's holder has no form link to
   // start from, and this screen has no control of its own.
   "recovery.body": "Open the link you were sent again, or ask the sender for a new one.",
@@ -175,7 +175,8 @@ export const messages = {
   "expired.title": "This form has timed out",
   // The API fixes expiry from the session's start, so nothing here promises that staying
   // active keeps a session alive.
-  "expired.body": "For your privacy, a form you've started closes a fixed time after you start it.",
+  "expired.body":
+    "For your privacy, a form you have started closes a fixed time after you start it.",
 
   "completion.title": "Thank you, your responses were received",
   "completion.body": "You may now close this page.",

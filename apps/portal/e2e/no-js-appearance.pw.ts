@@ -10,7 +10,7 @@ import { HARNESS_FONT } from "./support/harness-config.js";
 test.use({ javaScriptEnabled: false });
 
 const EXPIRED_TITLE = "This link has expired";
-const INVALID_TITLE = "This link isn't valid";
+const INVALID_TITLE = "This link is not valid";
 
 async function openAppearance(page: Page): Promise<void> {
   await page.locator('[data-testid="appearance"] > summary').click();

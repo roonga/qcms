@@ -92,9 +92,9 @@ export const messages = {
   "environment.unknown": "Environment unknown",
   /** Refuse stale page-bound environments instead of retargeting an action after another tab switches. */
   "environment.switched":
-    "This tab was showing {shown}; you've since switched to {current}. Nothing was changed. Reload to continue.",
+    "This tab was showing {shown}; you have since switched to {current}. Nothing was changed. Reload to continue.",
   "environment.unconfirmed":
-    "{product} couldn't confirm which environment this tab is showing, so nothing changed. Reload to try again.",
+    "{product} could not confirm which environment this tab is showing, so nothing changed. Reload to try again.",
 
   /** Include the visible initials in the accessible name for speech input, with email to distinguish the acting account. */
   "account.trigger": "{initials}, account menu for {email}",
@@ -128,19 +128,19 @@ export const messages = {
   "shell.leave.title": "Leave Operations?",
   "shell.leave.goes": "This link opens {area}, outside Operations.",
   "shell.leave.environment":
-    "The {environment} environment you selected in Operations doesn't apply there.",
+    "The {environment} environment you selected in Operations does not apply there.",
   "shell.leave.environmentUnknown":
-    "The environment you selected in Operations doesn't apply there.",
+    "The environment you selected in Operations does not apply there.",
   "shell.leave.area.elsewhere": "another part of {product}",
   "shell.leave.stay": "Stay in Operations",
   "shell.leave.leave": "Leave",
   "unsaved.title": "Leave without saving?",
   "unsaved.body.question":
-    "This question has changes that aren't saved. Leaving this page discards them.",
+    "This question has changes that are not saved. Leaving this page discards them.",
   "unsaved.body.draft":
-    "Some changes to this draft aren't saved yet. Leaving this page discards them.",
+    "Some changes to this draft are not saved yet. Leaving this page discards them.",
   "unsaved.body.appearance":
-    "The form's look has changes that aren't saved. Leaving this page discards them; Done keeps them.",
+    "The form's look has changes that are not saved. Leaving this page discards them; Done keeps them.",
   "unsaved.stay": "Stay on this page",
   "unsaved.leave": "Leave without saving",
 
@@ -153,11 +153,11 @@ export const messages = {
   "shell.denied.myAccess": "See what you can access",
 
   /** The boundary's own copy: name no cause the screen cannot know, and offer the one act that clears it. */
-  "shell.error.title": "Couldn't load this screen",
-  "shell.error.body": "{product} couldn't be reached, or it answered with an error.",
+  "shell.error.title": "Could not load this screen",
+  "shell.error.body": "{product} could not be reached, or it answered with an error.",
   "shell.error.retry": "Try again",
 
-  "notFound.title": "This page couldn't be found",
+  "notFound.title": "This page could not be found",
   "notFound.body": "The address may be mistyped, or the page may have moved.",
   "notFound.home": "Go to the start page",
 
@@ -179,11 +179,11 @@ export const messages = {
   "operations.loading": "Loading the forms you have access to…",
 
   "operations.environmentUnknown":
-    "Couldn't load the environment list, so these forms can't be shown for one. Reload to try again.",
-  "operations.loadFailed": "Couldn't load the forms. {message}",
+    "Could not load the environment list, so these forms cannot be shown for one. Reload to try again.",
+  "operations.loadFailed": "Could not load the forms. {message}",
   "operations.empty.title": "No forms to show here",
   "operations.empty.body":
-    "You don't have access to any form in this environment. Ask a Workspace administrator of the workspace you need to add you to one of its access groups.",
+    "You do not have access to any form in this environment. Ask a Workspace administrator of the workspace you need to add you to one of its access groups.",
   "operations.empty.filtered": "No forms match these filters.",
   "operations.filter.search": "Search",
   "operations.filter.searchHint": "Search by title or short name.",
@@ -212,19 +212,19 @@ export const messages = {
   "signIn.email": "Email",
   "signIn.password": "Password",
   /** Wrong password, unknown email, wrong TOTP and wrong recovery code must share one failure message. */
-  "signIn.error": "Those details didn't match. Please try again.",
+  "signIn.error": "Those details did not match. Please try again.",
   "signIn.throttled": "Too many attempts. Please try again later.",
   "signIn.expired": "Your session expired. Please sign in again.",
 
   /** Explain why a provisioning password must change without exposing operator commands or variable names to the administrator. */
   "forcedPassword.title": "Choose your own password",
   "forcedPassword.intro":
-    "This account's password was set for you, so it's temporary. Choose one only you know before you continue.",
+    "This account's password was set for you, so it is temporary. Choose one only you know before you continue.",
   "forcedPassword.current": "Temporary password",
   "forcedPassword.new": "New password",
   "forcedPassword.confirm": "Confirm new password",
   /** Specific mismatch feedback discloses only submitted values, not account state. */
-  "forcedPassword.mismatch": "The two new passwords didn't match. Please type them again.",
+  "forcedPassword.mismatch": "The two new passwords did not match. Please type them again.",
 
   /** The emailed single-use link lands here; the person has no password yet, only the link. */
   "claim.title": "Set up your sign-in",
@@ -246,11 +246,11 @@ export const messages = {
   "claim.action": "Continue",
   /** The link is spent whether or not the password was right, so the remedy is a resend. */
   "claim.passwordIncorrect":
-    "That wasn't this account's password, and the link has now been used. Ask a Site administrator to send you a new one.",
-  "claim.mismatch": "The two passwords didn't match. Please type them again.",
+    "That was not this account's password, and the link has now been used. Ask a Site administrator to send you a new one.",
+  "claim.mismatch": "The two passwords did not match. Please type them again.",
   "claim.weakPassword":
-    "That password was refused. Choose a longer one you haven't used elsewhere.",
-  "claim.refusedTitle": "This link can't be used",
+    "That password was refused. Choose a longer one you have not used elsewhere.",
+  "claim.refusedTitle": "This link cannot be used",
   /** One answer for unknown, used and expired, so a link tells a stranger nothing. */
   "claim.linkRefused": "This link has expired or was used. Ask a Site administrator to resend it.",
   /** Shown whenever the screen has no token, so it never offers a form that cannot work. */
@@ -260,11 +260,12 @@ export const messages = {
   "enroll.title": "Set up two-step verification",
   "enroll.intro":
     "Scan this code with your authenticator app, then enter the six-digit code it shows.",
-  "enroll.manualLabel": "Setup key (use this if you can't scan the code)",
+  "enroll.manualLabel": "Setup key (use this if you cannot scan the code)",
   "enroll.codeLabel": "Six-digit code from your app",
   "enroll.copyKey": "Copy setup key",
   "enroll.keyCopied": "Setup key copied.",
-  "enroll.keyCopyFailed": "Couldn't copy automatically. Select the key above and copy it yourself.",
+  "enroll.keyCopyFailed":
+    "Could not copy automatically. Select the key above and copy it yourself.",
   "enroll.replaceTitle": "Set up your new authenticator app",
   "enroll.replaceIntro":
     "Scan this code with the app you want to use from now on, then enter the six-digit code it shows and your password. The app you use now keeps working until you do, so nothing is lost if you stop here.",
@@ -280,7 +281,7 @@ export const messages = {
   "recovery.copy": "Copy codes",
   "recovery.copied": "Codes copied.",
   "recovery.copyFailed":
-    "Couldn't copy automatically. Select the codes above and copy them yourself.",
+    "Could not copy automatically. Select the codes above and copy them yourself.",
   "recovery.confirm": "I have saved these codes",
 
   "challenge.title": "Two-step verification",
@@ -303,27 +304,27 @@ export const messages = {
     "Changing your password signs you out everywhere else, on every device.",
   "settings.currentPassword": "Current password",
   "settings.newPassword": "New password",
-  "settings.passwordChanged": "Password changed. You've been signed out everywhere else.",
+  "settings.passwordChanged": "Password changed. You have been signed out everywhere else.",
   /** Breach-corpus feedback may be specific because it says nothing about the account. */
   "settings.passwordCompromised":
-    "That new password appears in public breach data, so it wasn't accepted. Choose a different password.",
+    "That new password appears in public breach data, so it was not accepted. Choose a different password.",
   "settings.twoFactorTitle": "Two-step verification",
   "settings.twoFactorOn": "Two-step verification is set up for this account.",
-  "settings.twoFactorOff": "Two-step verification isn't set up for this account.",
+  "settings.twoFactorOff": "Two-step verification is not set up for this account.",
   "settings.recoveryCodesTitle": "Recovery codes",
   "settings.recoveryCodesIntro":
-    "Your saved codes can't be shown again. If you've lost them, generate a new set: the codes you have now will stop working.",
+    "Your saved codes cannot be shown again. If you have lost them, generate a new set: the codes you have now will stop working.",
   "settings.recoveryCodesPassword": "Your password",
   /** The same, where the codes call was throttled rather than refused. */
   "settings.recoveryCodesAfterReplaceThrottled":
     "Your new authenticator app is in place. Too many requests came in just then, so no new recovery codes were created: the codes you saved before still work, and you can generate a new set here in a moment.",
   /** After a replacement whose password was wrong: the factor did change, only the codes did not. */
   "settings.recoveryCodesAfterReplace":
-    "Your new authenticator app is in place. Your password didn't match, so no new recovery codes were created: the codes you saved before still work, and you can generate a new set here.",
+    "Your new authenticator app is in place. Your password did not match, so no new recovery codes were created: the codes you saved before still work, and you can generate a new set here.",
   "settings.recoveryCodesAction": "Generate new recovery codes",
   /** The rule is stated where a password is chosen, so a refusal is never the first the operator hears of it. */
   "settings.passwordRules":
-    "Use at least {min} characters and a password you haven't used elsewhere. Passwords found in public breach data are refused.",
+    "Use at least {min} characters and a password you have not used elsewhere. Passwords found in public breach data are refused.",
   "settings.twoFactorReplaceIntro":
     "Switch this account to a new authenticator app, for a new phone or a new app. The app you use now keeps working until you enter a code from the new one, and you then get a new set of recovery codes.",
   "settings.twoFactorReplaceAction": "Change authenticator app",
@@ -378,26 +379,26 @@ export const messages = {
   "questions.create.title": "New question",
   "questions.create.slug": "Short name",
   "questions.create.slugHint":
-    "Lower-case words joined by hyphens, like at-fault-accident. It can't be changed later.",
+    "Lower-case words joined by hyphens, like at-fault-accident. It cannot be changed later.",
   "questions.create.id": "Question ID",
   "questions.create.idPending": "Enter a short name to see the question's ID.",
   "questions.create.idNote": "Made from the short name. It never changes.",
   "questions.create.type": "Type",
   "questions.create.typeNote":
-    "You can't change the type later. For a different type, create a new question.",
+    "You cannot change the type later. For a different type, create a new question.",
   "questions.create.submit": "Create draft",
   "questions.create.submitting": "Creating the draft…",
   "questions.create.publish": "Create and publish",
   "questions.create.publishing": "Creating and publishing…",
   "questions.create.publishTitle": "Create and publish version 1?",
   "questions.create.publishBody":
-    "Once published, forms can use it. To make changes later, you create version 2. Forms using version 1 won't change.",
+    "Once published, forms can use it. To make changes later, you create version 2. Forms using version 1 will not change.",
   "questions.create.publishConfirm": "Create and publish",
   "questions.create.publishRefused":
-    "Saved as a draft but not published. Publish it here when it's ready.",
+    "Saved as a draft but not published. Publish it here when it is ready.",
 
   "questions.create.manualModel":
-    "This page doesn't save automatically. Leaving it discards what you've written.",
+    "This page does not save automatically. Leaving it discards what you have written.",
 
   "questions.editor.label": "Label",
   "questions.editor.help": "Help text",
@@ -408,10 +409,10 @@ export const messages = {
   "questions.editor.save": "Save draft",
   "questions.editor.saving": "Saving…",
   "questions.editor.manualModel":
-    "This page doesn't save automatically. Leaving it discards unsaved changes.",
+    "This page does not save automatically. Leaving it discards unsaved changes.",
   "questions.editor.saved": "Draft saved.",
   "questions.editor.constraints": "Answer limits",
-  "questions.editor.frozen": "This version can't be edited. Create a new version to make changes.",
+  "questions.editor.frozen": "This version cannot be edited. Create a new version to make changes.",
 
   "questions.constraint.minLength": "Fewest characters",
   "questions.constraint.maxLength": "Most characters",
@@ -420,13 +421,13 @@ export const messages = {
     "A regular expression the answer must match. Only a safe subset is allowed.",
   "questions.constraint.patternSample": "Sample answer to try",
   "questions.constraint.patternMatch": "The sample matches this pattern.",
-  "questions.constraint.patternNoMatch": "The sample doesn't match this pattern.",
-  "questions.constraint.patternUnreadable": "This isn't a readable expression yet.",
+  "questions.constraint.patternNoMatch": "The sample does not match this pattern.",
+  "questions.constraint.patternUnreadable": "This is not a readable expression yet.",
   /** HTML pattern compilation has stricter syntax; offer equivalent normalized text before persistence. */
   "questions.constraint.patternVSuggestion":
-    "Browsers read a pattern more strictly than this and ignore this one, so it isn't checked while typing. Written as {suggestion}, it works in every browser.",
+    "Browsers read a pattern more strictly than this and ignore this one, so it is not checked while typing. Written as {suggestion}, it works in every browser.",
   "questions.constraint.patternVUnsafe":
-    "Browsers read a pattern more strictly than this and ignore this one, so answers aren't checked while typing. They are still checked when the step is submitted.",
+    "Browsers read a pattern more strictly than this and ignore this one, so answers are not checked while typing. They are still checked when the step is submitted.",
   "questions.constraint.format": "Checked format",
   "questions.constraint.formatHint":
     "Sets the pattern, length and message for you. You can edit them after.",
@@ -472,11 +473,11 @@ export const messages = {
   "questions.issue.dateMinAboveMax": "The earliest date must not be after the latest date.",
   "questions.issue.numberMinAboveMax": "The smallest value must not be above the largest value.",
   "questions.issue.dateOffsetZero": "Enter a number other than 0, or choose Today.",
-  "questions.issue.dateOffsetAboveCap": "That's too far from today.",
+  "questions.issue.dateOffsetAboveCap": "That is too far from today.",
   "questions.issue.boundExceedsDecimalPlaces":
     "This value has more digits after the decimal point than Decimal places allows.",
   "questions.issue.decimalPlacesWithInteger":
-    "Decimal places can't be combined with Whole numbers only. Clear one of them.",
+    "Decimal places cannot be combined with Whole numbers only. Clear one of them.",
   "questions.issue.minLengthAboveMaxLength": "Fewest characters must not be above Most characters.",
   "questions.issue.minSelectedAboveMaxSelected":
     "Fewest selections must not be above Most selections.",
@@ -492,13 +493,13 @@ export const messages = {
   "questions.message.note": "Optional. Leave blank to use the default shown.",
 
   "questions.message.label.required": "Message when no answer is given",
-  "questions.message.label.requiredTrue": "Message when the respondent hasn't agreed",
+  "questions.message.label.requiredTrue": "Message when the respondent has not agreed",
   "questions.message.label.minLength": "Message when the answer is too short",
   "questions.message.label.maxLength": "Message when the answer is too long",
-  "questions.message.label.pattern": "Message when the answer doesn't match the pattern",
+  "questions.message.label.pattern": "Message when the answer does not match the pattern",
   "questions.message.label.min": "Message when the value is too small",
   "questions.message.label.max": "Message when the value is too large",
-  "questions.message.label.integer": "Message when the answer isn't a whole number",
+  "questions.message.label.integer": "Message when the answer is not a whole number",
   "questions.message.label.decimalPlaces": "Message when the answer has too many decimal places",
   "questions.message.label.minSelected": "Message when too few options are selected",
   "questions.message.label.maxSelected": "Message when too many options are selected",
@@ -604,7 +605,7 @@ export const messages = {
 
   "questions.preview.title": "Preview",
   "questions.preview.note": "This is what respondents see. Nothing you type here is saved.",
-  "questions.preview.unavailable": "Couldn't show the preview. {message}",
+  "questions.preview.unavailable": "Could not show the preview. {message}",
   /** Preview compiles stored content and cannot show unsaved edits. */
   "questions.preview.stale": "Save to see your latest changes here.",
 
@@ -636,7 +637,7 @@ export const messages = {
   "questions.detail.created": "Created",
 
   "questions.detail.deprecatedNote":
-    "This version is retired. Published forms keep it in the steps where they have it, but no form can add it anywhere new, including a draft that hasn't published it yet.",
+    "This version is retired. Published forms keep it in the steps where they have it, but no form can add it anywhere new, including a draft that has not published it yet.",
 
   "questions.rail.digestOne": "{count} version, v{version} published",
   "questions.rail.digest": "{count} versions, v{version} published",
@@ -654,7 +655,7 @@ export const messages = {
   "questions.action.cancel": "Cancel",
   "questions.confirm.publishTitle": "Publish version {version}?",
   "questions.confirm.publishBody":
-    "Once published, forms can use it. Later changes go in version {next}, and forms using this one won't change.",
+    "Once published, forms can use it. Later changes go in version {next}, and forms using this one will not change.",
   "questions.confirm.publishConfirm": "Publish",
   "questions.confirm.newVersionTitle": "Create version {next}?",
   "questions.confirm.newVersionBody":
@@ -662,24 +663,24 @@ export const messages = {
   "questions.confirm.newVersionConfirm": "Create draft",
   "questions.confirm.deprecateTitle": "Retire version {version}?",
   "questions.confirm.deprecateBody":
-    "Published forms keep using it in the steps where they have it, and their answers aren't affected. No form can add it anywhere new, and that includes a draft that added it but hasn't published yet: it has to choose another version before it can publish. Nothing is deleted.",
+    "Published forms keep using it in the steps where they have it, and their answers are not affected. No form can add it anywhere new, and that includes a draft that added it but has not published yet: it has to choose another version before it can publish. Nothing is deleted.",
   "questions.confirm.deprecateConfirm": "Retire",
 
-  "questions.error.invalidId": "That isn't a valid question ID.",
+  "questions.error.invalidId": "That is not a valid question ID.",
   "questions.error.invalidDefinition": "This draft has problems. See the fields below.",
   "questions.error.idMismatch": "This draft belongs to a different question. Reload the page.",
   "questions.error.idReused": "That short name was used before. Choose another.",
   "questions.error.slugTaken": "Another question already uses that short name.",
-  "questions.error.notFound": "That question doesn't exist.",
-  "questions.error.versionNotFound": "That version doesn't exist.",
+  "questions.error.notFound": "That question does not exist.",
+  "questions.error.versionNotFound": "That version does not exist.",
   "questions.error.versionImmutable":
-    "This version can't be edited. Create a new version to change it.",
-  "questions.error.invalidVersionState": "You can't do that to this version.",
+    "This version cannot be edited. Create a new version to change it.",
+  "questions.error.invalidVersionState": "You cannot do that to this version.",
   "questions.error.unauthorized": "Your session is no longer valid. Sign in again.",
   "questions.error.rateLimited": "Too many requests just now. Try again shortly.",
   "questions.error.internal": "Something went wrong. Try again.",
   "questions.error.unknown": "Something went wrong ({code}). Try again.",
-  "questions.error.listFailed": "Couldn't load the library. {message}",
+  "questions.error.listFailed": "Could not load the library. {message}",
 
   /** Copy must teach that a question version changes on a form only by hand, forward-only targets, set equality versus containment, and deployment-dependent challenges; none may imply protection or upgrades the API does not provide. */
   "forms.title": "Forms",
@@ -699,11 +700,11 @@ export const messages = {
   "builder.assistant.subject": "Editing {name}",
   "builder.assistant.subjectNew": "Creating a new form",
   "builder.assistant.empty":
-    "Say what this form should ask. The assistant edits the draft, and a card asks you to confirm anything it can't undo.",
+    "Say what this form should ask. The assistant edits the draft, and a card asks you to confirm anything it cannot undo.",
   "builder.assistant.emptyNoDraft":
     "No draft is open. Ask about version {version} or to publish it. A change you ask for starts a new draft from version {version}.",
   "builder.preview.empty": "The draft's preview appears here.",
-  "builder.preview.newForm": "There's nothing to preview until the form is created.",
+  "builder.preview.newForm": "There is nothing to preview until the form is created.",
   "builder.edit.op.question": "Changed a question",
   "builder.edit.op.questionAdded": "Added a question to its step",
   "builder.edit.op.step": "Changed a step",
@@ -718,12 +719,12 @@ export const messages = {
   "builder.edit.state.undone": "Undone",
   "builder.edit.undo": "Undo",
   "builder.edit.undoName": "{edit}, edit {number}",
-  "builder.edit.undoFailed": "Couldn't undo this edit. {message}",
-  "builder.edit.failed": "Couldn't apply this edit. {message}",
-  "builder.edit.notRun": "An earlier edit wasn't applied, so this one wasn't tried.",
+  "builder.edit.undoFailed": "Could not undo this edit. {message}",
+  "builder.edit.failed": "Could not apply this edit. {message}",
+  "builder.edit.notRun": "An earlier edit was not applied, so this one was not tried.",
   "builder.edit.listLabel": "Edits the assistant applied",
   "builder.edit.announce.applied": "The assistant's edits are in the draft.",
-  "builder.edit.announce.failed": "An edit wasn't applied.",
+  "builder.edit.announce.failed": "An edit was not applied.",
   "builder.edit.announce.undone": "The edit is undone.",
   "builder.held.badge": "Proposed",
   "builder.held.listLabel": "Proposed questions",
@@ -761,22 +762,22 @@ export const messages = {
   "builder.held.cardTitle.one": "Save 1 question to the question library",
   "builder.held.cardTitle.other": "Save {count} questions to the question library",
   "builder.held.notPlaced.one":
-    "1 question is in the question library but wasn't placed on the form. Ask the assistant to place it.",
+    "1 question is in the question library but was not placed on the form. Ask the assistant to place it.",
   "builder.held.notPlaced.other":
-    "{count} questions are in the question library but weren't placed on the form. Ask the assistant to place them.",
+    "{count} questions are in the question library but were not placed on the form. Ask the assistant to place them.",
   "builder.held.publish.title": "Save the proposed questions first?",
   "builder.held.publish.body":
-    "Proposed questions aren't in the question library yet, so the publish screen doesn't include them. Save them first, or discard them and publish the draft as it is.",
+    "Proposed questions are not in the question library yet, so the publish screen does not include them. Save them first, or discard them and publish the draft as it is.",
   "builder.held.leave.title": "Leave with proposed questions?",
   "builder.held.leave.body":
     "Proposed questions are kept in this browser tab only, until you close the tab or sign out. Save them to the question library, keep them here for when you come back in this tab, or discard them.",
   "builder.held.announce.held": "Proposed questions are in the preview.",
   "builder.held.announce.discarded": "The proposed question is discarded.",
   "builder.held.announce.discardedAll": "The proposed questions are discarded.",
-  "builder.held.previewFailed": "Couldn't preview the proposed questions. {message}",
+  "builder.held.previewFailed": "Could not preview the proposed questions. {message}",
   "builder.held.onStep": "Proposed on this step: {labels}",
   "builder.outline.note":
-    "This form doesn't exist yet. Nothing is created until you confirm the card.",
+    "This form does not exist yet. Nothing is created until you confirm the card.",
   "builder.outline.untitled": "Untitled form",
   "builder.outline.noSteps": "The proposed form has no steps yet.",
   "builder.outline.step": "Step {number}: {title}",
@@ -826,7 +827,7 @@ export const messages = {
   "builder.preview.loading": "Loading the preview…",
   "builder.preview.unavailable": "The preview is unavailable until these are fixed:",
   "builder.preview.noSteps": "Add a step to preview this form.",
-  "builder.preview.failed": "Couldn't load the preview. {message}",
+  "builder.preview.failed": "Could not load the preview. {message}",
   "builder.preview.emptyStep": "No question on this step is shown for the answers given.",
   "builder.preview.frame": "Respondent view",
   "builder.preview.validation.title": "Please fix the following before continuing",
@@ -837,7 +838,7 @@ export const messages = {
   "builder.preview.validation.positional": "Question {position}: {message}",
   "builder.preview.validation.namedCustom": "{label}: {message}",
   "builder.preview.validation.inInstance": "{instance}: {message}",
-  "builder.preview.validation.invalid": "That answer isn't valid.",
+  "builder.preview.validation.invalid": "That answer is not valid.",
   "builder.preview.notStored": "This is a preview: nothing was submitted and no answer is stored.",
   "builder.preview.portal.step": "Step {current} of {total}",
   "builder.preview.portal.stepNamed": "Step {current} of {total}: {label}",
@@ -859,7 +860,7 @@ export const messages = {
     "The assistant edits an open draft only. Start a new draft from the newest version to continue.",
   "builder.newDraft.start": "Start a new draft",
   "builder.newDraft.starting": "Starting the draft…",
-  "builder.newDraft.failed": "Couldn't start the draft. {message}",
+  "builder.newDraft.failed": "Could not start the draft. {message}",
 
   "forms.table.label": "Form library",
   "forms.paging": "Form library pages",
@@ -928,7 +929,7 @@ export const messages = {
     "Describe the form and the assistant drafts it. Nothing is saved until you confirm.",
   "forms.create.slug": "Short name",
   "forms.create.slugHint":
-    "Lower-case words joined by hyphens, like vehicle-insurance. It can't be changed later.",
+    "Lower-case words joined by hyphens, like vehicle-insurance. It cannot be changed later.",
   "forms.create.id": "Form ID",
   "forms.create.idPending": "Enter a short name to see the form's ID.",
   "forms.create.idNote": "Made from the short name. It never changes.",
@@ -948,9 +949,9 @@ export const messages = {
     "If someone else edits this form at the same time, the last save wins. Agree who edits first.",
   "forms.save.flash": "Saved",
   "forms.builder.concurrentDismiss": "Got it",
-  "forms.builder.saveFailed": "Couldn't save this draft. {message}",
+  "forms.builder.saveFailed": "Could not save this draft. {message}",
   "forms.builder.assistantChangeRefused":
-    "The assistant's change couldn't be saved, so saving is paused. Undo it, or keep it as your own edit.",
+    "The assistant's change could not be saved, so saving is paused. Undo it, or keep it as your own edit.",
   "forms.builder.assistantChangeUndo": "Undo the assistant change",
   "forms.builder.assistantChangeKeep": "Keep it as my edit",
   "forms.builder.closed": "This form is closed to new responses. You can still edit and publish.",
@@ -973,7 +974,7 @@ export const messages = {
   "forms.validation.count": "{count} issues to fix before publishing.",
   "forms.validation.checking": "Checking the draft…",
   /** A failed check must not fall through to an all-clear. */
-  "forms.validation.unchecked": "Couldn't check the draft. This count may be out of date.",
+  "forms.validation.unchecked": "Could not check the draft. This count may be out of date.",
   /** Unchecked is distinct from failed and from an empty successful verdict. */
   "forms.validation.notChecked": "Not checked yet. The check runs on your first change.",
 
@@ -1001,12 +1002,12 @@ export const messages = {
   "forms.step.empty": "No questions on this step yet.",
   "forms.step.addQuestion": "Add question from library",
   "forms.step.pinNote":
-    "Each question uses the version shown. A newer version won't appear here until you change it.",
+    "Each question uses the version shown. A newer version will not appear here until you change it.",
   /** Accessible names must contain the painted version label for speech input and identify the pin among repeated controls. */
   "forms.step.movePin": "{versionLabel}, change version of {questionId}",
   "forms.step.movePinTo": "Use version {version}",
   "forms.step.movePinNone": "No other versions",
-  "forms.step.movePinUnknown": "Couldn't load other versions",
+  "forms.step.movePinUnknown": "Could not load other versions",
   "forms.step.removePin": "Remove {questionId}",
   "forms.step.pinUp": "Move {questionId} up",
   "forms.step.pinDown": "Move {questionId} down",
@@ -1071,7 +1072,7 @@ export const messages = {
   "forms.group.max": "Most entries",
   /** A bounded group maximum is security-relevant: no installation-wide ceiling bounds respondent-created instances. */
   "forms.group.maxRequired":
-    "Required. It's the only limit on how many entries a respondent can add.",
+    "Required. It is the only limit on how many entries a respondent can add.",
   "forms.group.maxMissing": "Set a maximum before publishing.",
   "forms.group.instanceLabel": "Heading for each entry",
   "forms.group.instanceLabelHint": "Use {n} for the number, like Passenger {n}.",
@@ -1135,7 +1136,7 @@ export const messages = {
   "forms.picker.commit.one": "Add 1 question to step",
   "forms.picker.commit.other": "Add {count} questions to step",
   "forms.picker.empty": "No published question version matches this search.",
-  "forms.picker.loadFailed": "Couldn't load the question library. Reload the page to try again.",
+  "forms.picker.loadFailed": "Could not load the question library. Reload the page to try again.",
   "forms.picker.cancel": "Cancel",
   /** Table columns are group members; their type comes from the pinned question and is never edited here. */
   "forms.columns.title": "Columns",
@@ -1151,7 +1152,7 @@ export const messages = {
     "Table columns can be {types}. For Longer answer or Choose several, use All on one page or One page per entry.",
   /** Keep unsupported existing members visible so authors can repair the publish refusal. */
   "forms.columns.refused": "Not allowed as a column",
-  "forms.columns.refusedHint": "This type can't be a column. Remove it, or change the layout.",
+  "forms.columns.refusedHint": "This type cannot be a column. Remove it, or change the layout.",
 
   "forms.rules.title": "Rules",
   "forms.rules.add": "Add rule",
@@ -1205,7 +1206,7 @@ export const messages = {
     "Conditions can be nested {max} levels deep, and this one has reached the limit.",
   "forms.rule.targetsEligible": "Comes after this condition",
   "forms.rule.targetsIneligible": "Comes before this condition",
-  "forms.rule.targetsNone": "There's nothing after these questions to show.",
+  "forms.rule.targetsNone": "There is nothing after these questions to show.",
   "forms.rule.targetStep": "Step {stepId}",
 
   "forms.rule.targetsFilter": "Search what to show",
@@ -1216,7 +1217,7 @@ export const messages = {
   "forms.rule.targetsSelected": "Selected: {targets}",
   "forms.rule.targetsSelectedNone": "Nothing selected yet. This rule would show nothing.",
 
-  "forms.rule.targetsHelpLabel": "Why can't I pick these?",
+  "forms.rule.targetsHelpLabel": "Why can I not pick these?",
   "forms.rule.targetsHelpDetail":
     "A rule can only show things that come after the questions it checks.",
   "forms.rule.backwardWarning":
@@ -1306,7 +1307,7 @@ export const messages = {
   "forms.sentence.count.lt": "the number of {group} is fewer than {value}",
   "forms.sentence.count.lte": "the number of {group} is at most {value}",
   /** Unknown operators must render an admission, never an internal token dressed as prose. */
-  "forms.sentence.op.unknown": "a condition that can't be shown here",
+  "forms.sentence.op.unknown": "a condition that cannot be shown here",
 
   "forms.operand.true": "Yes",
   "forms.operand.false": "No",
@@ -1314,11 +1315,11 @@ export const messages = {
   "forms.operand.add": "Add value",
   "forms.operand.remove": "Remove value {position}",
   "forms.operand.noOptions": "This question has no options.",
-  "forms.operand.unsupported": "This condition doesn't work with this question type.",
+  "forms.operand.unsupported": "This condition does not work with this question type.",
 
   "forms.json.label": "Rule code for rule {ruleId}",
-  "forms.json.parseError": "This code isn't valid yet. The rule above hasn't changed.",
-  "forms.json.shapeError": "This code isn't a condition the editor understands.",
+  "forms.json.parseError": "This code is not valid yet. The rule above has not changed.",
+  "forms.json.shapeError": "This code is not a condition the editor understands.",
 
   "forms.bench.title": "Try a rule",
   "forms.bench.rule": "Rule",
@@ -1331,19 +1332,19 @@ export const messages = {
   "forms.bench.instanceCount": "Entries in {group}",
   "forms.bench.instanceSuffix": " (entry {position})",
   "forms.bench.instanceMatch": "Entry {position}: matches",
-  "forms.bench.instanceNoMatch": "Entry {position}: doesn't match",
+  "forms.bench.instanceNoMatch": "Entry {position}: does not match",
   "forms.bench.noInstances": "There are no entries, so nothing matches.",
   "forms.bench.run": "Try it",
   "forms.bench.noReferences": "This condition reads no question yet.",
-  "forms.bench.unpinned": "{questionId} isn't on this form, so it counts as unanswered.",
+  "forms.bench.unpinned": "{questionId} is not on this form, so it counts as unanswered.",
   "forms.bench.match": "Matches: these would be shown.",
-  "forms.bench.noMatch": "Doesn't match: these stay hidden.",
-  "forms.bench.unavailable": "Couldn't check this rule.",
+  "forms.bench.noMatch": "Does not match: these stay hidden.",
+  "forms.bench.unavailable": "Could not check this rule.",
   "forms.bench.reason.unparseableDraft": "Fix the draft's issues to try rules.",
   "forms.bench.reason.ruleNotFound": "That rule is no longer in the draft.",
   "forms.bench.reason.noTarget": "This rule shows nothing, so there is no outcome to preview.",
-  "forms.bench.reason.unresolvedAnswers": "One of the test answers can't be used.",
-  "forms.bench.failed": "Couldn't run the test. {message}",
+  "forms.bench.reason.unresolvedAnswers": "One of the test answers cannot be used.",
+  "forms.bench.failed": "Could not run the test. {message}",
 
   "forms.bench.digest.noRules": "No rules to try",
   "forms.bench.digest": "{rule}, reads {questions}",
@@ -1364,7 +1365,7 @@ export const messages = {
   "forms.settings.minSubmitHint":
     "A response submitted faster than this is flagged as possible spam. Keep it well under the time a person needs.",
 
-  "forms.settings.failed": "Couldn't save the settings. {message}",
+  "forms.settings.failed": "Could not save the settings. {message}",
 
   "forms.settings.digest": "{challenge}, {minSubmit}",
   "forms.settings.digest.challengeOn": "Bot check on",
@@ -1375,29 +1376,29 @@ export const messages = {
   "forms.action.cancel": "Cancel",
 
   "forms.issue.danglingQuestion":
-    "This uses a question that isn't on the form. Add it, or change this.",
+    "This uses a question that is not on the form. Add it, or change this.",
   "forms.issue.danglingOption":
-    "This uses an option that this version of the question doesn't have.",
+    "This uses an option that this version of the question does not have.",
   "forms.issue.danglingStep": "This uses a step that no longer exists.",
   "forms.issue.unpublishedPin":
-    "This question version isn't published yet. Publish it, or choose a published one.",
+    "This question version is not published yet. Publish it, or choose a published one.",
   "forms.issue.localeIncomplete": "This needs text in the form's language.",
 
   "forms.issue.backwardTarget":
     "A rule can only show things that come after the questions it checks.",
   "forms.issue.cycle": "These rules depend on each other in a loop.",
   "forms.issue.depthExceeded": "This rule has too many levels.",
-  "forms.issue.typeMismatch": "This condition doesn't work with this question type.",
+  "forms.issue.typeMismatch": "This condition does not work with this question type.",
   "forms.issue.duplicateQuestion": "This question is on the form twice. Remove one.",
   "forms.issue.duplicateStep": "Two steps have the same ID.",
   "forms.issue.deprecatedPin":
-    "This question version is retired, so it can't be added or moved here. Choose a version that isn't retired.",
+    "This question version is retired, so it cannot be added or moved here. Choose a version that is not retired.",
   /** Existing pins keep working; only new pins are subject to the workspace rule. */
   "forms.issue.foreignWorkspacePin":
     "This question belongs to another workspace. Use one from this workspace or the shared library.",
   "forms.issue.onStep": "On {step}",
-  "forms.issue.invalidDefinition": "Part of this draft can't be read.",
-  "forms.issue.unknown": "There's a problem with this draft ({code}).",
+  "forms.issue.invalidDefinition": "Part of this draft cannot be read.",
+  "forms.issue.unknown": "There is a problem with this draft ({code}).",
 
   "forms.issue.blankText": "This text is blank. Type something or remove it.",
 
@@ -1406,12 +1407,12 @@ export const messages = {
   /** A bounded group maximum is required because it is the only declared respondent instance ceiling. */
   "forms.issue.repeatMaxMissing": "Set the most entries for this group.",
   "forms.issue.repeatMinAboveMax": "Fewest entries is more than Most entries.",
-  "forms.issue.repeatNesting": "A repeating group can't go inside another.",
+  "forms.issue.repeatNesting": "A repeating group cannot go inside another.",
   "forms.issue.repeatCountBackward":
     "The question that sets the number must come before the group.",
   "forms.issue.repeatCountNotANumber": "Only a Number question can set the number of entries.",
   "forms.issue.repeatCountInsideGroup":
-    "The question that sets the number can't be inside a group.",
+    "The question that sets the number cannot be inside a group.",
   "forms.issue.instanceLabelPlaceholder": "The heading can only use {n}.",
   "forms.issue.repeatOperatorNesting":
     "Put these group conditions side by side, not one inside the other.",
@@ -1427,10 +1428,10 @@ export const messages = {
   /** The evaluation budget limits cross-group work, not either group maximum; copy must not prescribe shrinking unrelated groups. */
   "forms.issue.budgetExceeded":
     "This rule checks too many combinations to run. Show it outside {targetGroup}, or make it read less of {readGroup}.",
-  "forms.issue.tableColumnType": "This type can't be a column. Change the layout or the question.",
+  "forms.issue.tableColumnType": "This type cannot be a column. Change the layout or the question.",
   "forms.issue.consentLabelMissing":
     "This question must be agreed to and has no wording beside its checkbox. Write the question's Agreement.",
-  "forms.issue.consentColumn": "Agreement questions can't be columns. Change the layout.",
+  "forms.issue.consentColumn": "Agreement questions cannot be columns. Change the layout.",
 
   /** Warnings do not block publication; keep that distinction from refusal issues. */
   "forms.warning.heading": "Worth a look",
@@ -1441,18 +1442,18 @@ export const messages = {
   "forms.warning.patternClassSet":
     "This pattern may be checked differently while typing and on submit.",
   "forms.warning.dateBoundsNotComparable":
-    "These dates can't be compared until the day of answering. Check that the earliest comes before the latest.",
+    "These dates cannot be compared until the day of answering. Check that the earliest comes before the latest.",
   "forms.warning.consentConditionNeverMatches":
-    "Agreement questions are never answered No. Check that it's not answered instead.",
+    "Agreement questions are never answered No. Check that it is not answered instead.",
 
-  "forms.error.invalidId": "That isn't a valid form ID.",
-  "forms.error.invalidLocale": "That language isn't supported.",
+  "forms.error.invalidId": "That is not a valid form ID.",
+  "forms.error.invalidLocale": "That language is not supported.",
   "forms.error.idTaken": "That short name is taken. Choose another.",
-  "forms.error.notFound": "That form doesn't exist.",
+  "forms.error.notFound": "That form does not exist.",
   "forms.error.idMismatch": "This draft belongs to a different form. Reload the page.",
   "forms.error.invalidDefinition": "This draft has problems. See Validation.",
   "forms.error.ruleNotFound": "That rule is no longer in the draft.",
-  "forms.error.invalidSettings": "Those settings weren't accepted.",
+  "forms.error.invalidSettings": "Those settings were not accepted.",
   "forms.error.unauthorized": "Your session is no longer valid. Sign in again.",
   "forms.error.rateLimited": "Too many requests just now. Try again shortly.",
   "forms.error.internal": "Something went wrong. Try again.",
@@ -1464,7 +1465,7 @@ export const messages = {
   "forms.error.proposedQuestionSlugTaken":
     "Nothing was saved. Another question is already called “{question}”. Ask the assistant for another name.",
   "forms.error.unknownEnvironment":
-    "That environment doesn't exist. Pick one from the environment menu.",
+    "That environment does not exist. Pick one from the environment menu.",
   "forms.error.unknown": "Something went wrong ({code}). Try again.",
   "forms.error.proposedRefused":
     "A proposed question no longer fits the question library, so the preview shows the saved draft. Ask the assistant to propose it again.",
@@ -1472,15 +1473,15 @@ export const messages = {
     "The proposed questions no longer fit the question library or the draft, so nothing was saved. Ask the assistant to propose them again.",
 
   "forms.error.sourceNotServing":
-    "This version is no longer live in the environment it was coming from. Refresh and publish from where it's live now.",
+    "This version is no longer live in the environment it was coming from. Refresh and publish from where it is live now.",
   "forms.error.alreadyLive": "This version is already live there. Nothing changed.",
   "forms.error.approverIsAuthor":
     "You created this version, so someone else with Publish forms in production has to publish it.",
   "forms.error.approverUnknownAuthor":
-    "This version doesn't record who created it, so Second approval can't be checked. Publish the draft again and use the new version.",
-  "forms.error.unknownCreate": "Couldn't create the form. Try again.",
-  "forms.error.listFailed": "Couldn't load the form library. {message}",
-  "forms.error.libraryFailed": "Couldn't load the question library. {message}",
+    "This version does not record who created it, so Second approval cannot be checked. Publish the draft again and use the new version.",
+  "forms.error.unknownCreate": "Could not create the form. Try again.",
+  "forms.error.listFailed": "Could not load the form library. {message}",
+  "forms.error.libraryFailed": "Could not load the question library. {message}",
 
   /** Lifecycle controls affect new sessions, never already-pinned sessions. Secure-link URLs are revealed only once because the API does not store bearer tokens. */
   "forms.tab.builder": "Form details",
@@ -1517,7 +1518,7 @@ export const messages = {
   "forms.move.noChange": "Nobody gains or loses access.",
   "forms.move.actIn": "{act} in {environments}",
   "forms.move.heldByRole":
-    "You're not a Workspace administrator of {source}, so this move waits for one.",
+    "You are not a Workspace administrator of {source}, so this move waits for one.",
   "forms.move.heldBySetting":
     "Second approval is on in {source}, so every move waits for someone other than the person moving it.",
   "forms.move.approvers": "a Workspace administrator of {source} or a Site administrator",
@@ -1526,7 +1527,7 @@ export const messages = {
   "forms.move.moved": "This form moved to {destination}. Recorded in both workspaces' audit.",
   "forms.move.held":
     "Waiting for an approver. The request expires in 7 days, and an approver acts on it under Requests on the workspace's Audit screen.",
-  "forms.move.failed": "Couldn't move the form. {message}",
+  "forms.move.failed": "Could not move the form. {message}",
   "forms.move.error.sameWorkspace":
     "This form is already in that workspace, so there is nothing to move.",
   "forms.move.error.leftSource":
@@ -1556,8 +1557,8 @@ export const messages = {
     "Shows every change, by anyone. Rows marked Assistant are changes the assistant made.",
   "forms.publish.changes.assistant": "Other changes the assistant made",
   "forms.publish.changes.assistantNote":
-    "These aren't in the list above: they changed something it doesn't show, such as the appearance, or were made before changes were marked.",
-  "forms.publish.changes.unread": "Couldn't load the changes since the last publish.",
+    "These are not in the list above: they changed something it does not show, such as the appearance, or were made before changes were marked.",
+  "forms.publish.changes.unread": "Could not load the changes since the last publish.",
   "forms.publish.changes.step.draft.question": "Changed a question",
   "forms.publish.changes.step.draft.step": "Changed a step",
   "forms.publish.changes.step.draft.rule": "Changed a rule",
@@ -1576,7 +1577,7 @@ export const messages = {
   "forms.publish.freezes.rules.other": "{count} rules",
   "forms.publish.immutable":
     "A version never changes. Your next edit starts a new draft from this one.",
-  "forms.publish.blocked": "This draft can't be published yet.",
+  "forms.publish.blocked": "This draft cannot be published yet.",
   "forms.publish.blockedCount": "{count} issues block publishing. Each one links to its cause.",
 
   "forms.publish.blockedAnnounce.one": "Publish blocked: 1 issue to fix, listed below.",
@@ -1587,7 +1588,7 @@ export const messages = {
   "forms.lifecycle.reopen": "Reopen in {environment}",
   "forms.lifecycle.closeTitle": "Close {slug} to new responses in {environment}?",
   "forms.lifecycle.closeBody":
-    "No one new can start this form in {environment}. People already filling it in can finish, on the version they started. Other environments aren't affected.",
+    "No one new can start this form in {environment}. People already filling it in can finish, on the version they started. Other environments are not affected.",
   "forms.lifecycle.reopenTitle": "Reopen {slug} in {environment}?",
   "forms.lifecycle.reopenBody":
     "New responses can start in {environment} again, on the version live there.",
@@ -1595,11 +1596,11 @@ export const messages = {
   "forms.lifecycle.confirmReopen": "Reopen it in {environment}",
   "forms.lifecycle.cancel": "Cancel",
   "forms.lifecycle.pending": "Working…",
-  "forms.lifecycle.failed": "Couldn't change the availability. {message}",
+  "forms.lifecycle.failed": "Could not change the availability. {message}",
   "forms.lifecycle.closedNote":
-    "Closed to new responses in {environment}. People already filling it in can finish, and other environments aren't affected.",
+    "Closed to new responses in {environment}. People already filling it in can finish, and other environments are not affected.",
   "forms.lifecycle.notReleasedHere":
-    "Nothing is live in this environment, so there's nothing to close or reopen. Publish a version here first.",
+    "Nothing is live in this environment, so there is nothing to close or reopen. Publish a version here first.",
   "forms.lifecycle.alreadyClosedHere": "This form is already closed here. Nothing changed.",
   "forms.lifecycle.alreadyOpenHere": "This form is already open here. Nothing changed.",
 
@@ -1612,9 +1613,9 @@ export const messages = {
   "forms.releases.column.fromEnvironment": "Published from",
   "forms.releases.column.approvedBy": "Approved by",
   "forms.releases.column.actions": "Actions",
-  "forms.releases.unread": "Couldn't load",
+  "forms.releases.unread": "Could not load",
   "forms.releases.historyUnread":
-    "Couldn't load the publish history, so what's live where isn't shown. Reload to try again.",
+    "Could not load the publish history, so what is live where is not shown. Reload to try again.",
   "forms.releases.none": "None",
   "forms.releases.noSource": "Published directly",
   "forms.releases.noApproval": "No approval recorded",
@@ -1622,7 +1623,7 @@ export const messages = {
   "forms.releases.historyTable": "Every publish of this form",
   "forms.releases.emptyTitle": "Not live anywhere",
   "forms.releases.empty":
-    "This form isn't live anywhere yet. Publish it to an environment to put it in front of respondents.",
+    "This form is not live anywhere yet. Publish it to an environment to put it in front of respondents.",
   "forms.releases.notPublished":
     "Nothing is published yet. Publish the draft first, then that version can go to other environments.",
 
@@ -1640,9 +1641,9 @@ export const messages = {
   "forms.releases.twoPersonSelf":
     "You created version {version}, so someone else with Publish forms in {environment} has to publish it.",
   "forms.releases.twoPersonSecond":
-    "Second approval is on for {environment}. You didn't create this version, so you can publish it, and you'll be recorded as the approver.",
+    "Second approval is on for {environment}. You did not create this version, so you can publish it, and you will be recorded as the approver.",
   "forms.releases.twoPersonUnknown":
-    "Version {version} doesn't record who created it, so Second approval can't be checked. Publish the draft again and use the new version.",
+    "Version {version} does not record who created it, so Second approval cannot be checked. Publish the draft again and use the new version.",
   "forms.releases.version": "Version to publish",
   "forms.releases.fromEnvironment": "Published from (optional)",
   "forms.releases.fromNone": "Nowhere: publish it directly",
@@ -1675,20 +1676,20 @@ export const messages = {
   "forms.publish.source.draftHint": "Turns the draft into the next version and makes it live.",
   "forms.publish.source.version": "An existing version",
   "forms.publish.source.versionLabel": "Version to publish",
-  "forms.publish.source.noDraft": "There's no saved draft to publish.",
+  "forms.publish.source.noDraft": "There is no saved draft to publish.",
   "forms.publish.source.noVersions": "No version of this form has been published yet.",
   "forms.publish.source.publishedBy": "Created by {publisher}.",
   "forms.publish.destinations.hint":
     "Only the environments you may publish this form to are listed.",
   "forms.publish.destinations.none":
-    "You don't have Publish forms for this form in any environment.",
+    "You do not have Publish forms for this form in any environment.",
   "forms.publish.destinations.serving": "Live: v{version}",
   "forms.publish.destinations.unreleased": "Nothing live here",
   "forms.publish.destinations.closedNote":
     "This form is closed here, and publishing leaves it closed.",
   "forms.publish.destinations.protected": "Production",
   "forms.publish.destinations.prodFloor":
-    "Production only takes a version that has already been live in another environment. This can't be turned off.",
+    "Production only takes a version that has already been live in another environment. This cannot be turned off.",
   "forms.publish.destinations.prodOnly":
     "This site only has Production, so a draft is published straight to it.",
   "forms.publish.destinations.rollbackNote": "This moves {environment} back from v{current}.",
@@ -1697,27 +1698,27 @@ export const messages = {
   "forms.publish.review.source":
     "Published from {environment}, where version {version} is live now.",
   "forms.publish.review.otherEnvironment":
-    "You're working in {current}, and this publishes to {environments}.",
+    "You are working in {current}, and this publishes to {environments}.",
   "forms.publish.destinations.pickOne": "Choose at least one destination.",
   "forms.publish.workflow.default": "This site uses the standard publishing rules.",
   "forms.publish.workflow.configured": "This site uses its own publishing rules.",
   "forms.publish.blocked.priorRelease":
     "Not yet: this version has to be live in {environments} first.",
   "forms.publish.blocked.draftNotAllowedProd":
-    "A draft can't go straight to {environment}. Publish it to another environment first, then publish that version here.",
+    "A draft cannot go straight to {environment}. Publish it to another environment first, then publish that version here.",
   "forms.publish.blocked.draftNotAllowed":
-    "This site's publishing rules don't let a draft go straight to {environment}. Publish it to another environment first, then publish that version here.",
+    "This site's publishing rules do not let a draft go straight to {environment}. Publish it to another environment first, then publish that version here.",
   "forms.publish.blocked.draftNotAllowedOnly":
-    "This site's publishing rules don't let a draft go straight to {environment}, and there's no other environment to publish it to first. Ask a Site administrator to change the rules.",
+    "This site's publishing rules do not let a draft go straight to {environment}, and there is no other environment to publish it to first. Ask a Site administrator to change the rules.",
   "forms.publish.blocked.alreadyReleased": "Already live here.",
   "forms.publish.blocked.approverIsAuthor":
     "You created this version, so someone else with Publish forms in {environment} has to publish it.",
   /** Only where a draft publish to production is refused under Second approval; on a production-only site it is held instead. */
   "forms.publish.blocked.draftSecondApproval":
-    "Second approval is on for production, so a draft can't be published there. Publish an existing version instead.",
+    "Second approval is on for production, so a draft cannot be published there. Publish an existing version instead.",
   "forms.publish.blocked.approverUnknownAuthor":
-    "This version doesn't record who created it, so Second approval can't be checked.",
-  "forms.publish.blocked.other": "Can't publish here: {code}.",
+    "This version does not record who created it, so Second approval cannot be checked.",
+  "forms.publish.blocked.other": "Cannot publish here: {code}.",
   "forms.publish.review.sourceDraft": "The shared draft becomes a new version.",
   "forms.publish.review.sourceVersion": "Version {version} goes live. No new version is created.",
   "forms.publish.review.transition": "{environment}: v{current} becomes v{version}",
@@ -1726,7 +1727,7 @@ export const messages = {
   "forms.publish.review.transitionDraftFirst":
     "{environment}: nothing live becomes the new version",
   "forms.publish.review.secondPerson":
-    "Second approval is on for {environment}. You'll be recorded as the approver.",
+    "Second approval is on for {environment}. You will be recorded as the approver.",
   "forms.publish.wizardConfirm": "Publish to {environments}",
   "forms.publish.wizardPending": "Publishing…",
   "forms.publish.next": "Continue",
@@ -1734,12 +1735,13 @@ export const messages = {
   "forms.publish.wizardCancel": "Cancel",
   "forms.publish.refresh": "Refresh",
   "forms.publish.reviewing": "Loading the review…",
-  "forms.publish.reviewFailed": "Couldn't load the review, so nothing can be confirmed. Try again.",
+  "forms.publish.reviewFailed":
+    "Could not load the review, so nothing can be confirmed. Try again.",
   "forms.publish.stale":
     "Nothing was published: this form changed while you were reviewing. Refresh and confirm again.",
   "forms.publish.uncertain":
     "No reply came back, so it may have published. Check the result before trying again. Trying again never creates a second version.",
-  "forms.publish.held": "Nothing is published until it's approved.",
+  "forms.publish.held": "Nothing is published until it is approved.",
   "forms.publish.held.waiting": "Waiting for an approver",
   "forms.publish.held.expiresIn.one": "Expires in 1 day.",
   "forms.publish.held.expiresIn.other": "Expires in {count} days.",
@@ -1783,7 +1785,7 @@ export const messages = {
   "forms.publish.requests.approvedUnread": "Approved and live in {environment}.",
   "forms.publish.requests.rejected": "Rejected. Nothing was published.",
   "forms.publish.lookup": "Check the result",
-  "forms.publish.lookupNothing": "It didn't publish. You can confirm again.",
+  "forms.publish.lookupNothing": "It did not publish. You can confirm again.",
   "forms.publish.result.heading": "Done",
   "forms.publish.result.version": "Version {version} is published.",
   "forms.publish.result.released": "Version {version} is live.",
@@ -1793,23 +1795,23 @@ export const messages = {
   "forms.publish.result.rolledBackIn": "Live in {environment} again",
   "forms.publish.result.noRelease": "Not live anywhere.",
   "forms.publish.result.unserved":
-    "Links for {environment} won't open yet, because the portal doesn't serve {environment}. Ask whoever runs your site to add it.",
+    "Links for {environment} will not open yet, because the portal does not serve {environment}. Ask whoever runs your site to add it.",
   "forms.publish.result.operations": "Open {environment} operations",
   "forms.publish.result.versions": "Back to versions",
   "forms.publish.result.backToBuilder": "Back to the assistant",
   "forms.publish.result.backToForm": "Back to the form",
   "forms.publish.wizardFailed": "Nothing was published. {message}",
   "forms.publish.wizardBlockedCount.one":
-    "1 issue to fix before publishing. It's listed on Form details.",
+    "1 issue to fix before publishing. It is listed on Form details.",
   "forms.publish.wizardBlockedCount.other":
-    "{count} issues to fix before publishing. They're listed on Form details.",
+    "{count} issues to fix before publishing. They are listed on Form details.",
   "forms.publish.wizardBlockedLink": "Fix issues",
   "forms.publish.blockers.heading.one": "1 issue blocks publishing the draft",
   "forms.publish.blockers.heading.other": "{count} issues block publishing the draft",
   "forms.publish.blockers.questions.one":
-    "1 question on the draft isn't published yet. A form can only use published questions.",
+    "1 question on the draft is not published yet. A form can only use published questions.",
   "forms.publish.blockers.questions.other":
-    "{count} questions on the draft aren't published yet. A form can only use published questions.",
+    "{count} questions on the draft are not published yet. A form can only use published questions.",
   "forms.publish.blockers.question": "{label}, v{version}",
   "forms.publish.blockers.publishQuestions.one": "Publish this question",
   "forms.publish.blockers.publishQuestions.other": "Publish these {count} questions",
@@ -1817,7 +1819,7 @@ export const messages = {
   "forms.publish.blockers.confirmTitle.one": "Publish 1 question?",
   "forms.publish.blockers.confirmTitle.other": "Publish {count} questions?",
   "forms.publish.blockers.confirmBody":
-    "Once a question is published, it can't be edited. To change it later, you create a new version.",
+    "Once a question is published, it cannot be edited. To change it later, you create a new version.",
   "forms.publish.blockers.failed": "{published} published before one was refused. {message}",
   "forms.publish.blockers.builderLink": "Fix issues",
   "forms.publish.blockers.next":
@@ -1832,7 +1834,7 @@ export const messages = {
   "forms.workflow.replacesVersion":
     "Version {version} will replace version {current} in {environment}.",
   "forms.workflow.reviewLoading": "Loading version {version}…",
-  "forms.workflow.reviewFailed": "Couldn't load the version. Close this and try again.",
+  "forms.workflow.reviewFailed": "Could not load the version. Close this and try again.",
   "forms.workflow.alreadyReleased": "Version {version} is already live in {environment}.",
   "forms.workflow.noPublishPermission":
     "Publishing a draft needs Edit forms and Publish forms in this workspace.",
@@ -1844,7 +1846,7 @@ export const messages = {
   "forms.workflow.testRequired":
     "Publish this version to another environment first, then switch to production and publish it there.",
   "forms.workflow.noEditPermission":
-    "You don't have permission to edit form drafts in this workspace.",
+    "You do not have permission to edit form drafts in this workspace.",
   "forms.workflow.noReleasedVersion":
     "Nothing is live in this environment yet. Pick a version on Versions to review and publish it.",
   "forms.workflow.reviewCurrent": "Live now: v{version}",
@@ -1864,13 +1866,13 @@ export const messages = {
   "forms.preview.instances": "Entries in {group}",
   "forms.preview.reset": "Reset answers",
   "forms.preview.loading": "Loading preview…",
-  "forms.preview.unavailable": "This draft can't be previewed yet.",
+  "forms.preview.unavailable": "This draft cannot be previewed yet.",
   "forms.preview.unavailableHint": "Fix these to see the preview.",
 
   "forms.preview.unavailableAnnounce.one": "Preview unavailable: 1 issue to fix, listed below.",
   "forms.preview.unavailableAnnounce.other":
     "Preview unavailable: {count} issues to fix, listed below.",
-  "forms.preview.failed": "Couldn't load the preview. {message}",
+  "forms.preview.failed": "Could not load the preview. {message}",
   "forms.preview.emptyStep": "Nothing on this step is visible for the answers so far.",
   "forms.preview.noSteps": "This draft has no steps to preview yet.",
   "forms.preview.complete": "Every required question on every visible step is answered.",
@@ -1903,7 +1905,7 @@ export const messages = {
   "forms.history.backToHistory": "Back to version history",
   "forms.history.stepOf": "Step {index} of {total}: {title}",
   "forms.history.dateBoundsAsWritten": "Allowed dates, as written: {bounds}.",
-  "forms.history.failed": "Couldn't load that version. {message}",
+  "forms.history.failed": "Could not load that version. {message}",
   "forms.history.compare": "Compare",
   "forms.history.clearCompare": "Clear comparison",
   "forms.history.olderLabel": "Older version",
@@ -1923,10 +1925,10 @@ export const messages = {
 
   "forms.links.heading": "Secure links",
   "forms.links.needsPublish":
-    "Publish this form before creating links. A link opens the version that's live in its environment, and there isn't one yet.",
+    "Publish this form before creating links. A link opens the version that is live in its environment, and there is not one yet.",
   /** Also the screen and card copy for the API's FORM_NOT_RELEASED, so it has to stand alone. */
   "forms.links.notLiveHere":
-    "This form isn't live in this environment, so a link here would lead nowhere. Publish a version here first.",
+    "This form is not live in this environment, so a link here would lead nowhere. Publish a version here first.",
   "forms.links.mint": "Create links",
   /** Restate the environment in title and confirmation because links determine where respondent answers land. */
   "forms.links.mintTitle": "Create secure links for {environment}",
@@ -1944,13 +1946,13 @@ export const messages = {
   "forms.links.mintFailed": "No links were created. {message}",
   "forms.links.mintedTitle.one": "1 link created",
   "forms.links.mintedTitle.other": "{count} links created",
-  "forms.links.mintedOnce": "Copy these now. You won't be able to see them again.",
+  "forms.links.mintedOnce": "Copy these now. You will not be able to see them again.",
   "forms.links.mintedEnvironment": "These links are for {environment}.",
   /** Never announce bearer URLs aloud; announce success and the one-time opportunity to copy them. */
   "forms.links.mintedAnnounce.one":
-    "1 secure link created. It's listed below and can't be shown again.",
+    "1 secure link created. It is listed below and cannot be shown again.",
   "forms.links.mintedAnnounce.other":
-    "{count} secure links created. They're listed below and can't be shown again.",
+    "{count} secure links created. They are listed below and cannot be shown again.",
   "forms.links.copy": "Copy link",
   "forms.links.copyNumbered": "Copy link {number}",
   "forms.publicLink.heading": "Public form link",
@@ -1963,7 +1965,7 @@ export const messages = {
   "forms.publicLink.hintClosed":
     "This form is closed, so anyone opening this link is told so. The address stays the same and works again if you reopen the form.",
   "forms.links.copied": "Link copied to the clipboard.",
-  "forms.links.copyFailed": "Couldn't copy the link. Select the text and copy it yourself.",
+  "forms.links.copyFailed": "Could not copy the link. Select the text and copy it yourself.",
   "forms.links.exportCsv": "Download as CSV",
   "forms.links.dismissMinted": "Done",
   "forms.links.table": "Secure links",
@@ -1986,26 +1988,26 @@ export const messages = {
   "forms.links.revokeTitle": "Revoke link {linkId} in {environment}?",
   "forms.links.revokeRow": "Revoke link {linkId}",
   "forms.links.revokeBody":
-    "The link stops working straight away and can't be restored. Anyone who already started with it can finish.",
+    "The link stops working straight away and cannot be restored. Anyone who already started with it can finish.",
   "forms.links.confirmRevoke": "Revoke it in {environment}",
   "forms.links.revoked": "That link is revoked.",
-  "forms.links.revokeFailed": "Couldn't revoke the link. {message}",
+  "forms.links.revokeFailed": "Could not revoke the link. {message}",
   "forms.links.noPublicAddress":
-    "{environment} has no public form link. It's reached through secure links only, which keeps its versions off the open internet.",
+    "{environment} has no public form link. It is reached through secure links only, which keeps its versions off the open internet.",
   "forms.links.environmentScope":
     "Showing links for {environment}. A link for another environment is listed, and can be revoked, under that environment.",
-  "forms.links.listFailed": "Couldn't load the links. {message}",
+  "forms.links.listFailed": "Could not load the links. {message}",
 
-  "forms.error.invalidLinkId": "That isn't a valid link.",
+  "forms.error.invalidLinkId": "That is not a valid link.",
   "forms.error.linkNotFound": "That link no longer exists, or it is already revoked.",
   "forms.error.linkExpiryInvalid": "Pick an expiry in the future.",
   "forms.error.invalidLinkBatch": "Ask for between 1 and {max} links.",
   "forms.error.noDraft": "There is no draft to publish.",
-  "forms.error.publishRejected": "The draft can't be published yet. The reasons are listed below.",
-  "forms.error.previewRejected": "The draft can't be previewed yet. The reasons are listed below.",
+  "forms.error.publishRejected": "The draft cannot be published yet. The reasons are listed below.",
+  "forms.error.previewRejected": "The draft cannot be previewed yet. The reasons are listed below.",
 
-  "forms.error.previewUnavailable": "Couldn't update the preview. Reset answers to start again.",
-  "forms.error.versionNotFound": "That version doesn't exist.",
+  "forms.error.previewUnavailable": "Could not update the preview. Reset answers to start again.",
+  "forms.error.versionNotFound": "That version does not exist.",
 
   /** Accept updates only the working draft and never publishes. Diff meaning must not depend on plus signs or color alone. */
   "agent.title": "Assistant",
@@ -2022,7 +2024,7 @@ export const messages = {
   "forms.assist.stepRetried": "Tried again",
   /** A run of identical rows reads as one line of progress, because that is what it is. */
   "forms.assist.stepTimes": "{label}, {count} times",
-  "forms.assist.stepInterrupted": "Didn't finish",
+  "forms.assist.stepInterrupted": "Did not finish",
   "forms.assist.step.search_question_library": "Searching the question library",
   "forms.assist.step.propose_questions": "Drafting questions",
   "forms.assist.step.propose_draft": "Drafting the form",
@@ -2104,7 +2106,7 @@ export const messages = {
   "agent.announce.working": "The assistant is working.",
   "agent.announce.done": "The assistant finished.",
   "agent.announce.stopped": "The assistant stopped.",
-  "agent.announce.failed": "The assistant couldn't finish that turn.",
+  "agent.announce.failed": "The assistant could not finish that turn.",
   "agent.announce.cardExpired": "The waiting card expired because you left the screen it was for.",
   "agent.trimmed":
     "This conversation reached its length limit, so the oldest messages were dropped.",
@@ -2151,9 +2153,9 @@ export const messages = {
     "{question} is a new question. Accepting adds it to the question library, not published yet. Publish it there before you publish this form.",
   "forms.assist.beforePublish": "Before you publish:",
   "forms.assist.newQuestionsGroup.one":
-    "publish the question that isn't published yet, from the question library.",
+    "publish the question that is not published yet, from the question library.",
   "forms.assist.newQuestionsGroup.other":
-    "publish the {count} questions that aren't published yet, from the question library.",
+    "publish the {count} questions that are not published yet, from the question library.",
   "forms.assist.definition.type": "Type",
   "forms.assist.definition.label": "Label",
   "forms.assist.definition.help": "Help text",
@@ -2217,13 +2219,13 @@ export const messages = {
     "Publishes this version's wording, which then never changes, so forms can use it.",
   "agent.card.question.deprecate.title": "Retire version {version} of the question {question}",
   "agent.card.question.deprecate.consequence":
-    "Published forms keep it in the steps where they have it. No form can add it anywhere new, including a draft that added it but hasn't published yet.",
+    "Published forms keep it in the steps where they have it. No form can add it anywhere new, including a draft that added it but has not published yet.",
   "agent.card.question.newVersion.title": "Start a new version of the question {question}",
   "agent.card.question.newVersion.consequence":
     "Starts a new version copied from the latest one, not published yet.",
   "agent.card.form.create.title": "Create the {form} form",
   "agent.card.form.create.consequence":
-    "Creates the form with an empty draft. Its short name can't be changed afterwards.",
+    "Creates the form with an empty draft. Its short name cannot be changed afterwards.",
   "agent.card.form.publish.title": "Publish {form} to {environment}",
   "agent.card.form.publish.consequence":
     "Publishes the draft as a new version and makes it live in {environment} for anyone starting from now.",
@@ -2277,12 +2279,12 @@ export const messages = {
     "Anyone holding a link can open this form and answer it. The addresses are shown once, on this card.",
   "agent.card.response.erase.title": "Erase response {sessionId}",
   "agent.card.response.erase.consequence":
-    "The answers and the submission are deleted. There's no undo, no archive and no restore.",
+    "The answers and the submission are deleted. There is no undo, no archive and no restore.",
   "agent.card.response.erase.tombstone":
     "An erasure record stays: the response ID, the form, the version, when it was erased and why. It holds no answers. The audit records who erased it.",
   "agent.card.response.unflag.title": "Send the held-back response {sessionId} to webhooks",
   "agent.card.response.unflag.consequence":
-    "The held-back response is sent to this form's webhooks. The response itself doesn't change.",
+    "The held-back response is sent to this form's webhooks. The response itself does not change.",
   "agent.card.response.export.title": "Export this form's responses as {format}",
   "agent.card.response.export.consequence":
     "The file is built from the responses these filters match and downloads in your browser.",
@@ -2290,14 +2292,14 @@ export const messages = {
     "Confirm opens the export dialog with these filters. You press Export, and no part of the file is returned to the assistant.",
   "agent.card.theme.derive.title": "Read a website for a theme",
   "agent.card.theme.derive.consequence":
-    "{product} reads that one page once and takes its colours, heading font and logo. No theme is saved and the form doesn't change.",
+    "{product} reads that one page once and takes its colours, heading font and logo. No theme is saved and the form does not change.",
   "agent.card.theme.derive.stored":
     "Only those values and the logo are kept. Colours too faint to read are adjusted, and you are told which.",
   "agent.card.theme.derive.handOff":
     "Confirm reads the address above. The assistant gets the colours and the font, nothing else from the page.",
   "agent.card.theme.save.title": "Save this look as the workspace theme {name}",
   "agent.card.theme.save.consequence":
-    "The look in the appearance panel is kept under this name. The form itself doesn't change.",
+    "The look in the appearance panel is kept under this name. The form itself does not change.",
   "agent.card.theme.save.reuse":
     "Every form in this workspace can then pick it. Forms already using a copy of it keep what they have.",
   "agent.card.typedInput.url": "Website address",
@@ -2396,12 +2398,12 @@ export const messages = {
   "agent.card.chip.expired": "Expired",
 
   "agent.card.band.irreversible":
-    "This can't be undone. Nothing here is archived and nothing can be restored.",
+    "This cannot be undone. Nothing here is archived and nothing can be restored.",
   "agent.card.revealOnce": "Shown once, here only:",
   "agent.card.reveal.links.one": "1 address, shown once",
   "agent.card.reveal.links.other": "{count} addresses, shown once",
   "agent.card.reveal.links.note":
-    "Copy or download these now. Only a link's state is stored, never its address, so they can't be shown again.",
+    "Copy or download these now. Only a link's state is stored, never its address, so they cannot be shown again.",
   /** Number the control, never name the address: this label is read aloud and a bearer address must not be. */
   "agent.card.reveal.copy": "Copy link",
   "agent.card.reveal.copyNumbered": "Copy link {number}",
@@ -2409,11 +2411,11 @@ export const messages = {
   "agent.card.reveal.csv.other": "Download all as CSV",
   "agent.card.reveal.dismiss": "Hide",
   "agent.card.reveal.dismissHint.one":
-    "Hiding this clears it from the card, and it can't be shown again.",
+    "Hiding this clears it from the card, and it cannot be shown again.",
   "agent.card.reveal.dismissHint.other":
-    "Hiding these clears them from the card, and they can't be shown again.",
-  "agent.card.reveal.dismissAsk.one": "Hide this? It can't be shown again.",
-  "agent.card.reveal.dismissAsk.other": "Hide these? They can't be shown again.",
+    "Hiding these clears them from the card, and they cannot be shown again.",
+  "agent.card.reveal.dismissAsk.one": "Hide this? It cannot be shown again.",
+  "agent.card.reveal.dismissAsk.other": "Hide these? They cannot be shown again.",
   "agent.card.reveal.dismissKeep": "Keep showing",
   "agent.card.reveal.dismissFinal": "Hide for good",
   "agent.card.typed.label": "Type the last 8 characters of the response ID to confirm",
@@ -2447,8 +2449,8 @@ export const messages = {
   "agent.card.result.expired": "Expired. Ask again for a fresh proposal.",
   "agent.card.live.running": "Step {step} of {count} running",
 
-  "agent.card.note.unresolvedReference": "This step needed a value an earlier step didn't report.",
-  "agent.card.note.unreachable": "The request didn't reach {product}.",
+  "agent.card.note.unresolvedReference": "This step needed a value an earlier step did not report.",
+  "agent.card.note.unreachable": "The request did not reach {product}.",
   "agent.card.note.acceptUndecided":
     "The builder is waiting for a decision about the assistant's last change.",
   "agent.card.note.stale": "This proposal is more than ten minutes old. Ask the assistant again.",
@@ -2456,14 +2458,14 @@ export const messages = {
     "Nothing has changed yet. An approver has to approve this before it takes effect.",
   "agent.card.note.draftMoved":
     "This form's saved draft has changed since the plan was proposed. Ask the assistant again.",
-  "agent.card.note.notWired": "This screen's control isn't connected to the assistant yet.",
+  "agent.card.note.notWired": "This screen's control is not connected to the assistant yet.",
   "agent.card.note.noBuilder":
     "This draft can only be applied from the form's own screen, with the builder open.",
-  "agent.card.note.unknownRole": "That isn't a role a member of this workspace can have.",
+  "agent.card.note.unknownRole": "That is not a role a member of this workspace can have.",
   "agent.card.note.noDraftToPublish":
     "There is no draft to publish into that environment any more. Read the form again and ask for a fresh proposal.",
   "agent.card.note.noVersionToPublish":
-    "That version can't be published to that environment any more. Read the form again and ask for a new proposal.",
+    "That version cannot be published to that environment any more. Read the form again and ask for a new proposal.",
 
   /** The marker links to the existing card and must never become another Confirm action. */
   "agent.marker.text": "proposed · Review",
@@ -2475,7 +2477,7 @@ export const messages = {
   /** Never expose provider messages, error codes, URLs or keys; retry guidance comes from the upstream retryability classification. */
   "forms.assist.error.PROVIDER_ERROR": "The assistant is unavailable right now. Try again shortly.",
   "forms.assist.error.PROVIDER_REJECTED":
-    "The model provider refused this request, and trying again won't help. Check the provider account and the assistant settings for this site.",
+    "The model provider refused this request, and trying again will not help. Check the provider account and the assistant settings for this site.",
 
   "forms.assist.error.NO_PROPOSAL":
     "The assistant left you nothing to confirm and nothing to read. Try describing what you want changed.",
@@ -2485,12 +2487,12 @@ export const messages = {
   "forms.assist.error.STEP_LIMIT":
     "The assistant reached its step limit for this turn without finishing. Try a smaller change.",
   "forms.assist.error.TOOL_REJECTED":
-    "The assistant tried an action it isn't allowed to take, and it was refused. {tool}",
+    "The assistant tried an action it is not allowed to take, and it was refused. {tool}",
   "forms.assist.error.RATE_LIMITED": "Too many requests. Try again in a moment.",
   "forms.assist.error.RATE_LIMITED_RETRY": "Too many requests. Try again in {seconds}s.",
   "forms.assist.error.STALE_DRAFT":
     "This draft changed since the conversation started. Reload the builder and try again.",
-  "forms.assist.error.HTTP": "That request didn't reach the assistant. {message}",
+  "forms.assist.error.HTTP": "That request did not reach the assistant. {message}",
 
   "forms.assist.provenance": "draft includes changes from the assistant",
 
@@ -2506,7 +2508,7 @@ export const messages = {
   "ops.common.working": "Working…",
   "ops.common.copy": "Copy",
   "ops.common.copied": "Copied to the clipboard.",
-  "ops.common.copyFailed": "Couldn't copy that. Select the text and copy it yourself.",
+  "ops.common.copyFailed": "Could not copy that. Select the text and copy it yourself.",
 
   "ops.area.webhooks.title": "Delivery failures",
 
@@ -2532,9 +2534,9 @@ export const messages = {
   "ops.responses.filter.dayHint": "Whole days, in {zone}.",
   /** Name ignored malformed filters so an unfiltered total cannot masquerade as the requested date range. */
   "ops.responses.filter.ignored.one":
-    "1 filter in the address wasn't applied, because {fields} has a value it doesn't accept.",
+    "1 filter in the address was not applied, because {fields} has a value it does not accept.",
   "ops.responses.filter.ignored.other":
-    "{count} filters in the address weren't applied, because {fields} have values they don't accept.",
+    "{count} filters in the address were not applied, because {fields} have values they do not accept.",
   "ops.responses.table": "Submitted responses",
   "ops.responses.column.sessionId": "Response ID",
   "ops.responses.column.version": "Version",
@@ -2566,7 +2568,7 @@ export const messages = {
   "ops.responses.total.other": "{count} responses",
   /** The accessible name must include the painted abbreviation for speech input and the complete ID for unambiguous identification. */
   "ops.responses.open": "{shownId}, open response {sessionId}",
-  "ops.responses.listFailed": "Couldn't load the responses. {message}",
+  "ops.responses.listFailed": "Could not load the responses. {message}",
 
   "ops.export.open": "Export",
   "ops.export.title": "Export responses",
@@ -2594,12 +2596,12 @@ export const messages = {
   "ops.export.dayHint": "Whole days, in {zone}.",
   "ops.export.download": "Download",
   "ops.export.environmentChanged":
-    "Nothing was exported, because the export was asked for in a different environment from the one you're in now, {environment}. Export again from this page.",
+    "Nothing was exported, because the export was asked for in a different environment from the one you are in now, {environment}. Export again from this page.",
   "ops.export.environmentUnconfirmed":
-    "Nothing was exported, because this page couldn't confirm which environment to export from. Reload the page and export again.",
+    "Nothing was exported, because this page could not confirm which environment to export from. Reload the page and export again.",
   "ops.export.noVersions": "This form has no version to export from.",
   "ops.export.versionsUnknown":
-    "Couldn't load this form's versions, so a version can't be chosen. A JSON export still works: each record says which version it answered.",
+    "Could not load this form's versions, so a version cannot be chosen. A JSON export still works: each record says which version it answered.",
   /** Empty CSV contains a header; empty JSON is an empty array. State the selected format rather than promising one shape for both. */
   "ops.export.emptyNote.csv": "If nothing matches, the CSV has only its header row.",
   "ops.export.emptyNote.json": "If nothing matches, the JSON is an empty list.",
@@ -2622,7 +2624,7 @@ export const messages = {
   "ops.detail.access": "Access",
   "ops.detail.contentHash": "Answer fingerprint",
   "ops.detail.contentHashHint":
-    "Worked out from the submitted answers. Working it out again and getting the same value proves the answers haven't changed.",
+    "Worked out from the submitted answers. Working it out again and getting the same value proves the answers have not changed.",
   "ops.detail.noAnswer": "Not answered",
   "ops.detail.emptyAnswer": "Answered with an empty value",
 
@@ -2631,24 +2633,24 @@ export const messages = {
   "ops.detail.secureLinkGo": "Open the Links screen",
   "ops.detail.flagged": "Flagged: {reason}",
   "ops.detail.flaggedNote":
-    "The response is saved, but it isn't sent to this form's webhooks until somebody sends it on.",
+    "The response is saved, but it is not sent to this form's webhooks until somebody sends it on.",
   "ops.detail.unflag": "Send to webhooks",
   "ops.detail.unflagTitle": "Send this response to this form's webhooks?",
   "ops.detail.unflagBody":
-    "The response is queued to be sent to this form's webhooks. Once a receiving system has it, it can't be recalled.",
+    "The response is queued to be sent to this form's webhooks. Once a receiving system has it, it cannot be recalled.",
   "ops.detail.confirmUnflag": "Send it",
   "ops.detail.unflagged": "Queued to be sent to this form's webhooks.",
-  "ops.detail.unflagNoop": "This response isn't held back, so there was nothing to send on.",
-  "ops.detail.unflagFailed": "Couldn't send it on. {message}",
-  "ops.detail.loadFailed": "Couldn't load this response. {message}",
+  "ops.detail.unflagNoop": "This response is not held back, so there was nothing to send on.",
+  "ops.detail.unflagFailed": "Could not send it on. {message}",
+  "ops.detail.loadFailed": "Could not load this response. {message}",
   "ops.detail.labelsFailed":
-    "Couldn't load the question wording, so each answer is shown under its question ID.",
+    "Could not load the question wording, so each answer is shown under its question ID.",
 
   "ops.erase.button": "Erase respondent data…",
   "ops.erase.moreAction": "Erase responses",
   "ops.erase.title": "Erase this response from {environment}?",
   "ops.erase.irreversible":
-    "Every answer in this response and its submission are deleted. This can't be undone, and nothing on this screen can restore it.",
+    "Every answer in this response and its submission are deleted. This cannot be undone, and nothing on this screen can restore it.",
   "ops.erase.tombstoneStays":
     "An erasure record stays: the response ID, the form, the version, when it was erased and why. It holds no answers.",
   /** Delivered events belong to the consumer. Erasure cancels undelivered events and redacts retained outbox answers; copy must not imply they may still send. */
@@ -2661,7 +2663,8 @@ export const messages = {
   "ops.erase.confirmLabel": "Type the last 8 characters of the response ID to confirm",
   "ops.erase.token": "Response ID {sessionId}, ending {token}",
   "ops.erase.confirmHint": "Type {token} exactly: the highlighted end of the response ID.",
-  "ops.erase.mismatch": "That doesn't match the end of the response ID, so it can't be erased yet.",
+  "ops.erase.mismatch":
+    "That does not match the end of the response ID, so it cannot be erased yet.",
   "ops.erase.confirm": "Erase permanently from {environment}",
   "ops.erase.done": "Response {sessionId} has been erased.",
   "ops.erase.alreadyErased": "That response was already erased. Nothing changed.",
@@ -2675,14 +2678,14 @@ export const messages = {
   "ops.bulkErase.title.one": "Erase 1 response from {environment}?",
   "ops.bulkErase.title.other": "Erase {count} responses from {environment}?",
   "ops.bulkErase.irreversible":
-    "Every answer in each selected response and its submission are deleted. This can't be undone, and nothing on this screen can restore them.",
+    "Every answer in each selected response and its submission are deleted. This cannot be undone, and nothing on this screen can restore them.",
   "ops.bulkErase.tombstonesStay":
     "An erasure record stays for each one: the response ID, the form, the version, when it was erased and why. It holds no answers.",
   "ops.bulkErase.consumersUnaffected":
     "Anything already sent to a webhook stays with the receiving system, which is responsible for erasing its own copy. Anything not sent yet is cancelled and never sent.",
   "ops.bulkErase.confirmLabel": "Type the form's short name, {name}, to confirm",
   "ops.bulkErase.mismatch":
-    "That doesn't match the form's short name, so they can't be erased yet.",
+    "That does not match the form's short name, so they cannot be erased yet.",
   "ops.bulkErase.confirm.one": "Erase 1 response permanently from {environment}",
   "ops.bulkErase.confirm.other": "Erase {count} responses permanently from {environment}",
   "ops.bulkErase.done.one": "1 response was erased.",
@@ -2697,13 +2700,13 @@ export const messages = {
   "ops.erase.elsewhere.pending": "{environment}: not erased there yet",
 
   "ops.erase.known.intro":
-    "Erase one response in {environment} by its response ID. Responses aren't listed here, so the ID comes from the erasure request.",
+    "Erase one response in {environment} by its response ID. Responses are not listed here, so the ID comes from the erasure request.",
   "ops.erase.known.denied":
-    "Erasing responses in {environment} needs Erase responses there, which {group} gives. Erasing doesn't need View responses.",
+    "Erasing responses in {environment} needs Erase responses there, which {group} gives. Erasing does not need View responses.",
   "ops.erase.known.deniedNoGroup":
-    "Erasing responses in {environment} needs Erase responses there. Ask a Workspace administrator. Erasing doesn't need View responses.",
+    "Erasing responses in {environment} needs Erase responses there. Ask a Workspace administrator. Erasing does not need View responses.",
   "ops.unavailable.availability": "Needs Publish forms in {environment}.",
-  "ops.unavailable.responsesHeading": "Responses aren't available in {environment}",
+  "ops.unavailable.responsesHeading": "Responses are not available in {environment}",
   "ops.unavailable.responsesElsewhere":
     "You have View responses in {environments} only. {group} gives it in {environment}.",
   "ops.unavailable.responsesSuspended":
@@ -2714,9 +2717,9 @@ export const messages = {
   "ops.erase.known.sessionLabel": "Response ID",
   "ops.erase.known.find": "Find this response",
   "ops.erase.known.required": "Enter a response ID.",
-  "ops.erase.known.missing": "There's no response {sessionId} for this form in {environment}.",
+  "ops.erase.known.missing": "There is no response {sessionId} for this form in {environment}.",
   "ops.erase.known.found": "Found response {sessionId} in {environment}.",
-  "ops.erase.known.lookupFailed": "Couldn't look up that response. {message}",
+  "ops.erase.known.lookupFailed": "Could not look up that response. {message}",
 
   "ops.tombstone.title": "Erased",
   "ops.tombstone.body":
@@ -2741,7 +2744,7 @@ export const messages = {
     "Showing erasures made in {environment}. Erasures made in another environment are listed under that environment.",
   "ops.erasures.total.one": "1 erasure",
   "ops.erasures.total.other": "{count} erasures",
-  "ops.erasures.loadFailed": "Couldn't load the erasure log. {message}",
+  "ops.erasures.loadFailed": "Could not load the erasure log. {message}",
 
   "ops.webhooks.heading": "Webhooks",
   /** Flagged submissions withhold webhook events until an operator sends them on; never promise delivery for every submission. */
@@ -2764,53 +2767,53 @@ export const messages = {
   "ops.webhooks.column.actions": "Actions",
   "ops.webhooks.state.active": "Active",
   "ops.webhooks.state.inactive": "Inactive",
-  "ops.webhooks.secretStored": "Saved, can't be shown",
+  "ops.webhooks.secretStored": "Saved, cannot be shown",
   "ops.webhooks.emptyTitle": "No webhooks yet",
   "ops.webhooks.empty": "This form has no webhooks in {environment}.",
   "ops.webhooks.environmentScope":
     "Showing webhooks for {environment}. A webhook for another environment is listed, and managed, under that environment.",
-  "ops.webhooks.createFailed": "Couldn't add the webhook. {message}",
-  "ops.webhooks.listFailed": "Couldn't load the webhooks. {message}",
+  "ops.webhooks.createFailed": "Could not add the webhook. {message}",
+  "ops.webhooks.listFailed": "Could not load the webhooks. {message}",
   "ops.webhooks.secretTitle": "Copy this secret now",
   "ops.webhooks.secretOnce":
-    "This is the only time this secret is shown. It's stored encrypted and can't be shown again, so if you lose it, replace it with a new one.",
+    "This is the only time this secret is shown. It is stored encrypted and cannot be shown again, so if you lose it, replace it with a new one.",
   "ops.webhooks.secretLabel": "Signing secret for {webhookId}",
   /** Missing create/rotate secrets indicate a contract failure; show the recovery rather than an empty reveal. */
   "ops.webhooks.secretMissing":
     "No secret came back for this webhook. Replace the secret to get one.",
-  "ops.webhooks.secretDismiss": "I've copied it",
+  "ops.webhooks.secretDismiss": "I have copied it",
   "ops.webhooks.rotate": "Replace secret",
   "ops.webhooks.rotateTitle": "Replace the secret for {url} in {environment}?",
   "ops.webhooks.rotateRow": "Replace secret for {url}",
   "ops.webhooks.rotateBody":
     "The next message is signed with the new secret, so a receiving system still checking with the old one starts rejecting it. The new secret is shown once.",
   "ops.webhooks.confirmRotate": "Replace it in {environment}",
-  "ops.webhooks.rotateFailed": "Couldn't replace the secret. {message}",
+  "ops.webhooks.rotateFailed": "Could not replace the secret. {message}",
   "ops.webhooks.deactivate": "Deactivate",
   "ops.webhooks.deactivateTitle": "Stop sending to {url} in {environment}?",
   "ops.webhooks.deactivateRow": "Deactivate {url}",
   "ops.webhooks.deactivateBody":
     "New responses stop being sent to it. Its history stays, and messages already waiting to be sent keep their own retries.",
   "ops.webhooks.confirmDeactivate": "Deactivate it in {environment}",
-  "ops.webhooks.deactivateFailed": "Couldn't deactivate the webhook. {message}",
+  "ops.webhooks.deactivateFailed": "Could not deactivate the webhook. {message}",
   "ops.webhooks.reactivate": "Reactivate",
   "ops.webhooks.reactivateRow": "Reactivate {url}",
-  "ops.webhooks.reactivateFailed": "Couldn't reactivate the webhook. {message}",
+  "ops.webhooks.reactivateFailed": "Could not reactivate the webhook. {message}",
   "ops.webhooks.retarget": "Change address",
   "ops.webhooks.retargetTitle": "Change the address of {url} in {environment}",
   "ops.webhooks.retargetRow": "Change address of {url}",
   "ops.webhooks.retargetBody":
     "Messages already waiting for this webhook go to the new address on their next attempt, including ones sent again.",
   "ops.webhooks.confirmRetarget": "Save the address in {environment}",
-  "ops.webhooks.retargetFailed": "Couldn't change the address. {message}",
+  "ops.webhooks.retargetFailed": "Could not change the address. {message}",
 
   /** Distinguish applied production changes from changes waiting for a second account; retrying alone cannot clear approval refusals. */
   "ops.error.proposerCannotConfirm":
-    "You proposed this change, so you can't confirm it. Another approver with production access has to.",
+    "You proposed this change, so you cannot confirm it. Another approver with production access has to.",
   "ops.error.endpointChangePending":
     "This webhook already has a change waiting for approval. Confirm or withdraw that one first.",
   "ops.error.endpointProposalNotFound":
-    "That change is no longer waiting in this environment. Reload to see what's waiting.",
+    "That change is no longer waiting in this environment. Reload to see what is waiting.",
   "ops.error.endpointProposalNotPending":
     "That change has already been confirmed or withdrawn. Reload to see where it got to.",
   "ops.proposals.stored":
@@ -2844,16 +2847,16 @@ export const messages = {
   "ops.proposals.confirmBody.deactivate":
     "The webhook in {environment} stops being sent responses as soon as you confirm. It and its delivery history are kept.",
   "ops.proposals.confirmWarning":
-    "You can't confirm a change you proposed yourself. If this is yours, ask another approver.",
-  "ops.proposals.confirmFailed": "Couldn't confirm that change. {message}",
+    "You cannot confirm a change you proposed yourself. If this is yours, ask another approver.",
+  "ops.proposals.confirmFailed": "Could not confirm that change. {message}",
   "ops.proposals.withdraw": "Withdraw",
   "ops.proposals.withdrawTitle": "Withdraw this webhook change?",
   "ops.proposals.withdrawBody":
     "The change is discarded and the webhook in {environment} stays exactly as it is. Proposing it again starts over.",
   /** Withdrawing an unapplied confirmed proposal releases the endpoint for a fresh change; nothing live needs undoing. */
   "ops.proposals.withdrawBodyConfirmed":
-    "This change was confirmed but never took effect, so there's nothing live to undo. Withdrawing it frees the webhook in {environment} for a new change.",
-  "ops.proposals.withdrawFailed": "Couldn't withdraw that change. {message}",
+    "This change was confirmed but never took effect, so there is nothing live to undo. Withdrawing it frees the webhook in {environment} for a new change.",
+  "ops.proposals.withdrawFailed": "Could not withdraw that change. {message}",
 
   "ops.deliveries.heading": "Recent deliveries",
   "ops.deliveries.intro":
@@ -2890,7 +2893,7 @@ export const messages = {
   "ops.deliveries.attemptSummary": "This delivery",
   "ops.deliveries.requestHeaders": "Request headers",
   "ops.deliveries.signatureMasked":
-    "The signature is hidden before it's stored, so this record never held it.",
+    "The signature is hidden before it is stored, so this record never held it.",
   "ops.deliveries.responseCode": "Status code",
   /** The API exposes only a bounded stored prefix; do not promise a length this app cannot verify. */
   "ops.deliveries.responseBody": "Reply body (first part, as stored)",
@@ -2901,7 +2904,7 @@ export const messages = {
   "ops.deliveries.lastError": "Last error",
   "ops.deliveries.emptyTitle": "No deliveries yet",
   "ops.deliveries.empty": "Nothing has been sent for this form yet.",
-  "ops.deliveries.loadFailed": "Couldn't load the deliveries. {message}",
+  "ops.deliveries.loadFailed": "Could not load the deliveries. {message}",
 
   "ops.deadLetters.heading": "Failed deliveries",
   "ops.deadLetters.intro":
@@ -2931,36 +2934,36 @@ export const messages = {
   "ops.deadLetters.redeliverFailed": "Nothing was sent again. {message}",
   "ops.deadLetters.redeliverPartial":
     "{queued} will be sent again, {failed} were refused. The refused ones are still listed below.",
-  "ops.deadLetters.loadFailed": "Couldn't load the failed deliveries. {message}",
+  "ops.deadLetters.loadFailed": "Could not load the failed deliveries. {message}",
 
-  "ops.error.invalidQuery": "One of those filters has a value that isn't accepted.",
-  "ops.error.invalidSessionId": "That isn't a valid response ID.",
+  "ops.error.invalidQuery": "One of those filters has a value that is not accepted.",
+  "ops.error.invalidSessionId": "That is not a valid response ID.",
   "ops.error.responseNotFound": "There is no such response for this form. It may have been erased.",
-  "ops.error.sessionNotFound": "There's no such response.",
-  "ops.error.submissionNotFound": "That response hasn't been submitted.",
+  "ops.error.sessionNotFound": "There is no such response.",
+  "ops.error.submissionNotFound": "That response has not been submitted.",
   "ops.error.webhookNotFound": "That webhook no longer exists on this form.",
   /** Describe the deployment target policy without naming flags: private targets may be allowed by operator configuration. */
   "ops.error.webhookUrlRejected":
-    "That address can't be used. A webhook address must be a full address and, unless this site allows private addresses, must start with https:// and not point at a private or reserved address.",
+    "That address cannot be used. A webhook address must be a full address and, unless this site allows private addresses, must start with https:// and not point at a private or reserved address.",
   /** Select catalog copy only from closed SSRF reason codes. Never echo API error messages or expose deployment flag values; unknown reasons use general copy. */
   "ops.error.webhookUrlNotAbsolute":
-    "That address can't be used. A webhook address must be complete, like https://example.com/hook.",
+    "That address cannot be used. A webhook address must be complete, like https://example.com/hook.",
   "ops.error.webhookUrlScheme":
-    "That address can't be used. A webhook address must start with http:// or https://.",
+    "That address cannot be used. A webhook address must start with http:// or https://.",
   "ops.error.webhookUrlHttpsRequired":
-    "That address can't be used. This site only sends to addresses that start with https://.",
+    "That address cannot be used. This site only sends to addresses that start with https://.",
   "ops.error.webhookUrlPrivateHost":
-    "That address can't be used. It points at a private or reserved address, which this site doesn't send to.",
+    "That address cannot be used. It points at a private or reserved address, which this site does not send to.",
   "ops.error.deliveryNotFound": "That delivery no longer exists.",
   /** Never render thrown values: transport errors can carry URLs, headers or body fragments. */
   "ops.error.unexpected":
-    "That didn't get through, so nothing changed. Check your connection and try again.",
+    "That did not get through, so nothing changed. Check your connection and try again.",
   /** Missing retained payload can result from erasure races or ordinary retention expiry. Both must refuse redelivery; do not narrow the message to erasure. */
   "ops.error.deliveryNotRedeliverable":
-    "The response this delivery carries is no longer stored, so it won't be sent again.",
+    "The response this delivery carries is no longer stored, so it will not be sent again.",
   /** Validate closed erasure reasons before recording them on tombstones that outlive respondent data. */
   "ops.error.invalidErasureReason":
-    "That isn't one of the erasure reasons on the list, so nothing was erased.",
+    "That is not one of the erasure reasons on the list, so nothing was erased.",
 
   "forms.rail.steps": "Steps",
   "forms.rail.screens": "Form",
@@ -2972,9 +2975,9 @@ export const messages = {
   /** One workspace is the common installation, and the plural promises a choice it does not have. */
   "membership.area.titleOne": "Workspace",
   "membership.area.noWorkspaces":
-    "You don't manage any workspace. Your own access is on My access, in the account menu.",
-  "membership.area.loadFailed": "Couldn't load the workspaces. {message}",
-  "membership.workspace.notFound": "There's no such workspace, or you don't manage it.",
+    "You do not manage any workspace. Your own access is on My access, in the account menu.",
+  "membership.area.loadFailed": "Could not load the workspaces. {message}",
+  "membership.workspace.notFound": "There is no such workspace, or you do not manage it.",
   "membership.workspace.goToYours": "Go to your workspace",
   "membership.allWorkspaces.table": "Every workspace you can open, by name",
   "membership.allWorkspaces.column.name": "Workspace",
@@ -2985,7 +2988,7 @@ export const messages = {
   "membership.allWorkspaces.administratorNotActive": "{person} (not active)",
   "membership.allWorkspaces.archived": "Archived",
   "membership.allWorkspaces.shared": "Shared question library",
-  "membership.allWorkspaces.none": "There's no workspace you can open.",
+  "membership.allWorkspaces.none": "There is no workspace you can open.",
 
   /** Plain role names, each with one line on what it allows; the wire id never reaches the screen. */
   "membership.role.formsViewer.name": "View forms",
@@ -3009,15 +3012,15 @@ export const messages = {
 
   "membership.members.heading": "Members",
   "membership.members.intro":
-    "Who's in this workspace, and which access groups each person is in. Only this workspace's Workspace administrators and a Site administrator can see this list.",
-  "membership.members.loadFailed": "Couldn't load the member list. {message}",
+    "Who is in this workspace, and which access groups each person is in. Only this workspace's Workspace administrators and a Site administrator can see this list.",
+  "membership.members.loadFailed": "Could not load the member list. {message}",
 
   "membership.members.table": "Members of this workspace and the access groups each holds",
   "membership.audit.table": "The access audit for this workspace, newest first",
   "membership.members.columnGroups": "Access groups",
   "membership.members.noGroups": "None",
 
-  "membership.members.roleFailed": "Couldn't change this member. {message}",
+  "membership.members.roleFailed": "Could not change this member. {message}",
   "membership.members.none": "Nobody has access yet.",
   "membership.members.noneHint":
     "Add a person by exact email address. Accounts are created by a Site administrator.",
@@ -3053,15 +3056,15 @@ export const messages = {
   "membership.person.reconfirmFor": "Re-confirm {person} in {group}",
   "membership.person.reconfirmTitle": "Re-confirm {person} in {group}?",
   "membership.person.reconfirmOwn":
-    "A Workspace administrator re-confirms this. You can't re-confirm your own membership.",
+    "A Workspace administrator re-confirms this. You cannot re-confirm your own membership.",
   "membership.person.reconfirmed": "Re-confirmed {person} in {group}.",
-  "membership.person.reconfirmFailed": "Couldn't re-confirm the membership. {message}",
+  "membership.person.reconfirmFailed": "Could not re-confirm the membership. {message}",
   "membership.person.revokeFor": "Revoke {group} from {person}",
   "membership.person.revokeTitle": "Revoke {group} from {person}?",
   "membership.person.revokeAct": "Revoke {group}",
   "membership.person.removeFromWorkspace": "Remove from workspace",
   "membership.person.removeNote":
-    "Removes {person} from every group in {workspace}. The last Workspace administrator can't be removed.",
+    "Removes {person} from every group in {workspace}. The last Workspace administrator cannot be removed.",
   "membership.person.removeTitle": "Remove {person} from {workspace}?",
   "membership.person.removeAct": "Remove {person}",
   "membership.person.adminLoses": "Also ends their Workspace administrator role.",
@@ -3070,7 +3073,7 @@ export const messages = {
   "membership.grant.heading": "Grant",
   "membership.grant.railName": "Grant access",
   "membership.grant.intro":
-    "Add a person to an access group by their exact email address. Workspace administrators can't browse the list of accounts.",
+    "Add a person to an access group by their exact email address. Workspace administrators cannot browse the list of accounts.",
   "membership.grant.email": "Email address",
   "membership.grant.emailHint": "Exact address only.",
   "membership.grant.emailInvalid": "Enter an email address.",
@@ -3083,18 +3086,18 @@ export const messages = {
   "membership.grant.selfApproval":
     "This gives you access to responses. With Second approval on, an approver has to agree: another Workspace administrator or a Site administrator. The request lasts 7 days.",
   "membership.held.requested":
-    "Request sent. It's waiting for an approver: another Workspace administrator or a Site administrator. The request lasts 7 days.",
+    "Request sent. It is waiting for an approver: another Workspace administrator or a Site administrator. The request lasts 7 days.",
   "membership.held.refused":
     "This gives you access to responses while Second approval is on, so an approver has to make this change: another Workspace administrator or a Site administrator.",
   "membership.refusal.notAddable":
     "No active account can be added with that address. Check it, or ask a Site administrator.",
   "membership.refusal.lastAdministrator":
-    "This is the last Workspace administrator of this workspace. Appoint another one first. A Site administrator can't remove the last one either.",
+    "This is the last Workspace administrator of this workspace. Appoint another one first. A Site administrator cannot remove the last one either.",
   "membership.refusal.reconfirmOwn":
     "Nobody re-confirms their own membership. Another Workspace administrator or a Site administrator does.",
   "membership.refusal.reconfirmByPerformer":
     "You reset or reactivated this account, so another administrator has to re-confirm its memberships.",
-  "membership.refusal.notSuspended": "That membership isn't suspended any more.",
+  "membership.refusal.notSuspended": "That membership is not suspended any more.",
   "membership.refusal.nameTaken": "This workspace already has an access group with that name.",
   "membership.refusal.alreadyGranted": "That person is already in this group.",
   "membership.refusal.accountBusy":
@@ -3103,7 +3106,7 @@ export const messages = {
   "membership.groups.heading": "Access groups",
   "membership.groups.intro":
     "People get their access by being in a group, so a group with nobody in it gives nobody anything.",
-  "membership.groups.loadFailed": "Couldn't load the access groups. {message}",
+  "membership.groups.loadFailed": "Could not load the access groups. {message}",
   "membership.groups.scope": "{roles}, in {environments}",
   "membership.groups.everyEnvironment": "every environment",
   "membership.groups.columnRoles": "Roles",
@@ -3112,7 +3115,7 @@ export const messages = {
   "membership.groups.createName": "Name",
   "membership.groups.createEnvironments": "Environments",
   "membership.groups.environmentsHelp":
-    "Choose every environment this group applies in. There's no choice meaning all of them, so an environment added later isn't covered by any group until somebody adds it to one.",
+    "Choose every environment this group applies in. There is no choice meaning all of them, so an environment added later is not covered by any group until somebody adds it to one.",
   "membership.groups.environmentsEmpty": "Choose environments",
   /** The trigger draws chips, so its accessible name repeats their text (WCAG 2.5.3). */
   "membership.groups.environmentsChosen": "Environments: {environments}",
@@ -3122,12 +3125,12 @@ export const messages = {
   "membership.groups.createSubmit": "Create group",
   "membership.groups.created":
     "Created the access group {name}. It gives nobody anything until somebody is in it.",
-  "membership.groups.createFailed": "Couldn't create the access group. {message}",
+  "membership.groups.createFailed": "Could not create the access group. {message}",
   "membership.groups.removed":
     "The group was deleted, and everybody in it lost what it gave them. Each removal is in the access audit.",
-  "membership.groups.removeFailed": "Couldn't delete the group. {message}",
+  "membership.groups.removeFailed": "Could not delete the group. {message}",
   "membership.groups.holderAdded": "{email} is now in {name}.",
-  "membership.groups.holderFailed": "Couldn't add them to the group. {message}",
+  "membership.groups.holderFailed": "Could not add them to the group. {message}",
   "membership.groups.removeHolder": "Revoke",
   /** The accessible revoke name includes its visible word and the person's email; keep the email out of the painted button to preserve narrow layouts. */
   "membership.groups.removeHolderFor": "Revoke this access group from {email}",
@@ -3148,7 +3151,7 @@ export const messages = {
   "membership.groups.starter": "Starter",
   "membership.groups.save": "Save group",
   "membership.groups.saved": "Saved {name}.",
-  "membership.groups.updateFailed": "Couldn't change the access group. {message}",
+  "membership.groups.updateFailed": "Could not change the access group. {message}",
   "membership.groups.formForms": "Forms",
   "membership.groups.formResponses": "Responses",
   "membership.groups.needsName": "Enter a name.",
@@ -3159,12 +3162,12 @@ export const messages = {
   "membership.groups.previewGains": "People in this group will be able to: {changes}.",
   "membership.groups.previewGainsMore": "People in this group will also be able to: {changes}.",
   "membership.groups.previewLosses": "People in this group will no longer be able to: {changes}.",
-  "membership.groups.previewErase": "This can't be undone.",
+  "membership.groups.previewErase": "This cannot be undone.",
   "membership.groups.previewPeopleOne": "1 person gains it.",
   "membership.groups.previewPeople": "{count} people gain it.",
   "membership.groups.previewNobody": "Nobody is in this group, so it gives nobody anything yet.",
   "membership.groups.selfApproval":
-    "You're in this group, and this change gives you access to responses, or to responses in another environment. With Second approval on, another Workspace administrator or a Site administrator has to approve it. The request lasts 7 days.",
+    "You are in this group, and this change gives you access to responses, or to responses in another environment. With Second approval on, another Workspace administrator or a Site administrator has to approve it. The request lasts 7 days.",
   "membership.groups.selfApprovalNote":
     "The request covers the roles and environments as they are now. Approving it never gives anything added later.",
   "membership.groups.deleteTitle": "Delete {name}?",
@@ -3180,26 +3183,26 @@ export const messages = {
   "membership.settings.heading": "Settings",
   "membership.settings.twoPerson": "Second approval in production",
   "membership.settings.twoPersonHelp":
-    "One switch, three effects in production. Whoever published a version first can't be the one to publish it to production. A webhook change needs an approver to confirm it. And nobody can give themselves access to responses, or to responses in another environment: another Workspace administrator, or a Site administrator, has to make that change. It's off by default, because a site with one account can't meet it.",
+    "One switch, three effects in production. Whoever published a version first cannot be the one to publish it to production. A webhook change needs an approver to confirm it. And nobody can give themselves access to responses, or to responses in another environment: another Workspace administrator, or a Site administrator, has to make that change. It is off by default, because a site with one account cannot meet it.",
   "membership.settings.save": "Save settings",
   "membership.settings.saved": "Settings saved. The change is in the access audit.",
-  "membership.settings.saveFailed": "Couldn't save the settings. {message}",
+  "membership.settings.saveFailed": "Could not save the settings. {message}",
   "membership.settings.name": "Workspace name",
   "membership.settings.nameSave": "Save the name",
   "membership.settings.nameDiscard": "Discard",
   "membership.settings.nameEmpty": "Enter a name.",
-  "membership.settings.renamed": "Renamed to {name}. The short name doesn't change.",
-  "membership.settings.renameFailed": "Couldn't rename the workspace. {message}",
-  "membership.settings.identifier": "Short name: {slug}. It can't be changed.",
+  "membership.settings.renamed": "Renamed to {name}. The short name does not change.",
+  "membership.settings.renameFailed": "Could not rename the workspace. {message}",
+  "membership.settings.identifier": "Short name: {slug}. It cannot be changed.",
   "membership.settings.secondApproval": "Second approval",
   /** Turning the rule on is refused where nobody else could approve, so the screen says so before the attempt. */
-  "membership.settings.cannotTurnOn": "Second approval can't be turned on here.",
+  "membership.settings.cannotTurnOn": "Second approval cannot be turned on here.",
   "membership.settings.cause.administrator":
     "No other Workspace administrator or Site administrator could approve.",
   "membership.settings.cause.publisher":
     "No other person with Publish forms in production could approve.",
   "membership.settings.cause.note":
-    "An account that isn't set up yet, or is disabled, doesn't count.",
+    "An account that is not set up yet, or is disabled, does not count.",
   "membership.settings.warning": "Second approval is on and nobody else could approve.",
   "membership.settings.warning.addAdministrator": "Appoint a Workspace administrator",
   "membership.settings.warning.addPublisher": "Add somebody to an access group with Publish forms",
@@ -3223,7 +3226,7 @@ export const messages = {
   "audit.sentence.aGroup": "an access group",
   "audit.sentence.inEnvironments": " in {environments}",
   "audit.sentence.approvedBy": ", approved by {approver}",
-  "audit.sentence.other": "{actor} made a change this screen can't name yet",
+  "audit.sentence.other": "{actor} made a change this screen cannot name yet",
   "audit.sentence.read": "{actor} read responses to {form}",
   "audit.sentence.export": "{actor} exported responses to {form}",
   "audit.sentence.erasure": "{actor} erased responses to {form}",
@@ -3312,7 +3315,7 @@ export const messages = {
   "membership.audit.tab.requests": "Requests",
   "membership.audit.intro":
     "Every response read, export and erasure, every grant and revoke, and every change to the settings above. Each row records what was done, never its content: no answer, nothing that identifies a respondent and no question text.",
-  "membership.audit.loadFailed": "Couldn't load the access audit. {message}",
+  "membership.audit.loadFailed": "Could not load the access audit. {message}",
   "membership.audit.none": "Nothing has been recorded in this workspace yet.",
   "membership.audit.kind.read": "Read responses",
   "membership.audit.kind.export": "Exported responses",
@@ -3340,7 +3343,7 @@ export const messages = {
   "membership.requests.intro":
     "Changes waiting for an approver in this workspace: turning Second approval off, access somebody gave themselves, and a form moved out. A held publish to production is approved on its form, not here.",
   "membership.requests.none": "Nothing is waiting for an approver.",
-  "membership.requests.loadFailed": "Couldn't load the approval requests. {message}",
+  "membership.requests.loadFailed": "Could not load the approval requests. {message}",
   "membership.requests.pendingOne": "1 pending",
   "membership.requests.pending": "{count} pending",
   "membership.requests.waiting": "Needs an approver",
@@ -3351,7 +3354,7 @@ export const messages = {
   "membership.requests.asked.selfGrant":
     "{person} asked to give themselves access through {group}.",
   "membership.requests.asked.moveForm": "{person} asked to move a form out of this workspace.",
-  "membership.requests.asked.other": "{person} asked for a change this screen can't name yet.",
+  "membership.requests.asked.other": "{person} asked for a change this screen cannot name yet.",
   "membership.requests.group": "an access group",
   "membership.requests.approve": "Approve",
   "membership.requests.reject": "Reject",
@@ -3360,20 +3363,20 @@ export const messages = {
   "membership.requests.ownRequest": "You asked for this, so somebody else decides it.",
   "membership.requests.status.approved": "Approved by {person}.",
   "membership.requests.status.rejected": "Rejected by {person}.",
-  "membership.requests.status.expired": "Expired, so it can't be approved any more.",
+  "membership.requests.status.expired": "Expired, so it cannot be approved any more.",
   "membership.requests.status.lapsed":
     "Ended without a decision by {person}: what the request asked for had changed, so nothing was applied. The person who asked can ask again.",
   "membership.requests.approved": "The request was approved and applied.",
   "membership.requests.rejected": "The request was rejected, and nothing was applied.",
-  "membership.requests.approveFailed": "Couldn't approve the request. {message}",
-  "membership.requests.rejectFailed": "Couldn't reject the request. {message}",
+  "membership.requests.approveFailed": "Could not approve the request. {message}",
+  "membership.requests.rejectFailed": "Could not reject the request. {message}",
   "membership.requests.unknownPerson": "{actor} (account removed)",
 
   "membership.archive.heading": "Archive workspace",
   "membership.archive.intro":
-    "Archiving is the last step for a workspace. It keeps every question and audit row, accepts no further changes, and can't be undone: there's no unarchive.",
-  "membership.archive.cannotUndo": "Archiving {name} can't be undone.",
-  "membership.archive.blocked": "Can't archive yet",
+    "Archiving is the last step for a workspace. It keeps every question and audit row, accepts no further changes, and cannot be undone: there is no unarchive.",
+  "membership.archive.cannotUndo": "Archiving {name} cannot be undone.",
+  "membership.archive.blocked": "Cannot archive yet",
   "membership.archive.blocker.formsOne":
     "1 form is still in this workspace, closed and never-published ones included. Move it to another workspace first.",
   "membership.archive.blocker.forms":
@@ -3385,19 +3388,19 @@ export const messages = {
   "membership.archive.working": "Archiving",
   "membership.archive.typedHint": "The button stays off until the typed name matches.",
   "membership.archive.archived":
-    "{name} is archived. Nothing was deleted, and there's no unarchive.",
-  "membership.archive.already": "This workspace is archived. There's no unarchive.",
-  "membership.archive.failed": "Couldn't archive the workspace. {message}",
+    "{name} is archived. Nothing was deleted, and there is no unarchive.",
+  "membership.archive.already": "This workspace is archived. There is no unarchive.",
+  "membership.archive.failed": "Could not archive the workspace. {message}",
 
   "membership.error.noApprover":
-    "Second approval can't be turned on here, because nobody else could approve: it needs another active Workspace administrator or Site administrator, and two active people with Publish forms in production.",
+    "Second approval cannot be turned on here, because nobody else could approve: it needs another active Workspace administrator or Site administrator, and two active people with Publish forms in production.",
   "membership.error.requestPending":
     "You already have a request like this waiting for an approver. It has to be decided first.",
-  "membership.error.requestNotFound": "There's no such approval request.",
+  "membership.error.requestNotFound": "There is no such approval request.",
   "membership.error.requestNotPending": "That request has already been decided.",
   "membership.error.requestExpired":
-    "That request is more than 7 days old, so it can't be approved any more.",
-  "membership.error.ownRequest": "You can't decide your own request.",
+    "That request is more than 7 days old, so it cannot be approved any more.",
+  "membership.error.ownRequest": "You cannot decide your own request.",
   "membership.error.notApprover":
     "Only another Workspace administrator of this workspace, or a Site administrator, decides this request.",
   "membership.error.requesterGone":
@@ -3409,13 +3412,13 @@ export const messages = {
   "membership.error.groupGone":
     "Nothing was applied: the access group this request names no longer exists.",
   "membership.error.workspaceNotEmpty":
-    "This workspace still owns forms, or it's the shared question library, so it can't be archived yet.",
+    "This workspace still owns forms, or it is the shared question library, so it cannot be archived yet.",
   "membership.error.workspaceArchived":
     "That workspace is archived, so it accepts no further changes.",
 
   "membership.agentAudit.intro":
     "Every step the assistant proposed and a person confirmed, newest first. Each step ran as the person who confirmed it, through the screen's own control, and each row records what was done, not its content.",
-  "membership.agentAudit.loadFailed": "Couldn't load the assistant's actions. {message}",
+  "membership.agentAudit.loadFailed": "Could not load the assistant's actions. {message}",
   "membership.agentAudit.none": "The assistant has confirmed nothing in this workspace yet.",
   "membership.agentAudit.table":
     "The steps the assistant proposed and a person confirmed in this workspace, newest first",
@@ -3440,7 +3443,7 @@ export const messages = {
   "membership.agentAudit.formGone": "A form no longer in this workspace",
   "membership.agentAudit.screen.build": "Assistant",
   "membership.agentAudit.screen.other": "Another screen",
-  "membership.agentAudit.act.other": "An action this screen can't name yet",
+  "membership.agentAudit.act.other": "An action this screen cannot name yet",
   "membership.agentAudit.arg.revision": "Draft revision",
   "membership.agentAudit.act.draft.question": "Edited a question in the draft",
   "membership.agentAudit.act.draft.step": "Edited a step in the draft",
@@ -3484,10 +3487,10 @@ export const messages = {
   "membership.mine.heading": "Your own access",
   "membership.mine.intro":
     "Which workspaces, roles, environments and forms you have access to. Everybody can see their own access; a workspace's member list is for its Workspace administrators to see.",
-  "membership.mine.loadFailed": "Couldn't load your access. {message}",
+  "membership.mine.loadFailed": "Could not load your access. {message}",
   "membership.mine.installationAdmin":
-    "You're a Site administrator: site settings, accounts, memberships and environments, in every workspace. The role doesn't let you read, export or erase responses anywhere.",
-  "membership.mine.none": "You don't have access to anything in any workspace.",
+    "You are a Site administrator: site settings, accounts, memberships and environments, in every workspace. The role does not let you read, export or erase responses anywhere.",
+  "membership.mine.none": "You do not have access to anything in any workspace.",
   "membership.mine.archived": "Archived",
   "membership.mine.administrator.yes": "Workspace administrator: Yes",
   "membership.mine.administrator.no": "Workspace administrator: No",
@@ -3502,11 +3505,11 @@ export const messages = {
   "site.library.title": "Shared question library",
   "site.library.choose": "Workspace that holds the shared questions",
   "site.library.none": "None",
-  "site.library.archivedNote": "Archived workspaces aren't offered.",
+  "site.library.archivedNote": "Archived workspaces are not offered.",
   "site.library.confirmMark":
     "Everyone with Edit forms in any workspace can see and use {workspace}'s questions.",
   "site.library.confirmUnmark":
-    "Other workspaces can't add these questions any more. A form keeps one only where the version it last published already has it; adding or moving one blocks the next publish.",
+    "Other workspaces cannot add these questions any more. A form keeps one only where the version it last published already has it; adding or moving one blocks the next publish.",
   "site.library.recorded": "Recorded in the site audit and in {workspace}'s audit.",
   "site.library.oneWorkspace": "You need two or more workspaces to share questions.",
   "site.library.save": "Save",
@@ -3514,7 +3517,7 @@ export const messages = {
   "site.library.unmarkAct": "Unmark {workspace}",
   "site.library.unmarkUnnamed": "Unmark the shared library",
   "site.library.saved": "Saved.",
-  "site.library.failed": "Couldn't change the shared question library. {message}",
+  "site.library.failed": "Could not change the shared question library. {message}",
 
   "questions.shared": "Shared",
 
@@ -3523,14 +3526,14 @@ export const messages = {
   "access.preview.gains": "Gains",
   "access.preview.loses": "Loses",
   "access.preview.keeps": "Keeps",
-  "access.preview.noChange": "What they can do doesn't change.",
+  "access.preview.noChange": "What they can do does not change.",
   "access.preview.needsApprover": "Needs an approver",
   "access.preview.approvers": "Who can approve: {approvers}",
   "access.preview.requestApproval": "Request approval",
   "access.confirm.cancel": "Cancel",
   "access.confirm.working": "Working",
   "access.confirm.typedLabel": "Type {name} to confirm",
-  "access.confirm.typedHint": "This can't be undone.",
+  "access.confirm.typedHint": "This cannot be undone.",
   "access.confirm.typedMismatch": "Type {name} exactly.",
   "access.lastAdmin.workspace": "{person} is the last Workspace administrator of {workspace}.",
   "access.lastAdmin.site": "{person} is the last active Site administrator.",
@@ -3540,7 +3543,7 @@ export const messages = {
   "access.lastAdmin.demoteFor": "Demote, {person}",
   "access.lastAdmin.appointWorkspace": "Appoint another Workspace administrator",
   "access.lastAdmin.appointSite": "Promote another Site administrator",
-  "access.noAccess.heading": "You don't have access to any workspace yet.",
+  "access.noAccess.heading": "You do not have access to any workspace yet.",
   "access.noAccess.administrator.one":
     "Your Site administrator is {administrators}. A Workspace administrator can add you to an access group.",
   "access.noAccess.administrator.other":
@@ -3573,7 +3576,7 @@ export const messages = {
   "site.accounts.account": "Account",
   "site.accounts.intro":
     "Every account on this site. Site administrators only. Select a name to open the account. Accounts are never deleted, only disabled, so the audit keeps their names.",
-  "site.accounts.loadFailed": "Couldn't load the accounts. {message}",
+  "site.accounts.loadFailed": "Could not load the accounts. {message}",
   "site.accounts.empty": "No accounts yet.",
   "site.accounts.emptyFiltered": "No accounts match these filters.",
   "site.accounts.table": "Accounts",
@@ -3584,7 +3587,7 @@ export const messages = {
   "site.accounts.column.siteAdministrator": "Site administrator",
   "site.accounts.noWorkspace": "None",
   "site.accounts.linkSent": "Link sent",
-  "site.accounts.linkUndeliverable": "The message couldn't be delivered.",
+  "site.accounts.linkUndeliverable": "The message could not be delivered.",
   "site.accounts.yes": "Yes",
   "site.accounts.no": "No",
   "site.accounts.status.unclaimed": "Not set up yet: link sent",
@@ -3592,7 +3595,7 @@ export const messages = {
   "site.accounts.filter.siteAdministrators": "Site administrators only",
   "site.accounts.back": "Back to Accounts",
   "site.accounts.holds.heading": "Holds",
-  "site.accounts.holds.loadFailed": "Couldn't load what this account holds. {message}",
+  "site.accounts.holds.loadFailed": "Could not load what this account holds. {message}",
   "site.accounts.holds.none": "Holds nothing in any workspace.",
   "site.accounts.holds.administrator": "Workspace administrator",
   "site.accounts.holds.lastAdministrator": "(the last one)",
@@ -3610,9 +3613,9 @@ export const messages = {
   "site.accounts.create.sent":
     "Sign-in link sent to {email}. It lasts 72 hours; you can resend it from the account page.",
   "site.accounts.create.undeliverable":
-    "{product} couldn't deliver the sign-in link to {email}. The account was created. Resend the link.",
+    "{product} could not deliver the sign-in link to {email}. The account was created. Resend the link.",
   "site.accounts.create.mailNotConfigured":
-    "Accounts can't be created until email is set up for this site. The first account, made at install, is the only exception.",
+    "Accounts cannot be created until email is set up for this site. The first account, made at install, is the only exception.",
   "site.accounts.create.open": "Open the account page for {name}",
   "site.accounts.resend.act": "Resend link",
   "site.accounts.resend.working": "Sending",
@@ -3629,7 +3632,7 @@ export const messages = {
   "site.accounts.reset.factorHint":
     "Emails a sign-in link that works once, for 72 hours. They set up a new authenticator app when they sign in. Their password stays.",
   "site.accounts.reset.effect":
-    "Signs this account out everywhere now. Its places in groups with View responses or Erase responses are suspended until a Workspace administrator of each workspace, or a Site administrator other than you, re-confirms them. If there's no other administrator, you can re-confirm, and the audit records it.",
+    "Signs this account out everywhere now. Its places in groups with View responses or Erase responses are suspended until a Workspace administrator of each workspace, or a Site administrator other than you, re-confirms them. If there is no other administrator, you can re-confirm, and the audit records it.",
   "site.accounts.reset.actPassword": "Reset password",
   "site.accounts.reset.actFactor": "Reset two-step verification",
   "site.accounts.reset.donePassword":
@@ -3639,44 +3642,44 @@ export const messages = {
   "site.accounts.reactivate.act": "Reactivate account",
   "site.accounts.reactivate.title": "Reactivate {name}?",
   "site.accounts.reactivate.body":
-    "A new sign-in link, valid for 72 hours, is emailed so they can set a password and set up two-step verification. The account isn't a Site administrator, even if it was one.",
+    "A new sign-in link, valid for 72 hours, is emailed so they can set a password and set up two-step verification. The account is not a Site administrator, even if it was one.",
   "site.accounts.reactivate.suspended":
     "Its places in groups with View responses or Erase responses stay suspended until a Workspace administrator of each workspace, or a Site administrator, re-confirms them.",
   "site.accounts.reactivate.done": "Account reactivated. A sign-in link was emailed.",
   "site.accounts.disable.act": "Disable account",
   "site.accounts.disable.title": "Disable {name}?",
   "site.accounts.disable.body":
-    "Ends every session now. Groups are kept. Disabling removes Site administrator, and reactivating doesn't restore it.",
+    "Ends every session now. Groups are kept. Disabling removes Site administrator, and reactivating does not restore it.",
   "site.accounts.disable.lastAdministrator":
     "This account is the last Workspace administrator of {workspaces}. Appoint another there.",
   "site.accounts.disable.done": "Account disabled. Every session has ended.",
   "site.accounts.act.held":
     "Request sent. Waiting for another Site administrator. The request lasts 7 days.",
   "site.accounts.act.undeliverable":
-    "Done, but {product} couldn't deliver the sign-in link. Resend the link from this page.",
+    "Done, but {product} could not deliver the sign-in link. Resend the link from this page.",
   "site.accounts.act.working": "Working",
   "site.accounts.blocked.lastDisable":
-    "{person} is the last active Site administrator, who can't be disabled.",
+    "{person} is the last active Site administrator, who cannot be disabled.",
   "site.accounts.blocked.lastReset":
-    "{person} is the last active Site administrator, whose sign-in can't be reset here.",
+    "{person} is the last active Site administrator, whose sign-in cannot be reset here.",
   "site.accounts.blocked.own":
     "This is your own account. Change your password and two-step verification from My account.",
   "site.accounts.error.mailNotConfigured":
-    "Email isn't set up for this site, so no sign-in link can be sent.",
+    "Email is not set up for this site, so no sign-in link can be sent.",
   "site.accounts.error.exists": "An account already uses that address.",
-  "site.accounts.error.notFound": "There's no such account.",
+  "site.accounts.error.notFound": "There is no such account.",
   "site.accounts.error.busy":
     "Another change to this account is in progress. Try again in a moment.",
-  "site.accounts.error.ownAccount": "You can't do this to your own account.",
+  "site.accounts.error.ownAccount": "You cannot do this to your own account.",
   "site.accounts.error.disabled": "That account is disabled. Reactivate it instead.",
-  "site.accounts.error.notDisabled": "That account isn't disabled.",
+  "site.accounts.error.notDisabled": "That account is not disabled.",
   "site.accounts.error.unclaimed":
-    "That account isn't set up yet, so there's nothing to reset. Resend the link instead.",
-  "site.accounts.error.claimed": "That account is already set up, so there's no link to resend.",
+    "That account is not set up yet, so there is nothing to reset. Resend the link instead.",
+  "site.accounts.error.claimed": "That account is already set up, so there is no link to resend.",
   "site.accounts.error.lastSiteAdministrator":
     "This is the last active Site administrator, and a site needs one.",
   "site.accounts.error.stepUpRequired": "Confirm your password and authenticator code first.",
-  "site.accounts.error.stepUpFailed": "That password and code didn't confirm it's you.",
+  "site.accounts.error.stepUpFailed": "That password and code did not confirm it is you.",
   "site.accounts.error.stepUpLocked": "Too many attempts. Sign in again to try once more.",
   "site.accounts.error.requestPending":
     "A request for this is already waiting for another Site administrator.",
@@ -3684,8 +3687,8 @@ export const messages = {
     "The Site administrators changed while this was in progress. Try again.",
   "site.accounts.error.invalid": "Check the address and name, then try again.",
   "site.accounts.error.forbidden": "Only a Site administrator can do this.",
-  "site.accounts.error.other": "That didn't work. Try again.",
-  "site.stepUp.intro": "Your password and a code from your authenticator app confirm it's you.",
+  "site.accounts.error.other": "That did not work. Try again.",
+  "site.stepUp.intro": "Your password and a code from your authenticator app confirm it is you.",
   "site.stepUp.needsApprover":
     "Needs another Site administrator's approval. The request lasts 7 days.",
   "site.stepUp.alone": "Your password and authenticator code are enough. The audit records it.",
@@ -3696,12 +3699,12 @@ export const messages = {
 
   "site.administrators.title": "Site administrators",
   "site.administrators.intro":
-    "Site administrators manage accounts, workspaces and site settings, and the role doesn't let them read responses. Promoting or demoting one asks for your password and authenticator code, and needs another Site administrator's approval where one could give it.",
-  "site.administrators.loadFailed": "Couldn't load the Site administrators. {message}",
+    "Site administrators manage accounts, workspaces and site settings, and the role does not let them read responses. Promoting or demoting one asks for your password and authenticator code, and needs another Site administrator's approval where one could give it.",
+  "site.administrators.loadFailed": "Could not load the Site administrators. {message}",
   "site.administrators.table": "Site administrators",
   "site.administrators.column.act": "Change",
   "site.administrators.blocked.last":
-    "{person} is the last active Site administrator, who can't be demoted.",
+    "{person} is the last active Site administrator, who cannot be demoted.",
   "site.administrators.blocked.unclaimed": "Account not set up yet",
   "site.administrators.blocked.disabled": "Account disabled",
   "site.administrators.promote.heading": "Promote an account",
@@ -3747,9 +3750,9 @@ export const messages = {
   "site.requests.blocked.own":
     "You made this request, so another Site administrator must approve it.",
   "site.requests.blocked.target":
-    "You're the person this request is about, so another Site administrator has to approve it.",
+    "You are the person this request is about, so another Site administrator has to approve it.",
   "site.requests.blocked.expired":
-    "This request expired on {date}, so it can't be approved any more.",
+    "This request expired on {date}, so it cannot be approved any more.",
   "site.requests.asked.promote": "{person} asked to make {target} a Site administrator.",
   "site.requests.asked.demote": "{person} asked to demote {target} from Site administrator.",
   "site.requests.asked.disable": "{person} asked to disable the account of {target}.",
@@ -3765,15 +3768,15 @@ export const messages = {
   "site.requests.status.expired": "Expired",
   "site.requests.status.lapsed": "Ended without a decision",
   "site.requests.error.expired":
-    "That request is more than 7 days old, so it can't be approved any more.",
+    "That request is more than 7 days old, so it cannot be approved any more.",
   "site.requests.error.decided": "That request has already been decided.",
-  "site.requests.error.notFound": "There's no such request.",
+  "site.requests.error.notFound": "There is no such request.",
 
   "site.audit.title": "Site audit",
   "site.audit.intro":
     "Every account act, every Site administrator act, every workspace created and every change to the shared question library. An act that affected one workspace is also recorded in that workspace's audit.",
-  "site.audit.note": "Site administrators only. Rows can't be changed or deleted.",
-  "site.audit.loadFailed": "Couldn't load the Site audit. {message}",
+  "site.audit.note": "Site administrators only. Rows cannot be changed or deleted.",
+  "site.audit.loadFailed": "Could not load the Site audit. {message}",
   "site.audit.none": "Nothing recorded yet.",
   "site.audit.noneMatching": "No rows in the Site audit match these filters.",
   "site.audit.table": "Site audit",
@@ -3808,22 +3811,22 @@ export const messages = {
   "site.workspaces.starter.environments": "Environments",
   "site.workspaces.starter.noEnvironment": "No environment set",
   "site.workspaces.starter.loadFailed":
-    "Couldn't load the starter groups. Open Access groups to see them.",
+    "Could not load the starter groups. Open Access groups to see them.",
   "site.workspaces.checklist.heading": "Next steps",
   "site.workspaces.checklist.members": "Add people in Members",
   "site.workspaces.checklist.groups": "Put people in the starter groups in Access groups",
   "site.workspaces.checklist.settings": "Decide on Second approval in Settings",
   "site.workspaces.error.noAccount": "No account has that address.",
-  "site.workspaces.error.notClaimed": "That account is disabled or hasn't been set up yet.",
+  "site.workspaces.error.notClaimed": "That account is disabled or has not been set up yet.",
   "site.workspaces.error.slugTaken":
     "A workspace already has a short name made from that name. Choose another name.",
   "site.workspaces.error.invalid":
     "Enter a name, and a valid email address for the first Workspace administrator.",
   "forms.error.appearanceLocked":
-    "This workspace's appearance is locked, so a form's appearance can't change. A Workspace administrator or a Site administrator can clear the lock in workspace Settings.",
+    "This workspace's appearance is locked, so a form's appearance cannot change. A Workspace administrator or a Site administrator can clear the lock in workspace Settings.",
   "forms.error.appearanceContrast":
-    "Some colour pairs don't reach their minimum contrast, so this appearance wasn't saved.",
-  "forms.error.invalidAppearance": "That appearance isn't one the API accepts.",
+    "Some colour pairs do not reach their minimum contrast, so this appearance was not saved.",
+  "forms.error.invalidAppearance": "That appearance is not one the API accepts.",
 
   "appearance.drawer.heading": "Theme",
   "appearance.rail.expand": "Expand theme",
@@ -3948,7 +3951,7 @@ export const messages = {
   "appearance.derive.candidates": "Other button colours from the site",
   "appearance.derive.faceCandidates": "Font",
   "appearance.derive.face.exact": "{site} is available, so the heading font is {face}.",
-  "appearance.derive.face.nearest": "{site} isn't available. The closest font is {face}.",
+  "appearance.derive.face.nearest": "{site} is not available. The closest font is {face}.",
   "appearance.derive.face.chosen": "The heading font is {face}.",
   "appearance.derive.hexOf": "{role} as hex",
   "appearance.derive.adjust": "Adjust",
@@ -3964,11 +3967,11 @@ export const messages = {
     "Paste with Ctrl+V, drop an image here, or choose one. PNG, JPEG or WebP, up to {size} MB.",
   "appearance.image.choose": "Choose an image",
   "appearance.image.reading": "Reading the image",
-  "appearance.image.unsupported": "That image isn't a PNG, a JPEG or a WebP.",
+  "appearance.image.unsupported": "That image is not a PNG, a JPEG or a WebP.",
   "appearance.image.tooLarge": "That image is too large. Try one under 8 MB.",
-  "appearance.image.unreadable": "Couldn't read that image. Try another one.",
+  "appearance.image.unreadable": "Could not read that image. Try another one.",
   "appearance.image.noColour": "That image holds no colour a theme could start from.",
-  "appearance.derive.failed": "That didn't work. {message}",
+  "appearance.derive.failed": "That did not work. {message}",
   "appearance.derive.discard": "Discard this look",
   "appearance.derive.notSaved": "Not saved",
   "appearance.derive.notSaved.hint":
@@ -3979,7 +3982,7 @@ export const messages = {
   "appearance.themeSave.saving": "Saving",
   "appearance.themeSave.saved": "{name} is a workspace theme now.",
   "appearance.themeSave.cancel": "Cancel",
-  "appearance.themeSave.failed": "That didn't work. {message}",
+  "appearance.themeSave.failed": "That did not work. {message}",
 
   "themes.heading": "Appearance",
   "themes.lock": "Lock appearance",
@@ -3992,7 +3995,7 @@ export const messages = {
   "themes.list": "Workspace themes",
   "themes.needs": "Needs Edit forms.",
   "themes.empty": "This workspace has no themes yet.",
-  "themes.unavailable": "Themes aren't available to you in this workspace.",
+  "themes.unavailable": "Themes are not available to you in this workspace.",
   "themes.create.note": "A theme is saved from a form's Appearance drawer in the assistant.",
   "themes.source": "From {host}",
   "themes.logo.none": "No logo",
@@ -4000,17 +4003,17 @@ export const messages = {
   "themes.logo.change": "Change logo",
   "themes.logo.input": "Logo image for {name}",
   "themes.logo.uploaded": "Logo saved to the theme.",
-  "themes.logo.error.malformed": "Couldn't read that file. Pick the image again.",
+  "themes.logo.error.malformed": "Could not read that file. Pick the image again.",
   "themes.logo.error.empty": "That file is empty. Pick an image.",
   "themes.logo.error.notRaster": "Use a PNG, JPEG or SVG for the logo.",
-  "themes.logo.error.svg": "Couldn't draw that SVG. Save the logo as a PNG instead.",
+  "themes.logo.error.svg": "Could not draw that SVG. Save the logo as a PNG instead.",
   "themes.logo.error.unsupported":
-    "That image type isn't accepted. Save the logo as a non-interlaced PNG or a JPEG.",
+    "That image type is not accepted. Save the logo as a non-interlaced PNG or a JPEG.",
   "themes.logo.error.tooLarge": "That image is over {limit}. Save a smaller one.",
   "themes.logo.error.tooManyPixels":
     "That image has too many pixels. Scale it down to {side} px on a side at most.",
   "themes.logo.error.takenDown":
-    "A Site administrator took this image down, so it can't be uploaded again.",
+    "A Site administrator took this image down, so it cannot be uploaded again.",
   "themes.logo.error.unknown": "That logo is no longer stored. Upload the image again.",
   "themes.rename": "Rename",
   "themes.rename.label": "Theme name",
@@ -4024,12 +4027,12 @@ export const messages = {
   "themes.deleted": "Theme deleted.",
   "themes.gone": "That theme is no longer in this workspace.",
   "themes.error.nameTaken": "This workspace already has a theme with that name. Pick another one.",
-  "themes.error.invalid": "Couldn't read that theme. Check the values and try again.",
+  "themes.error.invalid": "Could not read that theme. Check the values and try again.",
   "themes.derive.error.refused":
-    "Couldn't read a theme from that address. Check it's a public https page and try again.",
+    "Could not read a theme from that address. Check it is a public https page and try again.",
   "themes.derive.error.nothingFound":
     "That page was read, but it declares no colour a theme could start from.",
-  "themes.failed": "That didn't work. {message}",
+  "themes.failed": "That did not work. {message}",
 } as const;
 
 export type MessageKey = keyof typeof messages;

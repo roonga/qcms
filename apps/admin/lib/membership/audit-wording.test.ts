@@ -49,7 +49,7 @@ describe("audit wording", () => {
     expect(agentActLabel("access.groupCreate")).toBe("Created an access group");
     expect(agentActLabel("link.mint")).toBe("Created secure links");
     expect(agentActLabel("draft.question")).toBe("Edited a question in the draft");
-    expect(agentActLabel("something.new")).toBe("An action this screen can't name yet");
+    expect(agentActLabel("something.new")).toBe("An action this screen cannot name yet");
   });
 
   it("names the screen a step reached, and never shows a route pattern", () => {

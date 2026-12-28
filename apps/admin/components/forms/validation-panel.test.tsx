@@ -29,7 +29,7 @@ const TWO_WARNINGS: readonly FormIssue[] = [
 
 const ALL_CLEAR = "No issues. Ready to publish.";
 
-const UNCHECKED = "Couldn&#x27;t check the draft";
+const UNCHECKED = "Could not check the draft";
 
 const NOT_CHECKED = "Not checked yet";
 
@@ -152,7 +152,7 @@ describe("the validation panel states what it knows", () => {
     );
 
     expect(html).toContain('data-issue-code="DATE_BOUNDS_NOT_COMPARABLE"');
-    expect(html).toContain("can&#x27;t be compared until the day of answering");
+    expect(html).toContain("cannot be compared until the day of answering");
     expect(html).not.toContain("DATE_BOUNDS_NOT_COMPARABLE is not a problem this build");
   });
 });

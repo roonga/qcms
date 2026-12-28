@@ -86,7 +86,7 @@ describe("readOnlyNotice", () => {
 describe("responsesUnavailable", () => {
   it("names the environments where View responses is held", () => {
     expect(responsesUnavailable(access([authors]), "ws_clinical", "prod", "en")).toEqual({
-      heading: "Responses aren't available in Production",
+      heading: "Responses are not available in Production",
       body: "You have View responses in test only. Response viewers gives it in Production.",
       suspended: false,
     });
@@ -120,10 +120,10 @@ describe("responsesUnavailable", () => {
 describe("eraseUnavailable", () => {
   it("names Response erasers in prod only, where it carries Erase responses", () => {
     expect(eraseUnavailable("prod")).toBe(
-      "Erasing responses in Production needs Erase responses there, which Response erasers gives. Erasing doesn't need View responses.",
+      "Erasing responses in Production needs Erase responses there, which Response erasers gives. Erasing does not need View responses.",
     );
     expect(eraseUnavailable("test")).toBe(
-      "Erasing responses in test needs Erase responses there. Ask a Workspace administrator. Erasing doesn't need View responses.",
+      "Erasing responses in test needs Erase responses there. Ask a Workspace administrator. Erasing does not need View responses.",
     );
   });
 });

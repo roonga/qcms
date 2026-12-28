@@ -379,3 +379,29 @@ describe("the words the assistant uses", () => {
     });
   }
 });
+
+/* A possessive 's is not a contraction, so only the words that take "is" or "has" are listed. */
+const CONTRACTION = new RegExp(
+  [
+    /\wn['’]t\b/u.source,
+    /\w['’](?:re|ve|ll|m|d)\b/u.source,
+    /\b(?:it|that|there|here|what|who|where|how|when|why|he|she|let)['’]s\b/u.source,
+  ].join("|"),
+  "iu",
+);
+
+describe("the catalogue's full forms", () => {
+  it("has no contraction", () => {
+    const offenders = Object.entries(messages).filter(([, text]) => CONTRACTION.test(text));
+    expect(offenders.map(([key]) => key)).toEqual([]);
+  });
+
+  it("tells a contraction from a possessive", () => {
+    for (const text of ["can't", "can’t", "you're", "it's", "There’s", "we'll", "you've", "I'm"]) {
+      expect(text).toMatch(CONTRACTION);
+    }
+    for (const text of ["the form's links", "{name}'s access", "nobody’s access", "respondents'"]) {
+      expect(text).not.toMatch(CONTRACTION);
+    }
+  });
+});

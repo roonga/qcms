@@ -159,11 +159,11 @@ describe("errorSummaryEntries", () => {
   it("keeps a labelled entry label-anchored, with the resolved message as the body", () => {
     const entries = errorSummaryEntries(
       labelLessDoc,
-      { q_full_name: "That answer isn't valid." },
+      { q_full_name: "That answer is not valid." },
       labelLessVisible,
     );
     expect(entries).toEqual([
-      { questionId: "q_full_name", message: "Full name: That answer isn't valid." },
+      { questionId: "q_full_name", message: "Full name: That answer is not valid." },
     ]);
   });
 

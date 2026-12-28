@@ -69,7 +69,7 @@ for (const width of [375, 320]) {
 
     await open(page, `/operations/forms/${FORM_ID}/responses`, width, "qcms-responses-unavailable");
     await expect(page.getByTestId("qcms-responses-unavailable")).toContainText(
-      `Responses aren't available in ${PROD_SHOWN}`,
+      `Responses are not available in ${PROD_SHOWN}`,
     );
     await expect(page.getByTestId("qcms-responses-unavailable")).toContainText(
       `View responses in ${PROD_SHOWN} comes from Response viewers.`,
@@ -147,7 +147,7 @@ test.describe("a held draft publish to prod", () => {
       const row = page.getByTestId("qcms-held-publish");
       await expect(row).toHaveAttribute("data-viewer", "requester");
       await expect(row).toContainText("Waiting for an approver");
-      await expect(row).toContainText("Nothing is published until it's approved.");
+      await expect(row).toContainText("Nothing is published until it is approved.");
       await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Reject" })).toHaveCount(0);
     });

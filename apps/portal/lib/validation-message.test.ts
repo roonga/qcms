@@ -196,7 +196,7 @@ describe("authorMessageFor", () => {
 });
 
 describe("the hydrated and no-JS paths resolve one message", () => {
-  const CATALOG = "That answer isn't valid.";
+  const CATALOG = "That answer is not valid.";
 
   function hydrated(authored: string | undefined, rejection: AnswerRejection | undefined): string {
     return authored ?? defaultAnswerMessage(rejection, CATALOG);

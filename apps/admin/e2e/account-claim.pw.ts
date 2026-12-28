@@ -36,7 +36,7 @@ function alertText(page: Page): Locator {
 
 async function expectRefusedLink(page: Page): Promise<void> {
   await expect(
-    page.getByRole("heading", { level: 1, name: "This link can't be used" }),
+    page.getByRole("heading", { level: 1, name: "This link cannot be used" }),
   ).toBeVisible();
   await expect(alertText(page)).toHaveText(REFUSED);
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
@@ -88,7 +88,7 @@ test("the screen refuses two passwords that differ, without spending the link", 
     page.waitForURL(/mismatch=1/),
     page.getByRole("button", { name: "Continue" }).click(),
   ]);
-  await expect(alertText(page)).toContainText("didn't match");
+  await expect(alertText(page)).toContainText("did not match");
 
   await page.goto(link);
   await fillClaim(page, CHOSEN_PASSWORD, CHOSEN_PASSWORD);

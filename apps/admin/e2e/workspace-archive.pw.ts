@@ -78,7 +78,7 @@ test("archiving is refused inline while the workspace still owns a form", async 
   await openArchive(page, closing.workspaceId);
 
   const blockers = page.getByTestId("qcms-archive-blockers");
-  await expect(blockers).toContainText("Can't archive yet");
+  await expect(blockers).toContainText("Cannot archive yet");
   await expect(blockers).toContainText(
     "1 form is still in this workspace, closed and never-published ones included.",
   );
@@ -100,7 +100,7 @@ test("once the form has moved out, the typed name archives the workspace", async
 
   await openArchive(page, closing.workspaceId);
   await expect(page.getByTestId("qcms-archive-blockers")).toHaveCount(0);
-  await expect(archivePanel(page)).toContainText(`Archiving ${closing.name} can't be undone.`);
+  await expect(archivePanel(page)).toContainText(`Archiving ${closing.name} cannot be undone.`);
 
   // A name that does not match keeps the act off and says why.
   const typed = page.getByRole("textbox", { name: `Type ${closing.name}` });
@@ -114,7 +114,7 @@ test("once the form has moved out, the typed name archives the workspace", async
   await archive.click();
   await expect(
     archivePanel(page).getByText(
-      `${closing.name} is archived. Nothing was deleted, and there's no unarchive.`,
+      `${closing.name} is archived. Nothing was deleted, and there is no unarchive.`,
     ),
   ).toBeVisible();
 });
@@ -126,7 +126,7 @@ test("the archived workspace reads as archived and refuses a new form", async ({
   await page.goto(`/workspaces/${closing.workspaceId}/archive`);
   await waitForHydration(page);
   await expect(
-    archivePanel(page).getByText("This workspace is archived. There's no unarchive."),
+    archivePanel(page).getByText("This workspace is archived. There is no unarchive."),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: `Archive ${closing.name}` })).toHaveCount(0);
 

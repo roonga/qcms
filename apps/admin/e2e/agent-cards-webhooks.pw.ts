@@ -111,7 +111,7 @@ async function addEndpoint(page: Page, url: string): Promise<void> {
   await dialog.getByRole("textbox", { name: "Webhook address" }).fill(url);
   await dialog.getByRole("button", { name: "Save webhook" }).click();
   await expect(page.getByTestId("qcms-webhook-secret")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "I've copied it" }).click();
+  await page.getByRole("button", { name: "I have copied it" }).click();
   await expect(endpointRow(page, url)).toHaveCount(1);
 }
 

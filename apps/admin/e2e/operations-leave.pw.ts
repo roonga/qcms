@@ -55,7 +55,7 @@ test("a link out of Operations asks first, and Stay keeps the operator in Operat
   const dialog = leaveDialog(page);
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("This link opens Forms, outside Operations.");
-  await expect(dialog).toContainText("you selected in Operations doesn't apply there.");
+  await expect(dialog).toContainText("you selected in Operations does not apply there.");
   // Stay first and focused, so Enter and Escape both keep the operator where they are.
   await expect(dialog.getByRole("button", { name: "Stay in Operations" })).toBeFocused();
 

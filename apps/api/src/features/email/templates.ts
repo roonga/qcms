@@ -36,7 +36,7 @@ const EN: Readonly<Record<SignInLinkPurpose, SignInLinkCopy>> = {
 
 const EN_COMMON = {
   expiry: (hours: number) => `This link works once and expires in ${String(hours)} hours.`,
-  ignore: "If you didn't expect this message, you can ignore it.",
+  ignore: "If you did not expect this message, you can ignore it.",
 };
 
 /**

@@ -378,7 +378,7 @@ test("a settings write the API refuses is said, with no press to have reported i
   await minSubmit.blur();
 
   await expect(page.getByTestId("qcms-settings-state")).toContainText(
-    "Couldn't save the settings",
+    "Could not save the settings",
     {
       timeout: 30_000,
     },

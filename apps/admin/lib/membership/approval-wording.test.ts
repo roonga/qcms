@@ -63,7 +63,7 @@ describe("the held-request wording", () => {
       "priya@qcms.test asked to move a form out of this workspace.",
     );
     expect(askedSentence(request({ kind: "draft-publish" }), "priya@qcms.test")).toContain(
-      "can't name yet",
+      "cannot name yet",
     );
   });
 
@@ -77,7 +77,7 @@ describe("the held-request wording", () => {
       "Rejected by sam@qcms.test.",
     );
     expect(decidedSentence(request({ status: "expired" }), "")).toContain(
-      "can't be approved any more",
+      "cannot be approved any more",
     );
     expect(decidedSentence(request(), "")).toBeUndefined();
   });

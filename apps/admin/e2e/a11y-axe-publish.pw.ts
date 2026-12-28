@@ -367,7 +367,7 @@ async function sweepOperations(
   await expect(secretRegion.getByTestId("qcms-webhook-secret")).toBeVisible();
   await expectNoViolations(page, "the one-time secret reveal");
 
-  await page.getByRole("button", { name: "I've copied it" }).click();
+  await page.getByRole("button", { name: "I have copied it" }).click();
   await expect(page.getByTestId("qcms-webhooks-table")).toBeVisible();
   await expectNoViolations(page, "the endpoints table");
 

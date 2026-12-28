@@ -97,7 +97,7 @@ test("confirms a send-on and then an erasure, each changing the screen it was pr
   await openPanel(page);
   await propose(page, "propose-response-erase", "erase this respondent's data");
 
-  await expect(irreversibleBand(page)).toContainText("This can't be undone");
+  await expect(irreversibleBand(page)).toContainText("This cannot be undone");
   await expectAxeClean(page, "proposed erasure");
   await typeConfirmation(page, { argument: "sessionId", value: erasableAlone });
 

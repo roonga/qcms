@@ -472,7 +472,7 @@ test("creates, copies, exports and revokes a secure link (exit criterion 1)", as
   await expect(
     minted.getByRole("heading", { name: t("forms.links.mintedTitle.other", { count: 2 }) }),
   ).toBeVisible();
-  await expect(minted).toContainText("You won't be able to see them again.");
+  await expect(minted).toContainText("You will not be able to see them again.");
 
   // Poll focus after the create-links dialog closes: React Aria restores focus a frame after the panel mounts.
   // The one-time URLs must remain reachable after that restoration.
@@ -547,7 +547,7 @@ test("closes the form to new sessions and reopens it (deliverable: close/reopen)
 
   await expect(dialog).toContainText("can finish, on the version they started");
 
-  await expect(dialog).toContainText("Other environments aren't affected");
+  await expect(dialog).toContainText("Other environments are not affected");
   await dialog.getByRole("button", { name: "Close it in Production" }).click();
 
   await expect(page.getByTestId("qcms-form-closed")).toBeVisible({ timeout: 30_000 });

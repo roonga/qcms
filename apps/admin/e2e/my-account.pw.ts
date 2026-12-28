@@ -84,7 +84,7 @@ test("replaces the second factor, and the app used before stops working", async 
   await fillStable(factor.getByLabel("Your password"), "not-the-current-password");
   await factor.getByRole("button", { name: "Change authenticator app" }).click();
   await expect(page).toHaveURL(/\/settings\?factorError=1#two-factor$/);
-  await expect(authAlert(page)).toContainText("Those details didn't match");
+  await expect(authAlert(page)).toContainText("Those details did not match");
 
   const again = await openPanel(page, "two-factor");
   await fillStable(again.getByLabel("Your password"), TEST_PASSWORD);

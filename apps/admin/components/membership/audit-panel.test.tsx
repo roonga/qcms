@@ -103,7 +103,7 @@ describe("the workspace audit panel", () => {
 
   it("reports a refused read as a refusal, never as an empty audit", () => {
     renderPanel(undefined, {}, "403");
-    expect(screen.getByText(/Couldn.t load .*\. 403/u)).toBeTruthy();
+    expect(screen.getByText(/Could not load .*\. 403/u)).toBeTruthy();
     expect(screen.queryByText("Nothing has been recorded in this workspace yet.")).toBeNull();
   });
 

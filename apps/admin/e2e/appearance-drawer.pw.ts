@@ -285,6 +285,6 @@ test("the lock is the administrator's, and an administrator without Edit forms i
   await expect(lock).toBeEnabled();
   await expect(lock).toBeChecked();
   await expect(page.getByText("Needs Edit forms.")).toBeVisible();
-  await expect(page.getByText("Themes aren't available to you in this workspace.")).toBeVisible();
+  await expect(page.getByText("Themes are not available to you in this workspace.")).toBeVisible();
   await setLock(false);
 });

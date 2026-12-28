@@ -92,7 +92,7 @@ describe("the workspace settings screen", () => {
     const calls = renderPanel();
     const user = userEvent.setup();
     const field = screen.getByLabelText("Workspace name");
-    expect(screen.getByText("Short name: clinical. It can't be changed.")).toBeTruthy();
+    expect(screen.getByText("Short name: clinical. It cannot be changed.")).toBeTruthy();
     await user.clear(field);
     await user.type(field, "Clinical trials");
     await user.click(screen.getByRole("button", { name: "Save the name" }));
@@ -116,10 +116,10 @@ describe("the workspace settings screen", () => {
       }),
     });
     const refusal = screen.getByTestId("qcms-second-approval-refusal");
-    expect(refusal.textContent).toContain("Second approval can't be turned on here.");
+    expect(refusal.textContent).toContain("Second approval cannot be turned on here.");
     expect(refusal.textContent).toContain("No other Workspace administrator or Site administrator");
     expect(refusal.textContent).toContain(
-      "An account that isn't set up yet, or is disabled, doesn't count.",
+      "An account that is not set up yet, or is disabled, does not count.",
     );
     expect(isOff(screen.getByRole("checkbox", { name: SWITCH }))).toBe(true);
     expect(screen.queryByTestId("qcms-second-approval-warning")).toBeNull();

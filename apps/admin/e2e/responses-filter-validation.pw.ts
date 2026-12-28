@@ -57,7 +57,7 @@ test.describe("response filters: what was applied is what is claimed", () => {
 
     await page.goto(`/operations/forms/${formId}/responses?from=xyz`);
     await expect(page.getByTestId("qcms-responses-empty")).toContainText(UNFILTERED);
-    await expect(page.getByText("Couldn't load the responses.")).toHaveCount(0);
+    await expect(page.getByText("Could not load the responses.")).toHaveCount(0);
     await expect(page.getByTestId("qcms-responses-ignored-filters")).toContainText(
       "Submitted from",
     );

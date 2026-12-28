@@ -170,7 +170,7 @@ describe("runPlan", () => {
     });
     expect(runStep).toHaveBeenCalledTimes(1);
     expect(card.steps[0]?.state).toBe("failed");
-    expect(card.steps[0]?.message).toContain("didn't reach");
+    expect(card.steps[0]?.message).toContain("did not reach");
   });
 
   it("fails a step whose reference nothing resolved rather than sending it blank", async () => {

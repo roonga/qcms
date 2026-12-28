@@ -189,7 +189,7 @@ describe("Members", () => {
     await user.click(screen.getByRole("button", { name: "Open Me" }));
     const sheet = screen.getByTestId("qcms-person-sheet");
     expect(within(sheet).queryByRole("button", { name: /^Re-confirm/u })).toBeNull();
-    expect(within(sheet).getByText(/can.t re-confirm your own membership/u)).toBeTruthy();
+    expect(within(sheet).getByText(/cannot re-confirm your own membership/u)).toBeTruthy();
   });
 
   it("keeps the last Workspace administrator's removal off, with the reason", async () => {

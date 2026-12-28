@@ -145,7 +145,7 @@ test("a failed step-up keeps the promotion unsent, and a good one holds it for a
   await stepUp(dialog, `${TEST_PASSWORD}-wrong`, viewerSecret);
   await confirm.click();
   await expect(dialog.getByRole("alert")).toHaveText(
-    "That password and code didn't confirm it's you.",
+    "That password and code did not confirm it is you.",
   );
   await expect(dialog.getByLabel(/^Password/u)).toHaveValue("");
   expect(await pending()).toHaveLength(0);
@@ -334,7 +334,7 @@ test("New workspace names its refusals, then opens with the four starter groups"
   await first.fill(UNCLAIMED);
   await create.click();
   await expect(main(page).getByRole("alert")).toHaveText(
-    "That account is disabled or hasn't been set up yet.",
+    "That account is disabled or has not been set up yet.",
   );
   expect(
     await query(`select 1 from control."organization" where name = $1`, [WORKSPACE_NAME]),

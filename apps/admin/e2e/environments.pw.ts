@@ -272,7 +272,7 @@ test("a destructive confirmation names the environment it is about", async ({ pa
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId("qcms-lifecycle-environment")).toContainText("test");
-  await expect(dialog).toContainText("Other environments aren't affected");
+  await expect(dialog).toContainText("Other environments are not affected");
   await expect(dialog.getByRole("button", { name: "Close it in test" })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
@@ -300,7 +300,7 @@ test("a dialog never acts in an environment another tab switched to", async ({ p
 
   await dialog.getByRole("button", { name: "Close it in Production" }).click();
   await expect(dialog).toContainText(
-    "This tab was showing Production; you've since switched to test",
+    "This tab was showing Production; you have since switched to test",
   );
   await dialog.getByRole("button", { name: "Cancel" }).click();
 

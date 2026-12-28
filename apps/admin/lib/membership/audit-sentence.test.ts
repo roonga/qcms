@@ -268,7 +268,7 @@ describe("a workspace audit row as one sentence", () => {
 
   it("reads an unknown shape as the act alone, never its wire value", () => {
     const text = said({ kind: "something.new", detail: "id=xyz_123 flag=true" });
-    expect(text).toBe("sam@qcms.test made a change this screen can't name yet");
+    expect(text).toBe("sam@qcms.test made a change this screen cannot name yet");
     expect(text).not.toMatch(RAW);
   });
 
@@ -349,7 +349,7 @@ describe("a site audit row as one sentence", () => {
       "sam@qcms.test created the workspace Clinical",
     );
     expect(site({ kind: "workspace", subject: "org_new", detail: "workspace=renamed" })).toBe(
-      "sam@qcms.test made a change this screen can't name yet",
+      "sam@qcms.test made a change this screen cannot name yet",
     );
   });
 

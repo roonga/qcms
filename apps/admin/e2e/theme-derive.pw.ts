@@ -489,7 +489,7 @@ test("says why a refused address and a page with no colour gave no theme", async
   await derive(page, REFUSED_SITE);
   const refused = page.getByTestId("qcms-appearance-derive-error");
   await expect(refused).toBeVisible({ timeout: 60_000 });
-  await expect(refused).toContainText("Couldn't read a theme from that address");
+  await expect(refused).toContainText("Could not read a theme from that address");
   await expect(page.getByTestId("qcms-appearance-derive-candidates")).toHaveCount(0);
   await axeClean(page, "the import dialog after a refused address");
 
@@ -537,7 +537,7 @@ test("reads the address typed on a confirmed card, once, and keeps the look", as
   await say(page, "#qcms-fake:propose-theme-derive make this look like our own site");
   await expect(card(page)).toBeVisible({ timeout: 60_000 });
   await expect(card(page)).toContainText("Read a website for a theme");
-  await expect(card(page)).toContainText("No theme is saved and the form doesn't change.");
+  await expect(card(page)).toContainText("No theme is saved and the form does not change.");
 
   // No step carries an address, so the card starts empty and Confirm starts closed.
   const typed = card(page).getByTestId("qcms-acard-typed-input");

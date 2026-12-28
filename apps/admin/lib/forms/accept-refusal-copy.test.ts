@@ -52,7 +52,7 @@ describe("an accept refusal, as the builder renders it", () => {
 
   it("leaves every other code's sentence alone", async () => {
     const message = await messageFor("FORM_NOT_FOUND", { questionId: "q_x" });
-    expect(message).toBe("That form doesn't exist.");
+    expect(message).toBe("That form does not exist.");
   });
 
   it("still falls back to the generic sentence for a code it has never heard of", async () => {

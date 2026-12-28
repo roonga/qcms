@@ -2,11 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import { messages } from "./en";
 
-/* What a respondent reads: no system words, and the short forms the admin uses. */
+/* What a respondent reads: no system words, and no contractions. A possessive 's is not one. */
+const CONTRACTION = new RegExp(
+  [
+    /\wn['’]t\b/u.source,
+    /\w['’](?:re|ve|ll|m|d)\b/u.source,
+    /\b(?:it|that|there|here|what|who|where|how|when|why|he|she|let)['’]s\b/u.source,
+  ].join("|"),
+  "iu",
+);
+
 const BANNED: readonly (readonly [string, RegExp])[] = [
   ["session", /\bsessions?\b/iu],
   ["the server", /the server/iu],
-  ["could not, cannot or is not", /could not|cannot|is not|does not|was not/iu],
+  ["a contraction", CONTRACTION],
   ["republished", /republish/iu],
 ];
 

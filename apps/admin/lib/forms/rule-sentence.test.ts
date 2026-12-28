@@ -423,7 +423,7 @@ describe("leaf operators", () => {
       value: "Mel",
     } as unknown as DraftCondition);
 
-    expect(sentence).toBe("When a condition that can't be shown here, show the step Extra cover");
+    expect(sentence).toBe("When a condition that cannot be shown here, show the step Extra cover");
   });
 });
 

@@ -108,7 +108,7 @@ describe("the Requests row", () => {
         decide={vi.fn(() => Promise.resolve(DONE))}
       />,
     );
-    expect(screen.getByText(/Couldn.t load .*\. 403/u)).toBeTruthy();
+    expect(screen.getByText(/Could not load .*\. 403/u)).toBeTruthy();
     expect(screen.queryByText("Nothing is waiting for an approver.")).toBeNull();
   });
 });

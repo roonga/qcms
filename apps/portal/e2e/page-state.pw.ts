@@ -85,7 +85,7 @@ test("the entry page keeps the brand's title, and a closed form's screen names i
   await expect(page).toHaveTitle(BRAND);
 
   await page.goto(`/f/${slug}?state=closed`);
-  await expect(page).toHaveTitle(`This form isn't accepting responses - ${BRAND}`);
+  await expect(page).toHaveTitle(`This form is not accepting responses - ${BRAND}`);
   await page.goto(`/f/${slug}?state=constructor`);
   await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
 });
@@ -124,9 +124,9 @@ test("an address that is no page gets the branded 404, naming no environment", a
   browserGuard.expectRequestFailure({ status: 404, url: /\/test\/f\/sample-library$/ });
   const response = await page.goto("/test/f/sample-library");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "This page couldn't be found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page could not be found" })).toBeVisible();
   await expect(page.getByTestId("brand-mark")).toHaveText(BRAND);
-  await expect(page).toHaveTitle(`This page couldn't be found - ${BRAND}`);
+  await expect(page).toHaveTitle(`This page could not be found - ${BRAND}`);
   await waitForHydration(page);
   expect(await page.locator("body").innerText()).not.toMatch(/\btest\b/i);
 });

@@ -66,7 +66,7 @@ describe("My account on one page (issues 1321, 1088)", () => {
     expect(said).toBeTruthy();
     // The retry is right there, and the generic refusal does not also appear beside it.
     expect(screen.getByRole("button", { name: "Generate new recovery codes" })).toBeTruthy();
-    expect(screen.queryByText(/Those details didn.t match/i)).toBeNull();
+    expect(screen.queryByText(/Those details did not match/i)).toBeNull();
   });
 
   it("says to come back in a moment when the codes call was throttled, not that the password was wrong", async () => {
@@ -76,7 +76,7 @@ describe("My account on one page (issues 1321, 1088)", () => {
     expect(screen.getByText(/Your new authenticator app is in place/i)).toBeTruthy();
     expect(screen.getByText(/Too many requests came in just then/i)).toBeTruthy();
     // The account's password was never in question here, so the panel must not say it was.
-    expect(screen.queryByText(/password didn.t match/i)).toBeNull();
+    expect(screen.queryByText(/password did not match/i)).toBeNull();
   });
 
   it("summarises the account and links to the panels below it", async () => {
@@ -106,6 +106,6 @@ describe("My account on one page (issues 1321, 1088)", () => {
 
     cleanup();
     render(await SettingsPage({ searchParams: Promise.resolve({ factorError: "1" }) }));
-    expect(screen.getByText("Those details didn't match. Please try again.")).toBeTruthy();
+    expect(screen.getByText("Those details did not match. Please try again.")).toBeTruthy();
   });
 });

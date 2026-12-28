@@ -53,7 +53,7 @@ function countStepReads(page: Page): { readonly count: () => number } {
   return { count: () => reads };
 }
 
-const LOST = "We couldn't connect. Please try again.";
+const LOST = "We could not connect. Please try again.";
 
 test("the first Continue after typing is not lost while the blur's save is in flight (P4)", async ({
   page,

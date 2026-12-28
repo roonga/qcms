@@ -192,7 +192,7 @@ test.describe("the shared library handed from holder to holder", () => {
     await choose(page, "None");
     await panel(page).getByRole("button", { name: "Save" }).click();
     await expect(confirmation(page)).toContainText(
-      "Other workspaces can't add these questions any more. A form keeps one only where the version it last published already has it",
+      "Other workspaces cannot add these questions any more. A form keeps one only where the version it last published already has it",
     );
     await expect(confirmation(page)).not.toContainText("Recorded in the site audit");
     await confirmation(page)
@@ -219,7 +219,7 @@ test.describe("the shared library handed from holder to holder", () => {
 
     await siteAdmin.signIn(page);
     await open(page);
-    await expect(panel(page)).toContainText("Archived workspaces aren't offered.");
+    await expect(panel(page)).toContainText("Archived workspaces are not offered.");
     await expect(panel(page).getByRole("radio", { name: retiring.name, exact: true })).toHaveCount(
       0,
     );
