@@ -22,7 +22,7 @@ describe("the context chip", () => {
       "Form frm_quote: version 3",
     );
     expect(contextChipLabel(screenForPath("/operations/forms/frm_quote/responses/ses_1"))).toBe(
-      "Form frm_quote: session ses_1, metadata only",
+      "Form frm_quote: response ses_1, details only, no answers",
     );
   });
 

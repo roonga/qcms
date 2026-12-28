@@ -200,7 +200,7 @@ test("publish, preview, history and secure links have zero violations", async ({
   ).toBe(true);
   await expectNoViolations(page, "version diff, overflowing");
 
-  await page.getByRole("link", { name: "View v1" }).click();
+  await page.getByRole("link", { name: "View v1", exact: true }).click();
   await expect(page.getByTestId("qcms-version-view")).toBeVisible({ timeout: 60_000 });
   await expectNoViolations(page, "one published version, rendered from storage");
 
@@ -339,7 +339,7 @@ async function sweepOperations(
     .fill(sessionId.slice(-8));
   await page.getByRole("button", { name: "Erase permanently" }).click();
   await expect(page.getByTestId("qcms-tombstone")).toBeVisible({ timeout: 30_000 });
-  await expectNoViolations(page, "the tombstone");
+  await expectNoViolations(page, "the erasure record");
 
   await page.goto(`/operations/forms/${OPS_FORM_ID}/responses/${sessionId}`);
   await expect(page.getByTestId("qcms-tombstone")).toBeVisible({ timeout: 30_000 });
@@ -356,12 +356,12 @@ async function sweepOperations(
   await expect(page.getByTestId("qcms-webhook-status")).toHaveAttribute("aria-live", "polite");
   await expectNoViolations(page, "webhook config with no endpoint");
 
-  await page.getByRole("button", { name: "Add endpoint" }).click();
+  await page.getByRole("button", { name: "Add webhook" }).click();
   const create = page.getByTestId("qcms-webhook-url-dialog");
   await expect(create).toBeVisible();
   await expectNoViolations(page, "the add-endpoint dialog");
-  await create.getByRole("textbox", { name: "Endpoint URL" }).fill(consumer.url());
-  await create.getByRole("button", { name: "Create endpoint" }).click();
+  await create.getByRole("textbox", { name: "Webhook address" }).fill(consumer.url());
+  await create.getByRole("button", { name: "Save webhook" }).click();
   await expect(page.getByTestId("qcms-webhook-secret")).toBeVisible({ timeout: 30_000 });
 
   await expect(secretRegion.getByTestId("qcms-webhook-secret")).toBeVisible();
@@ -436,10 +436,10 @@ async function sweepDeliveries(
   await queue
     .locator("tr[data-delivery-id]")
     .first()
-    .getByRole("button", { name: /^Redeliver response\.submitted to / })
+    .getByRole("button", { name: /^Send response\.submitted to / })
     .click();
   await expect(page.getByTestId("qcms-redeliver-summary")).toHaveText(
-    "1 delivery is queued for the next pass.",
+    "1 delivery will be sent on the next round.",
   );
 
   await expect
@@ -450,15 +450,12 @@ async function sweepDeliveries(
     .toBe("qcms-dead-letters-heading");
   await expect(queue.locator("tr[data-delivery-id]")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Redeliver all" }).click();
+  await page.getByRole("button", { name: "Send all again" }).click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await expectNoViolations(page, "the redeliver-all confirmation");
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "Redeliver all of them" })
-    .click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Send them all again" }).click();
   await expect(page.getByTestId("qcms-redeliver-summary")).toHaveText(
-    "1 delivery is queued for the next pass.",
+    "1 delivery will be sent on the next round.",
   );
   await expect
     .poll(() => activeElementId(page), {

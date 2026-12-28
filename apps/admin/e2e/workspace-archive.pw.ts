@@ -147,7 +147,7 @@ test("the archived workspace reads as archived and refuses a new form", async ({
   );
   await page.getByRole("button", { name: "Create form" }).click();
   await expect(
-    page.getByText("That workspace is archived, so it takes no further change."),
+    page.getByText("That workspace is archived, so it accepts no further changes."),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/forms\/new$/u);
   expect(await formCountIn(closing.workspaceId)).toBe(0);

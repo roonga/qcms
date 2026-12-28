@@ -166,7 +166,7 @@ describe("Members", () => {
       ),
     ).toBe(true);
     expect(within(sheet).getByTestId("qcms-hold-reconfirm-blocked").textContent).toContain(
-      "another administrator re-confirms",
+      "another administrator has to re-confirm",
     );
   });
 
@@ -274,7 +274,7 @@ describe("Grant", () => {
       Promise.resolve<MembershipActionState>({ status: "held", message: "Request sent." }),
     );
     renderGrant(grant, true);
-    expect(screen.getByTestId("qcms-access-approval").textContent).toContain("Needs an Approver");
+    expect(screen.getByTestId("qcms-access-approval").textContent).toContain("Needs an approver");
     await user.click(screen.getByRole("button", { name: "Request approval" }));
     expect(grant).toHaveBeenCalledWith("ws_1", "tm_v", "me@qcms.test");
     expect(await screen.findByText("Request sent.")).toBeTruthy();

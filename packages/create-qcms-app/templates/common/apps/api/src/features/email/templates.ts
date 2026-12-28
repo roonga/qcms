@@ -11,22 +11,25 @@ interface SignInLinkCopy {
   readonly action: string;
 }
 
+/** The product name every message carries, so renaming it is one edit. */
+const PRODUCT_NAME = "QCMS";
+
 const EN: Readonly<Record<SignInLinkPurpose, SignInLinkCopy>> = {
   "account-created": {
-    subject: "Your QCMS account",
-    intro: "An account has been created for you on QCMS.",
-    action: "Sign in to set your password and enrol a second factor",
+    subject: `Your ${PRODUCT_NAME} account`,
+    intro: `An account has been created for you on ${PRODUCT_NAME}.`,
+    action: "Sign in to set your password and set up two-step verification",
   },
   reactivated: {
-    subject: "Your QCMS account has been reactivated",
-    intro: "Your QCMS account has been reactivated.",
-    action: "Sign in to set a new password and enrol a second factor again",
+    subject: `Your ${PRODUCT_NAME} account has been reactivated`,
+    intro: `Your ${PRODUCT_NAME} account has been reactivated.`,
+    action: "Sign in to set a new password and set up two-step verification again",
   },
-  // A reset takes the password, the second factor or both, and the message cannot say
-  // which without naming what is still live on the account.
+  // A reset takes the password, the two-step verification or both, and the message cannot
+  // say which without naming what is still live on the account.
   reset: {
-    subject: "Sign in to QCMS again",
-    intro: "Your QCMS sign-in has been reset.",
+    subject: `Sign in to ${PRODUCT_NAME} again`,
+    intro: `Your ${PRODUCT_NAME} sign-in has been reset.`,
     action: "Sign in to finish resetting your sign-in",
   },
 };

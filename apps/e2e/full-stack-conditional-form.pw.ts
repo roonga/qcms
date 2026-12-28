@@ -435,7 +435,7 @@ test.describe.serial("conditional form journey", () => {
       await expect(
         page.getByRole("heading", { level: 1, name: "Full Stack Account" }),
       ).toBeVisible();
-      await expect(page.getByText("Unclaimed: link sent")).toBeVisible();
+      await expect(page.getByText("Not set up yet: link sent")).toBeVisible();
       await waitForAdminHydration(page);
       await page.getByRole("button", { name: "Resend link" }).click();
       await page

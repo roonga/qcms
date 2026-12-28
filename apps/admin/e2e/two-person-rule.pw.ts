@@ -119,7 +119,7 @@ async function setTwoPersonSwitch(page: Page, on: boolean): Promise<void> {
   await expect(control).toBeChecked({ checked: on });
   await page.getByRole("button", { name: "Save settings" }).click();
 
-  await expect(page.getByText("the change is on the access audit", { exact: false })).toBeVisible();
+  await expect(page.getByText("The change is in the access audit", { exact: false })).toBeVisible();
 }
 
 async function clearPendingRequests(): Promise<void> {
@@ -205,10 +205,10 @@ test.describe("with Second approval on", () => {
     await proposer.signIn(page);
     await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
 
-    await page.getByRole("button", { name: "Add endpoint" }).click();
+    await page.getByRole("button", { name: "Add webhook" }).click();
     const dialog = page.getByTestId("qcms-webhook-url-dialog");
-    await dialog.getByRole("textbox", { name: "Endpoint URL" }).fill(AGREED_URL);
-    await dialog.getByRole("button", { name: "Create endpoint" }).click();
+    await dialog.getByRole("textbox", { name: "Webhook address" }).fill(AGREED_URL);
+    await dialog.getByRole("button", { name: "Save webhook" }).click();
 
     await expect(page.getByTestId("qcms-webhook-pending")).toContainText(
       "Nothing has changed in Production yet",
@@ -218,8 +218,8 @@ test.describe("with Second approval on", () => {
     await page.getByRole("button", { name: "I have copied it" }).click();
 
     await expect(pendingPanel(page)).toContainText(AGREED_URL);
-    await expect(pendingPanel(page)).toContainText("Waiting for an Approver");
-    await expect(pendingPanel(page)).toContainText("Add this endpoint");
+    await expect(pendingPanel(page)).toContainText("Waiting for an approver");
+    await expect(pendingPanel(page)).toContainText("Add this webhook");
 
     // Assert absence by this URL: other specs' deactivated endpoints can still occupy the shared table.
     await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(0);
@@ -247,7 +247,7 @@ test.describe("with Second approval on", () => {
 
     await expect(dialog.getByTestId("qcms-proposal-environment")).toContainText("In Production");
 
-    await expect(dialog).toContainText("A new endpoint in Production starts receiving deliveries");
+    await expect(dialog).toContainText("A new webhook in Production starts being sent responses");
 
     await dialog.getByRole("button", { name: "Confirm it in Production" }).click();
 
@@ -255,7 +255,7 @@ test.describe("with Second approval on", () => {
       "You proposed this change, so you cannot confirm it",
     );
 
-    await expect(pendingPanel(page)).toContainText("Waiting for an Approver");
+    await expect(pendingPanel(page)).toContainText("Waiting for an approver");
     await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(0);
   });
 
@@ -283,10 +283,10 @@ test.describe("with Second approval on", () => {
       .getByTestId("qcms-webhooks-table")
       .locator("tr")
       .filter({ hasText: AGREED_URL });
-    await row.getByRole("button", { name: "Change URL" }).click();
+    await row.getByRole("button", { name: "Change address" }).click();
     const retarget = page.getByTestId("qcms-webhook-url-dialog");
-    await retarget.getByRole("textbox", { name: "Endpoint URL" }).fill(WITHDRAWN_URL);
-    await retarget.getByRole("button", { name: "Save the URL" }).click();
+    await retarget.getByRole("textbox", { name: "Webhook address" }).fill(WITHDRAWN_URL);
+    await retarget.getByRole("button", { name: "Save the address" }).click();
 
     await expect(page.getByTestId("qcms-webhook-pending")).toBeVisible();
     await expect(pendingPanel(page)).toContainText(WITHDRAWN_URL);
@@ -296,7 +296,7 @@ test.describe("with Second approval on", () => {
     await pendingPanel(page).getByRole("button", { name: "Withdraw" }).click();
     const dialog = page.getByRole("alertdialog");
 
-    await expect(dialog).toContainText("left exactly as it is");
+    await expect(dialog).toContainText("stays exactly as it is");
     await dialog.getByRole("button", { name: "Withdraw" }).click();
 
     await expect(pendingPanel(page)).toHaveCount(0);
@@ -316,7 +316,7 @@ test.describe("with Second approval on", () => {
 
     // Seeded versions have no publishing account, so they must show the unknown-author refusal.
     await expect(destinations.locator('span[data-code="APPROVER_UNKNOWN_AUTHOR"]')).toContainText(
-      "doesn't record who created it",
+      "does not record who created it",
     );
 
     await expect(
@@ -339,7 +339,7 @@ test.describe("with Second approval on", () => {
     await twoPersonLabel(page).click();
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByTestId("qcms-second-approval-held")).toContainText(
-      "waiting for an Approver",
+      "waiting for an approver",
     );
     await expect(twoPersonControl(page)).toBeChecked();
     await expect(twoPersonControl(page)).toBeDisabled();
@@ -348,7 +348,7 @@ test.describe("with Second approval on", () => {
     await page.reload();
     await waitForHydration(page);
     const held = page.getByTestId("qcms-second-approval-held");
-    await expect(held).toContainText("Needs an Approver");
+    await expect(held).toContainText("Needs an approver");
     await expect(held).toContainText("You asked for this, so somebody else decides it.");
     await expect(twoPersonControl(page)).toBeChecked();
     await expect(twoPersonControl(page)).toBeDisabled();

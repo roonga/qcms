@@ -106,10 +106,10 @@ async function openWebhooks(page: Page, form: string): Promise<void> {
 }
 
 async function addEndpoint(page: Page, url: string): Promise<void> {
-  await page.getByRole("button", { name: "Add endpoint" }).click();
+  await page.getByRole("button", { name: "Add webhook" }).click();
   const dialog = page.getByTestId("qcms-webhook-url-dialog");
-  await dialog.getByRole("textbox", { name: "Endpoint URL" }).fill(url);
-  await dialog.getByRole("button", { name: "Create endpoint" }).click();
+  await dialog.getByRole("textbox", { name: "Webhook address" }).fill(url);
+  await dialog.getByRole("button", { name: "Save webhook" }).click();
   await expect(page.getByTestId("qcms-webhook-secret")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "I have copied it" }).click();
   await expect(endpointRow(page, url)).toHaveCount(1);
@@ -161,7 +161,7 @@ test.describe("one endpoint, worked in turn", () => {
     await expect(endpoints(page)).toContainText(ENDPOINT_URL, { timeout: 30_000 });
 
     await propose(page, "propose-webhook-rotate", "rotate its signing secret");
-    await expect(card(page)).toContainText("Rotate the signing secret of endpoint");
+    await expect(card(page)).toContainText("Replace the signing secret of webhook");
     await confirm(page, /^Done\./u);
     await expect(card(page).locator(".qcms-acard__reveal")).toContainText(REVEALED);
 
@@ -351,12 +351,12 @@ test("ends the plan on Pending approval when production holds the change", async
 
   await expect(cardChip(page)).toHaveText("Pending approval", { timeout: 60_000 });
   await expectStepChips(page, ["Pending approval", "Not run"]);
-  await expect(card(page)).toContainText("a different Approver has to confirm it");
+  await expect(card(page)).toContainText("another approver has to confirm it");
   await expectAxeClean(page, "pending approval");
 
   await expect(endpoints(page)).toContainText(ENDPOINT_URL);
   await expect(endpoints(page)).not.toContainText(MOVED_URL);
-  await expect(pendingPanel(page)).toContainText("Waiting for an Approver");
+  await expect(pendingPanel(page)).toContainText("Waiting for an approver");
   await expect(pendingPanel(page)).toContainText(MOVED_URL);
 
   expect(auditDelta(before, await auditTally())).toEqual({ "webhook.retarget": 1 });

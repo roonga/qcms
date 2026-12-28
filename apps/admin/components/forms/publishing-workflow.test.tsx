@@ -95,8 +95,10 @@ describe("environment-bound publishing", () => {
     await user.click(screen.getByRole("button", { name: t("forms.releases.action") }));
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).queryByRole("button", { name: /Environment$/u })).toBeNull();
-    expect(within(dialog).queryByRole("button", { name: "Publish v2 to Production" })).toBeNull();
-    expect(within(dialog).getByRole("button", { name: "Publish v2 to test" })).toBeTruthy();
+    expect(
+      within(dialog).queryByRole("button", { name: "Publish version 2 to Production" }),
+    ).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Publish version 2 to test" })).toBeTruthy();
   });
 
   it("promotes the preferred tested version, excluding a newer untested version", async () => {
@@ -118,17 +120,19 @@ describe("environment-bound publishing", () => {
     );
     await user.click(screen.getByRole("button", { name: t("forms.releases.action") }));
     const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByRole("link", { name: "Review v2" }).getAttribute("href")).toBe(
-      "/forms/frm_intake/versions/2",
-    );
+    expect(
+      within(dialog).getByRole("link", { name: "Review version 2" }).getAttribute("href"),
+    ).toBe("/forms/frm_intake/versions/2");
     expect(within(dialog).getByTestId("qcms-release-replacement").textContent).toContain(
-      "v2 will replace v1 in Production.",
+      "Version 2 will replace version 1 in Production.",
     );
     await user.click(within(dialog).getByRole("button", { name: /Version to publish$/u }));
     expect(screen.queryByRole("option", { name: "v3" })).toBeNull();
     await user.click(screen.getByRole("option", { name: "v2" }));
-    await user.click(within(dialog).getByRole("button", { name: "Publish v2 to Production" }));
-    await screen.findByText("v2 is now live in Production.");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Publish version 2 to Production" }),
+    );
+    await screen.findByText("Version 2 is now live in Production.");
     expect(release).toHaveBeenCalledWith({ version: 2 });
   });
 });
@@ -161,7 +165,9 @@ describe("release confirmations across environment changes", () => {
     expect(release).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: t("forms.releases.action") }));
     const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByRole("button", { name: "Publish v2 to Production" })).toBeTruthy();
+    expect(
+      within(dialog).getByRole("button", { name: "Publish version 2 to Production" }),
+    ).toBeTruthy();
   });
 
   it("does not offer to publish an unchanged seed as another version", () => {

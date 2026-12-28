@@ -90,9 +90,7 @@ describe("the workspace audit panel", () => {
 
   it("says nothing matches, rather than nothing recorded, over a filtered empty audit", () => {
     renderPanel(page([]), { actor: "usr_9" });
-    expect(
-      screen.getByText("No row in this workspace's audit matches these filters."),
-    ).toBeTruthy();
+    expect(screen.getByText("No rows in this workspace's audit match these filters.")).toBeTruthy();
     expect(screen.queryByText("Nothing has been recorded in this workspace yet.")).toBeNull();
   });
 
@@ -105,7 +103,7 @@ describe("the workspace audit panel", () => {
 
   it("reports a refused read as a refusal, never as an empty audit", () => {
     renderPanel(undefined, {}, "403");
-    expect(screen.getByText(/could not be read: 403/u)).toBeTruthy();
+    expect(screen.getByText(/Could not load .*\. 403/u)).toBeTruthy();
     expect(screen.queryByText("Nothing has been recorded in this workspace yet.")).toBeNull();
   });
 

@@ -47,15 +47,15 @@ describe("audit wording", () => {
 
   it("says each assistant act in words, and an unfamiliar kind never as its wire value", () => {
     expect(agentActLabel("access.groupCreate")).toBe("Created an access group");
-    expect(agentActLabel("link.mint")).toBe("Created respondent links");
+    expect(agentActLabel("link.mint")).toBe("Created secure links");
     expect(agentActLabel("draft.question")).toBe("Edited a question in the draft");
-    expect(agentActLabel("something.new")).toBe("An action this screen does not name yet");
+    expect(agentActLabel("something.new")).toBe("An action this screen cannot name yet");
   });
 
   it("names the screen a step reached, and never shows a route pattern", () => {
     expect(agentScreenLabel("/workspaces/[workspaceId]/members")).toBe("Members");
     expect(agentScreenLabel("/forms/[formId]/rules")).toBe("Rules");
-    expect(agentScreenLabel("/forms/[formId]/build")).toBe("Agent builder");
+    expect(agentScreenLabel("/forms/[formId]/build")).toBe("Assistant");
     expect(agentScreenLabel("/nowhere")).toBe("Another screen");
   });
 

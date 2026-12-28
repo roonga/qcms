@@ -60,7 +60,7 @@ test("the membership area is reachable from the shell's navigation", async ({ pa
   await expect(page.getByText("You are a Site administrator", { exact: false })).toBeVisible();
 
   await expect(
-    page.getByText("The role grants no response read, export or erasure anywhere", {
+    page.getByText("The role does not let you read, export or erase responses anywhere", {
       exact: false,
     }),
   ).toBeVisible();
@@ -237,7 +237,7 @@ test("the environment picker appears only for a role whose acts are bound to one
     "People in this group will be able to: View forms; Edit forms; Publish forms in test.",
   );
   await expect(create.getByTestId("qcms-group-preview")).toContainText(
-    "Nobody is in this group, so it grants nobody anything.",
+    "Nobody is in this group, so it gives nobody anything yet.",
   );
   await expectAxeClean(page, "new access group", "[data-testid='qcms-access-group-create']");
 });
@@ -251,9 +251,9 @@ test("the two-person switch states all three of its effects", async ({ page }) =
   await expect(twoPerson).not.toBeChecked();
 
   for (const effect of [
-    "A publish to production is refused for the account that froze the version",
-    "a production endpoint change takes an Approver's confirmation",
-    "nobody can give themselves a response role",
+    "Whoever published a version first cannot be the one to publish it to production",
+    "A webhook change needs an approver to confirm it",
+    "nobody can give themselves access to responses",
   ]) {
     await expect(page.getByText(effect, { exact: false })).toBeVisible();
   }
@@ -275,7 +275,7 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
   await expect(create.getByRole("alert")).toContainText("Choose at least one environment");
   await chooseEnvironment(page, create, "test");
   await create.getByRole("button", { name: "Create group" }).click();
-  await expect(page.getByText(`The access group ${GROUP_NAME} was created`)).toBeVisible();
+  await expect(page.getByText(`Created the access group ${GROUP_NAME}`)).toBeVisible();
 
   // Grant by exact address; an address that cannot be added gets the one generic answer.
   await page.goto(`/workspaces/${WORKSPACE_ID}/members?grant=1`);
@@ -360,7 +360,9 @@ test("a group is created, granted by address, re-confirmed, renamed, revoked and
     .getByRole("dialog")
     .getByRole("button", { name: `Delete ${RENAMED}` })
     .click();
-  await expect(page.getByText("The group and every grant it carried were removed")).toBeVisible();
+  await expect(
+    page.getByText("The group was deleted, and everybody in it lost what it gave them"),
+  ).toBeVisible();
   await expect(renamed).toHaveCount(0);
 });
 
@@ -374,7 +376,7 @@ test("Re-confirm is never offered on your own suspended membership", async ({ pa
   await tick(create, "View responses", true);
   await chooseEnvironment(page, create, "test");
   await create.getByRole("button", { name: "Create group" }).click();
-  await expect(page.getByText(`The access group ${own} was created`)).toBeVisible();
+  await expect(page.getByText(`Created the access group ${own}`)).toBeVisible();
 
   await page.goto(`/workspaces/${WORKSPACE_ID}/members?grant=1`);
   await waitForHydration(page);
@@ -417,7 +419,7 @@ test("a suspension names its act, and its performer is refused while another cou
   await tick(create, "View responses", true);
   await chooseEnvironment(page, create, "test");
   await create.getByRole("button", { name: "Create group" }).click();
-  await expect(page.getByText(`The access group ${held} was created`)).toBeVisible();
+  await expect(page.getByText(`Created the access group ${held}`)).toBeVisible();
 
   await page.goto(`/workspaces/${WORKSPACE_ID}/members?grant=1`);
   await waitForHydration(page);
@@ -441,7 +443,7 @@ test("a suspension names its act, and its performer is refused while another cou
   const sheet = page.getByTestId("qcms-person-sheet");
   await expect(sheet.getByTestId("qcms-hold-suspended-reason")).toHaveText("After a reactivation");
   await expect(sheet.getByTestId("qcms-hold-reconfirm-blocked")).toContainText(
-    "another administrator re-confirms its memberships",
+    "another administrator has to re-confirm its memberships",
   );
   await expect(
     sheet.getByRole("button", { name: new RegExp(`^Re-confirm .* in ${held}$`, "u") }),

@@ -20,7 +20,7 @@ describe("the no access yet home", () => {
     );
     const home = screen.getByRole("region", { name: t("access.noAccess.heading") });
     expect(home.textContent).toContain(
-      "Your Site administrator is Sam Okafor (sam.okafor@qcms.test). A Workspace administrator adds you to an access group.",
+      "Your Site administrator is Sam Okafor (sam.okafor@qcms.test). A Workspace administrator can add you to an access group.",
     );
     expect(
       within(home)

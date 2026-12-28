@@ -174,7 +174,9 @@ test("hands the export off to the screen's own dialog, with the card's filters f
   const dialog = page.getByTestId("qcms-export-dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "CSV Format" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Long (default) CSV shape" })).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Repeating groups in separate files (default) CSV layout" }),
+  ).toBeVisible();
 
   await expect.poll(() => focusIsInDialog(page)).toBe(true);
   await expectAxeClean(page, "running hand-off");

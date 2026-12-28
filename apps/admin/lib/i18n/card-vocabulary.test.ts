@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messages } from "./en.ts";
+import { messages, PRODUCT_NAME, t } from "./en.ts";
 
 /*
  * The assistant's own prose is held to this vocabulary by the API's system prompt. A card is
@@ -210,4 +210,198 @@ describe("the words publishing, versions and links use", () => {
       expect(offenders).toEqual([]);
     });
   }
+});
+
+describe("the product name", () => {
+  it("is never written into a value, so renaming it is one edit", () => {
+    const literal = Object.entries(messages)
+      .filter(([, text]) => /\bQCMS\b/u.test(text))
+      .map(([key]) => key);
+    expect(literal).toEqual([]);
+  });
+
+  it("fills every {product} placeholder, with or without other values", () => {
+    expect(t("signIn.title")).toBe(`Sign in to ${PRODUCT_NAME}`);
+    expect(t("app.pageTitle", { page: "Forms" })).toBe(`Forms - ${PRODUCT_NAME}`);
+  });
+});
+
+/* Responses, erasure, webhooks and deliveries: the respondent's record is a response, never a session. */
+const OPERATIONS_PREFIXES: readonly string[] = ["operations.", "ops."];
+
+const OPERATIONS_BANNED: readonly (readonly [string, RegExp])[] = [
+  ...PLAIN_BANNED,
+  ["endpoint", /\bendpoints?\b/iu],
+  ["dead-letter", /dead[- ]letter/iu],
+  ["tombstone", /tombstone/iu],
+  ["session", /\bsessions?\b/iu],
+  ["consumer", /\bconsumers?\b/iu],
+  ["data controller", /data controller/iu],
+  ["payload", /\bpayloads?\b/iu],
+  ["HMAC", /\bHMAC\b/u],
+  ["redeliver", /redeliver/iu],
+  ["withheld", /\bwithheld\b/iu],
+  ["ledger", /\bledger\b/iu],
+  ["hash", /\bhash\b/iu],
+  ["append-only", /append-only/iu],
+  ["operate", /\boperat(e|es|ional)\b/iu],
+  ["deployment", /\bdeployments?\b/iu],
+  ["the server", /\bthe server\b/iu],
+  ["query string", /query string/iu],
+  ["a capitalised approver mid-sentence", /\S\s+Approver\b/u],
+];
+
+function operationsCopy(): readonly (readonly [string, string])[] {
+  return Object.entries(messages)
+    .filter(([key]) => OPERATIONS_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
+}
+
+describe("the words responses, erasure and webhooks use", () => {
+  it("covers the operations catalogue", () => {
+    expect(operationsCopy().length).toBeGreaterThan(350);
+  });
+
+  for (const [word, pattern] of OPERATIONS_BANNED) {
+    it(`never says ${word}`, () => {
+      const offenders = operationsCopy()
+        .filter(([, text]) => pattern.test(text))
+        .map(([key]) => key);
+      expect(offenders).toEqual([]);
+    });
+  }
+});
+
+/* Access, the workspace screens, site configuration and the audit sentences. */
+const ACCESS_PREFIXES: readonly string[] = ["access.", "audit.", "membership.", "site."];
+
+const ACCESS_BANNED: readonly (readonly [string, RegExp])[] = [
+  ["pin", /\b(un|re)?pin(s|ned|ning|nable)?\b/iu],
+  ["freeze", /\b(freez\w*|froze\w*)/iu],
+  ["deprecate", /deprecat/iu],
+  ["identifier", /\bidentifiers?\b/iu],
+  ["unclaimed or claimed", /\b(un)?claim(ed|s)?\b/iu],
+  ["endpoint", /\bendpoints?\b/iu],
+  ["respondent link", /respondent links?/iu],
+  ["agent builder", /agent builder/iu],
+  ["a response role", /response role/iu],
+  ["redeliver", /redeliver/iu],
+  ["a capitalised approver mid-sentence", /\S\s+Approver\b/u],
+];
+
+function accessCopy(): readonly (readonly [string, string])[] {
+  return Object.entries(messages)
+    .filter(([key]) => ACCESS_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
+}
+
+describe("the words access, site configuration and the audit use", () => {
+  it("covers the access catalogue", () => {
+    expect(accessCopy().length).toBeGreaterThan(600);
+  });
+
+  for (const [word, pattern] of ACCESS_BANNED) {
+    it(`never says ${word}`, () => {
+      const offenders = accessCopy()
+        .filter(([, text]) => pattern.test(text))
+        .map(([key]) => key);
+      expect(offenders).toEqual([]);
+    });
+  }
+});
+
+/* Signing in, setting up an account and My account: the second step is two-step verification. */
+const SIGN_IN_PREFIXES: readonly string[] = [
+  "challenge.",
+  "claim.",
+  "enroll.",
+  "forcedPassword.",
+  "recovery.",
+  "settings.",
+  "signIn.",
+  "site.",
+];
+
+describe("the words signing in and My account use", () => {
+  const copy = Object.entries(messages).filter(([key]) =>
+    SIGN_IN_PREFIXES.some((prefix) => key.startsWith(prefix)),
+  );
+
+  it("covers the sign-in catalogue", () => {
+    expect(copy.length).toBeGreaterThan(250);
+  });
+
+  for (const [word, pattern] of [
+    ["second factor", /second factor/iu],
+    ["enrol", /\benrol/iu],
+  ] as const) {
+    it(`never says ${word}`, () => {
+      expect(copy.filter(([, text]) => pattern.test(text)).map(([key]) => key)).toEqual([]);
+    });
+  }
+});
+
+/* The assistant's chrome, its step labels and its cards. */
+const ASSISTANT_PREFIXES: readonly string[] = ["agent.", "builder.", "forms.assist."];
+
+const ASSISTANT_BANNED: readonly (readonly [string, RegExp])[] = [
+  ["freeze", /\b(freez\w*|froze\w*)/iu],
+  ["deprecate", /deprecat/iu],
+  ["identifier", /\bidentifiers?\b/iu],
+  ["endpoint", /\bendpoints?\b/iu],
+  ["dead letter", /dead[- ]letters?/iu],
+  ["tombstone", /tombstone/iu],
+  ["session", /\bsessions?\b/iu],
+  ["consumer", /\bconsumers?\b/iu],
+  ["payload", /payload/iu],
+  ["withheld", /withheld/iu],
+  ["redeliver", /redeliver/iu],
+  ["respondent link", /respondent links?/iu],
+  ["agent builder", /agent builder/iu],
+  ["metadata", /metadata/iu],
+  ["deployment", /deployment/iu],
+  ["the server", /the server/iu],
+  ["a capitalised approver mid-sentence", /\S\s+Approver\b/u],
+];
+
+describe("the words the assistant uses", () => {
+  const copy = Object.entries(messages)
+    .filter(([key]) => ASSISTANT_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
+
+  it("covers the assistant catalogue", () => {
+    expect(copy.length).toBeGreaterThan(500);
+  });
+
+  for (const [word, pattern] of ASSISTANT_BANNED) {
+    it(`never says ${word}`, () => {
+      expect(copy.filter(([, text]) => pattern.test(text)).map(([key]) => key)).toEqual([]);
+    });
+  }
+});
+
+/* A possessive 's is not a contraction, so only the words that take "is" or "has" are listed. */
+const CONTRACTION = new RegExp(
+  [
+    /\wn['’]t\b/u.source,
+    /\w['’](?:re|ve|ll|m|d)\b/u.source,
+    /\b(?:it|that|there|here|what|who|where|how|when|why|he|she|let)['’]s\b/u.source,
+  ].join("|"),
+  "iu",
+);
+
+describe("the catalogue's full forms", () => {
+  it("has no contraction", () => {
+    const offenders = Object.entries(messages).filter(([, text]) => CONTRACTION.test(text));
+    expect(offenders.map(([key]) => key)).toEqual([]);
+  });
+
+  it("tells a contraction from a possessive", () => {
+    for (const text of ["can't", "can’t", "you're", "it's", "There’s", "we'll", "you've", "I'm"]) {
+      expect(text).toMatch(CONTRACTION);
+    }
+    for (const text of ["the form's links", "{name}'s access", "nobody’s access", "respondents'"]) {
+      expect(text).not.toMatch(CONTRACTION);
+    }
+  });
 });

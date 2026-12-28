@@ -90,7 +90,7 @@ test("every converted table's row control is in the document's own tab order", a
   await expect(page).toHaveURL(new RegExp(pickerFormId));
 
   await page.goto(`/forms/${SEEDED_FORM_ID}/versions`);
-  const versionLink = page.getByRole("link", { name: "View v1" });
+  const versionLink = page.getByRole("link", { name: "View v1", exact: true });
   await expect(versionLink).toHaveAttribute("href", `/forms/${SEEDED_FORM_ID}/versions/1`);
   await tabTo(page, versionLink);
   await expect(versionLink, "the version history's row link is reachable by Tab").toBeFocused();

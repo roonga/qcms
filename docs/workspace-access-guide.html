@@ -678,8 +678,8 @@
         <strong>Where:</strong> Account menu, My account
       </p>
       <p>
-        Manage your own password, second factor, recovery codes and sessions. Nobody else does this
-        for you. If you are locked out, ask a Site administrator to
+        Manage your own password, two-step verification, recovery codes and sessions. Nobody else
+        does this for you. If you are locked out, ask a Site administrator to
         <a href="#reset">reset your sign-in</a>.
       </p>
 
@@ -693,7 +693,7 @@
           and lasts 72 hours.
         </li>
         <li>Set your password.</li>
-        <li>Enrol a second factor. You cannot do anything else until both are done.</li>
+        <li>Set up two-step verification. You cannot do anything else until both are done.</li>
       </ol>
       <p>
         Nobody else sees your link or chooses your password. After you sign in, you see whatever
@@ -899,8 +899,8 @@
         still want. A Site administrator can re-confirm too. By default, where there is an active,
         claimed administrator other than both the person who did the reset or reactivation and the
         person affected, the re-confirmation must come from such an administrator. Where there is
-        none, including when the only other administrator is disabled or unclaimed, the person who
-        did the reset or reactivation may re-confirm, and the audit records it.
+        none, including when the only other administrator is disabled or not set up yet, the person
+        who did the reset or reactivation may re-confirm, and the audit records it.
       </p>
       <p>
         Nobody re-confirms their own membership, whatever their role. Being a Workspace
@@ -1028,10 +1028,10 @@
         Only the very first account, created when QCMS is installed, is made without it.
       </p>
       <p>
-        You never see the link or a password. Until the person uses the link, the account is
-        unclaimed: it cannot act, cannot approve anything, and does not count as a workspace's
-        administrator. Creating the account, and any grant made while it is unclaimed, is recorded
-        in the audit. Next, a Workspace administrator adds the person to groups.
+        You never see the link or a password. Until the person uses the link, the account is not set
+        up yet: it cannot act, cannot approve anything, and does not count as a workspace's
+        administrator. Creating the account, and any grant made while it is not set up yet, is
+        recorded in the audit. Next, a Workspace administrator adds the person to groups.
       </p>
 
       <h3 id="disable">Disable or reactivate an account</h3>
@@ -1050,17 +1050,17 @@
       </p>
       <p>
         <strong>To reactivate</strong>, open the account and reactivate it. The person gets an
-        emailed link to set a new password and enrol a second factor again. Their memberships return
-        at once, except places in groups with View responses or Erase responses, which stay
+        emailed link to set a new password and set up two-step verification again. Their memberships
+        return at once, except places in groups with View responses or Erase responses, which stay
         suspended until a Workspace administrator in each workspace, or a Site administrator,
         <a href="#reconfirm">re-confirms</a> them.
       </p>
       <p>
         <strong>Disabling a Site administrator</strong> is the same Disable account. You re-enter
-        your password and second factor, and where there are three or more Site administrators,
+        your password and authenticator code, and where there are three or more Site administrators,
         another one, not the person being disabled, must approve it under Approval requests. With
-        exactly two, your password and second factor are enough, and the audit records it. There is
-        no separate suspend.
+        exactly two, your password and authenticator code are enough, and the audit records it.
+        There is no separate suspend.
       </p>
       <p>
         Disabling an account removes its Site administrator role. Reactivating the account does not
@@ -1076,7 +1076,7 @@
       <p class="meta"><strong>Where:</strong> Site configuration, Accounts, the account's page</p>
       <ol class="steps">
         <li>Open the account.</li>
-        <li>Reset its password or its second factor, and confirm.</li>
+        <li>Reset its password or its two-step verification, and confirm.</li>
       </ol>
       <p>
         All of the person's sessions end at the same moment. Their places in groups with View
@@ -1091,18 +1091,19 @@
       </p>
       <p>
         By default, the person signs in again through an emailed single-use link, then sets a new
-        password after a password reset or enrols a new second factor after a factor reset.
+        password after a password reset or sets up a new authenticator app after a two-step
+        verification reset.
       </p>
 
       <h3 id="appoint-siteadmin">Appoint another Site administrator</h3>
       <p class="meta"><strong>Where:</strong> Site configuration, Site administrators</p>
       <ol class="steps">
         <li>Choose the account to promote, or the Site administrator to demote.</li>
-        <li>Confirm with your password and second factor.</li>
+        <li>Confirm with your password and authenticator code.</li>
         <li>
           If there are two or more Site administrators, the change waits as an approval request
           until another Site administrator approves it. The person being demoted never counts as the
-          approver: with exactly two Site administrators, your password and second factor alone
+          approver: with exactly two Site administrators, your password and authenticator code alone
           demote the other, and the audit records it.
         </li>
       </ol>
@@ -1110,9 +1111,9 @@
         Only Site administrators who are active and have claimed their account count, approve or can
         be the last one. You cannot promote an account that has not been claimed yet. New accounts
         are never Site administrators. By default, when you are the only Site administrator, your
-        password and second factor alone are enough to promote a second one, and the last active
-        Site administrator can never be demoted. Every change is recorded in an audit that nobody
-        can edit.
+        password and authenticator code alone are enough to promote a second one, and the last
+        active Site administrator can never be demoted. Every change is recorded in an audit that
+        nobody can edit.
       </p>
 
       <h3 id="approvals">Decide approval requests</h3>
@@ -1370,8 +1371,8 @@
       <dl class="gloss">
         <dt>Account</dt>
         <dd>One person's sign-in identity on the site.</dd>
-        <dt>Unclaimed account</dt>
-        <dd>An account whose emailed sign-in link has not been used yet.</dd>
+        <dt>Not set up yet</dt>
+        <dd>The status of an account whose emailed sign-in link has not been used yet.</dd>
         <dt>Site administrator</dt>
         <dd>
           Administers the whole site: accounts, workspaces, Site administrators and site settings.

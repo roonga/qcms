@@ -83,7 +83,7 @@ describe("My access", () => {
 
   it("says when the read failed rather than claiming the caller holds nothing", () => {
     render(<MyAccessPanel access={undefined} message="Unavailable" environments={[]} />);
-    expect(screen.getByRole("alert").textContent).toContain("Your access could not be read");
+    expect(screen.getByRole("alert").textContent).toContain("Could not load your access");
     expect(screen.queryByText(/no access/u)).toBeNull();
   });
 });

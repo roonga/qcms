@@ -31,7 +31,13 @@ What a [respondent](#respondent) puts into one [question](#question). Answers ar
 every value in turn rather than one value overwritten, which is why a reviewed
 [response](#response) can show both what was finally submitted and what was changed along the way.
 
-The response screen calls the final set **Locked answers** and the history the **Answer ledger**.
+The response screen calls the final set **Submitted answers** and the history the **Answer history**.
+
+## Answer fingerprint
+
+A value worked out from a [response](#response)'s submitted answers at the moment it is submitted,
+and shown with them on the response. Working it out again from the answers as they stand gives the
+same value only if nothing has changed, so a match shows the submitted answers are as they were.
 
 ## Answer limit
 
@@ -232,11 +238,11 @@ site gave each one, except [Production](#production), which QCMS always writes b
 
 ## Erase
 
-Permanently removing one respondent's data. What is erased cannot be recovered, a record that the
-session existed and was erased stays behind, and anything already sent to a
-[webhook](#webhook) is unaffected.
+Permanently removing one respondent's [response](#response). What is erased cannot be recovered, an
+erasure record that the response existed and was erased stays behind, and anything already sent to a
+[webhook](#webhook) stays with the system that received it.
 
-You confirm an erasure by typing the session's own identifier. See also
+You confirm an erasure by typing the end of the response's own **Response ID**. See also
 [Erase responses](#erase-responses).
 
 ## Erase responses
@@ -253,8 +259,11 @@ shown in.
 
 ## Export
 
-A download of responses, as CSV or JSON, for a chosen [version](#version) and date range. The CSV
-comes in a long shape, one row per answer, or a wide shape, one row per response.
+A download of responses, as CSV or JSON, for a chosen [version](#version) and date range. The CSV's
+main file has one row per [response](#response); the two layouts differ only in where a repeating
+group's answers go. By default each repeating group gets its own file beside the main one,
+downloaded together as a zip. The other layout keeps one file and puts a repeating group's
+answers in numbered columns, as many as the version allows.
 
 Exporting is recorded in the [audit](#audit).
 
@@ -262,7 +271,7 @@ Exporting is recorded in the [audit](#audit).
 
 A marking on a [response](#response) that came in looking automated, for instance submitted faster
 than the form's minimum time. A flagged response is held back from
-[webhook](#webhook) delivery until somebody looks at it and sends the withheld message on.
+[webhook](#webhook) delivery until somebody looks at it and sends it on.
 
 ## Form
 
@@ -329,6 +338,14 @@ the [shared question library](#shared-question-library) is how a question is use
 
 What a respondent sees against a [step](#step) that a [rule](#rule) has decided they do not have to
 answer. It means skipped on purpose, not missed.
+
+## Not set up yet
+
+The status of an [account](#account) whose emailed sign-in link has not been used yet, shown on
+Accounts as **Not set up yet: link sent**. It holds nothing, cannot act, cannot approve anything and
+does not count as a second administrator until the person has signed in, set a password and set up
+[two-step verification](#two-step-verification). An account whose sign-in was reset is back in this state until the person finishes the
+reset.
 
 ## One-time link
 
@@ -464,14 +481,18 @@ Everything one respondent gave to one form: their [answers](#answer), when they 
 [version](#version) they answered. The Responses screen lists them per
 [environment](#environment).
 
-The record is also called a **session**, which is the word used before it is submitted. See
-[Session](#session), [Submit](#submit).
+Each response has a **Response ID**, which is what an erasure request names and what you type to
+confirm an erasure. A response stays on the [version](#version) it started on, so a publish midway
+never changes the form under somebody filling it in, and answers are saved as they go so it can be
+resumed. See [Submit](#submit).
 
 ## Retired
 
-A [question](#question) version marked so that no more forms can start using it. Forms already
-using it keep working, and no answer already collected changes, because a published version never
-changes. Retiring deletes nothing.
+A [question](#question) version marked so that no form can add it anywhere new. A published form
+keeps it in the steps where it already has it, and no answer already collected changes, because a
+published version never changes. A draft that added it but has not published yet has to choose
+another version before it can publish. Moving it to another step counts as adding it. Retiring
+deletes nothing.
 
 ## Revoke
 
@@ -508,7 +529,7 @@ and nothing it shows depends on a comparison holding: that is a [check](#check).
 
 A [workspace](#workspace) setting, off by default, that requires a second person for the acts that
 matter most in production: publishing a version, and changing a
-[webhook](#webhook) endpoint. It also means nobody can give themselves access to responses.
+[webhook](#webhook). It also means nobody can give themselves access to responses.
 
 The second person is the [approver](#approver), and is never the person who asked. Turning the
 setting off needs an approver too. See [Approval request](#approval-request).
@@ -532,11 +553,10 @@ The Links screen shows each one in one of four states, and a link only ever leav
 
 ## Session
 
-One respondent's run through a form, from the moment they open the link until they submit. A session
-stays on the [version](#version) it started on, so a publish midway never changes the form under
-somebody filling it in, and answers are saved as they go so it can be resumed.
+Your own signed-in visit to the admin on one device. Signing out of your other sessions on My
+account, or changing your password, ends them.
 
-Once submitted, the same record is read as a [response](#response).
+A respondent's run through a form is a [response](#response), not a session.
 
 ## Shared question library
 
@@ -566,7 +586,7 @@ administrators and site settings. The role reads no form and no [response](#resp
 Site administrator who needs that joins an [access group](#access-group) like anybody else.
 
 Appointing, removing or disabling a Site administrator needs the administrator's own password and
-second factor again, and usually a second Site administrator's approval.
+authenticator code again, and usually a second Site administrator's approval.
 
 ## Starter group
 
@@ -605,7 +625,7 @@ the response on the Responses screen.
 
 ## Suspended
 
-What happens to somebody's access to responses after their password or second factor is reset, or
+What happens to somebody's access to responses after their password or [two-step verification](#two-step-verification) is reset, or
 after a disabled account of theirs is reactivated: it stops granting anything until a
 [Workspace administrator](#workspace-administrator) re-confirms it, per workspace. Their other
 access is unaffected.
@@ -625,11 +645,12 @@ A workspace administrator can set an **appearance lock**, which stops a form's
 [previewing](#preview) it are palettes, not themes, and nothing you pick there is saved to the form.
 Palette means only those sets: light and dark are a [mode](#mode).
 
-## Unclaimed account
+## Two-step verification
 
-An [account](#account) whose emailed sign-in link has not been used yet. It holds nothing, cannot
-act, cannot approve anything and does not count as a second administrator until the person has signed
-in, set a password and enrolled a second factor.
+Signing in with a six-digit code from an authenticator app as well as a password. Every
+[account](#account) sets it up at first sign-in, and recovery codes stand in for the app if it is
+lost. My account changes the app; a [Site administrator](#site-administrator) can reset it, after
+which the person sets up a new app through an emailed link.
 
 ## Validation message
 
@@ -660,12 +681,12 @@ The [role](#role) that lets somebody read and [export](#export) responses in the
 ## Webhook
 
 An address QCMS sends each [submission](#submit) to, so another system hears about it without anybody
-exporting anything. Each endpoint has a signing secret, shown once when it is created, that the
-receiving system uses to check the message really came from QCMS.
+exporting anything. Each webhook has a signing secret, shown once when it is created or replaced, that
+the receiving system uses to check the message really came from QCMS.
 
-Deliveries that keep failing end up in the **Dead-letter queue**, where they can be sent again. In
-production, changing an endpoint takes a second person under
-[second approval](#second-approval).
+Deliveries that keep failing end up under **Failed deliveries**, where they can be sent again. In
+production, changing a webhook takes a second person under
+[Second approval](#second-approval).
 
 ## Workspace
 

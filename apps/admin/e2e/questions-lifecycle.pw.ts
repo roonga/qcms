@@ -776,7 +776,7 @@ test("errors from the API are readable, and land on the field that caused them",
 
   await fillStable(field(page, "Label"), "Edited after publish");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(alert).toContainText("can't be edited");
+  await expect(alert).toContainText("cannot be edited");
   await expect(alert).toContainText("new version");
 });
 

@@ -13,7 +13,7 @@ let formId = "";
 const admin = workerAdmin(EMAIL);
 
 const UNFILTERED = "Nothing has been submitted to this form in Production yet.";
-const FILTERED = "No response matches these filters.";
+const FILTERED = "No responses match these filters.";
 
 // Only the seed has a published version for the Version select; other tests need the newly created empty form.
 const SEEDED_FORM_ID = "frm_auto_quote";
@@ -57,7 +57,7 @@ test.describe("response filters: what was applied is what is claimed", () => {
 
     await page.goto(`/operations/forms/${formId}/responses?from=xyz`);
     await expect(page.getByTestId("qcms-responses-empty")).toContainText(UNFILTERED);
-    await expect(page.getByText("The responses could not be loaded.")).toHaveCount(0);
+    await expect(page.getByText("Could not load the responses.")).toHaveCount(0);
     await expect(page.getByTestId("qcms-responses-ignored-filters")).toContainText(
       "Submitted from",
     );

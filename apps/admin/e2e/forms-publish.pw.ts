@@ -196,7 +196,7 @@ test("publishes a version to an environment and records it (task 065)", async ({
 
   await now
     .locator('tr[data-environment="test"]')
-    .getByRole("link", { name: `Publish v1 to ${environmentLabel("prod")}` })
+    .getByRole("link", { name: `Publish version 1 to ${environmentLabel("prod")}` })
     .click();
   await page.waitForURL(`**/forms/${formId}/publish?**`);
   const destinations = page.getByTestId("qcms-publish-destinations");
@@ -342,7 +342,7 @@ test("history renders the stored compiled document and never previews (exit crit
     "the form's name is the rail Header's job",
   ).not.toContainText(FORM_SLUG);
 
-  await page.getByRole("link", { name: "View v1" }).click();
+  await page.getByRole("link", { name: "View v1", exact: true }).click();
   await expect(page.getByTestId("qcms-version-view")).toBeVisible({ timeout: 30_000 });
 
   await expect(page.locator("h1").first()).toHaveText("Version 1");
@@ -416,7 +416,7 @@ test("a refused publish lists every issue and each one moves focus (exit criteri
   );
 
   await page.goto(`/forms/${formId}/versions`);
-  await expect(page.getByRole("link", { name: "View v2" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "View v2", exact: true })).toHaveCount(0);
 
   await page.goto(`/forms/${formId}/preview`);
   await expect(page.getByTestId("qcms-preview-rejected")).toBeVisible({ timeout: 60_000 });
@@ -472,7 +472,7 @@ test("creates, copies, exports and revokes a secure link (exit criterion 1)", as
   await expect(
     minted.getByRole("heading", { name: t("forms.links.mintedTitle.other", { count: 2 }) }),
   ).toBeVisible();
-  await expect(minted).toContainText("You won't be able to see them again.");
+  await expect(minted).toContainText("You will not be able to see them again.");
 
   // Poll focus after the create-links dialog closes: React Aria restores focus a frame after the panel mounts.
   // The one-time URLs must remain reachable after that restoration.
@@ -547,7 +547,7 @@ test("closes the form to new sessions and reopens it (deliverable: close/reopen)
 
   await expect(dialog).toContainText("can finish, on the version they started");
 
-  await expect(dialog).toContainText("Other environments aren't affected");
+  await expect(dialog).toContainText("Other environments are not affected");
   await dialog.getByRole("button", { name: "Close it in Production" }).click();
 
   await expect(page.getByTestId("qcms-form-closed")).toBeVisible({ timeout: 30_000 });

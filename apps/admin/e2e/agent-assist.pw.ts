@@ -521,7 +521,7 @@ test("accepting a proposal creates its new question as an unpublished library dr
   await expect(validation.getByTestId("qcms-issue-summary")).toContainText("1 issue", {
     timeout: 30_000,
   });
-  await expect(validation).toContainText("version isn't published yet");
+  await expect(validation).toContainText("version is not published yet");
   await expect(validation).not.toContainText("does not resolve");
 
   await openStep(page, "About you");

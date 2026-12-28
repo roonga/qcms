@@ -269,7 +269,7 @@ describe("changing a group", () => {
       `People in this group will also be able to: Publish forms in ${environmentLabel("prod")}; View responses in ${environmentLabel("prod")}.`,
     );
     expect(preview).toContain("1 person gains it.");
-    expect(screen.getByTestId("qcms-access-approval").textContent).toContain("Needs an Approver");
+    expect(screen.getByTestId("qcms-access-approval").textContent).toContain("Needs an approver");
     await user.click(screen.getByRole("button", { name: "Request approval" }));
     expect(acts.update).toHaveBeenCalledOnce();
     expect(await screen.findByText("Request sent.")).toBeTruthy();
@@ -333,7 +333,7 @@ describe("re-confirming in a group", () => {
       ),
     ).toBe(true);
     expect(within(sheet).getByTestId("qcms-holder-reconfirm-blocked").textContent).toContain(
-      "another administrator re-confirms",
+      "another administrator has to re-confirm",
     );
   });
 

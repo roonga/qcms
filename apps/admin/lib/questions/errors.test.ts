@@ -70,7 +70,7 @@ describe("messageForCode", () => {
   });
 
   it("names the rule for the two codes the screen contract calls out", () => {
-    expect(messageForCode("VERSION_IMMUTABLE")).toMatch(/can't be edited/i);
+    expect(messageForCode("VERSION_IMMUTABLE")).toMatch(/cannot be edited/i);
     expect(messageForCode("VERSION_IMMUTABLE")).toMatch(/new version/i);
     expect(messageForCode("QUESTION_ID_REUSED")).toMatch(/used before/i);
   });

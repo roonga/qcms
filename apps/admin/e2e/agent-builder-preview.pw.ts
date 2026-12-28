@@ -377,7 +377,7 @@ test("holds the stage still at the responsive frame's own scale, and still scrol
   await expect(stage).toBeVisible();
   await expect(page.getByTestId("qcms-builder-preview-step")).toBeVisible({ timeout: 30_000 });
   // The tab's remount refetches the preview, and its loading line takes height from the stage while it runs.
-  const refetching = page.getByText("Loading the preview...");
+  const refetching = page.getByText("Loading the preview…");
   await refetching.waitFor({ state: "visible", timeout: 3000 }).catch(() => undefined);
   await expect(refetching).toHaveCount(0);
   await expectStageStill(page, "on the preview tab");

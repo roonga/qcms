@@ -473,7 +473,7 @@ Outside erasure, an outbox row's payload lives **indefinitely** once delivered -
 is no retention sweep for it yet (issue #329, which reuses the redaction mechanism
 above). Plan your database retention accordingly.
 
-**There is no bulk-redelivery route.** The admin's "Redeliver all" loops over the ids
+**There is no bulk-redelivery route.** The admin's "Send all again" loops over the ids
 the operator can see and reports queued and refused separately, which is what lets a
 partly-broken queue say so instead of failing whole or claiming whole.
 
@@ -489,7 +489,7 @@ delivery dashboard live on the form's **Webhooks** tab; the dead-letter queue is
 deployment-wide and lives at **/webhooks**, because the operator question it answers
 ("is anything stuck") is not about one form. The loop the two support is: see the
 dead-letter and its `lastError`, open the delivery detail to see the request that was
-sent and the response that came back, fix the target (Change URL, or fix the consumer),
+sent and the response that came back, fix the target (Change address, or fix the consumer),
 then redeliver - per item or in bulk. A redelivered item is **queued** for the next
 delivery pass, not delivered by the button, and the confirmation says so.
 

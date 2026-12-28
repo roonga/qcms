@@ -124,7 +124,7 @@ test("the directory lists, searches and filters accounts for a Site administrato
   await expect(table.getByRole("row")).toHaveCount(2);
   const row = table.getByRole("row", { name: UNCLAIMED_NAME });
   await expect(row).toContainText(UNCLAIMED);
-  await expect(row).toContainText("Unclaimed: link sent");
+  await expect(row).toContainText("Not set up yet: link sent");
 
   await page.goto(`/site/accounts?q=${encodeURIComponent("e2e.accounts")}&status=unclaimed`);
   await expect(table.getByRole("row", { name: UNCLAIMED_NAME })).toBeVisible();
@@ -215,7 +215,7 @@ test("disabling an account shows what it holds, ends it at once, and offers Reac
 
   await page.getByRole("button", { name: "Reactivate account" }).click();
   const reactivate = page.getByRole("dialog", { name: `Reactivate ${MEMBER_NAME}?` });
-  await expect(reactivate).toContainText("not a Site administrator, even if it was one");
+  await expect(reactivate).toContainText("is not a Site administrator, even if it was one");
   await reactivate.getByRole("button", { name: "Reactivate account" }).click();
   await expect(reactivate.getByRole("alert")).toHaveText(
     "Email is not set up for this site, so no sign-in link can be sent.",
@@ -234,9 +234,11 @@ test("disabling a Site administrator takes a step-up, and a failed one sends not
   await expect(confirm).toBeDisabled();
 
   await dialog.getByLabel(/^Password/u).fill(`${TEST_PASSWORD}-wrong`);
-  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(viewer.secret()));
+  await dialog.getByLabel(/^Authenticator code/u).fill(await freshTotpCode(viewer.secret()));
   await confirm.click();
-  await expect(dialog.getByRole("alert")).toHaveText("That password and code did not confirm you.");
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "That password and code did not confirm it is you.",
+  );
   await expect(dialog.getByLabel(/^Password/u)).toHaveValue("");
   const pending = async () =>
     query(`select 1 from approval_requests where target = $1 and status = 'pending'`, [
@@ -246,7 +248,7 @@ test("disabling a Site administrator takes a step-up, and a failed one sends not
 
   await rewindTotpStep(VIEWER);
   await dialog.getByLabel(/^Password/u).fill(TEST_PASSWORD);
-  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(viewer.secret()));
+  await dialog.getByLabel(/^Authenticator code/u).fill(await freshTotpCode(viewer.secret()));
   await confirm.click();
   await expect(dialog).toHaveCount(0);
   await expect(

@@ -93,7 +93,7 @@ describe("the Approval requests list", () => {
     const confirm = within(dialog).getByRole("button", { name: t("membership.requests.approve") });
     expect(isOff(confirm)).toBe(true);
     await user.type(within(dialog).getByLabelText(/^Password/u), "a-password");
-    await user.type(within(dialog).getByLabelText(/^Second factor code/u), "123456");
+    await user.type(within(dialog).getByLabelText(/^Authenticator code/u), "123456");
     await user.click(confirm);
     await waitFor(() => {
       expect(decideSite).toHaveBeenCalledWith("apr_1", "approve", {
@@ -174,7 +174,7 @@ describe("the Site administrators screen", () => {
       screen.getByText("Sam Okafor is the last active Site administrator, who cannot be demoted."),
     ).toBeTruthy();
     expect(isOff(screen.getByRole("button", { name: "Promote Jordan Lee" }))).toBe(true);
-    expect(screen.getByText("Account not claimed yet")).toBeTruthy();
+    expect(screen.getByText("Account not set up yet")).toBeTruthy();
   });
 
   it("disables Demote on the viewer's own row, with the own-account reason, before any step-up", async () => {
@@ -225,7 +225,7 @@ describe("the Site administrators screen", () => {
     const dialog = screen.getByRole("dialog", { name: "Confirm to promote Priya Shah" });
     expect(dialog.textContent).toContain(t("site.stepUp.alone"));
     await user.type(within(dialog).getByLabelText(/^Password/u), "wrong");
-    await user.type(within(dialog).getByLabelText(/^Second factor code/u), "123456");
+    await user.type(within(dialog).getByLabelText(/^Authenticator code/u), "123456");
     await user.click(within(dialog).getByRole("button", { name: "Promote Priya Shah" }));
     await waitFor(() => {
       expect(within(dialog).getByRole("alert").textContent).toBe(

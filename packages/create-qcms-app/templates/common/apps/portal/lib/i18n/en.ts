@@ -40,7 +40,7 @@ export const messages = {
   "entry.startHint": "Your answers are saved as you go.",
   "entry.continue": "Continue where you left off",
   "entry.startAgain": "Start again",
-  "linkChoice.title": "This form is already in progress in this browser",
+  "linkChoice.title": "You have already started this form in this browser",
 
   "errorSummary.title": "Please fix the following before continuing",
   // One template rather than a label concatenated with a message: word order and
@@ -74,13 +74,14 @@ export const messages = {
   // with (ADR-36's precedent).
   "errorSummary.inInstance": "{instance}: {message}",
   "repeat.maxReached": "You have added as many as this form allows.",
-  "repeat.notAddable": "This part of the form is not one you can add to.",
+  "repeat.notAddable":
+    "The form sets how many entries this part has, so you cannot add or remove one.",
   "repeat.failed": "We could not make that change. Please try again.",
   // Names no number, because the bound is the author's and the controls enforce it
   // either side of this round trip; what the respondent needs is to know the press was
   // refused and why.
   "repeat.countOutOfRange":
-    "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
+    "A section needs more entries before you can submit. Add the entries it needs and try again.",
   "repeat.countOutOfRangeNamed":
     "Not enough entries in {group} to submit. Add the entries it needs and try again.",
   "repeat.added": "{label} added.",
@@ -102,18 +103,18 @@ export const messages = {
   // here has no other way to know.
   "repeat.staleStep.title": "This page was out of date",
   "repeat.staleStep.body":
-    "We could not show that step. Every answer you had already saved is kept. Anything you typed on this step without saving will need typing again.",
+    "We could not show that step. Every answer you had already saved is kept. Anything you typed on this step without saving needs typing again.",
   // `step.notSaved` has to say that nothing was saved, because the respondent is looking
   // at a step that still holds everything they typed and has no other way to tell.
   "step.countOutOfRange":
-    "One of the repeated sections does not have enough entries to submit. Add the entries it needs and try again.",
+    "A section needs more entries before you can submit. Add the entries it needs and try again.",
   "step.countOutOfRangeNamed":
     "Not enough entries in {group} to submit. Add the entries it needs and try again.",
   "step.notSaved":
     "We could not save your answers just now. Nothing was saved, and everything you typed is still here. Please press Continue again.",
   "flow.submitReady": "You have answered everything. Submit your responses when you are ready.",
   "session.lost.title": "Something went wrong",
-  "session.lost.body": "We could not reach the server. Please try again.",
+  "session.lost.body": "We could not connect. Please try again.",
 
   // Live-region announcements: a branch change reports how many questions appeared or
   // disappeared, so it is perceivable to someone who cannot see the layout shift.
@@ -141,42 +142,41 @@ export const messages = {
   "notFound.body": "Check the link you were sent, or ask the sender for a new one.",
 
   "link.expired.title": "This link has expired",
-  "link.expired.body": "The secure link is no longer valid. Please request a new one.",
+  "link.expired.body": "Ask whoever sent it for a new one.",
   "link.consumed.title": "This link has already been used",
-  "link.consumed.body":
-    "Each secure link can be opened once. Please request a new link to continue.",
+  "link.consumed.body": "This link works only once. Ask whoever sent it for a new one.",
   "link.revoked.title": "This link is no longer active",
-  "link.revoked.body": "The secure link was withdrawn. Please contact whoever sent it to you.",
+  "link.revoked.body": "It has been withdrawn. Please contact whoever sent it to you.",
 
   "link.invalid.title": "This link is not valid",
-  "link.invalid.body":
-    "The secure link could not be read. Please check the link or request a new one.",
+  "link.invalid.body": "Check the link, or ask whoever sent it for a new one.",
   // Said only where the link was never checked, so it claims nothing about the link.
   "link.unavailable.title": "We could not check your link",
   "link.unavailable.body": "We could not check your link just now. Try again in a moment.",
   "link.challenge.title": "We could not confirm this request",
   "link.challenge.body":
-    "This form asks for a check we could not complete here. Please contact whoever sent you the link.",
+    "This form asks for a check that could not be completed here. Please contact whoever sent you the link.",
 
   "formClosed.title": "This form is not accepting responses",
   "formClosed.body": "The questionnaire is closed. Please check back later or contact the sender.",
   "formUnavailable.title": "This form is not available",
   "formUnavailable.body":
-    "We could not open the questionnaire. Please try again later or contact the sender.",
+    "We could not open the form. Please try again later or contact whoever sent it.",
 
-  "formSuperseded.title": "This form needs to be republished",
+  "formSuperseded.title": "This form cannot be filled in right now",
   "formSuperseded.body":
-    "This questionnaire was published by an earlier version of the service and can no longer be filled in. Your answers so far are safe. Please contact whoever sent you this form.",
+    "Your answers so far are safe. Please contact whoever sent you this form so they can publish it again.",
 
-  "recovery.title": "We could not resume your session",
+  "recovery.title": "We could not pick up where you left off",
   // Names the respondent's own way back in: a one-time link's holder has no form link to
   // start from, and this screen has no control of its own.
   "recovery.body": "Open the link you were sent again, or ask the sender for a new one.",
 
-  "expired.title": "Your session has expired",
+  "expired.title": "This form has timed out",
   // The API fixes expiry from the session's start, so nothing here promises that staying
   // active keeps a session alive.
-  "expired.body": "For your privacy, sessions end a fixed time after they start.",
+  "expired.body":
+    "For your privacy, a form you have started closes a fixed time after you start it.",
 
   "completion.title": "Thank you, your responses were received",
   "completion.body": "You may now close this page.",

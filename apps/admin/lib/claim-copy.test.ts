@@ -17,7 +17,7 @@ describe("the four states of the claim screen (issues 1319, 1372)", () => {
 
   it("heads a factor-only reset with the factor, because the password is kept", () => {
     const copy = claimScreenCopy({ purpose: "reset", passwordUse: "verify" });
-    expect(messages[copy.title]).toBe("Set up your second factor again");
+    expect(messages[copy.title]).toBe("Set up two-step verification again");
     expect(messages[copy.intro]).toContain("password you already have");
   });
 

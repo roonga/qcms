@@ -62,7 +62,7 @@ function main(page: Page): Locator {
 
 async function stepUp(dialog: Locator, password: string, secret: string): Promise<void> {
   await dialog.getByLabel(/^Password/u).fill(password);
-  await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(secret));
+  await dialog.getByLabel(/^Authenticator code/u).fill(await freshTotpCode(secret));
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -129,9 +129,7 @@ test("a failed step-up keeps the promotion unsent, and a good one holds it for a
   await open(page, `/site/administrators?q=${encodeURIComponent(UNCLAIMED)}`);
   const unclaimed = page.getByRole("button", { name: "Promote Unclaimed Candidate" });
   await expect(unclaimed).toBeDisabled();
-  await expect(page.getByTestId("qcms-promote-candidates")).toContainText(
-    "Account not claimed yet",
-  );
+  await expect(page.getByTestId("qcms-promote-candidates")).toContainText("Account not set up yet");
 
   await open(page, `/site/administrators?q=${encodeURIComponent(PROMOTEE)}`);
   await page.getByRole("button", { name: "Promote Promotee Person" }).click();
@@ -146,7 +144,9 @@ test("a failed step-up keeps the promotion unsent, and a good one holds it for a
 
   await stepUp(dialog, `${TEST_PASSWORD}-wrong`, viewerSecret);
   await confirm.click();
-  await expect(dialog.getByRole("alert")).toHaveText("That password and code did not confirm you.");
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "That password and code did not confirm it is you.",
+  );
   await expect(dialog.getByLabel(/^Password/u)).toHaveValue("");
   expect(await pending()).toHaveLength(0);
 
@@ -334,7 +334,7 @@ test("New workspace names its refusals, then opens with the four starter groups"
   await first.fill(UNCLAIMED);
   await create.click();
   await expect(main(page).getByRole("alert")).toHaveText(
-    "That account is disabled or not yet claimed.",
+    "That account is disabled or has not been set up yet.",
   );
   expect(
     await query(`select 1 from control."organization" where name = $1`, [WORKSPACE_NAME]),
@@ -378,7 +378,7 @@ test("a Workspace administrator's switch-off is held for an approver", async ({ 
   await page.getByText("Second approval in production", { exact: true }).click();
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByTestId("qcms-second-approval-held")).toContainText(
-    "waiting for an Approver",
+    "waiting for an approver",
   );
 });
 

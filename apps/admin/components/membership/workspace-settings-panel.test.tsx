@@ -92,7 +92,7 @@ describe("the workspace settings screen", () => {
     const calls = renderPanel();
     const user = userEvent.setup();
     const field = screen.getByLabelText("Workspace name");
-    expect(screen.getByText("Stored identifier clinical. It cannot change.")).toBeTruthy();
+    expect(screen.getByText("Short name: clinical. It cannot be changed.")).toBeTruthy();
     await user.clear(field);
     await user.type(field, "Clinical trials");
     await user.click(screen.getByRole("button", { name: "Save the name" }));
@@ -118,7 +118,9 @@ describe("the workspace settings screen", () => {
     const refusal = screen.getByTestId("qcms-second-approval-refusal");
     expect(refusal.textContent).toContain("Second approval cannot be turned on here.");
     expect(refusal.textContent).toContain("No other Workspace administrator or Site administrator");
-    expect(refusal.textContent).toContain("An unclaimed or disabled account does not count.");
+    expect(refusal.textContent).toContain(
+      "An account that is not set up yet, or is disabled, does not count.",
+    );
     expect(isOff(screen.getByRole("checkbox", { name: SWITCH }))).toBe(true);
     expect(screen.queryByTestId("qcms-second-approval-warning")).toBeNull();
   });
@@ -166,7 +168,7 @@ describe("the workspace settings screen", () => {
       held: request(),
     });
     const held = screen.getByTestId("qcms-second-approval-held");
-    expect(held.textContent).toContain("Needs an Approver");
+    expect(held.textContent).toContain("Needs an approver");
     expect(held.textContent).toContain("Expires in 7 days.");
     expect(held.textContent).toContain("You asked for this, so somebody else decides it.");
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
@@ -203,7 +205,7 @@ describe("the workspace settings screen", () => {
       decided: request({ status: "lapsed", decidedBy: "usr_2" }),
     });
     expect(screen.getByTestId("qcms-second-approval-decided").textContent).toContain(
-      "ended undecided",
+      "ended without a decision",
     );
     expect(screen.queryByTestId("qcms-second-approval-held")).toBeNull();
   });

@@ -39,7 +39,7 @@ test("an account that holds nothing lands on the No access yet home, which names
     home.getByRole("heading", { name: "You do not have access to any workspace yet." }),
   ).toBeVisible();
   await expect(home).toContainText("Your Site administrator");
-  await expect(home).toContainText("A Workspace administrator adds you to an access group.");
+  await expect(home).toContainText("A Workspace administrator can add you to an access group.");
   await expect(home.getByRole("link", { name: "My access" })).toHaveAttribute(
     "href",
     "#qcms-my-access-heading",

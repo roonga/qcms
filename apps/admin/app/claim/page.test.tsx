@@ -16,7 +16,7 @@ function hiddenFields(container: HTMLElement): Record<string, string> {
 
 describe("the claim screen's tab follows its heading (issue 1319)", () => {
   it.each([
-    [{ purpose: "reset", use: "verify" }, "Set up your second factor again"],
+    [{ purpose: "reset", use: "verify" }, "Set up two-step verification again"],
     [{ purpose: "reset", use: "set" }, "Set a new password"],
     [{ purpose: "reactivated", use: "set" }, "Set up your sign-in again"],
     [{ purpose: "account-created", use: "set" }, "Set up your sign-in"],
@@ -67,7 +67,9 @@ describe("the claim screen asks what the link is for (issue 1319)", () => {
       }),
     );
 
-    expect(screen.getByRole("heading", { name: "Set up your second factor again" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Set up two-step verification again" }),
+    ).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>(/current password/i).name).toBe(
       "currentPassword",
     );

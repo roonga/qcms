@@ -317,7 +317,7 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
   await bench.getByRole("button", { name: "Try it" }).click();
   const outcomes = bench.getByTestId("qcms-bench-instance-outcomes");
   await expect(outcomes).toBeVisible({ timeout: 30_000 });
-  await expect(outcomes).toContainText("Entry 1: doesn't match");
+  await expect(outcomes).toContainText("Entry 1: does not match");
   await expect(outcomes).toContainText("Entry 2: matches");
 
   await setInstanceCount(perInstanceCount, "0");

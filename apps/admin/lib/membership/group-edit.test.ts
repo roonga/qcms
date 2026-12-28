@@ -158,7 +158,7 @@ describe("a refused membership write", () => {
     expect(membershipRefusal({ code: "ACCOUNT_NOT_ADDABLE", message: "raw" })).toEqual({
       kind: "refused",
       message:
-        "No active account can be added with that address. Check it or ask a Site administrator.",
+        "No active account can be added with that address. Check it, or ask a Site administrator.",
     });
     expect(membershipRefusal({ code: "SOMETHING_ELSE", message: "shared" }).message).toBe("shared");
   });

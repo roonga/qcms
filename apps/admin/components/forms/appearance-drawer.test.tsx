@@ -614,7 +614,7 @@ describe("reading a theme from a website", () => {
           Promise.resolve<DeriveThemeState>({
             status: "error",
             code: "THEME_DERIVE_REFUSED",
-            message: "That address could not be read for a theme.",
+            message: "Could not read a theme from that address.",
           }),
       }),
     );
@@ -622,7 +622,7 @@ describe("reading a theme from a website", () => {
     await userEvent.type(address(), "https://www.example.org/");
     await userEvent.click(getTheme());
     expect((await screen.findByTestId("qcms-appearance-derive-error")).textContent).toContain(
-      "That address could not be read for a theme.",
+      "Could not read a theme from that address.",
     );
     expect(onPreview).not.toHaveBeenCalled();
     expect(screen.queryByTestId("qcms-appearance-derive-candidates")).toBeNull();

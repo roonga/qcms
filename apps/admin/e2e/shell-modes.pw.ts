@@ -185,7 +185,7 @@ test("a rejected workspace bookmark still offers the way to a workspace", async 
   await page.goto("/workspaces/ws_not_a_workspace");
 
   await expect(page).toHaveURL(/\/workspaces\/ws_not_a_workspace\/members$/);
-  await expect(page.getByText("No such workspace, or you do not manage it")).toBeVisible();
+  await expect(page.getByText("There is no such workspace, or you do not manage it")).toBeVisible();
   await page
     .locator("main#main-content")
     .getByRole("link", { name: "Go to your workspace" })

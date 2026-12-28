@@ -36,7 +36,7 @@ describe("the access group Preview", () => {
     expect(said[0]).toBe(
       "People in this group will be able to: View forms; Edit forms; Publish forms in test.",
     );
-    expect(said).toContain("Nobody is in this group, so it grants nobody anything.");
+    expect(said).toContain("Nobody is in this group, so it gives nobody anything yet.");
     expect(said.join(" ")).not.toContain("will also be able to");
   });
 

@@ -204,7 +204,7 @@ describe("a form with no open draft", () => {
     );
     await waitFor(() => {
       expect(screen.getByTestId("qcms-builder-nodraft").textContent).toContain(
-        "The draft was not started. Refused.",
+        "Could not start the draft. Refused.",
       );
     });
     expect(screen.getByTestId("qcms-builder-draft-status").textContent).toBe("");
@@ -212,7 +212,7 @@ describe("a form with no open draft", () => {
       "No open draft. Showing version 3.",
     );
     expect(screen.getByTestId("qcms-builder-nodraft").textContent).toContain(
-      "The draft was not started. Refused.",
+      "Could not start the draft. Refused.",
     );
     expect(screen.getByRole("button", { name: "Start a new draft" })).toBeTruthy();
     expect(refresh).not.toHaveBeenCalled();
@@ -226,7 +226,7 @@ describe("a form with no open draft", () => {
       }),
     );
     await user.click(screen.getByRole("button", { name: "Start a new draft" }));
-    expect(await screen.findByText("The draft was not started. Refused.")).toBeTruthy();
+    expect(await screen.findByText("Could not start the draft. Refused.")).toBeTruthy();
     expect(refresh).not.toHaveBeenCalled();
   });
 });

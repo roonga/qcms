@@ -147,7 +147,7 @@ test.describe("a held draft publish to prod", () => {
       const row = page.getByTestId("qcms-held-publish");
       await expect(row).toHaveAttribute("data-viewer", "requester");
       await expect(row).toContainText("Waiting for an approver");
-      await expect(row).toContainText("Nothing is published until it's approved.");
+      await expect(row).toContainText("Nothing is published until it is approved.");
       await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Reject" })).toHaveCount(0);
     });

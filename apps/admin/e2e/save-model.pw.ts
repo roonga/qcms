@@ -158,9 +158,9 @@ test("the question editor states its manual model, visibly, with no ambient stri
   const note = page.getByTestId("qcms-manual-save-note");
   await expect(note).toHaveCount(1);
   await expect(note).toBeVisible();
-  await expect(note).toContainText("This page doesn't save automatically.");
+  await expect(note).toContainText("This page does not save automatically.");
 
-  await expect(note).toContainText("discards what you've written");
+  await expect(note).toContainText("discards what you have written");
   await expect(
     page.getByRole("main").getByRole("button", { name: "Create draft" }),
     "and the control it is about is beside it",
@@ -174,7 +174,7 @@ test("the question editor states its manual model, visibly, with no ambient stri
   await createDraft(page, DRAFT_SLUG, "longText");
   await expect(page).toHaveURL(new RegExp(`/questions/${questionIdFor(DRAFT_SLUG)}`, "u"));
   await expect(page.getByTestId("qcms-manual-save-note")).toContainText(
-    "This page doesn't save automatically.",
+    "This page does not save automatically.",
   );
   await expect(page.getByTestId("qcms-manual-save-note")).toContainText("discards unsaved changes");
   await expect(

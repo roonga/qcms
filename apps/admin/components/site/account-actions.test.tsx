@@ -100,7 +100,7 @@ describe("the account page's acts", () => {
     const confirm = within(dialog).getByRole("button", { name: t("site.accounts.disable.act") });
     expect(isOff(confirm)).toBe(true);
     await user.type(within(dialog).getByLabelText(/^Password/u), "secret-value");
-    await user.type(within(dialog).getByLabelText(/^Second factor code/u), "123456");
+    await user.type(within(dialog).getByLabelText(/^Authenticator code/u), "123456");
     expect(isOff(confirm)).toBe(false);
     await user.click(confirm);
     await waitFor(() => {
@@ -122,7 +122,7 @@ describe("the account page's acts", () => {
     expect(
       within(dialog).getByRole("button", { name: t("site.accounts.reset.actPassword") }),
     ).toBeTruthy();
-    await user.click(within(dialog).getByRole("radio", { name: /^Second factor/u }));
+    await user.click(within(dialog).getByRole("radio", { name: /^Two-step verification/u }));
     await user.click(
       within(dialog).getByRole("button", { name: t("site.accounts.reset.actFactor") }),
     );

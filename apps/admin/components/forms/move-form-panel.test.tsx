@@ -104,7 +104,7 @@ describe("the Move form screen's preview (criterion 101)", () => {
     );
 
     expect(screen.getByTestId("qcms-move-approval").textContent).toContain(
-      "You're not a Workspace administrator of Clinical",
+      "You are not a Workspace administrator of Clinical",
     );
   });
 

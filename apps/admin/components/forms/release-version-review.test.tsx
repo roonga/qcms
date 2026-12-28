@@ -59,7 +59,7 @@ describe("reviewing a release candidate", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: t("forms.releases.action") }));
-    const confirm = await screen.findByRole("button", { name: "Publish v2 to Production" });
+    const confirm = await screen.findByRole("button", { name: "Publish version 2 to Production" });
     expect(confirm.hasAttribute("disabled")).toBe(true);
     await act(async () => {
       await Promise.resolve(complete?.({ ok: true, data: snapshot(2) }));
@@ -118,7 +118,7 @@ describe("reviewing a release candidate", () => {
       />,
     );
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("Couldn't load the version"),
+      expect(screen.getByRole("alert").textContent).toContain("Could not load the version"),
     );
     expect(ready).not.toHaveBeenCalledWith(2);
   });

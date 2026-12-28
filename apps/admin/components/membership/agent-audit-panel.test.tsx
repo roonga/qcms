@@ -114,7 +114,7 @@ describe("the agent audit panel", () => {
   it("says a refused read was refused rather than rendering an empty table", () => {
     render(<AgentAuditPanel audit={undefined} message="Forbidden" names={EMPTY} />);
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByText(/could not be read: Forbidden/)).toBeTruthy();
+    expect(screen.getByText(/Could not load .*\. Forbidden/)).toBeTruthy();
   });
 
   it("distinguishes nothing recorded from nothing readable", () => {

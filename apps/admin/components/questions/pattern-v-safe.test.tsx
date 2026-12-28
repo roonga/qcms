@@ -26,7 +26,7 @@ describe("the pattern field surfaces the v-safe spelling (issue #53)", () => {
     const html = render({ pattern: V_INVALID });
 
     expect(html).toContain('data-testid="qcms-pattern-v-note"');
-    expect(html).toContain("ignore this one, so it isn&#x27;t checked while typing. Written as");
+    expect(html).toContain("ignore this one, so it is not checked while typing. Written as");
     expect(html).toContain("[A-Za-z .,&#x27;\\-]");
   });
 
@@ -45,7 +45,7 @@ describe("the pattern field surfaces the v-safe spelling (issue #53)", () => {
 
     expect(html).toContain('data-testid="qcms-pattern-v-note"');
     expect(html).toContain(
-      "so answers aren&#x27;t checked while typing. They are still checked when the step is submitted.",
+      "so answers are not checked while typing. They are still checked when the step is submitted.",
     );
   });
 
