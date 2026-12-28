@@ -36,7 +36,7 @@ describe("the access group Preview", () => {
     expect(said[0]).toBe(
       "People in this group will be able to: View forms; Edit forms; Publish forms in test.",
     );
-    expect(said).toContain("Nobody is in this group, so it grants nobody anything.");
+    expect(said).toContain("Nobody is in this group, so it gives nobody anything yet.");
     expect(said.join(" ")).not.toContain("will also be able to");
   });
 
@@ -73,7 +73,7 @@ describe("the access group Preview", () => {
       editing: true,
     });
     expect(said[0]).toBe(`People in this group will also be able to: Erase responses in ${PROD}.`);
-    expect(said).toContain("This cannot be undone.");
+    expect(said).toContain("This can't be undone.");
   });
 
   it("names what the people in a group lose", () => {
@@ -92,7 +92,7 @@ describe("the access group Preview", () => {
   it("says a change that moves nothing moves nothing", () => {
     const kept = grant(["forms.editor"], []);
     expect(lines({ before: [kept], after: [kept], people: 4, editing: true })).toEqual([
-      "What they can do does not change.",
+      "What they can do doesn't change.",
     ]);
   });
 });

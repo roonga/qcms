@@ -44,7 +44,7 @@ describe("the archive screen", () => {
   it("keeps the act off until the name is typed exactly", async () => {
     const archive = renderPanel();
     const user = userEvent.setup();
-    expect(screen.getByText("Archiving Finance cannot be undone.")).toBeTruthy();
+    expect(screen.getByText("Archiving Finance can't be undone.")).toBeTruthy();
     expect(isOff(actButton())).toBe(true);
     await user.type(screen.getByLabelText(`Type ${NAME} to confirm`), "Fin");
     expect(isOff(actButton())).toBe(true);
@@ -58,7 +58,7 @@ describe("the archive screen", () => {
   it("refuses inline while forms remain, and offers the way to move them", () => {
     renderPanel({ forms: 3 });
     const blockers = screen.getByTestId("qcms-archive-blockers");
-    expect(blockers.textContent).toContain("Cannot archive yet");
+    expect(blockers.textContent).toContain("Can't archive yet");
     expect(blockers.textContent).toContain("3 forms are still in this workspace");
     expect(blockers.textContent).toContain("closed and never-published ones included");
     expect(screen.getByRole("link", { name: "Open Forms" })).toBeTruthy();
@@ -89,7 +89,7 @@ describe("the archive screen", () => {
 
   it("offers no act on a workspace already archived, and no unarchive", () => {
     renderPanel({ archived: true });
-    expect(screen.getByText("This workspace is archived. There is no unarchive.")).toBeTruthy();
+    expect(screen.getByText("This workspace is archived. There's no unarchive.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: `Archive ${NAME}` })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
@@ -101,7 +101,7 @@ describe("the archive screen", () => {
     await user.click(actButton());
     expect(
       await screen.findByText(
-        "Finance is archived. Nothing was deleted, and there is no unarchive.",
+        "Finance is archived. Nothing was deleted, and there's no unarchive.",
       ),
     ).toBeTruthy();
   });

@@ -124,7 +124,7 @@ test("the directory lists, searches and filters accounts for a Site administrato
   await expect(table.getByRole("row")).toHaveCount(2);
   const row = table.getByRole("row", { name: UNCLAIMED_NAME });
   await expect(row).toContainText(UNCLAIMED);
-  await expect(row).toContainText("Unclaimed: link sent");
+  await expect(row).toContainText("Not set up yet: link sent");
 
   await page.goto(`/site/accounts?q=${encodeURIComponent("e2e.accounts")}&status=unclaimed`);
   await expect(table.getByRole("row", { name: UNCLAIMED_NAME })).toBeVisible();
@@ -149,7 +149,7 @@ test("New account says up front that email is not set up, and offers no Create a
   const heading = form.getByRole("heading", { level: 1, name: "New account" });
   await expect(heading).toBeVisible();
   await expect(page.getByTestId("qcms-account-mail-missing")).toHaveText(
-    "Accounts cannot be created until email is set up for this site. The first account, made at install, is the only exception.",
+    "Accounts can't be created until email is set up for this site. The first account, made at install, is the only exception.",
   );
   const create = form.getByRole("button", { name: "Create account" });
   await expect(create).toBeDisabled();
@@ -182,7 +182,7 @@ test("an unclaimed account offers Resend link and Disable, and the resend is ref
   await expect(dialog).toContainText("The earlier link stops working.");
   await dialog.getByRole("button", { name: "Resend link" }).click();
   await expect(dialog.getByRole("alert")).toHaveText(
-    "Email is not set up for this site, so no sign-in link can be sent.",
+    "Email isn't set up for this site, so no sign-in link can be sent.",
   );
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
@@ -218,7 +218,7 @@ test("disabling an account shows what it holds, ends it at once, and offers Reac
   await expect(reactivate).toContainText("not a Site administrator, even if it was one");
   await reactivate.getByRole("button", { name: "Reactivate account" }).click();
   await expect(reactivate.getByRole("alert")).toHaveText(
-    "Email is not set up for this site, so no sign-in link can be sent.",
+    "Email isn't set up for this site, so no sign-in link can be sent.",
   );
 });
 
@@ -236,7 +236,9 @@ test("disabling a Site administrator takes a step-up, and a failed one sends not
   await dialog.getByLabel(/^Password/u).fill(`${TEST_PASSWORD}-wrong`);
   await dialog.getByLabel(/^Second factor code/u).fill(await freshTotpCode(viewer.secret()));
   await confirm.click();
-  await expect(dialog.getByRole("alert")).toHaveText("That password and code did not confirm you.");
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "That password and code didn't confirm it's you.",
+  );
   await expect(dialog.getByLabel(/^Password/u)).toHaveValue("");
   const pending = async () =>
     query(`select 1 from approval_requests where target = $1 and status = 'pending'`, [
@@ -274,7 +276,7 @@ test("the last active Site administrator's Disable is disabled with the reason, 
     const disable = page.getByRole("button", { name: "Disable account" });
     await expect(disable).toBeDisabled();
     await expect(page.getByTestId("qcms-account-disable")).toContainText(
-      "Accounts Viewer is the last active Site administrator, who cannot be disabled.",
+      "Accounts Viewer is the last active Site administrator, who can't be disabled.",
     );
 
     const [session] = await query<{ token: string }>(

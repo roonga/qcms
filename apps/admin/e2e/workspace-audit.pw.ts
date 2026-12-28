@@ -120,7 +120,7 @@ test.describe("one access group's audit trail", () => {
     await tick(create, "View responses");
     await chooseEnvironment(page, create, "test");
     await create.getByRole("button", { name: "Create group" }).click();
-    await expect(page.getByText(`The access group ${GROUP} was created`)).toBeVisible();
+    await expect(page.getByText(`Created the access group ${GROUP}`)).toBeVisible();
 
     await grantGroupTo(page, HOLDER);
 
@@ -217,7 +217,7 @@ test.describe("one access group's audit trail", () => {
     await expect(page).toHaveURL(/[?&]kind=export\b/u);
     await expect(auditTable(page)).toHaveCount(0);
     await expect(
-      page.getByText("No row in this workspace's audit matches these filters."),
+      page.getByText("No rows in this workspace's audit match these filters."),
     ).toBeVisible();
   });
 

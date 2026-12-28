@@ -258,7 +258,7 @@ test.describe("a held move", () => {
     await openMove(page, heldForm, destination.workspaceId);
 
     const approval = page.getByTestId("qcms-move-approval");
-    await expect(approval).toContainText("Needs an Approver");
+    await expect(approval).toContainText("Needs an approver");
     await expect(approval).toContainText(
       `Second approval is on in ${source.name}, so every move waits for someone other than the person moving it.`,
     );
@@ -287,7 +287,7 @@ test.describe("a held move", () => {
 
     await openWorkspaceAudit(page, source.workspaceId);
     const card = requestCard(page, held.requestId);
-    await expect(card).toContainText("Needs an Approver");
+    await expect(card).toContainText("Needs an approver");
     await card.getByRole("button", { name: /^Approve/u }).click();
 
     await expect(
@@ -342,7 +342,7 @@ test.describe("a move the form outran", () => {
       .click();
     const requests = page.getByTestId("qcms-workspace-requests");
     await expect(requests).toContainText(
-      "The request was not approved: This form had already left the workspace it was moving " +
+      "Couldn't approve the request. This form had already left the workspace it was moving " +
         "from, so nothing was applied. You can move it again from where it is now.",
     );
     await expect(requests).not.toContainText("MOVE_FORM_LEFT_SOURCE");
@@ -355,7 +355,7 @@ test.describe("a move the form outran", () => {
     await waitForHydration(page);
     const decided = requestCard(page, held.requestId);
     await expect(decided).toContainText(
-      "what the request asked for had moved, so nothing was applied",
+      "what the request asked for had changed, so nothing was applied",
     );
     await expect(decided.getByRole("button", { name: /^Approve/u })).toHaveCount(0);
   });

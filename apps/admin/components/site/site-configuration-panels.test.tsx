@@ -171,10 +171,10 @@ describe("the Site administrators screen", () => {
     );
     expect(isOff(screen.getByRole("button", { name: "Demote Sam Okafor" }))).toBe(true);
     expect(
-      screen.getByText("Sam Okafor is the last active Site administrator, who cannot be demoted."),
+      screen.getByText("Sam Okafor is the last active Site administrator, who can't be demoted."),
     ).toBeTruthy();
     expect(isOff(screen.getByRole("button", { name: "Promote Jordan Lee" }))).toBe(true);
-    expect(screen.getByText("Account not claimed yet")).toBeTruthy();
+    expect(screen.getByText("Account not set up yet")).toBeTruthy();
   });
 
   it("disables Demote on the viewer's own row, with the own-account reason, before any step-up", async () => {

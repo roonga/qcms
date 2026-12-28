@@ -119,7 +119,7 @@ async function setTwoPersonSwitch(page: Page, on: boolean): Promise<void> {
   await expect(control).toBeChecked({ checked: on });
   await page.getByRole("button", { name: "Save settings" }).click();
 
-  await expect(page.getByText("the change is on the access audit", { exact: false })).toBeVisible();
+  await expect(page.getByText("The change is in the access audit", { exact: false })).toBeVisible();
 }
 
 async function clearPendingRequests(): Promise<void> {
@@ -339,7 +339,7 @@ test.describe("with Second approval on", () => {
     await twoPersonLabel(page).click();
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByTestId("qcms-second-approval-held")).toContainText(
-      "waiting for an Approver",
+      "waiting for an approver",
     );
     await expect(twoPersonControl(page)).toBeChecked();
     await expect(twoPersonControl(page)).toBeDisabled();
@@ -348,7 +348,7 @@ test.describe("with Second approval on", () => {
     await page.reload();
     await waitForHydration(page);
     const held = page.getByTestId("qcms-second-approval-held");
-    await expect(held).toContainText("Needs an Approver");
+    await expect(held).toContainText("Needs an approver");
     await expect(held).toContainText("You asked for this, so somebody else decides it.");
     await expect(twoPersonControl(page)).toBeChecked();
     await expect(twoPersonControl(page)).toBeDisabled();
@@ -379,7 +379,7 @@ test("archiving is refused inline while the workspace still owns forms", async (
   await waitForHydration(page);
 
   const blockers = page.getByTestId("qcms-archive-blockers");
-  await expect(blockers).toContainText("Cannot archive yet");
+  await expect(blockers).toContainText("Can't archive yet");
   await expect(blockers).toContainText("still in this workspace");
   await expect(blockers).toContainText("closed and never-published ones included");
   await expect(page.getByRole("button", { name: /^Archive / })).toBeDisabled();

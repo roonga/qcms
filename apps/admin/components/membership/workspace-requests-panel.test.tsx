@@ -52,7 +52,7 @@ describe("the Requests row", () => {
   it("shows a pending request with its window, and offers no decision to the person who asked", () => {
     renderPanel([request()], "usr_1");
     expect(screen.getByText("grace@qcms.test asked to turn Second approval off.")).toBeTruthy();
-    expect(screen.getByText("Needs an Approver")).toBeTruthy();
+    expect(screen.getByText("Needs an approver")).toBeTruthy();
     expect(screen.getByText("Expires in 7 days.")).toBeTruthy();
     expect(screen.getByText("You asked for this, so somebody else decides it.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Approve/u })).toBeNull();
@@ -77,10 +77,10 @@ describe("the Requests row", () => {
 
   it("reads a lapsed request as an ending by the approver who tried, not a rejection", () => {
     renderPanel([request({ status: "lapsed", decidedBy: "usr_2" })], "usr_1");
-    const ended = screen.getByText(/Ended undecided by sam@qcms.test/u);
+    const ended = screen.getByText(/Ended without a decision by sam@qcms.test/u);
     expect(ended.textContent).toContain("nothing was applied");
     expect(screen.queryByText(/Rejected by/u)).toBeNull();
-    expect(screen.queryByText("Needs an Approver")).toBeNull();
+    expect(screen.queryByText("Needs an approver")).toBeNull();
   });
 
   it("counts what is waiting and says so when nothing is", () => {
@@ -93,7 +93,7 @@ describe("the Requests row", () => {
 
   it("says nothing is waiting over an empty list", () => {
     renderPanel([], "usr_2");
-    expect(screen.getByText("Nothing is waiting for an Approver.")).toBeTruthy();
+    expect(screen.getByText("Nothing is waiting for an approver.")).toBeTruthy();
     expect(screen.queryByText(/pending$/u)).toBeNull();
   });
 
@@ -108,7 +108,7 @@ describe("the Requests row", () => {
         decide={vi.fn(() => Promise.resolve(DONE))}
       />,
     );
-    expect(screen.getByText(/could not be read: 403/u)).toBeTruthy();
-    expect(screen.queryByText("Nothing is waiting for an Approver.")).toBeNull();
+    expect(screen.getByText(/Couldn.t load .*\. 403/u)).toBeTruthy();
+    expect(screen.queryByText("Nothing is waiting for an approver.")).toBeNull();
   });
 });

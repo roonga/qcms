@@ -328,7 +328,13 @@ function accountLine(
   }
   const suspended = Number(f.get("suspended") ?? "0");
   return suspended > 0
-    ? join(head, sentence("audit.sentence.suspendedCount", { count: String(suspended) }))
+    ? join(
+        head,
+        sentence(
+          suspended === 1 ? "audit.sentence.suspendedCount.one" : "audit.sentence.suspendedCount",
+          { count: String(suspended) },
+        ),
+      )
     : head;
 }
 
@@ -372,11 +378,14 @@ function linkLine(
   const head =
     f.get("link") === "revoked"
       ? sentence("audit.sentence.linkRevoked", { actor: who, form: form(row.formId, n) })
-      : sentence("audit.sentence.linkMinted", {
-          actor: who,
-          count: f.get("count") ?? "",
-          form: form(row.formId, n),
-        });
+      : sentence(
+          f.get("count") === "1" ? "audit.sentence.linkMinted.one" : "audit.sentence.linkMinted",
+          {
+            actor: who,
+            count: f.get("count") ?? "",
+            form: form(row.formId, n),
+          },
+        );
   return join(head, row.environment === null ? [] : environments(row.environment, n));
 }
 
@@ -543,10 +552,13 @@ export function siteAuditSentence(row: SiteAuditLine, names: AuditNames): Senten
         { actor: who, workspace: workspace(subject, names) },
       );
     case "logo":
-      return sentence("audit.sentence.logoTakedown", {
-        actor: who,
-        count: f.get("themes") ?? "0",
-      });
+      return sentence(
+        f.get("themes") === "1" ? "audit.sentence.logoTakedown.one" : "audit.sentence.logoTakedown",
+        {
+          actor: who,
+          count: f.get("themes") ?? "0",
+        },
+      );
     case "workspace": {
       if (f.get("workspace") !== "created") break;
       const named = f.get("name");

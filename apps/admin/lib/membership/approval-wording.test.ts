@@ -63,18 +63,22 @@ describe("the held-request wording", () => {
       "priya@qcms.test asked to move a form out of this workspace.",
     );
     expect(askedSentence(request({ kind: "draft-publish" }), "priya@qcms.test")).toContain(
-      "does not name yet",
+      "can't name yet",
     );
   });
 
   it("reads a lapsed request as an ending rather than a rejection", () => {
     const lapsed = request({ status: "lapsed", decidedBy: "usr_2" });
-    expect(decidedSentence(lapsed, "sam@qcms.test")).toContain("Ended undecided by sam@qcms.test");
+    expect(decidedSentence(lapsed, "sam@qcms.test")).toContain(
+      "Ended without a decision by sam@qcms.test",
+    );
     expect(decidedSentence(lapsed, "sam@qcms.test")).not.toContain("Rejected");
     expect(decidedSentence(request({ status: "rejected" }), "sam@qcms.test")).toBe(
       "Rejected by sam@qcms.test.",
     );
-    expect(decidedSentence(request({ status: "expired" }), "")).toContain("can no longer");
+    expect(decidedSentence(request({ status: "expired" }), "")).toContain(
+      "can't be approved any more",
+    );
     expect(decidedSentence(request(), "")).toBeUndefined();
   });
 

@@ -271,3 +271,41 @@ describe("the words responses, erasure and webhooks use", () => {
     });
   }
 });
+
+/* Access, the workspace screens, site configuration and the audit sentences. */
+const ACCESS_PREFIXES: readonly string[] = ["access.", "audit.", "membership.", "site."];
+
+const ACCESS_BANNED: readonly (readonly [string, RegExp])[] = [
+  ["pin", /\b(un|re)?pin(s|ned|ning|nable)?\b/iu],
+  ["freeze", /\b(freez\w*|froze\w*)/iu],
+  ["deprecate", /deprecat/iu],
+  ["identifier", /\bidentifiers?\b/iu],
+  ["unclaimed or claimed", /\b(un)?claim(ed|s)?\b/iu],
+  ["endpoint", /\bendpoints?\b/iu],
+  ["respondent link", /respondent links?/iu],
+  ["agent builder", /agent builder/iu],
+  ["a response role", /response role/iu],
+  ["redeliver", /redeliver/iu],
+  ["a capitalised approver mid-sentence", /\S\s+Approver\b/u],
+];
+
+function accessCopy(): readonly (readonly [string, string])[] {
+  return Object.entries(messages)
+    .filter(([key]) => ACCESS_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
+}
+
+describe("the words access, site configuration and the audit use", () => {
+  it("covers the access catalogue", () => {
+    expect(accessCopy().length).toBeGreaterThan(600);
+  });
+
+  for (const [word, pattern] of ACCESS_BANNED) {
+    it(`never says ${word}`, () => {
+      const offenders = accessCopy()
+        .filter(([, text]) => pattern.test(text))
+        .map(([key]) => key);
+      expect(offenders).toEqual([]);
+    });
+  }
+});

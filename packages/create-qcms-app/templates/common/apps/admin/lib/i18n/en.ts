@@ -2964,9 +2964,9 @@ export const messages = {
   /** One workspace is the common installation, and the plural promises a choice it does not have. */
   "membership.area.titleOne": "Workspace",
   "membership.area.noWorkspaces":
-    "You manage no workspace. Your own grants are on My access, in the account menu.",
-  "membership.area.loadFailed": "The workspaces could not be read: {message}",
-  "membership.workspace.notFound": "No such workspace, or you do not manage it.",
+    "You don't manage any workspace. Your own access is on My access, in the account menu.",
+  "membership.area.loadFailed": "Couldn't load the workspaces. {message}",
+  "membership.workspace.notFound": "There's no such workspace, or you don't manage it.",
   "membership.workspace.goToYours": "Go to your workspace",
   "membership.allWorkspaces.table": "Every workspace you can open, by name",
   "membership.allWorkspaces.column.name": "Workspace",
@@ -2977,7 +2977,7 @@ export const messages = {
   "membership.allWorkspaces.administratorNotActive": "{person} (not active)",
   "membership.allWorkspaces.archived": "Archived",
   "membership.allWorkspaces.shared": "Shared question library",
-  "membership.allWorkspaces.none": "No workspace you can open.",
+  "membership.allWorkspaces.none": "There's no workspace you can open.",
 
   /** Plain role names, each with one line on what it allows; the wire id never reaches the screen. */
   "membership.role.formsViewer.name": "View forms",
@@ -2985,7 +2985,7 @@ export const messages = {
     "Reads the workspace's questions, forms, publish history, links and webhook settings. Changes nothing.",
   "membership.role.formsEditor.name": "Edit forms",
   "membership.role.formsEditor.description":
-    "Drafts and edits forms and questions, pins shared questions and previews them. Publishing a draft also needs Publish forms.",
+    "Drafts and edits forms and questions, adds shared questions to forms and previews them. Publishing a draft also needs Publish forms.",
   "membership.role.formsPublisher.name": "Publish forms",
   "membership.role.formsPublisher.description":
     "Publishes to the group's environments, closes and reopens forms, and changes links and webhooks there.",
@@ -3001,19 +3001,19 @@ export const messages = {
 
   "membership.members.heading": "Members",
   "membership.members.intro":
-    "Who is a member of this workspace, and which access groups each one holds. Only this workspace's Workspace administrators and a Site administrator can read this list.",
-  "membership.members.loadFailed": "The membership list could not be read: {message}",
+    "Who's in this workspace, and which access groups each person is in. Only this workspace's Workspace administrators and a Site administrator can see this list.",
+  "membership.members.loadFailed": "Couldn't load the member list. {message}",
 
   "membership.members.table": "Members of this workspace and the access groups each holds",
   "membership.audit.table": "The access audit for this workspace, newest first",
   "membership.members.columnGroups": "Access groups",
   "membership.members.noGroups": "None",
 
-  "membership.members.roleFailed": "The member row was not changed: {message}",
+  "membership.members.roleFailed": "Couldn't change this member. {message}",
   "membership.members.none": "Nobody has access yet.",
   "membership.members.noneHint":
     "Add a person by exact email address. Accounts are created by a Site administrator.",
-  "membership.members.noMatch": "No member matches these filters.",
+  "membership.members.noMatch": "No members match these filters.",
   "membership.members.columnPerson": "Person",
   "membership.members.columnAdministrator": "Workspace administrator",
   "membership.members.columnStatus": "Status",
@@ -3025,7 +3025,7 @@ export const messages = {
     "Removed as Workspace administrator. Their access groups stay.",
   "membership.suspended.tag": "Suspended",
   "membership.mine.suspended":
-    "Suspended until a Workspace administrator re-confirms it, and granting nothing until then: {groups}.",
+    "Suspended, and giving you nothing, until a Workspace administrator re-confirms it: {groups}.",
   "membership.suspended.more": ", needs re-confirmation",
   "membership.suspended.afterReset": "After a sign-in reset",
   "membership.suspended.afterReactivation": "After a reactivation",
@@ -3045,15 +3045,15 @@ export const messages = {
   "membership.person.reconfirmFor": "Re-confirm {person} in {group}",
   "membership.person.reconfirmTitle": "Re-confirm {person} in {group}?",
   "membership.person.reconfirmOwn":
-    "A Workspace administrator re-confirms this. You cannot re-confirm your own membership.",
+    "A Workspace administrator re-confirms this. You can't re-confirm your own membership.",
   "membership.person.reconfirmed": "Re-confirmed {person} in {group}.",
-  "membership.person.reconfirmFailed": "The membership was not re-confirmed: {message}",
+  "membership.person.reconfirmFailed": "Couldn't re-confirm the membership. {message}",
   "membership.person.revokeFor": "Revoke {group} from {person}",
   "membership.person.revokeTitle": "Revoke {group} from {person}?",
   "membership.person.revokeAct": "Revoke {group}",
   "membership.person.removeFromWorkspace": "Remove from workspace",
   "membership.person.removeNote":
-    "Removes {person} from every group in {workspace}. The last Workspace administrator cannot be removed.",
+    "Removes {person} from every group in {workspace}. The last Workspace administrator can't be removed.",
   "membership.person.removeTitle": "Remove {person} from {workspace}?",
   "membership.person.removeAct": "Remove {person}",
   "membership.person.adminLoses": "Also ends their Workspace administrator role.",
@@ -3062,7 +3062,7 @@ export const messages = {
   "membership.grant.heading": "Grant",
   "membership.grant.railName": "Grant access",
   "membership.grant.intro":
-    "Add a person to an access group by their exact email address. Workspace administrators cannot browse the account directory.",
+    "Add a person to an access group by their exact email address. Workspace administrators can't browse the list of accounts.",
   "membership.grant.email": "Email address",
   "membership.grant.emailHint": "Exact address only.",
   "membership.grant.emailInvalid": "Enter an email address.",
@@ -3073,20 +3073,20 @@ export const messages = {
   "membership.grant.submit": "Grant",
   "membership.grant.working": "Granting",
   "membership.grant.selfApproval":
-    "This gives you a response role. With Second approval on, it needs an Approver: another Workspace administrator or a Site administrator. The request lasts 7 days.",
+    "This gives you access to responses. With Second approval on, an approver has to agree: another Workspace administrator or a Site administrator. The request lasts 7 days.",
   "membership.held.requested":
-    "Request sent. It waits for an Approver: another Workspace administrator or a Site administrator. The request lasts 7 days.",
+    "Request sent. It's waiting for an approver: another Workspace administrator or a Site administrator. The request lasts 7 days.",
   "membership.held.refused":
-    "This gives you a response role while Second approval is on, so it needs an Approver: another Workspace administrator, or a Site administrator, makes this change.",
+    "This gives you access to responses while Second approval is on, so an approver has to make this change: another Workspace administrator or a Site administrator.",
   "membership.refusal.notAddable":
-    "No active account can be added with that address. Check it or ask a Site administrator.",
+    "No active account can be added with that address. Check it, or ask a Site administrator.",
   "membership.refusal.lastAdministrator":
-    "This is the last Workspace administrator of this workspace. Appoint another one first. A Site administrator cannot remove the last one either.",
+    "This is the last Workspace administrator of this workspace. Appoint another one first. A Site administrator can't remove the last one either.",
   "membership.refusal.reconfirmOwn":
     "Nobody re-confirms their own membership. Another Workspace administrator or a Site administrator does.",
   "membership.refusal.reconfirmByPerformer":
-    "You reset or reactivated this account, so another administrator re-confirms its memberships.",
-  "membership.refusal.notSuspended": "That membership is not suspended any more.",
+    "You reset or reactivated this account, so another administrator has to re-confirm its memberships.",
+  "membership.refusal.notSuspended": "That membership isn't suspended any more.",
   "membership.refusal.nameTaken": "This workspace already has an access group with that name.",
   "membership.refusal.alreadyGranted": "That person is already in this group.",
   "membership.refusal.accountBusy":
@@ -3094,8 +3094,8 @@ export const messages = {
 
   "membership.groups.heading": "Access groups",
   "membership.groups.intro":
-    "Being in a group is the grant, so a group with nobody in it grants nobody anything.",
-  "membership.groups.loadFailed": "The access groups could not be read: {message}",
+    "People get their access by being in a group, so a group with nobody in it gives nobody anything.",
+  "membership.groups.loadFailed": "Couldn't load the access groups. {message}",
   "membership.groups.scope": "{roles}, in {environments}",
   "membership.groups.everyEnvironment": "every environment",
   "membership.groups.columnRoles": "Roles",
@@ -3104,7 +3104,7 @@ export const messages = {
   "membership.groups.createName": "Name",
   "membership.groups.createEnvironments": "Environments",
   "membership.groups.environmentsHelp":
-    "Name every environment this group applies in. There is no value meaning all of them, so an environment added later is covered by no group until somebody adds it to one.",
+    "Choose every environment this group applies in. There's no choice meaning all of them, so an environment added later isn't covered by any group until somebody adds it to one.",
   "membership.groups.environmentsEmpty": "Choose environments",
   /** The trigger draws chips, so its accessible name repeats their text (WCAG 2.5.3). */
   "membership.groups.environmentsChosen": "Environments: {environments}",
@@ -3113,18 +3113,17 @@ export const messages = {
   "membership.groups.noEnvironmentPicker": "This group applies in every environment.",
   "membership.groups.createSubmit": "Create group",
   "membership.groups.created":
-    "The access group {name} was created. It grants nobody anything until somebody is in it.",
-  "membership.groups.createFailed": "The access group was not created: {message}",
+    "Created the access group {name}. It gives nobody anything until somebody is in it.",
+  "membership.groups.createFailed": "Couldn't create the access group. {message}",
   "membership.groups.removed":
-    "The group and every grant it carried were removed, and each removal is on the access audit.",
-  "membership.groups.removeFailed": "The group was not removed: {message}",
+    "The group was deleted, and everybody in it lost what it gave them. Each removal is in the access audit.",
+  "membership.groups.removeFailed": "Couldn't delete the group. {message}",
   "membership.groups.holderAdded": "{email} is now in {name}.",
-  "membership.groups.holderFailed": "The grant was not written: {message}",
+  "membership.groups.holderFailed": "Couldn't add them to the group. {message}",
   "membership.groups.removeHolder": "Revoke",
   /** The accessible revoke name includes its visible word and the person's email; keep the email out of the painted button to preserve narrow layouts. */
   "membership.groups.removeHolderFor": "Revoke this access group from {email}",
-  "membership.groups.holderRemoved":
-    "The grant was revoked, and the revoke is on the access audit.",
+  "membership.groups.holderRemoved": "Removed from the group. The removal is in the access audit.",
   "membership.groups.noHolders": "Nobody",
   "membership.groups.none": "No access groups",
   "membership.groups.noneHint": "Create a group to give people roles in chosen environments.",
@@ -3141,7 +3140,7 @@ export const messages = {
   "membership.groups.starter": "Starter",
   "membership.groups.save": "Save group",
   "membership.groups.saved": "Saved {name}.",
-  "membership.groups.updateFailed": "The access group was not changed: {message}",
+  "membership.groups.updateFailed": "Couldn't change the access group. {message}",
   "membership.groups.formForms": "Forms",
   "membership.groups.formResponses": "Responses",
   "membership.groups.needsName": "Enter a name.",
@@ -3152,14 +3151,14 @@ export const messages = {
   "membership.groups.previewGains": "People in this group will be able to: {changes}.",
   "membership.groups.previewGainsMore": "People in this group will also be able to: {changes}.",
   "membership.groups.previewLosses": "People in this group will no longer be able to: {changes}.",
-  "membership.groups.previewErase": "This cannot be undone.",
+  "membership.groups.previewErase": "This can't be undone.",
   "membership.groups.previewPeopleOne": "1 person gains it.",
   "membership.groups.previewPeople": "{count} people gain it.",
-  "membership.groups.previewNobody": "Nobody is in this group, so it grants nobody anything.",
+  "membership.groups.previewNobody": "Nobody is in this group, so it gives nobody anything yet.",
   "membership.groups.selfApproval":
-    "You are in this group and the change gives you a response role, or a new environment for one. With Second approval on, another Workspace administrator or a Site administrator approves it. The request lasts 7 days.",
+    "You're in this group, and this change gives you access to responses, or to responses in another environment. With Second approval on, another Workspace administrator or a Site administrator has to approve it. The request lasts 7 days.",
   "membership.groups.selfApprovalNote":
-    "The request is tied to the roles and environments as they are now. Approving it never grants anything added later.",
+    "The request covers the roles and environments as they are now. Approving it never gives anything added later.",
   "membership.groups.deleteTitle": "Delete {name}?",
   "membership.groups.deleteAct": "Delete {name}",
   "membership.groups.deleteEmpty": "Nobody is in this group.",
@@ -3173,38 +3172,39 @@ export const messages = {
   "membership.settings.heading": "Settings",
   "membership.settings.twoPerson": "Second approval in production",
   "membership.settings.twoPersonHelp":
-    "One switch, three effects. A publish to production is refused for the account that froze the version; a production endpoint change takes an Approver's confirmation; and nobody can give themselves a response role, or a new environment for one - a second Workspace administrator, or a Site administrator, has to make that change. Off by default, because a site with one account cannot satisfy the rule at all.",
+    "One switch, three effects in production. Whoever created a version can't be the one to publish it to production. A webhook change needs an approver to confirm it. And nobody can give themselves access to responses, or to responses in another environment: another Workspace administrator, or a Site administrator, has to make that change. It's off by default, because a site with one account can't meet it.",
   "membership.settings.save": "Save settings",
-  "membership.settings.saved": "The settings were saved, and the change is on the access audit.",
-  "membership.settings.saveFailed": "The settings were not saved: {message}",
+  "membership.settings.saved": "Settings saved. The change is in the access audit.",
+  "membership.settings.saveFailed": "Couldn't save the settings. {message}",
   "membership.settings.name": "Workspace name",
   "membership.settings.nameSave": "Save the name",
   "membership.settings.nameDiscard": "Discard",
   "membership.settings.nameEmpty": "Enter a name.",
-  "membership.settings.renamed": "Renamed to {name}. The stored identifier does not change.",
-  "membership.settings.renameFailed": "The workspace was not renamed: {message}",
-  "membership.settings.identifier": "Stored identifier {slug}. It cannot change.",
+  "membership.settings.renamed": "Renamed to {name}. The short name doesn't change.",
+  "membership.settings.renameFailed": "Couldn't rename the workspace. {message}",
+  "membership.settings.identifier": "Short name: {slug}. It can't be changed.",
   "membership.settings.secondApproval": "Second approval",
   /** Turning the rule on is refused where nobody else could approve, so the screen says so before the attempt. */
-  "membership.settings.cannotTurnOn": "Second approval cannot be turned on here.",
+  "membership.settings.cannotTurnOn": "Second approval can't be turned on here.",
   "membership.settings.cause.administrator":
     "No other Workspace administrator or Site administrator could approve.",
   "membership.settings.cause.publisher":
     "No other person with Publish forms in production could approve.",
-  "membership.settings.cause.note": "An unclaimed or disabled account does not count.",
+  "membership.settings.cause.note":
+    "An account that isn't set up yet, or is disabled, doesn't count.",
   "membership.settings.warning": "Second approval is on and nobody else could approve.",
   "membership.settings.warning.addAdministrator": "Appoint a Workspace administrator",
   "membership.settings.warning.addPublisher": "Add somebody to an access group with Publish forms",
   "membership.settings.held":
-    "Turning Second approval off is waiting for an Approver: another Workspace administrator of this workspace, or a Site administrator. Nothing has changed yet.",
+    "Turning Second approval off is waiting for an approver: another Workspace administrator of this workspace, or a Site administrator. Nothing has changed yet.",
   "membership.settings.heldOwn": "You asked for this, so somebody else decides it.",
   "membership.settings.decided.approved":
-    "Approved by {person}. Second approval is off, and the change is on the access audit.",
+    "Approved by {person}. Second approval is off, and the change is in the access audit.",
   "membership.settings.decided.rejected": "Rejected by {person}. Second approval stays on.",
   "membership.settings.decided.expired":
     "The last request to turn it off expired. Turn it off again to ask again.",
   "membership.settings.decided.lapsed":
-    "The last request to turn it off ended undecided, because what it asked for had moved. Turn it off again to ask again.",
+    "The last request to turn it off ended without a decision, because what it asked for had changed. Turn it off again to ask again.",
   "membership.settings.requestsLink": "Requests, on the Audit screen",
 
   "audit.sentence.someone": "Someone",
@@ -3215,7 +3215,7 @@ export const messages = {
   "audit.sentence.aGroup": "an access group",
   "audit.sentence.inEnvironments": " in {environments}",
   "audit.sentence.approvedBy": ", approved by {approver}",
-  "audit.sentence.other": "{actor} made a change this screen does not name yet",
+  "audit.sentence.other": "{actor} made a change this screen can't name yet",
   "audit.sentence.read": "{actor} read responses to {form}",
   "audit.sentence.export": "{actor} exported responses to {form}",
   "audit.sentence.erasure": "{actor} erased responses to {form}",
@@ -3244,7 +3244,7 @@ export const messages = {
   "audit.sentence.workspaceArchived": "{actor} archived this workspace",
   "audit.sentence.formMovedOut": "{actor} moved {form} to {workspace}",
   "audit.sentence.formMovedIn": "{actor} moved {form} here from {workspace}",
-  "audit.sentence.releaseWorkflow": "{actor} changed the release workflow",
+  "audit.sentence.releaseWorkflow": "{actor} changed the publishing rules",
   "audit.sentence.webhook.propose": "{actor} proposed a webhook change for {form}",
   "audit.sentence.webhook.confirm": "{actor} confirmed a webhook change for {form}",
   "audit.sentence.webhook.withdraw": "{actor} withdrew a webhook change for {form}",
@@ -3256,13 +3256,14 @@ export const messages = {
   "audit.sentence.logoTakedownHere": "{actor} took down a logo this workspace's themes used",
   "audit.sentence.derive": "{actor} derived a theme from {host}",
   "audit.sentence.deriveHosts": ", reading {hosts} too",
-  "audit.sentence.linkMinted": "{actor} made {count} respondent links for {form}",
-  "audit.sentence.linkRevoked": "{actor} revoked a respondent link for {form}",
+  "audit.sentence.linkMinted.one": "{actor} created a secure link for {form}",
+  "audit.sentence.linkMinted": "{actor} created {count} secure links for {form}",
+  "audit.sentence.linkRevoked": "{actor} revoked a secure link for {form}",
   "audit.sentence.approval.request": "{actor} asked to {request}",
   "audit.sentence.approval.approve": "{actor} approved {requester}'s request to {request}",
   "audit.sentence.approval.reject": "{actor} rejected {requester}'s request to {request}",
   "audit.sentence.approval.lapsed":
-    "{requester}'s request to {request} ended undecided, because what it asked for had moved",
+    "{requester}'s request to {request} ended without a decision, because what it asked for had changed",
   "audit.sentence.approval.expire": "{requester}'s request to {request} expired",
   "audit.sentence.request.secondApprovalOff": "turn Second approval off",
   "audit.sentence.request.selfGrant": "give themselves access",
@@ -3270,17 +3271,18 @@ export const messages = {
   "audit.sentence.request.other": "make a change",
   "audit.sentence.account.create": "{actor} created an account for {person}",
   "audit.sentence.account.resend": "{actor} resent the sign-in link to {person}",
-  "audit.sentence.account.claim": "{person} claimed their account",
+  "audit.sentence.account.claim": "{person} finished setting up their account",
   "audit.sentence.account.disable": "{actor} disabled the account of {person}",
   "audit.sentence.account.reactivate": "{actor} reactivated the account of {person}",
   "audit.sentence.account.reset": "{actor} reset sign-in for {person}",
   "audit.sentence.account.resetPassword": "{actor} reset the password of {person}",
   "audit.sentence.account.resetFactor": "{actor} reset the second factor of {person}",
   "audit.sentence.account.unclaimedGrant":
-    "{actor} added {person} to {group} in {workspace} before the account was claimed",
+    "{actor} added {person} to {group} in {workspace} before they had set up their account",
   "audit.sentence.account.unclaimedAdministrator":
-    "{actor} appointed {person} as {role} of {workspace} before the account was claimed",
+    "{actor} appointed {person} as {role} of {workspace} before they had set up their account",
   "audit.sentence.account.other": "{actor} changed the account of {person}",
+  "audit.sentence.suspendedCount.one": "; 1 membership is Suspended until re-confirmed",
   "audit.sentence.suspendedCount": "; {count} memberships are Suspended until re-confirmed",
   "audit.sentence.siteRole": "Site administrator",
   "audit.sentence.promoted": "{actor} promoted {person} to {role}",
@@ -3291,6 +3293,7 @@ export const messages = {
   "audit.sentence.siteRequest.reset": "reset sign-in for {person}",
   "audit.sentence.libraryMarked": "{actor} marked {workspace} as the shared question library",
   "audit.sentence.libraryUnmarked": "{actor} unmarked {workspace} as the shared question library",
+  "audit.sentence.logoTakedown.one": "{actor} took down a logo, clearing it from 1 theme",
   "audit.sentence.logoTakedown": "{actor} took down a logo, clearing it from {count} themes",
   "audit.sentence.workspaceCreatedSite": "{actor} created the workspace {workspace}",
 
@@ -3300,8 +3303,8 @@ export const messages = {
   "membership.audit.tab.assistant": "Assistant",
   "membership.audit.tab.requests": "Requests",
   "membership.audit.intro":
-    "Every response read, export and erasure, every grant and revoke, and every change to the settings above. It records the act and not its subject matter: no answer value, no respondent identifier and no question text.",
-  "membership.audit.loadFailed": "The access audit could not be read: {message}",
+    "Every response read, export and erasure, every grant and revoke, and every change to the settings above. Each row records what was done, never its content: no answer, nothing that identifies a respondent and no question text.",
+  "membership.audit.loadFailed": "Couldn't load the access audit. {message}",
   "membership.audit.none": "Nothing has been recorded in this workspace yet.",
   "membership.audit.kind.read": "Read responses",
   "membership.audit.kind.export": "Exported responses",
@@ -3315,24 +3318,24 @@ export const messages = {
   "membership.audit.kind.approval": "An approval request",
   /** The workspace audit's mirror of a site-level act on an account that held something here. */
   "membership.audit.kind.account": "An act on an account",
-  "membership.audit.kind.link": "Respondent links",
+  "membership.audit.kind.link": "Secure links",
   "membership.audit.mirrored": "From Site audit",
   "membership.audit.filter.kind": "Act",
   "membership.audit.filter.kindAll": "All acts",
   "membership.audit.filter.person": "Person",
   "membership.audit.filter.personAny": "Anyone",
-  "membership.audit.noneMatching": "No row in this workspace's audit matches these filters.",
+  "membership.audit.noneMatching": "No rows in this workspace's audit match these filters.",
   /** Audit records must survive account deletion and fall back to account IDs rather than cascading away. */
   "membership.audit.unknownActor": "{actor} (account removed)",
 
   "membership.requests.heading": "Requests",
   "membership.requests.intro":
-    "Changes held for an Approver in this workspace: turning Second approval off, a grant somebody made to themselves, and a form moved out. A held publish to production is approved on its form, not here.",
-  "membership.requests.none": "Nothing is waiting for an Approver.",
-  "membership.requests.loadFailed": "The approval requests could not be read: {message}",
+    "Changes waiting for an approver in this workspace: turning Second approval off, access somebody gave themselves, and a form moved out. A held publish to production is approved on its form, not here.",
+  "membership.requests.none": "Nothing is waiting for an approver.",
+  "membership.requests.loadFailed": "Couldn't load the approval requests. {message}",
   "membership.requests.pendingOne": "1 pending",
   "membership.requests.pending": "{count} pending",
-  "membership.requests.waiting": "Needs an Approver",
+  "membership.requests.waiting": "Needs an approver",
   "membership.requests.expiresInOne": "Expires in 1 day.",
   "membership.requests.expiresIn": "Expires in {count} days.",
   "membership.requests.expiresToday": "Expires today.",
@@ -3340,7 +3343,7 @@ export const messages = {
   "membership.requests.asked.selfGrant":
     "{person} asked to give themselves access through {group}.",
   "membership.requests.asked.moveForm": "{person} asked to move a form out of this workspace.",
-  "membership.requests.asked.other": "{person} asked for a change this screen does not name yet.",
+  "membership.requests.asked.other": "{person} asked for a change this screen can't name yet.",
   "membership.requests.group": "an access group",
   "membership.requests.approve": "Approve",
   "membership.requests.reject": "Reject",
@@ -3349,20 +3352,20 @@ export const messages = {
   "membership.requests.ownRequest": "You asked for this, so somebody else decides it.",
   "membership.requests.status.approved": "Approved by {person}.",
   "membership.requests.status.rejected": "Rejected by {person}.",
-  "membership.requests.status.expired": "Expired, and can no longer be approved.",
+  "membership.requests.status.expired": "Expired, so it can't be approved any more.",
   "membership.requests.status.lapsed":
-    "Ended undecided by {person}: what the request asked for had moved, so nothing was applied. The person who asked can ask again.",
+    "Ended without a decision by {person}: what the request asked for had changed, so nothing was applied. The person who asked can ask again.",
   "membership.requests.approved": "The request was approved and applied.",
   "membership.requests.rejected": "The request was rejected, and nothing was applied.",
-  "membership.requests.approveFailed": "The request was not approved: {message}",
-  "membership.requests.rejectFailed": "The request was not rejected: {message}",
+  "membership.requests.approveFailed": "Couldn't approve the request. {message}",
+  "membership.requests.rejectFailed": "Couldn't reject the request. {message}",
   "membership.requests.unknownPerson": "{actor} (account removed)",
 
   "membership.archive.heading": "Archive workspace",
   "membership.archive.intro":
-    "Archiving is the last step for a workspace: it keeps every question and audit row, takes no further change, and cannot be undone. There is no unarchive.",
-  "membership.archive.cannotUndo": "Archiving {name} cannot be undone.",
-  "membership.archive.blocked": "Cannot archive yet",
+    "Archiving is the last step for a workspace. It keeps every question and audit row, accepts no further changes, and can't be undone: there's no unarchive.",
+  "membership.archive.cannotUndo": "Archiving {name} can't be undone.",
+  "membership.archive.blocked": "Can't archive yet",
   "membership.archive.blocker.formsOne":
     "1 form is still in this workspace, closed and never-published ones included. Move it to another workspace first.",
   "membership.archive.blocker.forms":
@@ -3374,19 +3377,19 @@ export const messages = {
   "membership.archive.working": "Archiving",
   "membership.archive.typedHint": "The button stays off until the typed name matches.",
   "membership.archive.archived":
-    "{name} is archived. Nothing was deleted, and there is no unarchive.",
-  "membership.archive.already": "This workspace is archived. There is no unarchive.",
-  "membership.archive.failed": "The workspace was not archived: {message}",
+    "{name} is archived. Nothing was deleted, and there's no unarchive.",
+  "membership.archive.already": "This workspace is archived. There's no unarchive.",
+  "membership.archive.failed": "Couldn't archive the workspace. {message}",
 
   "membership.error.noApprover":
-    "Second approval cannot be turned on here, because nobody else could approve: it needs another active Workspace administrator or Site administrator, and two active people with Publish forms in production.",
+    "Second approval can't be turned on here, because nobody else could approve: it needs another active Workspace administrator or Site administrator, and two active people with Publish forms in production.",
   "membership.error.requestPending":
-    "You already have a request of this kind waiting for an Approver. It has to be decided first.",
-  "membership.error.requestNotFound": "No such approval request.",
+    "You already have a request like this waiting for an approver. It has to be decided first.",
+  "membership.error.requestNotFound": "There's no such approval request.",
   "membership.error.requestNotPending": "That request has already been decided.",
   "membership.error.requestExpired":
-    "That request is more than 7 days old and can no longer be approved.",
-  "membership.error.ownRequest": "You cannot decide your own request.",
+    "That request is more than 7 days old, so it can't be approved any more.",
+  "membership.error.ownRequest": "You can't decide your own request.",
   "membership.error.notApprover":
     "Only another Workspace administrator of this workspace, or a Site administrator, decides this request.",
   "membership.error.requesterGone":
@@ -3398,13 +3401,13 @@ export const messages = {
   "membership.error.groupGone":
     "Nothing was applied: the access group this request names no longer exists.",
   "membership.error.workspaceNotEmpty":
-    "This workspace still owns forms, or it is the shared question library, so it cannot be archived yet.",
+    "This workspace still owns forms, or it's the shared question library, so it can't be archived yet.",
   "membership.error.workspaceArchived":
-    "That workspace is archived, so it takes no further change.",
+    "That workspace is archived, so it accepts no further changes.",
 
   "membership.agentAudit.intro":
-    "Every step the assistant proposed and a person confirmed, newest first. Each step ran as the person who confirmed it, through the screen's own control, and each row records the act and not its subject matter.",
-  "membership.agentAudit.loadFailed": "The assistant actions could not be read: {message}",
+    "Every step the assistant proposed and a person confirmed, newest first. Each step ran as the person who confirmed it, through the screen's own control, and each row records what was done, not its content.",
+  "membership.agentAudit.loadFailed": "Couldn't load the assistant's actions. {message}",
   "membership.agentAudit.none": "The assistant has confirmed nothing in this workspace yet.",
   "membership.agentAudit.table":
     "The steps the assistant proposed and a person confirmed in this workspace, newest first",
@@ -3421,14 +3424,15 @@ export const messages = {
   "membership.agentAudit.columnForm": "Form",
   "membership.agentAudit.columnDetail": "Detail",
   "membership.agentAudit.empty": "-",
-  "membership.agentAudit.total": "{total} step(s)",
+  "membership.agentAudit.total.one": "1 step",
+  "membership.agentAudit.total.other": "{count} steps",
   "membership.agentAudit.unknownActor": "{actor} (account removed)",
   "membership.agentAudit.detail": "{label}: {value}",
   "membership.agentAudit.removed": "Removed since",
   "membership.agentAudit.formGone": "A form no longer in this workspace",
-  "membership.agentAudit.screen.build": "Agent builder",
+  "membership.agentAudit.screen.build": "Assistant",
   "membership.agentAudit.screen.other": "Another screen",
-  "membership.agentAudit.act.other": "An action this screen does not name yet",
+  "membership.agentAudit.act.other": "An action this screen can't name yet",
   "membership.agentAudit.arg.revision": "Draft revision",
   "membership.agentAudit.act.draft.question": "Edited a question in the draft",
   "membership.agentAudit.act.draft.step": "Edited a step in the draft",
@@ -3438,29 +3442,29 @@ export const messages = {
   "membership.agentAudit.act.draft.undo": "Undid an assistant edit",
   "membership.agentAudit.screen.question": "Question details",
   "membership.agentAudit.act.form.create": "Created a form",
-  "membership.agentAudit.act.apply-draft": "Applied a proposed draft",
-  "membership.agentAudit.act.apply-draft.adopted": "Kept a proposed draft as an own edit",
+  "membership.agentAudit.act.apply-draft": "Applied the assistant's draft",
+  "membership.agentAudit.act.apply-draft.adopted": "Kept the assistant's draft as their own edit",
   "membership.agentAudit.act.form.saveDraft": "Saved a form's draft",
   "membership.agentAudit.act.form.publish": "Published a new form version to an environment",
   "membership.agentAudit.act.form.release": "Published an existing form version to an environment",
-  "membership.agentAudit.act.form.settings": "Changed a form's abuse settings",
+  "membership.agentAudit.act.form.settings": "Changed a form's spam protection",
   "membership.agentAudit.act.form.close": "Closed a form to new responses",
   "membership.agentAudit.act.form.reopen": "Reopened a form",
-  "membership.agentAudit.act.link.mint": "Created respondent links",
-  "membership.agentAudit.act.link.revoke": "Revoked a respondent link",
-  "membership.agentAudit.act.response.erase": "Erased a respondent's data",
-  "membership.agentAudit.act.response.unflag": "Sent on a withheld submission",
+  "membership.agentAudit.act.link.mint": "Created secure links",
+  "membership.agentAudit.act.link.revoke": "Revoked a secure link",
+  "membership.agentAudit.act.response.erase": "Erased a response",
+  "membership.agentAudit.act.response.unflag": "Sent a held-back response to webhooks",
   "membership.agentAudit.act.response.export": "Exported responses",
-  "membership.agentAudit.act.webhook.create": "Added a delivery endpoint",
-  "membership.agentAudit.act.webhook.rotate": "Rotated an endpoint's signing secret",
-  "membership.agentAudit.act.webhook.retarget": "Pointed an endpoint at another URL",
-  "membership.agentAudit.act.webhook.reactivate": "Put an endpoint back in service",
-  "membership.agentAudit.act.webhook.deactivate": "Stopped delivering to an endpoint",
-  "membership.agentAudit.act.webhook.redeliver": "Redelivered one delivery",
+  "membership.agentAudit.act.webhook.create": "Added a webhook",
+  "membership.agentAudit.act.webhook.rotate": "Replaced a webhook's signing secret",
+  "membership.agentAudit.act.webhook.retarget": "Changed a webhook's address",
+  "membership.agentAudit.act.webhook.reactivate": "Reactivated a webhook",
+  "membership.agentAudit.act.webhook.deactivate": "Deactivated a webhook",
+  "membership.agentAudit.act.webhook.redeliver": "Sent one delivery again",
   "membership.agentAudit.act.question.create": "Created a question",
   "membership.agentAudit.act.question.saveDraft": "Saved a question's draft",
   "membership.agentAudit.act.question.publish": "Published a question version",
-  "membership.agentAudit.act.question.deprecate": "Deprecated a question version",
+  "membership.agentAudit.act.question.deprecate": "Retired a question version",
   "membership.agentAudit.act.question.newVersion": "Opened a new question draft",
   "membership.agentAudit.act.access.groupCreate": "Created an access group",
   "membership.agentAudit.act.access.groupRemove": "Removed an access group",
@@ -3471,11 +3475,11 @@ export const messages = {
 
   "membership.mine.heading": "Your own access",
   "membership.mine.intro":
-    "Which workspaces, roles, environments and forms you hold. Everybody can read their own grants; the membership list of a workspace is its Workspace administrators' to see.",
-  "membership.mine.loadFailed": "Your access could not be read: {message}",
+    "Which workspaces, roles, environments and forms you have access to. Everybody can see their own access; a workspace's member list is for its Workspace administrators to see.",
+  "membership.mine.loadFailed": "Couldn't load your access. {message}",
   "membership.mine.installationAdmin":
-    "You are a Site administrator: site settings, accounts, memberships and environments, in every workspace. The role grants no response read, export or erasure anywhere.",
-  "membership.mine.none": "You hold no grant in any workspace.",
+    "You're a Site administrator: site settings, accounts, memberships and environments, in every workspace. The role doesn't let you read, export or erase responses anywhere.",
+  "membership.mine.none": "You don't have access to anything in any workspace.",
   "membership.mine.archived": "Archived",
   "membership.mine.administrator.yes": "Workspace administrator: Yes",
   "membership.mine.administrator.no": "Workspace administrator: No",
@@ -3511,14 +3515,14 @@ export const messages = {
   "access.preview.gains": "Gains",
   "access.preview.loses": "Loses",
   "access.preview.keeps": "Keeps",
-  "access.preview.noChange": "What they can do does not change.",
-  "access.preview.needsApprover": "Needs an Approver",
+  "access.preview.noChange": "What they can do doesn't change.",
+  "access.preview.needsApprover": "Needs an approver",
   "access.preview.approvers": "Who can approve: {approvers}",
   "access.preview.requestApproval": "Request approval",
   "access.confirm.cancel": "Cancel",
   "access.confirm.working": "Working",
   "access.confirm.typedLabel": "Type {name} to confirm",
-  "access.confirm.typedHint": "This cannot be undone.",
+  "access.confirm.typedHint": "This can't be undone.",
   "access.confirm.typedMismatch": "Type {name} exactly.",
   "access.lastAdmin.workspace": "{person} is the last Workspace administrator of {workspace}.",
   "access.lastAdmin.site": "{person} is the last active Site administrator.",
@@ -3528,12 +3532,12 @@ export const messages = {
   "access.lastAdmin.demoteFor": "Demote, {person}",
   "access.lastAdmin.appointWorkspace": "Appoint another Workspace administrator",
   "access.lastAdmin.appointSite": "Promote another Site administrator",
-  "access.noAccess.heading": "You do not have access to any workspace yet.",
+  "access.noAccess.heading": "You don't have access to any workspace yet.",
   "access.noAccess.administrator.one":
-    "Your Site administrator is {administrators}. A Workspace administrator adds you to an access group.",
+    "Your Site administrator is {administrators}. A Workspace administrator can add you to an access group.",
   "access.noAccess.administrator.other":
-    "Your Site administrators are {administrators}. A Workspace administrator adds you to an access group.",
-  "access.noAccess.administrator.none": "A Workspace administrator adds you to an access group.",
+    "Your Site administrators are {administrators}. A Workspace administrator can add you to an access group.",
+  "access.noAccess.administrator.none": "A Workspace administrator can add you to an access group.",
   "access.noAccess.person": "{name} ({email})",
   "access.uncovered.label": "Not covered by any group",
   "access.uncovered.environment": "Environment {environment}: no group covers it yet.",
@@ -3547,7 +3551,7 @@ export const messages = {
   "access.filter.any": "Any",
   "access.filter.workspace": "Workspace",
   "access.status.active": "Active",
-  "access.status.unclaimed": "Unclaimed",
+  "access.status.unclaimed": "Not set up yet",
   "access.status.suspended": "Suspended",
   "access.status.disabled": "Disabled",
   "access.results.label": "Results pages",
@@ -3560,10 +3564,10 @@ export const messages = {
   "site.accounts.new": "New account",
   "site.accounts.account": "Account",
   "site.accounts.intro":
-    "Every account on this site. Site administrators only. A name opens the account page. Accounts are never deleted, only disabled, so the audit keeps their names.",
-  "site.accounts.loadFailed": "The accounts could not be read: {message}",
+    "Every account on this site. Site administrators only. Select a name to open the account. Accounts are never deleted, only disabled, so the audit keeps their names.",
+  "site.accounts.loadFailed": "Couldn't load the accounts. {message}",
   "site.accounts.empty": "No accounts yet.",
-  "site.accounts.emptyFiltered": "No account matches these filters.",
+  "site.accounts.emptyFiltered": "No accounts match these filters.",
   "site.accounts.table": "Accounts",
   "site.accounts.column.name": "Name",
   "site.accounts.column.email": "Email",
@@ -3572,15 +3576,15 @@ export const messages = {
   "site.accounts.column.siteAdministrator": "Site administrator",
   "site.accounts.noWorkspace": "None",
   "site.accounts.linkSent": "Link sent",
-  "site.accounts.linkUndeliverable": "The message could not be delivered.",
+  "site.accounts.linkUndeliverable": "The message couldn't be delivered.",
   "site.accounts.yes": "Yes",
   "site.accounts.no": "No",
-  "site.accounts.status.unclaimed": "Unclaimed: link sent",
+  "site.accounts.status.unclaimed": "Not set up yet: link sent",
   "site.accounts.siteAdministrator": "Site administrator",
   "site.accounts.filter.siteAdministrators": "Site administrators only",
   "site.accounts.back": "Back to Accounts",
   "site.accounts.holds.heading": "Holds",
-  "site.accounts.holds.loadFailed": "What this account holds could not be read: {message}",
+  "site.accounts.holds.loadFailed": "Couldn't load what this account holds. {message}",
   "site.accounts.holds.none": "Holds nothing in any workspace.",
   "site.accounts.holds.administrator": "Workspace administrator",
   "site.accounts.holds.lastAdministrator": "(the last one)",
@@ -3598,9 +3602,9 @@ export const messages = {
   "site.accounts.create.sent":
     "Sign-in link sent to {email}. It lasts 72 hours; you can resend it from the account page.",
   "site.accounts.create.undeliverable":
-    "{product} could not deliver the sign-in link to {email}. The account was created. Resend the link.",
+    "{product} couldn't deliver the sign-in link to {email}. The account was created. Resend the link.",
   "site.accounts.create.mailNotConfigured":
-    "Accounts cannot be created until email is set up for this site. The first account, made at install, is the only exception.",
+    "Accounts can't be created until email is set up for this site. The first account, made at install, is the only exception.",
   "site.accounts.create.open": "Open the account page for {name}",
   "site.accounts.resend.act": "Resend link",
   "site.accounts.resend.working": "Sending",
@@ -3617,7 +3621,7 @@ export const messages = {
   "site.accounts.reset.factorHint":
     "Emails a single-use link, valid 72 hours. A new second factor is enrolled at sign-in. The password stays.",
   "site.accounts.reset.effect":
-    "Ends all of this account's sessions now. Its places in groups with a response role are suspended until a Workspace administrator of each workspace, or a Site administrator other than you, re-confirms them. If there is no other administrator, you can re-confirm and the audit records it.",
+    "Signs this account out everywhere now. Its places in groups with View responses or Erase responses are suspended until a Workspace administrator of each workspace, or a Site administrator other than you, re-confirms them. If there's no other administrator, you can re-confirm, and the audit records it.",
   "site.accounts.reset.actPassword": "Reset password",
   "site.accounts.reset.actFactor": "Reset second factor",
   "site.accounts.reset.donePassword":
@@ -3629,7 +3633,7 @@ export const messages = {
   "site.accounts.reactivate.body":
     "A new sign-in link, valid 72 hours, is emailed to set a password and enrol a second factor. The account is not a Site administrator, even if it was one.",
   "site.accounts.reactivate.suspended":
-    "Places in groups with a response role stay suspended until a Workspace administrator of each workspace, or a Site administrator, re-confirms them.",
+    "Its places in groups with View responses or Erase responses stay suspended until a Workspace administrator of each workspace, or a Site administrator, re-confirms them.",
   "site.accounts.reactivate.done": "Account reactivated. A sign-in link was emailed.",
   "site.accounts.disable.act": "Disable account",
   "site.accounts.disable.title": "Disable {name}?",
@@ -3641,30 +3645,30 @@ export const messages = {
   "site.accounts.act.held":
     "Request sent. Waiting for another Site administrator. The request lasts 7 days.",
   "site.accounts.act.undeliverable":
-    "Done, but {product} could not deliver the sign-in link. Resend the link from this page.",
+    "Done, but {product} couldn't deliver the sign-in link. Resend the link from this page.",
   "site.accounts.act.working": "Working",
   "site.accounts.blocked.lastDisable":
-    "{person} is the last active Site administrator, who cannot be disabled.",
+    "{person} is the last active Site administrator, who can't be disabled.",
   "site.accounts.blocked.lastReset":
-    "{person} is the last active Site administrator, whose sign-in cannot be reset here.",
+    "{person} is the last active Site administrator, whose sign-in can't be reset here.",
   "site.accounts.blocked.own":
     "This is your own account. Change your password and second factor from My account.",
   "site.accounts.error.mailNotConfigured":
-    "Email is not set up for this site, so no sign-in link can be sent.",
+    "Email isn't set up for this site, so no sign-in link can be sent.",
   "site.accounts.error.exists": "An account already uses that address.",
-  "site.accounts.error.notFound": "No such account.",
+  "site.accounts.error.notFound": "There's no such account.",
   "site.accounts.error.busy":
     "Another change to this account is in progress. Try again in a moment.",
-  "site.accounts.error.ownAccount": "You cannot do this to your own account.",
+  "site.accounts.error.ownAccount": "You can't do this to your own account.",
   "site.accounts.error.disabled": "That account is disabled. Reactivate it instead.",
-  "site.accounts.error.notDisabled": "That account is not disabled.",
+  "site.accounts.error.notDisabled": "That account isn't disabled.",
   "site.accounts.error.unclaimed":
-    "That account has not been claimed yet, so there is nothing to reset. Resend the link instead.",
-  "site.accounts.error.claimed": "That account is already claimed, so there is no link to resend.",
+    "That account isn't set up yet, so there's nothing to reset. Resend the link instead.",
+  "site.accounts.error.claimed": "That account is already set up, so there's no link to resend.",
   "site.accounts.error.lastSiteAdministrator":
     "This is the last active Site administrator, and a site needs one.",
   "site.accounts.error.stepUpRequired": "Confirm your password and second factor first.",
-  "site.accounts.error.stepUpFailed": "That password and code did not confirm you.",
+  "site.accounts.error.stepUpFailed": "That password and code didn't confirm it's you.",
   "site.accounts.error.stepUpLocked": "Too many attempts. Sign in again to try once more.",
   "site.accounts.error.requestPending":
     "A request for this is already waiting for another Site administrator.",
@@ -3672,7 +3676,7 @@ export const messages = {
     "The Site administrators changed while this was in progress. Try again.",
   "site.accounts.error.invalid": "Check the address and name, then try again.",
   "site.accounts.error.forbidden": "Only a Site administrator can do this.",
-  "site.accounts.error.other": "That did not work. Try again.",
+  "site.accounts.error.other": "That didn't work. Try again.",
   "site.stepUp.intro": "Your password and a code from your second factor confirm that it is you.",
   "site.stepUp.needsApprover":
     "Needs another Site administrator's approval. The request lasts 7 days.",
@@ -3685,16 +3689,16 @@ export const messages = {
   "site.administrators.title": "Site administrators",
   "site.administrators.intro":
     "Site administrators manage accounts, workspaces and site settings, and read no responses by the role. Promoting or demoting one asks for your password and second factor, and needs another Site administrator's approval where one could give it.",
-  "site.administrators.loadFailed": "The Site administrators could not be read: {message}",
+  "site.administrators.loadFailed": "Couldn't load the Site administrators. {message}",
   "site.administrators.table": "Site administrators",
   "site.administrators.column.act": "Change",
   "site.administrators.blocked.last":
-    "{person} is the last active Site administrator, who cannot be demoted.",
-  "site.administrators.blocked.unclaimed": "Account not claimed yet",
+    "{person} is the last active Site administrator, who can't be demoted.",
+  "site.administrators.blocked.unclaimed": "Account not set up yet",
   "site.administrators.blocked.disabled": "Account disabled",
   "site.administrators.promote.heading": "Promote an account",
   "site.administrators.promote.intro":
-    "Find the account by name or address. Only an active, claimed account can be promoted.",
+    "Find the account by name or address. Only an active account that has been set up can be promoted.",
   "site.administrators.promote.search": "Find an account",
   "site.administrators.promote.searchHint": "Name or email address",
   "site.administrators.promote.find": "Find",
@@ -3716,8 +3720,8 @@ export const messages = {
 
   "site.requests.title": "Approval requests",
   "site.requests.intro":
-    "Changes held for an approver. Site requests promote, demote, disable or reset a Site administrator. Workspace requests turn Second approval off, give somebody access they asked for themselves, or move a form. A held publish to production is approved on its form, not here. A request expires after 7 days.",
-  "site.requests.noneMatching": "No request matches these filters.",
+    "Changes waiting for an approver. Site requests promote, demote, disable or reset a Site administrator. Workspace requests turn Second approval off, give somebody access they asked for themselves, or move a form. A held publish to production is approved on its form, not here. A request expires after 7 days.",
+  "site.requests.noneMatching": "No requests match these filters.",
   "site.requests.unknownWorkspace": "a workspace that is no longer listed",
   "site.requests.requestedAt": "Requested",
   "site.requests.approveTitle": "Confirm to approve this request",
@@ -3735,8 +3739,9 @@ export const messages = {
   "site.requests.blocked.own":
     "You made this request, so another Site administrator must approve it.",
   "site.requests.blocked.target":
-    "You are the person this request is about, so another Site administrator approves it.",
-  "site.requests.blocked.expired": "This request expired on {date} and can no longer be approved.",
+    "You're the person this request is about, so another Site administrator has to approve it.",
+  "site.requests.blocked.expired":
+    "This request expired on {date}, so it can't be approved any more.",
   "site.requests.asked.promote": "{person} asked to make {target} a Site administrator.",
   "site.requests.asked.demote": "{person} asked to demote {target} from Site administrator.",
   "site.requests.asked.disable": "{person} asked to disable the account of {target}.",
@@ -3750,19 +3755,19 @@ export const messages = {
   "site.requests.status.approved": "Approved",
   "site.requests.status.rejected": "Rejected",
   "site.requests.status.expired": "Expired",
-  "site.requests.status.lapsed": "Ended undecided",
+  "site.requests.status.lapsed": "Ended without a decision",
   "site.requests.error.expired":
-    "That request is more than 7 days old and can no longer be approved.",
+    "That request is more than 7 days old, so it can't be approved any more.",
   "site.requests.error.decided": "That request has already been decided.",
-  "site.requests.error.notFound": "No such request.",
+  "site.requests.error.notFound": "There's no such request.",
 
   "site.audit.title": "Site audit",
   "site.audit.intro":
     "Every account act, every Site administrator act, every workspace created and every change to the shared question library. An act that affected one workspace is also recorded in that workspace's audit.",
-  "site.audit.note": "Site administrators only. Rows cannot be changed or deleted.",
-  "site.audit.loadFailed": "The Site audit could not be read: {message}",
+  "site.audit.note": "Site administrators only. Rows can't be changed or deleted.",
+  "site.audit.loadFailed": "Couldn't load the Site audit. {message}",
   "site.audit.none": "Nothing recorded yet.",
-  "site.audit.noneMatching": "No row in the Site audit matches these filters.",
+  "site.audit.noneMatching": "No rows in the Site audit match these filters.",
   "site.audit.table": "Site audit",
   /** The actor a row names when no person did the act, such as the sweep that expires a request. */
   "site.audit.system": "System",
@@ -3782,8 +3787,8 @@ export const messages = {
   "site.workspaces.name": "Workspace name",
   "site.workspaces.firstAdministrator": "First Workspace administrator",
   "site.workspaces.firstAdministratorHint":
-    "The email address of an active, claimed account. Keep your own to administer it yourself.",
-  "site.workspaces.note": "The stored identifier is made from the name and never changes.",
+    "The email address of an active account that has been set up. Keep your own to administer it yourself.",
+  "site.workspaces.note": "Its short name is made from the name and never changes.",
   "site.workspaces.create": "Create workspace",
   "site.workspaces.working": "Creating",
   "site.workspaces.created": "Workspace {name} created.",
@@ -3795,15 +3800,15 @@ export const messages = {
   "site.workspaces.starter.environments": "Environments",
   "site.workspaces.starter.noEnvironment": "No environment set",
   "site.workspaces.starter.loadFailed":
-    "The starter groups could not be read. Open Access groups to see them.",
+    "Couldn't load the starter groups. Open Access groups to see them.",
   "site.workspaces.checklist.heading": "Next steps",
   "site.workspaces.checklist.members": "Add people in Members",
   "site.workspaces.checklist.groups": "Put people in the starter groups in Access groups",
   "site.workspaces.checklist.settings": "Decide on Second approval in Settings",
   "site.workspaces.error.noAccount": "No account has that address.",
-  "site.workspaces.error.notClaimed": "That account is disabled or not yet claimed.",
+  "site.workspaces.error.notClaimed": "That account is disabled or hasn't been set up yet.",
   "site.workspaces.error.slugTaken":
-    "A workspace already uses an identifier made from that name. Choose another name.",
+    "A workspace already has a short name made from that name. Choose another name.",
   "site.workspaces.error.invalid":
     "Enter a name, and a valid email address for the first Workspace administrator.",
   "forms.error.appearanceLocked":
