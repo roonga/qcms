@@ -1894,7 +1894,7 @@ export const messages = {
   "forms.history.column.build": "Built with",
   "forms.history.build":
     "Compiler {compilerVersion} · A2UI spec {a2uiSpecVersion} · semantics {semanticsVersion}",
-  "forms.history.view": "View version {version}",
+  "forms.history.view": "View v{version}",
   "forms.history.versionHeading": "Version {version}",
   "forms.history.stored": "Exactly as respondents on version {version} saw it.",
   "forms.history.readOnly": "Read only. A version never changes.",
