@@ -765,7 +765,7 @@ export const ENV_REFERENCE = [
     requirement: "optional",
     fallback: "en-GB",
     description:
-      "BCP 47 formatting tag, for example `en-GB`, `en-US` or `de-DE`; copy stays English. Controls scripted and scriptless date order, dates, times, numbers and lists. Match admin for preview fidelity. Blank defaults to `en-GB`; invalid tags or unavailable `Intl` data refuse boot without echoing the value.",
+      "BCP 47 formatting tag, for example `en-GB`, `en-US` or `de-DE`; catalog copy stays English, but react-aria's own control words, such as date part names, follow the tag. Controls scripted and scriptless date order, dates, times, numbers and lists. Match admin for preview fidelity. Blank defaults to `en-GB`; invalid tags or unavailable `Intl` data refuse boot without echoing the value.",
   },
   {
     name: "QCMS_PORTAL_THEME",
@@ -933,7 +933,7 @@ export const ENV_REFERENCE = [
     requirement: "optional",
     fallback: "en-GB",
     description:
-      "BCP 47 formatting tag, for example `en-GB`, `en-US` or `de-DE`; copy stays English. Match portal for preview dates, field order, numbers and lists. Blank defaults to `en-GB`; invalid tags or unavailable `Intl` data refuse boot without echoing the value. Operator timestamps use the browser zone.",
+      "BCP 47 formatting tag, for example `en-GB`, `en-US` or `de-DE`; catalog copy stays English, but react-aria's own control words, such as date part names, follow the tag. Match portal for preview dates, field order, numbers and lists. Blank defaults to `en-GB`; invalid tags or unavailable `Intl` data refuse boot without echoing the value. Operator timestamps use the browser zone.",
   },
   {
     name: "QCMS_PORTAL_ENVIRONMENTS",
