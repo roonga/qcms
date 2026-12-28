@@ -191,11 +191,11 @@ describe("rolling the record back when a post is refused (issue #122, symptom 2)
 });
 
 describe("the field errors a refusal displays (issue #122, symptom 2)", () => {
-  const rejected = withRejection({}, "q_name", "123", "That answer is not valid.");
+  const rejected = withRejection({}, "q_name", "123", "That answer isn't valid.");
 
   it("shows the message while the field still holds the refused value", () => {
     expect(visibleErrors(rejected, { q_name: "123" })).toEqual({
-      q_name: "That answer is not valid.",
+      q_name: "That answer isn't valid.",
     });
   });
 
@@ -209,9 +209,9 @@ describe("the field errors a refusal displays (issue #122, symptom 2)", () => {
   });
 
   it("keeps other questions' messages independent", () => {
-    const two = withRejection(rejected, "q_age", 200, "That answer is not valid.");
+    const two = withRejection(rejected, "q_age", 200, "That answer isn't valid.");
     expect(visibleErrors(two, { q_name: "Ada", q_age: 200 })).toEqual({
-      q_age: "That answer is not valid.",
+      q_age: "That answer isn't valid.",
     });
   });
 

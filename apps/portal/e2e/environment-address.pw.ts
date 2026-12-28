@@ -66,7 +66,7 @@ test("a prod token under the test prefix is refused, not redirected or honoured"
   await page.goto(`/test/l/${validToken}`);
 
   await page.waitForURL(/\/test\/link-error/);
-  await expect(page.getByText("This link is not valid")).toBeVisible();
+  await expect(page.getByText("This link isn't valid")).toBeVisible();
 });
 
 test("there is no anonymous entry under a prefix (criterion 3)", async ({ page, browserGuard }) => {

@@ -100,7 +100,7 @@ async function openToChoice(page: Page, path: string): Promise<void> {
   await waitForHydration(page);
 }
 
-const IN_PROGRESS = "This form is already in progress in this browser";
+const IN_PROGRESS = "You've already started this form in this browser";
 
 test("a reusable link opened again offers Continue or Start again, and starts nothing until chosen", async ({
   page,

@@ -53,7 +53,7 @@ function countStepReads(page: Page): { readonly count: () => number } {
   return { count: () => reads };
 }
 
-const LOST = "We could not reach the server. Please try again.";
+const LOST = "We couldn't connect. Please try again.";
 
 test("the first Continue after typing is not lost while the blur's save is in flight (P4)", async ({
   page,
@@ -152,7 +152,7 @@ test("an expired session lands on the expired screen, not a network failure (P2)
   await page.getByRole("textbox", { name: KS.fullName }).fill("Ada Lovelace");
   await blurActive(page);
 
-  await expect(page.getByRole("heading", { name: "Your session has expired" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This form has timed out" })).toBeVisible();
   await expect(page.getByText(LOST)).toHaveCount(0);
 });
 

@@ -23,7 +23,7 @@ const AUTHORED = {
 const DEFAULT_INVALID = "Answer must be at least 5 characters";
 
 /** The generic catalog entry, which no longer answers for a named constraint. */
-const CATALOG_INVALID = "That answer is not valid.";
+const CATALOG_INVALID = "That answer isn't valid.";
 
 /** The kernel's own wording, verbatim from `packages/core/src/validate-answer.ts`. */
 const KERNEL = {

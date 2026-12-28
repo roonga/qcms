@@ -34,7 +34,7 @@ test("a valid link into a closed form shows the closed explanation", async ({ pa
   const { closedFormToken } = readFixtures();
   await page.goto(`/l/${closedFormToken}`);
   await page.waitForURL(/\/link-error/);
-  await expect(page.getByText("This form is not accepting responses")).toBeVisible();
+  await expect(page.getByText("This form isn't accepting responses")).toBeVisible();
 });
 
 /**
@@ -44,29 +44,29 @@ test("a valid link into a closed form shows the closed explanation", async ({ pa
  */
 test("a link the portal could not check does not claim it is invalid", async ({ page }) => {
   await page.goto("/link-error?kind=unavailable");
-  await expect(page.getByRole("heading", { name: "We could not check your link" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "We couldn't check your link" })).toBeVisible();
   await expect(
-    page.getByText("We could not check your link just now. Try again in a moment."),
+    page.getByText("We couldn't check your link just now. Try again in a moment."),
   ).toBeVisible();
-  await expect(page.getByText("This link is not valid")).toHaveCount(0);
+  await expect(page.getByText("This link isn't valid")).toHaveCount(0);
 });
 
 test("a link needing a challenge says what it needs", async ({ page }) => {
   await page.goto("/link-error?kind=challenge");
   await expect(
-    page.getByRole("heading", { name: "We could not confirm this request" }),
+    page.getByRole("heading", { name: "We couldn't confirm this request" }),
   ).toBeVisible();
-  await expect(page.getByText("This link is not valid")).toHaveCount(0);
+  await expect(page.getByText("This link isn't valid")).toHaveCount(0);
 });
 
 test("an unrecognised kind stays on the not-valid page", async ({ page }) => {
   await page.goto("/link-error?kind=constructor");
-  await expect(page.getByText("This link is not valid")).toBeVisible();
+  await expect(page.getByText("This link isn't valid")).toBeVisible();
 });
 
 test("an unreadable link shows the not-valid page", async ({ page }) => {
   const { invalidToken } = readFixtures();
   await page.goto(`/l/${invalidToken}`);
   await page.waitForURL(/\/link-error/);
-  await expect(page.getByText("This link is not valid")).toBeVisible();
+  await expect(page.getByText("This link isn't valid")).toBeVisible();
 });
