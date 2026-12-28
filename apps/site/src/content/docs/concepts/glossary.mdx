@@ -33,6 +33,12 @@ every value in turn rather than one value overwritten, which is why a reviewed
 
 The response screen calls the final set **Submitted answers** and the history the **Answer history**.
 
+## Answer fingerprint
+
+A value worked out from a [response](#response)'s submitted answers at the moment it is submitted,
+and shown with them on the response. Working it out again from the answers as they stand gives the
+same value only if nothing has changed, so a match shows the submitted answers are as they were.
+
 ## Answer limit
 
 A limit on what counts as an acceptable [answer](#answer), shown on the question editor under **Answer limits**: **Fewest characters** and **Most
@@ -253,8 +259,11 @@ shown in.
 
 ## Export
 
-A download of responses, as CSV or JSON, for a chosen [version](#version) and date range. The CSV
-comes in a long shape, one row per answer, or a wide shape, one row per response.
+A download of responses, as CSV or JSON, for a chosen [version](#version) and date range. The CSV's
+main file has one row per [response](#response); the two layouts differ only in where a repeating
+group's answers go. By default each repeating group gets its own file beside the main one,
+downloaded together as a zip. The other layout keeps one file and puts a repeating group's
+answers in numbered columns, as many as the version allows.
 
 Exporting is recorded in the [audit](#audit).
 

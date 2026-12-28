@@ -175,7 +175,7 @@ test("hands the export off to the screen's own dialog, with the card's filters f
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "CSV Format" })).toBeVisible();
   await expect(
-    dialog.getByRole("button", { name: "One row per answer (default) CSV layout" }),
+    dialog.getByRole("button", { name: "Repeating groups in separate files (default) CSV layout" }),
   ).toBeVisible();
 
   await expect.poll(() => focusIsInDialog(page)).toBe(true);

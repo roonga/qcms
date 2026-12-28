@@ -2257,7 +2257,7 @@ export const messages = {
     "Every receiving system still checking with the old secret starts rejecting messages as soon as the next one is signed.",
   "agent.card.webhook.retarget.title": "Change webhook {webhookId} to {url}",
   "agent.card.webhook.retarget.consequence":
-    "Messages go to the new address from now on. A message already on its way isn't redirected.",
+    "Messages waiting for this webhook go to the new address on their next attempt. Only one being sent right now still goes to the old address.",
   "agent.card.webhook.reactivate.title": "Reactivate webhook {webhookId}",
   "agent.card.webhook.reactivate.consequence":
     "Responses are sent to that webhook again in {environment}.",
@@ -2350,14 +2350,14 @@ export const messages = {
   "agent.card.arg.environment": "Environment",
   "agent.card.arg.fromEnvironment": "Published from",
   "agent.card.arg.linkId": "Link",
-  "agent.card.arg.url": "URL",
+  "agent.card.arg.url": "Webhook address",
   "agent.card.arg.active": "Delivering",
   "agent.card.arg.webhookId": "Webhook",
   "agent.card.arg.deliveryId": "Delivery",
   "agent.card.arg.sessionId": "Response ID",
   "agent.card.arg.reason": "Reason",
   "agent.card.arg.format": "File format",
-  "agent.card.arg.shape": "Rows",
+  "agent.card.arg.shape": "CSV layout",
   "agent.card.arg.from": "From day",
   "agent.card.arg.to": "To day",
   "agent.card.arg.challengeRequired": "Require a bot check before answering",
@@ -2581,8 +2581,8 @@ export const messages = {
     "Each JSON record says which version it answered, so no version is needed.",
   /** Wide CSV headers depend on the frozen version maximum; consumers need a pinned version. Long shape avoids that changing-width contract. */
   "ops.export.shape": "CSV layout",
-  "ops.export.shapeLong": "One row per answer (default)",
-  "ops.export.shapeWide": "One row per response",
+  "ops.export.shapeLong": "Repeating groups in separate files (default)",
+  "ops.export.shapeWide": "Repeating groups in numbered columns",
   "ops.export.shapeLongHint":
     "Each repeating group gets its own file beside the main one, downloaded together as a zip. The columns are the questions, so they stay the same when a later version allows more entries.",
   "ops.export.shapeWideHint":
@@ -3180,7 +3180,7 @@ export const messages = {
   "membership.settings.heading": "Settings",
   "membership.settings.twoPerson": "Second approval in production",
   "membership.settings.twoPersonHelp":
-    "One switch, three effects in production. Whoever created a version can't be the one to publish it to production. A webhook change needs an approver to confirm it. And nobody can give themselves access to responses, or to responses in another environment: another Workspace administrator, or a Site administrator, has to make that change. It's off by default, because a site with one account can't meet it.",
+    "One switch, three effects in production. Whoever published a version first can't be the one to publish it to production. A webhook change needs an approver to confirm it. And nobody can give themselves access to responses, or to responses in another environment: another Workspace administrator, or a Site administrator, has to make that change. It's off by default, because a site with one account can't meet it.",
   "membership.settings.save": "Save settings",
   "membership.settings.saved": "Settings saved. The change is in the access audit.",
   "membership.settings.saveFailed": "Couldn't save the settings. {message}",

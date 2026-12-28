@@ -74,7 +74,8 @@ export const messages = {
   // with (ADR-36's precedent).
   "errorSummary.inInstance": "{instance}: {message}",
   "repeat.maxReached": "You have added as many as this form allows.",
-  "repeat.notAddable": "You can't add more here.",
+  "repeat.notAddable":
+    "The form sets how many entries this part has, so you can't add or remove one.",
   "repeat.failed": "We couldn't make that change. Please try again.",
   // Names no number, because the bound is the author's and the controls enforce it
   // either side of this round trip; what the respondent needs is to know the press was
@@ -145,7 +146,7 @@ export const messages = {
   "link.consumed.title": "This link has already been used",
   "link.consumed.body": "This link works only once. Ask whoever sent it for a new one.",
   "link.revoked.title": "This link is no longer active",
-  "link.revoked.body": "Whoever sent it has withdrawn it. Please contact them.",
+  "link.revoked.body": "It has been withdrawn. Please contact whoever sent it to you.",
 
   "link.invalid.title": "This link isn't valid",
   "link.invalid.body": "Check the link, or ask whoever sent it for a new one.",

@@ -251,7 +251,7 @@ test("the two-person switch states all three of its effects", async ({ page }) =
   await expect(twoPerson).not.toBeChecked();
 
   for (const effect of [
-    "Whoever created a version can't be the one to publish it to production",
+    "Whoever published a version first can't be the one to publish it to production",
     "A webhook change needs an approver to confirm it",
     "nobody can give themselves access to responses",
   ]) {

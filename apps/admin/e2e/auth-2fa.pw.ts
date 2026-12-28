@@ -246,7 +246,7 @@ test("regenerating recovery codes needs the password, and retires the old set (i
 
   await page.goto("/settings#recovery-codes");
 
-  // Scoped to the panel: Replace second factor asks for the password under the same name.
+  // Scoped to the panel: Change authenticator app asks for the password under the same name.
   const panel = page.locator("#recovery-codes");
   const passwordField = panel.getByLabel("Your password");
   await expect(passwordField).toBeVisible();

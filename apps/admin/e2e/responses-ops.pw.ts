@@ -191,10 +191,14 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       "they stay the same when a later version allows more entries",
     );
     await shapeControl.click();
-    await page.getByRole("option", { name: "One row per response", exact: true }).click();
+    await page
+      .getByRole("option", { name: "Repeating groups in numbered columns", exact: true })
+      .click();
     await expect(dialog).toContainText("Export the same version each time");
     await shapeControl.click();
-    await page.getByRole("option", { name: "One row per answer (default)", exact: true }).click();
+    await page
+      .getByRole("option", { name: "Repeating groups in separate files (default)", exact: true })
+      .click();
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
