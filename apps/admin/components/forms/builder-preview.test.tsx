@@ -407,6 +407,18 @@ describe("the preview header's logo", () => {
     expect(brandImage()?.getAttribute("src")).toBe(DATA_LOGO);
   });
 
+  it("names the deployment where the form's appearance sets no brand name, as the portal does", async () => {
+    const brand = { name: "Example", logoSrc: undefined };
+    const { unmount } = render(host({ appearance: appearanceFromTheme(PLUM, null), brand }));
+    expect((await screen.findByTestId("qcms-preview-brand-name")).textContent).toBe("Example");
+    unmount();
+
+    render(
+      host({ appearance: { ...appearanceFromTheme(PLUM, null), brandName: "Own club" }, brand }),
+    );
+    expect((await screen.findByTestId("qcms-preview-brand-name")).textContent).toBe("Own club");
+  });
+
   it("puts neither the key nor the address into the builder's facts", async () => {
     clearBuilderFacts();
     render(host({ appearance: { ...appearanceFromTheme(PLUM, null), logo: KEY } }));

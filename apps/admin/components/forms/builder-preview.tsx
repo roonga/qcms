@@ -1145,7 +1145,8 @@ export function BuilderPreview({
                     appearance === null
                       ? { ...brand, formName }
                       : {
-                          name: appearance.brandName,
+                          // The deployment's name stands in where the form sets none, as in the portal.
+                          name: appearance.brandName ?? brand.name,
                           logoSrc: formLogoSrc(formId, appearance.logo),
                           formName,
                         }
