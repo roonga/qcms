@@ -327,15 +327,10 @@ function accountLine(
       key === undefined ? sentence("audit.sentence.account.other", values) : sentence(key, values);
   }
   const suspended = Number(f.get("suspended") ?? "0");
-  return suspended > 0
-    ? join(
-        head,
-        sentence(
-          suspended === 1 ? "audit.sentence.suspendedCount.one" : "audit.sentence.suspendedCount",
-          { count: String(suspended) },
-        ),
-      )
-    : head;
+  if (suspended <= 0) return head;
+  const countKey =
+    suspended === 1 ? "audit.sentence.suspendedCount.one" : "audit.sentence.suspendedCount";
+  return join(head, sentence(countKey, { count: String(suspended) }));
 }
 
 function responseLine(key: MessageKey, row: AccessAuditLine, n: AuditNames): Sentence {
@@ -375,17 +370,12 @@ function linkLine(
   f: ReadonlyMap<string, string>,
   n: AuditNames,
 ): Sentence {
+  const mintedKey =
+    f.get("count") === "1" ? "audit.sentence.linkMinted.one" : "audit.sentence.linkMinted";
   const head =
     f.get("link") === "revoked"
       ? sentence("audit.sentence.linkRevoked", { actor: who, form: form(row.formId, n) })
-      : sentence(
-          f.get("count") === "1" ? "audit.sentence.linkMinted.one" : "audit.sentence.linkMinted",
-          {
-            actor: who,
-            count: f.get("count") ?? "",
-            form: form(row.formId, n),
-          },
-        );
+      : sentence(mintedKey, { actor: who, count: f.get("count") ?? "", form: form(row.formId, n) });
   return join(head, row.environment === null ? [] : environments(row.environment, n));
 }
 
