@@ -314,6 +314,9 @@ importers:
       '@roonga/qcms-db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@roonga/qcms-ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12

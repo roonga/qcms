@@ -12,6 +12,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.0",
     "@roonga/qcms-db": "workspace:*",
+    "@roonga/qcms-ui": "workspace:*",
     "@types/node": "^26.6.12",
     "otplib": "^13.6.0"
   }
