@@ -86,7 +86,7 @@ describe("readOnlyNotice", () => {
 describe("responsesUnavailable", () => {
   it("names the environments where View responses is held", () => {
     expect(responsesUnavailable(access([authors]), "ws_clinical", "prod", "en")).toEqual({
-      heading: "Responses are not available in Production",
+      heading: "Responses aren't available in Production",
       body: "You have View responses in test only. Response viewers gives it in Production.",
       suspended: false,
     });

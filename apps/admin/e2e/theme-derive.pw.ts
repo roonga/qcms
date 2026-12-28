@@ -489,7 +489,7 @@ test("says why a refused address and a page with no colour gave no theme", async
   await derive(page, REFUSED_SITE);
   const refused = page.getByTestId("qcms-appearance-derive-error");
   await expect(refused).toBeVisible({ timeout: 60_000 });
-  await expect(refused).toContainText("could not be read for a theme");
+  await expect(refused).toContainText("Couldn't read a theme from that address");
   await expect(page.getByTestId("qcms-appearance-derive-candidates")).toHaveCount(0);
   await axeClean(page, "the import dialog after a refused address");
 

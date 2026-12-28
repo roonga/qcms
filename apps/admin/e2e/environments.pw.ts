@@ -300,7 +300,7 @@ test("a dialog never acts in an environment another tab switched to", async ({ p
 
   await dialog.getByRole("button", { name: "Close it in Production" }).click();
   await expect(dialog).toContainText(
-    "This tab was showing Production; you have since switched to test",
+    "This tab was showing Production; you've since switched to test",
   );
   await dialog.getByRole("button", { name: "Cancel" }).click();
 

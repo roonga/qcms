@@ -68,7 +68,7 @@ describe("the unsaved-edits guard", () => {
     await user.click(screen.getByRole("link", { name: "Forms" }));
 
     const dialog = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
-    expect(dialog.textContent).toContain("This question has changes that are not saved.");
+    expect(dialog.textContent).toContain("This question has changes that aren't saved.");
     expect(passed).toBe(0);
     expect(push).not.toHaveBeenCalled();
   });

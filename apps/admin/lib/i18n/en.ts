@@ -92,7 +92,7 @@ export const messages = {
   "environment.unknown": "Environment unknown",
   /** Refuse stale page-bound environments instead of retargeting an action after another tab switches. */
   "environment.switched":
-    "This tab was showing {shown}; you have since switched to {current}. Nothing was changed. Reload to continue.",
+    "This tab was showing {shown}; you've since switched to {current}. Nothing was changed. Reload to continue.",
   "environment.unconfirmed":
     "{product} couldn't confirm which environment this tab is showing, so nothing changed. Reload to try again.",
 
@@ -128,19 +128,19 @@ export const messages = {
   "shell.leave.title": "Leave Operations?",
   "shell.leave.goes": "This link opens {area}, outside Operations.",
   "shell.leave.environment":
-    "The {environment} environment you selected in Operations does not apply there.",
+    "The {environment} environment you selected in Operations doesn't apply there.",
   "shell.leave.environmentUnknown":
-    "The environment you selected in Operations does not apply there.",
+    "The environment you selected in Operations doesn't apply there.",
   "shell.leave.area.elsewhere": "another part of {product}",
   "shell.leave.stay": "Stay in Operations",
   "shell.leave.leave": "Leave",
   "unsaved.title": "Leave without saving?",
   "unsaved.body.question":
-    "This question has changes that are not saved. Leaving this page discards them.",
+    "This question has changes that aren't saved. Leaving this page discards them.",
   "unsaved.body.draft":
-    "Some changes to this draft are not saved yet. Leaving this page discards them.",
+    "Some changes to this draft aren't saved yet. Leaving this page discards them.",
   "unsaved.body.appearance":
-    "The form's look has changes that are not saved. Leaving this page discards them; Done keeps them.",
+    "The form's look has changes that aren't saved. Leaving this page discards them; Done keeps them.",
   "unsaved.stay": "Stay on this page",
   "unsaved.leave": "Leave without saving",
 
@@ -153,11 +153,11 @@ export const messages = {
   "shell.denied.myAccess": "See what you can access",
 
   /** The boundary's own copy: name no cause the screen cannot know, and offer the one act that clears it. */
-  "shell.error.title": "This screen could not be loaded",
+  "shell.error.title": "Couldn't load this screen",
   "shell.error.body": "{product} couldn't be reached, or it answered with an error.",
   "shell.error.retry": "Try again",
 
-  "notFound.title": "This page could not be found",
+  "notFound.title": "This page couldn't be found",
   "notFound.body": "The address may be mistyped, or the page may have moved.",
   "notFound.home": "Go to the start page",
 
@@ -386,9 +386,9 @@ export const messages = {
   "questions.create.typeNote":
     "You can't change the type later. For a different type, create a new question.",
   "questions.create.submit": "Create draft",
-  "questions.create.submitting": "Creating the draft...",
+  "questions.create.submitting": "Creating the draft…",
   "questions.create.publish": "Create and publish",
-  "questions.create.publishing": "Creating and publishing...",
+  "questions.create.publishing": "Creating and publishing…",
   "questions.create.publishTitle": "Create and publish version 1?",
   "questions.create.publishBody":
     "Once published, forms can use it. To make changes later, you create version 2. Forms using version 1 won't change.",
@@ -406,7 +406,7 @@ export const messages = {
   "questions.editor.consentNote":
     "Respondents see one checkbox they must tick to continue. Only agreement is saved. To record a No, use a Yes or no question.",
   "questions.editor.save": "Save draft",
-  "questions.editor.saving": "Saving...",
+  "questions.editor.saving": "Saving…",
   "questions.editor.manualModel":
     "This page doesn't save automatically. Leaving it discards unsaved changes.",
   "questions.editor.saved": "Draft saved.",
@@ -420,8 +420,8 @@ export const messages = {
     "A regular expression the answer must match. Only a safe subset is allowed.",
   "questions.constraint.patternSample": "Sample answer to try",
   "questions.constraint.patternMatch": "The sample matches this pattern.",
-  "questions.constraint.patternNoMatch": "The sample does not match this pattern.",
-  "questions.constraint.patternUnreadable": "This is not a readable expression yet.",
+  "questions.constraint.patternNoMatch": "The sample doesn't match this pattern.",
+  "questions.constraint.patternUnreadable": "This isn't a readable expression yet.",
   /** HTML pattern compilation has stricter syntax; offer equivalent normalized text before persistence. */
   "questions.constraint.patternVSuggestion":
     "Browsers read a pattern more strictly than this and ignore this one, so it isn't checked while typing. Written as {suggestion}, it works in every browser.",
@@ -476,7 +476,7 @@ export const messages = {
   "questions.issue.boundExceedsDecimalPlaces":
     "This value has more digits after the decimal point than Decimal places allows.",
   "questions.issue.decimalPlacesWithInteger":
-    "Decimal places cannot be combined with Whole numbers only. Clear one of them.",
+    "Decimal places can't be combined with Whole numbers only. Clear one of them.",
   "questions.issue.minLengthAboveMaxLength": "Fewest characters must not be above Most characters.",
   "questions.issue.minSelectedAboveMaxSelected":
     "Fewest selections must not be above Most selections.",
@@ -492,13 +492,13 @@ export const messages = {
   "questions.message.note": "Optional. Leave blank to use the default shown.",
 
   "questions.message.label.required": "Message when no answer is given",
-  "questions.message.label.requiredTrue": "Message when the respondent has not agreed",
+  "questions.message.label.requiredTrue": "Message when the respondent hasn't agreed",
   "questions.message.label.minLength": "Message when the answer is too short",
   "questions.message.label.maxLength": "Message when the answer is too long",
-  "questions.message.label.pattern": "Message when the answer does not match the pattern",
+  "questions.message.label.pattern": "Message when the answer doesn't match the pattern",
   "questions.message.label.min": "Message when the value is too small",
   "questions.message.label.max": "Message when the value is too large",
-  "questions.message.label.integer": "Message when the answer is not a whole number",
+  "questions.message.label.integer": "Message when the answer isn't a whole number",
   "questions.message.label.decimalPlaces": "Message when the answer has too many decimal places",
   "questions.message.label.minSelected": "Message when too few options are selected",
   "questions.message.label.maxSelected": "Message when too many options are selected",
@@ -665,13 +665,13 @@ export const messages = {
     "Published forms keep using it in the steps where they have it, and their answers aren't affected. No form can add it anywhere new, and that includes a draft that added it but hasn't published yet: it has to choose another version before it can publish. Nothing is deleted.",
   "questions.confirm.deprecateConfirm": "Retire",
 
-  "questions.error.invalidId": "That is not a valid question ID.",
+  "questions.error.invalidId": "That isn't a valid question ID.",
   "questions.error.invalidDefinition": "This draft has problems. See the fields below.",
   "questions.error.idMismatch": "This draft belongs to a different question. Reload the page.",
   "questions.error.idReused": "That short name was used before. Choose another.",
   "questions.error.slugTaken": "Another question already uses that short name.",
-  "questions.error.notFound": "That question does not exist.",
-  "questions.error.versionNotFound": "That version does not exist.",
+  "questions.error.notFound": "That question doesn't exist.",
+  "questions.error.versionNotFound": "That version doesn't exist.",
   "questions.error.versionImmutable":
     "This version can't be edited. Create a new version to change it.",
   "questions.error.invalidVersionState": "You can't do that to this version.",
@@ -823,7 +823,7 @@ export const messages = {
     "Inspect is on: choose a question in the preview, or press Enter inside one, to select it.",
   "builder.preview.stepOf": "Step {index} of {total}",
   "builder.preview.reset": "Reset answers",
-  "builder.preview.loading": "Loading the preview...",
+  "builder.preview.loading": "Loading the preview…",
   "builder.preview.unavailable": "The preview is unavailable until these are fixed:",
   "builder.preview.noSteps": "Add a step to preview this form.",
   "builder.preview.failed": "Couldn't load the preview. {message}",
@@ -858,7 +858,7 @@ export const messages = {
   "builder.newDraft.body":
     "The assistant edits an open draft only. Start a new draft from the newest version to continue.",
   "builder.newDraft.start": "Start a new draft",
-  "builder.newDraft.starting": "Starting the draft...",
+  "builder.newDraft.starting": "Starting the draft…",
   "builder.newDraft.failed": "Couldn't start the draft. {message}",
 
   "forms.table.label": "Form library",
@@ -936,7 +936,7 @@ export const messages = {
   "forms.create.locale": "Language",
   "forms.create.localeHint": "The language the form is written in.",
   "forms.create.submit": "Create form",
-  "forms.create.submitting": "Creating the form...",
+  "forms.create.submitting": "Creating the form…",
 
   "forms.builder.status": "Availability",
   "forms.builder.draftSource.open": "Editing the saved draft.",
@@ -958,7 +958,7 @@ export const messages = {
   "forms.save.model": "This draft saves automatically as you edit.",
   "forms.save.modelLabel": "How does this screen save?",
   "forms.save.idle": "Not saved yet",
-  "forms.save.saving": "Saving...",
+  "forms.save.saving": "Saving…",
   "forms.save.saved": "Last saved {time}",
   "forms.save.failed": "The last save failed.",
   "forms.save.pausedNoSteps": "Not saving yet: add a step.",
@@ -971,7 +971,7 @@ export const messages = {
   "forms.validation.none": "No issues. Ready to publish.",
   "forms.validation.countOne": "1 issue to fix before publishing.",
   "forms.validation.count": "{count} issues to fix before publishing.",
-  "forms.validation.checking": "Checking the draft...",
+  "forms.validation.checking": "Checking the draft…",
   /** A failed check must not fall through to an all-clear. */
   "forms.validation.unchecked": "Couldn't check the draft. This count may be out of date.",
   /** Unchecked is distinct from failed and from an empty successful verdict. */
@@ -1445,14 +1445,14 @@ export const messages = {
   "forms.warning.consentConditionNeverMatches":
     "Agreement questions are never answered No. Check that it's not answered instead.",
 
-  "forms.error.invalidId": "That is not a valid form ID.",
+  "forms.error.invalidId": "That isn't a valid form ID.",
   "forms.error.invalidLocale": "That language isn't supported.",
   "forms.error.idTaken": "That short name is taken. Choose another.",
-  "forms.error.notFound": "That form does not exist.",
+  "forms.error.notFound": "That form doesn't exist.",
   "forms.error.idMismatch": "This draft belongs to a different form. Reload the page.",
   "forms.error.invalidDefinition": "This draft has problems. See Validation.",
   "forms.error.ruleNotFound": "That rule is no longer in the draft.",
-  "forms.error.invalidSettings": "Those settings were not accepted.",
+  "forms.error.invalidSettings": "Those settings weren't accepted.",
   "forms.error.unauthorized": "Your session is no longer valid. Sign in again.",
   "forms.error.rateLimited": "Too many requests just now. Try again shortly.",
   "forms.error.internal": "Something went wrong. Try again.",
@@ -1478,9 +1478,9 @@ export const messages = {
     "You created this version, so someone else with Publish forms in production has to publish it.",
   "forms.error.approverUnknownAuthor":
     "This version doesn't record who created it, so Second approval can't be checked. Publish the draft again and use the new version.",
-  "forms.error.unknownCreate": "The form could not be created. Try again.",
-  "forms.error.listFailed": "The form library could not be loaded. {message}",
-  "forms.error.libraryFailed": "The question library could not be loaded. {message}",
+  "forms.error.unknownCreate": "Couldn't create the form. Try again.",
+  "forms.error.listFailed": "Couldn't load the form library. {message}",
+  "forms.error.libraryFailed": "Couldn't load the question library. {message}",
 
   /** Lifecycle controls affect new sessions, never already-pinned sessions. Secure-link URLs are revealed only once because the API does not store bearer tokens. */
   "forms.tab.builder": "Form details",
@@ -1631,7 +1631,7 @@ export const messages = {
   "forms.releases.replaced": "Replaced v{replaced}",
   "forms.releases.first": "First here",
   "forms.releases.action": "Publish a version…",
-  "forms.releases.dialogTitle": "Publish v{version} to {environment}?",
+  "forms.releases.dialogTitle": "Publish version {version} to {environment}?",
   "forms.releases.dialogBody":
     "Respondents who start in {environment} from now on get this version. People already filling it in stay on the version they started, and every earlier publish stays in the history.",
   "forms.releases.rollbackWarning":
@@ -1648,10 +1648,10 @@ export const messages = {
   "forms.releases.fromNone": "Nowhere: publish it directly",
   "forms.releases.confirm": "Publish to {environment}",
   "forms.releases.cancel": "Cancel",
-  "forms.releases.pending": "Publishing...",
-  "forms.releases.released": "v{version} is now live in {environment}.",
+  "forms.releases.pending": "Publishing…",
+  "forms.releases.released": "Version {version} is now live in {environment}.",
   "forms.releases.failed": "Nothing was published. {message}",
-  "forms.releases.rollbackDone": "v{version} is live in {environment} again.",
+  "forms.releases.rollbackDone": "Version {version} is live in {environment} again.",
 
   /** Live in means serving now; historical destinations must not appear live. */
   "forms.versions.availableIn": "Live in",
@@ -1728,7 +1728,7 @@ export const messages = {
   "forms.publish.review.secondPerson":
     "Second approval is on for {environment}. You'll be recorded as the approver.",
   "forms.publish.wizardConfirm": "Publish to {environments}",
-  "forms.publish.wizardPending": "Publishing...",
+  "forms.publish.wizardPending": "Publishing…",
   "forms.publish.next": "Continue",
   "forms.publish.back": "Back",
   "forms.publish.wizardCancel": "Cancel",
@@ -1748,14 +1748,14 @@ export const messages = {
   "forms.publish.held.requestNote":
     "Someone else with Publish forms in {environment} approves it. Nothing is published until then.",
   "forms.publish.held.request": "Request publish to {environment}",
-  "forms.publish.held.requesting": "Requesting...",
+  "forms.publish.held.requesting": "Requesting…",
   "forms.publish.requests.label": "Draft publish to {environment}",
   "forms.publish.requests.approver": "Approver",
   "forms.publish.requests.summary": "{subject}, requested {time}",
   "forms.publish.requests.subject": "{form}, {questions}, {changes}",
   "forms.publish.requests.subjectFirst": "{form}, {questions}",
-  "forms.publish.requests.changes.one": "1 change since v{version}",
-  "forms.publish.requests.changes.other": "{count} changes since v{version}",
+  "forms.publish.requests.changes.one": "1 change since version {version}",
+  "forms.publish.requests.changes.other": "{count} changes since version {version}",
   "forms.publish.requests.questions.one": "1 question",
   "forms.publish.requests.questions.other": "{count} questions",
   "forms.publish.requests.summaryUnread": "Requested {time}",
@@ -1763,8 +1763,8 @@ export const messages = {
     "You asked for this, so someone else with Publish forms in {environment} has to approve it.",
   "forms.publish.requests.approve": "Approve and publish",
   "forms.publish.requests.reject": "Reject",
-  "forms.publish.requests.approving": "Approving...",
-  "forms.publish.requests.rejecting": "Rejecting...",
+  "forms.publish.requests.approving": "Approving…",
+  "forms.publish.requests.rejecting": "Rejecting…",
   "forms.publish.requests.changed":
     "This draft has changed since publishing was requested. Request publishing again.",
   "forms.publish.requests.expired": "This request expired and can no longer be approved.",
@@ -1813,7 +1813,7 @@ export const messages = {
   "forms.publish.blockers.question": "{label}, v{version}",
   "forms.publish.blockers.publishQuestions.one": "Publish this question",
   "forms.publish.blockers.publishQuestions.other": "Publish these {count} questions",
-  "forms.publish.blockers.publishing": "Publishing...",
+  "forms.publish.blockers.publishing": "Publishing…",
   "forms.publish.blockers.confirmTitle.one": "Publish 1 question?",
   "forms.publish.blockers.confirmTitle.other": "Publish {count} questions?",
   "forms.publish.blockers.confirmBody":
@@ -1823,22 +1823,24 @@ export const messages = {
   "forms.publish.blockers.next":
     "You can publish the draft once nothing blocks it. You can still publish an existing version now.",
 
-  "forms.workflow.release": "Publish v{version} to {environment}",
+  "forms.workflow.release": "Publish version {version} to {environment}",
   "forms.workflow.publishedForm": "Published form",
   "forms.workflow.sourceCandidate":
     "Published from {environment}, where version {version} is live now.",
-  "forms.workflow.firstRelease": "v{version} will be the first version live in {environment}.",
-  "forms.workflow.replacesVersion": "v{version} will replace v{current} in {environment}.",
+  "forms.workflow.firstRelease":
+    "Version {version} will be the first version live in {environment}.",
+  "forms.workflow.replacesVersion":
+    "Version {version} will replace version {current} in {environment}.",
   "forms.workflow.reviewLoading": "Loading version {version}…",
   "forms.workflow.reviewFailed": "Couldn't load the version. Close this and try again.",
-  "forms.workflow.alreadyReleased": "v{version} is already live in {environment}.",
+  "forms.workflow.alreadyReleased": "Version {version} is already live in {environment}.",
   "forms.workflow.noPublishPermission":
     "Publishing a draft needs Edit forms and Publish forms in this workspace.",
   "forms.workflow.noReleasePermission":
     "Needs Publish forms in {environment}. The Publishers group carries it; ask a Workspace administrator.",
   "forms.workflow.noCandidate":
     "No version can go to {environment} yet. Publish a version to another environment first.",
-  "forms.workflow.reviewVersion": "Review v{version}",
+  "forms.workflow.reviewVersion": "Review version {version}",
   "forms.workflow.testRequired":
     "Publish this version to another environment first, then switch to production and publish it there.",
   "forms.workflow.noEditPermission":
@@ -1862,13 +1864,13 @@ export const messages = {
   "forms.preview.instances": "Entries in {group}",
   "forms.preview.reset": "Reset answers",
   "forms.preview.loading": "Loading preview…",
-  "forms.preview.unavailable": "This draft cannot be previewed yet.",
+  "forms.preview.unavailable": "This draft can't be previewed yet.",
   "forms.preview.unavailableHint": "Fix these to see the preview.",
 
   "forms.preview.unavailableAnnounce.one": "Preview unavailable: 1 issue to fix, listed below.",
   "forms.preview.unavailableAnnounce.other":
     "Preview unavailable: {count} issues to fix, listed below.",
-  "forms.preview.failed": "The preview could not be loaded. {message}",
+  "forms.preview.failed": "Couldn't load the preview. {message}",
   "forms.preview.emptyStep": "Nothing on this step is visible for the answers so far.",
   "forms.preview.noSteps": "This draft has no steps to preview yet.",
   "forms.preview.complete": "Every required question on every visible step is answered.",
@@ -1892,7 +1894,7 @@ export const messages = {
   "forms.history.column.build": "Built with",
   "forms.history.build":
     "Compiler {compilerVersion} · A2UI spec {a2uiSpecVersion} · semantics {semanticsVersion}",
-  "forms.history.view": "View v{version}",
+  "forms.history.view": "View version {version}",
   "forms.history.versionHeading": "Version {version}",
   "forms.history.stored": "Exactly as respondents on version {version} saw it.",
   "forms.history.readOnly": "Read only. A version never changes.",
@@ -1937,7 +1939,7 @@ export const messages = {
   "forms.links.count": "How many",
   "forms.links.countHint": "Up to {max} at a time.",
   "forms.links.confirmMint": "Create for {environment}",
-  "forms.links.pending": "Creating...",
+  "forms.links.pending": "Creating…",
   "forms.links.cancel": "Cancel",
   "forms.links.mintFailed": "No links were created. {message}",
   "forms.links.mintedTitle.one": "1 link created",
@@ -1946,9 +1948,9 @@ export const messages = {
   "forms.links.mintedEnvironment": "These links are for {environment}.",
   /** Never announce bearer URLs aloud; announce success and the one-time opportunity to copy them. */
   "forms.links.mintedAnnounce.one":
-    "1 secure link created. It is listed below and cannot be shown again.",
+    "1 secure link created. It's listed below and can't be shown again.",
   "forms.links.mintedAnnounce.other":
-    "{count} secure links created. They are listed below and cannot be shown again.",
+    "{count} secure links created. They're listed below and can't be shown again.",
   "forms.links.copy": "Copy link",
   "forms.links.copyNumbered": "Copy link {number}",
   "forms.publicLink.heading": "Public form link",
@@ -1994,16 +1996,16 @@ export const messages = {
     "Showing links for {environment}. A link for another environment is listed, and can be revoked, under that environment.",
   "forms.links.listFailed": "Couldn't load the links. {message}",
 
-  "forms.error.invalidLinkId": "That is not a valid link.",
+  "forms.error.invalidLinkId": "That isn't a valid link.",
   "forms.error.linkNotFound": "That link no longer exists, or it is already revoked.",
   "forms.error.linkExpiryInvalid": "Pick an expiry in the future.",
   "forms.error.invalidLinkBatch": "Ask for between 1 and {max} links.",
   "forms.error.noDraft": "There is no draft to publish.",
-  "forms.error.publishRejected": "The draft cannot be published yet. The reasons are listed below.",
-  "forms.error.previewRejected": "The draft cannot be previewed yet. The reasons are listed below.",
+  "forms.error.publishRejected": "The draft can't be published yet. The reasons are listed below.",
+  "forms.error.previewRejected": "The draft can't be previewed yet. The reasons are listed below.",
 
   "forms.error.previewUnavailable": "Couldn't update the preview. Reset answers to start again.",
-  "forms.error.versionNotFound": "That version does not exist.",
+  "forms.error.versionNotFound": "That version doesn't exist.",
 
   /** Accept updates only the working draft and never publishes. Diff meaning must not depend on plus signs or color alone. */
   "agent.title": "Assistant",
@@ -2151,7 +2153,7 @@ export const messages = {
   "forms.assist.newQuestionsGroup.one":
     "publish the question that isn't published yet, from the question library.",
   "forms.assist.newQuestionsGroup.other":
-    "publish the {count} questions that are not published yet, from the question library.",
+    "publish the {count} questions that aren't published yet, from the question library.",
   "forms.assist.definition.type": "Type",
   "forms.assist.definition.label": "Label",
   "forms.assist.definition.help": "Help text",
@@ -2701,7 +2703,7 @@ export const messages = {
   "ops.erase.known.deniedNoGroup":
     "Erasing responses in {environment} needs Erase responses there. Ask a Workspace administrator. Erasing doesn't need View responses.",
   "ops.unavailable.availability": "Needs Publish forms in {environment}.",
-  "ops.unavailable.responsesHeading": "Responses are not available in {environment}",
+  "ops.unavailable.responsesHeading": "Responses aren't available in {environment}",
   "ops.unavailable.responsesElsewhere":
     "You have View responses in {environments} only. {group} gives it in {environment}.",
   "ops.unavailable.responsesSuspended":
@@ -3500,7 +3502,7 @@ export const messages = {
   "site.library.title": "Shared question library",
   "site.library.choose": "Workspace that holds the shared questions",
   "site.library.none": "None",
-  "site.library.archivedNote": "Archived workspaces are not offered.",
+  "site.library.archivedNote": "Archived workspaces aren't offered.",
   "site.library.confirmMark":
     "Everyone with Edit forms in any workspace can see and use {workspace}'s questions.",
   "site.library.confirmUnmark":
@@ -3644,7 +3646,7 @@ export const messages = {
   "site.accounts.disable.act": "Disable account",
   "site.accounts.disable.title": "Disable {name}?",
   "site.accounts.disable.body":
-    "Ends every session now. Groups are kept. Disabling removes Site administrator, and reactivating does not restore it.",
+    "Ends every session now. Groups are kept. Disabling removes Site administrator, and reactivating doesn't restore it.",
   "site.accounts.disable.lastAdministrator":
     "This account is the last Workspace administrator of {workspaces}. Appoint another there.",
   "site.accounts.disable.done": "Account disabled. Every session has ended.",
@@ -3818,10 +3820,10 @@ export const messages = {
   "site.workspaces.error.invalid":
     "Enter a name, and a valid email address for the first Workspace administrator.",
   "forms.error.appearanceLocked":
-    "This workspace's appearance is locked, so a form's appearance cannot change. A Workspace administrator or a Site administrator can clear the lock in workspace Settings.",
+    "This workspace's appearance is locked, so a form's appearance can't change. A Workspace administrator or a Site administrator can clear the lock in workspace Settings.",
   "forms.error.appearanceContrast":
-    "Some colour pairs do not reach their minimum contrast, so this appearance was not saved.",
-  "forms.error.invalidAppearance": "That appearance is not one the API accepts.",
+    "Some colour pairs don't reach their minimum contrast, so this appearance wasn't saved.",
+  "forms.error.invalidAppearance": "That appearance isn't one the API accepts.",
 
   "appearance.drawer.heading": "Theme",
   "appearance.rail.expand": "Expand theme",
@@ -3866,7 +3868,7 @@ export const messages = {
   "appearance.progress.topIndicator": "Top indicator",
   "appearance.progress.none": "None",
   "appearance.status.idle": "Changes save automatically.",
-  "appearance.status.saving": "Saving...",
+  "appearance.status.saving": "Saving…",
   "appearance.status.saved": "Saved to the draft.",
   "appearance.status.failed": "Not saved.",
   "appearance.reset": "Reset to default",
@@ -3883,28 +3885,28 @@ export const messages = {
     "{foreground} on {background} in {mode} reaches {ratio}:1, short of {required}:1.",
 
   "appearance.derive.heading": "From your website",
-  "appearance.import.open": "Import theme...",
+  "appearance.import.open": "Import theme…",
   "appearance.import.or": "or",
   "appearance.import.review": "Review the imported theme",
   "appearance.import.step": "Step {step} of 2",
   "appearance.import.back": "Back",
   "appearance.import.mode": "Mode",
   "appearance.derive.logo": "Logo",
-  "appearance.edit.open": "Edit theme...",
+  "appearance.edit.open": "Edit theme…",
   "appearance.edit.title": "Edit theme",
   "appearance.edit.cancel": "Cancel",
   "appearance.edit.done": "Done",
   "appearance.import.logo.current": "Showing the theme's logo.",
-  "appearance.import.logo.replace": "Replace...",
+  "appearance.import.logo.replace": "Replace…",
   "appearance.import.logo.remove": "Remove",
   "appearance.import.logo.restore": "Restore logo",
   "appearance.import.logo.site": "Showing the logo found on the site.",
   "appearance.import.logo.own": "Showing the logo you uploaded.",
   "appearance.import.logo.none": "No logo. The header shows the name only.",
-  "appearance.import.logo.upload": "Upload a logo...",
+  "appearance.import.logo.upload": "Upload a logo…",
   "appearance.import.logo.help":
     "PNG, JPEG or SVG, up to {limit}. An SVG is saved as a PNG. A PNG or JPEG can be up to {side} px on a side. It shows up to 28 px tall, so one 56 px or taller stays sharp.",
-  "appearance.import.logo.uploading": "Uploading...",
+  "appearance.import.logo.uploading": "Uploading…",
   "appearance.import.mode.light": "Light",
   "appearance.import.mode.dark": "Dark",
   "appearance.import.title": "Import a theme",
@@ -3946,7 +3948,7 @@ export const messages = {
   "appearance.derive.candidates": "Other button colours from the site",
   "appearance.derive.faceCandidates": "Font",
   "appearance.derive.face.exact": "{site} is available, so the heading font is {face}.",
-  "appearance.derive.face.nearest": "{site} is not available. The closest font is {face}.",
+  "appearance.derive.face.nearest": "{site} isn't available. The closest font is {face}.",
   "appearance.derive.face.chosen": "The heading font is {face}.",
   "appearance.derive.hexOf": "{role} as hex",
   "appearance.derive.adjust": "Adjust",
@@ -3962,11 +3964,11 @@ export const messages = {
     "Paste with Ctrl+V, drop an image here, or choose one. PNG, JPEG or WebP, up to {size} MB.",
   "appearance.image.choose": "Choose an image",
   "appearance.image.reading": "Reading the image",
-  "appearance.image.unsupported": "That image is not a PNG, a JPEG or a WebP.",
+  "appearance.image.unsupported": "That image isn't a PNG, a JPEG or a WebP.",
   "appearance.image.tooLarge": "That image is too large. Try one under 8 MB.",
-  "appearance.image.unreadable": "That image could not be read. Try another one.",
+  "appearance.image.unreadable": "Couldn't read that image. Try another one.",
   "appearance.image.noColour": "That image holds no colour a theme could start from.",
-  "appearance.derive.failed": "That did not work: {message}",
+  "appearance.derive.failed": "That didn't work. {message}",
   "appearance.derive.discard": "Discard this look",
   "appearance.derive.notSaved": "Not saved",
   "appearance.derive.notSaved.hint":
@@ -3977,7 +3979,7 @@ export const messages = {
   "appearance.themeSave.saving": "Saving",
   "appearance.themeSave.saved": "{name} is a workspace theme now.",
   "appearance.themeSave.cancel": "Cancel",
-  "appearance.themeSave.failed": "That did not work: {message}",
+  "appearance.themeSave.failed": "That didn't work. {message}",
 
   "themes.heading": "Appearance",
   "themes.lock": "Lock appearance",
@@ -3990,7 +3992,7 @@ export const messages = {
   "themes.list": "Workspace themes",
   "themes.needs": "Needs Edit forms.",
   "themes.empty": "This workspace has no themes yet.",
-  "themes.unavailable": "Themes are not available to you in this workspace.",
+  "themes.unavailable": "Themes aren't available to you in this workspace.",
   "themes.create.note": "A theme is saved from a form's Appearance drawer in the assistant.",
   "themes.source": "From {host}",
   "themes.logo.none": "No logo",
@@ -3998,17 +4000,17 @@ export const messages = {
   "themes.logo.change": "Change logo",
   "themes.logo.input": "Logo image for {name}",
   "themes.logo.uploaded": "Logo saved to the theme.",
-  "themes.logo.error.malformed": "That file could not be read. Pick the image again.",
+  "themes.logo.error.malformed": "Couldn't read that file. Pick the image again.",
   "themes.logo.error.empty": "That file is empty. Pick an image.",
   "themes.logo.error.notRaster": "Use a PNG, JPEG or SVG for the logo.",
-  "themes.logo.error.svg": "That SVG could not be drawn. Save the logo as a PNG instead.",
+  "themes.logo.error.svg": "Couldn't draw that SVG. Save the logo as a PNG instead.",
   "themes.logo.error.unsupported":
-    "That image type is not accepted. Save the logo as a non-interlaced PNG or a JPEG.",
+    "That image type isn't accepted. Save the logo as a non-interlaced PNG or a JPEG.",
   "themes.logo.error.tooLarge": "That image is over {limit}. Save a smaller one.",
   "themes.logo.error.tooManyPixels":
     "That image has too many pixels. Scale it down to {side} px on a side at most.",
   "themes.logo.error.takenDown":
-    "A Site administrator took this image down, so it cannot be uploaded again.",
+    "A Site administrator took this image down, so it can't be uploaded again.",
   "themes.logo.error.unknown": "That logo is no longer stored. Upload the image again.",
   "themes.rename": "Rename",
   "themes.rename.label": "Theme name",
@@ -4022,12 +4024,12 @@ export const messages = {
   "themes.deleted": "Theme deleted.",
   "themes.gone": "That theme is no longer in this workspace.",
   "themes.error.nameTaken": "This workspace already has a theme with that name. Pick another one.",
-  "themes.error.invalid": "That theme could not be read. Check the values and try again.",
+  "themes.error.invalid": "Couldn't read that theme. Check the values and try again.",
   "themes.derive.error.refused":
-    "That address could not be read for a theme. Check it is a public https page and try again.",
+    "Couldn't read a theme from that address. Check it's a public https page and try again.",
   "themes.derive.error.nothingFound":
     "That page was read, but it declares no colour a theme could start from.",
-  "themes.failed": "That did not work: {message}",
+  "themes.failed": "That didn't work. {message}",
 } as const;
 
 export type MessageKey = keyof typeof messages;

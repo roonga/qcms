@@ -69,7 +69,7 @@ for (const width of [375, 320]) {
 
     await open(page, `/operations/forms/${FORM_ID}/responses`, width, "qcms-responses-unavailable");
     await expect(page.getByTestId("qcms-responses-unavailable")).toContainText(
-      `Responses are not available in ${PROD_SHOWN}`,
+      `Responses aren't available in ${PROD_SHOWN}`,
     );
     await expect(page.getByTestId("qcms-responses-unavailable")).toContainText(
       `View responses in ${PROD_SHOWN} comes from Response viewers.`,

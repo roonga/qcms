@@ -196,7 +196,7 @@ test("publishes a version to an environment and records it (task 065)", async ({
 
   await now
     .locator('tr[data-environment="test"]')
-    .getByRole("link", { name: `Publish v1 to ${environmentLabel("prod")}` })
+    .getByRole("link", { name: `Publish version 1 to ${environmentLabel("prod")}` })
     .click();
   await page.waitForURL(`**/forms/${formId}/publish?**`);
   const destinations = page.getByTestId("qcms-publish-destinations");
@@ -342,7 +342,7 @@ test("history renders the stored compiled document and never previews (exit crit
     "the form's name is the rail Header's job",
   ).not.toContainText(FORM_SLUG);
 
-  await page.getByRole("link", { name: "View v1" }).click();
+  await page.getByRole("link", { name: "View version 1" }).click();
   await expect(page.getByTestId("qcms-version-view")).toBeVisible({ timeout: 30_000 });
 
   await expect(page.locator("h1").first()).toHaveText("Version 1");
@@ -416,7 +416,7 @@ test("a refused publish lists every issue and each one moves focus (exit criteri
   );
 
   await page.goto(`/forms/${formId}/versions`);
-  await expect(page.getByRole("link", { name: "View v2" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "View version 2" })).toHaveCount(0);
 
   await page.goto(`/forms/${formId}/preview`);
   await expect(page.getByTestId("qcms-preview-rejected")).toBeVisible({ timeout: 60_000 });

@@ -422,7 +422,7 @@ export function saveStatus(page: Page): Locator {
 }
 
 // Keep the expected user-visible sentence independent of the catalog so copy regressions fail the test.
-const SAVING = "Saving...";
+const SAVING = "Saving…";
 
 // Settle armed and in-flight saves before reading the baseline.
 // Take it before a gesture that pauses autosave, or a cancelled debounce can leave Saving... stale.

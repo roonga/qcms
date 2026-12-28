@@ -219,7 +219,7 @@ test.describe("the shared library handed from holder to holder", () => {
 
     await siteAdmin.signIn(page);
     await open(page);
-    await expect(panel(page)).toContainText("Archived workspaces are not offered.");
+    await expect(panel(page)).toContainText("Archived workspaces aren't offered.");
     await expect(panel(page).getByRole("radio", { name: retiring.name, exact: true })).toHaveCount(
       0,
     );

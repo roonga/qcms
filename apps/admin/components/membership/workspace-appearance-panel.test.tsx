@@ -177,7 +177,7 @@ describe("the themes list", () => {
   it("says nothing about what exists when the themes read was refused", () => {
     render(panel({ themes: undefined }));
     expect(screen.queryByTestId("qcms-themes")).toBeNull();
-    expect(screen.getByText("Themes are not available to you in this workspace.")).not.toBeNull();
+    expect(screen.getByText("Themes aren't available to you in this workspace.")).not.toBeNull();
   });
 
   it("names where a theme is created, since Settings does not create one", () => {

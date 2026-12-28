@@ -257,7 +257,7 @@ describe("a version table whose release read failed", () => {
         releasesUnread
       />,
     );
-    const row = screen.getByRole("row", { name: /v1/u });
+    const row = screen.getByRole("row", { name: /version 1\b/u });
     expect(within(row).getAllByText(t("forms.releases.unread"))).toHaveLength(2);
     expect(within(row).queryByText(t("forms.history.releasedNowhere"))).toBeNull();
     expect(within(row).queryByText(t("forms.versions.availableNowhere"))).toBeNull();

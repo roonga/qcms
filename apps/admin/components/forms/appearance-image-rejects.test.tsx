@@ -35,7 +35,7 @@ describe("a screenshot the browser cannot read", () => {
     await userEvent.upload(field, file("site.png", "image/png"));
     await waitFor(() => {
       expect(screen.getByTestId("qcms-appearance-image-error").textContent).toContain(
-        "could not be read",
+        "Couldn't read",
       );
     });
     expect(onPalette).not.toHaveBeenCalled();

@@ -200,7 +200,7 @@ test("publish, preview, history and secure links have zero violations", async ({
   ).toBe(true);
   await expectNoViolations(page, "version diff, overflowing");
 
-  await page.getByRole("link", { name: "View v1" }).click();
+  await page.getByRole("link", { name: "View version 1" }).click();
   await expect(page.getByTestId("qcms-version-view")).toBeVisible({ timeout: 60_000 });
   await expectNoViolations(page, "one published version, rendered from storage");
 
