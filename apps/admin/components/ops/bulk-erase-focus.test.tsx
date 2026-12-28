@@ -53,7 +53,7 @@ describe("bulk erase focus", { timeout: 30_000 }, () => {
         screen.getByRole("checkbox", { name: t("ops.bulkErase.select", { sessionId: "ses_one" }) }),
       );
       await user.click(screen.getByRole("button", { name: t("ops.bulkErase.open") }));
-      await user.type(screen.getByRole("textbox", { name: /identifier/u }), "intake");
+      await user.type(screen.getByRole("textbox", { name: /short name/u }), "intake");
       await user.click(screen.getByRole("button", { name: /^Erase 1 response permanently/u }));
       await waitFor(() => {
         expect(erase).toHaveBeenCalledTimes(round);

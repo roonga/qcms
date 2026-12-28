@@ -89,7 +89,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
     await page.goto(`/operations/forms/${FORM_ID}/responses?from=2020-01-01&to=2020-01-02`);
     await expect(page.getByTestId("qcms-responses-empty")).toHaveText(
-      "No response matches these filters.",
+      "No responses match these filters.",
     );
 
     await page.goto(`/operations/forms/${FORM_ID}/responses`);
@@ -171,7 +171,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     await expect(dialog).toBeVisible();
 
     await expect(dialog.getByRole("button", { name: "Download" })).toBeDisabled();
-    await expect(dialog).toContainText("a version is required");
+    await expect(dialog).toContainText("so choose a version");
 
     const emptyNote = dialog.getByTestId("qcms-export-empty-note");
     await expect(emptyNote).toContainText("only its header row");
@@ -186,13 +186,15 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     await dialog.getByRole("button", { name: /Version$/ }).click();
     await page.getByRole("option", { name: "v1", exact: true }).click();
 
-    const shapeControl = dialog.getByRole("button", { name: /CSV shape$/ });
-    await expect(dialog).toContainText("the header does not change");
+    const shapeControl = dialog.getByRole("button", { name: /CSV layout$/ });
+    await expect(dialog).toContainText(
+      "they stay the same when a later version allows more entries",
+    );
     await shapeControl.click();
-    await page.getByRole("option", { name: "Wide", exact: true }).click();
-    await expect(dialog).toContainText("Pin the version your pipeline reads");
+    await page.getByRole("option", { name: "One row per response", exact: true }).click();
+    await expect(dialog).toContainText("Export the same version each time");
     await shapeControl.click();
-    await page.getByRole("option", { name: "Long (default)", exact: true }).click();
+    await page.getByRole("option", { name: "One row per answer (default)", exact: true }).click();
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
@@ -229,7 +231,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
     const dialog = page.getByTestId("qcms-bulk-erase-dialog");
     const confirm = dialog.getByRole("button", { name: /^Erase 2 responses permanently/u });
     await expect(confirm).toBeDisabled();
-    const typed = dialog.getByRole("textbox", { name: /Type the form's identifier/u });
+    const typed = dialog.getByRole("textbox", { name: /Type the form's short name/u });
     await typed.fill("not the identifier");
     await expect(confirm).toBeDisabled();
     await typed.fill(SLUG);
@@ -270,18 +272,16 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       const dialog = page.getByTestId("qcms-erase-dialog");
       await expect(dialog).toBeVisible();
 
-      await expect(dialog).toContainText("There is no undo");
-      await expect(dialog).toContainText("A tombstone remains");
+      await expect(dialog).toContainText("This can't be undone");
+      await expect(dialog).toContainText("An erasure record stays");
 
-      await expect(dialog).toContainText("An event already delivered stays delivered");
       await expect(dialog).toContainText(
-        "the consumer's to erase, as an independent data controller",
+        "Anything already sent to a webhook stays with the receiving system",
       );
-      await expect(dialog).toContainText(
-        "has not been delivered is cancelled and will never be sent",
-      );
-      await expect(dialog).toContainText("QCMS's own stored copy of the answers");
-      await expect(dialog).toContainText("is redacted");
+      await expect(dialog).toContainText("which is responsible for erasing its own copy");
+      await expect(dialog).toContainText("Anything not sent yet is cancelled and never sent");
+      await expect(dialog).toContainText("QCMS's own queued copy of the answers");
+      await expect(dialog).toContainText("is removed");
       const confirm = dialog.getByRole("button", { name: "Erase permanently from Production" });
       await expect(confirm).toBeDisabled();
       await expect(dialog.getByTestId("qcms-erase-token").locator("mark")).toHaveText(
@@ -302,7 +302,9 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       await expect(tombstone).toBeVisible();
       await expect(tombstone).toContainText(toErase);
 
-      await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
+      await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText(
+        "Request from the respondent",
+      );
 
       await expect(page.getByTestId("qcms-locked-answers")).toBeHidden();
 
@@ -348,7 +350,9 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       await viewer.signIn(page);
       await page.goto(`/operations/forms/${FORM_ID}/responses/${toErase}`);
       await expect(page.getByTestId("qcms-tombstone")).toContainText(toErase);
-      await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText("Data subject request");
+      await expect(page.getByTestId("qcms-tombstone-reason")).toHaveText(
+        "Request from the respondent",
+      );
       await expect(page.getByTestId("qcms-locked-answers")).toHaveCount(0);
     });
 
@@ -360,7 +364,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         .locator(`[data-session-id="${toErase}"]`);
       await expect(logged).toBeVisible();
       await expect(logged, "the log reads as evidence, not as a database dump").toContainText(
-        "Data subject request",
+        "Request from the respondent",
       );
       await expect(logged.getByTestId("qcms-queue-form"), "the row names its form").toHaveText(
         SLUG,
@@ -382,17 +386,17 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
           t("ops.webhooks.intro"),
         );
         const broken = await deadUrl();
-        await page.getByRole("button", { name: "Add endpoint" }).click();
+        await page.getByRole("button", { name: "Add webhook" }).click();
         const create = page.getByTestId("qcms-webhook-url-dialog");
-        await create.getByRole("textbox", { name: "Endpoint URL" }).fill(broken);
-        await create.getByRole("button", { name: "Create endpoint" }).click();
+        await create.getByRole("textbox", { name: "Webhook address" }).fill(broken);
+        await create.getByRole("button", { name: "Save webhook" }).click();
 
         const secretPanel = page.getByTestId("qcms-webhook-secret");
         await expect(secretPanel).toBeVisible();
         await expect(secretPanel).toContainText("only time this secret is shown");
         const secret = (await page.getByTestId("qcms-webhook-secret-value").textContent()) ?? "";
         expect(secret.length, "a secret was revealed").toBeGreaterThan(0);
-        await page.getByRole("button", { name: "I have copied it" }).click();
+        await page.getByRole("button", { name: "I've copied it" }).click();
 
         opsWebhookId =
           (await page
@@ -404,7 +408,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
         await page.reload();
         await expect(page.getByTestId("qcms-webhooks-table")).toContainText(
-          "Stored, not retrievable",
+          "Saved, can't be shown",
         );
         expect(await page.content()).not.toContain(secret);
 
@@ -527,10 +531,10 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         const cancelledCount = cancelled.length;
 
         await openWebhooks(page, FORM_ID);
-        await webhookRow(page).getByRole("button", { name: "Change URL" }).click();
+        await webhookRow(page).getByRole("button", { name: "Change address" }).click();
         const retarget = page.getByTestId("qcms-webhook-url-dialog");
-        await retarget.getByRole("textbox", { name: "Endpoint URL" }).fill(consumer.url());
-        await retarget.getByRole("button", { name: "Save the URL" }).click();
+        await retarget.getByRole("textbox", { name: "Webhook address" }).fill(consumer.url());
+        await retarget.getByRole("button", { name: "Save the address" }).click();
         await expect(webhookRow(page)).toContainText(consumer.url());
 
         await page.goto("/webhooks");
@@ -544,11 +548,11 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         await queue
           .locator("tr[data-delivery-id]")
           .first()
-          .getByRole("button", { name: /^Redeliver response\.submitted to / })
+          .getByRole("button", { name: /^Send response\.submitted to / })
           .click();
 
         await expect(page.getByTestId("qcms-redeliver-summary")).toHaveText(
-          "1 delivery is queued for the next pass.",
+          "1 delivery will be sent on the next round.",
         );
 
         await deliverer.pass();
@@ -563,16 +567,16 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
 
         await page.goto("/webhooks");
         const remaining = queueAfterErasure - 1;
-        await page.getByRole("button", { name: "Redeliver all" }).click();
+        await page.getByRole("button", { name: "Send all again" }).click();
         await page
           .getByRole("alertdialog")
-          .getByRole("button", { name: "Redeliver all of them" })
+          .getByRole("button", { name: "Send them all again" })
           .click();
         // The backlog depends on earlier specs; derive singular or plural from the remaining count.
         await expect(page.getByTestId("qcms-redeliver-summary")).toHaveText(
           remaining === 1
-            ? "1 delivery is queued for the next pass."
-            : `${String(remaining)} deliveries are queued for the next pass.`,
+            ? "1 delivery will be sent on the next round."
+            : `${String(remaining)} deliveries will be sent on the next round.`,
         );
 
         await deliverer.pass();
@@ -606,7 +610,7 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
         );
         await cancelledRow.getByRole("button", { name: /^Show request and response/ }).click();
         await expect(page.getByTestId("qcms-delivery-cancelled")).toContainText(
-          "the respondent's data was erased",
+          "the response was erased",
         );
       } finally {
         await deliverer.close();
@@ -620,14 +624,14 @@ test.describe("admin operations: responses, erasure, webhooks", () => {
       await admin.signIn(page);
       await openWebhooks(page, FORM_ID);
 
-      await webhookRow(page).getByRole("button", { name: "Rotate secret" }).click();
+      await webhookRow(page).getByRole("button", { name: "Replace secret" }).click();
       const rotate = page.getByRole("alertdialog");
       await expect(rotate).toContainText("starts rejecting");
-      await rotate.getByRole("button", { name: "Rotate it" }).click();
+      await rotate.getByRole("button", { name: "Replace it" }).click();
 
       const rotated = (await page.getByTestId("qcms-webhook-secret-value").textContent()) ?? "";
       expect(rotated.length).toBeGreaterThan(0);
-      await page.getByRole("button", { name: "I have copied it" }).click();
+      await page.getByRole("button", { name: "I've copied it" }).click();
       await page.reload();
       expect(await page.content()).not.toContain(rotated);
 

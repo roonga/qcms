@@ -162,7 +162,7 @@ export const messages = {
   "notFound.home": "Go to the start page",
 
   /** Missing grants and missing data must remain indistinguishable in table cells. */
-  "operations.table": "Forms you can operate",
+  "operations.table": "Forms you have access to",
   "operations.column.form": "Form",
   "operations.column.workspace": "Workspace",
   "operations.column.released": "Version",
@@ -176,23 +176,22 @@ export const messages = {
   "operations.intake.closed": "Closed",
   "operations.intake.unreleased": "Not live",
   "operations.release.none": "None",
-  "operations.loading": "Loading the forms you can operate.",
+  "operations.loading": "Loading the forms you have access to…",
 
   "operations.environmentUnknown":
-    "{product} could not read the environment list, so it cannot say which environment to show these forms for. Reload to try again.",
-  "operations.loadFailed": "The forms could not be loaded: {message}",
-  "operations.empty.title": "No forms to operate here",
+    "Couldn't load the environment list, so these forms can't be shown for one. Reload to try again.",
+  "operations.loadFailed": "Couldn't load the forms. {message}",
+  "operations.empty.title": "No forms to show here",
   "operations.empty.body":
-    "You hold no operational grant on a form in this environment. Ask a Workspace " +
-    "administrator of the workspace you need to add you to one of its access groups.",
+    "You don't have access to any form in this environment. Ask a Workspace administrator of the workspace you need to add you to one of its access groups.",
   "operations.empty.filtered": "No forms match these filters.",
   "operations.filter.search": "Search",
-  "operations.filter.searchHint": "Matches a form's name or identifier.",
+  "operations.filter.searchHint": "Search by title or short name.",
   "operations.filter.intake": "Availability",
   "operations.filter.intakeAll": "Any",
-  "operations.filter.sort": "Sort",
-  "operations.filter.sort.slug-asc": "Identifier A to Z",
-  "operations.filter.sort.slug-desc": "Identifier Z to A",
+  "operations.filter.sort": "Sort by",
+  "operations.filter.sort.slug-asc": "Short name, A to Z",
+  "operations.filter.sort.slug-desc": "Short name, Z to A",
   "operations.filter.sort.released-desc": "Published, newest first",
   "operations.filter.sort.released-asc": "Published, oldest first",
   "operations.filter.sort.submitted-desc": "Submitted, most first",
@@ -2499,7 +2498,7 @@ export const messages = {
   "ops.common.working": "Working…",
   "ops.common.copy": "Copy",
   "ops.common.copied": "Copied to the clipboard.",
-  "ops.common.copyFailed": "That could not be copied. Select the text and copy it manually.",
+  "ops.common.copyFailed": "Couldn't copy that. Select the text and copy it yourself.",
 
   "ops.area.webhooks.title": "Delivery failures",
 
@@ -2525,11 +2524,11 @@ export const messages = {
   "ops.responses.filter.dayHint": "Whole days, in {zone}.",
   /** Name ignored malformed filters so an unfiltered total cannot masquerade as the requested date range. */
   "ops.responses.filter.ignored.one":
-    "One filter was not applied: the address set {fields} to a value it does not accept.",
+    "1 filter in the address wasn't applied, because {fields} has a value it doesn't accept.",
   "ops.responses.filter.ignored.other":
-    "{count} filters were not applied: the address set {fields} to values they do not accept.",
+    "{count} filters in the address weren't applied, because {fields} have values they don't accept.",
   "ops.responses.table": "Submitted responses",
-  "ops.responses.column.sessionId": "Session",
+  "ops.responses.column.sessionId": "Response ID",
   "ops.responses.column.version": "Version",
   "ops.responses.column.submittedAt": "Submitted",
   "ops.responses.column.access": "Access",
@@ -2545,21 +2544,21 @@ export const messages = {
   "ops.responses.access.secure_link": "Secure link",
   "ops.responses.flag.clean": "Not flagged",
   "ops.responses.flag.flagged": "Flagged",
-  "ops.responses.reason.HONEYPOT": "Honeypot field was filled",
+  "ops.responses.reason.HONEYPOT": "A hidden spam-trap field was filled in",
   "ops.responses.reason.MIN_TIME": "Submitted faster than the minimum time",
-  "ops.responses.reason.RATE_ANOMALY": "Unusual submission rate",
+  "ops.responses.reason.RATE_ANOMALY": "Submitted at an unusual rate",
   "ops.responses.reason.unknown": "Flagged as {reason}",
 
   "ops.responses.emptyTitle": "No responses yet",
   "ops.responses.empty": "Nothing has been submitted to this form in {environment} yet.",
   "ops.responses.environmentScope":
-    "This table lists {environment}'s responses. A response submitted in another environment is listed under that environment.",
-  "ops.responses.filteredEmpty": "No response matches these filters.",
+    "Showing responses submitted in {environment}. Responses from another environment are listed under that environment.",
+  "ops.responses.filteredEmpty": "No responses match these filters.",
   "ops.responses.total.one": "1 response",
   "ops.responses.total.other": "{count} responses",
   /** The accessible name must include the painted abbreviation for speech input and the complete ID for unambiguous identification. */
   "ops.responses.open": "{shownId}, open response {sessionId}",
-  "ops.responses.listFailed": "The responses could not be loaded. {message}",
+  "ops.responses.listFailed": "Couldn't load the responses. {message}",
 
   "ops.export.open": "Export",
   "ops.export.title": "Export responses",
@@ -2569,97 +2568,95 @@ export const messages = {
   "ops.export.version": "Version",
   "ops.export.pickVersion": "Choose a version",
   "ops.export.versionRequired":
-    "CSV has one column per question of a single version, so a version is required.",
-  "ops.export.versionIgnored": "JSON records carry their own version, so no version is needed.",
+    "A CSV has one column per question of one version, so choose a version.",
+  "ops.export.versionIgnored":
+    "Each JSON record says which version it answered, so no version is needed.",
   /** Wide CSV headers depend on the frozen version maximum; consumers need a pinned version. Long shape avoids that changing-width contract. */
-  "ops.export.shape": "CSV shape",
-  "ops.export.shapeLong": "Long (default)",
-  "ops.export.shapeWide": "Wide",
+  "ops.export.shape": "CSV layout",
+  "ops.export.shapeLong": "One row per answer (default)",
+  "ops.export.shapeWide": "One row per response",
   "ops.export.shapeLongHint":
-    "One file per repeating group beside the main file, downloaded together as a zip when this form has a group. The columns are the questions, so the header does not change when a later version allows more instances.",
+    "Each repeating group gets its own file beside the main one, downloaded together as a zip. The columns are the questions, so they stay the same when a later version allows more entries.",
   "ops.export.shapeWideHint":
-    "One flat file, with a repeating group's answers in numbered columns such as q_passport__1. The number of columns is the maximum this version allows, not the number anybody answered, so a later version that raises that maximum has more columns. Pin the version your pipeline reads.",
+    "One file, with a repeating group's answers in numbered columns such as q_passport__1. There are as many columns as this version allows entries, so a later version with a higher maximum has more columns. Export the same version each time if another system reads the file.",
   "ops.export.shapeIgnored":
-    "JSON carries repeated answers inside each record, so it has one shape.",
+    "JSON keeps repeated answers inside each record, so it has one layout.",
   "ops.export.from": "Submitted from",
   "ops.export.to": "Submitted to",
   "ops.export.dayHint": "Whole days, in {zone}.",
   "ops.export.download": "Download",
   "ops.export.environmentChanged":
-    "Nothing was exported, because the export was asked for in another environment than the one you are working in now, {environment}. Export again from this page.",
+    "Nothing was exported, because the export was asked for in a different environment from the one you're in now, {environment}. Export again from this page.",
   "ops.export.environmentUnconfirmed":
-    "Nothing was exported, because this page could not confirm which environment to export from. Reload the page and export again.",
+    "Nothing was exported, because this page couldn't confirm which environment to export from. Reload the page and export again.",
   "ops.export.noVersions": "This form has no version to export from.",
   "ops.export.versionsUnknown":
-    "This form's versions could not be read, so no version can be chosen. A JSON export " +
-    "carries each response's own version.",
+    "Couldn't load this form's versions, so a version can't be chosen. A JSON export still works: each record says which version it answered.",
   /** Empty CSV contains a header; empty JSON is an empty array. State the selected format rather than promising one shape for both. */
-  "ops.export.emptyNote.csv":
-    "A CSV export that matches nothing downloads as a file with only its header row.",
-  "ops.export.emptyNote.json": "A JSON export that matches nothing downloads as an empty list.",
+  "ops.export.emptyNote.csv": "If nothing matches, the CSV has only its header row.",
+  "ops.export.emptyNote.json": "If nothing matches, the JSON is an empty list.",
 
   "ops.detail.heading": "Response {sessionId}",
   "ops.detail.moreActions": "More actions",
   "ops.detail.back": "Back to responses",
   "ops.detail.optionValue": "{label} ({optionId})",
-  "ops.detail.answers": "Locked answers",
+  "ops.detail.answers": "Submitted answers",
   "ops.detail.answersIntro":
-    "The answers as submitted, captioned with the wording of the question version this form version pinned.",
-  "ops.detail.ledger": "Answer ledger",
+    "The answers as submitted, each under the question wording this form version used.",
+  "ops.detail.ledger": "Answer history",
   "ops.detail.ledgerIntro":
-    "Every revision, oldest first. Answers are append-only, so a change adds an entry and never rewrites one.",
-  "ops.detail.ledgerEmpty": "This session has no recorded revisions.",
+    "Every change the respondent made, oldest first. A change is added as a new entry; earlier entries are never rewritten.",
+  "ops.detail.ledgerEmpty": "No changes are recorded for this response.",
   "ops.detail.ledgerRetracted": "cleared",
   "ops.detail.ledgerAnswered": "answered",
   "ops.detail.submittedAt": "Submitted",
   "ops.detail.version": "Form version",
   "ops.detail.access": "Access",
-  "ops.detail.contentHash": "Content hash",
+  "ops.detail.contentHash": "Answer fingerprint",
   "ops.detail.contentHashHint":
-    "The audit anchor: re-deriving it from the locked answers proves they have not changed.",
+    "Worked out from the submitted answers. Working it out again and getting the same value proves the answers haven't changed.",
   "ops.detail.noAnswer": "Not answered",
   "ops.detail.emptyAnswer": "Answered with an empty value",
 
   "ops.detail.secureLinkNote":
-    "This response came in through a secure link. Link lifecycle is on the form's Links screen.",
+    "This response came in through a secure link. The link itself is on the form's Links screen.",
   "ops.detail.secureLinkGo": "Open the Links screen",
   "ops.detail.flagged": "Flagged: {reason}",
   "ops.detail.flaggedNote":
-    "The response is stored, and its webhook event is withheld until somebody sends it on.",
-  "ops.detail.unflag": "Send on the withheld event",
-  "ops.detail.unflagTitle": "Send this response on to webhook consumers?",
+    "The response is saved, but it isn't sent to this form's webhooks until somebody sends it on.",
+  "ops.detail.unflag": "Send to webhooks",
+  "ops.detail.unflagTitle": "Send this response to this form's webhooks?",
   "ops.detail.unflagBody":
-    "The withheld response.submitted event is queued for delivery. Once a consumer has it, it cannot be recalled.",
-  "ops.detail.confirmUnflag": "Send it on",
-  "ops.detail.unflagged": "The withheld event is queued for delivery.",
-  "ops.detail.unflagNoop": "There was no withheld event to send on.",
-  "ops.detail.unflagFailed": "The event was not sent on. {message}",
-  "ops.detail.loadFailed": "This response could not be loaded. {message}",
+    "The response is queued to be sent to this form's webhooks. Once a receiving system has it, it can't be recalled.",
+  "ops.detail.confirmUnflag": "Send it",
+  "ops.detail.unflagged": "Queued to be sent to this form's webhooks.",
+  "ops.detail.unflagNoop": "This response isn't held back, so there was nothing to send on.",
+  "ops.detail.unflagFailed": "Couldn't send it on. {message}",
+  "ops.detail.loadFailed": "Couldn't load this response. {message}",
   "ops.detail.labelsFailed":
-    "Question wording could not be loaded, so answers are captioned with their question ids.",
+    "Couldn't load the question wording, so each answer is shown under its question ID.",
 
   "ops.erase.button": "Erase respondent data…",
   "ops.erase.moreAction": "Erase responses",
-  "ops.erase.title": "Erase this respondent's data from {environment}?",
+  "ops.erase.title": "Erase this response from {environment}?",
   "ops.erase.irreversible":
-    "This deletes every answer and the submission for this session. There is no undo: no soft delete, and nothing this screen can restore from.",
+    "Every answer in this response and its submission are deleted. This can't be undone, and nothing on this screen can restore it.",
   "ops.erase.tombstoneStays":
-    "A tombstone remains - the session id, the form, the version, when it was erased and why. That is the compliance record, and it holds no answers.",
+    "An erasure record stays: the response ID, the form, the version, when it was erased and why. It holds no answers.",
   /** Delivered events belong to the consumer. Erasure cancels undelivered events and redacts retained outbox answers; copy must not imply they may still send. */
   "ops.erase.consumersUnaffected":
-    "An event already delivered stays delivered: that copy is the consumer's to erase, as an independent data controller. An event for this session that has not been delivered is cancelled and will never be sent. {product}'s own stored copy of the answers, in the queued event, is redacted.",
+    "Anything already sent to a webhook stays with the receiving system, which is responsible for erasing its own copy. Anything not sent yet is cancelled and never sent, and {product}'s own queued copy of the answers is removed.",
   "ops.erase.reason": "Reason",
-  "ops.erase.reason.subject_request": "Data subject request",
+  "ops.erase.reason.subject_request": "Request from the respondent",
   "ops.erase.reason.retention_policy": "Retention policy",
   "ops.erase.reason.operator_error": "Entered in error",
-  "ops.erase.confirmLabel": "Type the last 8 characters of the session id to confirm",
-  "ops.erase.token": "Session id {sessionId}, ending {token}",
-  "ops.erase.confirmHint": "Type {token} exactly, the highlighted end of the session id.",
-  "ops.erase.mismatch":
-    "That does not match the end of the session id, so erasure is still blocked.",
+  "ops.erase.confirmLabel": "Type the last 8 characters of the response ID to confirm",
+  "ops.erase.token": "Response ID {sessionId}, ending {token}",
+  "ops.erase.confirmHint": "Type {token} exactly: the highlighted end of the response ID.",
+  "ops.erase.mismatch": "That doesn't match the end of the response ID, so it can't be erased yet.",
   "ops.erase.confirm": "Erase permanently from {environment}",
-  "ops.erase.done": "The respondent data for {sessionId} has been erased.",
-  "ops.erase.alreadyErased": "That session was already erased. Nothing changed.",
+  "ops.erase.done": "Response {sessionId} has been erased.",
+  "ops.erase.alreadyErased": "That response was already erased. Nothing changed.",
   "ops.erase.failed": "Nothing was erased. {message}",
   "ops.bulkErase.select": "Select {sessionId}",
   "ops.bulkErase.selectPage": "Select every response on this page",
@@ -2670,33 +2667,33 @@ export const messages = {
   "ops.bulkErase.title.one": "Erase 1 response from {environment}?",
   "ops.bulkErase.title.other": "Erase {count} responses from {environment}?",
   "ops.bulkErase.irreversible":
-    "This deletes every answer and the submission for each selected session. There is no undo: no soft delete, and nothing this screen can restore from.",
+    "Every answer in each selected response and its submission are deleted. This can't be undone, and nothing on this screen can restore them.",
   "ops.bulkErase.tombstonesStay":
-    "A tombstone remains for each one - the session id, the form, the version, when it was erased and why. That is the compliance record, and it holds no answers.",
+    "An erasure record stays for each one: the response ID, the form, the version, when it was erased and why. It holds no answers.",
   "ops.bulkErase.consumersUnaffected":
-    "An event already delivered stays delivered: that copy is the consumer's to erase, as an independent data controller. An event for these sessions that has not been delivered is cancelled and will never be sent.",
-  "ops.bulkErase.confirmLabel": "Type the form's identifier, {name}, to confirm",
+    "Anything already sent to a webhook stays with the receiving system, which is responsible for erasing its own copy. Anything not sent yet is cancelled and never sent.",
+  "ops.bulkErase.confirmLabel": "Type the form's short name, {name}, to confirm",
   "ops.bulkErase.mismatch":
-    "That does not match the form's identifier, so erasure is still blocked.",
+    "That doesn't match the form's short name, so they can't be erased yet.",
   "ops.bulkErase.confirm.one": "Erase 1 response permanently from {environment}",
   "ops.bulkErase.confirm.other": "Erase {count} responses permanently from {environment}",
   "ops.bulkErase.done.one": "1 response was erased.",
   "ops.bulkErase.done.other": "{count} responses were erased.",
 
   /** Cross-environment erasure is a navigation offer, never an automatic action or a claim that erasure already occurred. */
-  "ops.erase.elsewhere.title": "This session id also exists in another environment",
+  "ops.erase.elsewhere.title": "This response ID is also in another environment",
   "ops.erase.elsewhere.body":
-    "An erasure acts in the environment you are looking at and in no other, so nothing here has been erased anywhere else. To finish a data subject's request, go to each environment below and erase there. Each one asks you to confirm again, and names its own environment when it does.",
+    "Erasing here erases nothing in any other environment. To finish an erasure request, go to each environment below and erase it there. Each one asks you to confirm again, and names its own environment.",
   "ops.erase.elsewhere.go": "Go to {environment}",
   "ops.erase.elsewhere.done": "{environment}: already erased there",
   "ops.erase.elsewhere.pending": "{environment}: not erased there yet",
 
   "ops.erase.known.intro":
-    "Erase one respondent's data in {environment} by its session id. Nothing here lists responses, so the id comes from the data subject's request.",
+    "Erase one response in {environment} by its response ID. Responses aren't listed here, so the ID comes from the erasure request.",
   "ops.erase.known.denied":
-    "Erasing responses in {environment} needs Erase responses there. {group} gives it; erasing does not need View responses.",
+    "Erasing responses in {environment} needs Erase responses there, which {group} gives. Erasing doesn't need View responses.",
   "ops.erase.known.deniedNoGroup":
-    "Erasing responses in {environment} needs Erase responses there. Ask a Workspace administrator; erasing does not need View responses.",
+    "Erasing responses in {environment} needs Erase responses there. Ask a Workspace administrator. Erasing doesn't need View responses.",
   "ops.unavailable.availability": "Needs Publish forms in {environment}.",
   "ops.unavailable.responsesHeading": "Responses are not available in {environment}",
   "ops.unavailable.responsesElsewhere":
@@ -2706,17 +2703,17 @@ export const messages = {
   "ops.unavailable.myAccess": "My access",
   "ops.unavailable.responsesNone":
     "View responses in {environment} comes from {group}. Ask a Workspace administrator.",
-  "ops.erase.known.sessionLabel": "Session id",
-  "ops.erase.known.find": "Find this session",
-  "ops.erase.known.required": "Enter a session id.",
-  "ops.erase.known.missing": "No session {sessionId} exists for this form in {environment}.",
-  "ops.erase.known.found": "Session {sessionId} exists in {environment}.",
-  "ops.erase.known.lookupFailed": "The session could not be looked up. {message}",
+  "ops.erase.known.sessionLabel": "Response ID",
+  "ops.erase.known.find": "Find this response",
+  "ops.erase.known.required": "Enter a response ID.",
+  "ops.erase.known.missing": "There's no response {sessionId} for this form in {environment}.",
+  "ops.erase.known.found": "Found response {sessionId} in {environment}.",
+  "ops.erase.known.lookupFailed": "Couldn't look up that response. {message}",
 
   "ops.tombstone.title": "Erased",
   "ops.tombstone.body":
-    "This session's answers were erased. What remains is the tombstone below (ADR-17).",
-  "ops.tombstone.sessionId": "Session",
+    "This response's answers were erased. What remains is the erasure record below.",
+  "ops.tombstone.sessionId": "Response ID",
   "ops.tombstone.formVersion": "Form version",
   "ops.tombstone.erasedAt": "Erased",
   "ops.tombstone.reason": "Reason",
@@ -2724,8 +2721,8 @@ export const messages = {
   "ops.erase.reason.unknown": "Recorded as {reason}",
 
   "ops.erasures.title": "Erasure log",
-  "ops.erasures.table": "Erasure tombstones",
-  "ops.erasures.column.sessionId": "Session",
+  "ops.erasures.table": "Erasure records",
+  "ops.erasures.column.sessionId": "Response ID",
   "ops.erasures.column.formId": "Form",
   "ops.erasures.column.formVersion": "Version",
   "ops.erasures.column.erasedAt": "Erased",
@@ -2733,140 +2730,140 @@ export const messages = {
   "ops.erasures.emptyTitle": "No erasures recorded",
   "ops.erasures.empty": "Nothing has been erased in {environment}.",
   "ops.erasures.environmentScope":
-    "This log lists the erasures made in {environment}. An erasure made in another environment is listed under that environment.",
+    "Showing erasures made in {environment}. Erasures made in another environment are listed under that environment.",
   "ops.erasures.total.one": "1 erasure",
   "ops.erasures.total.other": "{count} erasures",
-  "ops.erasures.loadFailed": "The erasure log could not be loaded. {message}",
+  "ops.erasures.loadFailed": "Couldn't load the erasure log. {message}",
 
-  "ops.webhooks.heading": "Webhook endpoints",
+  "ops.webhooks.heading": "Webhooks",
   /** Flagged submissions withhold webhook events until an operator sends them on; never promise delivery for every submission. */
   "ops.webhooks.intro":
-    "Each active endpoint receives a signed response.submitted request for every submission except a flagged one, whose event is withheld until an operator sends it on from the response.",
-  "ops.webhooks.add": "Add endpoint",
-  "ops.webhooks.addTitle": "Add a webhook endpoint",
-  "ops.webhooks.url": "Endpoint URL",
-  "ops.webhooks.urlHint": "https, unless this deployment allows private targets.",
+    "Each active webhook is sent a signed message for every submitted response, except a flagged one, which is held back until somebody sends it on from the response.",
+  "ops.webhooks.add": "Add webhook",
+  "ops.webhooks.addTitle": "Add a webhook",
+  "ops.webhooks.url": "Webhook address",
+  "ops.webhooks.urlHint": "Must start with https://, unless this site allows private addresses.",
   "ops.webhooks.maskedNote":
-    "The query string is hidden. Edit forms and Publish forms see the whole address.",
-  "ops.webhooks.activeNow": "Deliver to it straight away",
-  "ops.webhooks.create": "Create endpoint",
-  "ops.webhooks.table": "Configured endpoints",
-  "ops.webhooks.column.webhookId": "Endpoint",
-  "ops.webhooks.column.url": "URL",
+    "The part after ? is hidden. Edit forms and Publish forms see the whole address.",
+  "ops.webhooks.activeNow": "Start sending to it straight away",
+  "ops.webhooks.create": "Save webhook",
+  "ops.webhooks.table": "This form's webhooks",
+  "ops.webhooks.column.webhookId": "Webhook",
+  "ops.webhooks.column.url": "Address",
   "ops.webhooks.column.state": "State",
   "ops.webhooks.column.secret": "Secret",
   "ops.webhooks.column.createdAt": "Created",
   "ops.webhooks.column.actions": "Actions",
   "ops.webhooks.state.active": "Active",
   "ops.webhooks.state.inactive": "Inactive",
-  "ops.webhooks.secretStored": "Stored, not retrievable",
-  "ops.webhooks.emptyTitle": "No endpoint yet",
-  "ops.webhooks.empty": "This form has no webhook endpoint configured in {environment}.",
+  "ops.webhooks.secretStored": "Saved, can't be shown",
+  "ops.webhooks.emptyTitle": "No webhooks yet",
+  "ops.webhooks.empty": "This form has no webhooks in {environment}.",
   "ops.webhooks.environmentScope":
-    "This table lists {environment}'s endpoints. An endpoint configured for another environment is listed, and managed, under that environment.",
-  "ops.webhooks.createFailed": "The endpoint was not created. {message}",
-  "ops.webhooks.listFailed": "The endpoints could not be loaded. {message}",
+    "Showing webhooks for {environment}. A webhook for another environment is listed, and managed, under that environment.",
+  "ops.webhooks.createFailed": "Couldn't add the webhook. {message}",
+  "ops.webhooks.listFailed": "Couldn't load the webhooks. {message}",
   "ops.webhooks.secretTitle": "Copy this secret now",
   "ops.webhooks.secretOnce":
-    "This is the only time this secret is shown. The server keeps it encrypted and has no way to show it again; if it is lost, rotate to a new one.",
+    "This is the only time this secret is shown. It's stored encrypted and can't be shown again, so if you lose it, replace it with a new one.",
   "ops.webhooks.secretLabel": "Signing secret for {webhookId}",
   /** Missing create/rotate secrets indicate a contract failure; show the recovery rather than an empty reveal. */
   "ops.webhooks.secretMissing":
-    "The server returned no secret for this endpoint. Rotate the secret to get one.",
-  "ops.webhooks.secretDismiss": "I have copied it",
-  "ops.webhooks.rotate": "Rotate secret",
-  "ops.webhooks.rotateTitle": "Rotate the secret for {url} in {environment}?",
-  "ops.webhooks.rotateRow": "Rotate secret for {url}",
+    "No secret came back for this webhook. Replace the secret to get one.",
+  "ops.webhooks.secretDismiss": "I've copied it",
+  "ops.webhooks.rotate": "Replace secret",
+  "ops.webhooks.rotateTitle": "Replace the secret for {url} in {environment}?",
+  "ops.webhooks.rotateRow": "Replace secret for {url}",
   "ops.webhooks.rotateBody":
-    "The next delivery is signed with the new secret, so a consumer still verifying with the old one starts rejecting. The new secret is shown once.",
-  "ops.webhooks.confirmRotate": "Rotate it in {environment}",
-  "ops.webhooks.rotateFailed": "The secret was not rotated. {message}",
+    "The next message is signed with the new secret, so a receiving system still checking with the old one starts rejecting it. The new secret is shown once.",
+  "ops.webhooks.confirmRotate": "Replace it in {environment}",
+  "ops.webhooks.rotateFailed": "Couldn't replace the secret. {message}",
   "ops.webhooks.deactivate": "Deactivate",
-  "ops.webhooks.deactivateTitle": "Stop delivering to {url} in {environment}?",
+  "ops.webhooks.deactivateTitle": "Stop sending to {url} in {environment}?",
   "ops.webhooks.deactivateRow": "Deactivate {url}",
   "ops.webhooks.deactivateBody":
-    "New submissions stop fanning out to it. Its history stays readable, and deliveries already queued keep their own retry state.",
+    "New responses stop being sent to it. Its history stays, and messages already waiting to be sent keep their own retries.",
   "ops.webhooks.confirmDeactivate": "Deactivate it in {environment}",
-  "ops.webhooks.deactivateFailed": "The endpoint was not deactivated. {message}",
+  "ops.webhooks.deactivateFailed": "Couldn't deactivate the webhook. {message}",
   "ops.webhooks.reactivate": "Reactivate",
   "ops.webhooks.reactivateRow": "Reactivate {url}",
-  "ops.webhooks.reactivateFailed": "The endpoint was not reactivated. {message}",
-  "ops.webhooks.retarget": "Change URL",
-  "ops.webhooks.retargetTitle": "Point {url} somewhere else in {environment}",
-  "ops.webhooks.retargetRow": "Change URL of {url}",
+  "ops.webhooks.reactivateFailed": "Couldn't reactivate the webhook. {message}",
+  "ops.webhooks.retarget": "Change address",
+  "ops.webhooks.retargetTitle": "Change the address of {url} in {environment}",
+  "ops.webhooks.retargetRow": "Change address of {url}",
   "ops.webhooks.retargetBody":
-    "Deliveries already queued for this endpoint go to the new URL on their next attempt, including redelivered ones.",
-  "ops.webhooks.confirmRetarget": "Save the URL in {environment}",
-  "ops.webhooks.retargetFailed": "The URL was not changed. {message}",
+    "Messages already waiting for this webhook go to the new address on their next attempt, including ones sent again.",
+  "ops.webhooks.confirmRetarget": "Save the address in {environment}",
+  "ops.webhooks.retargetFailed": "Couldn't change the address. {message}",
 
   /** Distinguish applied production changes from changes waiting for a second account; retrying alone cannot clear approval refusals. */
   "ops.error.proposerCannotConfirm":
-    "You proposed this change, so you cannot confirm it. Another Approver who holds production in scope has to.",
+    "You proposed this change, so you can't confirm it. Another approver with production access has to.",
   "ops.error.endpointChangePending":
-    "This endpoint already has a change waiting for approval. Confirm or withdraw that one first.",
+    "This webhook already has a change waiting for approval. Confirm or withdraw that one first.",
   "ops.error.endpointProposalNotFound":
-    "That change is no longer waiting in this environment. Reload the screen to see what is pending.",
+    "That change is no longer waiting in this environment. Reload to see what's waiting.",
   "ops.error.endpointProposalNotPending":
-    "That change has already been confirmed or withdrawn. Reload the screen to see where it got to.",
+    "That change has already been confirmed or withdrawn. Reload to see where it got to.",
   "ops.proposals.stored":
-    "Saved as a change waiting for approval. Nothing has changed in {environment} yet: a different Approver has to confirm it before the endpoint moves.",
+    "Saved as a change waiting for approval. Nothing has changed in {environment} yet: another approver has to confirm it first.",
   "ops.proposals.heading": "Changes waiting for approval",
   "ops.proposals.intro":
-    "This workspace has Second approval on for production. Each change below has taken effect on nothing: the endpoint still delivers exactly as it did. An Approver other than the one who proposed it can confirm it, and either of them can withdraw it.",
-  "ops.proposals.table": "Endpoint changes waiting for approval",
-  "ops.proposals.column.endpoint": "Endpoint",
+    "Second approval is on for production in this workspace. None of the changes below has taken effect: each webhook still works exactly as before. An approver other than the one who proposed a change can confirm it, and either of them can withdraw it.",
+  "ops.proposals.table": "Webhook changes waiting for approval",
+  "ops.proposals.column.endpoint": "Webhook",
   "ops.proposals.column.change": "Proposed change",
   "ops.proposals.column.proposedBy": "Proposed by",
   "ops.proposals.column.state": "State",
   "ops.proposals.column.actions": "Actions",
-  "ops.proposals.kind.create": "Add this endpoint",
-  "ops.proposals.kind.update": "Change this endpoint",
-  "ops.proposals.kind.deactivate": "Stop delivering to this endpoint",
-  "ops.proposals.rotates": "Confirming this also rotates the signing secret.",
-  "ops.proposals.state.waiting": "Waiting for an Approver",
+  "ops.proposals.kind.create": "Add this webhook",
+  "ops.proposals.kind.update": "Change this webhook",
+  "ops.proposals.kind.deactivate": "Stop sending to this webhook",
+  "ops.proposals.rotates": "Confirming this also replaces the signing secret.",
+  "ops.proposals.state.waiting": "Waiting for an approver",
   /** Confirmed with no applied write is not live. Retrying completes application without another confirmation. */
-  "ops.proposals.state.unapplied": "Confirmed, not yet applied. Confirm again to finish it.",
+  "ops.proposals.state.unapplied": "Confirmed, but not finished. Confirm again to finish it.",
   "ops.proposals.confirm": "Confirm",
-  "ops.proposals.confirmTitle": "Confirm this endpoint change in {environment}?",
+  "ops.proposals.confirmTitle": "Confirm this webhook change in {environment}?",
   "ops.proposals.confirmIn": "Confirm it in {environment}",
   /** Consequences depend on change kind: deactivation stops delivery, while secret-only updates name no new URL. */
   "ops.proposals.confirmBody.create":
-    "A new endpoint in {environment} starts receiving deliveries at {url} as soon as this is confirmed.",
+    "A new webhook in {environment} starts being sent responses at {url} as soon as you confirm.",
   "ops.proposals.confirmBody.retarget":
-    "The endpoint in {environment} starts delivering to {url} as soon as this is confirmed, and stops delivering to its current URL.",
+    "The webhook in {environment} starts sending to {url} as soon as you confirm, and stops sending to its current address.",
   "ops.proposals.confirmBody.update":
-    "The endpoint in {environment} keeps its current URL and takes the rest of this change as soon as it is confirmed.",
+    "The webhook in {environment} keeps its current address and takes the rest of this change as soon as you confirm.",
   "ops.proposals.confirmBody.deactivate":
-    "The endpoint in {environment} stops receiving deliveries as soon as this is confirmed. Its row and its delivery history are kept.",
+    "The webhook in {environment} stops being sent responses as soon as you confirm. It and its delivery history are kept.",
   "ops.proposals.confirmWarning":
-    "You cannot confirm a change you proposed yourself. If this is yours, ask another Approver.",
-  "ops.proposals.confirmFailed": "That change was not confirmed. {message}",
+    "You can't confirm a change you proposed yourself. If this is yours, ask another approver.",
+  "ops.proposals.confirmFailed": "Couldn't confirm that change. {message}",
   "ops.proposals.withdraw": "Withdraw",
-  "ops.proposals.withdrawTitle": "Withdraw this endpoint change?",
+  "ops.proposals.withdrawTitle": "Withdraw this webhook change?",
   "ops.proposals.withdrawBody":
-    "The change is discarded and the endpoint in {environment} is left exactly as it is. Proposing it again starts over.",
+    "The change is discarded and the webhook in {environment} stays exactly as it is. Proposing it again starts over.",
   /** Withdrawing an unapplied confirmed proposal releases the endpoint for a fresh change; nothing live needs undoing. */
   "ops.proposals.withdrawBodyConfirmed":
-    "This change was confirmed and never reached the endpoint, so there is nothing live to undo. Withdrawing it releases the endpoint in {environment} so a new change can be proposed for it.",
-  "ops.proposals.withdrawFailed": "That change was not withdrawn. {message}",
+    "This change was confirmed but never took effect, so there's nothing live to undo. Withdrawing it frees the webhook in {environment} for a new change.",
+  "ops.proposals.withdrawFailed": "Couldn't withdraw that change. {message}",
 
   "ops.deliveries.heading": "Recent deliveries",
   "ops.deliveries.intro":
-    "One row per event and endpoint. Each row records the most recent attempt made for it.",
+    "One row per event and webhook, showing the most recent attempt to send it.",
   "ops.deliveries.table": "Recent webhook deliveries",
   "ops.deliveries.column.event": "Event",
-  "ops.deliveries.column.target": "Endpoint",
+  "ops.deliveries.column.target": "Webhook",
   "ops.deliveries.column.status": "Status",
   "ops.deliveries.column.attempts": "Failed attempts",
-  "ops.deliveries.column.latency": "Latency",
+  "ops.deliveries.column.latency": "Time taken",
   "ops.deliveries.column.lastAttempt": "Last attempt",
   "ops.deliveries.status.delivered": "Delivered",
-  "ops.deliveries.status.deadLettered": "Dead-lettered",
+  "ops.deliveries.status.deadLettered": "Failed",
   "ops.deliveries.status.pending": "Pending",
   "ops.deliveries.status.cancelled": "Cancelled",
   /** Keep cancelled deliveries visible with a reason so disappearance cannot hide their outcome. */
   "ops.deliveries.cancelled.session_erased":
-    "Cancelled: the respondent's data was erased, so this event was never sent and its stored copy of the answers has been redacted.",
+    "Cancelled: the response was erased, so this was never sent and its stored copy of the answers was removed.",
   "ops.deliveries.cancelled.unknown": "Cancelled. Recorded reason: {reason}.",
   "ops.deliveries.cancelledAt": "Cancelled",
   "ops.deliveries.attemptsHint":
@@ -2874,7 +2871,7 @@ export const messages = {
   "ops.deliveries.latency": "{ms} ms",
   /** Redelivery clears the whole last-attempt record; absence does not prove a delivery was never tried. */
   "ops.deliveries.noAttempt":
-    "No attempt on record: nothing has been sent since this delivery was queued. Redelivering clears the previous attempt, so a row queued again reads the same as one never tried.",
+    "No attempt yet: nothing has been sent since this delivery was queued. Sending again clears the last attempt, so a delivery queued again looks the same as one never tried.",
   "ops.deliveries.showDetail": "Show request and response for {event}",
   "ops.deliveries.hideDetail": "Hide request and response for {event}",
 
@@ -2885,76 +2882,77 @@ export const messages = {
   "ops.deliveries.attemptSummary": "This delivery",
   "ops.deliveries.requestHeaders": "Request headers",
   "ops.deliveries.signatureMasked":
-    "The signature is masked before it is stored, so this record never held the HMAC.",
-  "ops.deliveries.responseCode": "Response code",
+    "The signature is hidden before it's stored, so this record never held it.",
+  "ops.deliveries.responseCode": "Status code",
   /** The API exposes only a bounded stored prefix; do not promise a length this app cannot verify. */
-  "ops.deliveries.responseBody": "Response body (stored prefix)",
-  "ops.deliveries.noResponse": "No response arrived: {error}",
-  "ops.deliveries.emptyBody": "The response body was empty.",
+  "ops.deliveries.responseBody": "Reply body (first part, as stored)",
+  "ops.deliveries.noResponse": "No reply came back: {error}",
+  "ops.deliveries.emptyBody": "The reply body was empty.",
   /** Erasure and retention both remove snippets; cause-free wording remains true for both. */
-  "ops.deliveries.redactedBody": "The stored response body was removed on {when}.",
+  "ops.deliveries.redactedBody": "The stored reply body was removed on {when}.",
   "ops.deliveries.lastError": "Last error",
   "ops.deliveries.emptyTitle": "No deliveries yet",
-  "ops.deliveries.empty": "Nothing has been delivered for this form yet.",
-  "ops.deliveries.loadFailed": "The deliveries could not be loaded. {message}",
+  "ops.deliveries.empty": "Nothing has been sent for this form yet.",
+  "ops.deliveries.loadFailed": "Couldn't load the deliveries. {message}",
 
-  "ops.deadLetters.heading": "Dead-letter queue",
+  "ops.deadLetters.heading": "Failed deliveries",
   "ops.deadLetters.intro":
-    "Deliveries that exhausted their retries. Fix the target, then redeliver: a redelivered item is queued for the next delivery pass.",
-  "ops.deadLetters.table": "Dead-lettered deliveries",
+    "Deliveries that failed every retry. Fix the webhook, then send them again: each one is sent on the next delivery round.",
+  "ops.deadLetters.table": "Deliveries that failed every retry",
   "ops.deadLetters.column.event": "Event",
   "ops.deadLetters.column.form": "Form",
-  "ops.deadLetters.column.target": "Endpoint",
+  "ops.deadLetters.column.target": "Webhook",
   "ops.deadLetters.column.attempts": "Attempts",
   "ops.deadLetters.column.lastError": "Last error",
-  "ops.deadLetters.column.deadLetteredAt": "Dead-lettered",
-  "ops.deadLetters.emptyTitle": "Nothing dead-lettered",
-  "ops.deadLetters.empty": "The dead-letter queue in {environment} is empty.",
+  "ops.deadLetters.column.deadLetteredAt": "Failed",
+  "ops.deadLetters.emptyTitle": "No failed deliveries",
+  "ops.deadLetters.empty": "There are no failed deliveries in {environment}.",
   "ops.deadLetters.environmentScope":
-    "This queue holds {environment}'s dead-lettered deliveries. A delivery that failed in another environment is listed under that environment.",
-  "ops.deadLetters.total.one": "1 dead-lettered delivery",
-  "ops.deadLetters.total.other": "{count} dead-lettered deliveries",
-  "ops.deadLetters.redeliver": "Redeliver",
-  "ops.deadLetters.redeliverOne": "Redeliver {event} to {target}",
-  "ops.deadLetters.redeliverAll": "Redeliver all",
-  "ops.deadLetters.redeliverAllTitle": "Redeliver every dead-lettered delivery in {environment}?",
+    "Showing failed deliveries in {environment}. A delivery that failed in another environment is listed under that environment.",
+  "ops.deadLetters.total.one": "1 failed delivery",
+  "ops.deadLetters.total.other": "{count} failed deliveries",
+  "ops.deadLetters.redeliver": "Send again",
+  "ops.deadLetters.redeliverOne": "Send {event} to {target} again",
+  "ops.deadLetters.redeliverAll": "Send all again",
+  "ops.deadLetters.redeliverAllTitle": "Send every failed delivery in {environment} again?",
   "ops.deadLetters.redeliverAllBody":
-    "Each one is reset to due now and re-attempted on the next delivery pass. A target that is still broken dead-letters again.",
-  "ops.deadLetters.confirmRedeliverAll": "Redeliver all of them in {environment}",
-  "ops.deadLetters.queued.one": "1 delivery is queued for the next pass.",
-  "ops.deadLetters.queued.other": "{count} deliveries are queued for the next pass.",
-  "ops.deadLetters.redeliverFailed": "Nothing was redelivered. {message}",
+    "Each one is tried again on the next delivery round. If its webhook still fails, it ends up back here.",
+  "ops.deadLetters.confirmRedeliverAll": "Send them all again in {environment}",
+  "ops.deadLetters.queued.one": "1 delivery will be sent on the next round.",
+  "ops.deadLetters.queued.other": "{count} deliveries will be sent on the next round.",
+  "ops.deadLetters.redeliverFailed": "Nothing was sent again. {message}",
   "ops.deadLetters.redeliverPartial":
-    "{queued} queued, {failed} refused. The refused ones are still in the queue below.",
-  "ops.deadLetters.loadFailed": "The dead-letter queue could not be loaded. {message}",
+    "{queued} will be sent again, {failed} were refused. The refused ones are still listed below.",
+  "ops.deadLetters.loadFailed": "Couldn't load the failed deliveries. {message}",
 
-  "ops.error.invalidQuery": "One of those filters is not a value the server accepts.",
-  "ops.error.invalidSessionId": "That is not a valid session id.",
+  "ops.error.invalidQuery": "One of those filters has a value that isn't accepted.",
+  "ops.error.invalidSessionId": "That isn't a valid response ID.",
   "ops.error.responseNotFound": "There is no such response for this form. It may have been erased.",
-  "ops.error.sessionNotFound": "There is no such session.",
-  "ops.error.submissionNotFound": "That session has not been submitted.",
-  "ops.error.webhookNotFound": "That endpoint no longer exists for this form.",
+  "ops.error.sessionNotFound": "There's no such response.",
+  "ops.error.submissionNotFound": "That response hasn't been submitted.",
+  "ops.error.webhookNotFound": "That webhook no longer exists on this form.",
   /** Describe the deployment target policy without naming flags: private targets may be allowed by operator configuration. */
   "ops.error.webhookUrlRejected":
-    "That URL was refused. A webhook target must be an absolute URL, and unless this deployment allows private targets it must also use https and must not point at a private or reserved address.",
+    "That address can't be used. A webhook address must be a full address and, unless this site allows private addresses, must start with https:// and not point at a private or reserved address.",
   /** Select catalog copy only from closed SSRF reason codes. Never echo API error messages or expose deployment flag values; unknown reasons use general copy. */
   "ops.error.webhookUrlNotAbsolute":
-    "That URL was refused. A webhook target must be a complete, absolute URL with a scheme and a host.",
-  "ops.error.webhookUrlScheme": "That URL was refused. A webhook target must use http or https.",
+    "That address can't be used. A webhook address must be complete, like https://example.com/hook.",
+  "ops.error.webhookUrlScheme":
+    "That address can't be used. A webhook address must start with http:// or https://.",
   "ops.error.webhookUrlHttpsRequired":
-    "That URL was refused. This deployment delivers to https targets only.",
+    "That address can't be used. This site only sends to addresses that start with https://.",
   "ops.error.webhookUrlPrivateHost":
-    "That URL was refused. It points at a private or reserved address, which this deployment does not deliver to.",
+    "That address can't be used. It points at a private or reserved address, which this site doesn't send to.",
   "ops.error.deliveryNotFound": "That delivery no longer exists.",
   /** Never render thrown values: transport errors can carry URLs, headers or body fragments. */
   "ops.error.unexpected":
-    "That did not reach the server, so nothing changed. Check the connection and try again.",
+    "That didn't get through, so nothing changed. Check your connection and try again.",
   /** Missing retained payload can result from erasure races or ordinary retention expiry. Both must refuse redelivery; do not narrow the message to erasure. */
   "ops.error.deliveryNotRedeliverable":
-    "The response that delivery carries is no longer held, so it will not be re-sent.",
+    "The response this delivery carries is no longer stored, so it won't be sent again.",
   /** Validate closed erasure reasons before recording them on tombstones that outlive respondent data. */
   "ops.error.invalidErasureReason":
-    "That erasure reason is not one this build records, so nothing was erased.",
+    "That isn't one of the erasure reasons on the list, so nothing was erased.",
 
   "forms.rail.steps": "Steps",
   "forms.rail.screens": "Form",

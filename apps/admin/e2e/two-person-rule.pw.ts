@@ -205,21 +205,21 @@ test.describe("with Second approval on", () => {
     await proposer.signIn(page);
     await page.goto(`/operations/forms/${FORM_ID}/webhooks`);
 
-    await page.getByRole("button", { name: "Add endpoint" }).click();
+    await page.getByRole("button", { name: "Add webhook" }).click();
     const dialog = page.getByTestId("qcms-webhook-url-dialog");
-    await dialog.getByRole("textbox", { name: "Endpoint URL" }).fill(AGREED_URL);
-    await dialog.getByRole("button", { name: "Create endpoint" }).click();
+    await dialog.getByRole("textbox", { name: "Webhook address" }).fill(AGREED_URL);
+    await dialog.getByRole("button", { name: "Save webhook" }).click();
 
     await expect(page.getByTestId("qcms-webhook-pending")).toContainText(
       "Nothing has changed in Production yet",
     );
 
     await expect(page.getByTestId("qcms-webhook-secret")).toBeVisible();
-    await page.getByRole("button", { name: "I have copied it" }).click();
+    await page.getByRole("button", { name: "I've copied it" }).click();
 
     await expect(pendingPanel(page)).toContainText(AGREED_URL);
-    await expect(pendingPanel(page)).toContainText("Waiting for an Approver");
-    await expect(pendingPanel(page)).toContainText("Add this endpoint");
+    await expect(pendingPanel(page)).toContainText("Waiting for an approver");
+    await expect(pendingPanel(page)).toContainText("Add this webhook");
 
     // Assert absence by this URL: other specs' deactivated endpoints can still occupy the shared table.
     await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(0);
@@ -243,19 +243,19 @@ test.describe("with Second approval on", () => {
     // Scope to the created proposal id so another spec's pending change cannot make Confirm ambiguous.
     await pendingRow(page).getByRole("button", { name: "Confirm" }).click();
     const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toContainText("You cannot confirm a change you proposed yourself");
+    await expect(dialog).toContainText("You can't confirm a change you proposed yourself");
 
     await expect(dialog.getByTestId("qcms-proposal-environment")).toContainText("In Production");
 
-    await expect(dialog).toContainText("A new endpoint in Production starts receiving deliveries");
+    await expect(dialog).toContainText("A new webhook in Production starts being sent responses");
 
     await dialog.getByRole("button", { name: "Confirm it in Production" }).click();
 
     await expect(page.getByTestId("qcms-proposal-status")).toContainText(
-      "You proposed this change, so you cannot confirm it",
+      "You proposed this change, so you can't confirm it",
     );
 
-    await expect(pendingPanel(page)).toContainText("Waiting for an Approver");
+    await expect(pendingPanel(page)).toContainText("Waiting for an approver");
     await expect(endpointRowFor(page, AGREED_URL)).toHaveCount(0);
   });
 
@@ -283,10 +283,10 @@ test.describe("with Second approval on", () => {
       .getByTestId("qcms-webhooks-table")
       .locator("tr")
       .filter({ hasText: AGREED_URL });
-    await row.getByRole("button", { name: "Change URL" }).click();
+    await row.getByRole("button", { name: "Change address" }).click();
     const retarget = page.getByTestId("qcms-webhook-url-dialog");
-    await retarget.getByRole("textbox", { name: "Endpoint URL" }).fill(WITHDRAWN_URL);
-    await retarget.getByRole("button", { name: "Save the URL" }).click();
+    await retarget.getByRole("textbox", { name: "Webhook address" }).fill(WITHDRAWN_URL);
+    await retarget.getByRole("button", { name: "Save the address" }).click();
 
     await expect(page.getByTestId("qcms-webhook-pending")).toBeVisible();
     await expect(pendingPanel(page)).toContainText(WITHDRAWN_URL);
@@ -296,7 +296,7 @@ test.describe("with Second approval on", () => {
     await pendingPanel(page).getByRole("button", { name: "Withdraw" }).click();
     const dialog = page.getByRole("alertdialog");
 
-    await expect(dialog).toContainText("left exactly as it is");
+    await expect(dialog).toContainText("stays exactly as it is");
     await dialog.getByRole("button", { name: "Withdraw" }).click();
 
     await expect(pendingPanel(page)).toHaveCount(0);

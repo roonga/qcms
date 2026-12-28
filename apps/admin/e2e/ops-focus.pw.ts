@@ -140,5 +140,5 @@ test("the erasure outcome is still announced after the revalidation replaces the
       message: "the erasure announcement after the route replaced the screen",
       timeout: 10_000,
     })
-    .toContain(`The respondent data for ${announceable} has been erased.`);
+    .toContain(`Response ${announceable} has been erased.`);
 });

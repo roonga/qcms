@@ -201,7 +201,7 @@ describe("the pending endpoint changes panel", () => {
         sentence,
       );
       if (proposal.kind === "deactivate") {
-        expect(dialog.textContent).toContain("stops receiving deliveries");
+        expect(dialog.textContent).toContain("stops being sent responses");
       }
       view.unmount();
     }

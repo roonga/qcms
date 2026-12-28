@@ -94,7 +94,7 @@ test.describe("the responses table previews its answers", () => {
     await expect(preview).toBeHidden();
 
     await page.setViewportSize({ width: PHONE, height: 844 });
-    for (const name of ["Session", "Version", "Submitted", "Access", "Flag"]) {
+    for (const name of ["Response ID", "Version", "Submitted", "Access", "Flag"]) {
       await expect(table.getByRole("columnheader", { name, exact: true })).toBeVisible();
     }
 

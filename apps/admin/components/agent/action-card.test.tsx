@@ -385,7 +385,7 @@ describe("rule 3: never weaker than the screen's dialog", () => {
   it("shows the erasure reason as the word the screen's own dialog shows", () => {
     const plan = proposal([ERASE_SESSION]);
     renderCard(plan, initialCard(plan));
-    expect(screen.getByText("Data subject request")).toBeTruthy();
+    expect(screen.getByText("Request from the respondent")).toBeTruthy();
   });
 
   it("says a hand-off step finishes on the screen itself", () => {

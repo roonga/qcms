@@ -120,10 +120,10 @@ describe("responsesUnavailable", () => {
 describe("eraseUnavailable", () => {
   it("names Response erasers in prod only, where it carries Erase responses", () => {
     expect(eraseUnavailable("prod")).toBe(
-      "Erasing responses in Production needs Erase responses there. Response erasers gives it; erasing does not need View responses.",
+      "Erasing responses in Production needs Erase responses there, which Response erasers gives. Erasing doesn't need View responses.",
     );
     expect(eraseUnavailable("test")).toBe(
-      "Erasing responses in test needs Erase responses there. Ask a Workspace administrator; erasing does not need View responses.",
+      "Erasing responses in test needs Erase responses there. Ask a Workspace administrator. Erasing doesn't need View responses.",
     );
   });
 });

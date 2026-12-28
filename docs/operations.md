@@ -2005,7 +2005,7 @@ because it was exposed, the way back is:
 1. Roll the new `QCMS_APP_KEY` out to every service that carries it
    (`docs/deploy-enterprise.md` lists them) and restart. Deliveries dead-letter from
    here until each endpoint has been through step 2.
-2. For each form, open its **Webhooks** page in the admin and press **Rotate secret**
+2. For each form, open its **Webhooks** page in the admin and press **Replace secret**
    on every endpoint listed. That mints a fresh secret under the current key without
    reading the old ciphertext. Include endpoints showing as inactive: the button is
    offered for those too, and reactivating one later would otherwise bring back an

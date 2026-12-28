@@ -31,7 +31,7 @@ What a [respondent](#respondent) puts into one [question](#question). Answers ar
 every value in turn rather than one value overwritten, which is why a reviewed
 [response](#response) can show both what was finally submitted and what was changed along the way.
 
-The response screen calls the final set **Locked answers** and the history the **Answer ledger**.
+The response screen calls the final set **Submitted answers** and the history the **Answer history**.
 
 ## Answer limit
 
@@ -232,11 +232,11 @@ site gave each one, except [Production](#production), which QCMS always writes b
 
 ## Erase
 
-Permanently removing one respondent's data. What is erased cannot be recovered, a record that the
-session existed and was erased stays behind, and anything already sent to a
-[webhook](#webhook) is unaffected.
+Permanently removing one respondent's [response](#response). What is erased cannot be recovered, an
+erasure record that the response existed and was erased stays behind, and anything already sent to a
+[webhook](#webhook) stays with the system that received it.
 
-You confirm an erasure by typing the session's own identifier. See also
+You confirm an erasure by typing the end of the response's own **Response ID**. See also
 [Erase responses](#erase-responses).
 
 ## Erase responses
@@ -262,7 +262,7 @@ Exporting is recorded in the [audit](#audit).
 
 A marking on a [response](#response) that came in looking automated, for instance submitted faster
 than the form's minimum time. A flagged response is held back from
-[webhook](#webhook) delivery until somebody looks at it and sends the withheld message on.
+[webhook](#webhook) delivery until somebody looks at it and sends it on.
 
 ## Form
 
@@ -464,8 +464,10 @@ Everything one respondent gave to one form: their [answers](#answer), when they 
 [version](#version) they answered. The Responses screen lists them per
 [environment](#environment).
 
-The record is also called a **session**, which is the word used before it is submitted. See
-[Session](#session), [Submit](#submit).
+Each response has a **Response ID**, which is what an erasure request names and what you type to
+confirm an erasure. A response stays on the [version](#version) it started on, so a publish midway
+never changes the form under somebody filling it in, and answers are saved as they go so it can be
+resumed. See [Submit](#submit).
 
 ## Retired
 
@@ -508,7 +510,7 @@ and nothing it shows depends on a comparison holding: that is a [check](#check).
 
 A [workspace](#workspace) setting, off by default, that requires a second person for the acts that
 matter most in production: publishing a version, and changing a
-[webhook](#webhook) endpoint. It also means nobody can give themselves access to responses.
+[webhook](#webhook). It also means nobody can give themselves access to responses.
 
 The second person is the [approver](#approver), and is never the person who asked. Turning the
 setting off needs an approver too. See [Approval request](#approval-request).
@@ -532,11 +534,10 @@ The Links screen shows each one in one of four states, and a link only ever leav
 
 ## Session
 
-One respondent's run through a form, from the moment they open the link until they submit. A session
-stays on the [version](#version) it started on, so a publish midway never changes the form under
-somebody filling it in, and answers are saved as they go so it can be resumed.
+Your own signed-in visit to the admin on one device. Signing out of your other sessions on My
+account, or changing your password, ends them.
 
-Once submitted, the same record is read as a [response](#response).
+A respondent's run through a form is a [response](#response), not a session.
 
 ## Shared question library
 
@@ -660,12 +661,12 @@ The [role](#role) that lets somebody read and [export](#export) responses in the
 ## Webhook
 
 An address QCMS sends each [submission](#submit) to, so another system hears about it without anybody
-exporting anything. Each endpoint has a signing secret, shown once when it is created, that the
-receiving system uses to check the message really came from QCMS.
+exporting anything. Each webhook has a signing secret, shown once when it is created or replaced, that
+the receiving system uses to check the message really came from QCMS.
 
-Deliveries that keep failing end up in the **Dead-letter queue**, where they can be sent again. In
-production, changing an endpoint takes a second person under
-[second approval](#second-approval).
+Deliveries that keep failing end up under **Failed deliveries**, where they can be sent again. In
+production, changing a webhook takes a second person under
+[Second approval](#second-approval).
 
 ## Workspace
 

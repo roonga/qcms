@@ -36,7 +36,7 @@ encrypts webhook signing secrets at rest (SEC-6), so a database restored alongsi
 different `QCMS_APP_KEY` comes back with those secrets undecryptable, and deliveries
 fail with `secret_decrypt_failed` until they are re-issued. **That much is
 recoverable without the old key**, and it is worth knowing before you conclude the
-restore is lost: a webhook secret is server-generated, so pressing "Rotate secret" on
+restore is lost: a webhook secret is server-generated, so pressing "Replace secret" on
 each form's Webhooks page mints a fresh one under the current key without reading the
 old ciphertext. What it costs is handing every webhook consumer a new secret, not the
 data. The step-by-step is the "App encryption key" section of `docs/operations.md`.

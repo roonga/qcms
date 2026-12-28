@@ -225,3 +225,49 @@ describe("the product name", () => {
     expect(t("app.pageTitle", { page: "Forms" })).toBe(`Forms - ${PRODUCT_NAME}`);
   });
 });
+
+/* Responses, erasure, webhooks and deliveries: the respondent's record is a response, never a session. */
+const OPERATIONS_PREFIXES: readonly string[] = ["operations.", "ops."];
+
+const OPERATIONS_BANNED: readonly (readonly [string, RegExp])[] = [
+  ...PLAIN_BANNED,
+  ["endpoint", /\bendpoints?\b/iu],
+  ["dead-letter", /dead[- ]letter/iu],
+  ["tombstone", /tombstone/iu],
+  ["session", /\bsessions?\b/iu],
+  ["consumer", /\bconsumers?\b/iu],
+  ["data controller", /data controller/iu],
+  ["payload", /\bpayloads?\b/iu],
+  ["HMAC", /\bHMAC\b/u],
+  ["redeliver", /redeliver/iu],
+  ["withheld", /\bwithheld\b/iu],
+  ["ledger", /\bledger\b/iu],
+  ["hash", /\bhash\b/iu],
+  ["append-only", /append-only/iu],
+  ["operate", /\boperat(e|es|ional)\b/iu],
+  ["deployment", /\bdeployments?\b/iu],
+  ["the server", /\bthe server\b/iu],
+  ["query string", /query string/iu],
+  ["a capitalised approver mid-sentence", /\S\s+Approver\b/u],
+];
+
+function operationsCopy(): readonly (readonly [string, string])[] {
+  return Object.entries(messages)
+    .filter(([key]) => OPERATIONS_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
+}
+
+describe("the words responses, erasure and webhooks use", () => {
+  it("covers the operations catalogue", () => {
+    expect(operationsCopy().length).toBeGreaterThan(350);
+  });
+
+  for (const [word, pattern] of OPERATIONS_BANNED) {
+    it(`never says ${word}`, () => {
+      const offenders = operationsCopy()
+        .filter(([, text]) => pattern.test(text))
+        .map(([key]) => key);
+      expect(offenders).toEqual([]);
+    });
+  }
+});
