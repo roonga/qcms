@@ -1519,13 +1519,13 @@ function missingRequiredKeys(flow: FlowState): string[] {
   );
 }
 
+/** The kernel's first refusal: the code and parameters the admin words, and its English for logs. */
+type PreviewRefusal = Pick<ValidationError, "constraint" | "code" | "message" | "params">;
+
 /**
  * The first refusal per visible answered cell, as the portal's answer route records it. A hidden question's
  * answer is not on screen, so it is not validated.
  */
-/** The kernel's first refusal: the code and parameters the admin words, and its English for logs. */
-type PreviewRefusal = Pick<ValidationError, "constraint" | "code" | "message" | "params">;
-
 function refusedAnswers(
   flow: FlowState,
   answers: ReadonlyMap<AnswerKey, AnswerValue>,
