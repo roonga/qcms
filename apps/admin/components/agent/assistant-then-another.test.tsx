@@ -177,9 +177,7 @@ describe("a card the assistant said another has to follow", () => {
   it("waits to be asked where the plan promised nothing", async () => {
     const fetchMock = await confirmThePublish(false);
     await vi.waitFor(() => {
-      expect(
-        screen.getAllByText(t("agent.card.result.done", { count: 1 })),
-      ).not.toHaveLength(0);
+      expect(screen.getAllByText(t("agent.card.result.done", { count: 1 }))).not.toHaveLength(0);
     });
     // A turn would be posted a tick after the card settles, so give it that tick to appear.
     await new Promise((resolve) => setTimeout(resolve, 50));
