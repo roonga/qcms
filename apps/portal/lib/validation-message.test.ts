@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { missingRequiredEntries } from "./error-summary";
 import {
+  answerMessage,
   authorMessageFor,
-  defaultAnswerMessage,
   errorCodeOf,
   errorDetailsOf,
   firstAnswerRejection,
@@ -68,12 +68,19 @@ describe("questionMessages", () => {
 });
 
 describe("firstAnswerRejection", () => {
-  it("reads the constraint and message off the API's typed 422 detail", () => {
+  it("reads the code, parameters and constraint off the API's typed 422 detail, never the prose", () => {
     expect(
       firstAnswerRejection({
-        errors: [{ code: "PATTERN_MISMATCH", constraint: "pattern", message: "no match" }],
+        errors: [
+          {
+            code: "LENGTH_BELOW_MIN",
+            constraint: "minLength",
+            message: "too short",
+            params: { limit: 3 },
+          },
+        ],
       }),
-    ).toEqual({ constraint: "pattern", message: "no match" });
+    ).toEqual({ code: "LENGTH_BELOW_MIN", constraint: "minLength", params: { limit: 3 } });
   });
 
   it("takes the first error only: one message per field", () => {
@@ -95,12 +102,9 @@ describe("firstAnswerRejection", () => {
     expect(firstAnswerRejection({ errors: [] })).toBeUndefined();
     expect(firstAnswerRejection({ errors: [{}] })).toEqual({
       constraint: undefined,
-      message: undefined,
+      code: undefined,
+      params: undefined,
     });
-  });
-
-  it("treats an empty message as absent, so the default catalog entry wins", () => {
-    expect(firstAnswerRejection({ errors: [{ message: "" }] })?.message).toBeUndefined();
   });
 });
 
@@ -196,18 +200,6 @@ describe("authorMessageFor", () => {
 });
 
 describe("the hydrated and no-JS paths resolve one message", () => {
-  const CATALOG = "That answer is not valid.";
-
-  function hydrated(authored: string | undefined, rejection: AnswerRejection | undefined): string {
-    return authored ?? defaultAnswerMessage(rejection, CATALOG);
-  }
-
-  function noJs(authored: string | undefined, rejection: AnswerRejection | undefined): string {
-    const routeDefault = defaultAnswerMessage(rejection, CATALOG);
-    return authored ?? routeDefault;
-  }
-
-  const KERNEL = "Answer must be at least 3 characters";
   const AUTHORED = "A plate is at least 3 characters";
 
   const cases: readonly {
@@ -219,44 +211,43 @@ describe("the hydrated and no-JS paths resolve one message", () => {
     {
       name: "the author decorated this constraint",
       authored: AUTHORED,
-      rejection: { constraint: "minLength", message: KERNEL },
+      rejection: { constraint: "minLength", code: "LENGTH_BELOW_MIN", params: { limit: 3 } },
       expected: AUTHORED,
     },
     {
       name: "the author left this constraint alone",
       authored: undefined,
-      rejection: { constraint: "minLength", message: KERNEL },
-      expected: KERNEL,
+      rejection: { constraint: "minLength", code: "LENGTH_BELOW_MIN", params: { limit: 3 } },
+      expected: "Answer must be at least 3 characters",
     },
     {
-      name: "an unauthorable constraint the kernel still worded",
+      name: "a count of one",
       authored: undefined,
-      rejection: { constraint: "encoding", message: "Answer must be a finite number" },
+      rejection: { constraint: "minSelected", code: "TOO_FEW_SELECTED", params: { limit: 1 } },
+      expected: "Select at least 1 option",
+    },
+    {
+      name: "an unauthorable constraint the catalog still words",
+      authored: undefined,
+      rejection: { constraint: "encoding", code: "INVALID_NUMBER_ANSWER" },
       expected: "Answer must be a finite number",
     },
     {
       name: "a 422 with no readable rejection at all",
       authored: undefined,
       rejection: undefined,
-      expected: CATALOG,
+      expected: "That answer is not valid.",
     },
     {
-      name: "a rejection naming a constraint but carrying no message",
+      name: "a code whose parameters did not arrive",
       authored: undefined,
-      rejection: { constraint: "pattern", message: undefined },
-      expected: CATALOG,
+      rejection: { constraint: "minLength", code: "LENGTH_BELOW_MIN" },
+      expected: "That answer is not valid.",
     },
   ];
 
   it.each(cases)("agree when $name", ({ authored, rejection, expected }) => {
-    expect(hydrated(authored, rejection)).toBe(noJs(authored, rejection));
-    expect(hydrated(authored, rejection)).toBe(expected);
-  });
-
-  it("prefers the kernel's specific wording over the generic catalog entry", () => {
-    expect(defaultAnswerMessage({ constraint: "minLength", message: KERNEL }, CATALOG)).toBe(
-      KERNEL,
-    );
+    expect(authored ?? answerMessage(rejection, stepDoc, "q_plate")).toBe(expected);
   });
 });
 

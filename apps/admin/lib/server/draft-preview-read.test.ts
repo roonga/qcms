@@ -103,14 +103,21 @@ describe("previewDraft reads what the portal would hold back", () => {
     body = previewBody({
       missingRequired: ["q_a", 3, "ins_p1/q_b"],
       refused: {
-        q_c: { constraint: "maxLength", message: "At most 3 characters." },
-        q_d: { constraint: 4, message: "x" },
+        q_c: {
+          constraint: "maxLength",
+          code: "LENGTH_ABOVE_MAX",
+          message: "At most 3 characters.",
+          params: { limit: 3 },
+        },
+        q_d: { constraint: 4, code: "LENGTH_ABOVE_MAX", message: "x" },
+        q_f: { constraint: "maxLength", message: "no code" },
         q_e: null,
       },
     });
-    expect(await readFlow()).toMatchObject({
-      missingRequired: ["q_a", "ins_p1/q_b"],
-      refused: { q_c: { constraint: "maxLength", message: "At most 3 characters." } },
+    const flow = await readFlow();
+    expect(flow).toMatchObject({ missingRequired: ["q_a", "ins_p1/q_b"] });
+    expect((flow as { refused: unknown }).refused).toEqual({
+      q_c: { constraint: "maxLength", code: "LENGTH_ABOVE_MAX", params: { limit: 3 } },
     });
   });
 });

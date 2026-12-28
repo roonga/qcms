@@ -61,6 +61,29 @@ export const messages = {
   // (ADR-32) and is never modified.
   "errorSummary.namedCustom": "{label}: {message}",
   "answer.invalid": "That answer is not valid.",
+  // A refused answer the author wrote no message for, worded from the engine's code. The
+  // bounds arrive as typed: {limit} a number or count, {day} a YYYY-MM-DD date.
+  "answer.invalidNumber": "Answer must be a finite number",
+  "answer.invalidDate": "Answer must be a real calendar date in YYYY-MM-DD form",
+  "answer.lengthBelowMin":
+    "Answer must be at least {limit, plural, one {{limit} character} other {{limit} characters}}",
+  "answer.lengthAboveMax":
+    "Answer must be at most {limit, plural, one {{limit} character} other {{limit} characters}}",
+  "answer.patternMismatch": "Answer does not match the required format",
+  "answer.valueBelowMin": "Answer must be at least {limit}",
+  "answer.valueAboveMax": "Answer must be at most {limit}",
+  "answer.dayBelowMin": "Answer must be no earlier than {day}",
+  "answer.dayAboveMax": "Answer must be no later than {day}",
+  "answer.notAnInteger": "Answer must be a whole number",
+  "answer.tooManyDecimalPlaces":
+    "Answer must have at most {limit, plural, one {{limit} decimal place} other {{limit} decimal places}}",
+  "answer.mustBeTrue": "You must agree to continue.",
+  "answer.tooFewSelected":
+    "Select at least {limit, plural, one {{limit} option} other {{limit} options}}",
+  "answer.tooManySelected":
+    "Select at most {limit, plural, one {{limit} option} other {{limit} options}}",
+  "answer.exclusiveCombined": "That option has to be selected on its own",
+  "answer.exclusiveCombinedNamed": '"{option}" has to be selected on its own',
   // One per operator (ADR-47), carrying the other side's label because a direction is
   // not something the respondent can see. Worded for numbers and dates alike: the
   // compiled check carries no type, so an author wanting the domain's words writes one.

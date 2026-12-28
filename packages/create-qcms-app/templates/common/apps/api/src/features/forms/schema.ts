@@ -448,7 +448,15 @@ export const PreviewDraftResponse = z
        * The first constraint each visible answer fails, keyed likewise: what the portal's answer route
        * would refuse. The kernel's message quotes bounds and never the value.
        */
-      refused: z.record(z.string(), z.object({ constraint: z.string(), message: z.string() })),
+      refused: z.record(
+        z.string(),
+        z.object({
+          constraint: z.string(),
+          code: z.string(),
+          message: z.string(),
+          params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+        }),
+      ),
       rosters: RosterProjection,
       /** Present exactly when the draft holds a repeating group, as the kernel's field is. */
       visibleStepViews: z

@@ -65,8 +65,8 @@ import { documentTitle, stepHeading, stepTitle, type StepProgress } from "@/lib/
 import { RENDERER_MESSAGES } from "@/lib/renderer-messages";
 import { buttonClass } from "@/lib/ui";
 import {
+  answerMessage,
   authorMessageFor,
-  defaultAnswerMessage,
   errorCodeOf,
   errorDetailsOf,
   firstAnswerRejection,
@@ -511,7 +511,13 @@ export function StepFlow({
             messagesOf(snapshotRef.current.step as unknown as A2UIStepDocument | null).get(name),
             rejection?.constraint,
           );
-          const message = authored ?? defaultAnswerMessage(rejection, t("answer.invalid"));
+          const message =
+            authored ??
+            answerMessage(
+              rejection,
+              snapshotRef.current.step as unknown as A2UIStepDocument | null,
+              name,
+            );
           updateRejected((prev) => withRejection(prev, name, value, message));
           // The server answered about this question, so a notice saying it could not be
           // reached is no longer true of it.
@@ -746,7 +752,8 @@ export function StepFlow({
     (refusal: SubmitRefusal): void => {
       if (refusal.invalid.length === 0) return;
       const snap = snapshotRef.current;
-      const messages = messagesOf(snap.step as unknown as A2UIStepDocument | null);
+      const document = snap.step as unknown as A2UIStepDocument | null;
+      const messages = messagesOf(document);
       updateRejected((previous) => {
         let next = previous;
         for (const entry of refusal.invalid) {
@@ -755,7 +762,7 @@ export function StepFlow({
             next,
             entry.field,
             snap.values[entry.field],
-            authored ?? defaultAnswerMessage(entry, t("answer.invalid")),
+            authored ?? answerMessage(entry, document, entry.field),
           );
         }
         return next;

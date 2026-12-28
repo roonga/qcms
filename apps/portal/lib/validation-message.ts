@@ -1,12 +1,50 @@
+import type { A2UIStepDocument } from "@roonga/qcms-ui";
 import {
   authorMessageFor,
-  defaultAnswerMessage,
   firstAnswerRejection,
+  refusedAnswerMessage,
 } from "@roonga/qcms-ui/step-errors";
-import type { AnswerRejection } from "@roonga/qcms-ui/step-errors";
+import type { AnswerMessages, AnswerRejection } from "@roonga/qcms-ui/step-errors";
 
-export { authorMessageFor, defaultAnswerMessage, firstAnswerRejection };
+import { CATALOG } from "./i18n/index.ts";
+
+export { authorMessageFor, firstAnswerRejection };
 export type { AnswerRejection };
+
+const { messages } = CATALOG;
+
+/** The engine's refusal codes in this catalog's words, as templates the renderer fills. */
+export const ANSWER_MESSAGES: AnswerMessages = {
+  invalid: messages["answer.invalid"],
+  invalidNumber: messages["answer.invalidNumber"],
+  invalidDate: messages["answer.invalidDate"],
+  lengthBelowMin: messages["answer.lengthBelowMin"],
+  lengthAboveMax: messages["answer.lengthAboveMax"],
+  patternMismatch: messages["answer.patternMismatch"],
+  valueBelowMin: messages["answer.valueBelowMin"],
+  valueAboveMax: messages["answer.valueAboveMax"],
+  dayBelowMin: messages["answer.dayBelowMin"],
+  dayAboveMax: messages["answer.dayAboveMax"],
+  notAnInteger: messages["answer.notAnInteger"],
+  tooManyDecimalPlaces: messages["answer.tooManyDecimalPlaces"],
+  mustBeTrue: messages["answer.mustBeTrue"],
+  tooFewSelected: messages["answer.tooFewSelected"],
+  tooManySelected: messages["answer.tooManySelected"],
+  exclusiveCombined: messages["answer.exclusiveCombined"],
+  exclusiveCombinedNamed: messages["answer.exclusiveCombinedNamed"],
+};
+
+/**
+ * What a respondent reads for a refused answer the author wrote no message for. The step
+ * document names a standalone option as the respondent sees it; without one it goes unnamed.
+ */
+export function answerMessage(
+  rejection: AnswerRejection | undefined,
+  document: A2UIStepDocument | null,
+  field: string,
+): string {
+  return refusedAnswerMessage(rejection, ANSWER_MESSAGES, CATALOG.language, document, field);
+}
 
 /**
  * The envelope's shape is known in exactly one place. The BFF forwards the API's typed

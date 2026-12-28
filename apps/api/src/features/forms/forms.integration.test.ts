@@ -1044,7 +1044,10 @@ interface PreviewBody {
     visibleQuestions: string[];
     complete: boolean;
     missingRequired: string[];
-    refused: Record<string, { constraint: string; message: string }>;
+    refused: Record<
+      string,
+      { constraint: string; code: string; message: string; params?: Record<string, unknown> }
+    >;
   };
 }
 
@@ -1194,6 +1197,8 @@ describe("draft preview: the dry-run compile the admin renders (034)", () => {
     expect(Object.keys(flow.refused)).toEqual(["q_pv_short"]);
     expect(flow.refused["q_pv_short"]?.constraint).toBe("maxLength");
     expect(flow.refused["q_pv_short"]?.message).not.toContain("toolong");
+    expect(flow.refused["q_pv_short"]?.code).toBe("LENGTH_ABOVE_MAX");
+    expect(flow.refused["q_pv_short"]?.params).toEqual({ limit: 3 });
 
     const clean = await preview(validationFormId, {
       definition: validated,

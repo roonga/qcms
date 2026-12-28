@@ -228,7 +228,14 @@ describe("a required question left blank is reported, not silently reloaded (iss
             code: "INVALID_ANSWER",
             details: {
               questionId: "q_dob",
-              errors: [{ code: "VALUE_ABOVE_MAX", constraint: "max", message: "Too late" }],
+              errors: [
+                {
+                  code: "VALUE_ABOVE_MAX",
+                  constraint: "max",
+                  message: "Too late",
+                  params: { day: "2008-12-31" },
+                },
+              ],
             },
           },
         ],
@@ -242,7 +249,7 @@ describe("a required question left blank is reported, not silently reloaded (iss
 
     const context = writtenContext();
     expect(context.missingRequired).toEqual([]);
-    expect(context.errors).toEqual({ q_dob: "Too late" });
+    expect(context.errors).toEqual({ q_dob: "Answer must be no later than 2008-12-31" });
   });
 
   it("keeps a refusal and the typed value in the same round (reviewer finding)", async () => {
@@ -271,7 +278,7 @@ describe("a required question left blank is reported, not silently reloaded (iss
 
     expect(response.status).toBe(303);
     const context = writtenContext();
-    expect(context.errors).toEqual({ q_full_name: "Letters only" });
+    expect(context.errors).toEqual({ q_full_name: "Answer does not match the required format" });
     expect(context.values).toEqual({ q_full_name: "Ada1" });
     expect(api.submitSession).not.toHaveBeenCalled();
   });
@@ -416,7 +423,14 @@ describe("a Submit refusal lands on the step holding the failing question (task 
           code: "INVALID_ANSWER",
           questionId: "q_dob",
           stepId: "stp_about",
-          errors: [{ code: "VALUE_ABOVE_MAX", constraint: "max", message: "Too late" }],
+          errors: [
+            {
+              code: "VALUE_ABOVE_MAX",
+              constraint: "max",
+              message: "Too late",
+              params: { day: "2008-12-31" },
+            },
+          ],
         },
       ],
     });
@@ -426,7 +440,7 @@ describe("a Submit refusal lands on the step holding the failing question (task 
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toContain("?step=0");
     const context = writtenContext();
-    expect(context.errors).toEqual({ q_dob: "Too late" });
+    expect(context.errors).toEqual({ q_dob: "Answer must be no later than 2008-12-31" });
     expect((context as { constraints?: unknown }).constraints).toEqual({ q_dob: "max" });
     expect(context.notice).toBeUndefined();
   });
@@ -636,7 +650,14 @@ describe("a refused step post stays on the step it was posted from (issue #1487)
         code: "INVALID_ANSWER",
         details: {
           questionId: "q_annual_km",
-          errors: [{ code: "VALUE_ABOVE_MAX", constraint: "max", message: "Too far" }],
+          errors: [
+            {
+              code: "VALUE_ABOVE_MAX",
+              constraint: "max",
+              message: "Too far",
+              params: { limit: 50000 },
+            },
+          ],
         },
       },
     ],
@@ -655,7 +676,7 @@ describe("a refused step post stays on the step it was posted from (issue #1487)
     );
 
     expect(response.headers.get("location")).toBe(`${PORTAL_BASE}/s/${SESSION_ID}?step=1`);
-    expect(writtenContext().errors).toEqual({ q_annual_km: "Too far" });
+    expect(writtenContext().errors).toEqual({ q_annual_km: "Answer must be at most 50000" });
     expect(api.submitSession).not.toHaveBeenCalled();
   });
 

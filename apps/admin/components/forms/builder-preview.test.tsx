@@ -174,7 +174,7 @@ describe("the preview's own Continue", () => {
       missingRequired: answers["q_name"] === undefined ? ["q_name"] : [],
       refused:
         typeof answers["q_name"] === "string" && answers["q_name"].length > 5
-          ? { q_name: { constraint: "maxLength", message: "Use at most 5 characters." } }
+          ? { q_name: { constraint: "maxLength", code: "LENGTH_ABOVE_MAX", params: { limit: 5 } } }
           : {},
       rosters: [],
     },
@@ -283,7 +283,7 @@ describe("the preview's own Continue", () => {
     await user.click(screen.getByTestId("qcms-preview-primary"));
 
     const summary = await screen.findByTestId("qcms-preview-error-summary");
-    expect(summary.textContent).toContain("Full name: Use at most 5 characters.");
+    expect(summary.textContent).toContain("Full name: Answer must be at most 5 characters");
 
     await user.click(screen.getByRole("button", { name: t("builder.preview.reset") }));
     await waitFor(() => {

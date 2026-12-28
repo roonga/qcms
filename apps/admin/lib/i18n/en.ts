@@ -828,6 +828,28 @@ export const messages = {
   "builder.preview.validation.namedCustom": "{label}: {message}",
   "builder.preview.validation.inInstance": "{instance}: {message}",
   "builder.preview.validation.invalid": "That answer is not valid.",
+  /** The portal's wording for a refused answer, so the preview reads as a respondent would see it. */
+  "builder.preview.answer.invalidNumber": "Answer must be a finite number",
+  "builder.preview.answer.invalidDate": "Answer must be a real calendar date in YYYY-MM-DD form",
+  "builder.preview.answer.lengthBelowMin":
+    "Answer must be at least {limit, plural, one {{limit} character} other {{limit} characters}}",
+  "builder.preview.answer.lengthAboveMax":
+    "Answer must be at most {limit, plural, one {{limit} character} other {{limit} characters}}",
+  "builder.preview.answer.patternMismatch": "Answer does not match the required format",
+  "builder.preview.answer.valueBelowMin": "Answer must be at least {limit}",
+  "builder.preview.answer.valueAboveMax": "Answer must be at most {limit}",
+  "builder.preview.answer.dayBelowMin": "Answer must be no earlier than {day}",
+  "builder.preview.answer.dayAboveMax": "Answer must be no later than {day}",
+  "builder.preview.answer.notAnInteger": "Answer must be a whole number",
+  "builder.preview.answer.tooManyDecimalPlaces":
+    "Answer must have at most {limit, plural, one {{limit} decimal place} other {{limit} decimal places}}",
+  "builder.preview.answer.mustBeTrue": "You must agree to continue.",
+  "builder.preview.answer.tooFewSelected":
+    "Select at least {limit, plural, one {{limit} option} other {{limit} options}}",
+  "builder.preview.answer.tooManySelected":
+    "Select at most {limit, plural, one {{limit} option} other {{limit} options}}",
+  "builder.preview.answer.exclusiveCombined": "That option has to be selected on its own",
+  "builder.preview.answer.exclusiveCombinedNamed": '"{option}" has to be selected on its own',
   "builder.preview.notStored": "This is a preview: nothing was submitted and no answer is stored.",
   "builder.preview.portal.step": "Step {current} of {total}",
   "builder.preview.portal.stepNamed": "Step {current} of {total}: {label}",

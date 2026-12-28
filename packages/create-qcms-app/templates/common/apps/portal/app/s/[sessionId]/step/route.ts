@@ -1,9 +1,8 @@
-import type { A2UIAnswerValue } from "@roonga/qcms-ui";
+import type { A2UIAnswerValue, A2UIStepDocument } from "@roonga/qcms-ui";
 import { INSTANCE_NAME_SEPARATOR } from "@roonga/qcms-ui/repeat-node";
 import { NextResponse } from "next/server";
 
 import { splitFieldKey } from "../../../../lib/repeat";
-import { t } from "@/lib/i18n";
 import { currentBasePath } from "@/lib/server/environment";
 import {
   ApiError,
@@ -28,7 +27,7 @@ import {
 import { rememberCompletionForm } from "@/lib/server/session-appearance";
 import { clearSessionToken, readSessionToken } from "@/lib/server/session-cookie";
 import { decodeStepForm } from "@/lib/server/step-form";
-import { defaultAnswerMessage, firstAnswerRejection } from "@/lib/validation-message";
+import { answerMessage, firstAnswerRejection } from "@/lib/validation-message";
 
 /**
  * Prefixed (Q21): `proxy.ts` rewrote this request's path, so `request.url` carries the
@@ -105,16 +104,15 @@ interface Forwarded {
  */
 function recordBatchRejection(
   rejection: BatchRejection,
+  document: A2UIStepDocument | null,
   errors: Record<string, string>,
   constraints: Record<string, string>,
 ): void {
   if (rejection.code === "QUESTION_NOT_VISIBLE") return;
   const field = fieldKey(rejection.questionId, rejection.instanceId);
-  errors[field] = defaultAnswerMessage(
-    firstAnswerRejection(rejection.details),
-    t("answer.invalid"),
-  );
-  const constraint = firstAnswerRejection(rejection.details)?.constraint;
+  const refused = firstAnswerRejection(rejection.details);
+  errors[field] = answerMessage(refused, document, field);
+  const constraint = refused?.constraint;
   if (constraint !== undefined) constraints[field] = constraint;
 }
 
@@ -145,8 +143,10 @@ async function forwardAnswers(
       token,
       answers.map((answer) => ({ ...splitFieldKey(answer.questionId), value: answer.value })),
     );
+    // The API's step document, typed by its own schema rather than the renderer's.
+    const document = result.step as unknown as A2UIStepDocument | null;
     for (const rejection of result.rejected) {
-      recordBatchRejection(rejection, errors, constraints);
+      recordBatchRejection(rejection, document, errors, constraints);
     }
     return { values, errors, constraints, last: result, fatal: false };
   } catch (error) {
@@ -269,8 +269,10 @@ async function backToRefusedStep(
 
   const errors: Record<string, string> = {};
   const constraints: Record<string, string> = {};
+  // The API's step document, typed by its own schema rather than the renderer's.
+  const document = projection.step as unknown as A2UIStepDocument | null;
   for (const entry of refusal.invalid) {
-    errors[entry.field] = defaultAnswerMessage(entry, t("answer.invalid"));
+    errors[entry.field] = answerMessage(entry, document, entry.field);
     if (entry.constraint !== undefined) constraints[entry.field] = entry.constraint;
   }
 

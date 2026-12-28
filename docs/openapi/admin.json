@@ -1096,12 +1096,29 @@
                     "constraint": {
                       "type": "string"
                     },
+                    "code": {
+                      "type": "string"
+                    },
                     "message": {
                       "type": "string"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "constraint",
+                    "code",
                     "message"
                   ]
                 }

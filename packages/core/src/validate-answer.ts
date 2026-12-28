@@ -18,9 +18,9 @@ import {
   type QuestionDefinition,
 } from "./question-definition.js";
 
-// `code` is the contract and `message` the built-in fallback. A message may
-// quote a constraint bound, which is definition content, but never the
-// submitted value (SECURITY_DESIGN).
+// `code` and `params` are the contract an app words a refusal from; `message` is
+// English for logs and API clients. Either may quote a constraint bound, which is
+// definition content, but never the submitted value (SECURITY_DESIGN).
 
 /**
  * The constraint that failed, with `"encoding"` for the parse stage and
@@ -72,10 +72,23 @@ export const ValidationErrorCode = z.enum([
 ]);
 export type ValidationErrorCode = z.infer<typeof ValidationErrorCode>;
 
+/**
+ * What a refusal's wording needs beyond its code. Present only on a code that has one:
+ * `limit` for a length, count, decimal-place or number bound, `day` for a resolved date
+ * bound, `optionId` for the standalone option a selection combined.
+ */
+export const ValidationParams = z.strictObject({
+  limit: z.number().optional(),
+  day: z.string().optional(),
+  optionId: z.string().optional(),
+});
+export type ValidationParams = z.infer<typeof ValidationParams>;
+
 export const ValidationError = z.object({
   code: ValidationErrorCode,
   constraint: ValidationConstraint,
   message: z.string().min(1),
+  params: ValidationParams.optional(),
 });
 export type ValidationError = z.infer<typeof ValidationError>;
 
@@ -90,8 +103,11 @@ function failure(
   code: ValidationErrorCode,
   constraint: ValidationConstraint,
   message: string,
+  params?: ValidationParams,
 ): ValidationError {
-  return { code, constraint, message };
+  return params === undefined
+    ? { code, constraint, message }
+    : { code, constraint, message, params };
 }
 
 function encodingError(question: QuestionDefinition): ValidationError {
@@ -177,6 +193,7 @@ function checkTextConstraints(
         "LENGTH_BELOW_MIN",
         "minLength",
         `Answer must be at least ${counted(minLength, "character", "characters")}`,
+        { limit: minLength },
       ),
     );
   }
@@ -186,6 +203,7 @@ function checkTextConstraints(
         "LENGTH_ABOVE_MAX",
         "maxLength",
         `Answer must be at most ${counted(maxLength, "character", "characters")}`,
+        { limit: maxLength },
       ),
     );
   }
@@ -218,22 +236,32 @@ const BOUND_WORDING = {
 } as const;
 
 // A date compares lexicographically, which over its encoding is calendar order.
-function checkBounds(
-  value: number | string,
-  min: number | string | undefined,
-  max: number | string | undefined,
-  describe: (bound: number | string) => string,
+function checkBounds<T extends number | string>(
+  value: T,
+  min: T | undefined,
+  max: T | undefined,
+  paramsOf: (bound: T) => ValidationParams,
   wording: { readonly below: string; readonly above: string },
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   if (min !== undefined && value < min) {
     errors.push(
-      failure("VALUE_BELOW_MIN", "min", `Answer must be ${wording.below} ${describe(min)}`),
+      failure(
+        "VALUE_BELOW_MIN",
+        "min",
+        `Answer must be ${wording.below} ${String(min)}`,
+        paramsOf(min),
+      ),
     );
   }
   if (max !== undefined && value > max) {
     errors.push(
-      failure("VALUE_ABOVE_MAX", "max", `Answer must be ${wording.above} ${describe(max)}`),
+      failure(
+        "VALUE_ABOVE_MAX",
+        "max",
+        `Answer must be ${wording.above} ${String(max)}`,
+        paramsOf(max),
+      ),
     );
   }
   return errors;
@@ -306,7 +334,7 @@ export function validateAnswer(
         parsed.data,
         min,
         max,
-        (bound) => String(bound),
+        (limit) => ({ limit }),
         BOUND_WORDING.quantity,
       );
       if (integer === true && !Number.isInteger(parsed.data)) {
@@ -318,6 +346,7 @@ export function validateAnswer(
             "TOO_MANY_DECIMAL_PLACES",
             "decimalPlaces",
             `Answer must have at most ${counted(decimalPlaces, "decimal place", "decimal places")}`,
+            { limit: decimalPlaces },
           ),
         );
       }
@@ -345,7 +374,7 @@ export function validateAnswer(
         parsed.data,
         resolvedDateBound(min, today),
         resolvedDateBound(max, today),
-        (bound) => String(bound),
+        (day): ValidationParams => ({ day }),
         BOUND_WORDING.date,
       );
       return errors.length > 0 ? err(errors) : ok(parsed.data);
@@ -406,6 +435,7 @@ export function validateAnswer(
             "EXCLUSIVE_OPTION_COMBINED",
             "exclusive",
             exclusiveMessage(question, exclusiveId),
+            { optionId: exclusiveId },
           ),
         );
       }
@@ -425,6 +455,7 @@ export function validateAnswer(
             "TOO_FEW_SELECTED",
             "minSelected",
             `Select at least ${counted(minSelected, "option", "options")}`,
+            { limit: minSelected },
           ),
         );
       }
@@ -434,6 +465,7 @@ export function validateAnswer(
             "TOO_MANY_SELECTED",
             "maxSelected",
             `Select at most ${counted(maxSelected, "option", "options")}`,
+            { limit: maxSelected },
           ),
         );
       }

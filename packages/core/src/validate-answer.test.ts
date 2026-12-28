@@ -506,3 +506,58 @@ describe("validateAnswer - empty text and empty selections (ADR-33)", () => {
     expect(valueOf(question("shortText"), " ")).toBe(" ");
   });
 });
+
+describe("validateAnswer - the parameters a refusal is worded from", () => {
+  const paramsOf = (
+    definition: QuestionDefinition,
+    value: unknown,
+    context?: ValidationContext,
+  ): unknown[] => errorsOf(definition, value, context).map((error) => error.params);
+
+  it("names a length bound as the limit", () => {
+    const text = question("shortText", { minLength: 3, maxLength: 5 });
+    expect(paramsOf(text, "ab")).toEqual([{ limit: 3 }]);
+    expect(paramsOf(text, "abcdef")).toEqual([{ limit: 5 }]);
+  });
+
+  it("names a number bound and a decimal-place scale as the limit", () => {
+    expect(paramsOf(question("number", { min: 1.5, max: 10 }), 0)).toEqual([{ limit: 1.5 }]);
+    expect(paramsOf(question("number", { min: 1.5, max: 10 }), 11)).toEqual([{ limit: 10 }]);
+    expect(paramsOf(question("number", { decimalPlaces: 2 }), 1.234)).toEqual([{ limit: 2 }]);
+  });
+
+  it("names a date bound as the resolved day", () => {
+    const fixed = question("date", { min: "2026-01-01", max: "2026-12-31" });
+    expect(paramsOf(fixed, "2025-12-31")).toEqual([{ day: "2026-01-01" }]);
+    expect(paramsOf(fixed, "2027-01-01")).toEqual([{ day: "2026-12-31" }]);
+    const relative = question("date", {
+      min: { relativeTo: "today", offset: { unit: "days", amount: -1 } },
+    });
+    const context: ValidationContext = { today: "2026-12-28" };
+    expect(paramsOf(relative, "2026-01-01", context)).toEqual([{ day: "2026-12-27" }]);
+  });
+
+  it("names a selection count bound as the limit and the standalone option by id", () => {
+    const choice = question(
+      "multiChoice",
+      { minSelected: 2, maxSelected: 2 },
+      {
+        options: [
+          { optionId: "opt_a", label: { en: "A" } },
+          { optionId: "opt_b", label: { en: "B" } },
+          { optionId: "opt_c", label: { en: "C" } },
+          { optionId: "opt_none", label: { en: "None" }, exclusive: true },
+        ],
+      },
+    );
+    expect(paramsOf(choice, ["opt_a"])).toEqual([{ limit: 2 }]);
+    expect(paramsOf(choice, ["opt_a", "opt_b", "opt_c"])).toEqual([{ limit: 2 }]);
+    expect(paramsOf(choice, ["opt_none", "opt_a"])[0]).toEqual({ optionId: "opt_none" });
+  });
+
+  it("carries none on a code whose wording needs nothing more", () => {
+    expect(paramsOf(question("shortText", { pattern: "^[0-9]+$" }), "x")).toEqual([undefined]);
+    expect(paramsOf(question("number", { integer: true }), 1.5)).toEqual([undefined]);
+    expect(paramsOf(question("number"), "1")).toEqual([undefined]);
+  });
+});

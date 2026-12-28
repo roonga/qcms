@@ -2,18 +2,19 @@ import type { A2UIErrors, A2UIStepDocument } from "@roonga/qcms-ui";
 import { expandRepeatGroups } from "@roonga/qcms-ui";
 import {
   authorMessageFor,
-  defaultAnswerMessage,
   messagesOf,
   missingOnStep,
   questionPositions,
   refusalsOnStep,
+  refusedAnswerMessage,
   requiredFieldErrors,
   stepSummaryEntries,
+  type AnswerMessages,
   type ErrorSummaryEntry,
   type ErrorSummaryText,
 } from "@roonga/qcms-ui/step-errors";
 
-import { t } from "@/lib/i18n";
+import { CATALOG, t } from "@/lib/i18n";
 
 import type { PreviewView, PreviewViewNarrowing } from "./preview-views.ts";
 import type { PreviewFlow } from "./types.ts";
@@ -35,6 +36,29 @@ export const SUMMARY_TEXT: ErrorSummaryText = {
   namedCustom: (label, message) => t("builder.preview.validation.namedCustom", { label, message }),
   inInstance: (instance, message) =>
     t("builder.preview.validation.inInstance", { instance, message }),
+};
+
+const { messages } = CATALOG;
+
+/** The engine's refusal codes in the portal's words, as templates the renderer fills. */
+export const PREVIEW_ANSWER_MESSAGES: AnswerMessages = {
+  invalid: messages["builder.preview.validation.invalid"],
+  invalidNumber: messages["builder.preview.answer.invalidNumber"],
+  invalidDate: messages["builder.preview.answer.invalidDate"],
+  lengthBelowMin: messages["builder.preview.answer.lengthBelowMin"],
+  lengthAboveMax: messages["builder.preview.answer.lengthAboveMax"],
+  patternMismatch: messages["builder.preview.answer.patternMismatch"],
+  valueBelowMin: messages["builder.preview.answer.valueBelowMin"],
+  valueAboveMax: messages["builder.preview.answer.valueAboveMax"],
+  dayBelowMin: messages["builder.preview.answer.dayBelowMin"],
+  dayAboveMax: messages["builder.preview.answer.dayAboveMax"],
+  notAnInteger: messages["builder.preview.answer.notAnInteger"],
+  tooManyDecimalPlaces: messages["builder.preview.answer.tooManyDecimalPlaces"],
+  mustBeTrue: messages["builder.preview.answer.mustBeTrue"],
+  tooFewSelected: messages["builder.preview.answer.tooFewSelected"],
+  tooManySelected: messages["builder.preview.answer.tooManySelected"],
+  exclusiveCombined: messages["builder.preview.answer.exclusiveCombined"],
+  exclusiveCombinedNamed: messages["builder.preview.answer.exclusiveCombinedNamed"],
 };
 
 export interface StepProblems {
@@ -65,13 +89,13 @@ export function stepProblems(input: {
     }),
   };
   const onStep = [...questionPositions(document, flow.visibleQuestions).keys()];
-  const messages = messagesOf(document);
+  const authored = messagesOf(document);
 
   const refusedHere: Record<string, string> = {};
   for (const [name, rejection] of Object.entries(flow.refused)) {
     refusedHere[name] =
-      authorMessageFor(messages.get(name), rejection.constraint) ??
-      defaultAnswerMessage(rejection, t("builder.preview.validation.invalid"));
+      authorMessageFor(authored.get(name), rejection.constraint) ??
+      refusedAnswerMessage(rejection, PREVIEW_ANSWER_MESSAGES, CATALOG.language, document, name);
   }
   const refusals = refusalsOnStep(refusedHere, onStep);
   const missing = missingOnStep(flow.missingRequired, onStep, refusals);
