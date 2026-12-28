@@ -568,7 +568,7 @@ test("names the screen in the context chip, and keeps the conversation across a 
   // so a substring match would also accept the id this is here to keep out.
   await page.goto(`/operations/forms/${FORM_ID}/responses`);
   await expect(chip, "Operations names the form by its slug").toHaveText(
-    `Form ${FORM_SLUG}: response metadata, no answers`,
+    `Form ${FORM_SLUG}: response details, no answers`,
   );
 
   await page.goto(`/forms/${FORM_ID}/publish`);

@@ -122,7 +122,7 @@ export const messages = {
   "shell.mode.operations.announce": "Operations. Links out of it ask before leaving.",
   "shell.mode.builder.name": "Assistant",
   /** Starts with the visible "Exit" so speech input reaches it by what it shows (WCAG 2.5.3). */
-  "shell.mode.builder.exit": "Exit the agent builder",
+  "shell.mode.builder.exit": "Exit the assistant",
   "shell.mode.builder.exitText": "Exit",
   "shell.mode.builder.announce": "Assistant.",
   "shell.leave.title": "Leave Operations?",
@@ -636,7 +636,7 @@ export const messages = {
   "questions.detail.created": "Created",
 
   "questions.detail.deprecatedNote":
-    "This version is retired. No more forms can start using it. Forms already using it aren't affected.",
+    "This version is retired. Published forms keep it in the steps where they have it, but no form can add it anywhere new, including a draft that hasn't published it yet.",
 
   "questions.rail.digestOne": "{count} version, v{version} published",
   "questions.rail.digest": "{count} versions, v{version} published",
@@ -662,7 +662,7 @@ export const messages = {
   "questions.confirm.newVersionConfirm": "Create draft",
   "questions.confirm.deprecateTitle": "Retire version {version}?",
   "questions.confirm.deprecateBody":
-    "No more forms can start using it. Forms already using it, and their answers, aren't affected. Nothing is deleted.",
+    "Published forms keep using it in the steps where they have it, and their answers aren't affected. No form can add it anywhere new, and that includes a draft that added it but hasn't published yet: it has to choose another version before it can publish. Nothing is deleted.",
   "questions.confirm.deprecateConfirm": "Retire",
 
   "questions.error.invalidId": "That is not a valid question ID.",
@@ -699,11 +699,11 @@ export const messages = {
   "builder.assistant.subject": "Editing {name}",
   "builder.assistant.subjectNew": "Creating a new form",
   "builder.assistant.empty":
-    "Say what this form should ask. The assistant edits the draft, and a card asks you to confirm anything it cannot undo.",
+    "Say what this form should ask. The assistant edits the draft, and a card asks you to confirm anything it can't undo.",
   "builder.assistant.emptyNoDraft":
     "No draft is open. Ask about version {version} or to publish it. A change you ask for starts a new draft from version {version}.",
   "builder.preview.empty": "The draft's preview appears here.",
-  "builder.preview.newForm": "There is nothing to preview until the form is created.",
+  "builder.preview.newForm": "There's nothing to preview until the form is created.",
   "builder.edit.op.question": "Changed a question",
   "builder.edit.op.questionAdded": "Added a question to its step",
   "builder.edit.op.step": "Changed a step",
@@ -718,12 +718,12 @@ export const messages = {
   "builder.edit.state.undone": "Undone",
   "builder.edit.undo": "Undo",
   "builder.edit.undoName": "{edit}, edit {number}",
-  "builder.edit.undoFailed": "This edit could not be undone: {message}",
-  "builder.edit.failed": "This edit was not applied: {message}",
-  "builder.edit.notRun": "An earlier edit was not applied, so this one was not tried.",
+  "builder.edit.undoFailed": "Couldn't undo this edit. {message}",
+  "builder.edit.failed": "Couldn't apply this edit. {message}",
+  "builder.edit.notRun": "An earlier edit wasn't applied, so this one wasn't tried.",
   "builder.edit.listLabel": "Edits the assistant applied",
   "builder.edit.announce.applied": "The assistant's edits are in the draft.",
-  "builder.edit.announce.failed": "An edit was not applied.",
+  "builder.edit.announce.failed": "An edit wasn't applied.",
   "builder.edit.announce.undone": "The edit is undone.",
   "builder.held.badge": "Proposed",
   "builder.held.listLabel": "Proposed questions",
@@ -738,7 +738,7 @@ export const messages = {
   "builder.held.card.note":
     "Nothing is saved until you confirm. The preview shows each one marked Proposed.",
   "builder.held.row.step": "Goes in step {step}",
-  "builder.held.row.repin": "Replaces the version the form uses",
+  "builder.held.row.repin": "Changes the version the form uses",
   "builder.held.kind.create": "New question",
   "builder.held.kind.saveDraft": "Changed question",
   "builder.held.kind.newVersion": "New version",
@@ -761,22 +761,22 @@ export const messages = {
   "builder.held.cardTitle.one": "Save 1 question to the question library",
   "builder.held.cardTitle.other": "Save {count} questions to the question library",
   "builder.held.notPlaced.one":
-    "1 question is in the question library but was not placed on the form. Ask the assistant to place it.",
+    "1 question is in the question library but wasn't placed on the form. Ask the assistant to place it.",
   "builder.held.notPlaced.other":
-    "{count} questions are in the question library but were not placed on the form. Ask the assistant to place them.",
+    "{count} questions are in the question library but weren't placed on the form. Ask the assistant to place them.",
   "builder.held.publish.title": "Save the proposed questions first?",
   "builder.held.publish.body":
-    "Proposed questions are not in the question library, so the publish screen does not include them. Save them first, or discard them and publish the draft as it is.",
+    "Proposed questions aren't in the question library yet, so the publish screen doesn't include them. Save them first, or discard them and publish the draft as it is.",
   "builder.held.leave.title": "Leave with proposed questions?",
   "builder.held.leave.body":
     "Proposed questions are kept in this browser tab only, until you close the tab or sign out. Save them to the question library, keep them here for when you come back in this tab, or discard them.",
   "builder.held.announce.held": "Proposed questions are in the preview.",
   "builder.held.announce.discarded": "The proposed question is discarded.",
   "builder.held.announce.discardedAll": "The proposed questions are discarded.",
-  "builder.held.previewFailed": "The proposed questions could not be previewed: {message}",
+  "builder.held.previewFailed": "Couldn't preview the proposed questions. {message}",
   "builder.held.onStep": "Proposed on this step: {labels}",
   "builder.outline.note":
-    "This form does not exist yet. Nothing is created until you confirm the card.",
+    "This form doesn't exist yet. Nothing is created until you confirm the card.",
   "builder.outline.untitled": "Untitled form",
   "builder.outline.noSteps": "The proposed form has no steps yet.",
   "builder.outline.step": "Step {number}: {title}",
@@ -826,7 +826,7 @@ export const messages = {
   "builder.preview.loading": "Loading the preview...",
   "builder.preview.unavailable": "The preview is unavailable until these are fixed:",
   "builder.preview.noSteps": "Add a step to preview this form.",
-  "builder.preview.failed": "The preview did not load. {message}",
+  "builder.preview.failed": "Couldn't load the preview. {message}",
   "builder.preview.emptyStep": "No question on this step is shown for the answers given.",
   "builder.preview.frame": "Respondent view",
   "builder.preview.validation.title": "Please fix the following before continuing",
@@ -837,7 +837,7 @@ export const messages = {
   "builder.preview.validation.positional": "Question {position}: {message}",
   "builder.preview.validation.namedCustom": "{label}: {message}",
   "builder.preview.validation.inInstance": "{instance}: {message}",
-  "builder.preview.validation.invalid": "That answer is not valid.",
+  "builder.preview.validation.invalid": "That answer isn't valid.",
   "builder.preview.notStored": "This is a preview: nothing was submitted and no answer is stored.",
   "builder.preview.portal.step": "Step {current} of {total}",
   "builder.preview.portal.stepNamed": "Step {current} of {total}: {label}",
@@ -859,7 +859,7 @@ export const messages = {
     "The assistant edits an open draft only. Start a new draft from the newest version to continue.",
   "builder.newDraft.start": "Start a new draft",
   "builder.newDraft.starting": "Starting the draft...",
-  "builder.newDraft.failed": "The draft was not started. {message}",
+  "builder.newDraft.failed": "Couldn't start the draft. {message}",
 
   "forms.table.label": "Form library",
   "forms.paging": "Form library pages",
@@ -1909,7 +1909,11 @@ export const messages = {
   "forms.history.compareNone": "Pick two versions to compare.",
   "forms.history.compareHeading": "v{older} compared with v{newer}",
   "forms.history.compareIdentical": "No differences.",
-  "forms.history.compareCounts": "{added} lines added, {removed} lines removed.",
+  "forms.history.compareCounts": "{added}, {removed}.",
+  "forms.history.compareAdded.one": "1 line added",
+  "forms.history.compareAdded.other": "{count} lines added",
+  "forms.history.compareRemoved.one": "1 line removed",
+  "forms.history.compareRemoved.other": "{count} lines removed",
   "forms.history.compareTooLarge": "Too many changes to show here.",
   "forms.history.compareRowAdded": "Added",
   "forms.history.compareRowRemoved": "Removed",
@@ -2016,7 +2020,7 @@ export const messages = {
   "forms.assist.stepRetried": "Tried again",
   /** A run of identical rows reads as one line of progress, because that is what it is. */
   "forms.assist.stepTimes": "{label}, {count} times",
-  "forms.assist.stepInterrupted": "Did not finish",
+  "forms.assist.stepInterrupted": "Didn't finish",
   "forms.assist.step.search_question_library": "Searching the question library",
   "forms.assist.step.propose_questions": "Drafting questions",
   "forms.assist.step.propose_draft": "Drafting the form",
@@ -2057,21 +2061,21 @@ export const messages = {
   "agent.context.form.publish": "Form {subject}: publish",
   "agent.context.form.move": "Move form: {subject}",
   "agent.context.form.links": "Form {subject}: links",
-  "agent.context.form.webhooks": "Form {subject}: webhooks, no payloads",
-  "agent.context.form.responses": "Form {subject}: response metadata, no answers",
-  "agent.context.form.response": "Form {subject}: session {session}, metadata only",
+  "agent.context.form.webhooks": "Form {subject}: webhooks, without message contents",
+  "agent.context.form.responses": "Form {subject}: response details, no answers",
+  "agent.context.form.response": "Form {subject}: response {session}, details only, no answers",
   "agent.context.form.availability": "Form {subject}: availability in this environment",
-  "agent.context.form.erase": "Form {subject}: erasure by session id, no answers",
+  "agent.context.form.erase": "Form {subject}: erasure by response ID, no answers",
   "agent.context.questions": "The question library",
   "agent.context.questions.new": "A new question, nothing saved yet",
   "agent.context.question": "Question {subject}",
   "agent.context.access": "Your own access",
   "agent.context.operations": "Forms and their state",
-  "agent.context.responses": "Response metadata across forms, no answers",
+  "agent.context.responses": "Response details across forms, no answers",
   "agent.context.erasures": "Erasure requests and their state",
   "agent.context.settings": "Workspace settings",
   "agent.context.site.library": "Shared question library",
-  "agent.context.webhooks": "Endpoints and delivery state, no payloads",
+  "agent.context.webhooks": "Webhooks and their deliveries, without message contents",
   "agent.context.workspaces": "Workspaces you can read",
   "agent.context.workspaces.all": "Every workspace you can open",
   "agent.context.site.accounts": "The account directory",
@@ -2098,9 +2102,10 @@ export const messages = {
   "agent.announce.working": "The assistant is working.",
   "agent.announce.done": "The assistant finished.",
   "agent.announce.stopped": "The assistant stopped.",
-  "agent.announce.failed": "The assistant could not finish that turn.",
+  "agent.announce.failed": "The assistant couldn't finish that turn.",
   "agent.announce.cardExpired": "The waiting card expired because you left the screen it was for.",
-  "agent.trimmed": "This conversation reached its length limit, so the oldest turns were dropped.",
+  "agent.trimmed":
+    "This conversation reached its length limit, so the oldest messages were dropped.",
   "agent.sidebar.shown": "Showed the sidebar and closed the assistant.",
   "forms.assist.step.project_draft": "Trying the draft out",
   "forms.assist.step.other": "Working on your request",
@@ -2110,7 +2115,7 @@ export const messages = {
   "forms.assist.step.list_responses": "Listing the responses",
   "forms.assist.step.count_responses": "Counting the responses",
   "forms.assist.step.delivery_status": "Checking the deliveries",
-  "forms.assist.step.count_dead_letters": "Counting the dead letters",
+  "forms.assist.step.count_dead_letters": "Counting the failed deliveries",
   "forms.assist.step.diff_question_versions": "Comparing two question versions",
   "forms.assist.step.search_forms": "Searching the forms",
   "forms.assist.step.list_questions": "Listing the question library",
@@ -2119,7 +2124,7 @@ export const messages = {
   "forms.assist.step.list_form_versions": "Listing the versions",
   "forms.assist.step.list_releases": "Checking where this form is live",
   "forms.assist.step.list_links": "Listing the links",
-  "forms.assist.step.list_webhooks": "Listing the endpoints",
+  "forms.assist.step.list_webhooks": "Listing the webhooks",
   "forms.assist.step.list_erasures": "Reading the erasure log",
   "forms.assist.step.read_tombstone": "Checking whether a response was erased",
   "forms.assist.step.list_workspaces": "Listing the workspaces",
@@ -2144,7 +2149,7 @@ export const messages = {
     "{question} is a new question. Accepting adds it to the question library, not published yet. Publish it there before you publish this form.",
   "forms.assist.beforePublish": "Before you publish:",
   "forms.assist.newQuestionsGroup.one":
-    "publish the question that is not published yet, from the question library.",
+    "publish the question that isn't published yet, from the question library.",
   "forms.assist.newQuestionsGroup.other":
     "publish the {count} questions that are not published yet, from the question library.",
   "forms.assist.definition.type": "Type",
@@ -2204,22 +2209,22 @@ export const messages = {
   "agent.card.question.publishMany.title": "Publish {count} questions",
   "agent.card.question.createMany.title": "Create {count} questions",
   "agent.card.exact": "Exactly what this step sends",
-  "forms.assist.definition.questionId": "Id",
+  "forms.assist.definition.questionId": "ID",
   "agent.card.question.publishMany.version": "{question} (version {version})",
   "agent.card.question.publish.consequence":
-    "Freezes this version's wording for good, so forms can use it.",
-  "agent.card.question.deprecate.title": "Deprecate version {version} of the question {question}",
+    "Publishes this version's wording, which then never changes, so forms can use it.",
+  "agent.card.question.deprecate.title": "Retire version {version} of the question {question}",
   "agent.card.question.deprecate.consequence":
-    "No form can start using this version. Forms already using it keep working.",
+    "Published forms keep it in the steps where they have it. No form can add it anywhere new, including a draft that added it but hasn't published yet.",
   "agent.card.question.newVersion.title": "Start a new version of the question {question}",
   "agent.card.question.newVersion.consequence":
     "Starts a new version copied from the latest one, not published yet.",
   "agent.card.form.create.title": "Create the {form} form",
   "agent.card.form.create.consequence":
-    "Creates the form with an empty draft. Its identifier cannot be changed afterwards.",
+    "Creates the form with an empty draft. Its short name can't be changed afterwards.",
   "agent.card.form.publish.title": "Publish {form} to {environment}",
   "agent.card.form.publish.consequence":
-    "Freezes the draft as a new version and makes it live in {environment} for anyone starting from now.",
+    "Publishes the draft as a new version and makes it live in {environment} for anyone starting from now.",
   "agent.card.form.release.title": "Publish version {version} of {form} to {environment}",
   "agent.card.form.release.consequence":
     "Anyone starting from now gets this version in {environment}.",
@@ -2233,49 +2238,49 @@ export const messages = {
     "Replaces the form's working draft. Nothing is published.",
   "agent.card.form.settings.title": "Change the settings of {form}",
   "agent.card.form.settings.consequence":
-    "Abuse controls for this form. They take effect at its next publish.",
+    "Spam protection for this form. Changes take effect straight away, without publishing.",
   "agent.card.form.close.title": "Close {form} to new responses in {environment}",
   "agent.card.form.close.consequence":
     "No new responses can start in {environment}. Responses already in progress carry on.",
   "agent.card.form.reopen.title": "Reopen {form} in {environment}",
   "agent.card.form.reopen.consequence":
     "New responses can start in {environment} again, on the version live there.",
-  "agent.card.webhook.create.title": "Add a delivery endpoint at {url}",
+  "agent.card.webhook.create.title": "Add a webhook at {url}",
   "agent.card.webhook.create.consequence":
-    "This form's events are delivered to that URL in {environment}, signed with a secret.",
+    "This form's responses are sent to that address in {environment}, signed with a secret.",
   "agent.card.webhook.create.secret":
     "The signing secret is shown here once and never reaches the assistant.",
-  "agent.card.webhook.rotate.title": "Rotate the signing secret of endpoint {webhookId}",
+  "agent.card.webhook.rotate.title": "Replace the signing secret of webhook {webhookId}",
   "agent.card.webhook.rotate.consequence":
-    "Every consumer verifying with the old secret starts rejecting the moment the next delivery is signed.",
-  "agent.card.webhook.retarget.title": "Point endpoint {webhookId} at {url}",
+    "Every receiving system still checking with the old secret starts rejecting messages as soon as the next one is signed.",
+  "agent.card.webhook.retarget.title": "Change webhook {webhookId} to {url}",
   "agent.card.webhook.retarget.consequence":
-    "Deliveries go to the new URL from now on. Nothing already in flight is re-aimed.",
-  "agent.card.webhook.reactivate.title": "Put endpoint {webhookId} back in service",
+    "Messages go to the new address from now on. A message already on its way isn't redirected.",
+  "agent.card.webhook.reactivate.title": "Reactivate webhook {webhookId}",
   "agent.card.webhook.reactivate.consequence":
-    "Deliveries to that endpoint resume in {environment}.",
-  "agent.card.webhook.deactivate.title": "Stop delivering to endpoint {webhookId}",
+    "Responses are sent to that webhook again in {environment}.",
+  "agent.card.webhook.deactivate.title": "Stop sending to webhook {webhookId}",
   "agent.card.webhook.deactivate.consequence":
-    "The endpoint and its delivery history stay. A delivery already in flight keeps its own retry state.",
-  "agent.card.webhook.redeliver.title": "Redeliver {deliveryId}",
+    "The webhook and its delivery history stay. A message already on its way keeps its own retries.",
+  "agent.card.webhook.redeliver.title": "Send {deliveryId} again",
   "agent.card.webhook.redeliver.consequence":
-    "The delivery is reset to due-now and the worker attempts it again.",
+    "The delivery is queued again and tried on the next delivery round.",
   "agent.card.link.mint.title": "Create test links for {form}",
   "agent.card.link.mint.title.one": "Create 1 test link for {form}",
   "agent.card.link.mint.title.other": "Create {count} test links for {form}",
-  "agent.card.link.mint.title.prod": "Create respondent links for {form}",
-  "agent.card.link.mint.title.prod.one": "Create 1 respondent link for {form}",
-  "agent.card.link.mint.title.prod.other": "Create {count} respondent links for {form}",
+  "agent.card.link.mint.title.prod": "Create secure links for {form}",
+  "agent.card.link.mint.title.prod.one": "Create 1 secure link for {form}",
+  "agent.card.link.mint.title.prod.other": "Create {count} secure links for {form}",
   "agent.card.link.mint.consequence":
     "Anyone holding a link can open this form and answer it. The addresses are shown once, on this card.",
-  "agent.card.response.erase.title": "Erase the respondent data for {sessionId}",
+  "agent.card.response.erase.title": "Erase response {sessionId}",
   "agent.card.response.erase.consequence":
-    "The answers and the submission are deleted. There is no undo, no archive and no restore.",
+    "The answers and the submission are deleted. There's no undo, no archive and no restore.",
   "agent.card.response.erase.tombstone":
-    "A tombstone records that the session existed, who erased it, when and why. It carries no answer.",
-  "agent.card.response.unflag.title": "Send on the withheld submission for {sessionId}",
+    "An erasure record stays: the response ID, the form, the version, when it was erased and why. It holds no answers. The audit records who erased it.",
+  "agent.card.response.unflag.title": "Send the held-back response {sessionId} to webhooks",
   "agent.card.response.unflag.consequence":
-    "The withheld submission event is sent to this form's consumers. The response itself is unchanged.",
+    "The held-back response is sent to this form's webhooks. The response itself doesn't change.",
   "agent.card.response.export.title": "Export this form's responses as {format}",
   "agent.card.response.export.consequence":
     "The file is built from the responses these filters match and downloads in your browser.",
@@ -2283,14 +2288,14 @@ export const messages = {
     "Confirm opens the export dialog with these filters. You press Export, and no part of the file is returned to the assistant.",
   "agent.card.theme.derive.title": "Read a website for a theme",
   "agent.card.theme.derive.consequence":
-    "{product} reads that one page once and takes its colours, heading font and logo. No theme is saved and the form does not change.",
+    "{product} reads that one page once and takes its colours, heading font and logo. No theme is saved and the form doesn't change.",
   "agent.card.theme.derive.stored":
     "Only those values and the logo are kept. Colours too faint to read are adjusted, and you are told which.",
   "agent.card.theme.derive.handOff":
     "Confirm reads the address above. The assistant gets the colours and the font, nothing else from the page.",
   "agent.card.theme.save.title": "Save this look as the workspace theme {name}",
   "agent.card.theme.save.consequence":
-    "The look in the appearance panel is kept under this name. The form itself does not change.",
+    "The look in the appearance panel is kept under this name. The form itself doesn't change.",
   "agent.card.theme.save.reuse":
     "Every form in this workspace can then pick it. Forms already using a copy of it keep what they have.",
   "agent.card.typedInput.url": "Website address",
@@ -2314,10 +2319,10 @@ export const messages = {
     "Workspace administrators manage this workspace's access groups, members and settings.",
   "agent.card.workspace.settings.title": "Change this workspace's settings",
   "agent.card.workspace.settings.consequence":
-    "This switch decides whether a publish to production, a production endpoint change and a response self-grant need a second account.",
+    "This switch decides whether publishing to production, a production webhook change and giving yourself access to responses need a second person.",
   "agent.card.link.revoke.title": "Revoke link {linkId}",
   "agent.card.link.revoke.consequence":
-    "The link stops working from now on. A session already in progress is unaffected.",
+    "The link stops working from now on. Anyone already filling in the form with it can finish.",
 
   "agent.card.environment.production":
     "This is production. Real respondents get this from the moment you confirm, and what they have already sent is untouched.",
@@ -2330,7 +2335,7 @@ export const messages = {
 
   "agent.card.openCreated": "Open what this created",
   "agent.card.arg.formId": "Form",
-  "agent.card.arg.slug": "Identifier",
+  "agent.card.arg.slug": "Short name",
   "agent.card.arg.title": "Title",
   "agent.card.arg.questionId": "Question",
   "agent.card.arg.definition": "Definition",
@@ -2345,16 +2350,16 @@ export const messages = {
   "agent.card.arg.linkId": "Link",
   "agent.card.arg.url": "URL",
   "agent.card.arg.active": "Delivering",
-  "agent.card.arg.webhookId": "Endpoint",
+  "agent.card.arg.webhookId": "Webhook",
   "agent.card.arg.deliveryId": "Delivery",
-  "agent.card.arg.sessionId": "Session",
+  "agent.card.arg.sessionId": "Response ID",
   "agent.card.arg.reason": "Reason",
   "agent.card.arg.format": "File format",
   "agent.card.arg.shape": "Rows",
   "agent.card.arg.from": "From day",
   "agent.card.arg.to": "To day",
-  "agent.card.arg.challengeRequired": "Require a challenge before answering",
-  "agent.card.arg.minSubmitMs": "Minimum time before a submit is accepted (milliseconds)",
+  "agent.card.arg.challengeRequired": "Require a bot check before answering",
+  "agent.card.arg.minSubmitMs": "Minimum time from start to submit (milliseconds)",
   "agent.card.arg.workspaceId": "Workspace",
   "agent.card.arg.teamId": "Access group",
   "agent.card.arg.userId": "Person",
@@ -2365,7 +2370,7 @@ export const messages = {
   "agent.card.arg.environments": "Environments",
   "agent.card.arg.forms": "Forms",
   "agent.card.arg.requireSecondApprover": "Second approval",
-  "agent.card.arg.unset": "The deployment's own setting",
+  "agent.card.arg.unset": "This site's own setting",
   "agent.card.arg.yes": "Yes",
   "agent.card.arg.no": "No",
 
@@ -2389,12 +2394,12 @@ export const messages = {
   "agent.card.chip.expired": "Expired",
 
   "agent.card.band.irreversible":
-    "This cannot be undone. Nothing here is archived and nothing can be restored.",
+    "This can't be undone. Nothing here is archived and nothing can be restored.",
   "agent.card.revealOnce": "Shown once, here only:",
   "agent.card.reveal.links.one": "1 address, shown once",
   "agent.card.reveal.links.other": "{count} addresses, shown once",
   "agent.card.reveal.links.note":
-    "Copy or download these now. The server keeps a link's state, never its address, so they cannot be shown again.",
+    "Copy or download these now. Only a link's state is stored, never its address, so they can't be shown again.",
   /** Number the control, never name the address: this label is read aloud and a bearer address must not be. */
   "agent.card.reveal.copy": "Copy link",
   "agent.card.reveal.copyNumbered": "Copy link {number}",
@@ -2402,14 +2407,14 @@ export const messages = {
   "agent.card.reveal.csv.other": "Download all as CSV",
   "agent.card.reveal.dismiss": "Hide",
   "agent.card.reveal.dismissHint.one":
-    "Hiding this clears it from the card, and it cannot be shown again.",
+    "Hiding this clears it from the card, and it can't be shown again.",
   "agent.card.reveal.dismissHint.other":
-    "Hiding these clears them from the card, and they cannot be shown again.",
-  "agent.card.reveal.dismissAsk.one": "Hide this? It cannot be shown again.",
-  "agent.card.reveal.dismissAsk.other": "Hide these? They cannot be shown again.",
+    "Hiding these clears them from the card, and they can't be shown again.",
+  "agent.card.reveal.dismissAsk.one": "Hide this? It can't be shown again.",
+  "agent.card.reveal.dismissAsk.other": "Hide these? They can't be shown again.",
   "agent.card.reveal.dismissKeep": "Keep showing",
   "agent.card.reveal.dismissFinal": "Hide for good",
-  "agent.card.typed.label": "Type the last 8 characters of the session id to confirm",
+  "agent.card.typed.label": "Type the last 8 characters of the response ID to confirm",
   "agent.card.typed.hint": "Type {token} exactly, the end of {value}.",
   "agent.card.typed.wholeLabel": "Type the value to confirm",
   "agent.card.typed.wholeHint": "Type {value} exactly.",
@@ -2435,28 +2440,28 @@ export const messages = {
   "agent.card.result.done.other": "Done. All {count} steps ran, confirmed by you.",
   "agent.card.result.stopped": "Stopped at step {step}. {ran} of {count} ran; nothing was retried.",
   "agent.card.result.stoppedByYou": "Stopped by you. {ran} of {count} ran.",
-  "agent.card.result.held": "Held at step {step} for an Approver. {ran} of {count} ran.",
+  "agent.card.result.held": "Held at step {step} for an approver. {ran} of {count} ran.",
   "agent.card.result.cancelled": "Cancelled by you. Nothing was sent.",
   "agent.card.result.expired": "Expired. Ask again for a fresh proposal.",
   "agent.card.live.running": "Step {step} of {count} running",
 
-  "agent.card.note.unresolvedReference": "This step needed a value an earlier step did not report.",
-  "agent.card.note.unreachable": "The request did not reach the server.",
+  "agent.card.note.unresolvedReference": "This step needed a value an earlier step didn't report.",
+  "agent.card.note.unreachable": "The request didn't reach {product}.",
   "agent.card.note.acceptUndecided":
     "The builder is waiting for a decision about the assistant's last change.",
-  "agent.card.note.stale": "This proposal is more than ten minutes old.",
+  "agent.card.note.stale": "This proposal is more than ten minutes old. Ask the assistant again.",
   "agent.card.note.heldForApprover":
-    "Nothing has changed yet. An Approver has to approve this before it takes effect.",
+    "Nothing has changed yet. An approver has to approve this before it takes effect.",
   "agent.card.note.draftMoved":
     "This form's saved draft has changed since the plan was proposed. Ask the assistant again.",
-  "agent.card.note.notWired": "This screen's control is not wired to the assistant yet.",
+  "agent.card.note.notWired": "This screen's control isn't connected to the assistant yet.",
   "agent.card.note.noBuilder":
     "This draft can only be applied from the form's own screen, with the builder open.",
-  "agent.card.note.unknownRole": "That is not a role this workspace's member rows can carry.",
+  "agent.card.note.unknownRole": "That isn't a role a member of this workspace can have.",
   "agent.card.note.noDraftToPublish":
     "There is no draft to publish into that environment any more. Read the form again and ask for a fresh proposal.",
   "agent.card.note.noVersionToPublish":
-    "That version cannot be published into that environment any more. Read the form again and ask for a fresh proposal.",
+    "That version can't be published to that environment any more. Read the form again and ask for a new proposal.",
 
   /** The marker links to the existing card and must never become another Confirm action. */
   "agent.marker.text": "proposed · Review",
@@ -2468,7 +2473,7 @@ export const messages = {
   /** Never expose provider messages, error codes, URLs or keys; retry guidance comes from the upstream retryability classification. */
   "forms.assist.error.PROVIDER_ERROR": "The assistant is unavailable right now. Try again shortly.",
   "forms.assist.error.PROVIDER_REJECTED":
-    "The model provider refused this request, and trying again will not help. Check the provider account and the assistant settings for this deployment.",
+    "The model provider refused this request, and trying again won't help. Check the provider account and the assistant settings for this site.",
 
   "forms.assist.error.NO_PROPOSAL":
     "The assistant left you nothing to confirm and nothing to read. Try describing what you want changed.",
@@ -2478,12 +2483,12 @@ export const messages = {
   "forms.assist.error.STEP_LIMIT":
     "The assistant reached its step limit for this turn without finishing. Try a smaller change.",
   "forms.assist.error.TOOL_REJECTED":
-    "The assistant tried an action it is not allowed to take, and it was refused. {tool}",
+    "The assistant tried an action it isn't allowed to take, and it was refused. {tool}",
   "forms.assist.error.RATE_LIMITED": "Too many requests. Try again in a moment.",
   "forms.assist.error.RATE_LIMITED_RETRY": "Too many requests. Try again in {seconds}s.",
   "forms.assist.error.STALE_DRAFT":
     "This draft changed since the conversation started. Reload the builder and try again.",
-  "forms.assist.error.HTTP": "That request did not reach the assistant. {message}",
+  "forms.assist.error.HTTP": "That request didn't reach the assistant. {message}",
 
   "forms.assist.provenance": "draft includes changes from the assistant",
 

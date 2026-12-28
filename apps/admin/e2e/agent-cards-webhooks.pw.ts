@@ -161,7 +161,7 @@ test.describe("one endpoint, worked in turn", () => {
     await expect(endpoints(page)).toContainText(ENDPOINT_URL, { timeout: 30_000 });
 
     await propose(page, "propose-webhook-rotate", "rotate its signing secret");
-    await expect(card(page)).toContainText("Rotate the signing secret of endpoint");
+    await expect(card(page)).toContainText("Replace the signing secret of webhook");
     await confirm(page, /^Done\./u);
     await expect(card(page).locator(".qcms-acard__reveal")).toContainText(REVEALED);
 

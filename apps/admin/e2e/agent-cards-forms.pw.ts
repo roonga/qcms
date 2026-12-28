@@ -122,7 +122,7 @@ const READ_LABELS: readonly { readonly path: string; readonly labels: readonly s
   { path: `/operations/forms/${FORM_ID}/webhooks`, labels: ["Checking the deliveries"] },
   { path: `/forms/${FORM_ID}/versions`, labels: ["Comparing two versions"] },
   { path: "/forms", labels: ["Searching the forms"] },
-  { path: "/webhooks", labels: ["Counting the dead letters"] },
+  { path: "/webhooks", labels: ["Counting the failed deliveries"] },
   { path: "/questions", labels: ["Searching the question library"] },
 ];
 

@@ -340,3 +340,42 @@ describe("the words signing in and My account use", () => {
     });
   }
 });
+
+/* The assistant's chrome, its step labels and its cards. */
+const ASSISTANT_PREFIXES: readonly string[] = ["agent.", "builder.", "forms.assist."];
+
+const ASSISTANT_BANNED: readonly (readonly [string, RegExp])[] = [
+  ["freeze", /\b(freez\w*|froze\w*)/iu],
+  ["deprecate", /deprecat/iu],
+  ["identifier", /\bidentifiers?\b/iu],
+  ["endpoint", /\bendpoints?\b/iu],
+  ["dead letter", /dead[- ]letters?/iu],
+  ["tombstone", /tombstone/iu],
+  ["session", /\bsessions?\b/iu],
+  ["consumer", /\bconsumers?\b/iu],
+  ["payload", /payload/iu],
+  ["withheld", /withheld/iu],
+  ["redeliver", /redeliver/iu],
+  ["respondent link", /respondent links?/iu],
+  ["agent builder", /agent builder/iu],
+  ["metadata", /metadata/iu],
+  ["deployment", /deployment/iu],
+  ["the server", /the server/iu],
+  ["a capitalised approver mid-sentence", /\S\s+Approver\b/u],
+];
+
+describe("the words the assistant uses", () => {
+  const copy = Object.entries(messages)
+    .filter(([key]) => ASSISTANT_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .map(([key, text]) => [key, text.replaceAll(/\{\w+\}/gu, "")] as const);
+
+  it("covers the assistant catalogue", () => {
+    expect(copy.length).toBeGreaterThan(500);
+  });
+
+  for (const [word, pattern] of ASSISTANT_BANNED) {
+    it(`never says ${word}`, () => {
+      expect(copy.filter(([, text]) => pattern.test(text)).map(([key]) => key)).toEqual([]);
+    });
+  }
+});

@@ -285,7 +285,7 @@ test("holds the card when turning the switch off waits for an Approver", async (
   await expect(cardChip(page)).toHaveText("Pending approval", { timeout: 60_000 });
   await expectStepChips(page, ["Pending approval"]);
   await expect(card(page).locator(".qcms-acard__result")).toHaveText(
-    /^Held at step 1 for an Approver\./u,
+    /^Held at step 1 for an approver\./u,
   );
   await expect(card(page)).toContainText(t("agent.card.note.heldForApprover"));
   await expectAxeClean(page, "held for an approver");

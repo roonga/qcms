@@ -249,14 +249,12 @@ describe("what a minted link is called", () => {
     }
   });
 
-  it("is a respondent link in production, in both plural forms", () => {
+  it("is a secure link in production, in both plural forms", () => {
     const one = mint(1, "prod");
     const many = mint(4, "prod");
-    expect(stepTitle(one, {}, [one], plan([one]).names)).toBe(
-      "Create 1 respondent link for this form",
-    );
+    expect(stepTitle(one, {}, [one], plan([one]).names)).toBe("Create 1 secure link for this form");
     expect(stepTitle(many, {}, [many], plan([many]).names)).toBe(
-      "Create 4 respondent links for this form",
+      "Create 4 secure links for this form",
     );
   });
 
@@ -298,9 +296,9 @@ describe("the words a card uses for a thing the person reads", () => {
     expect(stepTitle(remove, {}, steps, names)).toBe("Remove the access group this access group");
   });
 
-  it("keeps an identifier behind the disclosure rather than in the step's own body", () => {
+  it("keeps a short name behind the disclosure rather than in the step's own body", () => {
     const [line] = stepArguments(CREATE_FORM).filter((entry) => entry.name === "slug");
-    expect(line?.label).toBe("Identifier");
+    expect(line?.label).toBe("Short name");
     expect(line?.idOnly).toBe(true);
     expect(line?.id).toBe("patient-onboarding");
   });

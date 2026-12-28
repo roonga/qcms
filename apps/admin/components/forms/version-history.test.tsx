@@ -117,6 +117,20 @@ describe("comparing two versions", () => {
     expect(screen.getByText(t("forms.history.compareNone"))).toBeTruthy();
   });
 
+  it("counts one changed line in the singular", () => {
+    const { container } = render(
+      <VersionHistory
+        formId="frm_alpha"
+        versions={VERSIONS}
+        definitionsByVersion={{ "1": { title: "Old" }, "2": { title: "New" } }}
+      />,
+    );
+    const [older, newer] = container.querySelectorAll("select");
+    fireEvent.change(older as HTMLSelectElement, { target: { value: "1" } });
+    fireEvent.change(newer as HTMLSelectElement, { target: { value: "2" } });
+    expect(screen.getByText("1 line added, 1 line removed.")).toBeTruthy();
+  });
+
   it("can be cleared once either side is chosen, and has nothing to clear again after", () => {
     const { container } = renderHistory();
     const [older] = container.querySelectorAll("select");
