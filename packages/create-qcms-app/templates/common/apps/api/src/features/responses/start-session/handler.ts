@@ -419,6 +419,11 @@ function pinnedFormTitle(definition: FormDefinition | undefined): string | null 
   return resolved.ok ? resolved.value : null;
 }
 
+function pinnedFormLocale(definition: FormDefinition | undefined): string | null {
+  const locale: LocaleCode | undefined = definition?.defaultLocale;
+  return locale ?? null;
+}
+
 /** A version keeps the key it froze, so a logo taken down since is dropped here rather than served as a broken image. */
 async function servedAppearance(
   request: RequestDatabase,
@@ -478,7 +483,7 @@ export function makeGetSessionHandler(deps: Deps): RouteHandler<typeof getSessio
         position: null,
         appearance: await servedAppearance(request, version?.appearance ?? null),
         formTitle: pinnedFormTitle(version?.definition),
-        formLocale: version?.definition.defaultLocale ?? null,
+        formLocale: pinnedFormLocale(version?.definition),
       },
       200,
     );
