@@ -102,7 +102,7 @@ test("the form builder and the condition editor have zero violations", async ({ 
   await toggleTarget(page, ruleId, textId, true);
   await expectNoViolations(page, "rule wizard, the Then show phase");
 
-  await page.getByRole("button", { name: "Why cannot I pick these?" }).click();
+  await page.getByRole("button", { name: "Why can I not pick these?" }).click();
   await expectNoViolations(page, "rule wizard, the target ordering help open");
 
   await closeRuleEditor(page);
