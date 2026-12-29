@@ -171,6 +171,14 @@ describe("packPortalForm", () => {
     expect(unpackPortalForm(packPortalForm(branded))).toEqual(branded);
   });
 
+  it("carries the form's language, with or without an appearance", () => {
+    const language = { lang: "fr-CA", dir: "ltr" } as const;
+    const looked = { appearance: parsed(), name: "Devis", language };
+    expect(unpackPortalForm(packPortalForm(looked))).toEqual(looked);
+    const bare = { appearance: null, name: "Devis", language };
+    expect(unpackPortalForm(packPortalForm(bare))).toEqual(bare);
+  });
+
   it("carries a name the separator and the encoding would otherwise eat", () => {
     for (const name of ["A ~ B", "Zoe & Co. 50%", "100% cover~", "Ab~~cd"]) {
       const packed = packPortalForm({ appearance: parsed({ brandName: name }), name });
@@ -234,23 +242,23 @@ describe("packPortalForm", () => {
   it.each([
     undefined,
     "",
-    "4~~~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
+    "5~~~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
     "2~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
   ])("unpacks %s to no form at all", (packed) => {
     expect(unpackPortalForm(packed)).toEqual({ appearance: null, name: undefined });
   });
 
   it.each([
-    "3~Named~~~atkinson~rounded~compact~30~primary~000000~000000~000000~000000",
-    "3~Named~~~atkinson~rounded~compact~1e1~primary~000000~000000~000000~000000",
-    "3~Named~~~atkinson~rounded~compact~~primary~000000~000000~000000~000000",
-    "3~Named~~~atkinson~rounded~compact~18~primary~000000~000000~000000",
-    "3~Named~~~atkinson~rounded~compact~18~primary~00000~000000~000000~000000",
-    "3~Named~~~atkinson~rounded~compact~18~primary~zzzzzz~000000~000000~000000",
-    "3~Named~~~atkinson~rounded~compact~18~Primary;x~000000~000000~000000~000000",
-    "3~Named~../x~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
-    "3~Named~~~no-such-face~rounded~compact~18~primary~000000~000000~000000~000000",
-    `3~Named~~${"n".repeat(61)}~atkinson~rounded~compact~18~primary~000000~000000~000000~000000`,
+    "4~Named~~~~atkinson~rounded~compact~30~primary~000000~000000~000000~000000",
+    "4~Named~~~~atkinson~rounded~compact~1e1~primary~000000~000000~000000~000000",
+    "4~Named~~~~atkinson~rounded~compact~~primary~000000~000000~000000~000000",
+    "4~Named~~~~atkinson~rounded~compact~18~primary~000000~000000~000000",
+    "4~Named~~~~atkinson~rounded~compact~18~primary~00000~000000~000000~000000",
+    "4~Named~~~~atkinson~rounded~compact~18~primary~zzzzzz~000000~000000~000000",
+    "4~Named~~~~atkinson~rounded~compact~18~Primary;x~000000~000000~000000~000000",
+    "4~Named~~../x~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
+    "4~Named~~~~no-such-face~rounded~compact~18~primary~000000~000000~000000~000000",
+    `4~Named~~~${"n".repeat(61)}~atkinson~rounded~compact~18~primary~000000~000000~000000~000000`,
   ])("keeps the name from %s and unpacks no appearance", (packed) => {
     expect(unpackPortalForm(packed)).toEqual({ appearance: null, name: "Named" });
   });
@@ -258,7 +266,7 @@ describe("packPortalForm", () => {
   it("drops a name no decoder can read and keeps the look it came with", () => {
     expect(
       unpackPortalForm(
-        "3~%E0%A4%A~~%E0%A4%A~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
+        "4~%E0%A4%A~~~%E0%A4%A~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
       ),
     ).toMatchObject({ appearance: { face: "atkinson" }, name: undefined });
   });

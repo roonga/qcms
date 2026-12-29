@@ -18,6 +18,7 @@ import {
 } from "@/lib/forms/condition";
 import { countBounds, draftDocumentOrder, draftGroups, questionGroupIds } from "@/lib/forms/draft";
 import { ruleScope } from "@/lib/forms/rule-targets";
+import { ruleSentence, sentenceText } from "@/lib/forms/rule-sentence";
 import type { DraftForm, DraftGroup, DraftRule, PinnableQuestion } from "@/lib/forms/types";
 import { t } from "@/lib/i18n";
 import type { ReadState } from "@/lib/read-state";
@@ -59,7 +60,7 @@ export function RuleTestBench({
           className="ms-2 text-sm font-normal text-(--color-text-muted)"
           data-testid="qcms-bench-digest"
         >
-          {benchDigest(rule.ruleId, conditionReferences(rule.when).length)}
+          {benchDigest(conditionReferences(rule.when).length)}
         </span>{" "}
         <HelpTip>{t("forms.bench.note")}</HelpTip>
       </div>
@@ -108,10 +109,9 @@ export function RuleTestBenchPanel({
           className="ms-2 text-sm font-normal text-(--color-text-muted)"
           data-testid="qcms-bench-digest"
         >
-          {benchDigest(
-            rule?.ruleId,
-            rule === undefined ? 0 : conditionReferences(rule.when).length,
-          )}
+          {rule === undefined
+            ? t("forms.bench.digest.noRules")
+            : benchDigest(conditionReferences(rule.when).length)}
         </span>{" "}
         <HelpTip>{t("forms.bench.note")}</HelpTip>
       </div>
@@ -125,7 +125,7 @@ export function RuleTestBenchPanel({
               label={t("forms.bench.rule")}
               value={rule.ruleId}
               items={rules.map((candidate) => ({
-                label: candidate.ruleId,
+                label: sentenceText(ruleSentence(candidate, library, draft)),
                 value: candidate.ruleId,
               }))}
               onChange={setRuleId}
@@ -341,10 +341,8 @@ function benchPrompts(
   });
 }
 
-function benchDigest(ruleId: string | undefined, references: number): string {
-  if (ruleId === undefined) return t("forms.bench.digest.noRules");
+function benchDigest(references: number): string {
   return t("forms.bench.digest", {
-    rule: ruleId,
     questions: t("forms.bench.digest.question", { count: references }),
   });
 }

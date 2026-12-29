@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Button, Select } from "@/components/kit";
 import { OperatorDay } from "@/components/operator-time";
 import { diffDefinitions, type DiffRow } from "@/lib/forms/version-diff";
+import { accountLabel } from "@/lib/forms/releases";
 import type { FormVersionSummary } from "@/lib/forms/types";
 import { environmentLabel } from "@/lib/environment";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
@@ -136,9 +137,7 @@ export function VersionHistory({
                 <td className="qcms-cell--drop">
                   {version.publishedBy === null
                     ? t("forms.versions.publisherUnknown")
-                    : (version.publishedByEmail ??
-                      accountNames[version.publishedBy] ??
-                      version.publishedBy)}
+                    : accountLabel(version.publishedBy, version.publishedByEmail, accountNames)}
                 </td>
                 <td className="qcms-cell--drop text-xs text-(--color-text-muted)">
                   {t("forms.history.build", {

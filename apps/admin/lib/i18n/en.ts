@@ -1354,7 +1354,7 @@ export const messages = {
   "forms.bench.failed": "Could not run the test. {message}",
 
   "forms.bench.digest.noRules": "No rules to try",
-  "forms.bench.digest": "{rule}, reads {questions}",
+  "forms.bench.digest": "Reads {questions}",
   "forms.bench.digest.question":
     "{count, plural, one {{count} question} other {{count} questions}}",
 
@@ -1663,6 +1663,7 @@ export const messages = {
   "forms.versions.availableNowhere": "Nowhere",
   "forms.versions.publishedBy": "Created by",
   "forms.versions.publisherUnknown": "Not recorded",
+  "forms.account.notFound": "Account not found",
   "forms.versions.review": "Review",
 
   "forms.versions.reviewVersion": "Review version {version}",

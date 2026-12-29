@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contentLanguage } from "./content-language";
+import { contentLanguage } from "./content-language.ts";
 
 describe("the language a form's own text is marked with", () => {
   it("keeps the form's tag, canonicalised, with the direction its script runs", () => {

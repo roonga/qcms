@@ -2,6 +2,7 @@
 
 import type { Appearance } from "@roonga/qcms-core";
 import { A2UIStepRenderer, documentForVisible, type A2UIStepDocument } from "@roonga/qcms-ui";
+import { contentLanguage } from "@roonga/qcms-ui/messages";
 import { instanceIdOfField } from "@roonga/qcms-ui/repeat-node";
 import {
   useCallback,
@@ -700,6 +701,7 @@ export function BuilderPreview({
   const formName = givenName ?? storedName;
   const { createTheme } = source;
   const previewLocale = usePreviewLocale();
+  const formLanguage = useMemo(() => contentLanguage(draft.defaultLocale), [draft.defaultLocale]);
   const held = useHeldSnapshot();
   const { shown, previewAction, heldProblem, proposed } = useHeldOverlay(draft, held, preview);
   const { answers, state, counts, setCounts, groups, handleChange, clearAnswers, validate } =
@@ -1139,11 +1141,12 @@ export function BuilderPreview({
                 <PreviewPortalChrome
                   brand={
                     appearance === null
-                      ? { ...brand, formName }
+                      ? { ...brand, formName, formLanguage }
                       : {
                           name: appearance.brandName,
                           logoSrc: formLogoSrc(formId, appearance.logo),
                           formName,
+                          formLanguage,
                         }
                   }
                   mode={mode}
@@ -1168,6 +1171,7 @@ export function BuilderPreview({
                         summaryRef={summaryRef}
                         onField={jumpToQuestion}
                       />
+                      <div {...formLanguage}>
                       <A2UIStepRenderer
                         errors={validation.problems.errors}
                         document={documentForVisible(
@@ -1187,6 +1191,7 @@ export function BuilderPreview({
                         headingLevelOffset={1}
                         today={state.preview.today}
                       />
+                      </div>
                       {!hasVisibleQuestion(
                         shown,
                         step.stepId,

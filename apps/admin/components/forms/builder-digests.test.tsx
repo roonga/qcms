@@ -222,8 +222,10 @@ describe("the rule test bench's summary (issue 519)", () => {
     const html = renderBench(DRAFT);
     const digest = textOfTestId(html, "qcms-bench-digest");
 
-    expect(digest).toContain("rul_two_reads");
-    expect(digest).toContain(t("forms.bench.digest.question", { count: 2 }));
+    expect(digest).toBe(
+      t("forms.bench.digest", { questions: t("forms.bench.digest.question", { count: 2 }) }),
+    );
+    expect(html, "the rule's internal id is never shown").not.toContain("rul_two_reads");
     expect(countTestId(html, "qcms-bench-reference")).toBe(2);
   });
 
@@ -246,7 +248,6 @@ describe("the rule test bench's summary (issue 519)", () => {
     const sibling = { ruleId: "rul_unrelated", when: DRAFT.rules[0]!.when, show: ["q_colour"] };
     const html = renderBench({ ...DRAFT, rules: [DRAFT.rules[0]!, sibling] });
 
-    expect(textOfTestId(html, "qcms-bench-digest")).toContain("rul_two_reads");
     expect(html, "no other rule of the draft is reachable from the bench").not.toContain(
       "rul_unrelated",
     );

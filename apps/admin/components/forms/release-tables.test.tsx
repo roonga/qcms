@@ -101,7 +101,7 @@ describe("promotion from a live row", () => {
 });
 
 describe("the history names people and places", () => {
-  it("shows the releaser's address, falling back to the id an actor with no account has", () => {
+  it("shows the releaser's address, and never the id of an actor with no account", () => {
     const markup = renderToStaticMarkup(
       <ReleaseHistory
         releases={[
@@ -115,7 +115,8 @@ describe("the history names people and places", () => {
       />,
     );
     expect(markup).toContain("publisher@qcms.test");
-    expect(markup).toContain("usr_e2e_seed");
+    expect(markup).toContain(t("forms.account.notFound"));
+    expect(markup).not.toContain("usr_e2e_seed");
     expect(markup).not.toContain("usr_alice");
   });
 });

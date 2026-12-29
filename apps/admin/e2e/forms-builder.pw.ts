@@ -37,6 +37,7 @@ import {
   toggleTarget,
   waitForSaveAfter,
   waitForSaved,
+  ruleSentenceOf,
 } from "./support/forms.js";
 import {
   addOption,
@@ -522,7 +523,10 @@ test("the screen's own bench is expanded under the table, with a picker (Code Ow
 
   const ruleId = (await ruleIds(page))[0] ?? "";
   expect(ruleId).not.toBe("");
-  await expect(screenBench.getByTestId("qcms-bench-digest")).toContainText(ruleId);
+  await expect(screenBench).toContainText(await ruleSentenceOf(page, ruleId));
+  await expect(screenBench, "a rule is named by what it does, not its id").not.toContainText(
+    ruleId,
+  );
 
   await chooseOption(screenBench, `${questionIdFor(AT_FAULT)}@1`, atFaultYesOption);
   await screenBench.getByRole("button", { name: "Try it", exact: true }).click();
@@ -559,8 +563,8 @@ test("both panels are in the heading outline, with a digest the panel repeats", 
   await expect(benchHeading).toBeVisible();
   const wizardBench = page.getByTestId("qcms-bench");
   const benchDigest = wizardBench.getByTestId("qcms-bench-digest");
-  await expect(benchDigest).toContainText(/reads \d+ question/);
-  const reads = Number(/reads (\d+) question/.exec(await benchDigest.innerText())?.[1] ?? "-1");
+  await expect(benchDigest).toContainText(/Reads \d+ question/);
+  const reads = Number(/Reads (\d+) question/.exec(await benchDigest.innerText())?.[1] ?? "-1");
   await expect(wizardBench.getByTestId("qcms-bench-reference")).toHaveCount(reads);
   await cancelRuleEditor(page);
 });

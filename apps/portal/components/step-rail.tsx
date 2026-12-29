@@ -6,7 +6,7 @@ import { useAppearance } from "@/components/appearance-context";
 import { useReturnTo } from "@/components/use-return-to";
 import { RETURN_FIELD } from "@/lib/appearance";
 import { t } from "@/lib/i18n";
-import type { StepProgress } from "@/lib/page-title";
+import { progressText, type StepProgress } from "@/lib/page-title";
 import {
   RAIL_ATTRIBUTE,
   RAIL_COLLAPSE_ID,
@@ -325,9 +325,7 @@ function RailStrip({ position }: { readonly position: StepProgress }) {
         <span aria-hidden="true">
           {t("rail.compact", { current: position.current, total: position.total })}
         </span>
-        <span className="sr-only">
-          {t("progress.step", { current: position.current, total: position.total })}
-        </span>
+        <span className="sr-only">{progressText(position)}</span>
       </p>
     </div>
   );
@@ -372,10 +370,10 @@ export function SideRail({
                 {t("rail.label")}
               </span>
               <span
-                className="text-xs whitespace-nowrap text-(--color-text-muted)"
+                className="min-w-0 text-xs [overflow-wrap:break-word] text-(--color-text-muted)"
                 data-testid="rail-count"
               >
-                {t("progress.step", { current: position.current, total: position.total })}
+                {progressText(position)}
               </span>
             </p>
             <RailToggle to="hidden" />

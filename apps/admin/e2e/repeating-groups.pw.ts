@@ -39,6 +39,7 @@ import {
   waitForSaveAfter,
   validationPanel,
   waitForSaved,
+  ruleSentenceOf,
 } from "./support/forms.js";
 import {
   chooseDestination,
@@ -272,7 +273,8 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
   const bench = page.getByTestId("qcms-bench-screen");
   await expect(bench).toBeVisible();
 
-  await chooseOption(bench, "Rule", wholeGroupRuleId);
+  const perInstanceRule = await ruleSentenceOf(page, perInstanceRuleId);
+  await chooseOption(bench, "Rule", await ruleSentenceOf(page, wholeGroupRuleId));
 
   const instances = bench.getByRole("textbox", { name: `Entries in ${GROUP}` });
   await expect(instances).toBeVisible();
@@ -307,7 +309,7 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
     timeout: 30_000,
   });
 
-  await chooseOption(bench, "Rule", perInstanceRuleId);
+  await chooseOption(bench, "Rule", perInstanceRule);
   const perInstanceCount = bench.getByRole("textbox", { name: `Entries in ${GROUP}` });
   await setInstanceCount(perInstanceCount, "2");
   await fillStable(
