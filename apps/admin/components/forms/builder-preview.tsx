@@ -783,7 +783,7 @@ export function BuilderPreview({
   );
   const validation = usePreviewValidation({ state, views, narrowings, index, served, validate });
   const rail = useMemo(() => previewRail(shown, views, index), [shown, views, index]);
-  const mode: PreviewProgressMode = appearance?.progress ?? "top-indicator";
+  const mode: PreviewProgressMode = appearance?.progress ?? "side-rail";
   const progress =
     step === undefined ? undefined : progressText(index + 1, views.length, instanceLabel);
 
@@ -1143,7 +1143,8 @@ export function BuilderPreview({
                     appearance === null
                       ? { ...brand, formName, formLanguage }
                       : {
-                          name: appearance.brandName,
+                          // The deployment's name stands in where the form sets none, as in the portal.
+                          name: appearance.brandName ?? brand.name,
                           logoSrc: formLogoSrc(formId, appearance.logo),
                           formName,
                           formLanguage,

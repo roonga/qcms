@@ -100,7 +100,7 @@ export function workspaceThemeKey(themeId: string): string {
 
 export const DEFAULT_CORNERS: Appearance["corners"] = "subtle";
 export const DEFAULT_DENSITY: Appearance["density"] = "comfortable";
-export const DEFAULT_PROGRESS: Appearance["progress"] = "top-indicator";
+export const DEFAULT_PROGRESS: Appearance["progress"] = "side-rail";
 
 /**
  * A theme carries the look: palettes, face, corners, page tint and logo. Density, text size and

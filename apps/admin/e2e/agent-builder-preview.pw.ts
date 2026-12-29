@@ -962,7 +962,19 @@ test("the portal header and step rail frame the step, as the portal shows them",
     const brand = surface(page).getByTestId("qcms-preview-brand");
     await expect(brand).toHaveText(new RegExp(`^${HARNESS_BRAND_NAME}`, "u"));
     await expect(brand.locator("img")).toHaveAttribute("src", HARNESS_BRAND_LOGO);
-    await expect(surface(page).getByTestId("qcms-preview-progress")).toHaveText("Step 1 of 2");
+    // A form with no progress mode of its own shows the side rail (ADR-28).
+    await expect(surface(page).getByTestId("qcms-preview-progress")).toHaveCount(0);
+    await expect(surface(page).getByTestId("qcms-preview-step-rail-fold")).toContainText(
+      "Step 1 of 2",
+    );
+
+    await setAppearance(APPEARANCE);
+    await page.reload();
+    await waitForHydration(page);
+    await expect(surface(page).getByTestId("qcms-preview-progress")).toHaveText("Step 1 of 2", {
+      timeout: 30_000,
+    });
+    await expect(surface(page).getByTestId("qcms-preview-step-rail-fold")).toHaveCount(0);
 
     await setAppearance({ ...APPEARANCE, brandName: HARNESS_BRAND_NAME, progress: "side-rail" });
     await page.reload();

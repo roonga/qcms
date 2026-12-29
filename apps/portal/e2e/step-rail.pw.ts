@@ -208,13 +208,13 @@ test.describe("progress modes", () => {
     await expectNoAxeViolations(page, "progress mode none");
   });
 
-  test("top indicator is the default where the version carries no appearance", async ({ page }) => {
+  test("side rail is the default where the version carries no appearance", async ({ page }) => {
     const { kitchenSinkSlug } = readFixtures();
     await page.setViewportSize(WIDE);
     await startKitchenSink(page, kitchenSinkSlug);
-    await expect(page.getByTestId("progress")).toHaveText("Step 1 of 3");
-    await expect(page.getByTestId("step-rail")).toHaveCount(0);
-    await expect(page.getByTestId("step-rail-fold")).toHaveCount(0);
+    await expect(page.getByTestId("step-rail")).toBeVisible();
+    await expect(page.getByTestId("rail-count")).toHaveText("Step 1 of 3");
+    await expect(page.getByTestId("progress")).toHaveCount(0);
   });
 });
 

@@ -140,7 +140,7 @@ export const StepRail = z.array(StepRailEntry).openapi({
 
 export const ProgressMode = z.enum(PROGRESS_MODES).openapi({
   description:
-    "How the portal shows progress, from the pinned version's appearance; top-indicator where the version carries none.",
+    "How the portal shows progress, from the pinned version's appearance; side-rail where the version carries none.",
 });
 
 /**
