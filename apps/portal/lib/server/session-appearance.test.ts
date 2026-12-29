@@ -132,6 +132,26 @@ describe("sessionPortalForm", () => {
     expect(requested).toEqual([]);
   });
 
+  it("keeps the form's language on the completion page's copy", async () => {
+    const { sessionPortalForm, rememberCompletionForm, PATH_HEADER } = await load();
+    statusBody = () =>
+      Response.json({
+        sessionId: "ses_1",
+        status: "in_progress",
+        appearance: null,
+        formTitle: "Devis assurance auto",
+        formLocale: "fr-CA",
+      });
+    await rememberCompletionForm("ses_1", "token");
+
+    requestHeaders.set(PATH_HEADER, "/done");
+    expect(await sessionPortalForm()).toEqual({
+      appearance: null,
+      name: "Devis assurance auto",
+      language: { lang: "fr-CA", dir: "ltr" },
+    });
+  });
+
   it("knows no form off a session page and without a token", async () => {
     const { sessionPortalForm, PATH_HEADER } = await load();
     requestHeaders.set(PATH_HEADER, "/f/road-cover");

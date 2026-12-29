@@ -536,7 +536,7 @@ describe("the preview rail's count with a group paged one instance per view", ()
     },
   } as unknown as DraftPreview;
 
-  it("counts views in the head, as the fold and the portal do", async () => {
+  it("counts views in the head and names the entry, as the fold and the portal do", async () => {
     render(
       <ProposalSeamProvider onReview={() => undefined}>
         <BuilderPreview
@@ -551,7 +551,11 @@ describe("the preview rail's count with a group paged one instance per view", ()
       </ProposalSeamProvider>,
     );
 
-    const views = t("builder.preview.portal.step", { current: 1, total: 3 });
+    const views = t("builder.preview.portal.stepNamed", {
+      current: 1,
+      total: 3,
+      label: "Passenger 1",
+    });
     await waitFor(
       () => {
         expect(screen.getByTestId("qcms-preview-rail-count").textContent).toBe(views);
@@ -559,5 +563,27 @@ describe("the preview rail's count with a group paged one instance per view", ()
       { timeout: 3000 },
     );
     expect(screen.getByTestId("qcms-preview-step-rail-fold").textContent).toContain(views);
+  });
+
+  it("marks the form's own text with the draft's language, as the portal does", async () => {
+    render(
+      <ProposalSeamProvider onReview={() => undefined}>
+        <BuilderPreview
+          formId="frm_trip"
+          formName="Trip"
+          draft={{ ...TRIP, defaultLocale: "ar" }}
+          source={source({
+            draft: TRIP,
+            preview: () => Promise.resolve({ status: "ok", preview: PAGED }),
+          })}
+        />
+      </ProposalSeamProvider>,
+    );
+
+    const name = await screen.findByTestId("qcms-preview-form-name");
+    expect(name.getAttribute("lang")).toBe("ar");
+    expect(name.getAttribute("dir")).toBe("rtl");
+    const [field] = await screen.findAllByLabelText(/Full name/u, {}, { timeout: 3000 });
+    expect(field?.closest("[lang]")?.getAttribute("lang")).toBe("ar");
   });
 });

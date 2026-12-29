@@ -1,3 +1,5 @@
+import { t } from "../i18n/index.ts";
+
 // Render rollback from the API field, never infer it independently in client screens.
 
 export interface ReleaseRecord {
@@ -7,7 +9,7 @@ export interface ReleaseRecord {
   readonly sequence: number;
   readonly fromEnvironment: string | null;
   readonly releasedBy: string;
-  /** `null` for an actor no account holds, such as a seed; the id is then the name shown. */
+  /** `null` for an actor no account holds, such as a seed. */
   readonly releasedByEmail: string | null;
   readonly releasedAt: string;
   readonly approvedBy: string | null;
@@ -78,12 +80,21 @@ export function currentReleaseByEnvironment(
   return current;
 }
 
+/** An account as a person reads it: never the internal id, which names no one they know. */
+export function accountLabel(
+  id: string,
+  email: string | null,
+  known: Readonly<Record<string, string>> = {},
+): string {
+  return email ?? known[id] ?? t("forms.account.notFound");
+}
+
 export function releaserName(row: ReleaseRecord): string {
-  return row.releasedByEmail ?? row.releasedBy;
+  return accountLabel(row.releasedBy, row.releasedByEmail);
 }
 
 export function approverName(row: ReleaseRecord): string | null {
-  return row.approvedBy === null ? null : (row.approvedByEmail ?? row.approvedBy);
+  return row.approvedBy === null ? null : accountLabel(row.approvedBy, row.approvedByEmail);
 }
 
 /** Environments other than `target` serving `version` now: the sources a promotion may record. */

@@ -230,6 +230,12 @@ export async function ruleIds(page: Page): Promise<string[]> {
   return ids.filter((id) => id !== "");
 }
 
+/** The rule as the rules table words it, which is how the bench's picker names it. */
+export async function ruleSentenceOf(page: Page, ruleId: string): Promise<string> {
+  const sentence = page.locator(`tr[data-rule-id="${ruleId}"] .qcms-rule-sentence`);
+  return (await sentence.innerText()).replaceAll(/\s+/gu, " ").trim();
+}
+
 export function rule(page: Page, ruleId: string): Locator {
   return page.locator(`section[data-rule-id="${ruleId}"]`);
 }

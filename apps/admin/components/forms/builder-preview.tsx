@@ -2,6 +2,7 @@
 
 import type { Appearance } from "@roonga/qcms-core";
 import { A2UIStepRenderer, documentForVisible, type A2UIStepDocument } from "@roonga/qcms-ui";
+import { contentLanguage } from "@roonga/qcms-ui/messages";
 import { instanceIdOfField } from "@roonga/qcms-ui/repeat-node";
 import {
   useCallback,
@@ -700,6 +701,7 @@ export function BuilderPreview({
   const formName = givenName ?? storedName;
   const { createTheme } = source;
   const previewLocale = usePreviewLocale();
+  const formLanguage = useMemo(() => contentLanguage(draft.defaultLocale), [draft.defaultLocale]);
   const held = useHeldSnapshot();
   const { shown, previewAction, heldProblem, proposed } = useHeldOverlay(draft, held, preview);
   const { answers, state, counts, setCounts, groups, handleChange, clearAnswers, validate } =
@@ -1139,12 +1141,13 @@ export function BuilderPreview({
                 <PreviewPortalChrome
                   brand={
                     appearance === null
-                      ? { ...brand, formName }
+                      ? { ...brand, formName, formLanguage }
                       : {
                           // The deployment's name stands in where the form sets none, as in the portal.
                           name: appearance.brandName ?? brand.name,
                           logoSrc: formLogoSrc(formId, appearance.logo),
                           formName,
+                          formLanguage,
                         }
                   }
                   mode={mode}
@@ -1169,25 +1172,27 @@ export function BuilderPreview({
                         summaryRef={summaryRef}
                         onField={jumpToQuestion}
                       />
-                      <A2UIStepRenderer
-                        errors={validation.problems.errors}
-                        document={documentForVisible(
-                          { stepId: step.stepId, root: step.root as A2UIStepDocument["root"] },
-                          state.preview.flow.visibleQuestions,
-                        )}
-                        values={answers}
-                        onChange={handleChange}
-                        specVersion={state.preview.a2uiSpecVersion}
-                        messages={PREVIEW_RENDERER_MESSAGES}
-                        repeat={{
-                          rosters: served,
-                          ...(view !== undefined ? { view } : {}),
-                          visible: new Set(state.preview.flow.visibleQuestions),
-                        }}
-                        locale={previewLocale}
-                        headingLevelOffset={1}
-                        today={state.preview.today}
-                      />
+                      <div {...formLanguage}>
+                        <A2UIStepRenderer
+                          errors={validation.problems.errors}
+                          document={documentForVisible(
+                            { stepId: step.stepId, root: step.root as A2UIStepDocument["root"] },
+                            state.preview.flow.visibleQuestions,
+                          )}
+                          values={answers}
+                          onChange={handleChange}
+                          specVersion={state.preview.a2uiSpecVersion}
+                          messages={PREVIEW_RENDERER_MESSAGES}
+                          repeat={{
+                            rosters: served,
+                            ...(view !== undefined ? { view } : {}),
+                            visible: new Set(state.preview.flow.visibleQuestions),
+                          }}
+                          locale={previewLocale}
+                          headingLevelOffset={1}
+                          today={state.preview.today}
+                        />
+                      </div>
                       {!hasVisibleQuestion(
                         shown,
                         step.stepId,

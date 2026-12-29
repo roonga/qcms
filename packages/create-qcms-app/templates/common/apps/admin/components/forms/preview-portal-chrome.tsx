@@ -8,6 +8,8 @@ import {
   markLogoFailed,
   subscribeLogoFailures,
 } from "@/lib/forms/logo-failures";
+import type { ContentLanguage } from "@roonga/qcms-ui/messages";
+
 import type { PreviewRailStep } from "@/lib/forms/preview-rail";
 import { t } from "@/lib/i18n";
 
@@ -21,6 +23,8 @@ export interface PreviewBrand {
   readonly name: string | undefined;
   /** The form's own name, which the header always carries where it is known. */
   readonly formName?: string | undefined;
+  /** The language the form's own text is written in, marked as the portal marks it. */
+  readonly formLanguage?: ContentLanguage | undefined;
   readonly logoSrc: string | undefined;
 }
 
@@ -276,10 +280,13 @@ function SideRail({
   steps,
   navigation,
   position,
+  progress,
 }: {
   readonly steps: readonly PreviewRailStep[];
   readonly navigation: RailNavigation;
   readonly position: PreviewPosition | undefined;
+  /** The top indicator's own wording, which names a repeating group's entry. */
+  readonly progress: string | undefined;
 }) {
   const current = steps.findIndex((step) => step.state === "current");
   const shown = position ?? { current: Math.max(current, 0) + 1, total: steps.length };
@@ -297,10 +304,11 @@ function SideRail({
                 {t("builder.preview.portal.rail")}
               </span>
               <span
-                className="text-xs whitespace-nowrap text-(--color-text-muted)"
+                className="min-w-0 text-xs [overflow-wrap:break-word] text-(--color-text-muted)"
                 data-testid="qcms-preview-rail-count"
               >
-                {t("builder.preview.portal.step", { current: shown.current, total: shown.total })}
+                {progress ??
+                  t("builder.preview.portal.step", { current: shown.current, total: shown.total })}
               </span>
             </p>
             {/* The collapse control's place, so the head keeps the portal's height. */}
@@ -462,6 +470,7 @@ export function PreviewPortalChrome({
               <span
                 className={brand.name === undefined ? "qcms-brand__name" : "qcms-brand__form"}
                 data-testid="qcms-preview-form-name"
+                {...brand.formLanguage}
               >
                 {brand.formName}
               </span>
@@ -481,7 +490,12 @@ export function PreviewPortalChrome({
             <RailFold key={progress} steps={steps} navigation={navigation} summary={progress} />
           )}
           <div className="flex flex-1">
-            <SideRail steps={steps} navigation={navigation} position={position} />
+            <SideRail
+              steps={steps}
+              navigation={navigation}
+              position={position}
+              progress={progress}
+            />
             <div className="min-w-0 flex-1 px-4 py-6 qcms-cq-sm-py-10">
               <StepCard nav={nav}>{children}</StepCard>
             </div>

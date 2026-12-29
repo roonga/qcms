@@ -1,5 +1,7 @@
 import { IntlMessageFormat } from "intl-messageformat";
 
+export { contentLanguage, type ContentLanguage } from "./content-language.ts";
+
 /** The values a template's arguments take. A number is written as typed, never grouped. */
 export type MessageParams = Readonly<Record<string, string | number>>;
 

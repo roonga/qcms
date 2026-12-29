@@ -26,6 +26,7 @@ import type { PublishBatchState } from "@/lib/forms/builder-state";
 import { IDLE_PUBLISH_BATCH } from "@/lib/forms/builder-state";
 import { expirySentence } from "@/lib/forms/held-publish";
 import { freezeSummary } from "@/lib/forms/publish";
+import { accountLabel } from "@/lib/forms/releases";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
 import type { DraftForm } from "@/lib/forms/types";
 import type {
@@ -829,7 +830,7 @@ export function PublishWizard({
           {review.source.kind === "version" && review.source.publishedBy !== null && (
             <p className="text-sm text-(--color-text-muted)">
               {t("forms.publish.source.publishedBy", {
-                publisher: review.source.publishedByEmail ?? review.source.publishedBy,
+                publisher: accountLabel(review.source.publishedBy, review.source.publishedByEmail),
               })}
             </p>
           )}

@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 
-import { contentLanguage } from "../content-language";
+import { contentLanguage } from "@roonga/qcms-ui/messages";
 
 import { getSessionStatus } from "./api";
 import { secureCookies } from "./config";
@@ -57,9 +57,11 @@ export async function rememberCompletionForm(sessionId: string, token: string): 
   let packed: string | undefined;
   try {
     const status = await getSessionStatus(sessionId, token);
+    const language = contentLanguage(status.formLocale);
     packed = packPortalForm({
       appearance: parseFormAppearance(status.appearance),
       name: status.formTitle ?? undefined,
+      ...(language === undefined ? {} : { language }),
     });
   } catch {
     packed = undefined;

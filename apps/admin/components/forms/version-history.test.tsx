@@ -61,11 +61,11 @@ function column(heading: string): readonly string[] {
 }
 
 describe("who published each version", () => {
-  it("is the account's name where the screen has read one, and its id where it has not", () => {
+  it("is the account's name where the screen has read one, and never an id where it has not", () => {
     renderHistory({ usr_author: "author@qcms.test" });
     expect(column(t("forms.versions.publishedBy"))).toEqual([
       "author@qcms.test",
-      "usr_gone",
+      t("forms.account.notFound"),
       t("forms.versions.publisherUnknown"),
     ]);
   });
@@ -78,14 +78,17 @@ describe("who published each version", () => {
         definitionsByVersion={{}}
       />,
     );
-    expect(column(t("forms.versions.publishedBy"))).toEqual(["freezer@qcms.test", "usr_gone"]);
+    expect(column(t("forms.versions.publishedBy"))).toEqual([
+      "freezer@qcms.test",
+      t("forms.account.notFound"),
+    ]);
   });
 
-  it("falls back to the id for every version when no names were read", () => {
+  it("says the account was not found for every version when no names were read", () => {
     renderHistory();
     expect(column(t("forms.versions.publishedBy"))).toEqual([
-      "usr_author",
-      "usr_gone",
+      t("forms.account.notFound"),
+      t("forms.account.notFound"),
       t("forms.versions.publisherUnknown"),
     ]);
   });

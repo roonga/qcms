@@ -299,6 +299,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   justify-content: flex-end;
   gap: var(--space-2);
 }
+/* With no workspace switcher to share the row, the navigation takes all of it. */
+@variant max-sidebar {
+  .qcms-topbar__inner:not(:has(> .qcms-wsswitch)) {
+    grid-template-areas:
+      "brand . tools"
+      "nav nav nav";
+  }
+}
 @variant sidebar {
   .qcms-topbar__inner {
     grid-template-columns: auto auto auto minmax(0, 1fr) auto;
@@ -411,6 +419,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   color: var(--color-text-muted);
   font-size: 14px;
   text-decoration: none;
+  white-space: nowrap;
 }
 .qcms-nav__link:hover {
   background-color: var(--color-ghost-hover);
@@ -3171,6 +3180,19 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+/* A rule is named by its whole sentence, which wraps in the picker rather than widening the page. */
+.qcms-bench__rule .react-aria-SelectValue {
+  min-inline-size: 0;
+}
+.qcms-bench__rule .react-aria-SelectValue > span {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+/* In a table, `anywhere` would let the column shrink to one character; the table scrolls instead. */
+.qcms-table .qcms-entityid__value,
+.qcms-table .qcms-rowlead__address {
+  overflow-wrap: break-word;
 }
 
 .qcms-erase-token code {
