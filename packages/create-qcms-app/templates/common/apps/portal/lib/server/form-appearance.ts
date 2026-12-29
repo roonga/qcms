@@ -4,7 +4,7 @@ import { z } from "zod";
 // Relative, not the `@/` alias: Vitest resolves no Next path aliases.
 import { DEFAULT_TEXT_BASE, DENSITY_LEVELS, TEXT_BASE_MAX, TEXT_BASE_MIN } from "../appearance";
 
-import type { ContentLanguage } from "../content-language";
+import { contentLanguage, type ContentLanguage } from "@roonga/qcms-ui/messages";
 
 import { PORTAL_CORNERS } from "./theme";
 
@@ -89,7 +89,7 @@ export function formLogoSrc(appearance: FormAppearance, basePath: string): strin
   return appearance.logo === null ? undefined : `${basePath}/logo/${appearance.logo}`;
 }
 
-const PACKED_VERSION = "3";
+const PACKED_VERSION = "4";
 const PACKED_SEPARATOR = "~";
 const FACE_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
@@ -163,9 +163,12 @@ export function packPortalForm(form: PortalForm): string | undefined {
   const appearance = form.appearance === null ? undefined : packedAppearance(form.appearance);
   for (const name of [form.name, undefined]) {
     if (name === undefined && appearance === undefined) return undefined;
-    const packed = [PACKED_VERSION, encodedText(name), ...(appearance ?? [])].join(
-      PACKED_SEPARATOR,
-    );
+    const packed = [
+      PACKED_VERSION,
+      encodedText(name),
+      encodedText(form.language?.lang),
+      ...(appearance ?? []),
+    ].join(PACKED_SEPARATOR);
     if (packed.length <= PACKED_MAX_BYTES) return packed;
   }
   return undefined;
@@ -174,18 +177,22 @@ export function packPortalForm(form: PortalForm): string | undefined {
 /** The inverse of {@link packPortalForm}, validated as strictly as the API's own copy. */
 export function unpackPortalForm(packed: string | undefined): PortalForm {
   if (packed === undefined) return NO_PORTAL_FORM;
-  const [version, name, logo, brandName, face, corners, density, textSize, joined, ...rows] =
+  const [version, name, tag, logo, brandName, face, corners, density, textSize, joined, ...rows] =
     packed.split(PACKED_SEPARATOR);
   if (version !== PACKED_VERSION) return NO_PORTAL_FORM;
   const formName = decodedText(name);
-  if (joined === undefined || rows.length !== PALETTE_KINDS.length) {
-    return { appearance: null, name: formName };
-  }
+  const language = contentLanguage(decodedText(tag));
+  const plain: PortalForm = {
+    appearance: null,
+    name: formName,
+    ...(language === undefined ? {} : { language }),
+  };
+  if (joined === undefined || rows.length !== PALETTE_KINDS.length) return plain;
   const names = joined.split(".");
   const palettes: Record<string, Record<string, string>> = {};
   for (const [at, kind] of PALETTE_KINDS.entries()) {
     const row = rows[at] ?? "";
-    if (row.length !== names.length * 6) return { appearance: null, name: formName };
+    if (row.length !== names.length * 6) return plain;
     palettes[kind] = Object.fromEntries(
       names.map((token, index) => [token, `#${row.slice(index * 6, index * 6 + 6)}`]),
     );
@@ -201,6 +208,7 @@ export function unpackPortalForm(packed: string | undefined): PortalForm {
       textSize: /^\d{2}$/u.test(textSize ?? "") ? Number(textSize) : undefined,
     }),
     name: formName,
+    ...(language === undefined ? {} : { language }),
   };
 }
 

@@ -3,7 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import type { AppearanceMode, TextScale } from "@/lib/appearance";
-import type { ContentLanguage } from "@/lib/content-language";
+import type { ContentLanguage } from "@roonga/qcms-ui/messages";
 
 export interface FontChoice {
   readonly key: string;
