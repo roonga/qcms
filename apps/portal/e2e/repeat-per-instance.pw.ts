@@ -1,6 +1,7 @@
 import { expect, test } from "./support/gates.js";
 import { readFixtures } from "./support/fixtures.js";
 import { waitForHydration } from "./support/hydration.js";
+import { progressIndicator } from "./support/flow.js";
 
 const { repeatTourSlug } = readFixtures();
 
@@ -47,7 +48,7 @@ test("three live instances are three views, in roster order, with one Submit at 
 }) => {
   await startTour(page);
 
-  await expect(page.getByTestId("progress")).toHaveText("Step 1 of 3: Vehicle 1");
+  await expect(progressIndicator(page)).toHaveText("Step 1 of 3: Vehicle 1");
   await expect(card(page)).toHaveCount(1);
   await expect(page.getByTestId("back-action")).toHaveCount(0);
   await expect(page.getByTestId("primary-action")).toHaveText("Continue");
@@ -55,11 +56,11 @@ test("three live instances are three views, in roster order, with one Submit at 
   await expect(card(page).getByLabel("Depot name")).toHaveCount(0);
 
   await fillPlate(page, "AAA111");
-  await expect(page.getByTestId("progress")).toHaveText("Step 1 of 3: Vehicle 1");
+  await expect(progressIndicator(page)).toHaveText("Step 1 of 3: Vehicle 1");
   await expect(page.getByRole("heading", { name: "Vehicle 1" })).toBeVisible();
 
   await navigate(page, "primary-action");
-  await expect(page.getByTestId("progress")).toHaveText("Step 2 of 3: Vehicle 2");
+  await expect(progressIndicator(page)).toHaveText("Step 2 of 3: Vehicle 2");
   await expect(page.getByRole("heading", { name: "Vehicle 2" })).toBeVisible();
   await expect(page.getByLabel("Depot name")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Vehicle 1" })).toHaveCount(0);
@@ -70,16 +71,16 @@ test("three live instances are three views, in roster order, with one Submit at 
   await fillPlate(page, "BBB222");
   await navigate(page, "primary-action");
 
-  await expect(page.getByTestId("progress")).toHaveText("Step 3 of 3: Vehicle 3");
+  await expect(progressIndicator(page)).toHaveText("Step 3 of 3: Vehicle 3");
   await expect(page.getByTestId("primary-action")).toHaveText("Submit");
   await expect(page.getByRole("button", { name: "Add Vehicle" })).toBeVisible();
 
   await navigate(page, "back-action");
-  await expect(page.getByTestId("progress")).toHaveText("Step 2 of 3: Vehicle 2");
+  await expect(progressIndicator(page)).toHaveText("Step 2 of 3: Vehicle 2");
   await expect(card(page).getByLabel("Registration plate")).toHaveValue("BBB222");
   await expect(page.getByRole("button", { name: "Add Vehicle" })).toHaveCount(0);
   await navigate(page, "back-action");
-  await expect(page.getByTestId("progress")).toHaveText("Step 1 of 3: Vehicle 1");
+  await expect(progressIndicator(page)).toHaveText("Step 1 of 3: Vehicle 1");
   await expect(card(page).getByLabel("Registration plate")).toHaveValue("AAA111");
   await expect(page.getByTestId("back-action")).toHaveCount(0);
 });
@@ -92,7 +93,7 @@ test("the Add control is on the last view and growing the group appends a view",
   await navigate(page, "primary-action");
   await fillPlate(page, "BBB222");
   await navigate(page, "primary-action");
-  await expect(page.getByTestId("progress")).toHaveText("Step 3 of 3: Vehicle 3");
+  await expect(progressIndicator(page)).toHaveText("Step 3 of 3: Vehicle 3");
   await fillPlate(page, "CCC333");
 
   const written = page.waitForResponse(
@@ -102,12 +103,12 @@ test("the Add control is on the last view and growing the group appends a view",
   await page.getByRole("button", { name: "Add Vehicle" }).click();
   expect((await written).status(), "POST /roster for Add Vehicle").toBe(200);
 
-  await expect(page.getByTestId("progress")).toHaveText("Step 3 of 4: Vehicle 3");
+  await expect(progressIndicator(page)).toHaveText("Step 3 of 4: Vehicle 3");
   await expect(page.getByTestId("primary-action")).toHaveText("Continue");
   await expect(page.getByRole("button", { name: "Add Vehicle" })).toHaveCount(0);
 
   await navigate(page, "primary-action");
-  await expect(page.getByTestId("progress")).toHaveText("Step 4 of 4: Vehicle 4");
+  await expect(progressIndicator(page)).toHaveText("Step 4 of 4: Vehicle 4");
   await expect(page.getByTestId("primary-action")).toHaveText("Submit");
   await expect(page.getByRole("button", { name: "Add Vehicle" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add Vehicle" })).toBeDisabled();
@@ -137,16 +138,16 @@ test("the move between views is announced once, by the announcer and not the ind
 }) => {
   await startTour(page);
   const announcer = page.getByTestId("flow-announcer");
-  await expect(page.getByTestId("progress")).not.toHaveAttribute("aria-live");
+  await expect(progressIndicator(page)).not.toHaveAttribute("aria-live");
   await fillPlate(page, "AAA111");
   await navigate(page, "primary-action");
 
-  await expect(page.getByTestId("progress")).toHaveText("Step 2 of 3: Vehicle 2");
+  await expect(progressIndicator(page)).toHaveText("Step 2 of 3: Vehicle 2");
   await expect(announcer).toHaveText("Step 2 of 3: Vehicle 2");
 
   await fillPlate(page, "BBB222");
   await navigate(page, "primary-action");
-  await expect(page.getByTestId("progress")).toHaveText("Step 3 of 3: Vehicle 3");
+  await expect(progressIndicator(page)).toHaveText("Step 3 of 3: Vehicle 3");
   await expect(announcer).toHaveText("Step 3 of 3: Vehicle 3");
   await fillPlate(page, "CCC333");
   await expect(announcer).toHaveText("You have answered everything. You can now submit.");
@@ -166,7 +167,7 @@ test("the first Add to an emptied paginated group lands focus on the new instanc
     expect((await removed).status(), `removal ${String(round)}`).toBe(200);
   }
   await expect(page.locator("fieldset[data-qcms-instance]")).toHaveCount(0);
-  await expect(page.getByTestId("progress")).toHaveText("Step 1 of 1");
+  await expect(progressIndicator(page)).toHaveText("Step 1 of 1");
   await expect(page.getByRole("button", { name: "Add Vehicle" })).toBeEnabled();
 
   const added = page.waitForResponse(
@@ -251,7 +252,7 @@ test("an Add announces without moving the page, and a removal clamps onto Q11's 
   expect((await written).status()).toBe(200);
 
   await expect(page.getByRole("heading", { name: "Vehicle 3" })).toBeVisible();
-  await expect(page.getByTestId("progress")).toHaveText("Step 3 of 4: Vehicle 3");
+  await expect(progressIndicator(page)).toHaveText("Step 3 of 4: Vehicle 3");
   // The new entry is a page on, so the announcement says where it is and the press lands
   // on the control that gets there: its own Add has left this page.
   await expect(page.locator(".qcms-repeat__status")).toHaveText(
@@ -267,7 +268,7 @@ test("an Add announces without moving the page, and a removal clamps onto Q11's 
   await page.getByRole("button", { name: "Remove Vehicle 3" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove", exact: true }).click();
   expect((await removed).status()).toBe(200);
-  await expect(page.getByTestId("progress")).toHaveText("Step 3 of 3: Vehicle 3");
+  await expect(progressIndicator(page)).toHaveText("Step 3 of 3: Vehicle 3");
   await expect(page.getByRole("heading", { name: "Vehicle 3" })).toBeVisible();
   await expect(page.getByTestId("primary-action")).toHaveText("Submit");
   await expect(page.getByRole("button", { name: "Add Vehicle" })).toBeEnabled();

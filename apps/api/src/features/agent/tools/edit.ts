@@ -406,7 +406,7 @@ const APPEARANCE_DEFAULTS = {
   corners: "subtle",
   density: "comfortable",
   textSize: 18,
-  progress: "top-indicator",
+  progress: "side-rail",
 } as const;
 
 /**

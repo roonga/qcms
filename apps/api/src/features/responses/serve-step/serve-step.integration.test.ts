@@ -1184,10 +1184,10 @@ describe("the step rail and the cursor's back-jump (ADR-28, Q8)", () => {
     expect(body.progress.totalVisibleSteps).toBe(2);
   });
 
-  it("defaults to the top indicator where the pinned version carries no appearance", async () => {
+  it("defaults to the side rail where the pinned version carries no appearance", async () => {
     const { sessionId, sessionToken } = await startSession("auto", "198.51.100.4");
     const body = await railAt(sessionId, sessionToken);
-    expect(body.progressMode).toBe("top-indicator");
+    expect(body.progressMode).toBe("side-rail");
     expect(states(body)).toEqual([["stp_history", "current", null]]);
   });
 });
