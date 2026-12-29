@@ -292,7 +292,7 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
   await expect(prompts).toHaveCount(2);
 
   await fillStable(
-    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (entry 1)` }),
+    bench.getByRole("textbox", { name: `${draftLabel("shortText")} (entry 1)` }),
     "PA1",
   );
   await bench.getByRole("button", { name: "Try it" }).click();
@@ -301,7 +301,7 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
   });
 
   await fillStable(
-    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (entry 2)` }),
+    bench.getByRole("textbox", { name: `${draftLabel("shortText")} (entry 2)` }),
     "PA2",
   );
   await bench.getByRole("button", { name: "Try it" }).click();
@@ -313,7 +313,7 @@ test("evaluates a rule against hypothetical instances, including zero (case 60)"
   const perInstanceCount = bench.getByRole("textbox", { name: `Entries in ${GROUP}` });
   await setInstanceCount(perInstanceCount, "2");
   await fillStable(
-    bench.getByRole("textbox", { name: `${questionIdFor(PASSPORT)}@1 (entry 2)` }),
+    bench.getByRole("textbox", { name: `${draftLabel("shortText")} (entry 2)` }),
     "PA2",
   );
   await bench.getByRole("button", { name: "Try it" }).click();

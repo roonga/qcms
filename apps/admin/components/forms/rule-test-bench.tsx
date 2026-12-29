@@ -19,6 +19,7 @@ import {
 import { countBounds, draftDocumentOrder, draftGroups, questionGroupIds } from "@/lib/forms/draft";
 import { ruleScope } from "@/lib/forms/rule-targets";
 import { ruleSentence, sentenceText } from "@/lib/forms/rule-sentence";
+import { textOf } from "@/lib/questions/definition";
 import type { DraftForm, DraftGroup, DraftRule, PinnableQuestion } from "@/lib/forms/types";
 import { t } from "@/lib/i18n";
 import type { ReadState } from "@/lib/read-state";
@@ -121,15 +122,17 @@ export function RuleTestBenchPanel({
           <p className="text-sm text-(--color-text-muted)">{t("forms.bench.noRules")}</p>
         ) : (
           <>
-            <Select
-              label={t("forms.bench.rule")}
-              value={rule.ruleId}
-              items={rules.map((candidate) => ({
-                label: sentenceText(ruleSentence(candidate, library, draft)),
-                value: candidate.ruleId,
-              }))}
-              onChange={setRuleId}
-            />
+            <div className="qcms-bench__rule">
+              <Select
+                label={t("forms.bench.rule")}
+                value={rule.ruleId}
+                items={rules.map((candidate) => ({
+                  label: sentenceText(ruleSentence(candidate, library, draft)),
+                  value: candidate.ruleId,
+                }))}
+                onChange={setRuleId}
+              />
+            </div>
             <BenchBody
               key={rule.ruleId}
               draft={draft}
@@ -366,7 +369,7 @@ function AnswerControl({
   if (control === undefined) {
     return (
       <p className="text-sm text-(--color-text-muted)">
-        {t("forms.bench.unpinned", { questionId })}
+        {t("forms.bench.unpinned", { question: libraryLabel(library, questionId) })}
       </p>
     );
   }
@@ -374,7 +377,7 @@ function AnswerControl({
   return (
     <OperandControl
       kind={control.kind}
-      label={`${questionId}@${String(control.version)}${suffix}`}
+      label={`${control.label}${suffix}`}
       options={control.options}
       value={value ?? startingAnswer(control.kind, control.options)}
       onChange={onChange}
@@ -382,10 +385,21 @@ function AnswerControl({
   );
 }
 
+/** A question this form does not pin is still named by its library wording where that was read. */
+function libraryLabel(library: ReadState<readonly PinnableQuestion[]>, questionId: string): string {
+  const question = library.ok
+    ? library.data.find((entry) => entry.questionId === questionId)
+    : undefined;
+  const label = textOf(question?.label ?? undefined);
+  return label === "" ? questionId : label;
+}
+
 interface AnswerControlShape {
   readonly kind: OperandKind;
   readonly options: readonly string[];
   readonly version: number;
+  /** The pinned version's own wording; the id only where the library could not be read. */
+  readonly label: string;
 }
 
 function controlFor(
@@ -398,10 +412,13 @@ function controlFor(
   const question = library.ok
     ? library.data.find((entry) => entry.questionId === questionId)
     : undefined;
+  const pinned = question?.versions.find((entry) => entry.version === pin.version);
+  const label = textOf(pinned?.definition.label ?? question?.label ?? undefined, draft.defaultLocale);
   return {
     kind: answerKindForType(typeOfPinnedVersion(question, pin.version)),
     options: optionIdsOfVersion(question, pin.version),
     version: pin.version,
+    label: label === "" ? questionId : label,
   };
 }
 

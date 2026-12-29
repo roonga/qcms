@@ -1343,7 +1343,7 @@ export const messages = {
   "forms.bench.noInstances": "There are no entries, so nothing matches.",
   "forms.bench.run": "Try it",
   "forms.bench.noReferences": "This condition reads no question yet.",
-  "forms.bench.unpinned": "{questionId} is not on this form, so it counts as unanswered.",
+  "forms.bench.unpinned": "{question} is not on this form, so it counts as unanswered.",
   "forms.bench.match": "Matches: these would be shown.",
   "forms.bench.noMatch": "Does not match: these stay hidden.",
   "forms.bench.unavailable": "Could not check this rule.",

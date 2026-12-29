@@ -271,5 +271,8 @@ describe("the screen's bench names each rule by what it does", () => {
     const shown = stripTags(html);
     expect(shown).toContain(sentenceText(ruleSentence(DRAFT.rules[0]!, library, DRAFT)));
     expect(shown).not.toContain("rul_two_reads");
+    expect(shown, "each test answer is labelled by its question's wording").not.toMatch(
+      /q_\w+@\d/u,
+    );
   });
 });

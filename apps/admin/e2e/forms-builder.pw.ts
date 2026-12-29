@@ -43,6 +43,7 @@ import {
   addOption,
   confirmLifecycle,
   createDraft,
+  draftLabel,
   optionIds,
   useRowMenu,
 } from "./support/questions.js";
@@ -404,7 +405,7 @@ test("the rule test bench answers with the engine's own verdict", async ({ page 
   const wizardBench = page.getByTestId("qcms-bench");
   const bench = wizardBench.getByTestId("qcms-bench-outcome");
 
-  await chooseOption(rule(page, ruleId), `${questionIdFor(AT_FAULT)}@1`, atFaultYesOption);
+  await chooseOption(rule(page, ruleId), draftLabel("singleChoice"), atFaultYesOption);
   await wizardBench.getByRole("button", { name: "Try it", exact: true }).click();
   await expect(bench).toHaveAttribute("data-outcome", "match", { timeout: 30_000 });
   await expect(bench).toContainText("Matches:");
@@ -528,7 +529,7 @@ test("the screen's own bench is expanded under the table, with a picker (Code Ow
     ruleId,
   );
 
-  await chooseOption(screenBench, `${questionIdFor(AT_FAULT)}@1`, atFaultYesOption);
+  await chooseOption(screenBench, draftLabel("singleChoice"), atFaultYesOption);
   await screenBench.getByRole("button", { name: "Try it", exact: true }).click();
   await expect(screenBench.getByTestId("qcms-bench-outcome")).toHaveAttribute(
     "data-outcome",

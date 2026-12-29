@@ -3181,6 +3181,14 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+/* A rule is named by its whole sentence, which wraps in the picker rather than widening the page. */
+.qcms-bench__rule .react-aria-SelectValue {
+  min-inline-size: 0;
+}
+.qcms-bench__rule .react-aria-SelectValue > span {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 /* In a table, `anywhere` would let the column shrink to one character; the table scrolls instead. */
 .qcms-table .qcms-entityid__value,
 .qcms-table .qcms-rowlead__address {
