@@ -61,6 +61,9 @@ test("three live instances are three views, in roster order, with one Submit at 
 
   await navigate(page, "primary-action");
   await expect(progressIndicator(page)).toHaveText("Step 2 of 3: Vehicle 2");
+  await expect(page.getByTestId("rail-count"), "the wide rail names the entry too").toHaveText(
+    "Step 2 of 3: Vehicle 2",
+  );
   await expect(page.getByRole("heading", { name: "Vehicle 2" })).toBeVisible();
   await expect(page.getByLabel("Depot name")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Vehicle 1" })).toHaveCount(0);
