@@ -413,7 +413,10 @@ function controlFor(
     ? library.data.find((entry) => entry.questionId === questionId)
     : undefined;
   const pinned = question?.versions.find((entry) => entry.version === pin.version);
-  const label = textOf(pinned?.definition.label ?? question?.label ?? undefined, draft.defaultLocale);
+  const label = textOf(
+    pinned?.definition.label ?? question?.label ?? undefined,
+    draft.defaultLocale,
+  );
   return {
     kind: answerKindForType(typeOfPinnedVersion(question, pin.version)),
     options: optionIdsOfVersion(question, pin.version),

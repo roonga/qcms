@@ -1173,25 +1173,25 @@ export function BuilderPreview({
                         onField={jumpToQuestion}
                       />
                       <div {...formLanguage}>
-                      <A2UIStepRenderer
-                        errors={validation.problems.errors}
-                        document={documentForVisible(
-                          { stepId: step.stepId, root: step.root as A2UIStepDocument["root"] },
-                          state.preview.flow.visibleQuestions,
-                        )}
-                        values={answers}
-                        onChange={handleChange}
-                        specVersion={state.preview.a2uiSpecVersion}
-                        messages={PREVIEW_RENDERER_MESSAGES}
-                        repeat={{
-                          rosters: served,
-                          ...(view !== undefined ? { view } : {}),
-                          visible: new Set(state.preview.flow.visibleQuestions),
-                        }}
-                        locale={previewLocale}
-                        headingLevelOffset={1}
-                        today={state.preview.today}
-                      />
+                        <A2UIStepRenderer
+                          errors={validation.problems.errors}
+                          document={documentForVisible(
+                            { stepId: step.stepId, root: step.root as A2UIStepDocument["root"] },
+                            state.preview.flow.visibleQuestions,
+                          )}
+                          values={answers}
+                          onChange={handleChange}
+                          specVersion={state.preview.a2uiSpecVersion}
+                          messages={PREVIEW_RENDERER_MESSAGES}
+                          repeat={{
+                            rosters: served,
+                            ...(view !== undefined ? { view } : {}),
+                            visible: new Set(state.preview.flow.visibleQuestions),
+                          }}
+                          locale={previewLocale}
+                          headingLevelOffset={1}
+                          today={state.preview.today}
+                        />
                       </div>
                       {!hasVisibleQuestion(
                         shown,
