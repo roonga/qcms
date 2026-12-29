@@ -9,7 +9,7 @@ export interface ReleaseRecord {
   readonly sequence: number;
   readonly fromEnvironment: string | null;
   readonly releasedBy: string;
-  /** `null` for an actor no account holds, such as a seed or a removed account. */
+  /** `null` for an actor no account holds, such as a seed. */
   readonly releasedByEmail: string | null;
   readonly releasedAt: string;
   readonly approvedBy: string | null;

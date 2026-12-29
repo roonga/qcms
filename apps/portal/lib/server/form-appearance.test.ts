@@ -243,6 +243,7 @@ describe("packPortalForm", () => {
     undefined,
     "",
     "5~~~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
+    "3~Named~~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
     "2~~atkinson~rounded~compact~18~primary~000000~000000~000000~000000",
   ])("unpacks %s to no form at all", (packed) => {
     expect(unpackPortalForm(packed)).toEqual({ appearance: null, name: undefined });
