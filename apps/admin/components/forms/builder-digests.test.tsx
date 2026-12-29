@@ -9,7 +9,8 @@ import { stripTags } from "../test-support/markup.ts";
 
 const { t } = await import("../../lib/i18n/index.ts");
 const { FormSettingsPanel } = await import("./form-settings-panel.tsx");
-const { RuleTestBench } = await import("./rule-test-bench.tsx");
+const { RuleTestBench, RuleTestBenchPanel } = await import("./rule-test-bench.tsx");
+const { ruleSentence, sentenceText } = await import("../../lib/forms/rule-sentence.ts");
 
 const BENCH_HEADING =
   /<section[^>]*aria-labelledby="qcms-bench-heading"[\s\S]*?<h3[^>]*id="qcms-bench-heading"/;
@@ -251,5 +252,24 @@ describe("the rule test bench's summary (issue 519)", () => {
     expect(html, "no other rule of the draft is reachable from the bench").not.toContain(
       "rul_unrelated",
     );
+  });
+});
+
+describe("the screen's bench names each rule by what it does", () => {
+  it("picks a rule by its sentence and never shows a rule id", () => {
+    const library = { ok: true as const, data: [CHOICE, COUNT] };
+    const html = decodeEntities(
+      renderToStaticMarkup(
+        <RuleTestBenchPanel
+          draft={DRAFT}
+          rules={DRAFT.rules}
+          library={library}
+          previewCondition={() => Promise.resolve({ status: "idle" as const })}
+        />,
+      ),
+    );
+    const shown = stripTags(html);
+    expect(shown).toContain(sentenceText(ruleSentence(DRAFT.rules[0]!, library, DRAFT)));
+    expect(shown).not.toContain("rul_two_reads");
   });
 });
