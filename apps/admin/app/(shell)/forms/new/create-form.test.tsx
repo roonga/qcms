@@ -10,7 +10,10 @@ import { CreateForm } from "./create-form.tsx";
 
 function refusing(code: string) {
   return vi.fn((_state: CreateFormState, data: FormData): Promise<CreateFormState> => {
-    const read = (name: string) => String(data.get(name) ?? "");
+    const read = (name: string): string => {
+      const raw = data.get(name);
+      return typeof raw === "string" ? raw : "";
+    };
     return Promise.resolve({
       status: "error",
       code,
