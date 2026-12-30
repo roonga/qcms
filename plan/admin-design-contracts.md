@@ -368,7 +368,8 @@ builder's top bar is one row: the two-way switch (Editor, Assistant), its subjec
 its actions; Editor returns to the form screen the user entered
 from. New form draws no rail because the Forms
 list has no rail rows and a creating screen filters nothing; it keeps the breadcrumb row, the
-heading and the actions every other screen has.
+heading and the actions every other screen has. Its content is one 40rem panel centred in a wide
+content column and drawn like a dialog, edge to edge below the compact width.
 
 ### Areas and their rails
 
@@ -423,7 +424,7 @@ and no environment menu. The top bar is one row at every width: the switch is a 
 drawn as one segmented control, the side shown filled, each side its icon alone below 40rem.
 Form details, Rules, Preview and Versions carry the same switch at the end of their heading row.
 Editor returns to the form screen the tab entered from when that is one of those four,
-else Form details; for a new form, the New form screen. Below 64rem the assistant pane and the
+else Form details. Below 64rem the assistant pane and the
 preview are two tabs. The screen is one viewport tall: only the panes scroll. The preview is the
 left column and keeps `BUILDER_PREVIEW_MIN_WIDTH` (480px); the assistant pane is the right column
 and gives way first, with the dock's range of 320 to 560px, its 400px default, its resize edge on
@@ -434,6 +435,12 @@ column on the preview's leading edge, open by default and remembered open or clo
 lies over the preview while asked for and is not remembered. Its toggle is the first control of
 the preview toolbar, on the edge it opens from. A selected segment is filled with the primary
 colour, outlined in high contrast and drawn as Highlight in forced colours.
+
+Before a new form exists, `/forms/new/build` keeps both panes but draws no Publish and no switch,
+since there is nothing to publish and no editor to switch to. In the preview's place it says what
+to do: describe the form to the assistant, and nothing is created until the card is confirmed. A
+link back to New form sits below it, and below a pending create card's outline when one shows.
+Once the card is confirmed the builder opens on the new form as above, with the same conversation.
 
 ## 8. Spacing and typography
 

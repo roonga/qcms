@@ -24,7 +24,7 @@ import {
   waitForSaved,
 } from "./support/forms.js";
 import { HELD_LANDING, prepareHeldPublish } from "./support/held-publish.js";
-import { confirmLifecycle, createDraft, optionIds } from "./support/questions.js";
+import { confirmLifecycle, createDraft, FIRST_OPTION_LABEL } from "./support/questions.js";
 
 const OPS_FORM_ID = "frm_auto_quote";
 
@@ -45,7 +45,6 @@ test("the form builder and the condition editor have zero violations", async ({ 
   const textSlug = `a11y-notes-${run}`;
   await createDraft(page, choiceSlug, "singleChoice");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
-  const choiceOption = (await optionIds(page))[0] ?? "";
   await createDraft(page, textSlug, "longText");
   await confirmLifecycle(page, /^Publish version 1$/, "Publish");
 
@@ -96,7 +95,7 @@ test("the form builder and the condition editor have zero violations", async ({ 
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
   await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
-  await chooseOption(scope, "Value", choiceOption);
+  await chooseOption(scope, "Value", FIRST_OPTION_LABEL);
   await expectNoViolations(page, "rule wizard, the When phase");
 
   await toggleTarget(page, ruleId, textId, true);

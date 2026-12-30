@@ -21,6 +21,7 @@ Status: Code Owner rulings recorded 2026-11-08 (Q1 to Q13) and 2026-11-13 (Q14 t
   - The top bar is one row: the two-way switch, the form name (or "New form"), Open preview and Publish. No rail, no breadcrumb row, no heading row (amended, issue #1571).
   - Below 64rem the assistant pane and the preview are two tabs.
   - Editor (formerly "Edit by hand") returns to the form screen the tab entered from when that is Form details, Rules, Preview or Versions, else Form details; for a new form, the New form screen.
+  - Before a new form exists there is no switch and no Publish; the preview's place says what to do and links back to the New form screen (Code Owner, 2026-12-30; `plan/admin-design-contracts.md`, "The agent builder").
 - The builder has its own conversation store, not shared with the docked assistant, and the dock does not render in the mode. The safety rule stays for everything except draft-scoped edits (Q14): an assistant proposal runs only from an ActionCard. This supersedes the earlier "one conversation store feeds the dock and the build pane".
 - The existing manual builder and the docked assistant stay as they are.
 

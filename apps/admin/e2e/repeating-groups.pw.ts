@@ -40,6 +40,7 @@ import {
   validationPanel,
   waitForSaved,
   ruleSentenceOf,
+  targetOption,
 } from "./support/forms.js";
 import {
   chooseDestination,
@@ -47,6 +48,7 @@ import {
   openPublishWizard,
   refuseDraftThroughWizard,
 } from "./support/publish.js";
+import { t } from "../lib/i18n/index.js";
 import { confirmLifecycle, createDraft, draftLabel, typeLabel } from "./support/questions.js";
 import type { QuestionType } from "../lib/questions/types.js";
 import { ALLOWED_COLUMN_TYPES } from "../lib/forms/table-columns.js";
@@ -65,6 +67,11 @@ const RUN = Date.now().toString(36);
 const COUNT = `e2e-rp-count-${RUN}`;
 const PURPOSE = `e2e-rp-purpose-${RUN}`;
 const PASSPORT = `e2e-rp-passport-${RUN}`;
+const PASSPORT_IN_PICKER = t("forms.rule.questionAt", {
+  question: draftLabel("shortText"),
+  step: 2,
+  position: 2,
+});
 const FARE = `e2e-rp-fare-${RUN}`;
 const DECLARATION = `e2e-rp-declaration-${RUN}`;
 // Keep an unpinned long-text question: already-pinned rows lack checkboxes regardless of the type filter.
@@ -213,9 +220,10 @@ test("states the scope on a per-instance rule, and offers all three group operat
   const beforeScoped = await savedStamp(page);
   perInstanceRuleId = await addRule(page);
   const scoped = rule(page, perInstanceRuleId);
-  await chooseOption(scoped, "Question", `${questionIdFor(PASSPORT)}@1`);
+  // Four short-text questions share one wording and three share a step, so the picker numbers them.
+  await chooseOption(scoped, "Question", PASSPORT_IN_PICKER);
   await openRulePhase(page, "then");
-  await scoped.getByText(questionIdFor(FARE), { exact: true }).click();
+  await targetOption(scoped, questionIdFor(FARE)).locator("label").first().click();
   await expect(page.getByTestId("qcms-rule-scope")).toContainText(
     "checked for each Passenger entry",
   );
@@ -244,19 +252,17 @@ test("states the scope on a per-instance rule, and offers all three group operat
 
   await chooseConditionOperator(groupRule, "every entry in a group");
 
-  await chooseOption(groupRule, "Question", `${questionIdFor(PASSPORT)}@1`);
+  await chooseOption(groupRule, "Question", PASSPORT_IN_PICKER);
   await expect(groupRule.getByTestId("qcms-every-reading")).toContainText(
     "If there are no entries, this is false",
   );
 
   await openRulePhase(page, "then");
   await expect(
-    groupRule.getByRole("checkbox", { name: questionIdFor(DECLARATION), exact: true }),
+    targetOption(groupRule, questionIdFor(DECLARATION)).getByRole("checkbox"),
   ).toBeEnabled();
-  await groupRule.getByText(questionIdFor(DECLARATION), { exact: true }).click();
-  await expect(
-    groupRule.getByRole("checkbox", { name: questionIdFor(FARE), exact: true }),
-  ).toBeDisabled();
+  await targetOption(groupRule, questionIdFor(DECLARATION)).locator("label").first().click();
+  await expect(targetOption(groupRule, questionIdFor(FARE)).getByRole("checkbox")).toBeDisabled();
   await closeRuleEditor(page);
   await waitForSaveAfter(page, beforeGroupRule);
 

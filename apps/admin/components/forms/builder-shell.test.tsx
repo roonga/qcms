@@ -82,14 +82,16 @@ describe("the builder's heading row", () => {
     );
   });
 
-  it("keeps every action off until a new form exists", () => {
+  it("draws no action until a new form exists, and says what to do where the preview goes", () => {
     render(shell({ formId: null, name: "New form", canPublish: false }));
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
-    for (const name of [t("forms.versions.publishEntry")]) {
-      const action = screen.getByRole("button", { name });
-      expect(action.getAttribute("aria-disabled")).toBe("true");
-      expect(action.getAttribute("title")).toBe(t("builder.notYetCreated"));
-    }
+    expect(screen.queryByTestId("qcms-builder-actions")).toBeNull();
+    expect(screen.queryByRole("button", { name: t("forms.versions.publishEntry") })).toBeNull();
+    const intro = screen.getByTestId("qcms-builder-new-intro");
+    expect(intro.textContent).toContain(t("builder.new.intro"));
+    expect(screen.getByRole("link", { name: t("builder.new.back") }).getAttribute("href")).toBe(
+      "/forms/new",
+    );
+    expect(screen.getByRole("region", { name: "Assistant" })).toBeTruthy();
   });
 
   it("draws its actions in the top bar's slot when the shell leaves one", () => {

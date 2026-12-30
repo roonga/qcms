@@ -2,6 +2,7 @@
 
 import { Button, Checkbox, DatePicker, NumberField, Select, TextField } from "@/components/kit";
 import { DATE_OPERAND_PLACEHOLDER, type OperandKind } from "@/lib/forms/condition";
+import type { NamedChoice } from "@/lib/forms/readable-choices";
 import type { DraftAnswerValue } from "@/lib/forms/types";
 import { t } from "@/lib/i18n";
 import type { QuestionType } from "@/lib/questions/types";
@@ -31,7 +32,8 @@ export function answerKindForType(type: QuestionType | undefined): OperandKind {
 interface OperandProps {
   readonly kind: OperandKind;
   readonly label: string;
-  readonly options: readonly string[];
+  /** Stored values stay option IDs; the author reads each option's label. */
+  readonly options: readonly NamedChoice[];
   readonly value: OperandValue;
   readonly onChange: (value: OperandValue) => void;
   readonly isDisabled?: boolean;
@@ -139,7 +141,7 @@ function OptionOperand({ label, options, value, onChange, isDisabled }: OperandP
       label={label}
       value={asText(value)}
       isDisabled={isDisabled === true}
-      items={options.map((optionId) => ({ label: optionId, value: optionId }))}
+      items={options.map((option) => ({ label: option.label, value: option.value }))}
       onChange={onChange}
     />
   );
@@ -155,10 +157,10 @@ function OptionListOperand({ label, options, value, onChange, isDisabled }: Oper
     <fieldset className="qcms-fieldset qcms-fieldset--flat">
       <legend className="qcms-fieldset__legend">{label}</legend>
       <div className="flex flex-wrap gap-3">
-        {options.map((optionId) => (
+        {options.map(({ value: optionId, label: optionLabel }) => (
           <Checkbox
             key={optionId}
-            label={optionId}
+            label={optionLabel}
             isSelected={selected.includes(optionId)}
             isDisabled={isDisabled === true}
             onChange={(isSelected) => {

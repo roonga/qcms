@@ -2,6 +2,7 @@ import { t, type MessageKey } from "../i18n/index.ts";
 import { formatList } from "../i18n/format.ts";
 import { needsEnvironments, roleName } from "../membership/access-group-form.ts";
 import type { WorkspaceAdministrator } from "../membership/types.ts";
+import { shortNameFrom } from "../short-name.ts";
 
 /** The workspaces list and New workspace are Site configuration screens, so their addresses sit under it. */
 export const WORKSPACES_LIST_PATH = "/site/workspaces";
@@ -15,15 +16,7 @@ export const SLUG_ATTEMPTS = 5;
 
 /** The stored identifier a name gives: lowercase letters and digits joined by single hyphens. */
 export function workspaceSlugFrom(name: string): string {
-  const base = name
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, "-")
-    .replace(/^-/u, "")
-    .slice(0, WORKSPACE_SLUG_MAX_LENGTH)
-    .replace(/-$/u, "");
-  return base;
+  return shortNameFrom(name, WORKSPACE_SLUG_MAX_LENGTH);
 }
 
 function randomSuffix(): string {

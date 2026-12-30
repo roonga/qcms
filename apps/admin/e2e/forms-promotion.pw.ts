@@ -37,6 +37,7 @@ import {
   createDraft,
   draftLabel,
   fillDate,
+  FIRST_OPTION_LABEL,
   optionIds,
 } from "./support/questions.js";
 
@@ -123,7 +124,7 @@ test("publishes a draft, verifies it in test, then promotes the same version to 
   const beforeRule = await savedStamp(page);
   const ruleId = await addRule(page);
   await chooseOption(rule(page, ruleId), "Condition type", "is exactly (the whole answer)");
-  await chooseOption(rule(page, ruleId), "Value", yesOption);
+  await chooseOption(rule(page, ruleId), "Value", FIRST_OPTION_LABEL);
   await toggleTarget(page, ruleId, DETAILS_ID, true);
   await closeRuleEditor(page);
   await waitForSaveAfter(page, beforeRule);

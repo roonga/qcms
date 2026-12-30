@@ -36,12 +36,12 @@ describe("the route-to-cap table", () => {
     expect(Object.values(MEASURE_BY_ROUTE)).not.toContain("default");
   });
 
-  it("counts the caps: thirty-one at 1600, nine at 40rem, two uncapped", () => {
+  it("counts the caps: thirty-two at 1600, eight at 40rem, two uncapped", () => {
     const measures = Object.values(MEASURE_BY_ROUTE);
     const count = (measure: string) => measures.filter((value) => value === measure).length;
 
-    expect(count("wide")).toBe(31);
-    expect(count("prose")).toBe(9);
+    expect(count("wide")).toBe(32);
+    expect(count("prose")).toBe(8);
     expect(count("full")).toBe(2);
     expect(measures).toHaveLength(42);
   });
@@ -111,7 +111,6 @@ describe("the route-to-cap table", () => {
       .sort((a, b) => a.localeCompare(b));
     expect(prose).toEqual([
       "/forms/[formId]/move",
-      "/forms/new",
       "/me/access",
       "/operations/forms/[formId]/availability",
       "/operations/forms/[formId]/erase",
@@ -127,9 +126,9 @@ describe("the route-to-cap table", () => {
     expect(Object.values(MEASURE_CLASS)).not.toContain("max-w-measure-queue");
   });
 
-  it("gives My account and New form the 40rem `.page-main`", () => {
+  it("gives My account the 40rem `.page-main`, and New form room to centre its panel", () => {
     expect(MEASURE_BY_ROUTE["/settings"]).toBe("prose");
-    expect(MEASURE_BY_ROUTE["/forms/new"]).toBe("prose");
+    expect(MEASURE_BY_ROUTE["/forms/new"]).toBe("wide");
   });
 
   it("widens New question for its panel jump list, as it does a question's own screen", () => {
@@ -163,7 +162,7 @@ describe("resolving a live pathname to a cap", () => {
     expect(measureFor("/questions/new")).toBe("wide");
     expect(measureFor("/questions/q_full_name")).toBe("wide");
     expect(measureFor("/responses/erasures")).toBe("wide");
-    expect(measureFor("/forms/new")).toBe("prose");
+    expect(measureFor("/forms/new")).toBe("wide");
   });
 
   it("keeps a trailing slash and a query-free path meaning the same route", () => {

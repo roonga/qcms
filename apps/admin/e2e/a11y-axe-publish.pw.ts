@@ -24,7 +24,14 @@ import { environmentLabel } from "../lib/environment.js";
 import { t } from "../lib/i18n/index.js";
 import { TestConsumer, openDeliverer, openEraseDialog, submitResponse } from "./support/ops.js";
 import { chooseDestination, chooseSource, publishDraftThroughWizard } from "./support/publish.js";
-import { confirmLifecycle, createDraft, field, fillDate, optionIds } from "./support/questions.js";
+import {
+  confirmLifecycle,
+  createDraft,
+  field,
+  fillDate,
+  FIRST_OPTION_LABEL,
+  optionIds,
+} from "./support/questions.js";
 
 test.describe.configure({ mode: "serial" });
 
@@ -104,7 +111,7 @@ test("publish, preview, history and secure links have zero violations", async ({
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
   await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
-  await chooseOption(scope, "Value", choiceOption);
+  await chooseOption(scope, "Value", FIRST_OPTION_LABEL);
   await toggleTarget(page, ruleId, countId, true);
   // Close the modal before reading the save strip behind its overlay.
   await closeRuleEditor(page);

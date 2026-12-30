@@ -167,4 +167,21 @@ describe("a per-instance page in the draft preview", () => {
     );
     expect(drawnFields()).toEqual(ROSTER.map((instanceId) => `${instanceId}/q_pax_name`));
   });
+
+  it("marks the form's own text with the draft's language, as the portal does", async () => {
+    wireBody = wire([{ stepId: PAX_STEP.stepId, instanceId: null }]);
+    render(
+      <DraftPreview
+        draft={{ ...DRAFT, defaultLocale: "ar" }}
+        defaultTheme="slate"
+        preview={preview}
+      />,
+    );
+
+    await screen.findByTestId("qcms-preview-step");
+    const field = screen.getByTestId("qcms-preview-surface").querySelector("[data-qcms-field]");
+    const marked = field?.closest("[lang]");
+    expect(marked?.getAttribute("lang")).toBe("ar");
+    expect(marked?.getAttribute("dir")).toBe("rtl");
+  });
 });

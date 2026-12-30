@@ -127,7 +127,7 @@ test.beforeAll(async () => {
   await createTestAdmin(VIEWER, { grants: ["forms.viewer"], owner: false });
 });
 
-test("enters from the New form screen, and Editor returns to it", async ({ page }) => {
+test("enters from the New form screen, says what to do, and links back to it", async ({ page }) => {
   test.setTimeout(300_000);
   await admin.signIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -140,14 +140,39 @@ test("enters from the New form screen, and Editor returns to it", async ({ page 
   ]);
   await waitForHydration(page);
   await expectBuilderMode(page, "New form");
-  await expect(
-    page.getByRole("button", { name: t("forms.versions.publishEntry") }),
-  ).toHaveAttribute("aria-disabled", "true");
+  // Before the form exists there is nothing to publish or switch to; the preview's place says what to do.
+  await expect(page.getByRole("region", { name: "Assistant", exact: true })).toBeVisible();
+  const preview = page.getByRole("region", { name: "Preview", exact: true });
+  await expect(preview.getByTestId("qcms-builder-new-intro")).toContainText(
+    t("builder.new.introHeading"),
+  );
+  await expect(page.getByTestId("qcms-builder-actions")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: t("forms.versions.publishEntry") })).toHaveCount(0);
+  await expect(page.getByTestId("qcms-form-mode-switch")).toHaveCount(0);
   await axeClean(page, "/forms/new/build");
 
-  await Promise.all([page.waitForURL(/\/forms\/new$/u), exit(page).click()]);
+  await Promise.all([
+    page.waitForURL(/\/forms\/new$/u),
+    preview.getByRole("link", { name: t("builder.new.back") }).click(),
+  ]);
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
   await expect(page.getByTestId("account-menu")).toBeVisible();
+});
+
+test("keeps the assistant's input on screen on a phone before the form exists", async ({
+  page,
+}) => {
+  await admin.signIn(page);
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.goto("/forms/new/build");
+  await waitForHydration(page);
+
+  const composer = page.getByTestId("qcms-assistant-composer");
+  await expect(composer).toBeInViewport();
+  await composer.click();
+  await expect(composer).toBeFocused();
+  await page.getByRole("tab", { name: "Preview" }).click();
+  await expect(page.getByTestId("qcms-builder-new-intro")).toBeVisible();
 });
 
 test("enters from a form's menu, and Editor opens Form details", async ({ page }) => {

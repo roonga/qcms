@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { countTargets, filterTargets, targetGroups, type TargetGroups } from "./rule-targets.ts";
+import { t } from "../i18n/index.ts";
+
+import {
+  countTargets,
+  filterTargets,
+  targetGroups,
+  targetNames,
+  type TargetGroups,
+} from "./rule-targets.ts";
 import type { DraftForm } from "./types.ts";
 
 // Keep the fixture at ten steps and hundreds of targets so grouping and filtering are exercised beyond a short list.
@@ -46,7 +54,7 @@ describe("targetGroups", () => {
     expect(first?.title).toBe("Section 0");
     expect(first?.options[0]).toEqual({
       id: "stp_section_0",
-      label: "stp_section_0",
+      label: t("forms.rule.targetStep", { step: "Section 0" }),
       kind: "step",
     });
     expect(first?.options[1]?.id).toBe("q_s0_q0");
@@ -146,5 +154,29 @@ describe("filterTargets", () => {
     expect(narrowed.eligible).toEqual([]);
     expect(narrowed.ineligible).toEqual([]);
     expect(countTargets(narrowed)).toBe(0);
+  });
+});
+
+describe("target names", () => {
+  const names = new Map([["q_s0_q1", "Your postcode"]]);
+
+  it("names a question by its wording and a step by its title, keeping the ID only as a fallback", () => {
+    const named = targetNames(insuranceDraft(), names);
+
+    expect(named.get("q_s0_q1")).toBe("Your postcode");
+    expect(named.get("q_s0_q2")).toBe("q_s0_q2");
+    expect(named.get("stp_section_3")).toBe(t("forms.rule.targetStep", { step: "Section 3" }));
+  });
+
+  it("labels the picker's options with those names and still finds them by ID", () => {
+    const groups = targetGroups(insuranceDraft(), [], [], names);
+
+    expect(groups.eligible[0]?.options[2]).toEqual({
+      id: "q_s0_q1",
+      label: "Your postcode",
+      kind: "question",
+    });
+    expect(idsOf(filterTargets(groups, "postcode").eligible)).toEqual(["q_s0_q1"]);
+    expect(idsOf(filterTargets(groups, "q_s0_q1").eligible)).toContain("q_s0_q1");
   });
 });

@@ -7,6 +7,7 @@ import { Alert, Button, Dialog, Tab, TabList, TabPanel, Tabs } from "@/component
 import { conditionGroupReferences, conditionReferences } from "@/lib/forms/condition";
 import { upsertRule } from "@/lib/forms/draft";
 import { issuesForRule, messageForIssue } from "@/lib/forms/issues";
+import { ruleSentence, sentenceText } from "@/lib/forms/rule-sentence";
 import { ruleScope, scopeChipLabel } from "@/lib/forms/rule-targets";
 import type { PreviewConditionState } from "@/lib/forms/builder-state";
 import type { DraftForm, DraftRule, FormIssue, PinnableQuestion } from "@/lib/forms/types";
@@ -51,11 +52,16 @@ export function RuleWizard({
   const working = upsertRule(draft, edited);
   const ruleIssues = issuesForRule(issues, edited.ruleId);
   const scope = ruleScope(working, edited.show);
+  // Name the rule as it was opened: a title that rewrote itself on every edit would be hard to follow.
+  const isStored = draft.rules.some((candidate) => candidate.ruleId === rule.ruleId);
+  const title = isStored
+    ? t("forms.rules.editTitle", { rule: sentenceText(ruleSentence(rule, library, draft)) })
+    : t("forms.rules.newTitle");
 
   return (
     <Dialog
       isOpen
-      title={t("forms.rules.editTitle", { ruleId: edited.ruleId })}
+      title={title}
       // Route Escape through Cancel as well; a modal must remain escapable.
       isDismissable={false}
       onOpenChange={(isOpen: boolean) => {
@@ -68,7 +74,7 @@ export function RuleWizard({
         className="qcms-rule-wizard"
         data-rule-id={edited.ruleId}
         data-qcms-dialog="wide"
-        aria-label={t("forms.rule.heading", { ruleId: edited.ruleId })}
+        aria-label={title}
       >
         <Tabs
           selectedKey={phase}
@@ -93,6 +99,7 @@ export function RuleWizard({
             <RuleTargets
               draft={working}
               rule={edited}
+              library={library}
               references={references}
               groupReferences={groupReferences}
               onChange={(show) => {

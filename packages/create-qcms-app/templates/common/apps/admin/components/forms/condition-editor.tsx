@@ -23,6 +23,11 @@ import {
 } from "@/lib/forms/condition";
 import { draftDocumentOrder, draftGroups, instanceNoun } from "@/lib/forms/draft";
 import {
+  pinnedOptionChoices,
+  pinnedQuestionChoices,
+  type NamedChoice,
+} from "@/lib/forms/readable-choices";
+import {
   CONDITION_OPS,
   INSTANCE_COUNT_COMPARISONS,
   type ConditionOp,
@@ -147,8 +152,11 @@ function OperatorSelect({
           );
         }}
       />
-      {groups.length === 0 && (
-        <p className="text-sm text-(--color-text-muted)">{t("forms.op.needsGroup")}</p>
+      {/* Says why the group condition types are greyed out; once per rule, not under every branch. */}
+      {groups.length === 0 && path.length === 0 && (
+        <p className="text-sm text-(--color-text-muted)" data-testid="qcms-op-needs-group">
+          {t("forms.op.needsGroup")}
+        </p>
       )}
     </>
   );
@@ -339,7 +347,7 @@ function LeafControls({
       <Select
         label={t("forms.rule.question")}
         value={questionId}
-        items={pinnedOptions(draft)}
+        items={pinnedQuestionChoices(draft, library).map(({ label, value }) => ({ label, value }))}
         onChange={(next) => {
           const nextContext = questionContext(draft, library, next);
           onReplace(
@@ -355,7 +363,7 @@ function LeafControls({
       <OperandControl
         kind={kind}
         label={t("forms.rule.value")}
-        options={context.options}
+        options={context.choices}
         value={operandOf(node)}
         onChange={(value) => {
           onReplace(replaceAt(root, path, withOperand(node, value)));
@@ -368,6 +376,7 @@ function LeafControls({
 interface QuestionContext {
   readonly type: QuestionType | undefined;
   readonly options: readonly string[];
+  readonly choices: readonly NamedChoice[];
 }
 
 function questionContext(
@@ -376,21 +385,15 @@ function questionContext(
   questionId: string,
 ): QuestionContext {
   const pin = draftDocumentOrder(draft).find((entry) => entry.questionId === questionId);
-  if (pin === undefined) return { type: undefined, options: [] };
+  if (pin === undefined) return { type: undefined, options: [], choices: [] };
   const question = library.ok
     ? library.data.find((entry) => entry.questionId === questionId)
     : undefined;
   return {
     type: typeOfPinnedVersion(question, pin.version),
     options: optionIdsOfVersion(question, pin.version),
+    choices: pinnedOptionChoices(question, pin.version, draft.defaultLocale),
   };
-}
-
-function pinnedOptions(draft: DraftForm): { label: string; value: string }[] {
-  return draftDocumentOrder(draft).map((entry) => ({
-    label: `${entry.questionId}@${String(entry.version)}`,
-    value: entry.questionId,
-  }));
 }
 
 function firstQuestionId(draft: DraftForm, node: DraftCondition): string {

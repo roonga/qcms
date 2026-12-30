@@ -44,7 +44,7 @@ import type { DraftForm } from "@/lib/forms/types";
 import { useIsHydrated } from "@/lib/hydrated";
 import { t } from "@/lib/i18n";
 import { setBuilderSubjectName } from "@/lib/shell/builder-subject";
-import { NEW_FORM_BUILD_PATH, builderPath } from "@/lib/shell/modes";
+import { NEW_FORM_BUILD_PATH, NEW_FORM_PATH, builderPath } from "@/lib/shell/modes";
 
 import { BuilderAssistant, type BuilderEditActions } from "./builder-assistant";
 
@@ -312,12 +312,42 @@ function PreviewPane({
       {status}
       <ProposedOutline
         fallback={
-          <p className="text-sm text-(--color-text-muted)">
-            {formId === null ? t("builder.preview.newForm") : t("builder.preview.empty")}
-          </p>
+          formId === null ? (
+            <NewFormIntro />
+          ) : (
+            <p className="text-sm text-(--color-text-muted)">{t("builder.preview.empty")}</p>
+          )
         }
       />
+      {formId === null && <NewFormBack />}
     </div>
+  );
+}
+
+/** Before the form exists the preview's place says what to do, and how to start blank instead. */
+function NewFormIntro() {
+  return (
+    <section
+      className="qcms-builder__intro"
+      aria-labelledby="qcms-builder-intro-heading"
+      data-testid="qcms-builder-new-intro"
+    >
+      <h3 id="qcms-builder-intro-heading" className="qcms-builder__intro-heading">
+        {t("builder.new.introHeading")}
+      </h3>
+      <p>{t("builder.new.intro")}</p>
+    </section>
+  );
+}
+
+/* Stays under a proposed outline too, so leaving for a blank form is always one press away. */
+function NewFormBack() {
+  return (
+    <p className="qcms-builder__intro">
+      <Link href={NEW_FORM_PATH} className="qcms-text-link" data-testid="qcms-builder-new-back">
+        {t("builder.new.back")}
+      </Link>
+    </p>
   );
 }
 
@@ -578,14 +608,13 @@ function Actions({
   formId,
   canPublish,
 }: {
-  readonly formId: string | null;
+  readonly formId: string;
   readonly canPublish: boolean;
 }) {
-  const publishReason =
-    formId === null ? t("builder.notYetCreated") : t("forms.workflow.noPublishPermission");
+  const publishReason = t("forms.workflow.noPublishPermission");
   return (
     <div className="qcms-builder__actions" data-testid="qcms-builder-actions">
-      {formId !== null && canPublish ? (
+      {canPublish ? (
         <Link
           className="qcms-button-link"
           href={builderPublishHref(formId)}
@@ -675,9 +704,11 @@ export function BuilderShell({
     <div className="qcms-builder" data-testid="qcms-builder" data-form-id={formId ?? ""}>
       <h1 className="sr-only">{t("builder.heading", { name })}</h1>
       <AutoStartAnnouncement autoStart={autoStart} />
-      <TopBarActions>
-        <Actions formId={formId} canPublish={canPublish} />
-      </TopBarActions>
+      {formId !== null && (
+        <TopBarActions>
+          <Actions formId={formId} canPublish={canPublish} />
+        </TopBarActions>
+      )}
       {startDraft === undefined || noDraft !== undefined ? (
         <ConversationProvider
           pathname={formId === null ? NEW_FORM_BUILD_PATH : builderPath(formId)}

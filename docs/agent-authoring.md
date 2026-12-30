@@ -150,7 +150,7 @@ The header's context chip names what the assistant can see from where you are, s
 
 **A second screen, the one screen without a rail** (agent-builder Q13). The docked panel
 above is unchanged by it. Its entries are all behind the same flag: the New form screen offers
-"Build with the assistant" beside "Start blank", a form's own menu offers "Edit with the agent
+"Build with the assistant" as a secondary link above "Start blank", a form's own menu offers "Edit with the agent
 builder", and Form details, Rules, Preview and Versions carry a two-way switch, **Editor**
 and **Assistant**, at the end of their heading row; the builder's page title reads "Assistant:"
 and the form's name. The builder's top bar carries the same
@@ -158,7 +158,10 @@ switch, so the way back is the control the way in was. With the flag off every e
 and the routes answer 404.
 
 - `/forms/new/build` opens on an empty form. **Nothing is created until the first confirmed
-  step**, so an abandoned session leaves no form and no draft.
+  step**, so an abandoned session leaves no form and no draft. Until then the top bar has no
+  switch and no Publish, and the preview's place says what to do (describe the form; nothing is
+  created until you confirm the card) with a link back to New form. Once the create card is
+  confirmed the builder opens on the new form with the same conversation.
 - `/forms/[formId]/build` opens on that form's **open draft** and never on a released version. A
   form with no open draft offers "Start a new draft" first, as the publish wizard does.
 - The top bar is one row: the switch, the form's name, then Open preview and Publish. **Edit by

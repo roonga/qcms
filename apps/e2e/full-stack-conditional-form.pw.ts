@@ -203,7 +203,7 @@ test.describe.serial("conditional form journey", () => {
         const beforeRule = await savedStamp(page);
         const ruleId = await addRule(page);
         const scope = rule(page, ruleId);
-        await chooseOption(scope, "Question", `${QUESTION_IDS.boolean}@1`);
+        await chooseOption(scope, "Question", questionLabel("boolean"));
         await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
         await chooseOption(scope, "Value", "Yes");
         await toggleTarget(page, ruleId, target, true);
@@ -220,7 +220,7 @@ test.describe.serial("conditional form journey", () => {
         const beforeRule = await savedStamp(page);
         const ruleId = await addRule(page);
         const scope = rule(page, ruleId);
-        await chooseOption(scope, "Question", `${QUESTION_IDS.boolean}@1`);
+        await chooseOption(scope, "Question", questionLabel("boolean"));
         await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
         await chooseOption(scope, "Value", "No");
         await toggleTarget(page, ruleId, target, true);

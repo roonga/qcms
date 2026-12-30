@@ -62,7 +62,7 @@ test("abandoning the New form builder before Confirm leaves no form", async ({ p
   await expect(card(page)).toBeVisible({ timeout: 30_000 });
   await Promise.all([
     page.waitForURL(/\/forms\/new$/u),
-    page.getByRole("link", { name: t("forms.mode.hand") }).click(),
+    page.getByRole("link", { name: t("builder.new.back") }).click(),
   ]);
 
   const gone = await page.request.get(`/forms/${formIdFor(word)}/build`);
@@ -85,7 +85,6 @@ test("creates through the card, edits with no card, undoes twice and reviews the
   await expect(card(page)).toBeVisible({ timeout: 30_000 });
   await expect(card(page)).toContainText(slugFor(word));
   await expect(card(page)).toContainText("Workspace");
-  await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
   await axeClean(page, "the create card");
 
   await Promise.all([

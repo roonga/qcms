@@ -313,7 +313,7 @@ export function devStackEnvironmentOverrides({ ports, adminAuthSecret }) {
 }
 
 /**
- * The only credential on screen is the local administrator one this command generated:
+ * The only credential on screen is the local administrator one this command created:
  * never the database password, the link or session keys, or the internal token.
  *
  * @param {object} options
@@ -372,7 +372,7 @@ export function devStackBannerLines({
       `      password  ${credentials.password}`,
       `      Login     ${signInUrl.href}`,
       "",
-      "  It is printed because it is the only copy: nothing writes it to disk. This",
+      "  It is printed so you can sign in: a generated password is saved nowhere. This",
       "  is a local, loopback-only stack, which is the whole reason that is acceptable.",
       "",
       "  Have an authenticator app open. First sign-in forces TOTP enrolment before",
@@ -515,6 +515,32 @@ export function teardownPlaceholders(required, fileValues, environment) {
 }
 
 /**
+ * Never a value written in this repository: a committed credential is a credential in every
+ * clone. A developer's own comes from their shell or their gitignored `.env`, else one is
+ * generated. `QCMS_ADMIN_PASSWORD` is `create-admin`'s bootstrap name, read from the shell
+ * only, because the operator reference says it never belongs in `.env`.
+ *
+ * @param {Record<string, string | undefined>} fileValues
+ * @param {NodeJS.ProcessEnv} [environment]
+ * @returns {{ email: string; password: string }}
+ */
+export function bootstrapCredentials(fileValues, environment = process.env) {
+  /** @param {string | undefined} value */
+  const set = (value) => (value?.trim() ? value : undefined);
+  return {
+    email:
+      environment.QCMS_ADMIN_EMAIL?.trim() ||
+      fileValues.QCMS_ADMIN_EMAIL?.trim() ||
+      DEFAULT_ADMIN_EMAIL,
+    password:
+      set(environment.QCMS_ADMIN_TEMP_PASSWORD) ??
+      set(fileValues.QCMS_ADMIN_TEMP_PASSWORD) ??
+      set(environment.QCMS_ADMIN_PASSWORD) ??
+      generatePassword("dev-"),
+  };
+}
+
+/**
  * @param {string} outcome
  * @param {{ email: string; password: string }} credentials
  * @returns {{ credentials: { email: string; password: string } | undefined; promoted: boolean }}
@@ -541,12 +567,7 @@ export function up() {
   log(`bringing up ${COMPOSE_FILES.join(" + ")} as project ${project} ...`);
   runProcess(DOCKER, [...compose, "up", "--detach", "--build", "--wait"], environment);
 
-  const credentials = {
-    email: process.env.QCMS_ADMIN_EMAIL?.trim() || DEFAULT_ADMIN_EMAIL,
-    // Never a value written in this repository: a committed credential is a credential
-    // in every clone.
-    password: process.env.QCMS_ADMIN_PASSWORD || generatePassword("dev-"),
-  };
+  const credentials = bootstrapCredentials(envFile.values);
   const outcome = createFirstAdmin({ compose, credentials, environment });
 
   process.stdout.write(

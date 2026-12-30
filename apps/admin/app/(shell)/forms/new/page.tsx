@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 
-import { Card } from "@/components/kit";
+import { AssistMark } from "@/components/forms/assist-mark";
 import { holdsEditForms } from "@/lib/forms/build-access";
 import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
@@ -32,23 +32,24 @@ export default async function NewFormPage() {
   const builder = await offersBuilder(session);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="sr-only">{t("forms.create.title")}</h1>
-      </div>
+    <div className="qcms-new-form">
+      <h1 className="sr-only">{t("forms.create.title")}</h1>
       {builder && (
         <section
-          className="flex flex-col items-start gap-2"
+          className="qcms-new-form__assistant"
           aria-labelledby="qcms-new-form-assistant-heading"
           data-testid="qcms-new-form-assistant"
         >
-          <h2 id="qcms-new-form-assistant-heading" className="text-base font-semibold">
-            {t("forms.create.assistant")}
-          </h2>
-          <p className="text-sm text-(--color-text-muted)">{t("forms.create.assistantHint")}</p>
+          <AssistMark size={24} decorative />
+          <div className="qcms-new-form__assistant-text">
+            <h2 id="qcms-new-form-assistant-heading" className="text-base font-semibold">
+              {t("forms.create.assistant")}
+            </h2>
+            <p className="text-sm text-(--color-text-muted)">{t("forms.create.assistantHint")}</p>
+          </div>
           <Link
             href={NEW_FORM_BUILD_PATH}
-            className="qcms-button-link"
+            className="qcms-button-link qcms-button-link--secondary"
             data-testid="qcms-new-form-build"
           >
             {t("forms.create.assistantOpen")}
@@ -56,7 +57,7 @@ export default async function NewFormPage() {
         </section>
       )}
       <section
-        className="flex flex-col gap-2"
+        className="flex flex-col gap-3"
         {...(builder ? { "aria-labelledby": "qcms-new-form-blank-heading" } : {})}
       >
         {builder && (
@@ -64,11 +65,7 @@ export default async function NewFormPage() {
             {t("forms.create.blank")}
           </h2>
         )}
-        <div className="qcms-card">
-          <Card padding="md" radius="md" border>
-            <CreateForm action={createFormAction} />
-          </Card>
-        </div>
+        <CreateForm action={createFormAction} />
       </section>
     </div>
   );

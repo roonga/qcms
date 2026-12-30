@@ -4,21 +4,25 @@ import { useId, useState, type ReactNode } from "react";
 
 import { FieldHelp, HelpDisc } from "@/components/help-tip";
 import { Alert, Checkbox, TextField } from "@/components/kit";
-import { countTargets, filterTargets, targetGroups } from "@/lib/forms/rule-targets";
+import { pinnedQuestionChoices } from "@/lib/forms/readable-choices";
+import { countTargets, filterTargets, targetGroups, targetNames } from "@/lib/forms/rule-targets";
 import type { TargetStepGroup } from "@/lib/forms/rule-targets";
-import type { DraftForm, DraftRule } from "@/lib/forms/types";
+import type { DraftForm, DraftRule, PinnableQuestion } from "@/lib/forms/types";
 import { DEFAULT_LOCALE, formatList } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n";
+import type { ReadState } from "@/lib/read-state";
 
 export function RuleTargets({
   draft,
   rule,
+  library,
   references,
   groupReferences,
   onChange,
 }: {
   readonly draft: DraftForm;
   readonly rule: DraftRule;
+  readonly library: ReadState<readonly PinnableQuestion[]>;
   readonly references: readonly string[];
   /* Whole-group reads cut at the group's end; allowing targets inside that span would violate forward-only
      publishing rules. */
@@ -29,7 +33,12 @@ export function RuleTargets({
   const helpId = useId();
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const all = targetGroups(draft, references, groupReferences);
+  const questionNames = new Map(
+    pinnedQuestionChoices(draft, library).map((choice) => [choice.value, choice.label]),
+  );
+  const named = targetNames(draft, questionNames);
+  const nameOf = (target: string): string => named.get(target) ?? target;
+  const all = targetGroups(draft, references, groupReferences, questionNames);
   const shown = filterTargets(all, query);
   const total = countTargets(all);
   const visible = countTargets(shown);
@@ -58,7 +67,7 @@ export function RuleTargets({
               {rule.show.length === 0
                 ? t("forms.rule.targetsSelectedNone")
                 : t("forms.rule.targetsSelected", {
-                    targets: formatList(rule.show, DEFAULT_LOCALE),
+                    targets: formatList(rule.show.map(nameOf), DEFAULT_LOCALE),
                   })}
             </p>
 
@@ -126,7 +135,9 @@ export function RuleTargets({
       {backward.length > 0 && (
         <div data-testid="qcms-backward-flag" data-rule-id={rule.ruleId}>
           <Alert variant="warning">
-            {t("forms.rule.backwardWarning", { targets: formatList(backward, DEFAULT_LOCALE) })}
+            {t("forms.rule.backwardWarning", {
+              targets: formatList(backward.map(nameOf), DEFAULT_LOCALE),
+            })}
           </Alert>
         </div>
       )}
@@ -193,19 +204,16 @@ function TargetStep({
         {group.options.map((option) => {
           const isSelected = selected.includes(option.id);
           return (
-            <Checkbox
-              key={option.id}
-              label={
-                option.kind === "step"
-                  ? t("forms.rule.targetStep", { stepId: option.id })
-                  : option.label
-              }
-              isSelected={isSelected}
-              isDisabled={isIneligible && !isSelected}
-              onChange={(next) => {
-                onToggle(option.id, next);
-              }}
-            />
+            <span key={option.id} data-target-option={option.id}>
+              <Checkbox
+                label={option.label}
+                isSelected={isSelected}
+                isDisabled={isIneligible && !isSelected}
+                onChange={(next) => {
+                  onToggle(option.id, next);
+                }}
+              />
+            </span>
           );
         })}
       </div>

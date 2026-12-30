@@ -13,8 +13,8 @@ export type Measure = keyof typeof MEASURE_CLASS;
 
 export const MEASURE_BY_ROUTE = {
   "/forms": "wide",
-  /** Use the same 40rem creation-screen cap as New question; creation routes share that design. */
-  "/forms/new": "prose",
+  /** The outer cap is wide so the 40rem panel inside can sit in the middle, drawn like a dialog. */
+  "/forms/new": "wide",
 
   "/forms/[formId]": "wide",
   "/forms/[formId]/build": "full",

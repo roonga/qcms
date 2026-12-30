@@ -685,9 +685,12 @@ export const messages = {
   "forms.new": "New form",
 
   "builder.newForm": "New form",
+  "builder.new.introHeading": "Describe the form to the assistant",
+  "builder.new.intro":
+    "Say what the form is for and what it should ask. The assistant drafts it and shows a card for you to confirm; nothing is created until you do. The preview appears here once the form exists.",
+  "builder.new.back": "Back to New form",
   "builder.heading": "Assistant: {name}",
   "builder.publish": "Publish",
-  "builder.notYetCreated": "Open preview and Publish open once the form is created.",
   "builder.panes": "Builder panes",
   "builder.pane.assistant": "Assistant",
   "builder.pane.preview": "Preview",
@@ -696,10 +699,11 @@ export const messages = {
   "builder.assistant.subjectNew": "Creating a new form",
   "builder.assistant.empty":
     "Say what this form should ask. The assistant edits the draft, and a card asks you to confirm anything it cannot undo.",
+  "builder.assistant.emptyNew":
+    "Describe the form you need: what it is for and what it should ask. The assistant drafts it, and nothing is created until you confirm.",
   "builder.assistant.emptyNoDraft":
     "No draft is open. Ask about version {version} or to publish it. A change you ask for starts a new draft from version {version}.",
   "builder.preview.empty": "The draft's preview appears here.",
-  "builder.preview.newForm": "There is nothing to preview until the form is created.",
   "builder.edit.op.question": "Changed a question",
   "builder.edit.op.questionAdded": "Added a question to its step",
   "builder.edit.op.step": "Changed a step",
@@ -937,15 +941,20 @@ export const messages = {
   "forms.create.assistantOpen": "Open the agent builder",
   "forms.create.assistantHint":
     "Describe the form and the assistant drafts it. Nothing is saved until you confirm.",
+  "forms.create.formTitle": "Title",
+  "forms.create.titleHint": "The form's name, shown to respondents. You can change it later.",
   "forms.create.slug": "Short name",
   "forms.create.slugHint":
-    "Lower-case words joined by hyphens, like vehicle-insurance. It cannot be changed later.",
+    "Filled in from the title; edit it if you need to. Lower-case words joined by hyphens, like vehicle-insurance. It cannot be changed later.",
+  "forms.create.slugInvalid": "Use at least one letter or digit in the short name.",
   "forms.create.id": "Form ID",
-  "forms.create.idPending": "Enter a short name to see the form's ID.",
+  "forms.create.idPending": "None yet",
   "forms.create.idNote": "Made from the short name. It never changes.",
-  "forms.create.formTitle": "Title",
   "forms.create.locale": "Language",
-  "forms.create.localeHint": "The language the form is written in.",
+  "forms.create.localeHint":
+    "The language the form is written in, as a language code like en or fr-CA.",
+  "forms.create.localeNamed":
+    "Written in {language}. For another language, use its code, like fr or fr-CA.",
   "forms.create.submit": "Create form",
   "forms.create.submitting": "Creating the form…",
 
@@ -1183,7 +1192,8 @@ export const messages = {
   "forms.rules.emptyTitle": "No rules yet",
   "forms.rules.emptyBody": "A rule shows questions or steps when its condition matches.",
 
-  "forms.rules.editTitle": "Edit rule {ruleId}",
+  "forms.rules.editTitle": "Edit rule: {rule}",
+  "forms.rules.newTitle": "New rule",
 
   "forms.rules.phases": "Rule editing phases",
 
@@ -1197,7 +1207,6 @@ export const messages = {
   "forms.rules.phaseNextTo": "Next, {phase}",
   "forms.rules.save": "Save",
   "forms.rules.cancel": "Cancel",
-  "forms.rule.heading": "Rule {ruleId}",
   "forms.rule.when": "When",
   "forms.rule.show": "Show",
   /** Name each combobox by its field so repeated condition controls remain distinguishable. */
@@ -1205,6 +1214,8 @@ export const messages = {
   "forms.combobox.noMatch": "No match.",
   "forms.rule.op": "Condition type",
   "forms.rule.question": "Question",
+  "forms.rule.questionInStep": "{question} ({step})",
+  "forms.rule.questionAt": "{question} (step {step}, question {position})",
   "forms.rule.value": "Value",
   "forms.rule.branchAdd": "Add condition",
   "forms.rule.branchRemove": "Remove condition {position}",
@@ -1214,7 +1225,7 @@ export const messages = {
   "forms.rule.targetsEligible": "Comes after this condition",
   "forms.rule.targetsIneligible": "Comes before this condition",
   "forms.rule.targetsNone": "There is nothing after these questions to show.",
-  "forms.rule.targetStep": "Step {stepId}",
+  "forms.rule.targetStep": "All of {step}",
 
   "forms.rule.targetsFilter": "Search what to show",
   "forms.rule.targetsFilterHint": "Search by question or step.",
@@ -1271,7 +1282,8 @@ export const messages = {
   "forms.op.everyInstance": "every entry in a group",
   "forms.op.instanceCount": "number of entries in a group",
 
-  "forms.op.needsGroup": "Add a repeating group first.",
+  "forms.op.needsGroup":
+    "The conditions on entries in a group become available once this form has a repeating group.",
 
   /** Keep whole sentence frames and placeholders in the catalog so clause order remains translatable. */
   "forms.sentence.frame": "When {condition}, show {targets}",
@@ -1322,6 +1334,7 @@ export const messages = {
   "forms.operand.add": "Add value",
   "forms.operand.remove": "Remove value {position}",
   "forms.operand.noOptions": "This question has no options.",
+  "forms.operand.optionAt": "{option} (option {position})",
   "forms.operand.unsupported": "This condition does not work with this question type.",
 
   "forms.json.label": "Rule code for rule {ruleId}",
@@ -1875,6 +1888,8 @@ export const messages = {
   "forms.preview.failed": "Could not load the preview. {message}",
   "forms.preview.emptyStep": "Nothing on this step is visible for the answers so far.",
   "forms.preview.noSteps": "This draft has no steps to preview yet.",
+  "forms.preview.needsEdit":
+    "Previewing this draft needs Edit forms in this workspace. Edit forms comes from {group}.",
   "forms.preview.complete": "Every required question on every visible step is answered.",
   "forms.preview.stamps": "Compiler {compilerVersion} · A2UI spec {a2uiSpecVersion}",
 
