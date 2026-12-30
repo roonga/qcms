@@ -121,11 +121,11 @@ describe("the builder's top bar group", () => {
     expect(slot?.childElementCount).toBe(0);
   });
 
-  it("names a new form and goes by hand to the New form screen", () => {
+  it("names a new form and offers no switch, since there is no editor to switch to yet", () => {
     location.pathname = "/forms/new/build";
     render(chrome());
     expect(screen.getByTestId("qcms-builder-subject").textContent).toBe("New form");
-    expect(hand().getAttribute("href")).toBe("/forms/new");
+    expect(screen.queryByTestId("qcms-form-mode-switch")).toBeNull();
   });
 
   it("goes by hand back to the form screen it was entered from, recorded in this tab", () => {

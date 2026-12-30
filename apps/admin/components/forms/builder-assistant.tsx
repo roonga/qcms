@@ -71,6 +71,13 @@ function noop(): void {
   return undefined;
 }
 
+function emptyText(formId: string | null, noDraftVersion: number | undefined): string {
+  if (formId === null) return t("builder.assistant.emptyNew");
+  return noDraftVersion === undefined
+    ? t("builder.assistant.empty")
+    : t("builder.assistant.emptyNoDraft", { version: noDraftVersion });
+}
+
 function noteFor(record: EditRecord): string | undefined {
   if (record.state === "failed") return t("builder.edit.failed", { message: record.message ?? "" });
   if (record.state === "not-run") return t("builder.edit.notRun");
@@ -336,11 +343,7 @@ export function BuilderAssistant({
         onWorkingChange={noop}
         onAnnounce={setAnnouncement}
         turnHooks={hooks}
-        emptyText={
-          noDraftVersion === undefined
-            ? t("builder.assistant.empty")
-            : t("builder.assistant.emptyNoDraft", { version: noDraftVersion })
-        }
+        emptyText={emptyText(formId, noDraftVersion)}
       />
       <p className="sr-only" aria-live="polite" data-testid="qcms-builder-announce">
         {announcement}

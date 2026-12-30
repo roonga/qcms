@@ -7,6 +7,7 @@ export const FORM_CODE_MESSAGES: Readonly<Record<string, MessageKey>> = {
   INVALID_FORM_ID: "forms.error.invalidId",
   INVALID_DEFAULT_LOCALE: "forms.error.invalidLocale",
   FORM_ID_TAKEN: "forms.error.idTaken",
+  FORM_SLUG_TAKEN: "forms.error.idTaken",
   FORM_NOT_FOUND: "forms.error.notFound",
   FORM_ID_MISMATCH: "forms.error.idMismatch",
   INVALID_FORM_DEFINITION: "forms.error.invalidDefinition",

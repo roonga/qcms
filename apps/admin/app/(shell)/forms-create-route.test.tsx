@@ -164,12 +164,14 @@ describe("the forms list stops creating inline (issue 685)", () => {
 });
 
 describe("the new-form route (issue 685)", () => {
-  it("holds the three fields the inline card held", async () => {
+  it("holds the three fields the inline card held, the title first", async () => {
     const markup = await renderNewForm();
 
-    expect(markup).toContain('data-field="slug"');
-    expect(markup).toContain('data-field="title"');
-    expect(markup).toContain('data-field="defaultLocale"');
+    const order = ["title", "slug", "defaultLocale"].map((name) =>
+      markup.indexOf(`data-field="${name}"`),
+    );
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
   it("heads the screen with its own name, and leaves the way back to the rail", async () => {
@@ -182,7 +184,7 @@ describe("the new-form route (issue 685)", () => {
   it("says what the permanent id will be, where the choice that mints it is made", async () => {
     const markup = await renderNewForm();
 
-    expect(markup).toContain("qcms-id-callout");
+    expect(markup).toContain('data-testid="qcms-new-form-id"');
     expect(markup).toContain("forms.create.id");
     expect(markup).toContain("forms.create.idNote");
   });
