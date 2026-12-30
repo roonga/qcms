@@ -165,11 +165,14 @@ function BuilderGroup({
       data-testid="qcms-mode-header"
       data-mode="builder"
     >
-      <FormModeSwitch
-        current="builder"
-        handHref={editByHandHref(formId, cameFrom)}
-        builderHref={pathname}
-      />
+      {/* A form not created yet has no editor to switch to: its sheet carries the way back. */}
+      {formId !== null && (
+        <FormModeSwitch
+          current="builder"
+          handHref={editByHandHref(formId, cameFrom)}
+          builderHref={pathname}
+        />
+      )}
       <span className="qcms-builderbar__subject" data-testid="qcms-builder-subject" title={name}>
         {name}
       </span>

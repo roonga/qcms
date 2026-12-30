@@ -685,21 +685,23 @@ export const messages = {
   "forms.new": "New form",
 
   "builder.newForm": "New form",
+  "builder.new.title": "Build a form with the assistant",
+  "builder.new.close": "Back to New form",
+  "builder.new.outline": "The form the card proposes",
   "builder.heading": "Assistant: {name}",
   "builder.publish": "Publish",
-  "builder.notYetCreated": "Open preview and Publish open once the form is created.",
   "builder.panes": "Builder panes",
   "builder.pane.assistant": "Assistant",
   "builder.pane.preview": "Preview",
   "builder.pane.width": "Pane width",
   "builder.assistant.subject": "Editing {name}",
-  "builder.assistant.subjectNew": "Creating a new form",
   "builder.assistant.empty":
     "Say what this form should ask. The assistant edits the draft, and a card asks you to confirm anything it cannot undo.",
+  "builder.assistant.emptyNew":
+    "Describe the form you need: what it is for and what it should ask. The assistant drafts it, and nothing is created until you confirm.",
   "builder.assistant.emptyNoDraft":
     "No draft is open. Ask about version {version} or to publish it. A change you ask for starts a new draft from version {version}.",
   "builder.preview.empty": "The draft's preview appears here.",
-  "builder.preview.newForm": "There is nothing to preview until the form is created.",
   "builder.edit.op.question": "Changed a question",
   "builder.edit.op.questionAdded": "Added a question to its step",
   "builder.edit.op.step": "Changed a step",
@@ -937,15 +939,20 @@ export const messages = {
   "forms.create.assistantOpen": "Open the agent builder",
   "forms.create.assistantHint":
     "Describe the form and the assistant drafts it. Nothing is saved until you confirm.",
+  "forms.create.formTitle": "Title",
+  "forms.create.titleHint": "The form's name, shown to respondents. You can change it later.",
   "forms.create.slug": "Short name",
   "forms.create.slugHint":
-    "Lower-case words joined by hyphens, like vehicle-insurance. It cannot be changed later.",
+    "Filled in from the title; edit it if you need to. Lower-case words joined by hyphens, like vehicle-insurance. It cannot be changed later.",
+  "forms.create.slugInvalid": "Use at least one letter or digit in the short name.",
   "forms.create.id": "Form ID",
-  "forms.create.idPending": "Enter a short name to see the form's ID.",
+  "forms.create.idPending": "None yet",
   "forms.create.idNote": "Made from the short name. It never changes.",
-  "forms.create.formTitle": "Title",
   "forms.create.locale": "Language",
-  "forms.create.localeHint": "The language the form is written in.",
+  "forms.create.localeHint":
+    "The language the form is written in, as a language code like en or fr-CA.",
+  "forms.create.localeNamed":
+    "Written in {language}. For another language, use its code, like fr or fr-CA.",
   "forms.create.submit": "Create form",
   "forms.create.submitting": "Creating the form…",
 
