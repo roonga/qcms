@@ -141,8 +141,8 @@ test("enters from the New form screen, says what to do, and links back to it", a
   await waitForHydration(page);
   await expectBuilderMode(page, "New form");
   // Before the form exists there is nothing to publish or switch to; the preview's place says what to do.
-  await expect(page.getByRole("region", { name: "Assistant" })).toBeVisible();
-  const preview = page.getByRole("region", { name: "Preview" });
+  await expect(page.getByRole("region", { name: "Assistant", exact: true })).toBeVisible();
+  const preview = page.getByRole("region", { name: "Preview", exact: true });
   await expect(preview.getByTestId("qcms-builder-new-intro")).toContainText(
     t("builder.new.introHeading"),
   );
