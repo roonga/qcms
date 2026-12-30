@@ -38,6 +38,7 @@ import {
   waitForSaveAfter,
   waitForSaved,
   ruleSentenceOf,
+  targetOption,
 } from "./support/forms.js";
 import {
   addOption,
@@ -226,9 +227,7 @@ test("a backward target is flagged instantly and refused by the engine (exit cri
   await openRulePhase(page, "then");
 
   await expect(scope.getByText("Comes before this condition")).toBeVisible();
-  await expect(
-    scope.getByRole("checkbox", { name: questionIdFor(AT_FAULT), exact: true }),
-  ).toBeDisabled();
+  await expect(targetOption(scope, questionIdFor(AT_FAULT)).getByRole("checkbox")).toBeDisabled();
 
   await cancelRuleEditor(page);
 
@@ -246,12 +245,10 @@ test("a backward target is flagged instantly and refused by the engine (exit cri
 
   // The short timeout distinguishes immediate client geometry feedback from debounced validation.
   await expect(page.getByTestId("qcms-backward-flag")).toBeVisible({ timeout: 2000 });
-  await expect(page.getByTestId("qcms-backward-flag")).toContainText(questionIdFor(CLAIM_NOTES));
+  await expect(page.getByTestId("qcms-backward-flag")).toContainText(draftLabel("longText"));
 
   // Selected ineligible targets must remain clearable or the author cannot repair the rule.
-  await expect(
-    scope.getByRole("checkbox", { name: questionIdFor(CLAIM_NOTES), exact: true }),
-  ).toBeEnabled();
+  await expect(targetOption(scope, questionIdFor(CLAIM_NOTES)).getByRole("checkbox")).toBeEnabled();
 
   // A validation verdict proves the client state; a changed save stamp proves persistence before route navigation.
   await closeRuleEditor(page);
@@ -650,7 +647,7 @@ test("the rule wizard buffers: Cancel discards, Save commits (Code Owner, 2026-0
   await openRuleEditor(page, ruleId);
   await openRulePhase(page, "then");
   await expect(
-    rule(page, ruleId).getByRole("checkbox", { name: questionIdFor(ACCIDENT_COUNT), exact: true }),
+    targetOption(rule(page, ruleId), questionIdFor(ACCIDENT_COUNT)).getByRole("checkbox"),
     "the cancelled target is not in the stored rule",
   ).not.toBeChecked();
 
@@ -668,7 +665,7 @@ test("the rule wizard buffers: Cancel discards, Save commits (Code Owner, 2026-0
   await openRuleEditor(page, ruleId);
   await openRulePhase(page, "then");
   await expect(
-    rule(page, ruleId).getByRole("checkbox", { name: questionIdFor(ACCIDENT_COUNT), exact: true }),
+    targetOption(rule(page, ruleId), questionIdFor(ACCIDENT_COUNT)).getByRole("checkbox"),
     "the saved target survives a round trip through the API",
   ).toBeChecked();
   await cancelRuleEditor(page);
@@ -692,6 +689,9 @@ test("Add rule leaves nothing behind when it is cancelled", async ({ page }) => 
   const before = await ruleIds(page);
 
   await addRule(page);
+  await expect(page.getByRole("dialog")).toHaveAccessibleName("New rule");
+  // The insurance form has no repeating group, so the group condition types say why they are greyed out.
+  await expect(page.getByTestId("qcms-op-needs-group")).toHaveCount(1);
   expect(await ruleIds(page), "the row appears on Save, not on Add").toEqual(before);
   await cancelRuleEditor(page);
   expect(await ruleIds(page)).toEqual(before);
@@ -712,6 +712,9 @@ test("the targets are grouped by step, keep the ineligible ones, and can be filt
   await openRuleEditor(page, ruleId);
   const scope = rule(page, ruleId);
 
+  await expect(page.getByRole("dialog")).toHaveAccessibleName(
+    await ruleSentenceOf(page, ruleId).then((sentence) => `Edit rule: ${sentence}`),
+  );
   const dialogBox = await page.getByRole("dialog").boundingBox();
   expect(dialogBox?.width ?? 0, "the rule wizard is wider than the kit's default").toBeGreaterThan(
     900,
@@ -725,8 +728,13 @@ test("the targets are grouped by step, keep the ineligible ones, and can be filt
 
   await expect(scope.getByText("Comes before this condition")).toBeVisible();
   await expect(scope.getByText("Comes after this condition")).toBeVisible();
+  await expect(targetOption(scope, questionIdFor(AT_FAULT)).getByRole("checkbox")).toBeVisible();
   await expect(
-    scope.getByRole("checkbox", { name: questionIdFor(AT_FAULT), exact: true }),
+    scope.getByRole("checkbox", { name: draftLabel("singleChoice"), exact: true }),
+    "a target is named by its question's wording",
+  ).toBeVisible();
+  await expect(
+    scope.getByRole("checkbox", { name: "All of Driving history", exact: true }),
   ).toBeVisible();
 
   const count = page.getByTestId("qcms-targets-count");
@@ -741,7 +749,7 @@ test("the targets are grouped by step, keep the ineligible ones, and can be filt
   await fillStable(targetFilter(page), "no such target");
   await expect(scope.getByText("No matches.")).toBeVisible();
 
-  await expect(page.getByTestId("qcms-targets-selected")).toContainText(questionIdFor(CLAIM_NOTES));
+  await expect(page.getByTestId("qcms-targets-selected")).toContainText(draftLabel("longText"));
 
   await cancelRuleEditor(page);
 });

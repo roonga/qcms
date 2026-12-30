@@ -96,12 +96,29 @@ function stepTitle(draft: DraftForm, stepId: string): string {
   return title === "" ? stepId : title;
 }
 
+/** Every target's readable name: a question by `names` (its picker wording), a step by its title. */
+export function targetNames(
+  draft: DraftForm,
+  names: ReadonlyMap<string, string>,
+): ReadonlyMap<string, string> {
+  const named = new Map<string, string>();
+  for (const step of draft.steps) {
+    named.set(step.stepId, t("forms.rule.targetStep", { step: stepTitle(draft, step.stepId) }));
+    for (const pin of stepPins(step)) {
+      named.set(pin.questionId, names.get(pin.questionId) ?? pin.questionId);
+    }
+  }
+  return named;
+}
+
 export function targetGroups(
   draft: DraftForm,
   references: readonly string[],
 
   groupReferences: readonly string[] = [],
+  names: ReadonlyMap<string, string> = new Map(),
 ): TargetGroups {
+  const named = targetNames(draft, names);
   const eligible = eligibleTargets(draft, references, groupReferences);
   const eligibleIds = new Set<string>([...eligible.questions, ...eligible.steps]);
   const groupOf = questionGroupIds(draft);
@@ -112,7 +129,11 @@ export function targetGroups(
         const options: TargetOption[] = [];
 
         if (stepPins(step).length > 0 && eligibleIds.has(step.stepId) === wanted) {
-          options.push({ id: step.stepId, label: step.stepId, kind: "step" });
+          options.push({
+            id: step.stepId,
+            label: named.get(step.stepId) ?? step.stepId,
+            kind: "step",
+          });
         }
 
         for (const pin of stepPins(step)) {
@@ -120,7 +141,7 @@ export function targetGroups(
             const groupId = groupOf.get(pin.questionId);
             options.push({
               id: pin.questionId,
-              label: pin.questionId,
+              label: named.get(pin.questionId) ?? pin.questionId,
               kind: "question",
               ...(groupId === undefined ? {} : { groupId }),
             });
@@ -147,7 +168,11 @@ export function filterTargets(groups: TargetGroups, query: string): TargetGroups
         if (stepMatches) return group;
         return {
           ...group,
-          options: group.options.filter((option) => option.label.toLowerCase().includes(needle)),
+          options: group.options.filter(
+            (option) =>
+              option.label.toLowerCase().includes(needle) ||
+              option.id.toLowerCase().includes(needle),
+          ),
         };
       })
       .filter((group) => group.options.length > 0);

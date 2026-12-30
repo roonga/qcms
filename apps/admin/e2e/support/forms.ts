@@ -314,12 +314,17 @@ export async function toggleTarget(
   shouldBeSelected: boolean,
 ): Promise<void> {
   await openRulePhase(page, "then");
-  const scope = rule(page, ruleId);
-  const box = scope.getByRole("checkbox", { name: target, exact: true });
+  const option = targetOption(rule(page, ruleId), target);
+  const box = option.getByRole("checkbox");
   if ((await box.isChecked()) !== shouldBeSelected) {
-    await scope.getByText(target, { exact: true }).click();
+    await option.locator("label").first().click();
   }
   await expect(box).toBeChecked({ checked: shouldBeSelected });
+}
+
+/** A target in the rule's "Then show" picker, found by its question or step ID; it is named by wording. */
+export function targetOption(scope: Locator, target: string): Locator {
+  return scope.locator(`[data-target-option="${target}"]`);
 }
 
 export function targetFilter(page: Page): Locator {

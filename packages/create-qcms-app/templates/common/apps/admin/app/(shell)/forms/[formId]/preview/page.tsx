@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 
 import { Alert } from "@/components/kit";
 import { BuilderPreview } from "@/components/forms/builder-preview";
-import { DraftPreview } from "@/components/forms/draft-preview";
 import { FormPageHeader } from "@/components/forms/form-page-header";
 import { builderHrefFor } from "@/lib/server/builder-entry";
 import { t } from "@/lib/i18n";
@@ -101,12 +100,11 @@ export default async function FormPreviewPage({
           />
         </div>
       )}
+      {/* The API previews a draft only for Edit forms, so a reader is told so rather than refused. */}
       {form.draft !== null && !themed && (
-        <DraftPreview
-          draft={form.draft}
-          preview={previewDraftAction.bind(null, form.formId)}
-          defaultTheme={previewPortalTheme()}
-        />
+        <p className="text-sm text-(--color-text-muted)" data-testid="qcms-preview-needs-edit">
+          {t("forms.preview.needsEdit", { group: t("forms.unavailable.group.authors") })}
+        </p>
       )}
     </div>
   );

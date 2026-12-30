@@ -152,8 +152,11 @@ function OperatorSelect({
           );
         }}
       />
-      {groups.length === 0 && (
-        <p className="text-sm text-(--color-text-muted)">{t("forms.op.needsGroup")}</p>
+      {/* Says why the group condition types are greyed out; once per rule, not under every branch. */}
+      {groups.length === 0 && path.length === 0 && (
+        <p className="text-sm text-(--color-text-muted)" data-testid="qcms-op-needs-group">
+          {t("forms.op.needsGroup")}
+        </p>
       )}
     </>
   );

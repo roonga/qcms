@@ -1183,7 +1183,8 @@ export const messages = {
   "forms.rules.emptyTitle": "No rules yet",
   "forms.rules.emptyBody": "A rule shows questions or steps when its condition matches.",
 
-  "forms.rules.editTitle": "Edit rule {ruleId}",
+  "forms.rules.editTitle": "Edit rule: {rule}",
+  "forms.rules.newTitle": "New rule",
 
   "forms.rules.phases": "Rule editing phases",
 
@@ -1197,7 +1198,6 @@ export const messages = {
   "forms.rules.phaseNextTo": "Next, {phase}",
   "forms.rules.save": "Save",
   "forms.rules.cancel": "Cancel",
-  "forms.rule.heading": "Rule {ruleId}",
   "forms.rule.when": "When",
   "forms.rule.show": "Show",
   /** Name each combobox by its field so repeated condition controls remain distinguishable. */
@@ -1216,7 +1216,7 @@ export const messages = {
   "forms.rule.targetsEligible": "Comes after this condition",
   "forms.rule.targetsIneligible": "Comes before this condition",
   "forms.rule.targetsNone": "There is nothing after these questions to show.",
-  "forms.rule.targetStep": "Step {stepId}",
+  "forms.rule.targetStep": "All of {step}",
 
   "forms.rule.targetsFilter": "Search what to show",
   "forms.rule.targetsFilterHint": "Search by question or step.",
@@ -1273,7 +1273,8 @@ export const messages = {
   "forms.op.everyInstance": "every entry in a group",
   "forms.op.instanceCount": "number of entries in a group",
 
-  "forms.op.needsGroup": "Add a repeating group first.",
+  "forms.op.needsGroup":
+    "The conditions on entries in a group become available once this form has a repeating group.",
 
   /** Keep whole sentence frames and placeholders in the catalog so clause order remains translatable. */
   "forms.sentence.frame": "When {condition}, show {targets}",
@@ -1878,6 +1879,8 @@ export const messages = {
   "forms.preview.failed": "Could not load the preview. {message}",
   "forms.preview.emptyStep": "Nothing on this step is visible for the answers so far.",
   "forms.preview.noSteps": "This draft has no steps to preview yet.",
+  "forms.preview.needsEdit":
+    "Previewing this draft needs Edit forms in this workspace. Edit forms comes from {group}.",
   "forms.preview.complete": "Every required question on every visible step is answered.",
   "forms.preview.stamps": "Compiler {compilerVersion} · A2UI spec {a2uiSpecVersion}",
 

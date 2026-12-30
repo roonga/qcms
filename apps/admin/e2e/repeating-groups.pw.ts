@@ -40,6 +40,7 @@ import {
   validationPanel,
   waitForSaved,
   ruleSentenceOf,
+  targetOption,
 } from "./support/forms.js";
 import {
   chooseDestination,
@@ -222,7 +223,7 @@ test("states the scope on a per-instance rule, and offers all three group operat
   // Four short-text questions share one wording and three share a step, so the picker numbers them.
   await chooseOption(scoped, "Question", PASSPORT_IN_PICKER);
   await openRulePhase(page, "then");
-  await scoped.getByText(questionIdFor(FARE), { exact: true }).click();
+  await targetOption(scoped, questionIdFor(FARE)).locator("label").first().click();
   await expect(page.getByTestId("qcms-rule-scope")).toContainText(
     "checked for each Passenger entry",
   );
@@ -258,12 +259,10 @@ test("states the scope on a per-instance rule, and offers all three group operat
 
   await openRulePhase(page, "then");
   await expect(
-    groupRule.getByRole("checkbox", { name: questionIdFor(DECLARATION), exact: true }),
+    targetOption(groupRule, questionIdFor(DECLARATION)).getByRole("checkbox"),
   ).toBeEnabled();
-  await groupRule.getByText(questionIdFor(DECLARATION), { exact: true }).click();
-  await expect(
-    groupRule.getByRole("checkbox", { name: questionIdFor(FARE), exact: true }),
-  ).toBeDisabled();
+  await targetOption(groupRule, questionIdFor(DECLARATION)).locator("label").first().click();
+  await expect(targetOption(groupRule, questionIdFor(FARE)).getByRole("checkbox")).toBeDisabled();
   await closeRuleEditor(page);
   await waitForSaveAfter(page, beforeGroupRule);
 

@@ -80,6 +80,12 @@ for (const width of [375, 320]) {
       "Read only: you have View forms in",
     );
 
+    await open(page, `/forms/${FORM_ID}/preview`, width, "qcms-preview-needs-edit");
+    await expect(page.getByTestId("qcms-preview-needs-edit")).toHaveText(
+      "Previewing this draft needs Edit forms in this workspace. Edit forms comes from Authors.",
+    );
+    await expect(page.getByText(/Could not load the preview/u)).toHaveCount(0);
+
     await open(
       page,
       `/operations/forms/${FORM_ID}/availability`,
