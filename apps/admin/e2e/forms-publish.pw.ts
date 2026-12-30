@@ -44,6 +44,7 @@ import {
   createDraft,
   draftLabel,
   fillDate,
+  FIRST_OPTION_LABEL,
   optionIds,
 } from "./support/questions.js";
 import type { QuestionType } from "../lib/questions/types.js";
@@ -141,7 +142,7 @@ test("publishes a draft and reports what it froze (exit criterion 1)", async ({ 
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
   await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
-  await chooseOption(scope, "Value", atFaultYesOption);
+  await chooseOption(scope, "Value", FIRST_OPTION_LABEL);
   await toggleTarget(page, ruleId, questionIdFor(ACCIDENT_COUNT), true);
 
   await closeRuleEditor(page);

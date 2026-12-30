@@ -44,6 +44,7 @@ import {
   confirmLifecycle,
   createDraft,
   draftLabel,
+  FIRST_OPTION_LABEL,
   optionIds,
   useRowMenu,
 } from "./support/questions.js";
@@ -119,7 +120,7 @@ async function buildInsuranceForm(page: Page): Promise<void> {
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
   await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
-  await chooseOption(scope, "Value", atFaultYesOption);
+  await chooseOption(scope, "Value", FIRST_OPTION_LABEL);
   await toggleTarget(page, ruleId, questionIdFor(CLAIM_NOTES), true);
   await closeRuleEditor(page);
 
@@ -315,7 +316,7 @@ test("moving a pin re-runs validation and surfaces the broken option ref (exit c
   const ruleId = await addRule(page);
   const scope = rule(page, ruleId);
   await chooseOption(scope, "Condition type", "is exactly (the whole answer)");
-  await chooseOption(scope, "Value", coverV1Option);
+  await chooseOption(scope, "Value", FIRST_OPTION_LABEL);
   await toggleTarget(page, ruleId, questionIdFor(CLAIM_NOTES), true);
   await closeRuleEditor(page);
   await waitForSaveAfter(page, beforeRule);
@@ -405,7 +406,7 @@ test("the rule test bench answers with the engine's own verdict", async ({ page 
   const wizardBench = page.getByTestId("qcms-bench");
   const bench = wizardBench.getByTestId("qcms-bench-outcome");
 
-  await chooseOption(rule(page, ruleId), draftLabel("singleChoice"), atFaultYesOption);
+  await chooseOption(rule(page, ruleId), draftLabel("singleChoice"), FIRST_OPTION_LABEL);
   await wizardBench.getByRole("button", { name: "Try it", exact: true }).click();
   await expect(bench).toHaveAttribute("data-outcome", "match", { timeout: 30_000 });
   await expect(bench).toContainText("Matches:");
@@ -529,7 +530,7 @@ test("the screen's own bench is expanded under the table, with a picker (Code Ow
     ruleId,
   );
 
-  await chooseOption(screenBench, draftLabel("singleChoice"), atFaultYesOption);
+  await chooseOption(screenBench, draftLabel("singleChoice"), FIRST_OPTION_LABEL);
   await screenBench.getByRole("button", { name: "Try it", exact: true }).click();
   await expect(screenBench.getByTestId("qcms-bench-outcome")).toHaveAttribute(
     "data-outcome",

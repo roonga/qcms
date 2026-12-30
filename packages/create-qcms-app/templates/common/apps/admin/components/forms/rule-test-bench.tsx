@@ -17,6 +17,7 @@ import {
   type OperandKind,
 } from "@/lib/forms/condition";
 import { countBounds, draftDocumentOrder, draftGroups, questionGroupIds } from "@/lib/forms/draft";
+import { pinnedOptionChoices, type NamedChoice } from "@/lib/forms/readable-choices";
 import { ruleScope } from "@/lib/forms/rule-targets";
 import { ruleSentence, sentenceText } from "@/lib/forms/rule-sentence";
 import { textOf } from "@/lib/questions/definition";
@@ -378,7 +379,7 @@ function AnswerControl({
     <OperandControl
       kind={control.kind}
       label={`${control.label}${suffix}`}
-      options={control.options}
+      options={control.choices}
       value={value ?? startingAnswer(control.kind, control.options)}
       onChange={onChange}
     />
@@ -397,6 +398,7 @@ function libraryLabel(library: ReadState<readonly PinnableQuestion[]>, questionI
 interface AnswerControlShape {
   readonly kind: OperandKind;
   readonly options: readonly string[];
+  readonly choices: readonly NamedChoice[];
   readonly version: number;
   /** The pinned version's own wording; the id only where the library could not be read. */
   readonly label: string;
@@ -420,6 +422,7 @@ function controlFor(
   return {
     kind: answerKindForType(typeOfPinnedVersion(question, pin.version)),
     options: optionIdsOfVersion(question, pin.version),
+    choices: pinnedOptionChoices(question, pin.version, draft.defaultLocale),
     version: pin.version,
     label: label === "" ? questionId : label,
   };

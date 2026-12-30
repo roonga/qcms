@@ -1205,6 +1205,8 @@ export const messages = {
   "forms.combobox.noMatch": "No match.",
   "forms.rule.op": "Condition type",
   "forms.rule.question": "Question",
+  "forms.rule.questionInStep": "{question} ({step})",
+  "forms.rule.questionAt": "{question} (step {step}, question {position})",
   "forms.rule.value": "Value",
   "forms.rule.branchAdd": "Add condition",
   "forms.rule.branchRemove": "Remove condition {position}",
@@ -1322,6 +1324,7 @@ export const messages = {
   "forms.operand.add": "Add value",
   "forms.operand.remove": "Remove value {position}",
   "forms.operand.noOptions": "This question has no options.",
+  "forms.operand.optionAt": "{option} (option {position})",
   "forms.operand.unsupported": "This condition does not work with this question type.",
 
   "forms.json.label": "Rule code for rule {ruleId}",

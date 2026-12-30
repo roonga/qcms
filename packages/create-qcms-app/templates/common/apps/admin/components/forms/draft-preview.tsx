@@ -7,6 +7,7 @@ import {
   type A2UIStepDocument,
   type A2UIValues,
 } from "@roonga/qcms-ui";
+import { contentLanguage } from "@roonga/qcms-ui/messages";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Alert, Button } from "@/components/kit";
@@ -187,6 +188,8 @@ export function DraftPreview({
   readonly preview: DraftPreviewAction;
 }) {
   const previewLocale = usePreviewLocale();
+  const defaultLocale = draft?.defaultLocale;
+  const formLanguage = useMemo(() => contentLanguage(defaultLocale), [defaultLocale]);
   const { answers, state, counts, setCounts, groups, handleChange, clearAnswers } = useDraftPreview(
     draft,
     preview,
@@ -265,25 +268,27 @@ export function DraftPreview({
           </p>
 
           <PreviewThemeIsland defaultTheme={defaultTheme} frameLabel={t("forms.preview.frame")}>
-            <A2UIStepRenderer
-              document={documentForVisible(
-                { stepId: step.stepId, root: step.root as A2UIStepDocument["root"] },
-                state.preview.flow.visibleQuestions,
-              )}
-              values={answers}
-              onChange={handleChange}
-              specVersion={state.preview.a2uiSpecVersion}
-              messages={PREVIEW_RENDERER_MESSAGES}
-              repeat={{
-                rosters: served,
-                ...(view !== undefined ? { view } : {}),
-                visible: new Set(state.preview.flow.visibleQuestions),
-              }}
-              // Pass the deployment locale explicitly; the renderer's default may differ from the portal's controls.
-              locale={previewLocale}
-              headingLevelOffset={1}
-              today={state.preview.today}
-            />
+            <div {...formLanguage}>
+              <A2UIStepRenderer
+                document={documentForVisible(
+                  { stepId: step.stepId, root: step.root as A2UIStepDocument["root"] },
+                  state.preview.flow.visibleQuestions,
+                )}
+                values={answers}
+                onChange={handleChange}
+                specVersion={state.preview.a2uiSpecVersion}
+                messages={PREVIEW_RENDERER_MESSAGES}
+                repeat={{
+                  rosters: served,
+                  ...(view !== undefined ? { view } : {}),
+                  visible: new Set(state.preview.flow.visibleQuestions),
+                }}
+                // Pass the deployment locale explicitly; the renderer's default may differ from the portal's controls.
+                locale={previewLocale}
+                headingLevelOffset={1}
+                today={state.preview.today}
+              />
+            </div>
             {!hasVisibleQuestion(
               draft,
               step.stepId,

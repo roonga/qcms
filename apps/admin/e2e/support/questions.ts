@@ -40,6 +40,9 @@ export function typeLabel(type: QuestionType): string {
   return t(`questions.type.${type}`);
 }
 
+/** The label of the first option every choice draft is created with. */
+export const FIRST_OPTION_LABEL = "Yes, always";
+
 export function draftLabel(type: QuestionType): string {
   return `E2E ${typeLabel(type)} question`;
 }
@@ -97,7 +100,7 @@ export async function createDraft(
   }
   // Option IDs mint from labels, and the kernel requires at least one option before a choice question can be created.
   if (type === "singleChoice" || type === "multiChoice") {
-    await addOption(page, "Yes, always");
+    await addOption(page, FIRST_OPTION_LABEL);
     await addOption(page, "No, never");
   }
   await Promise.all([
