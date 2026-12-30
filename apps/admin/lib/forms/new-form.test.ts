@@ -31,7 +31,7 @@ describe("the short name a title gives", () => {
   });
 
   it("always gives a short name the create action accepts, or none", () => {
-    for (const title of ["Ab", "Ünïcödé", "a b c", "x".repeat(200), "—", "١٢٣", "ﬁle"]) {
+    for (const title of ["Ab", "Ünïcödé", "a b c", "x".repeat(200), "\u2014", "١٢٣", "ﬁle"]) {
       const generated = shortNameForTitle(title);
       if (generated !== "") expect(formIdFromSlug(generated)).not.toBe("");
     }
